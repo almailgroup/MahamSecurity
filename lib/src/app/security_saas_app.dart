@@ -3,8 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:security_saas/src/app/app.dart';
-import '../localization/localization.dart';
-import '../presentation/presentation.dart';
+import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
+import 'package:security_saas/src/utils/log.dart';
 import 'routes/routes.dart';
 
 class SecuritySaasApp extends StatefulWidget {
@@ -43,6 +44,22 @@ class SecuritySaasAppState extends State<SecuritySaasApp> {
     _appRouteGenerator.userAuthorized = state.isUserAuthorized;
   }
 
+  void _onNotificationStateChanged(BuildContext context, NotificationState state) {
+    switch (state) {
+      case InitialNotificationState():
+        Log.debug('InitialNotificationState');
+        break;
+      case UserSubscriptionNotification():
+        Log.debug('UserSubscriptionNotification');
+      // Log.debug('context.currentPath==>${context.currentPath}');
+      // context.go('/home/profile/task-list');
+      // context.read<SubscriptionsBloc>().add(const FetchActiveSubscriptionPlan());
+      case UserPointsPurchaseNotification():
+        Log.debug('UserPointsPurchaseNotification');
+      // context.read<UserPointsBloc>().add(const FetchUserAvailablePoints());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final language = context.select<LocalizationBloc, Language>((value) => value.state.selectedLanguage);
@@ -54,6 +71,7 @@ class SecuritySaasAppState extends State<SecuritySaasApp> {
           listenWhen: (previous, current) => previous.isUserAuthorized != current.isUserAuthorized,
           listener: _onUserAuthorizedStatusChanged,
         ),
+        BlocListener<NotificationBloc, NotificationState>(listener: _onNotificationStateChanged),
       ],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,

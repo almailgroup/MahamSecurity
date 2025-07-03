@@ -182,7 +182,7 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
         emit(state.copyWith(countryList: result, stateList: [], cityList: []));
         final selectedCountry = state.country.value.trim();
         if (state.args?.moduleType == AddSiteType.edit.value && selectedCountry.isNotEmpty) {
-           getStateList(selectedCountry);
+          getStateList(selectedCountry);
         }
         if (state.args?.moduleType == FormActionType.add.value) {
           _loadingHandler.stopLoading();

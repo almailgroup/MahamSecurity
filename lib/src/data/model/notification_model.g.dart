@@ -40,11 +40,21 @@ NotificationData _$NotificationDataFromJson(Map<String, dynamic> json) =>
       sender: json['sender'] == null
           ? null
           : Sender.fromJson(json['sender'] as Map<String, dynamic>),
+      leaves:
+          json['leaves'] == null
+              ? null
+              : LeaveRequest.fromJson(json['leaves'] as Map<String, dynamic>),
       scheduledTask:
           json['scheduledTask'] == null
               ? null
               : ScheduledTaskData.fromJson(
                 json['scheduledTask'] as Map<String, dynamic>,
+              ),
+      schedulings:
+          json['schedulings'] == null
+              ? null
+              : ScheduleResponseData.fromJson(
+                json['schedulings'] as Map<String, dynamic>,
               ),
     );
 
@@ -62,7 +72,9 @@ Map<String, dynamic> _$NotificationDataToJson(NotificationData instance) =>
       'isRead': instance.isRead,
       'createdAt': instance.createdAt?.toIso8601String(),
       'sender': instance.sender,
+      'leaves': instance.leaves,
       'scheduledTask': instance.scheduledTask,
+      'schedulings': instance.schedulings,
     };
 
 Sender _$SenderFromJson(Map<String, dynamic> json) => Sender(

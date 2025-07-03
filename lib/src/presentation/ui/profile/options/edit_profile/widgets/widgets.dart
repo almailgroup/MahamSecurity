@@ -283,7 +283,7 @@ class UserDetailsView extends StatelessWidget {
                 ),
               ],
 
-              /*if (userType == UserType.company || userType == UserType.supervisor) ...[
+              /*if (userType == UserType.company ||  {UserType.supervisor}.contains(userType)) ...[
                 DetailsWidget(
                   title: '${AppLocalizations.of(context).dateOfBirth}:',
                   subTitle: (userData?.dateOfBirth ?? '-').toString(),
@@ -327,7 +327,7 @@ class UserDetailsView extends StatelessWidget {
                   subTitle: DateTime.parse(userData?.guardDetails?.joinDate ?? '').toLocalString('MMMM dd, yyyy'),
                 ),
               ],
-              /*if (userType == UserType.company || userType == UserType.supervisor) ...[
+              /*if (userType == UserType.company ||  {UserType.supervisor}.contains(userType)) ...[
                 DetailsWidget(
                   title: '${AppLocalizations.of(context).joinDate}:',
                   subTitle: (userData?.joinDate ?? '-').toString(),

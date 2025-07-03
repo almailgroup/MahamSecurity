@@ -47,6 +47,7 @@ base class SecurityAttendanceBloc extends BaseBloc<SecurityAttendanceEvent, Secu
 
     final result = await processRequest(
       () => _guardRepository.getGuardAttendance(fromDate: event.fromDate, toDate: event.toDate),
+      loadingHandler: _loadingHandler.handleLoading,
       errorHandler: (error, stackTrace) {
         emit(state.copyWith(isLoading: false, error: error));
       },

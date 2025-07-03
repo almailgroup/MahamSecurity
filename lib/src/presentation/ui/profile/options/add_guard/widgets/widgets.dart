@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -75,12 +76,18 @@ class GuardItemView extends StatelessWidget {
     required this.onTapEdit,
     required this.onTapDelete,
     required this.onTapActiveInactive,
+    this.showDeleteButton = true,
+    this.showEditButton = true,
+    this.showInfoButton = true,
   });
 
   final GuardResponseData data;
   final VoidCallback onTapEdit;
   final VoidCallback onTapDelete;
   final VoidCallback onTapActiveInactive;
+  final bool showDeleteButton;
+  final bool showEditButton;
+  final bool showInfoButton;
 
   @override
   Widget build(BuildContext context) {
@@ -105,11 +112,27 @@ class GuardItemView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: Spacing.normal,
                     children: [
-                      CircleAvatar(
-                        radius: 30,
-                        backgroundColor: Colors.blueAccent,
-                        child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
-                      ),
+                      data.profileImage.isNullOrEmpty
+                          ? CircleAvatar(
+                            radius: 30,
+                            backgroundColor: Colors.blueAccent,
+                            child: SvgImageFromAsset.square(SvgIcons.visitor, size: 30, color: colorScheme.surface),
+                          )
+                          : Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: colorScheme.onSecondaryContainer),
+                            ),
+                            child: ClipOval(
+                              child: NetworkImageBuilder(
+                                imageUrl: '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${data.profileImage}',
+                                fit: BoxFit.cover,
+                                height: 60,
+                                width: 60,
+                                placeholderBuilder: (context) => const UserAvatar(),
+                              ),
+                            ),
+                          ),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,12 +167,13 @@ class GuardItemView extends StatelessWidget {
                                                 : context.colorScheme.error.applyOpacity(0.6),
                                       ),
                                     ),
-                                    const Gap(Spacing.xSmall),
-                                    GestureDetector(
-                                        onTap: () {
-                                          context.push('${context.currentPath}/guard-details',extra: data);
-                                        },
-                                        child: const Icon(Icons.info_outline)),
+                                    if (showInfoButton) ...[
+                                      const Gap(Spacing.xSmall),
+                                      GestureDetector(
+                                        onTap: () => context.push('${context.currentPath}/guard-details', extra: data),
+                                        child: const Icon(Icons.info_outline),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ],
@@ -206,32 +230,37 @@ class GuardItemView extends StatelessWidget {
                     ),
                   ),
                 ),
-                const CommonDivider(paddingSize: Spacing.none),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapEdit,
-                        child: Text(
-                          AppLocalizations.of(context).edit,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                if (showDeleteButton || showEditButton) ...[
+                  const CommonDivider(paddingSize: Spacing.none),
+                  Row(
+                    children: [
+                      if (showEditButton)
+                        Expanded(
+                          child: TextButton(
+                            style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                            onPressed: onTapEdit,
+                            child: Text(
+                              AppLocalizations.of(context).edit,
+                              style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapDelete,
-                        child: Text(
-                          AppLocalizations.of(context).delete,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                      if (showDeleteButton && showEditButton)
+                        const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                      if (showDeleteButton)
+                        Expanded(
+                          child: TextButton(
+                            style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                            onPressed: onTapDelete,
+                            child: Text(
+                              AppLocalizations.of(context).delete,
+                              style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -317,9 +346,7 @@ Future<void> onDeleteGuard(BuildContext context, {required VoidCallback onTap}) 
           children: [
             Flexible(
               child: ElevatedButton(
-                onPressed: () {
-                  context.pop();
-                },
+                onPressed: () => context.pop(),
                 style: ElevatedButtonSecondaryStyle(context),
                 child: Text(localizations.cancel),
               ),

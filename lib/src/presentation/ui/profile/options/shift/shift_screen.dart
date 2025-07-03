@@ -23,8 +23,16 @@ class ShiftModel {
   const ShiftModel({required this.time, required this.address});
 }
 
+class ShiftArgument {
+  final bool isShowLeading;
+
+  const ShiftArgument({this.isShowLeading = false});
+}
+
 class ShiftScreen extends StatelessWidget {
-  const ShiftScreen({super.key});
+  const ShiftScreen({super.key, required this.args});
+
+  final ShiftArgument args;
 
   @override
   Widget build(BuildContext context) {
@@ -35,13 +43,15 @@ class ShiftScreen extends StatelessWidget {
             guardRepository: RepositoryProvider.of(context),
             loadingHandler: LoadingDialogHandler(context: context),
           ),
-      child: const _ShiftScreen(),
+      child: _ShiftScreen(isShowLeading: args.isShowLeading),
     );
   }
 }
 
 class _ShiftScreen extends StatefulWidget {
-  const _ShiftScreen();
+  const _ShiftScreen({required this.isShowLeading});
+
+  final bool isShowLeading;
 
   @override
   State<_ShiftScreen> createState() => _ShiftScreenState();
@@ -56,7 +66,7 @@ class _ShiftScreenState extends State<_ShiftScreen> {
     final l10n = context.localizations;
 
     return Scaffold(
-      appBar: CustomAppBar(title: l10n.shift, showLeading: false),
+      appBar: CustomAppBar(title: l10n.shift, showLeading: widget.isShowLeading),
       body:
           (list.isEmpty || state.loading)
               ? SafeArea(

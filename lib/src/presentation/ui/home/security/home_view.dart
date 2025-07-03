@@ -5,6 +5,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
@@ -36,6 +37,7 @@ class HomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final position = context.select<MainNavigationBloc, Position?>((value) => value.state.position);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     return BlocProvider(
       create: (context) {
@@ -45,12 +47,11 @@ class HomeView extends StatelessWidget {
           loadingHandler: LoadingDialogHandler(context: context),
           localStorageService: DependencyHelper.instance.get(),
         );
-
-        homeBloc.add(CurrentLocation(userType == UserType.guard));
-        if (userType == UserType.company || userType == UserType.supervisor) {
+        homeBloc.add(CurrentLocation({UserType.guard}.contains(userType), position, false));
+        if ({UserType.supervisor, UserType.company}.contains(userType)) {
           homeBloc.add(GetDashboardData());
         }
-        if (userType == UserType.guard) {
+        if ({UserType.guard}.contains(userType)) {
           homeBloc.add(const RunningSchedule());
           homeBloc.add(GuardAttendanceEvent());
           homeBloc.add(TodayShiftListEvent());
@@ -76,28 +77,28 @@ class _HomeView extends StatefulWidget {
 bool isFirst = true;
 
 class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
-  LocalStorageService pref = DependencyHelper.instance<LocalStorageService>();
   StreamSubscription<dynamic>? _subscription;
+  LocalStorageService pref = DependencyHelper.instance<LocalStorageService>();
 
+  MainNavigationBloc get cubit => BlocProvider.of(context);
   @override
   void initState() {
     WidgetsFlutterBinding.ensureInitialized();
     WidgetsBinding.instance.addObserver(this);
     _subscription = Connectivity().onConnectivityChanged.listen(_onConnectivityChange);
-
     super.initState();
   }
 
   void _onConnectivityChange(List<ConnectivityResult> event) {
+    final userData = /*context.select<UserProfileBloc, UserData?>((value) => value.state.data)*/ pref.userData;
     for (final element in event) {
       bool hasInternet = element != ConnectivityResult.none;
       if (hasInternet) {
-        final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
         UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
-        if (userType == UserType.company || userType == UserType.supervisor) {
+        if ({UserType.supervisor, UserType.company}.contains(userType)) {
           context.read<HomeBloc>().add(GetDashboardData());
         }
-        if (userType == UserType.guard) {
+        if ({UserType.guard}.contains(userType)) {
           context.read<HomeBloc>().add(const RunningSchedule());
           context.read<HomeBloc>().add(GuardAttendanceEvent());
           context.read<HomeBloc>().add(TodayShiftListEvent());
@@ -127,10 +128,38 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final notificationCount = context.select<MainNavigationBloc, int?>((value) => value.state.notificationCount);
+    LocalStorageService pref = DependencyHelper.instance<LocalStorageService>();
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     final colorScheme = context.colorScheme;
     final textTheme = context.theme.textTheme;
     final l10n = context.localizations;
+    List<CardData> cardItems = [
+      CardData(svgAsset: DrawerOptionEnum.guardType.icon, title: DrawerOptionEnum.guard.title),
+      CardData(svgAsset: DrawerOptionEnum.site.icon, title: DrawerOptionEnum.site.title),
+      CardData(svgAsset: DrawerOptionEnum.shifting.icon, title: DrawerOptionEnum.shifting.title),
+      CardData(svgAsset: DrawerOptionEnum.guardType.icon, title: DrawerOptionEnum.assignGuard.title),
+      CardData(svgAsset: DrawerOptionEnum.task.icon, title: DrawerOptionEnum.task.title),
+      CardData(svgAsset: DrawerOptionEnum.leave.icon, title: DrawerOptionEnum.leave.title),
+    ];
+
+    if ({UserType.supervisor}.contains(userType)) {
+      final permissionToKeyMap = {
+        RolePermissionEnum.siteList.key: DrawerOptionEnum.site.title,
+        RolePermissionEnum.leaveList.key: DrawerOptionEnum.leave.title,
+        RolePermissionEnum.guardList.key: DrawerOptionEnum.guard.title,
+        RolePermissionEnum.schedulingList.key: DrawerOptionEnum.assignGuard.title,
+        RolePermissionEnum.shiftingList.key: DrawerOptionEnum.shifting.title,
+        RolePermissionEnum.taskMainList.key: DrawerOptionEnum.task.title,
+      };
+
+      for (final entry in permissionToKeyMap.entries) {
+        if (!rolePermissionList.contains(entry.key)) {
+          cardItems.removeWhere((element) => element.title == entry.value);
+        }
+      }
+    }
     return Scaffold(
       appBar: CustomAppBar(
         centerTitle: false,
@@ -205,7 +234,16 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
           const Gap(Spacing.small),
           GestureDetector(
             onTap: () => context.push('${context.currentPath}/notification-screen'),
-            child: const CommonCircularIcon(icon: SvgIcons.icnNotification, iconSize: 26),
+            child: Badge(
+              offset: const Offset(-3, 2),
+              isLabelVisible: true,
+              label: Text(
+                '$notificationCount',
+                style: textTheme.headlineSmall?.copyWith(color: colorScheme.surface, fontSize: 8),
+                textAlign: TextAlign.center,
+              ),
+              child: const CommonCircularIcon(icon: SvgIcons.icnNotification, iconSize: 26),
+            ),
           ),
           if (userType == UserType.guard) ...[
             const Gap(Spacing.small),
@@ -232,10 +270,10 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
       ),
       body: RefreshIndicator(
         onRefresh: () {
-          if (userType == UserType.company || userType == UserType.supervisor) {
+          if ( {UserType.supervisor, UserType.company}.contains(userType)) {
             context.read<HomeBloc>().add(GetDashboardData());
           }
-          if (userType == UserType.guard) {
+          if ({UserType.guard}.contains(userType)) {
             context.read<HomeBloc>().add(const RunningSchedule());
             context.read<HomeBloc>().add(GuardAttendanceEvent());
             context.read<HomeBloc>().add(TodayShiftListEvent());
@@ -244,7 +282,11 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
         },
         child: BlocBuilder<HomeBloc, HomeState>(
           builder: (context, state) {
-            if (userType == UserType.company || userType == UserType.supervisor) {
+            if ({UserType.supervisor, UserType.company}.contains(userType)) {
+              if ({UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.companyDashboard.key) )) {
+                return const SizedBox.shrink();
+              }
               return ListView(
                 padding: PaddingValue.large,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -268,7 +310,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                     image: DashboardIcons.guardIcon,
                   ),
                   const Gap(Spacing.large),
-                  WrapContainersView(),
+                  WrapContainersView(rolePermissionList: rolePermissionList, userType: userType, cardItems: cardItems),
                   Gap(context.bottomPadding),
                 ],
               );
@@ -346,7 +388,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                           const Gap(Spacing.medium),
                           ElevatedButton(
                             onPressed:
-                                !(pref.userAlreadyCheckIn == true)
+                                !(pref.userAlreadyCheckIn ?? false)
                                     ? null
                                     : () {
                                       if (state.runningScheduleData?.id.isNullOrEmpty ?? false) {
@@ -403,11 +445,10 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                       backgroundColor: AppColors.dashboard1,
                       // light blue
                       iconColor: AppColors.blue,
-                      onTap: () {
-                        context.read<MainNavigationBloc>().add(
-                          const MainNavigationDestinationChanged(MainNavDestination.tasks),
-                        );
-                      },
+                      onTap:
+                          () => context.read<MainNavigationBloc>().add(
+                            const MainNavigationDestinationChanged(MainNavDestination.tasks),
+                          ),
                     ),
                     _DashboardButton(
                       icon: Icons.calendar_month,
@@ -415,9 +456,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                       backgroundColor: AppColors.dashboard2,
                       // light green
                       iconColor: AppColors.green,
-                      onTap: () {
-                        context.push('${context.currentPath}/leave');
-                      },
+                      onTap: () => context.push('${context.currentPath}/leave'),
                     ),
                     _DashboardButton(
                       icon: Icons.person,
@@ -425,9 +464,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                       backgroundColor: AppColors.dashboard3,
                       // light purple
                       iconColor: AppColors.purple,
-                      onTap: () {
-                        context.push('${context.currentPath}/visitor-log');
-                      },
+                      onTap: () => context.push('${context.currentPath}/visitor-log'),
                     ),
                   ],
                 ),

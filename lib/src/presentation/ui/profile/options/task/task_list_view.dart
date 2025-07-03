@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/task_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -16,6 +17,8 @@ import 'package:security_saas/src/presentation/ui/profile/options/task/logic/tas
 import 'package:security_saas/src/presentation/ui/profile/options/task/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../logic/user_profile/user_profile_bloc.dart';
 
 class TaskListScreen extends StatelessWidget {
   const TaskListScreen({super.key});
@@ -50,17 +53,20 @@ class _TaskListViewState extends State<_TaskListView> with TickerProviderStateMi
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
-
     final mediaQueryPadding = context.mediaQueryPadding;
-
     final list = context.select<TaskListBloc, List<TaskResponseData>>((value) => value.state.data);
-
     final state = context.read<TaskListBloc>().state;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
       appBar: CustomAppBar(title: localizations.taskList),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.taskMainList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<TaskListBloc>(
                   loadingWidget: ListView.separated(
@@ -98,44 +104,50 @@ class _TaskListViewState extends State<_TaskListView> with TickerProviderStateMi
                           itemBuilder:
                               (context, index) => TaskListItemView(
                                 data: list[index],
-                                onEditTap: () {
-                                  context
-                                      .push(
-                                        '${context.currentPath}/add-task',
-                                        extra: TaskResponseData(
-                                          id: list[index].id,
-                                          moduleType: FormActionType.edit.value,
-                                          title: list[index].title,
-                                          guard: list[index].guard,
-                                          type: list[index].type,
-                                          startDate: list[index].startDate,
-                                          endDate: list[index].endDate,
-                                          description: list[index].description,
-                                          taskDocument: list[index].taskDocument,
-                                        ),
-                                      )
-                                      .then((value) {
-                                        if (value == true && context.mounted) {
-                                          context.read<TaskListBloc>().add(const RefreshPaginationList());
-                                        }
-                                      });
-                                },
-                                onDeleteTap: () {
-                                  onDeleteTask(
-                                    context,
-                                    onTap: () {
-                                      context.read<TaskListBloc>().add(
-                                        DeleteTaskList(list[index].id ?? '', () {
-                                          showSuccessMessage(
-                                            context: context,
-                                            content: localizations.taskDeletedSuccessfully,
-                                          );
+                                showDeleteButton:
+                                    {UserType.supervisor}.contains(userType)
+                                        ? (rolePermissionList.contains(RolePermissionEnum.taskMainDelete.key))
+                                        : true,
+                                showEditButton:
+                                    {UserType.supervisor}.contains(userType)
+                                        ? (rolePermissionList.contains(RolePermissionEnum.taskMainUpdate.key))
+                                        : true,
+                                onEditTap:
+                                    () => context
+                                        .push(
+                                          '${context.currentPath}/add-task',
+                                          extra: TaskResponseData(
+                                            id: list[index].id,
+                                            moduleType: FormActionType.edit.value,
+                                            title: list[index].title,
+                                            guard: list[index].guard,
+                                            type: list[index].type,
+                                            startDate: list[index].startDate,
+                                            endDate: list[index].endDate,
+                                            description: list[index].description,
+                                            taskDocument: list[index].taskDocument,
+                                          ),
+                                        )
+                                        .then((value) {
+                                          if (value == true && context.mounted) {
+                                            context.read<TaskListBloc>().add(const RefreshPaginationList());
+                                          }
                                         }),
-                                      );
-                                      context.pop();
-                                    },
-                                  );
-                                },
+                                onDeleteTap:
+                                    () => onDeleteTask(
+                                      context,
+                                      onTap: () {
+                                        context.read<TaskListBloc>().add(
+                                          DeleteTaskList(list[index].id ?? '', () {
+                                            showSuccessMessage(
+                                              context: context,
+                                              content: localizations.taskDeletedSuccessfully,
+                                            );
+                                          }),
+                                        );
+                                        context.pop();
+                                      },
+                                    ),
                               ),
                         ),
                         SliverGap(mediaQueryPadding.bottom + Spacing.normal),
@@ -144,16 +156,22 @@ class _TaskListViewState extends State<_TaskListView> with TickerProviderStateMi
                   ),
                 ),
               ),
-      floatingActionButton: CommonFloatingButton(
-        onPressed:
-            () => context
-                .push('${context.currentPath}/add-task', extra: TaskResponseData(moduleType: FormActionType.add.value))
-                .then((value) {
-                  if (value == true && context.mounted) {
-                    context.read<TaskListBloc>().add(const RefreshPaginationList());
-                  }
-                }),
-      ),
+      floatingActionButton:
+          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.taskMainAdd.key))
+              ? const SizedBox.shrink()
+              : CommonFloatingButton(
+                onPressed:
+                    () => context
+                        .push(
+                          '${context.currentPath}/add-task',
+                          extra: TaskResponseData(moduleType: FormActionType.add.value),
+                        )
+                        .then((value) {
+                          if (value == true && context.mounted) {
+                            context.read<TaskListBloc>().add(const RefreshPaginationList());
+                          }
+                        }),
+              ),
     );
   }
 }

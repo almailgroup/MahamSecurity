@@ -17,12 +17,16 @@ class SupervisorListItemView extends StatelessWidget {
     required this.onDeleteTap,
     required this.onEditTap,
     required this.onTapActiveInactive,
+    this.showDeleteButton = true,
+    this.showEditButton = true,
   });
 
   final SupervisorResponseData data;
   final VoidCallback onDeleteTap;
   final VoidCallback onEditTap;
   final VoidCallback onTapActiveInactive;
+  final bool showDeleteButton;
+  final bool showEditButton;
 
   @override
   Widget build(BuildContext context) {
@@ -137,32 +141,37 @@ class SupervisorListItemView extends StatelessWidget {
                   ),
                 ),
               ),
-              const CommonDivider(paddingSize: Spacing.none),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed: onEditTap,
-                      child: Text(
-                        localizations.edit,
-                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+              if (showDeleteButton || showEditButton) ...[
+                const CommonDivider(paddingSize: Spacing.none),
+                Row(
+                  children: [
+                    if (showEditButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onEditTap,
+                          child: Text(
+                            localizations.edit,
+                            style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed: onDeleteTap,
-                      child: Text(
-                        localizations.delete,
-                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                    if (showEditButton && showDeleteButton)
+                      const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    if (showDeleteButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onDeleteTap,
+                          child: Text(
+                            localizations.delete,
+                            style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -180,11 +189,7 @@ class SupervisorListItemShimmer extends StatelessWidget {
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
         child: CommonCard(
-          padding: const EdgeInsetsDirectional.only(
-            start: Spacing.normal,
-            end: Spacing.normal,
-            top: Spacing.normal,
-          ),
+          padding: const EdgeInsetsDirectional.only(start: Spacing.normal, end: Spacing.normal, top: Spacing.normal),
           child: Column(
             children: [
               // Top section with avatar and content
@@ -231,8 +236,8 @@ class SupervisorListItemShimmer extends StatelessWidget {
               ),
               const Gap(Spacing.medium),
               const CommonDivider(paddingSize: Spacing.none),
-              // Activate/Deactivate Button shimmer
 
+              // Activate/Deactivate Button shimmer
               const SizedBox(height: 50, child: Center(child: TextShimmer(width: 100))),
               const CommonDivider(paddingSize: Spacing.none),
               // Edit/Delete Buttons shimmer

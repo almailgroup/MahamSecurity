@@ -337,8 +337,9 @@ class _AddTaskFormState extends State<AddTaskForm> {
                                   context: context,
                                   allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
                                   allowMultiple: true,
-                                  maxFilesCount: 6 - filePathList.length,
                                   maxFileSizeMb: 30,
+                                  maxFilesCount: 6,
+                                  currentFileCount: filePathList.length,
                                 );
                                 if (context.mounted) {
                                   context.read<AddTaskCubit>().addToFiles(files);
@@ -367,8 +368,9 @@ class _AddTaskFormState extends State<AddTaskForm> {
                                 context: context,
                                 allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
                                 allowMultiple: true,
-                                maxFilesCount: 6,
                                 maxFileSizeMb: 30,
+                                maxFilesCount: 6,
+                                currentFileCount: filePathList.length,
                               );
                               if (context.mounted && (files).isNotEmpty) {
                                 context.read<AddTaskCubit>().addToFiles(files);

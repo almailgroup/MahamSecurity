@@ -102,28 +102,28 @@ class _LeaveBalanceTabView extends StatelessWidget {
       builder: (context, leaveData) {
         final leaves = [
           {
-            AppLocalizations.of(context).title: LeaveRequestType.paid.name,
-            AppLocalizations.of(context).consumed: (leaveData?.useingLeave?.annualPaidLeave ?? 0),
-            AppLocalizations.of(context).available: leaveData?.remaining?.annualPaidLeave,
-            AppLocalizations.of(context).annualquota: leaveData?.allowed?.annualPaidLeave,
+            'title': LeaveRequestType.paid.name,
+            'consumed': (leaveData?.useingLeave?.annualPaidLeave ?? 0),
+            'available': leaveData?.remaining?.annualPaidLeave,
+            'annualQuota': leaveData?.allowed?.annualPaidLeave,
           },
           {
-            AppLocalizations.of(context).title: LeaveRequestType.unpaid.name,
-            AppLocalizations.of(context).consumed: (leaveData?.useingLeave?.annualUnpaidLeave ?? 0),
-            AppLocalizations.of(context).available: '∞',
-            AppLocalizations.of(context).annualquota: '∞',
+            'title': LeaveRequestType.unpaid.name,
+            'consumed': (leaveData?.useingLeave?.annualUnpaidLeave ?? 0),
+            'available': '∞',
+            'annualQuota': '∞',
           },
           {
-            AppLocalizations.of(context).title: LeaveRequestType.compOff.name,
-            AppLocalizations.of(context).consumed: (leaveData?.useingLeave?.annualCompOffsLeave ?? 0),
-            AppLocalizations.of(context).available: leaveData?.remaining?.annualCompOffsLeave,
-            AppLocalizations.of(context).annualquota: leaveData?.allowed?.annualCompOffsLeave,
+            'title': LeaveRequestType.compOff.name,
+            'consumed': (leaveData?.useingLeave?.annualCompOffsLeave ?? 0),
+            'available': leaveData?.remaining?.annualCompOffsLeave,
+            'annualQuota': leaveData?.allowed?.annualCompOffsLeave,
           },
           {
-            AppLocalizations.of(context).title: LeaveRequestType.floater.name,
-            AppLocalizations.of(context).consumed: (leaveData?.useingLeave?.annualFloaterLeave ?? 0),
-            AppLocalizations.of(context).available: leaveData?.remaining?.annualFloaterLeave,
-            AppLocalizations.of(context).annualquota: leaveData?.allowed?.annualFloaterLeave,
+            'title': LeaveRequestType.floater.name,
+            'consumed': (leaveData?.useingLeave?.annualFloaterLeave ?? 0),
+            'available': leaveData?.remaining?.annualFloaterLeave,
+            'annualQuota': leaveData?.allowed?.annualFloaterLeave,
           },
         ];
         return ListView.separated(

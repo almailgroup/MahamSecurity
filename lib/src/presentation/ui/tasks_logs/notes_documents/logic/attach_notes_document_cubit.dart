@@ -5,23 +5,26 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/task_repository.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/logic/attach_notes_document_state.dart';
+import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/widgets/widgets.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
 base class AttachNotesDocumentsCubit extends BaseCubit<AttachNotesDocumentsState> {
   AttachNotesDocumentsCubit({
     this.args,
+    this.attachDocumentArgs,
     required TaskRepository taskRepository,
     required UserRepository userRepository,
     required LoadingHandler loadingHandler,
   }) : _loadingHandler = loadingHandler,
        _taskRepository = taskRepository,
        _userRepository = userRepository,
-       super(const AttachNotesDocumentsState());
+       super(AttachNotesDocumentsState(args: attachDocumentArgs));
 
   final PayrollResponseData? args;
   final TaskRepository _taskRepository;
   final UserRepository _userRepository;
   final LoadingHandler _loadingHandler;
+  final AttachDocumentArgs? attachDocumentArgs;
 
   void onNotesChanged(String value) {
     emit(state.copyWith(notes: ExtraInput.dirty(value)));
@@ -40,6 +43,10 @@ base class AttachNotesDocumentsCubit extends BaseCubit<AttachNotesDocumentsState
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }
+  }
+
+  void setData({required List<dynamic> selectImageList, required ExtraInput notes}) {
+    emit(state.copyWith(selectImageList: selectImageList, notes: notes));
   }
 
   void addToFiles(List<dynamic> paths) {
@@ -65,26 +72,40 @@ base class AttachNotesDocumentsCubit extends BaseCubit<AttachNotesDocumentsState
   Future<void> attachNotesDocuments({required String taskId}) async {
     if (!state.isValid) return;
     emit(state.copyWith(status: const ProgressStatus.processing()));
-
-    if (state.selectImageList.isNotEmpty) {
-      final uploadList = state.selectImageList.where((e) => e.runtimeType != String).toList();
-      await uploadDocuments(uploadList);
-    }
-    try {
-      final result = await processRequest(
-        () => _taskRepository.attachNotesDocuments(
-          taskId: taskId,
-          scheduleDocument: state.taskDocument,
-          notes: state.notes.value,
-        ),
-        loadingHandler: _loadingHandler.handleLoading,
-      );
-      if (result != null) {
-        emit(state.copyWith(status: const ProgressStatus.success(true)));
+    if(isGuardDataEdited()){
+      if (state.selectImageList.isNotEmpty) {
+        final uploadList = state.selectImageList.where((e) => e.runtimeType != String).toList();
+        await uploadDocuments(uploadList);
       }
-    } catch (error, stackTrace) {
-      emit(state.copyWith(status: ProgressStatus.failed(error)));
-      handleError(error, stackTrace);
+      try {
+        final result = await processRequest(
+              () => _taskRepository.attachNotesDocuments(
+            taskId: taskId,
+            scheduleDocument: state.taskDocument,
+            notes: state.notes.value,
+          ),
+          loadingHandler: _loadingHandler.handleLoading,
+        );
+        if (result != null) {
+          emit(state.copyWith(status: const ProgressStatus.success(true)));
+        }
+      } catch (error, stackTrace) {
+        emit(state.copyWith(status: ProgressStatus.failed(error)));
+        handleError(error, stackTrace);
+      }
+    }else{
+      emit(state.copyWith(status: const ProgressStatus.success(true)));
     }
+  }
+
+  bool isGuardDataEdited() {
+    final original = state.args;
+
+    final noteChanged = state.notes.value != state.args?.notes;
+    final documentsChanged =
+        state.selectImageList.any((e) => e is! String) ||
+        state.selectImageList.length != original?.scheduledTaskDocuments?.length;
+
+    return documentsChanged || noteChanged;
   }
 }

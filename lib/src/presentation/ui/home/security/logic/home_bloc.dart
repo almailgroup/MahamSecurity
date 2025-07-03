@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:common_extensions/common_extensions.dart';
 import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geocoding/geocoding.dart';
@@ -14,7 +13,6 @@ import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/presentation/logic/main_navigation.dart';
 import 'package:security_saas/src/utils/constants.dart';
-
 import 'home_event.dart';
 import 'home_state.dart';
 
@@ -172,7 +170,6 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         completer.complete(fallbackPosition);
       }
     }();
-
     return completer.future;
   }
 
@@ -209,7 +206,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
 
   Future<void> getLocation(CurrentLocation event, Emitter<HomeState> emit) async {
     try {
-      final position = await getCurrentLocation();
+      final position = (event.isHome ?? false) ? await getCurrentLocation() : event.position;
       if (emit.isDone) return;
 
       final fullAddress = await getAddressFromCoordinates(position?.latitude ?? 0, position?.longitude ?? 0);

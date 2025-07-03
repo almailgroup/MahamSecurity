@@ -341,14 +341,14 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       controller: _guardTypeController,
                       focusNode: _guardTypeFocusNode,
                       readOnly: true,
-                      hintText: localizations.selectGuard,
+                      hintText: 'Select guard type',
                       onTap: () async {
                         context
                             .push(
                               '${context.currentPath}/common-list',
                               extra: CommonListArgs(
                                 data: items,
-                                title: localizations.guardListTitle,
+                                title: 'Guard Type List',
                                 selectedItem: guardType.value,
                               ),
                             )
@@ -808,8 +808,9 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                                       context: context,
                                       allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
                                       allowMultiple: true,
-                                      maxFilesCount: 6 - filePathList.length,
                                       maxFileSizeMb: 30,
+                                      maxFilesCount: 6,
+                                      currentFileCount: filePathList.length,
                                     );
                                     if (context.mounted && (files).isNotEmpty) {
                                       context.read<GuardEntryCubit>().addToFiles(files);
@@ -838,8 +839,9 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                                     context: context,
                                     allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
                                     allowMultiple: true,
-                                    maxFilesCount: 6,
                                     maxFileSizeMb: 30,
+                                    maxFilesCount: 6,
+                                    currentFileCount: filePathList.length,
                                   );
                                   if (context.mounted && (files).isNotEmpty) {
                                     context.read<GuardEntryCubit>().addToFiles(files);

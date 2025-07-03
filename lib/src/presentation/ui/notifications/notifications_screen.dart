@@ -4,8 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/model/notification_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -212,9 +214,42 @@ class _NotificationItemView extends StatelessWidget {
           return l10n.taskScheduled;
         case 3:
           return l10n.taskStatusUpdated;
+        case 4:
+          return 'Leave Applied';
+        case 5:
+          return 'Leave Approved';
+        case 6:
+          return 'Leave Rejected';
+        case 7:
+          return 'Scheduling Created';
         default:
           return notificationType?.title ?? '';
       }
+    }
+
+    String dateRange = '';
+    if (data.notificationType == NotificationType.leaveApplied.value ||
+        data.notificationType == NotificationType.approveLeave.value ||
+        data.notificationType == NotificationType.rejectLeave.value) {
+      final dateFormat = DateFormat('MMMM dd, yyyy');
+      final startDate = DateTime.parse(data.leaves?.leaveDate?[0].date ?? '').toLocal();
+      final lastIndex = data.leaves?.leaveDate?.length ?? 0;
+      final endDate = DateTime.parse(data.leaves?.leaveDate?[lastIndex - 1].date ?? '').toLocal();
+      final isSameDate = startDate.isAtSameMomentAs(endDate);
+      dateRange =
+          isSameDate
+              ? dateFormat.format(startDate)
+              : '${dateFormat.format(startDate)} to ${dateFormat.format(endDate)}';
+    }
+    if (data.notificationType == NotificationType.taskSchedule.value) {
+      final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
+      final startDate = data.scheduledTask?.startDate?.toLocal() ?? DateTime.now();
+      final endDate = data.scheduledTask?.endDate?.toLocal() ?? DateTime.now();
+      final isSameDate = startDate.isAtSameMomentAs(endDate);
+      dateRange =
+          isSameDate
+              ? dateFormat.format(startDate)
+              : '${dateFormat.format(startDate)} to ${dateFormat.format(endDate)}';
     }
 
     String getNotificationMessage(NotificationData data, int? type) {
@@ -222,9 +257,17 @@ class _NotificationItemView extends StatelessWidget {
         case 1:
           return 'Guard ${data.sender?.name} sent an emergency alert at ${data.address?.fullAddress}.';
         case 2:
-          return 'Patrol Duty” has been scheduled for 21 June, 08:00 AM at Site A. Assigned to Guard John Doe.';
+          return '${data.scheduledTask?.task?.title} task has been assign for you on $dateRange. Make sure to report before shift start.';
         case 3:
-          return 'Task ${data.scheduledTask?.task?.title} updated to ${tasksStatus?.name} by ${data.sender?.name} on ${data.createdAt?.toLocal().dateFormat('yyyy-MM-dd hh:mm a')}.';
+          return '${data.scheduledTask?.task?.title} by ${data.sender?.name} was marked as ${tasksStatus?.name} on ${data.createdAt?.toLocal().dateFormat('yyyy-MM-dd hh:mm a')}.';
+        case 4:
+          return '${data.sender?.name} have applied for leave from $dateRange. Waiting for approval.';
+        case 5:
+          return 'Your leave request from $dateRange has been approved.';
+        case 6:
+          return 'Your leave request from $dateRange has been rejected.';
+        case 7:
+          return 'Your duty has been scheduled on ${data.schedulings?.fromDate?.toLocalString('yyyy-MM-dd')} to ${data.schedulings?.toDate?.toLocalString('yyyy-MM-dd')} at ${data.schedulings?.site?.name ?? ''}.';
         default:
           return notificationType?.title ?? '';
       }
@@ -269,6 +312,7 @@ class _NotificationItemView extends StatelessWidget {
             ),
             child: ListTile(
               onTap: () {
+                onTap(context);
                 if (!(data.isRead ?? false)) {
                   context.read<NotificationListBloc>().add(
                     ReadSingleNotificationEvent(data.id ?? '', () {
@@ -324,6 +368,33 @@ class _NotificationItemView extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void onTap(BuildContext context) {
+    NotificationType type = NotificationType.values.firstWhere((element) => element.value == data.notificationType);
+
+    switch (type) {
+      case NotificationType.sosNotification:
+        break;
+      case NotificationType.taskSchedule:
+        context.push('${context.currentPath}/assign-task-list');
+        break;
+      case NotificationType.taskStatusUpdate:
+        context.push('${context.currentPath}/task-list');
+        break;
+      case NotificationType.leaveApplied:
+        context.push('${context.currentPath}/leave');
+        break;
+      case NotificationType.approveLeave:
+        context.push('${context.currentPath}/leave');
+        break;
+      case NotificationType.rejectLeave:
+        context.push('${context.currentPath}/leave');
+        break;
+      case NotificationType.schedulingCreated:
+        context.push('${context.currentPath}/shift-list');
+        break;
+    }
   }
 }
 

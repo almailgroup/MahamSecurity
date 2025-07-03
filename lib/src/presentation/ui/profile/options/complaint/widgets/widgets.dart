@@ -20,12 +20,20 @@ class ComplaintListItemView extends StatelessWidget {
     this.onUpdateTap,
     this.isDetailView = false,
     this.onInfoIconTap,
+    this.onTapDelete,
+    this.showDeleteButton = true,
+    this.showEditButton = true,
+    this.showInfoButton = true,
   });
 
   final ComplaintResponseData data;
   final VoidCallback? onUpdateTap;
   final VoidCallback? onInfoIconTap;
   final bool isDetailView;
+  final bool showDeleteButton;
+  final bool showEditButton;
+  final bool showInfoButton;
+  final VoidCallback? onTapDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +41,6 @@ class ComplaintListItemView extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final hasDocs = data.documents?.isNotEmpty ?? false;
     final hasReplyDocs = data.replyDocuments?.isNotEmpty ?? false;
-
     return CommonCard(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -70,7 +77,7 @@ class ComplaintListItemView extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (!isDetailView)
+                        if (!isDetailView&&showInfoButton)
                           GestureDetector(onTap: onInfoIconTap, child: const SvgImageFromAsset(SvgIcons.icnInfo)),
                       ],
                     ),
@@ -146,9 +153,8 @@ class ComplaintListItemView extends StatelessWidget {
                     BuildFileGrid(
                       showUploadFileButton: false,
                       showRemoveImageButton: false,
-                      onDocumentTap: (filePath) {
-                        context.push('${context.currentPath}/document-view', extra: filePath);
-                      },
+                      onDocumentTap:
+                          (filePath) => context.push('${context.currentPath}/document-view', extra: filePath),
                       onRemoveFile: (index) {},
                       selectImageList: data.documents?.map((e) => e.fileUrl).toList() as List<dynamic>,
                       onAddMoreDocuments: () {},
@@ -181,9 +187,8 @@ class ComplaintListItemView extends StatelessWidget {
                     BuildFileGrid(
                       showUploadFileButton: false,
                       showRemoveImageButton: false,
-                      onDocumentTap: (filePath) {
-                        context.push('${context.currentPath}/document-view', extra: filePath);
-                      },
+                      onDocumentTap:
+                          (filePath) => context.push('${context.currentPath}/document-view', extra: filePath),
                       onRemoveFile: (index) {},
                       selectImageList: data.replyDocuments?.map((e) => e.fileUrl).toList() as List<dynamic>,
                       onAddMoreDocuments: () {},
@@ -196,9 +201,39 @@ class ComplaintListItemView extends StatelessWidget {
               ],
             ),
           ),
-          if (isDetailView) ...[
+          if (isDetailView && showEditButton) ...[
             const CommonDivider(paddingSize: Spacing.none),
-            CommonTileButton(onTap: onUpdateTap ?? () {}, text: context.localizations.update, color: AppColors.green),
+            CommonTileButton(onTap: onUpdateTap ?? () {}, text: context.localizations.update, color: scheme.primary),
+          ] else if (showDeleteButton || showEditButton) ...[
+            const CommonDivider(paddingSize: Spacing.none),
+            Row(
+              children: [
+                if (showEditButton)
+                  Expanded(
+                    child: TextButton(
+                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                      onPressed: onUpdateTap,
+                      child: Text(
+                        AppLocalizations.of(context).update,
+                        style: context.textTheme.bodyMedium?.copyWith(color: scheme.primary),
+                      ),
+                    ),
+                  ),
+                if (showDeleteButton && showEditButton)
+                  const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                if (showDeleteButton)
+                  Expanded(
+                    child: TextButton(
+                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                      onPressed: onTapDelete,
+                      child: Text(
+                        AppLocalizations.of(context).delete,
+                        style: context.textTheme.bodyMedium?.copyWith(color: scheme.error),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ],
       ),

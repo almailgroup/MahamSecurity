@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
 
 sealed class NotificationState extends Equatable {
   const NotificationState();
@@ -12,17 +13,19 @@ class InitialNotificationState extends NotificationState {
 }
 
 class UserSubscriptionNotification extends NotificationState {
-  const UserSubscriptionNotification();
+  final ProgressStatus<bool> status;
+  const UserSubscriptionNotification({required this.status});
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [status];
 }
 
 class UserPointsPurchaseNotification extends NotificationState {
-  const UserPointsPurchaseNotification();
+  final ProgressStatus<bool> status;
+  const UserPointsPurchaseNotification({required this.status});
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [status];
 }
 
 class PushNotificationData extends Equatable {

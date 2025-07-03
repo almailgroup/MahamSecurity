@@ -1,3 +1,5 @@
+import 'package:geolocator/geolocator.dart';
+
 sealed class HomeEvent {
   const HomeEvent();
 }
@@ -8,8 +10,10 @@ class TimerTicked extends HomeEvent {
 
 class CurrentLocation extends HomeEvent {
   final bool isGuardType;
+  final Position? position;
+  final bool? isHome;
 
-  const CurrentLocation(this.isGuardType);
+  const CurrentLocation(this.isGuardType, this.position, this.isHome);
 }
 
 final class GuardCheckIn extends HomeEvent {

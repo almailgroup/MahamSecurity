@@ -4,6 +4,7 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/subscription_mixin.dart' show StreamSubscriptionMixin;
 
 import 'user_profile_event.dart';
@@ -11,8 +12,9 @@ import 'user_profile_state.dart';
 
 final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
     with HydratedMixin, StreamSubscriptionMixin {
-  UserProfileBloc({required UserRepository userRepository})
+  UserProfileBloc({required UserRepository userRepository, required LocalStorageService localStorageService})
     : _userRepository = userRepository,
+      _localStorageService = localStorageService,
       super(
         UserProfileState(isUserAuthorized: userRepository.isUserAuthorized(), data: userRepository.getCurrentUser()),
       ) {
@@ -22,6 +24,7 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
     on<UserLoggedIn>(_onUserLoggedIn, transformer: droppable());
     on<UserLoggedOut>(_onUserLoggedOut, transformer: droppable());
     on<GetCurrentUser>(_getCurrentUser, transformer: droppable());
+    on<GetRolePermission>(_getRolePermission, transformer: droppable());
 
     addSubscription(
       _userRepository.userStream.listen((event) {
@@ -31,6 +34,7 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
   }
 
   final UserRepository _userRepository;
+  final LocalStorageService _localStorageService;
 
   @override
   Future<void> close() async {
@@ -55,6 +59,9 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
 
   FutureOr<void> _onUserProfileUpdated(UserProfileUpdated event, Emitter<UserProfileState> emit) async {
     emit(state.copyWith(data: event.userData));
+    if (state.data?.userType == UserType.supervisor.value) {
+      add(const GetRolePermission());
+    }
   }
 
   FutureOr<void> _onUserLoggedIn(UserLoggedIn event, Emitter<UserProfileState> emit) async {
@@ -89,5 +96,12 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
   @override
   Map<String, dynamic>? toJson(UserProfileState state) {
     return {'isUserAuthorized': state.isUserAuthorized, 'user': state.data?.toJson()};
+  }
+
+  Future<void> _getRolePermission(GetRolePermission event, Emitter<UserProfileState> emit) async {
+    final result = await processRequest(_userRepository.getRolePermission);
+    if (result != null) {
+      emit(state.copyWith(rolePermissionList: _localStorageService.rolePermissionList));
+    }
   }
 }

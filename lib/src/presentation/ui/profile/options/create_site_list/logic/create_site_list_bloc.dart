@@ -1,16 +1,18 @@
 import 'dart:async';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/utils/enum.dart';
-
 import 'create_site_list_event.dart';
 
 base class CreateSiteListBloc extends PaginationListBloc<SiteData> {
-  CreateSiteListBloc(super.initialState, {required this.companyRepository, required this.loadingHandler}) {
+  CreateSiteListBloc(
+    super.initialState, {
+    required this.companyRepository,
+    required this.loadingHandler,
+  }) {
     on<DeleteSiteList>(_deleteSiteList);
     on<ActiveDeActiveSiteList>(_activeInactiveSite);
   }
@@ -25,9 +27,11 @@ base class CreateSiteListBloc extends PaginationListBloc<SiteData> {
 
   Future<void> _activeInactiveSite(ActiveDeActiveSiteList event, Emitter<PaginationListState<SiteData>> emit) async {
     try {
-      await processRequest(() {
-        return companyRepository.activeInactiveSite(siteId: event.id);
-      }, loadingHandler: loadingHandler.handleLoading,throwOnError: true,);
+      await processRequest(
+        () => companyRepository.activeInactiveSite(siteId: event.id),
+        loadingHandler: loadingHandler.handleLoading,
+        throwOnError: true,
+      );
       activeDeActiveSite(emit, event.id, event.index);
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
@@ -38,7 +42,8 @@ base class CreateSiteListBloc extends PaginationListBloc<SiteData> {
     try {
       await processRequest(
         () => companyRepository.deleteSites(siteId: event.id),
-        loadingHandler: loadingHandler.handleLoading,throwOnError: true,
+        loadingHandler: loadingHandler.handleLoading,
+        throwOnError: true,
       );
       deleteData(emit, event.id);
       event.callback();

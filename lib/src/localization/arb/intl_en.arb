@@ -146,7 +146,7 @@
   "shift": "Shift",
   "todayTotalShift": "Today Total Shift:",
   "general": "General:",
-  "address": "Address:",
+  "address": "Address",
   "downloadPaySlip": "Download Pay Slip",
   "viewPaymentHistory": "View Payment History",
   "payrollHistory": "Payroll History",
@@ -241,7 +241,7 @@
   "noSiteAvailable": "No site available",
   "noGuardAvailable": "No guard available",
   "selectFromDate": "Select From Date",
-  "toDate": "To",
+  "toDate": "To Date",
   "selectToDate": "Select To Date",
   "pleaseSelectFromDateFirst": "Please select From Date first",
   "from": "From",
@@ -743,5 +743,11 @@
   "pleaseEnterZipcode": "Please enter zipcode",
   "companyName": "Company Name",
   "pleaseEnterCompanyName": "Please enter company name",
-  "companySettingsUpdatedSuccessfully": "Company settings updated successfully"
+  "companySettingsUpdatedSuccessfully": "Company settings updated successfully",
+  "youCannotEditRunningOrPastSchedules": "You cannot edit running or past schedules.",
+  "areYouSureWantToCheckin": "Are you sure want to check-in?",
+  "areYouSureWantToCheckout": "Are you sure want to check-out?",
+  "youCannotCancelRunningOrPastSchedules": "You cannot cancel running or past schedules.",
+  "youCannotActiveRunningOrPastSchedules": "You cannot active running or past schedules.",
+  "complainDeletedSuccessfully": "Complain deleted successfully."
 }

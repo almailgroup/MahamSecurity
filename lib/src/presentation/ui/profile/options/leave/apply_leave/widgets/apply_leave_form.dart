@@ -49,7 +49,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
     final state = cubit.state;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.userType == UserType.company || widget.userType == UserType.supervisor) {
+      if ({UserType.supervisor, UserType.company}.contains(widget.userType)) {
         cubit.getGuardList();
       }
 
@@ -85,301 +85,306 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final localizations = context.localizations;
     return AutofillGroup(
-      child: Column(
-        spacing: Spacing.xLarge,
-        children: [
-          Column(
+        child: Column(
+            spacing: Spacing.xLarge,
+            children: [
+            Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (widget.userType == UserType.company || widget.userType == UserType.supervisor) ...[
-                // InputFieldDecoration(
-                //   labelText: localizations.guard,
-                //   child: BlocSelector<LeaveCubit, LeaveState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
-                //     selector: (state) => (guard: state.guard, guardList: state.guardList),
-                //     builder: (context, value) {
-                //       final guard = value.guard;
-                //       final guardList =
-                //           value.guardList
-                //               .where((e) => e.isActive == ActiveStatus.active.value)
-                //               .map((e) => e.name ?? '')
-                //               .toList();
-                //       return CustomDropDown(
-                //         key: ValueKey(guardList),
-                //         items: guardList,
-                //         noDataText: localizations.noGuardAvailable,
-                //         value: guard.value,
-                //         onChanged: (value) {
-                //           context.read<LeaveCubit>().onGuardChanged(value ?? '');
-                //           if (_leaveTypeController.text.isNotEmpty) {
-                //             _leaveTypeController.clear();
-                //           }
-                //         },
-                //         hintText: localizations.selectGuard,
-                //       );
-                //     },
-                //   ),
-                // ),
-                BlocSelector<LeaveCubit, LeaveState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
-                  selector: (state) => (guard: state.guard, guardList: state.guardList),
-                  builder: (context, value) {
-                    final guardValue = value.guard;
-                    final guardList = value.guardList;
-                    final items = guardList.map((e) => e.name ?? '').toList();
-                    return InputFieldDecoration(
-                      labelText: localizations.guard,
-                      child: CommonTextField(
-                        controller: _guardController,
-                        readOnly: true,
-                        hintText: localizations.selectGuard,
-                        onTap: () async {
-                          context
-                              .push(
-                                '${context.currentPath}/common-list',
-                                extra: CommonListArgs(
-                                  data: items,
-                                  title: AppLocalizations.of(context).guardList,
-                                  selectedItem: guardValue.value,
-                                ),
-                              )
-                              .then((value) async {
-                                if (value != null) {
-                                  if (context.mounted) {
-                                    context.read<LeaveCubit>().onGuardChanged(value.toString());
-                                    _guardController.text = value.toString();
-                                  }
-                                }
-                              });
-                        },
+        if ({UserType.supervisor, UserType.company}.contains(widget.userType)) ...[
+    // InputFieldDecoration(
+    //   labelText: localizations.guard,
+    //   child: BlocSelector<LeaveCubit, LeaveState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
+    //     selector: (state) => (guard: state.guard, guardList: state.guardList),
+    //     builder: (context, value) {
+    //       final guard = value.guard;
+    //       final guardList =
+    //           value.guardList
+    //               .where((e) => e.isActive == ActiveStatus.active.value)
+    //               .map((e) => e.name ?? '')
+    //               .toList();
+    //       return CustomDropDown(
+    //         key: ValueKey(guardList),
+    //         items: guardList,
+    //         noDataText: localizations.noGuardAvailable,
+    //         value: guard.value,
+    //         onChanged: (value) {
+    //           context.read<LeaveCubit>().onGuardChanged(value ?? '');
+    //           if (_leaveTypeController.text.isNotEmpty) {
+    //             _leaveTypeController.clear();
+    //           }
+    //         },
+    //         hintText: localizations.selectGuard,
+    //       );
+    //     },
+    //   ),
+    // ),
+    BlocSelector<LeaveCubit, LeaveState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
+    selector: (state) => (guard: state.guard, guardList: state.guardList),
+    builder: (context, value) {
+    final guardValue = value.guard;
+    final guardList = value.guardList;
+    final items = guardList.map((e) => e.name ?? '').toList();
+    return InputFieldDecoration(
+    labelText: localizations.guard,
+    child: CommonTextField(
+    controller: _guardController,
+    readOnly: true,
+    hintText: localizations.selectGuard,
+    onTap: () async {
+    context
+        .push(
+    '${context.currentPath}/common-list',
+    extra: CommonListArgs(
+    data: items,
+    title: AppLocalizations.of(context).guardList,
+    selectedItem: guardValue.value,
+    ),
+    )
+        .then((value) async {
+    if (value != null) {
+    if (context.mounted) {
+    context.read<LeaveCubit>().onGuardChanged(value.toString());
+    _guardController.text = value.toString();
+    }
+    }
+    });
+    },
 
-                        textInputAction: TextInputAction.next,
-                        onChanged: (value) => context.read<LeaveCubit>().onGuardChanged(value),
-                      ),
-                    );
-                  },
-                ),
-                const Gap(Spacing.medium),
-              ],
-              InputFieldDecoration(
-                labelText: localizations.selectDate,
-                child: DateRangeCard(leaveTypeController: _leaveTypeController),
-              ),
-              const Gap(Spacing.medium),
-              InputFieldDecoration(
-                labelText: localizations.leaveTypeTitle,
-                child: BlocSelector<LeaveCubit, LeaveState, ExtraInput>(
-                  selector: (state) => state.leaveType,
-                  builder: (context, leaveInput) {
-                    return CommonTextField(
-                      controller: _leaveTypeController,
-                      focusNode: _leaveTypeFocusNode,
-                      hintText: localizations.selectLeaveType,
-                      textInputAction: TextInputAction.next,
-                      readOnly: true,
-                      onTap: _showLeaveTypeDialog,
-                      onChanged: (value) => context.read<LeaveCubit>().onLeaveTypeChanged(value),
-                      errorText: leaveInput.getErrorMessage(context),
-                      suffixIcon: SvgImageFromAsset(SvgIcons.arrowDown, color: context.colorScheme.onSurface),
-                    );
-                  },
-                ),
-              ),
-              BlocSelector<LeaveCubit, LeaveState, ({int selectedIndex, ExtraInput? startDate, ExtraInput? endDate})>(
-                selector:
-                    (state) => (selectedIndex: state.selectedIndex, startDate: state.startDate, endDate: state.endDate),
-                builder: (context, data) {
-                  final startDate = data.startDate?.value;
-                  final endDate = data.endDate?.value;
-                  final selectedIndex = data.selectedIndex;
+    textInputAction: TextInputAction.next,
+    onChanged: (value) => context.read<LeaveCubit>().onGuardChanged(value),
+    ),
+    );
+    },
+    ),
+    const Gap(Spacing.medium),
+    ],
+    InputFieldDecoration(
+    labelText: localizations.selectDate,
+    child: DateRangeCard(leaveTypeController: _leaveTypeController),
+    ),
+    const Gap(Spacing.medium),
+    InputFieldDecoration(
+    labelText: localizations.leaveTypeTitle,
+    child: BlocSelector<LeaveCubit, LeaveState, ExtraInput>(
+    selector: (state) => state.leaveType,
+    builder: (context, leaveInput) {
+    return CommonTextField(
+    controller: _leaveTypeController,
+    focusNode: _leaveTypeFocusNode,
+    hintText: localizations.selectLeaveType,
+    textInputAction: TextInputAction.next,
+    readOnly: true,
+    onTap: _showLeaveTypeDialog,
+    onChanged: (value) => context.read<LeaveCubit>().onLeaveTypeChanged(value),
+    errorText: leaveInput.getErrorMessage(context),
+    suffixIcon: SvgImageFromAsset(SvgIcons.arrowDown, color: context.colorScheme.onSurface),
+    );
+    },
+    ),
+    ),
+    BlocSelector<LeaveCubit, LeaveState, ({int selectedIndex, ExtraInput? startDate, ExtraInput? endDate})>(
+    selector:
+    (state) => (selectedIndex: state.selectedIndex, startDate: state.startDate, endDate: state.endDate),
+    builder: (context, data) {
+    final startDate = data.startDate?.value;
+    final endDate = data.endDate?.value;
+    final selectedIndex = data.selectedIndex;
 
-                  if (startDate.isNullOrEmpty || endDate.isNullOrEmpty) return const SizedBox.shrink();
+    if (startDate.isNullOrEmpty || endDate.isNullOrEmpty) return const SizedBox.shrink();
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Gap(Spacing.medium),
-                      Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: List.generate(tabs.length, (index) {
-                                final isSelected = index == selectedIndex;
-                                return Expanded(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      final cubit = context.read<LeaveCubit>();
-                                      cubit.onSelectedIndexChanged(index);
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 12),
-                                      decoration: BoxDecoration(
-                                        color: isSelected ? Colors.white : Colors.transparent,
-                                        borderRadius: ShapeBorderRadius.medium,
-                                        boxShadow:
-                                            isSelected
-                                                ? [
-                                                  BoxShadow(
-                                                    color: Colors.black.applyOpacity(0.05),
-                                                    offset: const Offset(0, 1),
-                                                    blurRadius: 4,
-                                                  ),
-                                                ]
-                                                : [],
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        tabs[index],
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w500,
-                                          color: isSelected ? Colors.black : Colors.grey.shade600,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }),
-                            ),
-                          ),
-                          if (selectedIndex == 1) _CustomView(leaveTypeController: _leaveTypeController),
-                        ],
-                      ),
-                      const Gap(Spacing.medium),
-                      BlocSelector<LeaveCubit, LeaveState, double>(
-                        selector: (state) => state.leaveDaysCount,
-                        builder: (context, leaveDaysCount) {
-                          return Row(
-                            children: [
-                              Icon(Icons.history, color: context.colorScheme.primary),
-                              const SizedBox(width: Spacing.xSmall),
-                              LinkText(
-                                spans: [
-                                  TextSpan(
-                                    text: localizations.youAreRequestingFor,
-                                    style: TextStyle(color: context.colorScheme.onSurface),
-                                  ),
-                                  TextSpan(
-                                    text: ' $leaveDaysCount ${AppLocalizations.of(context).day}${leaveDaysCount > 1 ? 's' : ''} ',
-                                    style: TextStyle(color: context.colorScheme.onSurface, fontWeight: FontWeight.bold),
-                                  ),
-                                  TextSpan(
-                                    text: localizations.leave,
-                                    style: TextStyle(color: context.colorScheme.onSurface),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ],
-                  );
-                },
-              ),
-              const Gap(Spacing.medium),
-              InputFieldDecoration(
-                labelText: localizations.noteToApprover,
-                child: BlocSelector<LeaveCubit, LeaveState, ExtraInput>(
-                  selector: (state) => state.note,
-                  builder: (context, noteInput) {
-                    return CommonTextField(
-                      controller: _noteController,
-                      focusNode: _noteFocusNode,
-                      hintText: localizations.exNeedToAttendAFamilyFunction,
-                      inputFormatters: [LengthLimitingTextInputFormatter(300)],
-                      textInputAction: TextInputAction.done,
-                      onChanged: (value) => context.read<LeaveCubit>().onNoteChanged(value),
-                      errorText: noteInput.getErrorMessage(context),
-                      maxLines: 5,
-                    );
-                  },
-                ),
-              ),
-              const Gap(Spacing.medium),
-              BlocSelector<
-                LeaveCubit,
-                LeaveState,
-                ({List<dynamic> filePathList, List<DocumentResponseModel> leaveDocuments})
-              >(
-                selector: (state) => (filePathList: state.selectImageList, leaveDocuments: state.leaveDocuments),
-                builder: (context, stateData) {
-                  final filePathList = stateData.filePathList;
-                  return InputFieldDecoration(
-                    labelText: localizations.leaveDocuments,
-                    child:
-                        filePathList.isNotEmpty
-                            ? BuildFileGrid(
-                              onDocumentTap: (filePath) {
-                                context.push('${context.currentPath}/document-view', extra: filePath);
-                              },
-                              onRemoveFile: (index) {
-                                context.read<LeaveCubit>().removeFile(index);
-                              },
-                              selectImageList: filePathList,
-                              onAddMoreDocuments: () {
-                                if (filePathList.length < 6) {
-                                  storagePermission(context, () async {
-                                    List<dynamic>? files = await pickFiles(
-                                      context: context,
-                                      allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
-                                      allowMultiple: true,
-                                      maxFilesCount: 6 - filePathList.length,
-                                      maxFileSizeMb: 30,
-                                    );
-                                    if (context.mounted && (files).isNotEmpty) {
-                                      context.read<LeaveCubit>().addToFiles(files);
-                                      FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
-                                    }
-                                  });
-                                } else {
-                                  showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
-                                }
-                              },
-                            )
-                            : CommonTextField(
-                              controller: _guardDocumentsController,
-                              focusNode: _guardDocumentsFocusNode,
-                              readOnly: true,
-                              hintText: localizations.uploadDocuments,
-                              suffixIcon: SvgImageFromAsset(
-                                SvgIcons.imageUpload,
-                                color: context.colorScheme.onSurfaceVariant,
-                                height: 20,
-                                width: 20,
-                              ),
-                              onTap: () async {
-                                storagePermission(context, () async {
-                                  List<dynamic>? files = await pickFiles(
-                                    context: context,
-                                    allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
-                                    allowMultiple: true,
-                                    maxFilesCount: 6,
-                                    maxFileSizeMb: 30,
-                                  );
-                                  if (context.mounted && (files).isNotEmpty) {
-                                    context.read<LeaveCubit>().addToFiles(files);
-                                    FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
-                                  }
-                                });
-                              },
-                              textInputAction: TextInputAction.done,
-                              // onChanged: (value) => context.read<LeaveCubit>().onNotesChanged(value),
-                            ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
+    return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+    const Gap(Spacing.medium),
+    Column(
+    children: [
+    Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+    color: Colors.grey.shade200,
+    borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+    children: List.generate(tabs.length, (index) {
+    final isSelected = index == selectedIndex;
+    return Expanded(
+    child: GestureDetector(
+    onTap: () {
+    final cubit = context.read<LeaveCubit>();
+    cubit.onSelectedIndexChanged(index);
+    },
+    child: Container(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    decoration: BoxDecoration(
+    color: isSelected ? Colors.white : Colors.transparent,
+    borderRadius: ShapeBorderRadius.medium,
+    boxShadow:
+    isSelected
+    ? [
+    BoxShadow(
+    color: Colors.black.applyOpacity(0.05),
+    offset: const Offset(0, 1),
+    blurRadius: 4,
+    ),
+    ]
+        : [],
+    ),
+    alignment: Alignment.center,
+    child: Text(
+    tabs[index],
+    style: TextStyle(
+    fontWeight: FontWeight.w500,
+    color: isSelected ? Colors.black : Colors.grey.shade600,
+    ),
+    ),
+    ),
+    ),
+    );
+    }),
+    ),
+    ),
+    if (selectedIndex == 1) _CustomView(leaveTypeController: _leaveTypeController),
+    ],
+    ),
+    const Gap(Spacing.medium),
+    BlocSelector<LeaveCubit, LeaveState, double>(
+    selector: (state) => state.leaveDaysCount,
+    builder: (context, leaveDaysCount) {
+    return Row(
+    children: [
+    Icon(Icons.history, color: context.colorScheme.primary),
+    const SizedBox(width: Spacing.xSmall),
+    LinkText(
+    spans: [
+    TextSpan(
+    text: localizations.youAreRequestingFor,
+    style: TextStyle(color: context.colorScheme.onSurface),
+    ),
+    TextSpan(
+    text: ' $leaveDaysCount ${AppLocalizations.of(context).day}${leaveDaysCount > 1 ? 's' : ''} ',
+    style: TextStyle(color: context.colorScheme.onSurface, fontWeight: FontWeight.bold),
+    ),
+    TextSpan(
+    text: localizations.leave,
+    style: TextStyle(color: context.colorScheme.onSurface),
+    ),
+    ],
+    ),
+    ],
+    );
+    },
+    ),
+    ],
+    );
+    },
+    ),
+    const Gap(Spacing.medium),
+    InputFieldDecoration(
+    labelText: localizations.noteToApprover,
+    child: BlocSelector<LeaveCubit, LeaveState, ExtraInput>(
+    selector: (state) => state.note,
+    builder: (context, noteInput) {
+    return CommonTextField(
+    controller: _noteController,
+    focusNode: _noteFocusNode,
+    hintText: localizations.exNeedToAttendAFamilyFunction,
+    inputFormatters: [LengthLimitingTextInputFormatter(300)],
+    textInputAction: TextInputAction.done,
+    onChanged: (value) => context.read<LeaveCubit>().onNoteChanged(value),
+    errorText: noteInput.getErrorMessage(context),
+    maxLines: 5,
+    );
+    },
+    ),
+    ),
+    const Gap(Spacing.medium),
+    BlocSelector<
+    LeaveCubit,
+    LeaveState,
+    ({List<dynamic> filePathList, List<DocumentResponseModel> leaveDocuments})
+    >(
+    selector: (state) => (filePathList: state.selectImageList, leaveDocuments: state.leaveDocuments),
+    builder: (context, stateData) {
+    final filePathList = stateData.filePathList;
+    return InputFieldDecoration(
+    labelText: localizations.leaveDocuments,
+    child:
+    filePathList.isNotEmpty
+    ? BuildFileGrid(
+    onDocumentTap: (filePath) {
+    context.push('${context.currentPath}/document-view', extra: filePath);
+    },
+    onRemoveFile: (index) {
+    context.read<LeaveCubit>().removeFile(index);
+    },
+    selectImageList: filePathList,
+    onAddMoreDocuments: () {
+    if (filePathList.length < 6) {
+    storagePermission(context, () async {
+    List<dynamic>? files = await pickFiles(
+    context: context,
+    allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
+    allowMultiple: true,
+    maxFileSizeMb: 30,
+    maxFilesCount: 6,
+    currentFileCount: filePathList.length,
+    );
+    if (context.mounted && (files).isNotEmpty) {
+    context.read<LeaveCubit>().addToFiles(files);
+    FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
+    }
+    });
+    } else {
+    showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
+    }
+    },
+    )
+        : CommonTextField(
+    controller: _guardDocumentsController,
+    focusNode: _guardDocumentsFocusNode,
+    readOnly: true,
+    hintText: localizations.uploadDocuments,
+    suffixIcon: SvgImageFromAsset(
+    SvgIcons.imageUpload,
+    color: context.colorScheme.onSurfaceVariant,
+    height: 20,
+    width: 20,
+    ),
+    onTap: () async {
+    storagePermission(context, () async {
+    List<dynamic>? files = await pickFiles(
+    context: context,
+    allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
+    allowMultiple: true,
+    maxFileSizeMb: 30,
+    maxFilesCount: 6,
+    currentFileCount: filePathList.length,
+    );
+    if (context.mounted && (files).isNotEmpty) {
+    context.read<LeaveCubit>().addToFiles(files);
+    FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
+    }
+    });
+    },
+    textInputAction: TextInputAction.done,
+    // onChanged: (value) => context.read<LeaveCubit>().onNotesChanged(value),
+    ),
+    );
+    },
+    ),
+    ],
+    ),
+    ],
+    ),
     );
   }
 
   void _showLeaveTypeDialog() {
-    final leaveData = context.read<LeaveCubit>().state.leaveTypeData;
+    final leaveData = context
+        .read<LeaveCubit>()
+        .state
+        .leaveTypeData;
     final cubit = context.read<LeaveCubit>();
     final state = cubit.state;
 
@@ -391,9 +396,12 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
     ];
 
     final leaveTypeToRemaining = {
-      LeaveRequestType.paid.name: leaveData?.remaining?.annualPaidLeave?.toRound ?? '0',
-      LeaveRequestType.compOff.name: leaveData?.remaining?.annualCompOffsLeave?.toString() ?? '0',
-      LeaveRequestType.floater.name: leaveData?.remaining?.annualFloaterLeave?.toString() ?? '0',
+      LeaveRequestType.paid.name: leaveData?.remaining?.annualPaidLeave
+          ?.toRound ?? '0',
+      LeaveRequestType.compOff.name: leaveData?.remaining?.annualCompOffsLeave
+          ?.toString() ?? '0',
+      LeaveRequestType.floater.name: leaveData?.remaining?.annualFloaterLeave
+          ?.toString() ?? '0',
       LeaveRequestType.unpaid.name: '∞',
     };
 
@@ -411,11 +419,13 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
               const Gap(Spacing.small),
               ...leaveOptions.map((option) {
                 final isUnpaid = option == LeaveRequestType.unpaid.name;
-                final trailingText = (leaveTypeToRemaining[option] ?? '0').toString();
+                final trailingText = (leaveTypeToRemaining[option] ?? '0')
+                    .toString();
                 final availableLeaves = double.tryParse(trailingText) ?? 0.0;
 
                 final isSelectable =
-                    isUnpaid || (availableLeaves >= state.leaveDaysCount && state.leaveDaysCount > 0.0);
+                    isUnpaid || (availableLeaves >= state.leaveDaysCount &&
+                        state.leaveDaysCount > 0.0);
 
                 return AbsorbPointer(
                   absorbing: !isSelectable,
@@ -459,16 +469,22 @@ class _CustomView extends StatefulWidget {
 }
 
 class _CustomViewState extends State<_CustomView> {
-  final List<String> halfLeavesList = [LeaveOptions.firstHalf.title, LeaveOptions.secondHalf.title];
+  final List<String> halfLeavesList = [
+    LeaveOptions.firstHalf.title,
+    LeaveOptions.secondHalf.title
+  ];
 
   @override
   Widget build(BuildContext context) {
     return BlocSelector<
-      LeaveCubit,
-      LeaveState,
-      ({ExtraInput? startDate, ExtraInput? endDate, Map<DateTime, String> dailyDurations})
+        LeaveCubit,
+        LeaveState,
+        ({ExtraInput? startDate, ExtraInput? endDate, Map<DateTime,
+            String> dailyDurations})
     >(
-      selector: (state) => (startDate: state.startDate, endDate: state.endDate, dailyDurations: state.dailyDurations),
+      selector: (state) =>
+      (startDate: state.startDate, endDate: state.endDate, dailyDurations: state
+          .dailyDurations),
       builder: (context, data) {
         final startDate = data.startDate?.value;
         final endDate = data.endDate?.value;
@@ -486,37 +502,37 @@ class _CustomViewState extends State<_CustomView> {
         return Column(
           spacing: Spacing.small,
           children:
-              dailyDurations.entries.map((entry) {
-                final date = entry.key;
-                final selected = entry.value;
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Flexible(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: Spacing.normal),
-                        child: Text(DateFormat('dd MMM yyyy').format(date)),
-                      ),
-                    ),
-                    Flexible(
-                      child: CustomDropDown(
-                        items: durationOptions,
-                        value: selected,
-                        dropDownPadding: false,
-                        onChanged: (value) {
-                          context.read<LeaveCubit>().updateDailyDuration(
-                            date,
-                            value!,
-                            leaveTypeController: widget.leaveTypeController,
-                          );
-                        },
-                        hintText: LeaveOptions.fullDay.title,
-                      ),
-                    ),
-                  ],
-                );
-              }).toList(),
+          dailyDurations.entries.map((entry) {
+            final date = entry.key;
+            final selected = entry.value;
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: Spacing.normal),
+                    child: Text(DateFormat('dd MMM yyyy').format(date)),
+                  ),
+                ),
+                Flexible(
+                  child: CustomDropDown(
+                    items: durationOptions,
+                    value: selected,
+                    dropDownPadding: false,
+                    onChanged: (value) {
+                      context.read<LeaveCubit>().updateDailyDuration(
+                        date,
+                        value!,
+                        leaveTypeController: widget.leaveTypeController,
+                      );
+                    },
+                    hintText: LeaveOptions.fullDay.title,
+                  ),
+                ),
+              ],
+            );
+          }).toList(),
         );
       },
     );
@@ -552,15 +568,19 @@ class _DateRangeCardState extends State<DateRangeCard> {
 
     if (startDate != null && endDate != null) {
       if (endDate.isBefore(startDate)) {
-        showErrorMessage(context: context, content: context.localizations.endDateCannotBeEarlierThanStartDate);
+        showErrorMessage(context: context,
+            content: context.localizations.endDateCannotBeEarlierThanStartDate);
         return context.pop();
       }
 
-      final days = calculateDaysBetween(startDate.toString(), endDate.toString());
+      final days = calculateDaysBetween(
+          startDate.toString(), endDate.toString());
 
-      cubit.setStartDate(startDate, leaveTypeController: widget.leaveTypeController);
+      cubit.setStartDate(
+          startDate, leaveTypeController: widget.leaveTypeController);
 
-      cubit.setEndDate(endDate, days.toDouble(), leaveTypeController: widget.leaveTypeController);
+      cubit.setEndDate(endDate, days.toDouble(),
+          leaveTypeController: widget.leaveTypeController);
 
       context.pop();
     }
@@ -611,7 +631,9 @@ class _DateRangeCardState extends State<DateRangeCard> {
         children: [
           InkWell(
             onTap: () {
-              final state = context.read<LeaveCubit>().state;
+              final state = context
+                  .read<LeaveCubit>()
+                  .state;
 
               final start = state.startDate.value;
               final end = state.endDate.value;
@@ -627,7 +649,8 @@ class _DateRangeCardState extends State<DateRangeCard> {
                     title: localizations.selectDate,
                     customContent: SfDateRangePicker(
                       selectionMode: DateRangePickerSelectionMode.range,
-                      initialSelectedRange: startDate != null ? PickerDateRange(startDate, endDate ?? startDate) : null,
+                      initialSelectedRange: startDate != null ? PickerDateRange(
+                          startDate, endDate ?? startDate) : null,
                       onSelectionChanged: _onSelectionChanged,
                       onSubmit: (value) {
                         if (value is PickerDateRange) {
@@ -638,11 +661,13 @@ class _DateRangeCardState extends State<DateRangeCard> {
                       showActionButtons: true,
                       minDate: DateTime.now(),
                       maxDate: maxDate,
-                      monthViewSettings: const DateRangePickerMonthViewSettings(firstDayOfWeek: 1),
+                      monthViewSettings: const DateRangePickerMonthViewSettings(
+                          firstDayOfWeek: 1),
                       selectionColor: context.colorScheme.primary,
                       todayHighlightColor: context.colorScheme.primary,
                       backgroundColor: context.colorScheme.onPrimary,
-                      headerStyle: DateRangePickerHeaderStyle(backgroundColor: context.colorScheme.onPrimary),
+                      headerStyle: DateRangePickerHeaderStyle(
+                          backgroundColor: context.colorScheme.onPrimary),
                     ),
                   );
                 },
@@ -657,14 +682,17 @@ class _DateRangeCardState extends State<DateRangeCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: Spacing.xSmall,
                       children: [
-                        Text(localizations.startDate, style: TextStyle(color: dateColor, fontSize: 16)),
+                        Text(localizations.startDate,
+                            style: TextStyle(color: dateColor, fontSize: 16)),
 
                         BlocSelector<LeaveCubit, LeaveState, ExtraInput?>(
                           selector: (state) => state.startDate,
                           builder: (context, startDate) {
                             return Text(
                               _formatDate(startDate!.value) ?? '--',
-                              style: TextStyle(color: dateColor, fontSize: 18, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: dateColor,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold),
                             );
                           },
                         ),
@@ -676,14 +704,17 @@ class _DateRangeCardState extends State<DateRangeCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(localizations.endDate, style: TextStyle(color: dateColor, fontSize: 16)),
+                      Text(localizations.endDate,
+                          style: TextStyle(color: dateColor, fontSize: 16)),
                       const SizedBox(height: 4),
                       BlocSelector<LeaveCubit, LeaveState, ExtraInput?>(
                         selector: (state) => state.endDate,
                         builder: (context, endDate) {
                           return Text(
                             _formatDate(endDate!.value) ?? '--',
-                            style: TextStyle(color: dateColor, fontSize: 18, fontWeight: FontWeight.bold),
+                            style: TextStyle(color: dateColor,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold),
                           );
                         },
                       ),
@@ -693,20 +724,27 @@ class _DateRangeCardState extends State<DateRangeCard> {
               ],
             ),
           ),
-          BlocSelector<LeaveCubit, LeaveState, ({ExtraInput? startDate, ExtraInput? endDate, double? leaveDaysCount})>(
+          BlocSelector<LeaveCubit,
+              LeaveState,
+              ({ExtraInput? startDate, ExtraInput? endDate, double? leaveDaysCount})>(
             selector:
-                (state) => (startDate: state.startDate, endDate: state.endDate, leaveDaysCount: state.leaveDaysCount),
+                (state) =>
+            (startDate: state.startDate, endDate: state
+                .endDate, leaveDaysCount: state.leaveDaysCount),
             builder: (context, state) {
               if (state.startDate != null && state.endDate != null) {
                 return Positioned(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
                       border: Border.all(color: dateColor),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      '${state.leaveDaysCount} ${AppLocalizations.of(context).day}${(state.leaveDaysCount ?? 0) > 1 ? 's' : ''}',
+                      '${state.leaveDaysCount} ${AppLocalizations
+                          .of(context)
+                          .day}${(state.leaveDaysCount ?? 0) > 1 ? 's' : ''}',
                       style: TextStyle(color: dateColor, fontSize: 14),
                     ),
                   ),

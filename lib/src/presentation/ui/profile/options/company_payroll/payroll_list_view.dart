@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -16,6 +17,8 @@ import 'package:security_saas/src/presentation/ui/profile/options/company_payrol
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../logic/user_profile/user_profile_bloc.dart';
 
 class PayrollListScreen extends StatelessWidget {
   const PayrollListScreen({super.key});
@@ -50,17 +53,20 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
-
     final mediaQueryPadding = context.mediaQueryPadding;
-
     final list = context.select<PayrollListBloc, List<PayrollResponseData>>((value) => value.state.data);
-
     final state = context.read<PayrollListBloc>().state;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
       appBar: CustomAppBar(title: AppLocalizations.of(context).payrollList),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.payrollSettingList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<PayrollListBloc>(
                   loadingWidget: ListView.separated(
@@ -97,9 +103,16 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
                           itemCount: list.length,
                           itemBuilder:
                               (context, index) => PayrollListItemView(
+                                showReleaseSalaryButton:
+                                    {UserType.supervisor}.contains(userType)
+                                        ? (rolePermissionList.contains(RolePermissionEnum.payrollRelease.key))
+                                        : true,
+                                showEditButton:
+                                    {UserType.supervisor}.contains(userType)
+                                        ? (rolePermissionList.contains(RolePermissionEnum.payrollSettingUpdate.key))
+                                        : true,
                                 data: list[index],
-                                onEditTap: () {
-                                  context
+                                onEditTap: () => context
                                       .push(
                                         '${context.currentPath}/add-payroll',
                                         extra: list[index].copyWith(moduleType: FormActionType.edit.value),
@@ -108,9 +121,12 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
                                         if (value == true && context.mounted) {
                                           context.read<PayrollListBloc>().add(const RefreshPaginationList());
                                         }
-                                      });
-                                },
-                                onReleaseTap: () => context.push('${context.currentPath}/release-salary', extra: ReleaseSalaryArgs(guardId: list[index].guard)),
+                                      }),
+                                onReleaseTap:
+                                    () => context.push(
+                                      '${context.currentPath}/release-salary',
+                                      extra: ReleaseSalaryArgs(guardId: list[index].guard),
+                                    ),
                               ),
                         ),
                         SliverGap(mediaQueryPadding.bottom + Spacing.normal),
@@ -119,19 +135,23 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
                   ),
                 ),
               ),
-      floatingActionButton: CommonFloatingButton(
-        onPressed:
-            () => context
-                .push(
-                  '${context.currentPath}/add-payroll',
-                  extra: PayrollResponseData(moduleType: FormActionType.add.value),
-                )
-                .then((value) {
-                  if (value == true && context.mounted) {
-                    context.read<PayrollListBloc>().add(const RefreshPaginationList());
-                  }
-                }),
-      ),
+      floatingActionButton:
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.payrollSettingAdd.key))
+              ? const SizedBox.shrink()
+              : CommonFloatingButton(
+                onPressed:
+                    () => context
+                        .push(
+                          '${context.currentPath}/add-payroll',
+                          extra: PayrollResponseData(moduleType: FormActionType.add.value),
+                        )
+                        .then((value) {
+                          if (value == true && context.mounted) {
+                            context.read<PayrollListBloc>().add(const RefreshPaginationList());
+                          }
+                        }),
+              ),
     );
   }
 }

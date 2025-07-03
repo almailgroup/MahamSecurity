@@ -6,6 +6,7 @@ import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
@@ -51,12 +52,16 @@ class ScheduleItemView extends StatelessWidget {
     required this.onTapEdit,
     required this.onTapDelete,
     required this.onTapCancel,
+    this.showEditButton = true,
+    this.showDeleteButton = true,
   });
 
   final ScheduleResponseData data;
   final VoidCallback onTapEdit;
   final VoidCallback onTapDelete;
   final VoidCallback onTapCancel;
+  final bool showEditButton;
+  final bool showDeleteButton;
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +127,6 @@ class ScheduleItemView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(localizations.siteDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
-
                       iconTextRow(
                         icon: Icons.place,
                         text: data.site?.name ?? '',
@@ -153,7 +157,14 @@ class ScheduleItemView extends StatelessWidget {
                       ),
                       iconTextRow(
                         icon: Icons.access_time_outlined,
-                        text: '${data.shift?.startTime ?? ''}-${data.shift?.endTime ?? ''}',
+                        text: '${convertTo12HourFormat(data.shift?.startTime ?? '')}-${convertTo12HourFormat(data.shift?.endTime ?? '')}',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                      iconTextRow(
+                        icon: Icons.calendar_month_outlined,
+                        text:
+                            '${data.fromDate?.toLocalString('yyyy-MM-dd') ?? ''} To ${data.toDate?.toLocalString('yyyy-MM-dd') ?? ''}',
                         color: colorScheme.primary,
                         textColor: colorScheme.onSurfaceVariant,
                       ),
@@ -163,28 +174,32 @@ class ScheduleItemView extends StatelessWidget {
                 const CommonDivider(paddingSize: Spacing.none),
                 Row(
                   children: [
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapEdit,
-                        child: Text(
-                          AppLocalizations.of(context).edit,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                    if (showEditButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onTapEdit,
+                          child: Text(
+                            AppLocalizations.of(context).edit,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapDelete,
-                        child: Text(
-                          AppLocalizations.of(context).delete,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                    if (showDeleteButton && showEditButton)
+                      const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    if (showDeleteButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onTapDelete,
+                          child: Text(
+                            AppLocalizations.of(context).delete,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    if (showDeleteButton || showEditButton)
+                      const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
                     Expanded(
                       child: TextButton(
                         style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
@@ -228,8 +243,9 @@ class ScheduleItemShimmer extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    IconShimmer(size: 60), // CircleAvatar shimmer (radius 30 = 60px diameter)
-                    Gap(Spacing.normal),
+                    IconShimmer(size: 50),
+                    // CircleAvatar shimmer (radius 30 = 60px diameter)
+                    Gap(Spacing.medium),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -320,10 +336,11 @@ class _IconTextRowShimmer extends StatelessWidget {
     return const Padding(
       padding: EdgeInsets.only(bottom: Spacing.xSmall),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           IconShimmer(size: 20), // Icon shimmer
-          Gap(Spacing.small),
-          TextShimmer(width: 130), // Text shimmer
+          Gap(Spacing.xSmall),
+          TextShimmer(width: 100), // Text shimmer
         ],
       ),
     );

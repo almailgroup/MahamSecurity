@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -16,6 +17,8 @@ import 'package:security_saas/src/presentation/ui/profile/options/role_permissio
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/widget/widget.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../../logic/user_profile/user_profile_bloc.dart';
 
 enum RoleActionType {
   add('Add'),
@@ -65,11 +68,17 @@ class _RoleListViewState extends State<_RoleListView> {
     final mediaQueryPadding = context.mediaQueryPadding;
     final localizations = context.localizations;
     final state = context.read<RoleListBloc>().state;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
       appBar: CustomAppBar(title: AppLocalizations.of(context).roleList),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.supervisorRoleList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<RoleListBloc>(
                   loadingWidget: ListView.separated(
@@ -113,6 +122,18 @@ class _RoleListViewState extends State<_RoleListView> {
                                 itemCount: list.length,
                                 itemBuilder:
                                     (context, index) => RoleItemView(
+                                      showDeleteButton:
+                                          {UserType.supervisor}.contains(userType)
+                                              ? (rolePermissionList.contains(
+                                                RolePermissionEnum.supervisorRoleDelete.key,
+                                              ))
+                                              : true,
+                                      showEditButton:
+                                          {UserType.supervisor}.contains(userType)
+                                              ? (rolePermissionList.contains(
+                                                RolePermissionEnum.supervisorRoleUpdate.key,
+                                              ))
+                                              : true,
                                       isActiveBool: list[index].status == ActiveStatus.active.value,
                                       data: list[index],
                                       onTapEdit: () {
@@ -164,20 +185,27 @@ class _RoleListViewState extends State<_RoleListView> {
                   ),
                 ),
               ),
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(bottom: context.bottomPadding),
-        child: CommonFloatingButton(
-          onPressed: () {
-            context
-                .push('${context.currentPath}/add-role', extra: AddRoleArgs(moduleType: RoleActionType.add.value))
-                .then((value) {
-                  if (value == true && context.mounted) {
-                    context.read<RoleListBloc>().add(const RefreshPaginationList());
-                  }
-                });
-          },
-        ),
-      ),
+      floatingActionButton:
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.supervisorRoleAdd.key))
+              ? null
+              : Padding(
+                padding: EdgeInsets.only(bottom: context.bottomPadding),
+                child: CommonFloatingButton(
+                  onPressed: () {
+                    context
+                        .push(
+                          '${context.currentPath}/add-role',
+                          extra: AddRoleArgs(moduleType: RoleActionType.add.value),
+                        )
+                        .then((value) {
+                          if (value == true && context.mounted) {
+                            context.read<RoleListBloc>().add(const RefreshPaginationList());
+                          }
+                        });
+                  },
+                ),
+              ),
     );
   }
 }

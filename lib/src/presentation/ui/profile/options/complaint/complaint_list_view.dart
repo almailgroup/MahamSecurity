@@ -6,14 +6,19 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/logic/complaint_list_bloc.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/complaint/logic/complaint_list_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/logic/complaint_list_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../logic/user_profile/user_profile_bloc.dart';
 
 class ComplaintListScreen extends StatelessWidget {
   const ComplaintListScreen({super.key});
@@ -48,17 +53,20 @@ class _ComplaintListViewState extends State<_ComplaintListView> with TickerProvi
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
-
     final mediaQueryPadding = context.mediaQueryPadding;
-
     final list = context.select<ComplaintListBloc, List<ComplaintResponseData>>((value) => value.state.data);
-
     final state = context.read<ComplaintListBloc>().state;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
       appBar: CustomAppBar(title: localizations.complaintList),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.complaintList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<ComplaintListBloc>(
                   loadingWidget: ListView.separated(
@@ -96,9 +104,45 @@ class _ComplaintListViewState extends State<_ComplaintListView> with TickerProvi
                           itemBuilder:
                               (context, index) => ComplaintListItemView(
                                 data: list[index],
-                                onInfoIconTap: () {
-                                  context.push('${context.currentPath}/complaint-details', extra: list[index]);
-                                },
+                                showInfoButton:
+                                    {UserType.supervisor}.contains(userType)
+                                        ? (rolePermissionList.contains(RolePermissionEnum.complaintViewDetails.key))
+                                        : true,
+                                showDeleteButton:
+                                    {UserType.supervisor}.contains(userType)
+                                        ? (rolePermissionList.contains(RolePermissionEnum.complaintDelete.key))
+                                        : true,
+                                showEditButton:
+                                    {UserType.supervisor}.contains(userType)
+                                        ? (rolePermissionList.contains(RolePermissionEnum.complaintReply.key))
+                                        : true,
+                                onInfoIconTap:
+                                    () => context.push('${context.currentPath}/complaint-details', extra: list[index]),
+                                onTapDelete:
+                                    () => onDeleteComplain(
+                                      context,
+                                      onTap: () {
+                                        context.pop();
+                                        context.read<ComplaintListBloc>().add(
+                                          DeleteComplaintList(list[index].id.toString(), () {
+                                            showSuccessMessage(
+                                              context: context,
+                                              content: localizations.complainDeletedSuccessfully,
+                                            );
+                                          }),
+                                        );
+                                      },
+                                    ),
+                                onUpdateTap:
+                                    () => context.push(
+                                      '${context.currentPath}/update-complaint',
+                                      extra: ComplaintResponseData(
+                                        id: list[index].id,
+                                        reply: list[index].reply,
+                                        status: list[index].status,
+                                        replyDocuments: list[index].replyDocuments,
+                                      ),
+                                    ),
                               ),
                         ),
                         SliverGap(mediaQueryPadding.bottom + Spacing.normal),
@@ -109,4 +153,37 @@ class _ComplaintListViewState extends State<_ComplaintListView> with TickerProvi
               ),
     );
   }
+}
+
+Future<void> onDeleteComplain(BuildContext context, {required VoidCallback onTap}) async {
+  final localizations = context.localizations;
+  await showDialog<void>(
+    context: context,
+    builder: (context) {
+      return CustomAlertDialog(
+        icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
+        title: localizations.delete,
+        description: localizations.deleteDesc,
+        action: Row(
+          spacing: Spacing.small,
+          children: [
+            Flexible(
+              child: ElevatedButton(
+                onPressed: () => context.pop(),
+                style: ElevatedButtonSecondaryStyle(context),
+                child: Text(localizations.cancel),
+              ),
+            ),
+            Flexible(
+              child: ElevatedButton(
+                onPressed: onTap,
+                style: ElevatedButtonPrimaryStyle(context),
+                child: Text(localizations.delete),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }

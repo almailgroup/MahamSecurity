@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -16,6 +17,7 @@ import 'package:security_saas/src/presentation/ui/profile/options/create_site_li
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+import '../../../../logic/user_profile/user_profile_bloc.dart';
 import 'logic/create_site_list_bloc.dart';
 
 class CreateSiteListView extends StatelessWidget {
@@ -48,12 +50,17 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
     final list = context.select<CreateSiteListBloc, List<SiteData>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
     final state = context.read<CreateSiteListBloc>().state;
-    final localizations = context.localizations;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
+    final localizations = context.localizations;
     return Scaffold(
       appBar: CustomAppBar(title: localizations.siteList),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.siteList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<CreateSiteListBloc>(
                   onRetry: () => context.read<CreateSiteListBloc>().add(const FetchPaginationList()),
@@ -63,9 +70,7 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                     physics: const NeverScrollableScrollPhysics(),
                     shrinkWrap: true,
                     itemBuilder: (_, __) => const SiteItemShimmer(),
-                    separatorBuilder: (context, index) {
-                      return const Gap(Spacing.large);
-                    },
+                    separatorBuilder: (context, index) => const Gap(Spacing.large),
                   ),
                   placeholder: SafeArea(
                     minimum: const EdgeInsets.all(Spacing.xLarge),
@@ -115,31 +120,38 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                                 itemBuilder: (context, index) {
                                   return SiteItemView(
                                     data: list[index],
-                                    onTapEdit: () {
-                                      context
-                                          .push(
-                                            '${context.currentPath}/add-site',
-                                            extra: AddSiteArgs(
-                                              siteId: list[index].id,
-                                              moduleType: AddSiteType.edit.value,
-                                              mobile: list[index].mobile,
-                                              name: list[index].name,
-                                              address: list[index].address?.fullAddress,
-                                              email: list[index].email,
-                                              zipcode: list[index].address?.zipCode,
-                                              countryId: list[index].address?.country,
-                                              city: list[index].address?.city,
-                                              state: list[index].address?.state,
-                                              street: list[index].address?.street,
-                                              country: list[index].address?.country,
-                                            ),
-                                          )
-                                          .then((value) {
-                                            if (value == true && context.mounted) {
-                                              context.read<CreateSiteListBloc>().add(const RefreshPaginationList());
-                                            }
-                                          });
-                                    },
+                                    showDeleteButton:
+                                        {UserType.supervisor}.contains(userType)
+                                            ? (rolePermissionList.contains(RolePermissionEnum.siteDelete.key))
+                                            : true,
+                                    showEditButton:
+                                        {UserType.supervisor}.contains(userType)
+                                            ? (rolePermissionList.contains(RolePermissionEnum.siteUpdate.key))
+                                            : true,
+                                    onTapEdit:
+                                        () => context
+                                            .push(
+                                              '${context.currentPath}/add-site',
+                                              extra: AddSiteArgs(
+                                                siteId: list[index].id,
+                                                moduleType: AddSiteType.edit.value,
+                                                mobile: list[index].mobile,
+                                                name: list[index].name,
+                                                address: list[index].address?.fullAddress,
+                                                email: list[index].email,
+                                                zipcode: list[index].address?.zipCode,
+                                                countryId: list[index].address?.country,
+                                                city: list[index].address?.city,
+                                                state: list[index].address?.state,
+                                                street: list[index].address?.street,
+                                                country: list[index].address?.country,
+                                              ),
+                                            )
+                                            .then((value) {
+                                              if (value == true && context.mounted) {
+                                                context.read<CreateSiteListBloc>().add(const RefreshPaginationList());
+                                              }
+                                            }),
                                     onTapDelete: () {
                                       onDeleteSite(
                                         context,
@@ -206,16 +218,19 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                   ),
                 ),
               ),
-      floatingActionButton: CommonFloatingButton(
-        onPressed:
-            () => context
-                .push('${context.currentPath}/add-site', extra: AddSiteArgs(moduleType: AddSiteType.add.value))
-                .then((value) {
-                  if (value == true && context.mounted) {
-                    context.read<CreateSiteListBloc>().add(const RefreshPaginationList());
-                  }
-                }),
-      ),
+      floatingActionButton:
+          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.siteAdd.key))
+              ? const SizedBox.shrink()
+              : CommonFloatingButton(
+                onPressed:
+                    () => context
+                        .push('${context.currentPath}/add-site', extra: AddSiteArgs(moduleType: AddSiteType.add.value))
+                        .then((value) {
+                          if (value == true && context.mounted) {
+                            context.read<CreateSiteListBloc>().add(const RefreshPaginationList());
+                          }
+                        }),
+              ),
     );
   }
 }

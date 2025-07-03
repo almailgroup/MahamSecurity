@@ -10,11 +10,20 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/widgets/widgets.dart';
 
 class PayrollListItemView extends StatelessWidget {
-  const PayrollListItemView({super.key, required this.data, required this.onEditTap, required this.onReleaseTap});
+  const PayrollListItemView({
+    super.key,
+    required this.data,
+    required this.onEditTap,
+    required this.onReleaseTap,
+    this.showEditButton = true,
+    this.showReleaseSalaryButton = true,
+  });
 
   final PayrollResponseData data;
   final VoidCallback onEditTap;
   final VoidCallback onReleaseTap;
+  final bool showEditButton;
+  final bool showReleaseSalaryButton;
 
   @override
   Widget build(BuildContext context) {
@@ -127,14 +136,18 @@ class PayrollListItemView extends StatelessWidget {
                 ),
               ),
               const Gap(Spacing.normal),
-              const CommonDivider(paddingSize: Spacing.none),
+              if (showReleaseSalaryButton || showEditButton) const CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  Expanded(child: CommonTileButton(onTap: onEditTap, text: context.localizations.edit)),
-                  const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(
-                    child: CommonTileButton(onTap: onReleaseTap, text: AppLocalizations.of(context).releaseSalary),
-                  ),
+                  if (showEditButton) ...[
+                    Expanded(child: CommonTileButton(onTap: onEditTap, text: context.localizations.edit)),
+                  ],
+                  if (showReleaseSalaryButton && showEditButton)
+                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                  if (showReleaseSalaryButton)
+                    Expanded(
+                      child: CommonTileButton(onTap: onReleaseTap, text: AppLocalizations.of(context).releaseSalary),
+                    ),
                 ],
               ),
             ],
@@ -238,6 +251,7 @@ class WageColumn extends StatelessWidget {
     if (value == null) return const SizedBox.shrink();
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(label, style: textStyle),
         const Gap(Spacing.xSmall),

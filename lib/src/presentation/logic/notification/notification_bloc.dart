@@ -3,14 +3,20 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/presentation/logic/notification.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/log.dart';
 import 'package:security_saas/src/utils/subscription_mixin.dart';
+
+import '../../../app/bloc_observer.dart' show AppBlocObserver;
 
 final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> with StreamSubscriptionMixin {
   NotificationBloc({required CommonRepository commonRepository})
@@ -20,7 +26,7 @@ final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> 
     on<NotificationInitialize>(_onNotificationInitialize);
     on<NotificationReceived>(_onNotificationReceived);
     on<NotificationOpenedApp>(_onNotificationOpenedApp);
-
+    Bloc.observer = AppBlocObserver(navigatorKey);
     addAllSubscriptions([
       _commonRepository.onRemoveMessage.listen(_onRemoveMessage),
       _commonRepository.onRemoteMessageOpenedApp.listen(_onRemoteMessageOpenedApp),
@@ -33,6 +39,7 @@ final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> 
   final CommonRepository _commonRepository;
   late final FlutterLocalNotificationsPlugin _notificationsPlugin = FlutterLocalNotificationsPlugin();
   final AudioPlayer _sosPlayer = AudioPlayer();
+  final GlobalKey<NavigatorState> navigatorKey = GlobalKey();
 
   @override
   Future<void> close() {
@@ -81,7 +88,21 @@ final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> 
     }
     if (event.payload == null) return;
     final payloadData = jsonDecode(event.payload!);
-
+    Log.debug('notification onTap called${event.payload}');
+    Log.debug('notification onTap called');
+    // add(NotificationOnTap(payloadData as Map<String, dynamic>));
+    // Future.microtask(() {
+    //   final context = navigatorKey.currentContext;
+    //   final path = context?.currentPath ?? '';
+    //   if (context != null) {
+    //     context.push('$path/task-list');
+    //     Log.debug('Navigation triggered to $path/task-list');
+    //   } else {
+    //     Log.debug('Context was null during notification tap.');
+    //   }
+    // });
+    // navigatorKey.currentContext?.push('${navigatorKey.currentContext?.currentPath}/task-list');
+    // Log.debug('called last');
     add(NotificationOpenedApp(payloadData: payloadData as Map<String, dynamic>));
   }
 
@@ -178,10 +199,10 @@ final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> 
           },);
           break;
         case '2':
-          emit(const UserPointsPurchaseNotification());
+          emit(const UserPointsPurchaseNotification(status: ProgressStatus.processing()));
           break;
         case '3':
-          emit(const UserSubscriptionNotification());
+          emit(const UserSubscriptionNotification(status: ProgressStatus.processing()));
           break;
         default:
           break;
@@ -190,5 +211,70 @@ final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> 
     emit(const InitialNotificationState());
   }
 
+
   FutureOr<void> _onNotificationOpenedApp(NotificationOpenedApp event, Emitter<NotificationState> emit) {}
+
+  // void onTap(NotificationOnTap event, Emitter<NotificationState> emit) {
+  //   NotificationType type = NotificationType.values.firstWhere((element) => element.value == event.payloadData {'notificationType' : notificationType} );
+  //   final context = navigatorKey.currentContext;
+  //   switch (type) {
+  //     case NotificationType.sosNotification:
+  //       break;
+  //     case NotificationType.taskSchedule:
+  //       context?.push('${context.currentPath}/assign-task-list');
+  //       break;
+  //     case NotificationType.taskStatusUpdate:
+  //       context?.push('${context.currentPath}/task-list');
+  //       break;
+  //     case NotificationType.leaveApplied:
+  //       context?.push('${context.currentPath}/leave');
+  //       break;
+  //     case NotificationType.approveLeave:
+  //       context?.push('${context.currentPath}/leave');
+  //       break;
+  //     case NotificationType.rejectLeave:
+  //       context?.push('${context.currentPath}/leave');
+  //       break;
+  //     case NotificationType.schedulingCreated:
+  //       context?.push('${context.currentPath}/shift-list');
+  //       break;
+  //   }
+  // }
+  void onTap(NotificationOnTap event, Emitter<NotificationState> emit) {
+    final payload = event.payloadData;
+    final context = navigatorKey.currentContext;
+
+    if (payload case {'notificationType': String notificationValue}) {
+      try {
+        final type = NotificationType.values.firstWhere((e) => e.value == notificationValue);
+
+        switch (type) {
+          case NotificationType.sosNotification:
+          // You can handle SOS tap here if needed
+            break;
+
+          case NotificationType.taskSchedule:
+            context?.push('${context.currentPath}/assign-task-list');
+            break;
+
+          case NotificationType.taskStatusUpdate:
+            context?.push('${context.currentPath}/task-list');
+            break;
+
+          case NotificationType.leaveApplied:
+          case NotificationType.approveLeave:
+          case NotificationType.rejectLeave:
+            context?.push('${context.currentPath}/leave');
+            break;
+
+          case NotificationType.schedulingCreated:
+            context?.push('${context.currentPath}/shift-list');
+            break;
+        }
+      } catch (e) {
+        Log.debug('Invalid or unknown notificationType: $notificationValue');
+      }
+    }
+  }
+
 }

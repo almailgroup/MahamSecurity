@@ -19,8 +19,18 @@ import 'package:security_saas/src/presentation/ui/tasks_logs/widgets/widgets.dar
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
+import 'notes_documents/widgets/widgets.dart';
+
+class TasksLogsArgument {
+  final bool isShowLeading;
+
+  const TasksLogsArgument({this.isShowLeading = false});
+}
+
 class TasksView extends StatelessWidget {
-  const TasksView({super.key});
+  const TasksView({super.key, required this.args});
+
+  final TasksLogsArgument args;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +39,7 @@ class TasksView extends StatelessWidget {
         BlocProvider<TasksBloc>(
           create:
               (context) => TasksBloc(
-                const TasksState(),
+                TasksState(args: args),
                 taskRepository: RepositoryProvider.of(context),
                 loadingHandler: LoadingDialogHandler(context: context),
               ),
@@ -43,13 +53,15 @@ class TasksView extends StatelessWidget {
               ),
         ),
       ],
-      child: const _TasksView(),
+      child: _TasksView(isShowLeading: args.isShowLeading),
     );
   }
 }
 
 class _TasksView extends StatefulWidget {
-  const _TasksView();
+  const _TasksView({required this.isShowLeading});
+
+  final bool isShowLeading;
 
   @override
   State<_TasksView> createState() => _TasksViewState();
@@ -69,7 +81,7 @@ class _TasksViewState extends State<_TasksView> with TickerProviderStateMixin {
     final localizations = context.localizations;
 
     return Scaffold(
-      appBar: CustomAppBar(title: localizations.tasks, showLeading: false),
+      appBar: CustomAppBar(title: localizations.tasks, showLeading: widget.isShowLeading),
       body: Column(
         children: [
           FillTabBar(
@@ -145,7 +157,12 @@ class _TasksTabView extends StatelessWidget {
                         (context, index) => TaskLogsItemView(
                           data: list[index],
                           onAttachNotesDocuments: () {
-                            context.push('${context.currentPath}/notes-documents', extra: list[index].id);
+                            context.push('${context.currentPath}/notes-documents', extra: AttachDocumentArgs(
+                                taskId: list[index].id, notes: list[index].note, scheduledTaskDocuments: list[index].scheduledTaskDocuments)).then((value) {
+                              if (value == true) {
+                                context.read<TasksBloc>().add(const RefreshPaginationList());
+                              }
+                            },);
                           },
                           onChanged: (value) {
                             if (value == list[index].status?.name || value == TasksStatus.pending.name) {
@@ -215,7 +232,7 @@ class _LogsTabView extends StatelessWidget {
                         (context, index) => TaskLogsItemView(
                           data: list[index],
                           onAttachNotesDocuments: () {
-                            context.push('${context.currentPath}/notes-documents', extra: list[index].id);
+                            // context.push('${context.currentPath}/notes-documents', extra: list[index].id);
                           },
                           onChanged: (p0) {},
                           tabIndex: 1,

@@ -23,32 +23,33 @@ class EmptyDataView extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.emptyView,
-        child: Column(
-          spacing: Spacing.xLarge,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null)
-              Flexible(
-                child: Container(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Spacing.small),
+          child: Column(
+            spacing: Spacing.large,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null)
+                Container(
                   constraints: const BoxConstraints(maxWidth: 320, maxHeight: 320),
-                  child: Center(heightFactor: 1.0, widthFactor: 1.0, child: icon),
+                  child: icon,
                 ),
-              ),
-            Column(
-              spacing: Spacing.small,
-              children: [
-                DefaultTextStyle.merge(style: textTheme.titleLarge, textAlign: TextAlign.center, child: Text(title)),
-                if (!description.isNullOrEmpty) ...[
-                  Text(
-                    description ?? '',
-                    style: TextStyle(color: colorScheme.onSurfaceVariant),
-                    textAlign: TextAlign.center,
-                  ),
+              Column(
+                spacing: Spacing.small,
+                children: [
+                  DefaultTextStyle.merge(style: textTheme.titleLarge, textAlign: TextAlign.center, child: Text(title)),
+                  if (!description.isNullOrEmpty) ...[
+                    Text(
+                      description ?? '',
+                      style: TextStyle(color: colorScheme.onSurfaceVariant),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ],
-              ],
-            ),
-            if (action != null) ...[action!],
-          ],
+              ),
+              if (action != null) ...[action!],
+            ],
+          ),
         ),
       ),
     );
@@ -87,10 +88,12 @@ class EmptyStateView<B extends BlocBase<BaseState>> extends StatelessWidget {
 
     final error = context.select<B, Object?>((value) => value.state.error);
     if (error != null) {
-      return SingleChildScrollView(
-        child: SafeArea(
-          minimum: const EdgeInsets.all(Spacing.normal),
-          child: DataErrorView(error: error, onRetry: onRetry),
+      return Center(
+        child: SingleChildScrollView(
+          child: SafeArea(
+            minimum: const EdgeInsets.all(Spacing.normal),
+            child: DataErrorView(error: error, onRetry: onRetry),
+          ),
         ),
       );
     }

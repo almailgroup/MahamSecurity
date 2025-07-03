@@ -14,8 +14,10 @@ import 'package:security_saas/src/presentation/ui/profile/options/instruction/co
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/logic/company_instruction_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/logic/company_instruction_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/widget/widget.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
+import '../../../../../logic/user_profile/user_profile_bloc.dart';
 import 'logic/company_instruction_bloc.dart';
 
 class CompanyInstructionView extends StatelessWidget {
@@ -49,11 +51,17 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
     final mediaQueryPadding = context.mediaQueryPadding;
     final localizations = context.localizations;
     final state = context.read<CompanyInstructionBloc>().state;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
       appBar: CustomAppBar(title: localizations.instruction, showLeading: false),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.instructionList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<CompanyInstructionBloc>(
                   loadingWidget: ListView.builder(
@@ -94,6 +102,14 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
                                 itemBuilder:
                                     (context, index) => InstructionItemView(
                                       data: list[index],
+                                      showDeleteButton:
+                                          {UserType.supervisor}.contains(userType)
+                                              ? (rolePermissionList.contains(RolePermissionEnum.instructionDelete.key))
+                                              : true,
+                                      showEditButton:
+                                          {UserType.supervisor}.contains(userType)
+                                              ? (rolePermissionList.contains(RolePermissionEnum.instructionUpdate.key))
+                                              : true,
                                       onTapDelete: () {
                                         onDeleteInstruction(
                                           context,
@@ -141,23 +157,26 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
                   ),
                 ),
               ),
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(bottom: context.bottomPadding),
-        child: CommonFloatingButton(
-          onPressed: () {
-            context
-                .push(
-                  '${context.currentPath}/instruction-entry',
-                  extra: AddInstructionArgs(moduleType: InstructionActionType.add.value),
-                )
-                .then((value) {
-                  if (value == true && context.mounted) {
-                    context.read<CompanyInstructionBloc>().add(const RefreshPaginationList());
-                  }
-                });
-          },
-        ),
-      ),
+      floatingActionButton:
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.instructionAdd.key))
+              ? null
+              : Padding(
+                padding: EdgeInsets.only(bottom: context.bottomPadding),
+                child: CommonFloatingButton(
+                  onPressed:
+                      () => context
+                          .push(
+                            '${context.currentPath}/instruction-entry',
+                            extra: AddInstructionArgs(moduleType: InstructionActionType.add.value),
+                          )
+                          .then((value) {
+                            if (value == true && context.mounted) {
+                              context.read<CompanyInstructionBloc>().add(const RefreshPaginationList());
+                            }
+                          }),
+                ),
+              ),
     );
   }
 }

@@ -10,7 +10,6 @@ import 'package:security_saas/src/presentation/components/common_quill_editor.da
 import 'package:security_saas/src/presentation/ui/settings/option/leave_policy/add_leave_policy/logic/add_leave_policy_cubit.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/leave_policy/add_leave_policy/logic/add_leave_policy_state.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 class AddLeavePolicyForm extends StatefulWidget {
   final LeavePolicyRequest args;
@@ -41,7 +40,6 @@ class _AddLeavePolicyFormState extends State<AddLeavePolicyForm> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
-
     return AutofillGroup(
       child: Column(
         children: [
@@ -55,7 +53,6 @@ class _AddLeavePolicyFormState extends State<AddLeavePolicyForm> {
               selector: (state) => (leavePolicy: state.leavePolicy, quillController: state.leavePolicyQuillController),
               builder: (context, value) {
                 final hasError = (value.leavePolicy.getErrorMessage(context) ?? '').isNotEmpty;
-                Log.debug('has Error $hasError');
                 return CommonQuillEditor(
                   controller: value.quillController,
                   focusNode: _leavePolicyFocusNode,
@@ -70,14 +67,8 @@ class _AddLeavePolicyFormState extends State<AddLeavePolicyForm> {
                             title: Text(ctx.localizations.openLink),
                             content: Text(link),
                             actions: [
-                              TextButton(
-                                onPressed: () => ctx.pop(false),
-                                child: Text(ctx.localizations.cancel),
-                              ),
-                              TextButton(
-                                onPressed: () => ctx.pop(true),
-                                child: Text(ctx.localizations.openLink),
-                              ),
+                              TextButton(onPressed: () => ctx.pop(false), child: Text(ctx.localizations.cancel)),
+                              TextButton(onPressed: () => ctx.pop(true), child: Text(ctx.localizations.openLink)),
                             ],
                           ),
                     );

@@ -171,7 +171,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "addVisitorUsingBottomRightButton": MessageLookupByLibrary.simpleMessage(
       "Add visitor using the bottom right button.",
     ),
-    "address": MessageLookupByLibrary.simpleMessage("Address:"),
+    "address": MessageLookupByLibrary.simpleMessage("Address"),
     "addressDetails": MessageLookupByLibrary.simpleMessage("Address Details"),
     "addressLabel": MessageLookupByLibrary.simpleMessage("Address"),
     "allAmountsDisplayedInThisPayslipAreIn":
@@ -211,6 +211,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "approvedBy": m1,
     "areYouSureWantToActiveGuardTypeDesc": MessageLookupByLibrary.simpleMessage(
       "Are you sure want to active guard type?",
+    ),
+    "areYouSureWantToCheckin": MessageLookupByLibrary.simpleMessage(
+      "Are you sure want to check-in?",
+    ),
+    "areYouSureWantToCheckout": MessageLookupByLibrary.simpleMessage(
+      "Are you sure want to check-out?",
     ),
     "areYouSureWantToInactiveGuardTypeDesc":
         MessageLookupByLibrary.simpleMessage(
@@ -307,6 +313,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "companySettings": MessageLookupByLibrary.simpleMessage("Company Settings"),
     "companySettingsUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "Company settings updated successfully",
+    ),
+    "complainDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
+      "Complain deleted successfully.",
     ),
     "complaintDetails": MessageLookupByLibrary.simpleMessage(
       "Complaint Details",
@@ -1351,7 +1360,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Request timeout! Please try again.",
     ),
     "title": MessageLookupByLibrary.simpleMessage("Title"),
-    "toDate": MessageLookupByLibrary.simpleMessage("To"),
+    "toDate": MessageLookupByLibrary.simpleMessage("To Date"),
     "toTime": MessageLookupByLibrary.simpleMessage("To Time"),
     "toTimeMustBeLaterThanFromTime": MessageLookupByLibrary.simpleMessage(
       "To Time must be later than From Time.",
@@ -1478,6 +1487,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "yesLabel": MessageLookupByLibrary.simpleMessage("Yes"),
     "youAreRequestingFor": MessageLookupByLibrary.simpleMessage(
       "You are requesting for ",
+    ),
+    "youCannotActiveRunningOrPastSchedules":
+        MessageLookupByLibrary.simpleMessage(
+          "You cannot active running or past schedules.",
+        ),
+    "youCannotCancelRunningOrPastSchedules":
+        MessageLookupByLibrary.simpleMessage(
+          "You cannot cancel running or past schedules.",
+        ),
+    "youCannotEditRunningOrPastSchedules": MessageLookupByLibrary.simpleMessage(
+      "You cannot edit running or past schedules.",
     ),
     "youDoNotHaveAnActiveScheduleAtTheMoment": MessageLookupByLibrary.simpleMessage(
       "You do not have an active schedule at the moment, so check-in is not allowed.",

@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
-import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -15,6 +15,7 @@ import 'package:security_saas/src/presentation/ui/profile/options/add_guard/logi
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+import '../../../../logic/user_profile/user_profile_bloc.dart';
 import 'logic/guard_list_bloc.dart';
 
 class GuardListScreen extends StatelessWidget {
@@ -48,11 +49,16 @@ class _GuardListScreenState extends State<_GuardListScreen> {
     final mediaQueryPadding = context.mediaQueryPadding;
     final localizations = context.localizations;
     final state = context.read<GuardListBloc>().state;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
       appBar: CustomAppBar(title: localizations.guardListTitle),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.guardList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<GuardListBloc>(
                   loadingWidget: ListView.separated(
@@ -91,60 +97,72 @@ class _GuardListScreenState extends State<_GuardListScreen> {
                               const SliverGap(Spacing.large),
                               SliverGuardList(
                                 itemCount: list.length,
+
                                 itemBuilder:
                                     (context, index) => GuardItemView(
+                                      showInfoButton:
+                                          {UserType.supervisor}.contains(userType)
+                                              ? (rolePermissionList.contains(RolePermissionEnum.guardView.key))
+                                              : true,
+                                      showDeleteButton:
+                                          {UserType.supervisor}.contains(userType)
+                                              ? (rolePermissionList.contains(RolePermissionEnum.guardDelete.key))
+                                              : true,
+                                      showEditButton:
+                                          {UserType.supervisor}.contains(userType)
+                                              ? (rolePermissionList.contains(RolePermissionEnum.guardUpdate.key))
+                                              : true,
                                       data: list[index],
-                                      onTapDelete: () => onDeleteGuard(
-                                          context,
-                                          onTap: () {
-                                            context.pop();
-                                            context.read<GuardListBloc>().add(
-                                              DeleteGuardList(list[index].id.toString(), () {
-                                                showSuccessMessage(
-                                                  context: context,
-                                                  content: localizations.guardDeletedSuccessfully,
-                                                );
+                                      onTapDelete:
+                                          () => onDeleteGuard(
+                                            context,
+                                            onTap: () {
+                                              context.pop();
+                                              context.read<GuardListBloc>().add(
+                                                DeleteGuardList(list[index].id.toString(), () {
+                                                  showSuccessMessage(
+                                                    context: context,
+                                                    content: localizations.guardDeletedSuccessfully,
+                                                  );
+                                                }),
+                                              );
+                                            },
+                                          ),
+                                      onTapEdit:
+                                          () => context
+                                              .push(
+                                                '${context.currentPath}/guard-entry',
+                                                extra: GuardResponseData(
+                                                  id: list[index].id,
+                                                  moduleType: FormActionType.edit.value,
+                                                  name: list[index].name,
+                                                  email: list[index].email,
+                                                  mobile: list[index].mobile,
+                                                  profileImage: list[index].profileImage,
+                                                  isActive: list[index].isActive,
+                                                  address: list[index].address,
+                                                  createdAt: list[index].createdAt,
+                                                  guard: list[index].guard,
+                                                  guardType: list[index].guardType,
+                                                  guardDocuments: list[index].guardDocuments,
+                                                ),
+                                              )
+                                              .then((value) {
+                                                if (value == true && context.mounted) {
+                                                  context.read<GuardListBloc>().add(const RefreshPaginationList());
+                                                }
                                               }),
-                                            );
-                                          },
-                                        ),
-                                      onTapEdit: () {
-                                        context
-                                            .push(
-                                              '${context.currentPath}/guard-entry',
-                                              extra: GuardResponseData(
-                                                id: list[index].id,
-                                                moduleType: FormActionType.edit.value,
-                                                name: list[index].name,
-                                                email: list[index].email,
-                                                mobile: list[index].mobile,
-                                                profileImage: list[index].profileImage,
-                                                isActive: list[index].isActive,
-                                                address: list[index].address,
-                                                createdAt: list[index].createdAt,
-                                                guard: list[index].guard,
-                                                guardType: list[index].guardType,
-                                                guardDocuments: list[index].guardDocuments,
-                                              ),
-                                            )
-                                            .then((value) {
-                                              if (value == true && context.mounted) {
-                                                context.read<GuardListBloc>().add(const RefreshPaginationList());
-                                              }
-                                            });
-                                      },
-                                      onTapActiveInactive: () {
-                                        onActiveInActiveGuard(
-                                          context,
-                                          onTap: () {
-                                            context.pop();
-                                            context.read<GuardListBloc>().add(
-                                              ActiveDeActiveGuardList(list[index].id.toString(), index),
-                                            );
-                                          },
-                                          isActive: list[index].isActive == ActiveStatus.active.value,
-                                        );
-                                      },
+                                      onTapActiveInactive:
+                                          () => onActiveInActiveGuard(
+                                            context,
+                                            onTap: () {
+                                              context.pop();
+                                              context.read<GuardListBloc>().add(
+                                                ActiveDeActiveGuardList(list[index].id.toString(), index),
+                                              );
+                                            },
+                                            isActive: list[index].isActive == ActiveStatus.active.value,
+                                          ),
                                     ),
                               ),
                               SliverGap(mediaQueryPadding.bottom + Spacing.normal),
@@ -156,19 +174,22 @@ class _GuardListScreenState extends State<_GuardListScreen> {
                   ),
                 ),
               ),
-      floatingActionButton: CommonFloatingButton(
-        onPressed:
-            () => context
-                .push(
-                  '${context.currentPath}/guard-entry',
-                  extra: GuardResponseData(moduleType: FormActionType.add.value),
-                )
-                .then((value) {
-                  if (value == true && context.mounted) {
-                    context.read<GuardListBloc>().add(const RefreshPaginationList());
-                  }
-                }),
-      ),
+      floatingActionButton:
+          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.guardAdd.key))
+              ? null
+              : CommonFloatingButton(
+                onPressed:
+                    () => context
+                        .push(
+                          '${context.currentPath}/guard-entry',
+                          extra: GuardResponseData(moduleType: FormActionType.add.value),
+                        )
+                        .then((value) {
+                          if (value == true && context.mounted) {
+                            context.read<GuardListBloc>().add(const RefreshPaginationList());
+                          }
+                        }),
+              ),
     );
   }
 }

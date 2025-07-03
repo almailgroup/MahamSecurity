@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
-import 'package:security_saas/src/core/logic/pagination_list.dart';
+import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -15,6 +15,8 @@ import 'package:security_saas/src/presentation/ui/profile/options/create_guard_t
 import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/widget/widget.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../logic/user_profile/user_profile_bloc.dart';
 
 class CreateGuardTypeView extends StatelessWidget {
   const CreateGuardTypeView({super.key});
@@ -49,11 +51,17 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
     final l10n = context.localizations;
     final ThemeData(:colorScheme) = context.theme;
     final ThemeData(:textTheme) = context.theme;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
       appBar: CustomAppBar(title: l10n.guardTypeTitle),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.guardTypeList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<CreateGuardTypeBloc>(
                   loadingWidget: ListView.separated(
@@ -115,6 +123,14 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
                                 itemCount: list.length,
                                 itemBuilder: (context, index) {
                                   return GuardTypeView(
+                                    showDeleteButton:
+                                        {UserType.supervisor}.contains(userType)
+                                            ? (rolePermissionList.contains(RolePermissionEnum.guardTypeDelete.key))
+                                            : true,
+                                    showEditButton:
+                                        {UserType.supervisor}.contains(userType)
+                                            ? (rolePermissionList.contains(RolePermissionEnum.guardTypeUpdate.key))
+                                            : true,
                                     textTheme: textTheme,
                                     l10n: l10n,
                                     colorScheme: colorScheme,
@@ -162,14 +178,18 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
                 ),
               ),
 
-      floatingActionButton: CommonFloatingButton(
-        onPressed: () async {
-          var isRefresh = await createOrUpdateGuardTypeDialog(context: context);
-          if (isRefresh && context.mounted) {
-            context.read<CreateGuardTypeBloc>().add(const RefreshPaginationList());
-          }
-        },
-      ),
+      floatingActionButton:
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.guardTypeAdd.key))
+              ? null
+              : CommonFloatingButton(
+                onPressed: () async {
+                  var isRefresh = await createOrUpdateGuardTypeDialog(context: context);
+                  if (isRefresh && context.mounted) {
+                    context.read<CreateGuardTypeBloc>().add(const RefreshPaginationList());
+                  }
+                },
+              ),
     );
   }
 }

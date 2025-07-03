@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/shifting_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -13,6 +14,7 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/shifting_list/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+import '../../../../logic/user_profile/user_profile_bloc.dart';
 import 'create_shifting/create_shifting_screen.dart';
 import 'logic/shifting_list_bloc.dart';
 import 'logic/shifting_list_event.dart';
@@ -53,10 +55,17 @@ class _ShiftingListViewState extends State<_ShiftingListView> {
     final mediaQueryPadding = context.mediaQueryPadding;
     final state = context.read<ShiftingListBloc>().state;
     final localizations = context.localizations;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+
     return Scaffold(
       appBar: CustomAppBar(title: localizations.shiftingList, showLeading: !widget.fromHomeView),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.shiftingList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<ShiftingListBloc>(
                   loadingWidget: ListView.separated(
@@ -96,6 +105,14 @@ class _ShiftingListViewState extends State<_ShiftingListView> {
                                 itemBuilder: (context, index) {
                                   ShiftingModel shiftingModel = list[index];
                                   return ShiftingItemView(
+                                    showDeleteButton:
+                                        {UserType.supervisor}.contains(userType)
+                                            ? (rolePermissionList.contains(RolePermissionEnum.shiftingDelete.key))
+                                            : true,
+                                    showEditButton:
+                                        {UserType.supervisor}.contains(userType)
+                                            ? (rolePermissionList.contains(RolePermissionEnum.shiftingUpdate.key))
+                                            : true,
                                     data: shiftingModel,
                                     onTapEdit:
                                         () => context
@@ -178,23 +195,25 @@ class _ShiftingListViewState extends State<_ShiftingListView> {
                   ),
                 ),
               ),
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(bottom: widget.fromHomeView ? context.bottomPadding : Spacing.none),
-        child: CommonFloatingButton(
-          onPressed: () {
-            context
-                .push(
-                  '${context.currentPath}/create-shifting',
-                  extra: CreateShiftingArgs(selectShiftingType: CreateShiftingType.create.name),
-                )
-                .then((value) {
-                  if (value == true && context.mounted) {
-                    context.read<ShiftingListBloc>().add(const RefreshPaginationList());
-                  }
-                });
-          },
-        ),
-      ),
+      floatingActionButton:
+          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.shiftingAdd.key))
+              ? null
+              : Padding(
+                padding: EdgeInsets.only(bottom: widget.fromHomeView ? context.bottomPadding : Spacing.none),
+                child: CommonFloatingButton(
+                  onPressed:
+                      () => context
+                          .push(
+                            '${context.currentPath}/create-shifting',
+                            extra: CreateShiftingArgs(selectShiftingType: CreateShiftingType.create.name),
+                          )
+                          .then((value) {
+                            if (value == true && context.mounted) {
+                              context.read<ShiftingListBloc>().add(const RefreshPaginationList());
+                            }
+                          }),
+                ),
+              ),
     );
   }
 }

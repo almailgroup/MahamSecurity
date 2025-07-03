@@ -35,6 +35,7 @@ class _SettingsView extends StatelessWidget {
     final mediaQueryPadding = context.mediaQueryPadding;
     final localizations = context.localizations;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     final appSettingsWidgets = <Widget>[
@@ -77,47 +78,55 @@ class _SettingsView extends StatelessWidget {
 
     final companyWidgets = <Widget>[
       MenuListWidget(
+        key: const ValueKey('company-setting'),
         icon: SvgIcons.icnSetting,
         title: localizations.companySettings,
-        onTap:
-            () => context.push(
-              '${context.currentPath}/'
-              'company-settings',
-            ),
+        onTap: () => context.push('${context.currentPath}/company-settings'),
       ),
       MenuListWidget(
+        key: const ValueKey('leave-policy'),
         icon: SvgIcons.icnPrivatePolicy,
         title: localizations.leavePolicy,
-        onTap:
-            () => context.push(
-              '${context.currentPath}/'
-              'leave-policy',
-            ),
+        onTap: () => context.push('${context.currentPath}/leave-policy'),
       ),
       MenuListWidget(
+        key: const ValueKey('leave-setting'),
         icon: SvgIcons.leave,
         title: localizations.leaveSetting,
-        onTap:
-            () => context.push(
-              '${context.currentPath}/'
-              'leave-setting',
-            ),
+        onTap: () => context.push('${context.currentPath}/leave-setting'),
       ),
       MenuListWidget(
+        key: const ValueKey('holiday-setting'),
         icon: SvgIcons.icnClock,
         title: localizations.holidaySetting,
-        onTap:
-            () => context.push(
-              '${context.currentPath}/'
-              'holiday-setting',
-            ),
+        onTap: () => context.push('${context.currentPath}/holiday-setting'),
       ),
       MenuListWidget(
+        key: const ValueKey('availability-setting'),
         icon: SvgIcons.calendar,
         title: localizations.availabilitySetting,
         onTap: () => context.push('${context.currentPath}/availability-setting'),
       ),
     ];
+
+    if (userType == UserType.supervisor) {
+      final rolePermissions = rolePermissionList;
+      final permissionToKeyMap = {
+        RolePermissionEnum.availabilitySettingView.key: const ValueKey('availability-setting'),
+        RolePermissionEnum.leaveSettingView.key: const ValueKey('leave-setting'),
+        RolePermissionEnum.holidaySettingView.key: const ValueKey('holiday-setting'),
+        RolePermissionEnum.companySettingView.key: const ValueKey('company-setting'),
+        RolePermissionEnum.leavePolicyList.key: const ValueKey('leave-policy'),
+      };
+
+      companyWidgets.removeWhere(
+        (widget) => permissionToKeyMap.entries.any(
+          (entry) => widget.key == entry.value && !rolePermissions.contains(entry.key),
+        ),
+      );
+
+
+    }
 
     return Scaffold(
       appBar: CustomAppBar(title: context.localizations.settings, showLeading: false),
@@ -131,7 +140,7 @@ class _SettingsView extends StatelessWidget {
               buildSectionWidget(context: context, title: localizations.helpLegal, items: helpAndLegalWidgets),
               SliverGap(mediaQueryPadding.bottom + Spacing.normal),
             ],
-            if (userType == UserType.company || userType == UserType.supervisor) ...[
+            if (userType == UserType.company || {UserType.supervisor}.contains(userType)) ...[
               const SliverGap(Spacing.normal),
               buildSectionWidget(
                 context: context,

@@ -12,11 +12,20 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/widgets/widgets.dart';
 
 class TaskListItemView extends StatelessWidget {
-  const TaskListItemView({super.key, required this.data, required this.onDeleteTap, required this.onEditTap});
+  const TaskListItemView({
+    super.key,
+    required this.data,
+    required this.onDeleteTap,
+    required this.onEditTap,
+    this.showEditButton = true,
+    this.showDeleteButton = true,
+  });
 
   final TaskResponseData data;
   final VoidCallback onDeleteTap;
   final VoidCallback onEditTap;
+  final bool showEditButton;
+  final bool showDeleteButton;
 
   @override
   Widget build(BuildContext context) {
@@ -60,12 +69,8 @@ class TaskListItemView extends StatelessWidget {
                             trimCollapsedText: AppLocalizations.of(context).readMore,
                             trimExpandedText: AppLocalizations.of(context).readLess,
                             style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                            lessStyle: context.textTheme.bodyMedium?.copyWith(
-                              color: context.colorScheme.primary,
-                            ),
-                            moreStyle: context.textTheme.bodyMedium?.copyWith(
-                              color: context.colorScheme.primary,
-                            ),
+                            lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
+                            moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
                           ),
                         ],
                         if (dateRange.isNotEmpty) ...[
@@ -86,24 +91,28 @@ class TaskListItemView extends StatelessWidget {
                 ],
               ),
               if ((data.taskDocument?.isNotEmpty ?? false) || data.description?.isNotEmpty == true) ...[
-                const CommonDivider(paddingSize: Spacing.none),
+                if (showEditButton || showDeleteButton) const CommonDivider(paddingSize: Spacing.none),
                 Row(
                   children: [
-                    Expanded(
-                      child: CommonTileButton(
-                        onTap: onDeleteTap,
-                        text: context.localizations.delete,
-                        color: colorScheme.error,
+                    if (showDeleteButton)
+                      Expanded(
+                        child: CommonTileButton(
+                          onTap: onDeleteTap,
+                          text: context.localizations.delete,
+                          color: colorScheme.error,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: CommonTileButton(
-                        onTap: onEditTap,
-                        text: context.localizations.edit,
-                        color: AppColors.green,
+                    if (showEditButton && showDeleteButton)
+                      const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+
+                    if (showEditButton)
+                      Expanded(
+                        child: CommonTileButton(
+                          onTap: onEditTap,
+                          text: context.localizations.edit,
+                          color: AppColors.green,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ],

@@ -45,11 +45,20 @@ class SliverInstructionList extends StatelessWidget {
 }
 
 class InstructionItemView extends StatelessWidget {
-  const InstructionItemView({super.key, required this.data, required this.onTapEdit, required this.onTapDelete});
+  const InstructionItemView({
+    super.key,
+    required this.data,
+    required this.onTapEdit,
+    required this.onTapDelete,
+    this.showDeleteButton = true,
+    this.showEditButton = true,
+  });
 
   final InstructionResponse data;
   final VoidCallback onTapEdit;
   final VoidCallback onTapDelete;
+  final bool showDeleteButton;
+  final bool showEditButton;
 
   @override
   Widget build(BuildContext context) {
@@ -111,10 +120,7 @@ class InstructionItemView extends StatelessWidget {
                               moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                             ),*/
                             if (data.description?.isNotEmpty == true)
-                              QuillReadMoreViewer(
-                                key: ValueKey(data.description),
-                                rawDescription: data.description!,
-                              ),
+                              QuillReadMoreViewer(key: ValueKey(data.description), rawDescription: data.description!),
                             CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                             iconTextRow(
                               icon: Icons.corporate_fare_outlined,
@@ -146,32 +152,37 @@ class InstructionItemView extends StatelessWidget {
                     ],
                   ),
                 ),
-                const CommonDivider(paddingSize: Spacing.none),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapEdit,
-                        child: Text(
-                          AppLocalizations.of(context).edit,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                if (showDeleteButton || showEditButton) ...[
+                  const CommonDivider(paddingSize: Spacing.none),
+                  Row(
+                    children: [
+                      if (showEditButton)
+                        Expanded(
+                          child: TextButton(
+                            style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                            onPressed: onTapEdit,
+                            child: Text(
+                              AppLocalizations.of(context).edit,
+                              style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapDelete,
-                        child: Text(
-                          AppLocalizations.of(context).delete,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                      if (showDeleteButton && showEditButton)
+                        const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                      if (showDeleteButton)
+                        Expanded(
+                          child: TextButton(
+                            style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                            onPressed: onTapDelete,
+                            child: Text(
+                              AppLocalizations.of(context).delete,
+                              style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

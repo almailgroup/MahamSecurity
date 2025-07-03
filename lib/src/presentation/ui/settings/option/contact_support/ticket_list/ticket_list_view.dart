@@ -57,6 +57,9 @@ class _TicketListViewState extends State<_TicketListView> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final mediaQueryPadding = context.mediaQueryPadding;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
       appBar: CustomAppBar(
@@ -78,6 +81,10 @@ class _TicketListViewState extends State<_TicketListView> {
       body: BlocBuilder<TicketListCubit, TicketListState>(
         builder: (context, state) {
           final ticketList = state.list;
+          if ({UserType.supervisor}.contains(userType) &&
+              !(rolePermissionList.contains(RolePermissionEnum.supervisorSupportTicketList.key))) {
+            return const SizedBox.shrink();
+          }
           if (state.isLoading) {
             return ListView.separated(
               padding: PaddingValue.large,
@@ -126,6 +133,10 @@ class _TicketListViewState extends State<_TicketListView> {
                       return _TicketCardView(
                         ticketData: ticket,
                         onPressed: () {
+                          if ({UserType.supervisor}.contains(userType) &&
+                              !(rolePermissionList.contains(RolePermissionEnum.supervisorSupportTicketViewChat.key))) {
+                            return;
+                          }
                           context.push(
                             '${context.currentPath}/ticket-conversation',
                             extra: TicketConversationArgument(

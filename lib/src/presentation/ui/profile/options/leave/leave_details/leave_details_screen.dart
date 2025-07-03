@@ -170,9 +170,7 @@ class _LeaveDetailsScreen extends StatelessWidget {
           Text(localizations.uploadedDocuments, style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const Gap(Spacing.xMedium),
           BuildFileGrid(
-            onDocumentTap: (filePath) {
-              context.push('${context.currentPath}/document-view', extra: filePath);
-            },
+            onDocumentTap: (filePath) => context.push('${context.currentPath}/document-view', extra: filePath),
             onRemoveFile: (_) {},
             selectImageList: filePathList,
             showUploadFileButton: false,

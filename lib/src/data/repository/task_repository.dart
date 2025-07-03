@@ -161,6 +161,15 @@ final class TaskRepository extends BaseRepository {
     }
   }
 
+
+  Future<bool> deleteComplain({required String complainId}) async {
+    try {
+      await _apiClientService.deleteComplain(ComplaintRequest(complainId: complainId));
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
   Future<List<ComplaintResponseData>> getComplaintList({required int page}) async {
     try {
       final response = await _apiClientService.getComplaintList(PaginationRequest(page: page));

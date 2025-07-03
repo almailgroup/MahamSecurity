@@ -585,14 +585,19 @@ class ApiClientService {
   // region ---------------------------------------- Complaint ----------------------------------------
 
   Future<List<ComplaintResponseData>> getComplaintList(PaginationRequest paginationRequest) async {
-    final response = await _dioClient.get<dynamic>('/complain/get-complain', queryParameters: paginationRequest.toJson());
+    final response = await _dioClient.get<dynamic>(
+      '/complain/get-complain',
+      queryParameters: paginationRequest.toJson(),
+    );
     return _parseResponseData(response, (responseData) => _parseList(responseData, ComplaintResponseData.fromJson));
   }
 
   Future<void> updateComplaint(ComplaintRequest request) async {
     await _dioClient.put<dynamic>('/complain/update-complain-status', data: request.toJson());
   }
-
+  Future<void> deleteComplain(ComplaintRequest request) async {
+    await _dioClient.delete<dynamic>('/complain/delete-complain?complainId=${request.complainId}');
+  }
   // endregion ---------------------------------------- Complaint ----------------------------------------
 
   // region ---------------------------------------- Supervisor ----------------------------------------
@@ -797,6 +802,11 @@ class ApiClientService {
 
   Future<void> deleteRole(String id) async {
     await _dioClient.delete<dynamic>('/role/delete', queryParameters: {'id': id});
+  }
+
+  Future<dynamic> getRolePermissionList() async {
+    final response = await _dioClient.get<dynamic>('/role/permission-list');
+    return _parseResponseData(response, (responseData) => responseData);
   }
 
   //endregion---------------------------------------- Role & Permission ----------------------------------------

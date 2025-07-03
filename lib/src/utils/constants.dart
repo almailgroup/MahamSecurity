@@ -70,4 +70,5 @@ abstract class SupportTicketEvent {
 
 abstract class SocketEvent {
   static const String forceLogout = 'forceLogout';
+  static const String notificationCount = 'notificationCount';
 }

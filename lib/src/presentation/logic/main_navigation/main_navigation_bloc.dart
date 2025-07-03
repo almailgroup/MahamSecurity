@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:security_saas/src/core/base/base_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
@@ -8,10 +8,11 @@ import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/utils/constants.dart';
 import 'package:security_saas/src/utils/log.dart';
+
 import 'main_navigation_event.dart';
 import 'main_navigation_state.dart';
 
-base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigationState> {
+base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigationState>{
   MainNavigationBloc({
     required SocketClientService socketClientService,
     required LocalStorageService localStorageService,
@@ -24,8 +25,10 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
        super(const MainNavigationState(destination: MainNavDestination.home)) {
     on<MainNavigationDestinationChanged>(_onDestinationChanged);
     on<MainNavigationBackPressed>(_mainNavigationBackPressed);
+    on<GetCurrentLocation>(getCurrentLocation);
     on<SocketConnect>(_socketConnect);
     on<UserInactiveSocket>(_onUserInactiveSocket);
+    on<GetNotificationCount>(_notificationCount);
   }
 
   final SocketClientService _socketClientService;
@@ -36,6 +39,7 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
   @override
   Future<void> close() {
     _socketClientService.off(SocketEvent.forceLogout);
+    _socketClientService.off(SocketEvent.notificationCount);
     _socketClientService.dispose();
     return super.close();
   }
@@ -52,12 +56,18 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
 
   void _onListenAllEvent() {
     _socketClientService.listen(SocketEvent.forceLogout, _handleForceLogout);
+    _socketClientService.listen(SocketEvent.notificationCount, _handleNotificationCount);
   }
 
   void _handleForceLogout(dynamic data) {
-    Log.debug('=============>_handleForceLogout $data ');
     if (data != null) {
       add(const UserInactiveSocket());
+    }
+  }
+
+  void _handleNotificationCount(dynamic data) {
+    if (data != null) {
+      add(GetNotificationCount(data['count'] as int));
     }
   }
 
@@ -72,17 +82,60 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
     }
   }
 
+  Future<void> _notificationCount(GetNotificationCount event, Emitter<MainNavigationState> emit) async {
+    emit(state.copyWith(notificationCount: event.count));
+  }
+
   void _offAllEvents() {
     _socketClientService.off(SocketEvent.forceLogout);
+    _socketClientService.off(SocketEvent.notificationCount);
   }
 
   void _onDestinationChanged(MainNavigationDestinationChanged event, Emitter<MainNavigationState> emit) {
-    emit(MainNavigationState(destination: event.destination));
+    emit(state.copyWith(destination: event.destination));
   }
 
   void _mainNavigationBackPressed(MainNavigationBackPressed event, Emitter<MainNavigationState> emit) {
     if (state.destination != MainNavDestination.home) {
       emit(state.copyWith(destination: MainNavDestination.home));
     }
+  }
+
+  Future<Position?> getCurrentLocation(GetCurrentLocation event, Emitter<MainNavigationState> emit) {
+    final completer = Completer<Position?>();
+
+    () async {
+      try {
+        LocationPermission permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          LocationPermission permission = await Geolocator.checkPermission();
+          permission = await Geolocator.requestPermission();
+          if (permission == LocationPermission.denied) {
+            return completer.completeError('Location permissions are denied.');
+          }
+        }
+
+        if (permission == LocationPermission.deniedForever) {
+          return completer.completeError('Location permissions are permanently denied.');
+        }
+
+        bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        if (!serviceEnabled) {
+          return completer.completeError('Location services are disabled.');
+        }
+
+        final position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+        );
+        completer.complete(position);
+        Log.debug('position111=>${position.longitude}');
+        emit(state.copyWith(position: position));
+        Log.debug('position2222222=>${state.position?.longitude}');
+      } catch (e) {
+        final fallbackPosition = await Geolocator.getLastKnownPosition();
+        completer.complete(fallbackPosition);
+      }
+    }();
+    return completer.future;
   }
 }

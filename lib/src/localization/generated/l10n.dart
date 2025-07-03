@@ -1339,9 +1339,9 @@ class AppLocalizations {
     return Intl.message('General:', name: 'general', desc: '', args: []);
   }
 
-  /// `Address:`
+  /// `Address`
   String get address {
-    return Intl.message('Address:', name: 'address', desc: '', args: []);
+    return Intl.message('Address', name: 'address', desc: '', args: []);
   }
 
   /// `Download Pay Slip`
@@ -2129,9 +2129,9 @@ class AppLocalizations {
     );
   }
 
-  /// `To`
+  /// `To Date`
   String get toDate {
-    return Intl.message('To', name: 'toDate', desc: '', args: []);
+    return Intl.message('To Date', name: 'toDate', desc: '', args: []);
   }
 
   /// `Select To Date`
@@ -6454,6 +6454,66 @@ class AppLocalizations {
     return Intl.message(
       'Company settings updated successfully',
       name: 'companySettingsUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You cannot edit running or past schedules.`
+  String get youCannotEditRunningOrPastSchedules {
+    return Intl.message(
+      'You cannot edit running or past schedules.',
+      name: 'youCannotEditRunningOrPastSchedules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Are you sure want to check-in?`
+  String get areYouSureWantToCheckin {
+    return Intl.message(
+      'Are you sure want to check-in?',
+      name: 'areYouSureWantToCheckin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Are you sure want to check-out?`
+  String get areYouSureWantToCheckout {
+    return Intl.message(
+      'Are you sure want to check-out?',
+      name: 'areYouSureWantToCheckout',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You cannot cancel running or past schedules.`
+  String get youCannotCancelRunningOrPastSchedules {
+    return Intl.message(
+      'You cannot cancel running or past schedules.',
+      name: 'youCannotCancelRunningOrPastSchedules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You cannot active running or past schedules.`
+  String get youCannotActiveRunningOrPastSchedules {
+    return Intl.message(
+      'You cannot active running or past schedules.',
+      name: 'youCannotActiveRunningOrPastSchedules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Complain deleted successfully.`
+  String get complainDeletedSuccessfully {
+    return Intl.message(
+      'Complain deleted successfully.',
+      name: 'complainDeletedSuccessfully',
       desc: '',
       args: [],
     );

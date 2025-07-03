@@ -119,8 +119,12 @@ class SiteItemView extends StatelessWidget {
     required this.onTapEdit,
     required this.onTapDelete,
     required this.onTapActiveInactive,
+    this.showEditButton = true,
+    this.showDeleteButton = true,
   });
 
+  final bool showEditButton;
+  final bool showDeleteButton;
   final SiteData data;
   final VoidCallback onTapEdit;
   final VoidCallback onTapActiveInactive;
@@ -239,30 +243,33 @@ class SiteItemView extends StatelessWidget {
                     ),
                   ),
                 ),
-                const CommonDivider(paddingSize: Spacing.none),
+                if(showEditButton||showDeleteButton)const CommonDivider(paddingSize: Spacing.none),
                 Row(
                   children: [
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapEdit,
-                        child: Text(
-                          AppLocalizations.of(context).edit,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                    if (showEditButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onTapEdit,
+                          child: Text(
+                            AppLocalizations.of(context).edit,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapDelete,
-                        child: Text(
-                          AppLocalizations.of(context).delete,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                    if (showDeleteButton && showEditButton)
+                      const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    if (showDeleteButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onTapDelete,
+                          child: Text(
+                            AppLocalizations.of(context).delete,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ],

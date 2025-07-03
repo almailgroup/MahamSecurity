@@ -129,7 +129,7 @@ class _QuillReadMoreViewerState extends State<QuillReadMoreViewer> {
                 padding: EdgeInsets.zero,
                 customStyles: quill.DefaultStyles(
                   paragraph: quill.DefaultTextBlockStyle(
-                    DefaultTextStyle.of(context).style,
+                    context.textTheme.bodySmall!,
                     quill.HorizontalSpacing.zero,
                     quill.VerticalSpacing.zero,
                     quill.VerticalSpacing.zero,

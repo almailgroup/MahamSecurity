@@ -472,6 +472,7 @@ class MessageTextField extends StatelessWidget {
                     allowMultiple: true,
                     maxFilesCount: 6,
                     maxFileSizeMb: 30,
+
                   );
                   if (context.mounted) {
                     cubit.addToFiles(files);

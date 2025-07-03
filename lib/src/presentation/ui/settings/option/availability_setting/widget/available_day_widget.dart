@@ -66,9 +66,7 @@ class AvailableDaysListView extends StatelessWidget {
             thumbColor: colorScheme.onPrimary,
             activeTrackColor: colorScheme.primary,
             inactiveTrackColor: AppColors.offWhiteColor,
-            onChanged: (val) {
-              context.read<AvailabilitySettingBloc>().add(ToggleDayAvailability(dayIndex: dayIndex, isAvailable: val));
-            },
+            onChanged: (val) => context.read<AvailabilitySettingBloc>().add(ToggleDayAvailability(dayIndex: dayIndex, isAvailable: val)),
 
             value: days.available,
           ),

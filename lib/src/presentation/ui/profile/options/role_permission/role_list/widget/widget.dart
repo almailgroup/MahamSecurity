@@ -78,6 +78,8 @@ class RoleItemView extends StatelessWidget {
     required this.onTapDelete,
     required this.onTapActiveInactive,
     required this.isActiveBool,
+    this.showDeleteButton = true,
+    this.showEditButton = true,
   });
 
   final RoleListResponse data;
@@ -85,6 +87,8 @@ class RoleItemView extends StatelessWidget {
   final VoidCallback onTapActiveInactive;
   final VoidCallback onTapDelete;
   final bool isActiveBool;
+  final bool showDeleteButton;
+  final bool showEditButton;
 
   @override
   Widget build(BuildContext context) {
@@ -181,30 +185,34 @@ class RoleItemView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed: onTapEdit,
-                      child: Text(l10n.edit, style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary)),
+                  if (showEditButton) ...[
+                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                        onPressed: onTapEdit,
+                        child: Text(l10n.edit, style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary)),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed:
-                          () => onDeleteRole(
-                            l10n: l10n,
-                            context: context,
-                            onTap: onTapDelete,
-                            /*data.status == ActiveStatus.active.value
+                  ],
+                  if (showDeleteButton) ...[
+                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                        onPressed:
+                            () => onDeleteRole(
+                              l10n: l10n,
+                              context: context,
+                              onTap: onTapDelete,
+                              /*data.status == ActiveStatus.active.value
                               ? () => onDeleteRole(l10n: l10n, context: context, onTap: onTapDelete)
                               : () => showErrorMessage(context: context, content: l10n.pleaseActiveRoleToDelete*/
-                          ),
-                      child: Text(l10n.delete, style: textTheme.bodyMedium?.copyWith(color: colorScheme.error)),
+                            ),
+                        child: Text(l10n.delete, style: textTheme.bodyMedium?.copyWith(color: colorScheme.error)),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ],

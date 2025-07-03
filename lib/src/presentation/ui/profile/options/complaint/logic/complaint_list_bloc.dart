@@ -7,16 +7,19 @@ import 'package:security_saas/src/presentation/ui/profile/options/complaint/logi
 
 base class ComplaintListBloc extends PaginationListBloc<ComplaintResponseData> {
   ComplaintListBloc(super.initialState, {required this.taskRepository, required this.loadingHandler}) {
-    on<DeleteComplaintList>(onDeleteTask);
+    on<DeleteComplaintList>(onDeleteComplain);
   }
 
   final TaskRepository taskRepository;
   final LoadingHandler loadingHandler;
 
-  Future<void> onDeleteTask(DeleteComplaintList event, Emitter<PaginationListState<ComplaintResponseData>> emit) async {
+  Future<void> onDeleteComplain(
+    DeleteComplaintList event,
+    Emitter<PaginationListState<ComplaintResponseData>> emit,
+  ) async {
     try {
       final result = await processRequest(() {
-        return taskRepository.deleteTask(taskId: event.id);
+        return taskRepository.deleteComplain(complainId: event.id);
       }, loadingHandler: loadingHandler.handleLoading);
       if (result ?? false) {
         deleteData(emit, event.id);

@@ -28,15 +28,11 @@ class CommonQuillEditor extends StatelessWidget {
   /// Optional link action delegate
   final Future<LinkMenuAction> Function(BuildContext, String, Node)? linkActionPickerDelegate;
 
-  Future<LinkMenuAction> _defaultLinkActionPickerDelegate(BuildContext context, String link, Node node) async {
-    return LinkMenuAction.none;
-  }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final delegate = linkActionPickerDelegate ?? _defaultLinkActionPickerDelegate;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

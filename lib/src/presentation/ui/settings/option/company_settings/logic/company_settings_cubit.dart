@@ -16,9 +16,7 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
   }) : _companyRepository = companyRepository,
        _commonRepository = commonRepository,
        _loadingHandler = loadingHandler,
-       super(CompanySettingsState()) {
-
-  }
+       super(CompanySettingsState());
 
   final CompanyRepository _companyRepository;
   final CommonRepository _commonRepository;

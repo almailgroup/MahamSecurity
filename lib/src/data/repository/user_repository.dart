@@ -44,6 +44,10 @@ final class UserRepository extends BaseRepository {
     _userStreamController.add(userData);
   }
 
+  void _updateRolePermission(List<String> rolePermissionList) {
+    _localStorageService.rolePermissionList = rolePermissionList;
+  }
+
   void setUserData(UserData userData) {
     _localStorageService.userData = userData;
   }
@@ -242,7 +246,9 @@ final class UserRepository extends BaseRepository {
   Future<MonthlyPayrollSummaryData?> monthlyPayrollSummary({String? guardId, int? month, int? year}) async {
     try {
       if (kIsWeb) return null;
-      final responseData = await _apiClientService.monthlyPayrollSummary(MonthlyPayrollRequest(guardId: guardId ?? '', month: month, year: year));
+      final responseData = await _apiClientService.monthlyPayrollSummary(
+        MonthlyPayrollRequest(guardId: guardId ?? '', month: month, year: year),
+      );
       return responseData;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -285,7 +291,19 @@ final class UserRepository extends BaseRepository {
   Future<SlipsDetailsData?> getOneSalary({String? guardId, int? month, int? year}) async {
     try {
       if (kIsWeb) return null;
-      final responseData = await _apiClientService.getOneSalary(MonthlyPayrollRequest(guardId: guardId ?? '', month: month, year: year));
+      final responseData = await _apiClientService.getOneSalary(
+        MonthlyPayrollRequest(guardId: guardId ?? '', month: month, year: year),
+      );
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<dynamic> getRolePermission() async {
+    try {
+      final responseData = await _apiClientService.getRolePermissionList();
+      _updateRolePermission((responseData as List<dynamic>).map((e) => e.toString()).toList());
       return responseData;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

@@ -22,3 +22,11 @@ class UserInactiveSocket extends MainNavigationEvent {
   const UserInactiveSocket();
 }
 
+class GetCurrentLocation extends MainNavigationEvent {
+  const GetCurrentLocation();
+}
+
+class GetNotificationCount extends MainNavigationEvent {
+  final int count;
+  const GetNotificationCount(this.count);
+}

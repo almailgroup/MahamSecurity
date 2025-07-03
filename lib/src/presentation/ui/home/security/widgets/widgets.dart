@@ -4,11 +4,8 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
-import 'package:geocoding/geocoding.dart' as geocoding;
-import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
@@ -20,73 +17,72 @@ import 'package:security_saas/src/presentation/ui/home/security/logic/home_bloc.
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_event.dart';
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_state.dart';
 import 'package:security_saas/src/utils/enum.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'package:security_saas/src/utils/permission_delegate.dart';
 
-class CommonContainer extends StatelessWidget {
-  final Widget child;
-  final String? title;
-  final void Function()? onTap;
-  final Color? backGroundColor;
+// class CommonContainer extends StatelessWidget {
+//   final Widget child;
+//   final String? title;
+//   final void Function()? onTap;
+//   final Color? backGroundColor;
+//
+//   const CommonContainer({super.key, required this.child, this.title, this.onTap, this.backGroundColor});
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     final colorScheme = context.colorScheme;
+//     final textTheme = context.theme.textTheme;
+//     return Column(
+//       crossAxisAlignment: CrossAxisAlignment.start,
+//       mainAxisSize: MainAxisSize.min,
+//       children: [
+//         if (title != null) ...[
+//           Text(title ?? '', style: textTheme.bodyLarge?.copyWith(color: colorScheme.onPrimaryContainer)),
+//           const Gap(Spacing.small),
+//         ],
+//         Flexible(
+//           child: Container(
+//             width: context.width,
+//             padding: PaddingValue.large,
+//             decoration: BoxDecoration(
+//               boxShadow: [
+//                 BoxShadow(
+//                   blurRadius: 6,
+//                   color: colorScheme.outline.applyOpacity(0.1),
+//                   spreadRadius: 1,
+//                   blurStyle: BlurStyle.normal,
+//                 ),
+//               ],
+//               color: backGroundColor ?? colorScheme.onPrimary,
+//               borderRadius: BorderRadius.circular(8),
+//             ),
+//             child: child,
+//           ),
+//         ),
+//       ],
+//     );
+//   }
+// }
 
-  const CommonContainer({super.key, required this.child, this.title, this.onTap, this.backGroundColor});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final textTheme = context.theme.textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (title != null) ...[
-          Text(title ?? '', style: textTheme.bodyLarge?.copyWith(color: colorScheme.onPrimaryContainer)),
-          const Gap(Spacing.small),
-        ],
-        Flexible(
-          child: Container(
-            width: context.width,
-            padding: PaddingValue.large,
-            decoration: BoxDecoration(
-              boxShadow: [
-                BoxShadow(
-                  blurRadius: 6,
-                  color: colorScheme.outline.applyOpacity(0.1),
-                  spreadRadius: 1,
-                  blurStyle: BlurStyle.normal,
-                ),
-              ],
-              color: backGroundColor ?? colorScheme.onPrimary,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: child,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-void showLocationDialog(BuildContext context) {
-  showDialog<void>(
-    context: context,
-    builder:
-        (context) => AlertDialog(
-          title: Text(AppLocalizations.of(context).locationRequired),
-          content: Text(AppLocalizations.of(context).pleaseEnableLocationServicesOrGrantPermissionInAppSettings),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(AppLocalizations.of(context).cancel)),
-            TextButton(
-              onPressed: () {
-                Geolocator.openAppSettings();
-                Navigator.of(context).pop();
-              },
-              child: Text(AppLocalizations.of(context).openSettings),
-            ),
-          ],
-        ),
-  );
-}
+// void showLocationDialog(BuildContext context) {
+//   showDialog<void>(
+//     context: context,
+//     builder:
+//         (context) => AlertDialog(
+//           title: Text(AppLocalizations.of(context).locationRequired),
+//           content: Text(AppLocalizations.of(context).pleaseEnableLocationServicesOrGrantPermissionInAppSettings),
+//           actions: [
+//             TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(AppLocalizations.of(context).cancel)),
+//             TextButton(
+//               onPressed: () {
+//                 Geolocator.openAppSettings();
+//                 Navigator.of(context).pop();
+//               },
+//               child: Text(AppLocalizations.of(context).openSettings),
+//             ),
+//           ],
+//         ),
+//   );
+// }
 
 String formatDuration(int totalSeconds) {
   final duration = Duration(seconds: totalSeconds);
@@ -96,100 +92,100 @@ String formatDuration(int totalSeconds) {
   return '$hours:$minutes:$seconds';
 }
 
-Future<void> getCurrentLocation({bool isManuallyHandel = false, required BuildContext context}) async {
-  await getLocation(
-    isManuallyHandel: isManuallyHandel,
-    onSuccess: (position) {
-      getLocationToAddress(
-        longitude: (position?.longitude ?? 0),
-        latitude: (position?.latitude ?? 0),
-        context: context,
-      );
-    },
-    onError: (errorMessage) {
-      showErrorMessage(context: context, content: 'Please enable location service from setting for smooth experience');
-      Log.error('ERROR 1111:: $errorMessage');
-    },
-  );
-}
+// Future<void> getCurrentLocation({bool isManuallyHandel = false, required BuildContext context}) async {
+//   await getLocation(
+//     isManuallyHandel: isManuallyHandel,
+//     onSuccess: (position) {
+//       getLocationToAddress(
+//         longitude: (position?.longitude ?? 0),
+//         latitude: (position?.latitude ?? 0),
+//         context: context,
+//       );
+//     },
+//     onError: (errorMessage) {
+//       showErrorMessage(context: context, content: 'Please enable location service from setting for smooth experience');
+//       Log.error('ERROR 1111:: $errorMessage');
+//     },
+//   );
+// }
+//
+// Future<void> getLocation({
+//   required void Function(Position?) onSuccess,
+//   required void Function(String) onError,
+//   required bool isManuallyHandel,
+// }) async {
+//   try {
+//     // Check if Location Services are enabled
+//     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+//     if (!serviceEnabled) {
+//       onError('Location services are disabled. Please enable them in settings.');
+//       return;
+//     }
+//
+//     // Check & Request Permission
+//     LocationPermission permission = await Geolocator.checkPermission();
+//
+//     if (!isManuallyHandel && permission == LocationPermission.denied) {
+//       permission = await Geolocator.requestPermission();
+//     }
+//
+//     if (!isManuallyHandel && permission == LocationPermission.deniedForever) {
+//       if (isManuallyHandel) {
+//         bool isPermissionAllowed = await openAppSettings();
+//         Log.debug('isPermissionAllowed===>$isPermissionAllowed');
+//       }
+//       onError('Location permissions are permanently denied. Enable them in settings.');
+//       return;
+//     }
+//
+//     if (permission == LocationPermission.denied) {
+//       onError('Location permissions are denied. Please grant permission.');
+//       return;
+//     }
+//
+//     // Fetch Current Position
+//     Position? position;
+//     try {
+//       position = await Geolocator.getCurrentPosition(
+//         locationSettings: const LocationSettings(accuracy: LocationAccuracy.best, distanceFilter: 10),
+//       );
+//     } catch (e) {
+//       Log.error('Error fetching current position: $e');
+//     }
+//
+//     // Fallback to Last Known Position
+//     position ??= await Geolocator.getLastKnownPosition();
+//
+//     if (position == null) {
+//       onError('Unable to retrieve location. Please try again.');
+//       return;
+//     }
+//
+//     // Successfully retrieved location
+//     onSuccess(position);
+//   } catch (e) {
+//     onError('Unexpected error: $e');
+//   }
+// }
 
-Future<void> getLocation({
-  required void Function(Position?) onSuccess,
-  required void Function(String) onError,
-  required bool isManuallyHandel,
-}) async {
-  try {
-    // Check if Location Services are enabled
-    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      onError('Location services are disabled. Please enable them in settings.');
-      return;
-    }
-
-    // Check & Request Permission
-    LocationPermission permission = await Geolocator.checkPermission();
-
-    if (!isManuallyHandel && permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-
-    if (!isManuallyHandel && permission == LocationPermission.deniedForever) {
-      if (isManuallyHandel) {
-        bool isPermissionAllowed = await openAppSettings();
-        Log.debug('isPermissionAllowed===>$isPermissionAllowed');
-      }
-      onError('Location permissions are permanently denied. Enable them in settings.');
-      return;
-    }
-
-    if (permission == LocationPermission.denied) {
-      onError('Location permissions are denied. Please grant permission.');
-      return;
-    }
-
-    // Fetch Current Position
-    Position? position;
-    try {
-      position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.best, distanceFilter: 10),
-      );
-    } catch (e) {
-      Log.error('Error fetching current position: $e');
-    }
-
-    // Fallback to Last Known Position
-    position ??= await Geolocator.getLastKnownPosition();
-
-    if (position == null) {
-      onError('Unable to retrieve location. Please try again.');
-      return;
-    }
-
-    // Successfully retrieved location
-    onSuccess(position);
-  } catch (e) {
-    onError('Unexpected error: $e');
-  }
-}
-
-Future<geocoding.Placemark?> getLocationToAddress({
-  required double latitude,
-  required double longitude,
-  required BuildContext context,
-}) async {
-  try {
-    List<geocoding.Placemark> placeMarks = await geocoding.placemarkFromCoordinates(latitude, longitude);
-    geocoding.Placemark place = placeMarks[0];
-    return place;
-  } catch (e) {
-    Log.debug('ERROR ::$e');
-    if (context.mounted) {
-      showErrorMessage(context: context, content: 'Please enable location service from setting for smooth experience');
-    }
-
-    return null;
-  }
-}
+// Future<geocoding.Placemark?> getLocationToAddress({
+//   required double latitude,
+//   required double longitude,
+//   required BuildContext context,
+// }) async {
+//   try {
+//     List<geocoding.Placemark> placeMarks = await geocoding.placemarkFromCoordinates(latitude, longitude);
+//     geocoding.Placemark place = placeMarks[0];
+//     return place;
+//   } catch (e) {
+//     Log.debug('ERROR ::$e');
+//     if (context.mounted) {
+//       showErrorMessage(context: context, content: 'Please enable location service from setting for smooth experience');
+//     }
+//
+//     return null;
+//   }
+// }
 
 Future<void> showCheckInDialog(BuildContext context, {required VoidCallback onTap, required bool isCheckIn}) async {
   final localizations = context.localizations;
@@ -197,8 +193,8 @@ Future<void> showCheckInDialog(BuildContext context, {required VoidCallback onTa
     context: context,
     builder: (context) {
       return CustomAlertDialog(
-        title: !isCheckIn ? 'Check-in' : 'Check-out',
-        description: !isCheckIn ? 'Are you sure want to check-in?' : 'Are you sure want to check-out?',
+        title: !isCheckIn ? localizations.checkin : localizations.checkout,
+        description: !isCheckIn ? localizations.areYouSureWantToCheckin : localizations.areYouSureWantToCheckout,
         action: Row(
           spacing: Spacing.small,
           children: [
@@ -215,7 +211,7 @@ Future<void> showCheckInDialog(BuildContext context, {required VoidCallback onTa
               child: ElevatedButton(
                 onPressed: onTap,
                 style: ElevatedButtonPrimaryStyle(context),
-                child: Text(!isCheckIn ? 'Check-in' : 'Check-out'),
+                child: Text(!isCheckIn ? localizations.checkin : localizations.checkout),
               ),
             ),
           ],
@@ -232,6 +228,7 @@ Future<void> locationPermission(BuildContext context, VoidCallback onTap) async 
     permissionDelegate.showPermissionDeniedAlert();
     return;
   }
+  if (hasPermission && context.mounted) location(context);
   if (hasPermission) onTap.call();
 }
 
@@ -355,8 +352,9 @@ class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
 
 void location(BuildContext context) {
   final userData = context.read<UserProfileBloc>().state.data;
+  final position = context.read<MainNavigationBloc>().state.position;
   UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
-  context.read<HomeBloc>().add(CurrentLocation(userType == UserType.guard));
+  context.read<HomeBloc>().add(CurrentLocation(userType == UserType.guard, position, true));
 }
 
 class HomeShiftingItemShimmer extends StatelessWidget {
@@ -467,16 +465,11 @@ class DashboardCardView extends StatelessWidget {
 }
 
 class WrapContainersView extends StatelessWidget {
-  WrapContainersView({super.key});
+  WrapContainersView({super.key, required this.rolePermissionList, required this.userType, required this.cardItems});
 
-  final List<CardData> cardItems = [
-    CardData(svgAsset: DrawerOptionEnum.guardType.icon, title: DrawerOptionEnum.guard.title),
-    CardData(svgAsset: DrawerOptionEnum.site.icon, title: DrawerOptionEnum.site.title),
-    CardData(svgAsset: DrawerOptionEnum.shifting.icon, title: DrawerOptionEnum.shifting.title),
-    CardData(svgAsset: DrawerOptionEnum.guardType.icon, title: DrawerOptionEnum.assignGuard.title),
-    CardData(svgAsset: DrawerOptionEnum.task.icon, title: DrawerOptionEnum.task.title),
-    CardData(svgAsset: DrawerOptionEnum.leave.icon, title: DrawerOptionEnum.leave.title),
-  ];
+  final List<String> rolePermissionList;
+  final UserType? userType;
+  final List<CardData> cardItems;
 
   @override
   Widget build(BuildContext context) {

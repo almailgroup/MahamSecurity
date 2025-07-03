@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/services/network/request/leave_request.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 
 part 'notification_model.g.dart';
 
@@ -30,7 +32,9 @@ class NotificationData extends Equatable {
   final bool? isRead;
   final DateTime? createdAt;
   final Sender? sender;
+  final LeaveRequest? leaves;
   final ScheduledTaskData? scheduledTask;
+  final ScheduleResponseData? schedulings;
 
   const NotificationData({
     this.id,
@@ -45,26 +49,29 @@ class NotificationData extends Equatable {
     this.isRead,
     this.createdAt,
     this.sender,
+    this.leaves,
     this.scheduledTask,
+    this.schedulings,
   });
 
   @override
-  List<Object?> get props =>
-      [
-        id,
-        userId,
-        senderId,
-        taskId,
-        message,
-        notificationType,
-        taskStatus,
-        location,
-        address,
-        isRead,
-        createdAt,
-        sender,
-        scheduledTask,
-      ];
+  List<Object?> get props => [
+    id,
+    userId,
+    senderId,
+    taskId,
+    message,
+    notificationType,
+    taskStatus,
+    location,
+    address,
+    isRead,
+    createdAt,
+    sender,
+    leaves,
+    scheduledTask,
+    schedulings,
+  ];
 
   factory NotificationData.fromJson(Map<String, dynamic> json) => _$NotificationDataFromJson(json);
 
@@ -83,7 +90,9 @@ class NotificationData extends Equatable {
     bool? isRead,
     DateTime? createdAt,
     Sender? sender,
+    LeaveRequest? leaves,
     ScheduledTaskData? scheduledTask,
+    ScheduleResponseData? schedulings,
   }) {
     return NotificationData(
       id: id ?? this.id,
@@ -98,7 +107,9 @@ class NotificationData extends Equatable {
       isRead: isRead ?? this.isRead,
       createdAt: createdAt ?? this.createdAt,
       sender: sender ?? this.sender,
+      leaves: leaves ?? this.leaves,
       scheduledTask: scheduledTask ?? this.scheduledTask,
+      schedulings: schedulings ?? this.schedulings,
     );
   }
 }
@@ -142,13 +153,7 @@ class ScheduledTaskData {
 
   Map<String, dynamic> toJson() => _$ScheduledTaskDataToJson(this);
 
-  const ScheduledTaskData({
-    this.id,
-    this.startDate,
-    this.endDate,
-    this.status,
-    this.task,
-  });
+  const ScheduledTaskData({this.id, this.startDate, this.endDate, this.status, this.task});
 }
 
 @JsonSerializable()

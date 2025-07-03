@@ -4,7 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
-import 'package:security_saas/src/core/logic/pagination_list/pagination_list_event.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -14,7 +15,10 @@ import 'package:security_saas/src/presentation/ui/profile/options/visitor/logic/
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/logic/visitor_list_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/logic/visitor_list_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../../logic/user_profile/user_profile_bloc.dart';
 
 class CompanyVisitorListView extends StatelessWidget {
   const CompanyVisitorListView({super.key});
@@ -42,11 +46,16 @@ class _SecurityVisitorListView extends StatelessWidget {
     final mediaQueryPadding = context.mediaQueryPadding;
     final state = context.read<VisitorListBloc>().state;
     final l10n = context.localizations;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
       appBar: CustomAppBar(title: l10n.visitorScreenTitle),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.visitorList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<VisitorListBloc>(
                   loadingWidget: ListView.separated(
@@ -91,7 +100,10 @@ class _SecurityVisitorListView extends StatelessWidget {
                                 itemBuilder: (context, index) {
                                   return CompanyVisitorItemView(
                                     data: list[index],
-                                    onTapEdit: () {},
+                                    showDeleteButton:
+                                        {UserType.supervisor}.contains(userType)
+                                            ? (rolePermissionList.contains(RolePermissionEnum.visitorDelete.key))
+                                            : true,
                                     onTapDelete: () {
                                       onDeleteSite(
                                         context,

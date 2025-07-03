@@ -118,12 +118,16 @@ class ShiftingItemView extends StatelessWidget {
     required this.onTapEdit,
     required this.onTapDelete,
     required this.onTapActiveInactive,
+    this.showDeleteButton = true,
+    this.showEditButton = true,
   });
 
   final ShiftingModel data;
   final VoidCallback onTapEdit;
   final VoidCallback onTapActiveInactive;
   final VoidCallback onTapDelete;
+  final bool showDeleteButton;
+  final bool showEditButton;
 
   @override
   Widget build(BuildContext context) {
@@ -229,46 +233,50 @@ class ShiftingItemView extends StatelessWidget {
                 ),
               ),
             ),
-            const CommonDivider(paddingSize: Spacing.none),
-            IntrinsicHeight(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(
-                        overlayColor: WidgetStatePropertyAll(Colors.transparent),
-                        visualDensity: VisualDensity.comfortable,
+            if (showDeleteButton || showEditButton) ...[
+              const CommonDivider(paddingSize: Spacing.none),
+              IntrinsicHeight(
+                child: Row(
+                  children: [
+                    if (showEditButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(
+                            overlayColor: WidgetStatePropertyAll(Colors.transparent),
+                            visualDensity: VisualDensity.comfortable,
+                          ),
+                          onPressed: onTapEdit,
+                          child: Text(
+                            AppLocalizations.of(context).edit,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                          ),
+                        ),
                       ),
-                      onPressed: onTapEdit,
-                      child: Text(
-                        AppLocalizations.of(context).edit,
-                        style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                      ),
-                    ),
-                  ),
-                  const VerticalDivider(color: AppColors.dividerColor),
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(
-                        overlayColor: WidgetStatePropertyAll(Colors.transparent),
-                        visualDensity: VisualDensity.comfortable,
-                      ),
-                      onPressed:
-                          /*data.isActive == 1
+                    if (showDeleteButton && showEditButton) const VerticalDivider(color: AppColors.dividerColor),
+                    if (showDeleteButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(
+                            overlayColor: WidgetStatePropertyAll(Colors.transparent),
+                            visualDensity: VisualDensity.comfortable,
+                          ),
+                          onPressed:
+                              /*data.isActive == 1
                               ?*/
-                          onTapDelete,
-                      /*: () {
+                              onTapDelete,
+                          /*: () {
                                 showErrorMessage(context: context, content: 'Please active Shifting to delete.');
                               }*/
-                      child: Text(
-                        AppLocalizations.of(context).delete,
-                        style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                          child: Text(
+                            AppLocalizations.of(context).delete,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

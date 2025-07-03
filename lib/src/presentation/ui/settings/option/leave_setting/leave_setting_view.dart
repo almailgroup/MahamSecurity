@@ -2,7 +2,8 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -10,7 +11,10 @@ import 'package:security_saas/src/presentation/ui/settings/option/leave_setting/
 import 'package:security_saas/src/presentation/ui/settings/option/leave_setting/logic/leave_setting_event.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/leave_setting/logic/leave_setting_state.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/leave_setting/widget/widget.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../presentation.dart';
 
 class LeaveSettingView extends StatelessWidget {
   const LeaveSettingView({super.key});
@@ -51,25 +55,38 @@ class _LeaveSettingViewState extends State<_LeaveSettingView> {
   Widget build(BuildContext context) {
     final l10n = context.localizations;
     final colorScheme = context.colorScheme;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
-      bottomNavigationBar: BlocSelector<LeaveSettingBloc, LeaveSettingState, bool>(
-        selector: (state) => state.isValid,
-        builder: (context, isValid) {
-          return BottomButtonView(
-            child: ElevatedButton(
-              style: ElevatedButtonPrimaryStyle(context),
-              onPressed: isValid ? () => context.read<LeaveSettingBloc>().add(SaveLeaveSetting()) : null,
-              child: Text(l10n.save, style: TextStyle(color: colorScheme.onPrimary)),
-            ),
-          );
-        },
-      ),
+      bottomNavigationBar:
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.leaveSettingUpdate.key))
+              ? const SizedBox.shrink()
+              : BlocSelector<LeaveSettingBloc, LeaveSettingState, bool>(
+                selector: (state) => state.isValid,
+                builder: (context, isValid) {
+                  return BottomButtonView(
+                    child: ElevatedButton(
+                      style: ElevatedButtonPrimaryStyle(context),
+                      onPressed: isValid ? () => context.read<LeaveSettingBloc>().add(SaveLeaveSetting()) : null,
+                      child: Text(l10n.save, style: TextStyle(color: colorScheme.onPrimary)),
+                    ),
+                  );
+                },
+              ),
       appBar: CustomAppBar(title: l10n.leaveSetting),
       body: SingleChildScrollView(
         padding: PaddingValue.large,
         child: BlocBuilder<LeaveSettingBloc, LeaveSettingState>(
-          builder: (context, state) => LeaveSettingForm(data: state.data),
+          builder:
+              (context, state) => IgnorePointer(
+                ignoring:
+                    {UserType.supervisor}.contains(userType) &&
+                    !(rolePermissionList.contains(RolePermissionEnum.leaveSettingUpdate.key)),
+                child: LeaveSettingForm(data: state.data),
+              ),
         ),
       ),
     );

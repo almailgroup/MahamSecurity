@@ -69,6 +69,7 @@ class ProfileView extends StatelessWidget {
             authRepository: RepositoryProvider.of(context),
             loadingHandler: LoadingDialogHandler(context: context),
             userRepository: RepositoryProvider.of(context),
+            localStorageService: DependencyHelper.instance.get(),
           )..add(SetProfileList()),
       child: BlocListener<ProfileBloc, ProfileState>(
         listenWhen:

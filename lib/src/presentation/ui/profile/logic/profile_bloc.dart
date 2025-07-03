@@ -16,9 +16,12 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
     required AuthRepository authRepository,
     required LoadingHandler loadingHandler,
     required UserRepository userRepository,
+    required LocalStorageService localStorageService,
   }) : _authRepository = authRepository,
        _loadingHandler = loadingHandler,
+       _localStorageService = localStorageService,
        userData = userRepository.getCurrentUser(),
+
        super(const ProfileState()) {
     on<SetProfileList>(profileListTile);
     on<UserLogoutRequested>(_onUserLogoutRequested, transformer: droppable());
@@ -27,48 +30,78 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
 
   final AuthRepository _authRepository;
   final LoadingHandler _loadingHandler;
-
   final UserData? userData;
+  final LocalStorageService _localStorageService;
 
   void profileListTile(SetProfileList event, Emitter<ProfileState> emit) {
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final guardList = [
+      DrawerOptionEnum.attendance,
+      DrawerOptionEnum.leave,
+      DrawerOptionEnum.visitor,
+      DrawerOptionEnum.sos,
+      // DrawerOptionEnum.instruction,
+      DrawerOptionEnum.payslips,
+      DrawerOptionEnum.mark,
+      // DrawerOptionEnum.shift
+      DrawerOptionEnum.deActiveAccount,
+      DrawerOptionEnum.logOut,
+    ];
+    final companyList = [
+      DrawerOptionEnum.site,
+      DrawerOptionEnum.complaint,
+      DrawerOptionEnum.guardType,
+      DrawerOptionEnum.guard,
+      DrawerOptionEnum.payroll,
+      DrawerOptionEnum.attendance,
+      DrawerOptionEnum.shifting,
+      DrawerOptionEnum.assignGuard,
+      DrawerOptionEnum.visitor,
+      DrawerOptionEnum.leave,
+      DrawerOptionEnum.task,
+      DrawerOptionEnum.rolePermission,
+      DrawerOptionEnum.deActiveAccount,
+      DrawerOptionEnum.logOut,
+    ];
 
+    if ({UserType.supervisor}.contains(userType)) {
+      final rolePermissions = _localStorageService.rolePermissionList ?? [];
+
+      final permissionToDrawerMap = {
+        RolePermissionEnum.siteList.key: DrawerOptionEnum.site,
+        RolePermissionEnum.leaveList.key: DrawerOptionEnum.leave,
+        RolePermissionEnum.guardList.key: DrawerOptionEnum.guard,
+        RolePermissionEnum.complaintList.key: DrawerOptionEnum.complaint,
+        RolePermissionEnum.schedulingList.key: DrawerOptionEnum.assignGuard,
+        RolePermissionEnum.shiftingList.key: DrawerOptionEnum.shifting,
+        RolePermissionEnum.taskMainList.key: DrawerOptionEnum.task,
+        RolePermissionEnum.visitorList.key: DrawerOptionEnum.visitor,
+        RolePermissionEnum.payrollSettingList.key: DrawerOptionEnum.payroll,
+        RolePermissionEnum.attendanceList.key: DrawerOptionEnum.attendance,
+        RolePermissionEnum.guardTypeList.key: DrawerOptionEnum.guardType,
+      };
+
+      for (final entry in permissionToDrawerMap.entries) {
+        if (!rolePermissions.contains(entry.key)) {
+          companyList.remove(entry.value);
+        }
+      }
+      if (!rolePermissions.contains(RolePermissionEnum.supervisorRoleList.key) &&
+          !rolePermissions.contains(RolePermissionEnum.supervisorList.key)) {
+        companyList.remove(DrawerOptionEnum.rolePermission);
+      }
+    }
     List<DrawerOptionEnum> getDrawerOptions(UserType? userType) {
       switch (userType) {
         case UserType.guard:
-          return [
-            DrawerOptionEnum.attendance,
-            DrawerOptionEnum.leave,
-            DrawerOptionEnum.visitor,
-            DrawerOptionEnum.sos,
-            // DrawerOptionEnum.instruction,
-            DrawerOptionEnum.payslips,
-            DrawerOptionEnum.mark,
-            // DrawerOptionEnum.shift
-            DrawerOptionEnum.deActiveAccount,
-            DrawerOptionEnum.logOut,
-          ];
+          return guardList;
         case UserType.company || UserType.supervisor:
-          return [
-            DrawerOptionEnum.site,
-            DrawerOptionEnum.complaint,
-            DrawerOptionEnum.guardType,
-            DrawerOptionEnum.guard,
-            DrawerOptionEnum.payroll,
-            DrawerOptionEnum.attendance,
-            DrawerOptionEnum.shifting,
-            DrawerOptionEnum.assignGuard,
-            DrawerOptionEnum.visitor,
-            DrawerOptionEnum.leave,
-            DrawerOptionEnum.task,
-            DrawerOptionEnum.rolePermission,
-            DrawerOptionEnum.deActiveAccount,
-            DrawerOptionEnum.logOut,
-          ];
+          return companyList;
         default:
           return [];
       }
     }
+
     emit(state.copyWith(drawerOptionsList: getDrawerOptions(userType)));
   }
 

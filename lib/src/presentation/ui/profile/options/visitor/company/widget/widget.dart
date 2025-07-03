@@ -10,10 +10,15 @@ import 'package:security_saas/src/presentation/ui/profile/options/visitor/securi
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
 
 class CompanyVisitorItemView extends StatelessWidget {
-  const CompanyVisitorItemView({super.key, required this.data, required this.onTapEdit, required this.onTapDelete});
+  const CompanyVisitorItemView({
+    super.key,
+    required this.data,
+    this.showDeleteButton = true,
+    required this.onTapDelete,
+  });
 
   final VisitorData data;
-  final VoidCallback onTapEdit;
+  final bool showDeleteButton;
   final VoidCallback onTapDelete;
 
   @override
@@ -165,24 +170,24 @@ class CompanyVisitorItemView extends StatelessWidget {
                     ],
                   ),
                 ),
-
-                /// Delete Button
-                CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-
-                        style: ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.red.applyOpacity(0.2))),
-                        onPressed: onTapDelete,
-                        child: Text(
-                          localizations.delete,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                if (showDeleteButton) ...[
+                  /// Delete Button
+                  CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          style: ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.red.applyOpacity(0.2))),
+                          onPressed: onTapDelete,
+                          child: Text(
+                            localizations.delete,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

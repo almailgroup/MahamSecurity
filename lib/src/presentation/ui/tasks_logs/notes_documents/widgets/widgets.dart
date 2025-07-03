@@ -14,6 +14,33 @@ import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/log
 import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/logic/attach_notes_document_state.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
+class AttachDocumentArgs {
+  final String? taskId;
+  final List<DocumentResponseModel>? scheduledTaskDocuments;
+  final String? notes;
+
+  const AttachDocumentArgs({
+    this.taskId,
+    this.scheduledTaskDocuments,
+    this.notes,
+  });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'taskId': this.taskId,
+      'scheduledTaskDocuments': this.scheduledTaskDocuments,
+      'notes': this.notes,
+    };
+  }
+
+  factory AttachDocumentArgs.fromMap(Map<String, dynamic> map) {
+    return AttachDocumentArgs(
+      taskId: map['taskId'] as String?,
+      scheduledTaskDocuments: map['scheduledTaskDocuments'] as List<DocumentResponseModel>?,
+      notes: map['notes'] as String?,
+    );
+  }
+}
 class AttachNotesDocumentsForm extends StatefulWidget {
   const AttachNotesDocumentsForm({super.key});
 
@@ -41,13 +68,27 @@ class _AttachNotesDocumentsFormState extends State<AttachNotesDocumentsForm> {
 
   @override
   void initState() {
-    _notesController = TextEditingController();
+    final state = context
+        .read<AttachNotesDocumentsCubit>()
+        .state;
+    _notesController = TextEditingController(text: state.args?.notes);
     _documentController = TextEditingController();
 
     _notesFocusNode = FocusNode();
     _documentFocusNode = FocusNode();
 
+    _setData(context
+        .read<AttachNotesDocumentsCubit>(), state.args ?? const AttachDocumentArgs());
+
     super.initState();
+  }
+
+
+  void _setData(AttachNotesDocumentsCubit cubit, AttachDocumentArgs args) {
+    cubit.setData(
+        selectImageList: args.scheduledTaskDocuments?.map((e) => e.fileUrl).toList() ?? [],
+        notes: ExtraInput.pure(args.notes)
+    );
   }
 
   @override
@@ -107,8 +148,9 @@ class _AttachNotesDocumentsFormState extends State<AttachNotesDocumentsForm> {
                                   context: context,
                                   allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
                                   allowMultiple: true,
-                                  maxFilesCount: 6 - filePathList.length,
                                   maxFileSizeMb: 30,
+                                  maxFilesCount: 6,
+                                  currentFileCount: filePathList.length,
                                 );
                                 if (context.mounted && (files).isNotEmpty) {
                                   context.read<AttachNotesDocumentsCubit>().addToFiles(files);
@@ -137,8 +179,9 @@ class _AttachNotesDocumentsFormState extends State<AttachNotesDocumentsForm> {
                                 context: context,
                                 allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
                                 allowMultiple: true,
-                                maxFilesCount: 6,
                                 maxFileSizeMb: 30,
+                                maxFilesCount: 6,
+                                currentFileCount: filePathList.length,
                               );
                               if (context.mounted && (files).isNotEmpty) {
                                 context.read<AttachNotesDocumentsCubit>().addToFiles(files);

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -14,7 +15,10 @@ import 'package:security_saas/src/presentation/ui/settings/option/holiday_settin
 import 'package:security_saas/src/presentation/ui/settings/option/holiday_setting/logic/holiday_list_event.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/holiday_setting/logic/holiday_list_state.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/holiday_setting/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../presentation.dart';
 
 class HolidayListView extends StatelessWidget {
   const HolidayListView({super.key});
@@ -47,6 +51,9 @@ class _HolidayListViewState extends State<_HolidayListView> {
     final mediaQueryPadding = context.mediaQueryPadding;
     final localizations = context.localizations;
     final state = context.read<HolidayListBloc>().state;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
 
     return Scaffold(
       appBar: CustomAppBar(title: AppLocalizations.of(context).holidayList),
@@ -90,23 +97,28 @@ class _HolidayListViewState extends State<_HolidayListView> {
                                 itemCount: list.length,
                                 itemBuilder:
                                     (context, index) => HolidayItemView(
+                                      showDeleteButton:
+                                          {UserType.supervisor}.contains(userType)
+                                              ? (rolePermissionList.contains(
+                                                RolePermissionEnum.holidaySettingUpdate.key,
+                                              ))
+                                              : true,
                                       data: list[index],
-                                      onTapDelete: () {
-                                        onDeleteHoliday(
-                                          context,
-                                          onTap: () {
-                                            context.pop();
-                                            context.read<HolidayListBloc>().add(
-                                              DeleteHoliday(list[index].id.toString(), () {
-                                                showSuccessMessage(
-                                                  context: context,
-                                                  content: localizations.holidayDeletedSuccessfully,
-                                                );
-                                              }),
-                                            );
-                                          },
-                                        );
-                                      },
+                                      onTapDelete:
+                                          () => onDeleteHoliday(
+                                            context,
+                                            onTap: () {
+                                              context.pop();
+                                              context.read<HolidayListBloc>().add(
+                                                DeleteHoliday(list[index].id.toString(), () {
+                                                  showSuccessMessage(
+                                                    context: context,
+                                                    content: localizations.holidayDeletedSuccessfully,
+                                                  );
+                                                }),
+                                              );
+                                            },
+                                          ),
                                     ),
                               ),
                               SliverGap(mediaQueryPadding.bottom + Spacing.normal),

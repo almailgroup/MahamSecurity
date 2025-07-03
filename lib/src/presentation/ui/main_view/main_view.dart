@@ -6,8 +6,19 @@ import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/presentation/components/bottom_bar.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 
-class MainView extends StatelessWidget {
+class MainView extends StatefulWidget {
   const MainView({super.key});
+
+  @override
+  State<MainView> createState() => _MainViewState();
+}
+
+class _MainViewState extends State<MainView> {
+  @override
+  void initState() {
+    context.read<MainNavigationBloc>().add(const GetCurrentLocation());
+    super.initState();
+  }
 
   void _onLogoutStatusChanged(BuildContext context, MainNavigationState state) {
     if (state.logoutStatus case ProgressStatusSuccess<bool>()) {
@@ -44,8 +55,8 @@ class MainView extends StatelessWidget {
                   final currentDrawerOption = state.currentDrawerOption;
                   Widget child = switch (currentDrawerOption) {
                     MainNavDestination.home => const HomeView(),
-                    MainNavDestination.tasks => const TasksView(),
-                    MainNavDestination.shift => const ShiftScreen(),
+                    MainNavDestination.tasks => const TasksView(args: TasksLogsArgument(isShowLeading: false)),
+                    MainNavDestination.shift => const ShiftScreen(args: ShiftArgument(isShowLeading: false)),
                     MainNavDestination.instruction => const InstructionView(),
                     MainNavDestination.setting => const SettingsScreen(),
                     MainNavDestination.shifting => const ShiftingListView(fromHomeView: true),

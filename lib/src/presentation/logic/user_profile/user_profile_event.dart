@@ -29,3 +29,7 @@ class UserLoggedOut extends UserProfileEvent {
 class GetCurrentUser extends UserProfileEvent {
   const GetCurrentUser();
 }
+
+class GetRolePermission extends UserProfileEvent {
+  const GetRolePermission();
+}

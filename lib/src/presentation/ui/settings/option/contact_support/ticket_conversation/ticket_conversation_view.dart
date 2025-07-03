@@ -137,7 +137,10 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
   Widget build(BuildContext context) {
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+
     final colorScheme = context.colorScheme;
+
     return Scaffold(
       appBar: CustomAppBar(
         titleWidget: Text(cubit.state.args?.subject?.capitalize ?? ''),
@@ -163,7 +166,10 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
             selector:
                 (state) => (status: state.status, userType: state.args?.userType, ticketId: state.args?.ticketId ?? ''),
             builder: (context, state) {
-              if ((userType == UserType.company || userType == UserType.supervisor) &&
+              if ({UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.supervisorSupportTicketClose.key))) {
+                return const SizedBox.shrink();
+              } else if ((userType == UserType.company || {UserType.supervisor}.contains(userType)) &&
                   state.status != SupportTicketType.closed.value &&
                   state.userType == UserType.guard.value &&
                   state.status != null) {
@@ -186,7 +192,7 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
                           spacing: Spacing.small,
                           children: [
                             SvgImageFromAsset(SvgIcons.closeCircle, color: colorScheme.error),
-                             Text(AppLocalizations.of(context).close),
+                            Text(AppLocalizations.of(context).close),
                           ],
                         ),
                       ),
@@ -199,6 +205,7 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
                   },
                 );
               }
+
               return const SizedBox.shrink();
             },
           ),
@@ -207,8 +214,6 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
       ),
       body: BlocBuilder<TicketConversationCubit, TicketConversationState>(
         builder: (context, state) {
-          final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
-          UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
           return PaginationListener(
             onScrollToEnd: cubit.scrollToEnd,
             child: Column(
@@ -242,67 +247,68 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
           );
         },
       ),
-      bottomNavigationBar: BlocBuilder<TicketConversationCubit, TicketConversationState>(
-        builder: (context, state) {
-          if (state.isLoading && state.list.isEmpty) {
-            return const SizedBox.shrink();
-          }
-          final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
-          UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
-          return (state.status == SupportTicketType.closed.value && (userType == UserType.company || userType == UserType.supervisor))
+      bottomNavigationBar:
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.supervisorSupportTicketSendMessage.key))
               ? Container(height: context.bottomPadding)
-              : (state.status == SupportTicketType.closed.value && userType == UserType.guard)
-              ? SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Spacing.medium),
-                  child: ElevatedButton(
-                    onPressed: () => cubit.openAgain(),
-                    style: ElevatedButtonPrimaryStyle(context),
-                    child: Text(AppLocalizations.of(context).openAgain),
-                  ),
-                ),
-              )
-              : SafeArea(
-                minimum: EdgeInsets.only(
-                  left: Spacing.medium,
-                  right: Spacing.medium,
-                  top: Spacing.small,
-                  bottom:
-                      MediaQuery.of(context).viewInsets == EdgeInsets.zero
-                          ? 0
-                          : context.mediaQuery.viewInsets.bottom + 10,
-                ),
-                child: IntrinsicHeight(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      if (state.filePathList.isNotEmpty) ...[
-                        SizedBox(
-                          height: 80,
-                          child: ListView.separated(
-                            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                            itemCount: state.filePathList.length,
-                            scrollDirection: Axis.horizontal,
-                            separatorBuilder: (context, index) {
-                              return const Gap(Spacing.medium);
-                            },
-                            itemBuilder: (context, index) {
-                              dynamic fileLocalPath;
-                              fileLocalPath = state.filePathList[index].path ?? '';
-
-                              return PickedDocumentView(filePath: fileLocalPath, index: index);
-                            },
+              : BlocBuilder<TicketConversationCubit, TicketConversationState>(
+                builder: (context, state) {
+                  if (state.isLoading && state.list.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return (state.status == SupportTicketType.closed.value &&
+                          ({UserType.supervisor, UserType.company}.contains(userType)))
+                      ? Container(height: context.bottomPadding)
+                      : (state.status == SupportTicketType.closed.value && {UserType.guard}.contains(userType))
+                      ? SafeArea(
+                        child: Padding(
+                          padding: const EdgeInsetsGeometry.symmetric(horizontal: Spacing.medium),
+                          child: ElevatedButton(
+                            onPressed: () => cubit.openAgain(),
+                            style: ElevatedButtonPrimaryStyle(context),
+                            child: Text(AppLocalizations.of(context).openAgain),
                           ),
                         ),
-                        const Gap(Spacing.small),
-                      ],
-                      MessageTextField(messageController: cubit.messageController),
-                    ],
-                  ),
-                ),
-              );
-        },
-      ),
+                      )
+                      : SafeArea(
+                        minimum: EdgeInsets.only(
+                          left: Spacing.medium,
+                          right: Spacing.medium,
+                          top: Spacing.small,
+                          bottom:
+                              MediaQuery.of(context).viewInsets == EdgeInsets.zero
+                                  ? 0
+                                  : context.mediaQuery.viewInsets.bottom + 10,
+                        ),
+                        child: IntrinsicHeight(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              if (state.filePathList.isNotEmpty) ...[
+                                SizedBox(
+                                  height: 80,
+                                  child: ListView.separated(
+                                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                                    itemCount: state.filePathList.length,
+                                    scrollDirection: Axis.horizontal,
+                                    separatorBuilder: (context, index) => const Gap(Spacing.medium),
+                                    itemBuilder: (context, index) {
+                                      dynamic fileLocalPath;
+                                      fileLocalPath = state.filePathList[index].path ?? '';
+
+                                      return PickedDocumentView(filePath: fileLocalPath, index: index);
+                                    },
+                                  ),
+                                ),
+                                const Gap(Spacing.small),
+                              ],
+                              MessageTextField(messageController: cubit.messageController),
+                            ],
+                          ),
+                        ),
+                      );
+                },
+              ),
     );
   }
 }

@@ -29,7 +29,7 @@ class GuardResponseData {
   final String? mobile;
   final String? companyId;
   final String? moduleType;
-  final dynamic profileImage;
+  final String? profileImage;
   final int? isActive;
   final Address? address;
   final DateTime? createdAt;
@@ -48,7 +48,7 @@ class GuardResponseData {
     String? mobile,
     String? companyId,
     String? moduleType,
-    dynamic profileImage,
+    String? profileImage,
     int? isActive,
     Address? address,
     DateTime? createdAt,

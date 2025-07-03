@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -14,7 +15,10 @@ import 'package:security_saas/src/presentation/ui/profile/options/leave/company/
 import 'package:security_saas/src/presentation/ui/profile/options/leave/company/logic/company_leave_list_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/company/logic/company_leave_list_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/company/widget/widget.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../../logic/user_profile/user_profile_bloc.dart';
 
 class CompanyLeaveScreen extends StatelessWidget {
   const CompanyLeaveScreen({super.key});
@@ -55,10 +59,16 @@ class _CompanyLeaveScreenState extends State<_CompanyLeaveScreen> {
     final list = context.select<CompanyLeaveHistoryBloc, List<LeaveResponseData>>((value) => value.state.data);
     final state = context.read<CompanyLeaveHistoryBloc>().state;
     final localizations = context.localizations;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+
     return Scaffold(
       appBar: CustomAppBar(title: localizations.leaveList),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.leaveList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<CompanyLeaveHistoryBloc>(
                   loadingWidget: ListView.separated(
@@ -95,7 +105,11 @@ class _CompanyLeaveScreenState extends State<_CompanyLeaveScreen> {
                               (context, index) => CompanyLeaveItemView(
                                 data: list[index],
                                 onLeaveTap: () {
-                                  context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
+                                  if ({UserType.supervisor}.contains(userType)
+                                      ? rolePermissionList.contains(RolePermissionEnum.leaveView.key)
+                                      : true) {
+                                    context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
+                                  }
                                 },
                                 onTapReject: () {
                                   onRejectLeave(
@@ -140,15 +154,18 @@ class _CompanyLeaveScreenState extends State<_CompanyLeaveScreen> {
                   ),
                 ),
               ),
-      floatingActionButton: CommonFloatingButton(
-        onPressed: () {
-          context.push('${context.currentPath}/apply-leave').then((value) {
-            if (value == true && context.mounted) {
-              context.read<CompanyLeaveHistoryBloc>().add(const RefreshPaginationList());
-            }
-          });
-        },
-      ),
+      floatingActionButton:
+          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.leaveAdd.key))
+              ? null
+              : CommonFloatingButton(
+                onPressed: () {
+                  context.push('${context.currentPath}/apply-leave').then((value) {
+                    if (value == true && context.mounted) {
+                      context.read<CompanyLeaveHistoryBloc>().add(const RefreshPaginationList());
+                    }
+                  });
+                },
+              ),
     );
   }
 }

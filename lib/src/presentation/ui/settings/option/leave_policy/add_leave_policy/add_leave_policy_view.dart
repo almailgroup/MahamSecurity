@@ -2,7 +2,8 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
@@ -14,6 +15,8 @@ import 'package:security_saas/src/presentation/ui/settings/option/leave_policy/a
 import 'package:security_saas/src/presentation/ui/settings/option/leave_policy/add_leave_policy/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../../logic/user_profile/user_profile_bloc.dart';
 
 class AddLeavePolicyView extends StatelessWidget {
   final LeavePolicyRequest? args;
@@ -81,25 +84,40 @@ class _AddLeavePolicyViewState extends State<_AddLeavePolicyView> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
+    bool changePolicyPermission =
+        {UserType.supervisor}.contains(userType)
+            ? rolePermissionList.contains(RolePermissionEnum.leavePolicyUpsert.key)
+            : true;
     return Scaffold(
-      bottomNavigationBar: BottomButtonView(
-        child: BlocSelector<AddLeavePolicyCubit, AddLeavePolicyState, ({bool isValid, LeavePolicyRequest? args})>(
-          selector: (state) => (isValid: state.isValid, args: state.args),
-          builder: (context, value) {
-            return ElevatedButton(
-              style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !value.isValid
-                      ? null
-                      : () async => await context.read<AddLeavePolicyCubit>().addLeavePolicy(
-                        value.args?.leaveType ?? LeavePolicy.paid.value,
-                      ),
-              child: Text(localizations.continueLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
-            );
-          },
-        ),
-      ),
+      bottomNavigationBar:
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.leavePolicyUpsert.key))
+              ? const SizedBox.shrink()
+              : BottomButtonView(
+                child:
+                    BlocSelector<AddLeavePolicyCubit, AddLeavePolicyState, ({bool isValid, LeavePolicyRequest? args})>(
+                      selector: (state) => (isValid: state.isValid, args: state.args),
+                      builder: (context, value) {
+                        return ElevatedButton(
+                          style: ElevatedButtonPrimaryStyle(context),
+                          onPressed:
+                              !value.isValid
+                                  ? null
+                                  : () async => await context.read<AddLeavePolicyCubit>().addLeavePolicy(
+                                    value.args?.leaveType ?? LeavePolicy.paid.value,
+                                  ),
+                          child: Text(
+                            localizations.continueLabel,
+                            style: TextStyle(color: context.colorScheme.onPrimary),
+                          ),
+                        );
+                      },
+                    ),
+              ),
       appBar: CustomAppBar(title: widget.title),
       body: CustomScrollView(
         slivers: [
@@ -113,10 +131,13 @@ class _AddLeavePolicyViewState extends State<_AddLeavePolicyView> {
                     child: ConstrainedBox(
                       constraints: LayoutConstraints.forms,
                       child: Form(
-                        child: AddLeavePolicyForm(
-                          args:
-                              widget.args ??
-                              LeavePolicyRequest(leaveType: widget.args?.leaveType ?? LeavePolicy.paid.value),
+                        child: IgnorePointer(
+                          ignoring: !changePolicyPermission,
+                          child: AddLeavePolicyForm(
+                            args:
+                                widget.args ??
+                                LeavePolicyRequest(leaveType: widget.args?.leaveType ?? LeavePolicy.paid.value),
+                          ),
                         ),
                       ),
                     ),

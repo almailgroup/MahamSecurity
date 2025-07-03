@@ -44,10 +44,11 @@ class SliverHolidayList extends StatelessWidget {
 }
 
 class HolidayItemView extends StatelessWidget {
-  const HolidayItemView({super.key, required this.data, required this.onTapDelete});
+  const HolidayItemView({super.key, required this.data, required this.onTapDelete, this.showDeleteButton = true});
 
   final HolidayResponseData data;
   final VoidCallback onTapDelete;
+  final bool showDeleteButton;
 
   @override
   Widget build(BuildContext context) {
@@ -121,11 +122,13 @@ class HolidayItemView extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const Gap(Spacing.xSmall),
-                      IconButton(
-                        onPressed: onTapDelete,
-                        icon: SvgImageFromAsset(SvgIcons.deleteIcn, height: 28, width: 28, color: colorScheme.error),
-                      ),
+                      if (showDeleteButton) ...[
+                        const Gap(Spacing.xSmall),
+                        IconButton(
+                          onPressed: onTapDelete,
+                          icon: SvgImageFromAsset(SvgIcons.deleteIcn, height: 28, width: 28, color: colorScheme.error),
+                        ),
+                      ],
                     ],
                   ),
                 ),

@@ -2,7 +2,8 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
-import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/availability_day_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -10,14 +11,20 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/widget/widget.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/availability_setting/logic/availability_setting_bloc.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/availability_setting/widget/available_day_widget.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../logic/user_profile/user_profile_bloc.dart';
 
 class AvailabilitySettingView extends StatelessWidget {
   const AvailabilitySettingView({super.key});
 
   Future<void> _onUpdateAvailabilitySetting(BuildContext context, AvailabilitySettingState state) async {
     if (state.status case ProgressStatusSuccess<bool>()) {
-      showSuccessMessage(context: context, content: AppLocalizations.of(context).availabilitySettingUpdatedSuccessfully);
+      showSuccessMessage(
+        context: context,
+        content: AppLocalizations.of(context).availabilitySettingUpdatedSuccessfully,
+      );
     }
   }
 
@@ -52,6 +59,14 @@ class _AvailabilitySettingViewState extends State<_AvailabilitySettingView> {
     final ThemeData(:colorScheme) = context.theme;
     final ThemeData(:textTheme) = context.theme;
     final state = context.read<AvailabilitySettingBloc>().state;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+
+    bool isPermission =
+        {UserType.supervisor}.contains(userType)
+            ? (rolePermissionList.contains(RolePermissionEnum.availabilitySettingUpdate.key))
+            : true;
 
     /// available fetch from api
     final daysAvailable = context.select<AvailabilitySettingBloc, List<int>>((value) => value.state.data);
@@ -121,12 +136,15 @@ class _AvailabilitySettingViewState extends State<_AvailabilitySettingView> {
                             sliver: SliverList.separated(
                               itemCount: days.length,
                               itemBuilder: (context, index) {
-                                return AvailableDaysListView(
-                                  days: days[index],
-                                  dayIndex: index,
-                                  l10n: l10n,
-                                  textTheme: textTheme,
-                                  colorScheme: colorScheme,
+                                return IgnorePointer(
+                                  ignoring: !isPermission,
+                                  child: AvailableDaysListView(
+                                    days: days[index],
+                                    dayIndex: index,
+                                    l10n: l10n,
+                                    textTheme: textTheme,
+                                    colorScheme: colorScheme,
+                                  ),
                                 );
                               },
                               separatorBuilder: (context, index) => const Gap(Spacing.xLarge),
@@ -141,15 +159,18 @@ class _AvailabilitySettingViewState extends State<_AvailabilitySettingView> {
             ),
 
             /// save btn and dot indicator
-            AvailableDayBottomView(
-              colorScheme: colorScheme,
-              l10n: l10n,
-              textTheme: textTheme,
-              daysAvailable: daysAvailable.length,
-              onTapSaveAvailableDay: () {
-                final activeDays = context.read<AvailabilitySettingBloc>().state.data;
-                context.read<AvailabilitySettingBloc>().add(UpdateAvailabilityDays(activeDays));
-              },
+            Visibility(
+              visible: isPermission,
+              child: AvailableDayBottomView(
+                colorScheme: colorScheme,
+                l10n: l10n,
+                textTheme: textTheme,
+                daysAvailable: daysAvailable.length,
+                onTapSaveAvailableDay: () {
+                  final activeDays = context.read<AvailabilitySettingBloc>().state.data;
+                  context.read<AvailabilitySettingBloc>().add(UpdateAvailabilityDays(activeDays));
+                },
+              ),
             ),
           ],
         ),

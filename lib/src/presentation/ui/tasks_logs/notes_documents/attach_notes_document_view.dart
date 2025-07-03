@@ -12,11 +12,12 @@ import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/log
 import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/logic/attach_notes_document_state.dart';
 import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/widgets/widgets.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+import 'package:security_saas/src/utils/log.dart';
 
 class AttachNotesDocumentsView extends StatelessWidget {
-  final String? taskId;
+  final AttachDocumentArgs? args;
 
-  const AttachNotesDocumentsView({super.key, this.taskId});
+  const AttachNotesDocumentsView({super.key, this.args});
 
   void _onStatusChanged(BuildContext context, AttachNotesDocumentsState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
@@ -30,9 +31,11 @@ class AttachNotesDocumentsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Log.debug('args====>${args?.notes}');
     return BlocProvider(
       create:
           (context) => AttachNotesDocumentsCubit(
+            attachDocumentArgs: args,
             userRepository: RepositoryProvider.of(context),
             taskRepository: RepositoryProvider.of(context),
             loadingHandler: LoadingDialogHandler(context: context),
@@ -40,7 +43,7 @@ class AttachNotesDocumentsView extends StatelessWidget {
       child: BlocListener<AttachNotesDocumentsCubit, AttachNotesDocumentsState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
         listener: _onStatusChanged,
-        child: _AttachNotesDocumentsView(taskId: taskId ?? ''),
+        child: _AttachNotesDocumentsView(taskId: args?.taskId ?? ''),
       ),
     );
   }

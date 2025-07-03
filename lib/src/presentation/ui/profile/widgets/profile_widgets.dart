@@ -250,6 +250,7 @@ Future<List<PlatformFile>> pickFiles({
     allowMultiple: allowMultiple,
     allowedExtensions: allowedExtensions,
     withData: true,
+
   );
 
   if (result == null) return [];

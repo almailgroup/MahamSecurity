@@ -17,6 +17,8 @@ class GuardShiftItemView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
     final l10n = context.localizations;
+    double commonWidth = 70;
+
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
@@ -42,35 +44,47 @@ class GuardShiftItemView extends StatelessWidget {
                       CircleAvatar(
                         radius: 20,
                         backgroundColor: colorScheme.primary,
-                        child: SvgImageFromAsset.square(SvgIcons.shift, size: 24, color: colorScheme.surface),
+                        child: SvgImageFromAsset.square(SvgIcons.shift, size: 20, color: colorScheme.surface),
                       ),
                       const SizedBox(width: Spacing.normal),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${data.shift?.shiftName ?? ''} ${l10n.shift}', style: context.textTheme.titleMedium),
+                            Text('${data.shift?.shiftName ?? ''} ${l10n.shift}', style: context.textTheme.labelLarge),
                             CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                             ShiftRow(
                               title: '${l10n.shift}: ',
                               subTitle:
                                   '${convertTo12HourFormat(data.shift?.startTime ?? '')} to ${convertTo12HourFormat(data.shift?.endTime ?? '')}',
+                              titleWidth: commonWidth,
                             ),
-                            ShiftRow(title: '${l10n.name}: ', subTitle: data.site?.name ?? ''),
-                            ShiftRow(title: '${l10n.email}: ', subTitle: data.site?.email ?? ''),
-                            ShiftRow(title: '${l10n.mobile}: ', subTitle: data.site?.mobile ?? ''),
+                            ShiftRow(title: '${l10n.name}: ', subTitle: data.site?.name ?? '', titleWidth: commonWidth),
                             ShiftRow(
-                              title: '${l10n.fromdate}: ',
+                              title: '${l10n.email}: ',
+                              subTitle: data.site?.email ?? '',
+
+                              titleWidth: commonWidth,
+                            ),
+                            ShiftRow(
+                              title: '${l10n.mobile} ',
+                              subTitle: data.site?.mobile ?? '',
+                              titleWidth: commonWidth,
+                            ),
+                            ShiftRow(
+                              title: '${l10n.fromDate}: ',
                               subTitle: data.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
+                              titleWidth: commonWidth,
                             ),
                             ShiftRow(
-                              title: '${l10n.todate}: ',
+                              title: '${l10n.toDate}: ',
                               subTitle: data.toDate?.toLocalString('yyyy-MM-dd') ?? '',
+                              titleWidth: commonWidth,
                             ),
                             ShiftRow(
                               title: '${l10n.address}: ',
                               subTitle: data.site?.address?.fullAddress ?? '',
-                              flex: 2,
+                              titleWidth: commonWidth,
                             ),
                           ],
                         ),
@@ -160,9 +174,19 @@ class ShiftRow extends StatelessWidget {
   final String title;
   final String subTitle;
   final IconData? icon;
-  final int? flex;
+  final int? titleFlex;
+  final int? subTitleFlex;
+  final double? titleWidth;
 
-  const ShiftRow({super.key, required this.title, required this.subTitle, this.flex, this.icon});
+  const ShiftRow({
+    super.key,
+    required this.title,
+    required this.subTitle,
+    this.icon,
+    this.titleFlex,
+    this.subTitleFlex,
+    this.titleWidth,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -170,22 +194,24 @@ class ShiftRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
+        SizedBox(
+          width: titleWidth ?? 100,
           child: Row(
             spacing: Spacing.small,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (icon != null) Flexible(child: Icon(icon, color: context.colorScheme.primary)),
+              if (icon != null) Icon(icon, color: context.colorScheme.primary, size: 16),
               Flexible(
                 child: Text(
                   title,
-                  style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.outline.applyOpacity(0.5)),
+                  style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.outline.applyOpacity(0.5)),
                 ),
               ),
             ],
           ),
         ),
-
-        Expanded(child: Text(subTitle)),
+        const Gap(Spacing.small),
+        Expanded(child: Text(subTitle, style: context.textTheme.bodySmall)),
       ],
     );
   }

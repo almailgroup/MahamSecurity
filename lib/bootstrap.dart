@@ -129,8 +129,10 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
               BlocProvider(create: (context) => NotificationBloc(commonRepository: RepositoryProvider.of(context))),
               BlocProvider(
                 create:
-                    (context) =>
-                        UserProfileBloc(userRepository: RepositoryProvider.of(context))..add(const GetCurrentUser()),
+                    (context) => UserProfileBloc(
+                      userRepository: RepositoryProvider.of(context),
+                      localStorageService: DependencyHelper.instance.get(),
+                    )..add(const GetCurrentUser()),
               ),
               BlocProvider(
                 create:

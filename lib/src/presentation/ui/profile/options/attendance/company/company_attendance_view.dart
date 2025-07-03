@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/attendance_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -13,8 +14,10 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/logic/company_attendance_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/view_attendance_info_screen.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/widget.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
+import '../../../../../presentation.dart';
 import 'logic/company_attendance_bloc.dart';
 
 class CompanyAttendanceView extends StatelessWidget {
@@ -49,11 +52,17 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
     final list = context.select<CompanyAttendanceBloc, List<AttendanceResponse>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
     final state = context.read<CompanyAttendanceBloc>().state;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
       appBar: CustomAppBar(title: l10n.attendance),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.attendanceList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<CompanyAttendanceBloc>(
                   loadingWidget: ListView.separated(
@@ -122,14 +131,18 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
                   ),
                 ),
               ),
-      floatingActionButton: CommonFloatingButton(
-        onPressed:
-            () => context.push('${context.currentPath}/create-manual-attendance').then((value) {
-              if (value == true && context.mounted) {
-                context.read<CompanyAttendanceBloc>().add(const RefreshPaginationList());
-              }
-            }),
-      ),
+      floatingActionButton:
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.attendanceUpsertManual.key) )
+              ? null
+              : CommonFloatingButton(
+                onPressed:
+                    () => context.push('${context.currentPath}/create-manual-attendance').then((value) {
+                      if (value == true && context.mounted) {
+                        context.read<CompanyAttendanceBloc>().add(const RefreshPaginationList());
+                      }
+                    }),
+              ),
     );
   }
 }

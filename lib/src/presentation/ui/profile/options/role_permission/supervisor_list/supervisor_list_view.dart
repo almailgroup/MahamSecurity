@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/supervisor_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -16,6 +17,8 @@ import 'package:security_saas/src/presentation/ui/profile/options/role_permissio
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/supervisor_list/widget/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../../logic/user_profile/user_profile_bloc.dart';
 
 class SupervisorListScreen extends StatelessWidget {
   const SupervisorListScreen({super.key});
@@ -50,17 +53,20 @@ class _SupervisorListViewState extends State<_SupervisorListView> with TickerPro
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
-
     final mediaQueryPadding = context.mediaQueryPadding;
-
     final list = context.select<SupervisorListBloc, List<SupervisorResponseData>>((value) => value.state.data);
-
     final state = context.read<SupervisorListBloc>().state;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return Scaffold(
       appBar: CustomAppBar(title: localizations.supervisorsList),
       body:
-          (list.isEmpty || state.loading)
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.supervisorList.key))
+              ? const SizedBox.shrink()
+              : (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<SupervisorListBloc>(
                   loadingWidget: ListView.separated(
@@ -97,6 +103,14 @@ class _SupervisorListViewState extends State<_SupervisorListView> with TickerPro
                           itemCount: list.length,
                           itemBuilder:
                               (context, index) => SupervisorListItemView(
+                                showDeleteButton:
+                                    {UserType.supervisor}.contains(userType)
+                                        ? (rolePermissionList.contains(RolePermissionEnum.supervisorDelete.key))
+                                        : true,
+                                showEditButton:
+                                    {UserType.supervisor}.contains(userType)
+                                        ? (rolePermissionList.contains(RolePermissionEnum.supervisorUpdate.key))
+                                        : true,
                                 onTapActiveInactive: () {
                                   onActiveInActiveSupervisor(
                                     context,
@@ -146,19 +160,23 @@ class _SupervisorListViewState extends State<_SupervisorListView> with TickerPro
                   ),
                 ),
               ),
-      floatingActionButton: CommonFloatingButton(
-        onPressed:
-            () => context
-                .push(
-                  '${context.currentPath}/add-supervisor',
-                  extra: SupervisorResponseData(moduleType: FormActionType.add.value),
-                )
-                .then((value) {
-                  if (value == true && context.mounted) {
-                    context.read<SupervisorListBloc>().add(const RefreshPaginationList());
-                  }
-                }),
-      ),
+      floatingActionButton:
+          {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.supervisorAdd.key))
+              ? null
+              : CommonFloatingButton(
+                onPressed:
+                    () => context
+                        .push(
+                          '${context.currentPath}/add-supervisor',
+                          extra: SupervisorResponseData(moduleType: FormActionType.add.value),
+                        )
+                        .then((value) {
+                          if (value == true && context.mounted) {
+                            context.read<SupervisorListBloc>().add(const RefreshPaginationList());
+                          }
+                        }),
+              ),
     );
   }
 }

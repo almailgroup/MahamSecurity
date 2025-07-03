@@ -26,6 +26,7 @@ import 'package:security_saas/src/presentation/ui/profile/options/role_permissio
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/role_list_view.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/create_ticket/create_ticket_view.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/ticket_conversation_view.dart';
+import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/widgets/widgets.dart';
 
 extension BuildContextExtension on BuildContext {
   String get currentPath => GoRouterState.of(this).uri.path;
@@ -139,7 +140,209 @@ class AppRoutes with ChangeNotifier {
             builder: (context, state) => const MainView(),
             routes: [
               ///notification-screen
-              GoRoute(path: 'notification-screen', builder: (context, state) => const NotificationListScreen()),
+              GoRoute(
+                path: 'notification-screen',
+                builder: (context, state) => const NotificationListScreen(),
+                routes: [
+                  ///leave screen
+                  GoRoute(
+                    path: 'leave',
+                    builder: (context, state) => const LeaveView(),
+                    routes: [
+                      GoRoute(
+                        path: 'apply-leave',
+                        builder: (context, state) => const ApplyLeaveScreen(),
+                        routes: [
+                          GoRoute(
+                            path: 'common-list',
+                            builder: (context, state) {
+                              CommonListArgs? data;
+                              if (state.extra is CommonListArgs?) {
+                                data = state.extra as CommonListArgs?;
+                              }
+                              return CommonListScreen(args: data);
+                            },
+                          ),
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'leave-balance',
+                        builder: (context, state) => const LeaveBalanceScreen(),
+                        routes: [
+                          GoRoute(
+                            path: 'apply-leave',
+                            builder: (context, state) => const ApplyLeaveScreen(),
+                            routes: [
+                              GoRoute(
+                                path: 'common-list',
+                                builder: (context, state) {
+                                  CommonListArgs? data;
+                                  if (state.extra is CommonListArgs?) {
+                                    data = state.extra as CommonListArgs?;
+                                  }
+                                  return CommonListScreen(args: data);
+                                },
+                              ),
+                              GoRoute(
+                                path: 'document-view',
+                                builder: (context, state) {
+                                  String? filePath;
+                                  if (state.extra is String) {
+                                    filePath = state.extra as String;
+                                  }
+                                  return DocumentView(filePath: filePath ?? '');
+                                },
+                              ),
+                            ],
+                          ),
+                          GoRoute(
+                            path: 'leave-details',
+                            builder: (context, state) {
+                              String? leaveId;
+                              if (state.extra is String) {
+                                leaveId = state.extra as String;
+                              }
+                              return LeaveDetailsScreen(leaveId: leaveId ?? '');
+                            },
+                            routes: [
+                              GoRoute(
+                                path: 'document-view',
+                                builder: (context, state) {
+                                  String? filePath;
+                                  if (state.extra is String) {
+                                    filePath = state.extra as String;
+                                  }
+                                  return DocumentView(filePath: filePath ?? '');
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'leave-details',
+                        builder: (context, state) {
+                          String? leaveId;
+                          if (state.extra is String) {
+                            leaveId = state.extra as String;
+                          }
+                          return LeaveDetailsScreen(leaveId: leaveId ?? '');
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+
+                  ///task
+                  GoRoute(
+                    path: 'task-list',
+                    builder: (context, state) => const TaskListScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'add-task',
+                        builder: (context, state) {
+                          TaskResponseData? data;
+                          if (state.extra is TaskResponseData?) {
+                            data = state.extra as TaskResponseData?;
+                          }
+                          return AddTaskView(args: data);
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                          GoRoute(
+                            path: 'common-list',
+                            builder: (context, state) {
+                              CommonListArgs? data;
+                              if (state.extra is CommonListArgs?) {
+                                data = state.extra as CommonListArgs?;
+                              }
+                              return CommonListScreen(args: data);
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+
+                  GoRoute(
+                    path: 'shift-list',
+                    builder: (context, state) => const ShiftScreen(args: ShiftArgument(isShowLeading: true)),
+                    routes: [
+                      ///shift-details-screen
+                      GoRoute(
+                        path: 'shift-details',
+                        builder: (context, state) {
+                          GuardShiftData? data;
+                          if (state.extra is GuardShiftData?) {
+                            data = state.extra as GuardShiftData?;
+                          }
+                          return ShiftDetailsView(data: data);
+                        },
+                      ),
+                    ],
+                  ),
+
+                  GoRoute(
+                    path: 'assign-task-list',
+                    builder: (context, state) => const TasksView(args: TasksLogsArgument(isShowLeading: true)),
+                    routes: [
+                      ///attach notes documents
+                      GoRoute(
+                        path: 'notes-documents',
+                        builder: (context, state) {
+                          AttachDocumentArgs? data;
+                          if (state.extra is AttachDocumentArgs?) {
+                            data = state.extra as AttachDocumentArgs?;
+                          }
+                          return AttachNotesDocumentsView(args: data);
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
 
               ///shift-details-screen
               GoRoute(
@@ -835,7 +1038,7 @@ class AppRoutes with ChangeNotifier {
                   ///shift screen
                   GoRoute(
                     path: 'shift',
-                    builder: (context, state) => const ShiftScreen(),
+                    builder: (context, state) => const ShiftScreen(args: ShiftArgument(isShowLeading: false)),
                     routes: [
                       GoRoute(
                         path: 'shift-details',
@@ -1096,6 +1299,28 @@ class AppRoutes with ChangeNotifier {
                     builder: (context, state) => const ComplaintListScreen(),
                     routes: [
                       GoRoute(
+                        path: 'update-complaint',
+                        builder: (context, state) {
+                          ComplaintResponseData? data;
+                          if (state.extra is ComplaintResponseData) {
+                            data = state.extra as ComplaintResponseData;
+                          }
+                          return UpdateComplaintView(args: data ?? const ComplaintResponseData());
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ],
+                      ),
+                      GoRoute(
                         path: 'complaint-details',
                         builder: (context, state) {
                           ComplaintResponseData? data;
@@ -1321,11 +1546,11 @@ class AppRoutes with ChangeNotifier {
               GoRoute(
                 path: 'notes-documents',
                 builder: (context, state) {
-                  String? taskId;
-                  if (state.extra is String?) {
-                    taskId = state.extra as String?;
+                  AttachDocumentArgs? data;
+                  if (state.extra is AttachDocumentArgs?) {
+                    data = state.extra as AttachDocumentArgs?;
                   }
-                  return AttachNotesDocumentsView(taskId: taskId);
+                  return AttachNotesDocumentsView(args: data);
                 },
                 routes: [
                   GoRoute(

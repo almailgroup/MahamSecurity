@@ -104,4 +104,14 @@ class LocalStorageService {
     }
     _preferences.setString('user', jsonEncode(value.toJson()));
   }
+
+  List<String>? get rolePermissionList => _preferences.getStringList('rolePermissionList');
+
+  set rolePermissionList(List<String>? value) {
+    if (value == null) {
+      _preferences.remove('rolePermissionList');
+      return;
+    }
+    _preferences.setStringList('rolePermissionList', value);
+  }
 }

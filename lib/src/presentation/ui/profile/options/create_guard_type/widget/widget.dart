@@ -84,6 +84,8 @@ class GuardTypeView extends StatelessWidget {
     required this.textTheme,
     required this.colorScheme,
     required this.l10n,
+    this.showDeleteButton = true,
+    this.showEditButton = true,
   });
 
   final GuardType data;
@@ -91,10 +93,11 @@ class GuardTypeView extends StatelessWidget {
   final VoidCallback onTapActiveInactive;
   final VoidCallback onTapDelete;
   final bool isActiveBool;
-
   final TextTheme textTheme;
   final ColorScheme colorScheme;
   final AppLocalizations l10n;
+  final bool showDeleteButton;
+  final bool showEditButton;
 
   @override
   Widget build(BuildContext context) {
@@ -188,28 +191,32 @@ class GuardTypeView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed: onTapEdit,
-                      child: Text(
-                        localizations.edit,
-                        style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                  if (showEditButton) ...[
+                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                        onPressed: onTapEdit,
+                        child: Text(
+                          localizations.edit,
+                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed: () => onDeleteGuardType(l10n: l10n, context: context, onTap: onTapDelete),
-                      child: Text(
-                        localizations.delete,
-                        style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                  ],
+                  if (showDeleteButton) ...[
+                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                        onPressed: () => onDeleteGuardType(l10n: l10n, context: context, onTap: onTapDelete),
+                        child: Text(
+                          localizations.delete,
+                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ],
