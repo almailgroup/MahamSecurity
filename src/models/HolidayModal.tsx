@@ -53,9 +53,14 @@ const HolidayModal: FC<HolidayModalProps> = ({
     }
 
     const handleAddLeave = () => {
-        handleSubmitLeave(leaveTitle)
+        // Check if leaveTitle contains at least one letter
+        if (!/[a-zA-Z]/.test(leaveTitle)) {
+            toast.error(t("leave.title_must_contain_at_least_one_letter"));
+            return;
+        }
+        handleSubmitLeave(leaveTitle);
         setLeaveTitle("");
-    }
+    };
 
     const handleTitleChange = (e:any) => {
     const value = e.target.value;

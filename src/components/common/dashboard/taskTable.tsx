@@ -1,7 +1,7 @@
 "use client"
 import { useMemo, useState } from "react"
 import { useQuery } from "react-query"
-import {  getScheduledTask } from "@/actions/siteAction"
+import { getScheduledTask } from "@/actions/siteAction"
 import Loading from "../loader"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
@@ -90,13 +90,19 @@ const TaskTable = ({ t }: { t: (key: string) => string }) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const status = row.original.status;
+                const statusMap: any = {
+                    1: { variant: "lightWarning", label: "Pending" },
+                    2: { variant: "lightPrimary", label: "In Progress" },
+                    3: { variant: "lightSuccess", label: "Completed" },
+                    4: { variant: "lightDanger", label: "Cancelled" },
+                };
                 return (
-                    <Badge variant={status === 1 ? "lightSuccess" : status === 2 ? "lightWarning" : "lightDanger"}>
-                        {status === 1 ? "Completed" : status === 2 ? "In Progress" : "Pending"}
+                    <Badge variant={statusMap[status]?.variant || "default"}>
+                        {statusMap[status]?.label || "Unknown"}
                     </Badge>
                 );
             },
-        },  
+        },
     ]
 
     return (

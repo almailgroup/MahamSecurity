@@ -603,7 +603,8 @@
     "unpaid": "Unpaid Leave",
     "comp_offs": "Comp Offs",
     "floater": "Floater Leave",
-    "rejectionreason_required": "Please provide a reject reason for all selected requests."
+    "rejectionreason_required": "Please provide a reject reason for all selected requests.",
+    "title_must_contain_at_least_one_letter": "The title must include at least one alphabet character."
   },
   "visitor": {
     "visitor": "Visitor",
