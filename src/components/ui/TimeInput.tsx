@@ -16,22 +16,47 @@ const TimeInput: FC<{
     const [selectedPeriod, setSelectedPeriod] = useState('AM');
     const timePickerRef = useRef<HTMLDivElement>(null);
 
+    // Convert 24-hour time to 12-hour display format
+    const convertTo12Hour = (time24: string) => {
+        if (!time24) return '';
+
+        const [hours, minutes] = time24.split(':').map(Number);
+        let hour12 = hours;
+        let period = 'AM';
+
+        if (hours === 0) {
+            hour12 = 12;
+            period = 'AM';
+        } else if (hours === 12) {
+            hour12 = 12;
+            period = 'PM';
+        } else if (hours > 12) {
+            hour12 = hours - 12;
+            period = 'PM';
+        } else {
+            period = 'AM';
+        }
+
+        return `${hour12.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${period}`;
+    };
+
     // Initialize values from prop
     useEffect(() => {
         if (value) {
-            const [time, period] = value.includes('AM') || value.includes('PM') 
-                ? [value.slice(0, -3), value.slice(-2)]
-                : [value, 'AM'];
-            
-            const [hours, minutes] = time.split(':').map(Number);
-            
-            if (period) {
-                setSelectedHour(hours === 0 ? 12 : hours > 12 ? hours - 12 : hours);
-                setSelectedPeriod(period);
+            const [hours, minutes] = value.split(':').map(Number);
+
+            if (hours === 0) {
+                setSelectedHour(12);
+                setSelectedPeriod('AM');
+            } else if (hours === 12) {
+                setSelectedHour(12);
+                setSelectedPeriod('PM');
+            } else if (hours > 12) {
+                setSelectedHour(hours - 12);
+                setSelectedPeriod('PM');
             } else {
-                // 24-hour format
-                setSelectedHour(hours === 0 ? 12 : hours > 12 ? hours - 12 : hours);
-                setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
+                setSelectedHour(hours);
+                setSelectedPeriod('AM');
             }
             setSelectedMinute(minutes || 0);
         }
@@ -39,15 +64,15 @@ const TimeInput: FC<{
 
     const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         let inputValue = e.target.value;
-        
+
         // Remove any non-digit characters except colon
         inputValue = inputValue.replace(/[^\d:]/g, '');
-        
+
         // Auto-format as user types
         if (inputValue.length === 2 && !inputValue.includes(':')) {
             inputValue += ':';
         }
-        
+
         // Limit to HH:MM format
         if (inputValue.length <= 5) {
             onChange(inputValue);
@@ -61,11 +86,11 @@ const TimeInput: FC<{
             if (timeParts.length === 2) {
                 let hours = parseInt(timeParts[0]) || 0;
                 let minutes = parseInt(timeParts[1]) || 0;
-                
+
                 // Ensure valid time ranges
                 hours = Math.min(23, Math.max(0, hours));
                 minutes = Math.min(59, Math.max(0, minutes));
-                
+
                 const formattedTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
                 onChange(formattedTime);
             }
@@ -93,7 +118,7 @@ const TimeInput: FC<{
         } else if (selectedPeriod === 'PM' && selectedHour !== 12) {
             hour24 = selectedHour + 12;
         }
-        
+
         const formattedTime = `${hour24.toString().padStart(2, '0')}:${selectedMinute.toString().padStart(2, '0')}`;
         onChange(formattedTime);
         setShowTimePicker(false);
@@ -116,7 +141,7 @@ const TimeInput: FC<{
         } else {
             document.removeEventListener('mousedown', handleClickOutside);
         }
-        
+
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
@@ -135,7 +160,7 @@ const TimeInput: FC<{
             <div className="relative">
                 <Input
                     type="text"
-                    value={value}
+                    value={convertTo12Hour(value)}
                     onChange={handleTimeChange}
                     onBlur={handleBlur}
                     placeholder={placeholder}
@@ -146,21 +171,21 @@ const TimeInput: FC<{
                 />
                 <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
                     {value && (
-                        <X 
-                            className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-red-500 transition-colors" 
+                        <X
+                            className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-red-500 transition-colors"
                             onClick={handleClearTime}
-                            // title="Clear time"
+                        // title="Clear time"
                         />
                     )}
-                    <Clock 
-                        className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-foreground transition-colors" 
+                    <Clock
+                        className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
                         onClick={handleClockClick}
-                        // title="Select time"
+                    // title="Select time"
                     />
                 </div>
-                
+
                 {showTimePicker && (
-                    <div 
+                    <div
                         ref={timePickerRef}
                         className="absolute top-full left-0 mt-1 z-50 bg-gray-200 dark:bg-gray-800 rounded-lg shadow-custom-shadow overflow-hidden w-full"
                     >
@@ -171,7 +196,7 @@ const TimeInput: FC<{
                                 {selectedHour.toString().padStart(2, '0')}:{selectedMinute.toString().padStart(2, '0')} {selectedPeriod}
                             </div>
                         </div>
-                        
+
                         {/* Time Picker Columns */}
                         <div className="flex dark:bg-gray-700 bg-gray-400" style={{ height: '200px' }}>
                             {/* Hours Column */}
@@ -179,45 +204,42 @@ const TimeInput: FC<{
                                 {hours.map((hour) => (
                                     <div
                                         key={hour}
-                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${
-                                            selectedHour === hour 
-                                                ? 'bg-primary/80 text-white' 
-                                                : 'hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300'
-                                        }`}
+                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedHour === hour
+                                            ? 'bg-primary/80 text-white'
+                                            : 'hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300'
+                                            }`}
                                         onClick={() => setSelectedHour(hour)}
                                     >
                                         {hour.toString().padStart(2, '0')}
                                     </div>
                                 ))}
                             </div>
-                            
+
                             {/* Minutes Column */}
                             <div className="flex-1 overflow-y-auto theme-scrollbar border-gray-600">
                                 {minutes.map((minute) => (
                                     <div
                                         key={minute}
-                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${
-                                            selectedMinute === minute 
-                                                ? 'bg-primary/80 text-white' 
-                                                : 'hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300'
-                                        }`}
+                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedMinute === minute
+                                            ? 'bg-primary/80 text-white'
+                                            : 'hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300'
+                                            }`}
                                         onClick={() => setSelectedMinute(minute)}
                                     >
                                         {minute.toString().padStart(2, '0')}
                                     </div>
                                 ))}
                             </div>
-                            
+
                             {/* AM/PM Column */}
                             <div className="flex-1 overflow-y-auto theme-scrollbar border-gray-600">
                                 {periods.map((period) => (
                                     <div
                                         key={period}
-                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${
-                                            selectedPeriod === period 
-                                                ? 'bg-primary/80 text-white' 
-                                                : 'hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300'
-                                        }`}
+                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedPeriod === period
+                                            ? 'bg-primary/80 text-white'
+                                            : 'hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300'
+                                            }`}
                                         onClick={() => setSelectedPeriod(period)}
                                     >
                                         {period}
@@ -225,7 +247,7 @@ const TimeInput: FC<{
                                 ))}
                             </div>
                         </div>
-                        
+
                         {/* Footer Buttons */}
                         <div className="flex justify-between p-3 bg-gray-300 dark:bg-gray-800 border-t border-gray-700">
                             <button
