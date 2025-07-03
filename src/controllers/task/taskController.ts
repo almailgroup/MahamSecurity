@@ -690,6 +690,26 @@ export const getScheduledTask = async (req: Request, res: Response) => {
       },
       {
         $lookup: {
+          from: "documents",
+          let: { taskId: "$taskId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$task", "$$taskId"] },
+                    { $eq: ["$type", 4] },
+                    { $eq: ["$isDeleted", 0] },
+                  ],
+                },
+              },
+            },
+          ],
+          as: "taskDocuments",
+        },
+      },
+      {
+        $lookup: {
           from: "tasks",
           localField: "taskId",
           foreignField: "_id",
@@ -703,6 +723,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                 endDate: 1,
                 type: 1,
                 isDeleted: 1,
+                // taskDocuments: 1,
               },
             },
           ],
@@ -780,6 +801,19 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           guard: 1,
           task: 1,
           scheduledTaskDocuments: 1,
+          taskDocuments: {
+            $map: {
+              input: "$taskDocuments",
+              as: "doc",
+              in: {
+                _id: "$$doc._id",
+                name: "$$doc.name",
+                fileUrl: "$$doc.fileUrl",
+                fileType: "$$doc.fileType",
+                fileSize: "$$doc.fileSize",
+              },
+            },
+          },
         },
       },
       {
