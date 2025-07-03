@@ -46,7 +46,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     const { data: profileData, isFetching: profileLoading } = useQuery(
         useMemo(() => ["adminProfile"], []),
         async () => {
-            const response = await getProfile({ isPermission: true });
+            const response = await getProfile();
             if (response?.status == 2) {
                 handleApiError(response)
             }

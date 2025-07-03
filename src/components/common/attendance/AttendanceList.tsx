@@ -12,22 +12,12 @@ import { attendanceListApi } from "@/actions/attendanceAction"
 import Loading2 from "../loader2"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { sitesList } from "@/actions/siteAction"
-import { getGuardList } from "@/actions/authAction"
+import { getGuardList, getProfile } from "@/actions/authAction"
 import AttendanceCreateModal from "@/modals/AttendanceCreateModal"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
-
-// Generate year list dynamically (current year and previous years)
-const generateYearList = () => {
-  const currentYear = new Date().getFullYear()
-  const years = []
-  for (let i = 0; i < 5; i++) {
-    const year = currentYear - i
-    years.push({ id: year, name: year.toString() })
-  }
-  return years
-}
+import moment from "moment"
 
 const AttendanceList = ({ t }: { t: TranslationFunction }) => {
 
@@ -59,29 +49,65 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
 
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false)
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null)
+  const [startYear, setStartYear] = useState<number | null>(null);
+  const [startMonthIndex, setStartMonthIndex] = useState(""); // createdAt month (0-indexed)
+  const currentYear = moment().year()
+  const endYear = currentYear;
+
+  const years = useMemo(() => {
+    if (startYear === null) return [];
+    return Array.from({ length: endYear - startYear + 1 }, (_, i) => startYear + i);
+  }, [startYear]);
 
   // Filter states
   const [filterMode, setFilterMode] = useState<"30days" | "monthly">("30days")
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null)
   const [selectYear, setSelectYear] = useState(new Date().getFullYear().toString())
 
-  const yearList = generateYearList()
-  const currentYear = new Date().getFullYear()
   const isCurrentYear = Number.parseInt(selectYear) === currentYear
 
-  // Generate month list based on selected year
+  // Get profile
+  const { data: profileData } = useQuery(
+    useMemo(() => ["adminProfile"], []),
+    async () => {
+      const response = await getProfile({ isPermission: true });
+      if (response?.status === 2) handleApiError(response);
+
+      const createdAt = response?.data?.createdAt;
+      if (createdAt) {
+        const createdMoment = moment(createdAt);
+        const createdYear = createdMoment.year();
+        setStartYear(createdYear);
+        setStartMonthIndex(createdAt);
+      }
+      return response?.data;
+    },
+    {
+      enabled: true,
+      refetchOnWindowFocus: false,
+    }
+  );
+
+  // createdAt should be a Date object or ISO string like '2022-05-21T08:54:13.584Z'
   const getMonthList = () => {
-    const currentMonth = new Date().getMonth() + 1 // getMonth() returns 0-11, so add 1
-    const selectedYearNum = Number.parseInt(selectYear)
+    const currentMonth = new Date().getMonth() + 1; // getMonth() returns 0-11, so add 1
+    const selectedYearNum = Number.parseInt(selectYear);
+
+    const createdDate = startMonthIndex ? new Date(startMonthIndex) : null;
+    const createdYear = createdDate?.getFullYear();
+    const createdMonth = createdDate?.getMonth() ? createdDate?.getMonth() + 1 : 1;
 
     if (selectedYearNum === currentYear) {
       // For current year, show months from current month down to January
-      return allMonthList.filter(month => month.id <= currentMonth)
+      return allMonthList.filter(month => month.id <= currentMonth);
+    } else if (createdDate && selectedYearNum === createdYear) {
+      // For created year, show months from created month to December
+      return allMonthList.filter(month => month.id >= createdMonth!);
     } else {
       // For other years, show all 12 months in descending order
-      return allMonthList
+      return allMonthList;
     }
-  }
+  };
 
   const monthList = getMonthList()
 
@@ -232,10 +258,6 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
     }
   }
 
-  const handleCreateAttendanceData = (data: AttendanceData) => {
-    setEditAttendanceData(data);
-    setOpenAttendanceModal(true)
-  }
   const handleAttendanceModalClose = () => {
     setOpenAttendanceModal(false)
     setEditAttendanceData(null)
@@ -420,14 +442,14 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                       "transition duration-100 ease-in",
                     )}
                   >
-                    {yearList.map((year) => (
+                    {years.map((year) => (
                       <ListboxOption
-                        key={year.id}
-                        value={year.name}
+                        key={year}
+                        value={year}
                         className="group text-dark bg-white dark:bg-card dark:hover:bg-white/20 flex cursor-pointer items-center justify-between gap-2 rounded-md py-1.5 px-2 select-none hover:bg-primary/10 data-[selected]:bg-primary/20"
                       >
                         <div className="flex items-center gap-1.5">
-                          <div className="text-xs font-medium">{year.name}</div>
+                          <div className="text-xs font-medium">{year}</div>
                         </div>
                         <CheckIcon className="invisible size-4 text-primary group-data-[selected]:visible" />
                       </ListboxOption>
