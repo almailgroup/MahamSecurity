@@ -22,6 +22,7 @@ import NotificationViewModal from "@/modals/notificationViewModal"
 import { toast } from "react-toastify"
 import { useRouter } from "next/navigation"
 import { SocketContext } from "@/context/SocketProvider"
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 export function formatTime(dateString: string) {
   const date = new Date(dateString)
@@ -32,13 +33,15 @@ export function formatTime(dateString: string) {
   })
 }
 
-const NotificationDropdown = ({ t,lng,webUser }: { t: TranslationFunction, webUser: string,lng:string }) => {
+const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, webUser: string, lng: string }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [openViewModal, setOpenViewModal] = useState(false)
   const [selectedNotification, setSelectedNotification] = useState<any | null>({})
   const [currentPage, setCurrentPage] = useState(1)
   const [limit, setLimit] = useState(10)
   const [total, setTotal] = useState(0)
+  const useStore = useAuthStore();
+  const { adminData } = useStore()
 
   const { notificationCount, connected } = useContext(SocketContext)
   const queryClient = useQueryClient()
@@ -149,15 +152,14 @@ const NotificationDropdown = ({ t,lng,webUser }: { t: TranslationFunction, webUs
                           className="cursor-pointer"
                         >
                           <div
-                            className={`flex items-start gap-2 ${
-                              !notification.isRead ? "bg-black/5 dark:bg-white/5" : ""
-                            } p-2 rounded-lg border border-border dark:border-background/50 overflow-hidden hover:bg-muted/50 dark:hover:bg-muted/20 transition-colors`}
+                            className={`flex items-start gap-2 ${!notification.isRead ? "bg-black/5 dark:bg-white/5" : ""
+                              } p-2 rounded-lg border border-border dark:border-background/50 overflow-hidden hover:bg-muted/50 dark:hover:bg-muted/20 transition-colors`}
                           >
                             <Avatar className="w-8 h-8">
-                            <AvatarImage
-                                  src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}`}
-                                  alt={`${notification.sender.name}`}
-                                />
+                              <AvatarImage
+                                src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}`}
+                                alt={`${notification.sender.name}`}
+                              />
                               <AvatarFallback className="bg-card border border-primary/20">
                                 {notification.sender.name?.charAt(0).toUpperCase()}
                                 {notification.sender.name?.charAt(1).toUpperCase()}
@@ -165,7 +167,7 @@ const NotificationDropdown = ({ t,lng,webUser }: { t: TranslationFunction, webUs
                             </Avatar>
                             <div className="overflow-hidden flex-1">
                               <h5 className="text-xs mb-1 leading-[1.6] truncate">
-                                <NotificationDescription notification={notification} />
+                                <NotificationDescription notification={notification} userType={adminData?.userType} />
                               </h5>
                               <h6 className="text-[10px] text-muted-foreground">
                                 {formatTime(notification.createdAt)}

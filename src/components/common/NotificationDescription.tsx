@@ -1,3 +1,4 @@
+import { UserType } from "@/actions/clientCommon";
 import moment from "moment";
 import { FC } from "react";
 
@@ -8,35 +9,34 @@ const taskStatusMap: Record<number, string> = {
   4: "Canceled",
 };
 
-const leaveStatusMap: Record<number, string> = {
-  1: "Pending",
-  2: "Approved",
-  3: "Rejected",
-};
-
 interface NotificationDescriptionProps {
   notification?: any;
+  userType: UserType
 }
 
 const NotificationDescription: FC<NotificationDescriptionProps> = ({
   notification,
+  userType
 }) => {
   const getDescription = () => {
     if (!notification) return "";
     const senderName = notification?.sender?.name || "Someone";
     const taskTitle = notification?.scheduledTask?.task?.title || "Unnamed Task";
+    const taskDescription = notification?.scheduledTask?.task?.description || "Unnamed Task";
     const guardName = notification?.scheduledTask?.guard?.name || notification?.leaves?.guard?.name || "Unknown";
     const message = notification?.message || "";
 
     switch (notification.notificationType) {
       case 1: {
         const address = notification.address?.fullAddress || "Unknown location";
-        return `Guard ${senderName} sent an emergency alert at ${address}.` + (message ? ` Message: ${message}` : "")
+        // return `Guard ${senderName} sent an emergency alert at ${address}.` + (message ? ` Message: ${message}` : "")
+        return `SOS Alert from ${senderName}: "${message}" — Please respond immediately at ${address}.`
       }
 
       case 2: {
-        const schedulingDate = moment(notification?.scheduledTask?.task?.startDate).format('DD MMMM, HH:MM A')
-        return `${senderName} has been scheduled for ${schedulingDate}. Assigned to Guard ${guardName}.`;
+        const schedulingDate = moment(notification?.scheduledTask?.startDate).format('DD-MM-YYYY')
+        // return `${senderName} has been scheduled for ${schedulingDate}. Assigned to Guard ${guardName}.`;
+        return `${senderName} has assigned the task "${taskTitle}" to ${guardName} — ${taskDescription} on ${schedulingDate}.`
       }
 
       case 3: {
@@ -48,7 +48,12 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
       case 4: {
         const totalDays = notification?.leaves?.totalDays || 0;
         const reason = notification?.leaves?.reason || "No reason provided.";
-        return `${senderName} has requested leave for ${totalDays} days. Reason provided: "${reason}".`;
+        // return `${senderName} has requested leave for ${totalDays} days. Reason provided: "${reason}".`;
+        if (userType === UserType.SITES) {
+          return `${senderName} has submitted a leave request for ${totalDays} days.`
+        } else {
+          return `${senderName} has submitted a leave request for ${totalDays} days. Please review the request and take appropriate action.`
+        }
       }
 
       case 5: {

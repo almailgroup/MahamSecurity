@@ -21,6 +21,7 @@ import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import NotificationListSkeleton from "./NotificationListSkeleton";
 import { SocketContext } from "@/context/SocketProvider";
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 const NotificationList = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
@@ -31,6 +32,8 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
     const [clickNextPage, setClickNextPage] = useState(true);
     const [notificationAllData, setNotificationAllData] = useState<any[]>([]);
     const { chatClient } = useContext(SocketContext);
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
 
     const handleViewModalClose = () => {
         setOpenViewModal(false);
@@ -263,7 +266,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                                         <div className="flex flex-col gap-1.5">
                                                             <p className="font-medium text-base">{notification.sender.name}</p>
                                                             <p className="line-clamp-1 text-secondary/80 dark:text-white/70">
-                                                                <NotificationDescription notification={notification} />
+                                                                <NotificationDescription notification={notification} userType={adminData?.userType} />
                                                             </p>
                                                             <p className="text-sm flex items-center gap-2">
                                                                 <Clock size={17} className="text-secondary/50 dark:text-primary/50" />
