@@ -84,7 +84,7 @@ const nextConfig = {
               font-src 'self';
               connect-src 'self' ${process.env.NEXT_PUBLIC_API_BASE_URL || ""} ${process.env.NEXT_PUBLIC_SOCKET_URL || ""} blob:;
               frame-src 'self' https://maps.google.com https://www.google.com;
-              frame-ancestors 'none';
+              frame-ancestors 'self' https://www.google.com https://google.com *.google.com;
               form-action 'self';
               base-uri 'self';
               object-src 'none';
