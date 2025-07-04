@@ -191,9 +191,28 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
             header: t("general_module.id"),
             cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
         },
+        // Replace your existing site name column with this updated version
         {
-            accessorKey: "site.name",
+            accessorKey: "name",
             header: t("site.site_name"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const siteStatus = data.site?.isActive; // Get site status from nested site object
+
+                return (
+                    <div className="flex flex-col items-start gap-1">
+                        <span className="text-sm">{data.site?.name || data.name}</span>
+                         {siteStatus !== 1 && siteStatus !== undefined && (
+                            <Badge
+                                variant="lightDanger"
+                                className="text-xs px-1.5 py-0.5"
+                            >
+                                {t("common.inactived")}
+                            </Badge>
+                        )}
+                    </div>
+                );
+            },
         },
         {
             accessorKey: "shiftName",
@@ -260,10 +279,12 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
             id: "actions",
             header: t("general_module.action"),
             cell: ({ row }) => {
+                const data: any = row.original;
+                const siteStatus = data.site?.isActive;
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            {(row?.original?.site?.isDeleted === 0 && [UserType.COMPANY].includes(adminData.userType) ||
+                            {siteStatus == 1 && (row?.original?.site?.isDeleted === 0 && [UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_update"))) && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>

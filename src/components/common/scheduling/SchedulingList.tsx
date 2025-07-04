@@ -245,17 +245,83 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
             header: t("general_module.id"),
             cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
         },
+        // {
+        //     accessorKey: "guard.name",
+        //     header: t("guard_module.guard_name"),
+        // },
         {
             accessorKey: "guard.name",
             header: t("guard_module.guard_name"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const guardStatus = data.guard?.isActive; // Get site status from nested site object
+
+                return (
+                    <div className="flex flex-col items-start gap-1">
+                        <span className="text-sm">{data.guard?.name || data.name}</span>
+                        {guardStatus !== 1 && guardStatus !== undefined && (
+                            <Badge
+                                variant="lightDanger"
+                                className="text-xs px-1.5 py-0.5"
+                            >
+                                {t("common.inactived")}
+                            </Badge>
+                        )}
+                    </div>
+                );
+            },
         },
+        // {
+        //     accessorKey: "site.name",
+        //     header: t("site.site_name"),
+        // },
         {
             accessorKey: "site.name",
             header: t("site.site_name"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const siteStatus = data.site?.isActive; // Get site status from nested site object
+
+                return (
+                    <div className="flex flex-col items-start gap-1">
+                        <span className="text-sm">{data.site?.name || data.name}</span>
+                        {siteStatus !== 1 && siteStatus !== undefined && (
+                            <Badge
+                                variant="lightDanger"
+                                className="text-xs px-1.5 py-0.5"
+                            >
+                                {t("common.inactived")}
+                            </Badge>
+                        )}
+                    </div>
+                );
+            },
         },
+        // {
+        //     accessorKey: "shift.shiftName",
+        //     header: t("shifting.shift_name"),
+        // },
         {
             accessorKey: "shift.shiftName",
             header: t("shifting.shift_name"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const shiftStatus = data.shift?.isActive; // Get site status from nested site object
+
+                return (
+                    <div className="flex flex-col items-start gap-1">
+                        <span className="text-sm">{data.shift?.shiftName || data.name}</span>
+                        {shiftStatus !== 1 && shiftStatus !== undefined && (
+                            <Badge
+                                variant="lightDanger"
+                                className="text-xs px-1.5 py-0.5"
+                            >
+                                {t("common.inactived")}
+                            </Badge>
+                        )}
+                    </div>
+                );
+            },
         },
         {
             header: t("shifting.shift_time"),
@@ -333,7 +399,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
             id: "actions",
             header: t("general_module.action"),
             cell: ({ row }) => {
-                const data = row.original;
+                const data: any = row.original;
                 const today = moment().format("YYYY-MM-DD");
                 const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null;
                 const canEdit = toDate && toDate > today;
@@ -342,6 +408,10 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                 const isSupervisor = adminData?.userType === UserType.SUPERVISOR;
                 const canUpdate = isCompany || (isSupervisor && permissions.includes("scheduling_update"));
                 const canDelete = isCompany || (isSupervisor && permissions.includes("scheduling_delete"));
+
+                const siteStatus = data.site?.isActive;
+                const shiftStatus = data.shift?.isActive;
+                const guardStatus = data.guard?.isActive;
 
                 return (
                     <TooltipProvider>
@@ -359,7 +429,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                             </Tooltip>
 
                             {/* Edit permission check */}
-                            {data?.guard?.isDeleted === 0 && data?.shift?.isDeleted === 0 && data?.site?.isDeleted === 0 && canEdit && canUpdate && (
+                            {siteStatus == 1 && shiftStatus == 1 && guardStatus == 1 && data?.guard?.isDeleted === 0 && data?.shift?.isDeleted === 0 && data?.site?.isDeleted === 0 && canEdit && canUpdate && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>

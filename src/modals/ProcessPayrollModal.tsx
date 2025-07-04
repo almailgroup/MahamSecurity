@@ -371,6 +371,13 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                         onChange={setSearchText}
                         onSearch={handleSearch}
                         className="w-60"
+                        onClear={() => {
+                          setSearchText("")
+                          setCurrentPage(1)
+                          setTimeout(() => {
+                            fetchBulkMonthlySummary()
+                          }, 0)
+                        }}
                       />
                     </div>
 

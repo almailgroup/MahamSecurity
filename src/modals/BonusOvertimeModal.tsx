@@ -312,6 +312,13 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                 onChange={setSearchText}
                                                 onSearch={handleSearchTransaction}
                                                 className="w-60"
+                                                onClear={() => {
+                                                    setSearchText("")
+                                                    setCurrentPage(1)
+                                                    setTimeout(() => {
+                                                        refetch()
+                                                    }, 0)
+                                                }}
                                             />
                                         </div>
                                     </div>

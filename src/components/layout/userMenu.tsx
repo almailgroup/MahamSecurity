@@ -55,9 +55,9 @@ const UserMenu = ({ }: userMenuProps) => {
     {
       onSuccess: (res) => {
         const errorStatus = res?.status;
-        if (errorStatus == 2) {
-          handleApiError(res?.error);
-        } else {
+        // if (errorStatus == 2) {
+        //   handleApiError(res?.error);
+        // } else {
           const message = res?.message;
           removeAdminData();
           route.push(`./auth/login`);
@@ -65,7 +65,7 @@ const UserMenu = ({ }: userMenuProps) => {
           if (chatClient) {
             chatClient.disconnect();
           }
-        }
+        // }
       },
       onError: (error: any) => { },
     }
