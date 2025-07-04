@@ -66,7 +66,7 @@ const LoginForm = () => {
         ...(loginMethod === "email"
           ? { email: values.email }
           : { mobile: values.mobile }),
-        loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
+        loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
       };
       await loginApi(payload);
     },
@@ -109,7 +109,12 @@ const LoginForm = () => {
             toast.error(t("auth.user_not_login_web"));
           } else {
             const cookieName = cookieKeyName(webUser);
-            Cookies.set(cookieName, JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }))
+            Cookies.set(cookieName, JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }), {
+              secure: true,
+              sameSite: "strict",
+              path: "/",
+              expires: new Date(Date.now() + Number(process.env.NEXT_PUBLIC_SOCKET_URL) * 60 * 60 * 1000),
+            });
             setAdminData(decryptedData?.data);
             if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(decryptedData?.data?.user?.userType)) {
               const response = await assignPermissionList();
@@ -225,13 +230,13 @@ const LoginForm = () => {
                       )}
 
                       {/* Password field */}
-                        <div className="relative">
-                          <label
-                            htmlFor="password"
-                            className="block text-sm font-medium mb-2"
-                          >
-                            {t("auth.Password")}<span className='text-red-600'>*</span>
-                          </label>
+                      <div className="relative">
+                        <label
+                          htmlFor="password"
+                          className="block text-sm font-medium mb-2"
+                        >
+                          {t("auth.Password")}<span className='text-red-600'>*</span>
+                        </label>
                         <InputPassWord
                           // labelText={t("auth.Password")}
                           type="password"
