@@ -83,6 +83,7 @@ const nextConfig = {
               img-src 'self' data: https: blob: ${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || ""};
               font-src 'self';
               connect-src 'self' ${process.env.NEXT_PUBLIC_API_BASE_URL || ""} ${process.env.NEXT_PUBLIC_SOCKET_URL || ""} blob:;
+              frame-src 'self' https://maps.google.com https://www.google.com;
               frame-ancestors 'none';
               form-action 'self';
               base-uri 'self';
