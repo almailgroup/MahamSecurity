@@ -23,7 +23,7 @@ import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 dotenv.config();
 
 
-// 1. Create Company
+// Create Company
 export const createCompany = async (req: Request, res: Response) => {
     try {
         const { name, email, password, mobile, packageId, expiryDate } = req.body;
@@ -82,10 +82,7 @@ export const createCompany = async (req: Request, res: Response) => {
     }
 };
 
-
-
-
-// 2. Get All Company
+// Get All Company
 export const getAllCompany = async (req: Request, res: Response) => {
     try {
         let page = parseInt(req.query.page as string);
@@ -184,9 +181,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
     }
 };
 
-
-
-
+// Update Company
 export const updateCompany = async (req: Request, res: Response) => {
     try {
         const { userId, name, email, mobile, password, packageId, expiryDate } = req.body;
@@ -194,6 +189,7 @@ export const updateCompany = async (req: Request, res: Response) => {
         if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
             return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
         }
+
         const packageExists = await Package.findById(packageId);
         if (!packageExists) {
             return await prepareErrorResponse(req, res, "error.package_not_found", StatusCodes.BAD_REQUEST);
@@ -208,7 +204,6 @@ export const updateCompany = async (req: Request, res: Response) => {
         if (expiryDate) {
             const expiry = new Date(expiryDate);
             const today = new Date();
-
             const expiryDateOnly = new Date(expiry.getFullYear(), expiry.getMonth(), expiry.getDate());
             const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
@@ -223,20 +218,66 @@ export const updateCompany = async (req: Request, res: Response) => {
                     amount: packageExists.amount,
                 });
             } else {
-                await PackageSummary.updateOne({ company: company._id }, { $set: { amount: packageExists.amount, package: packageId } });
+                await PackageSummary.updateOne(
+                    { company: company._id },
+                    { $set: { amount: packageExists.amount, package: packageId } }
+                );
             }
 
             company.expiryDate = expiryDate;
         }
 
         if (packageId) {
+            const oldGuardLimit = company.guardLimit || 0;
+            const oldSiteLimit = company.siteLimit || 0;
+
             company.packageId = packageId;
             company.siteLimit = packageExists.siteLimit;
             company.guardLimit = packageExists.guardLimit;
+            
+            // Deactivate excess guards if guard limit reduced
+            if (oldGuardLimit > packageExists.guardLimit) {
+                const excessGuards = await User.find({
+                    companyId: company._id,
+                    userType: UserType.GUARD,
+                    isActive: 1,
+                    isDeleted: 0,
+                })
+                    .sort({ createdAt: -1 })
+                    .skip(packageExists.guardLimit); // Keep allowed limit, deactivate rest
+
+                if (excessGuards.length > 0) {
+                    const ids = excessGuards.map(g => g._id);
+                    await User.updateMany(
+                        { _id: { $in: ids } },
+                        { $set: { isActive: 2 } }
+                    );
+                }
+            }
+
+            // Deactivate excess sites if site limit reduced
+            if (oldSiteLimit > packageExists.siteLimit) {
+                const excessSites = await User.find({
+                    companyId: company._id,
+                    userType: UserType.SITES,
+                    isActive: 1,
+                    isDeleted: 0,
+                })
+                    .sort({ createdAt: -1 })
+                    .skip(packageExists.siteLimit);
+
+                if (excessSites.length > 0) {
+                    const ids = excessSites.map(s => s._id);
+                    await User.updateMany(
+                        { _id: { $in: ids } },
+                        { $set: { isActive: 2 } }
+                    );
+                }
+            }
         }
 
         // Update other fields
-        company.name = name.trim() || company.name.trim();
+        company.name = name?.trim() || company.name.trim();
         company.email = email || company.email;
         company.mobile = mobile || company.mobile;
 
@@ -257,9 +298,7 @@ export const updateCompany = async (req: Request, res: Response) => {
     }
 };
 
-
-
-
+// Delete Company
 export const deleteCompany = async (req: Request, res: Response) => {
     try {
         const userId = req.query.userId as string;
@@ -315,7 +354,7 @@ export const deleteCompany = async (req: Request, res: Response) => {
     }
 };
 
-
+// Active/Deactive Company
 export const updateCompanyStatus = async (req: Request, res: Response) => {
     try {
         const userId = req.query.userId as string;
@@ -347,7 +386,6 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
                     { _id: company._id },
                     { companyId: company._id, },
                 ],
-                // userType: { $in: [UserType.SUPERVISOR,UserType.GUARD, UserType.SITES] },
                 isDeleted: 0,
             }).select("_id");
 
@@ -535,7 +573,6 @@ export const getDateFormats = async (req: Request, res: Response) => {
         );
     }
 };
-
 
 export default {
     createCompany,

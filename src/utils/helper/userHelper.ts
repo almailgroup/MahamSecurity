@@ -324,6 +324,8 @@ export async function checkPackageLimits(
     const count = await User.countDocuments({
       companyId: new Types.ObjectId(companyId),
       userType: type === UserType.GUARD ? UserType.GUARD : UserType.SITES,
+      isActive: 1,
+      isDeleted: 0
     });
 
     if (count >= limit) {
