@@ -193,7 +193,7 @@ export const updateCompany = async (req: Request, res: Response) => {
 
         const packageExists = await Package.findById(packageId);
         if (!packageExists) {
-            return await prepareErrorResponse(req, res, "error.package_not_found", StatusCodes.BAD_REQUEST);
+            return await prepareErrorResponse(req, res, "company.package_not_found", StatusCodes.BAD_REQUEST);
         }
 
         const company = await User.findById(userId);
@@ -201,18 +201,45 @@ export const updateCompany = async (req: Request, res: Response) => {
             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
         }
 
-        // Validate expiryDate if it's provided
-        if (expiryDate) {
-            const expiry = new Date(expiryDate);
-            const today = new Date();
-            const expiryDateOnly = new Date(expiry.getFullYear(), expiry.getMonth(), expiry.getDate());
-            const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        // Extract and normalize today and expiry dates
+        const todayOnly = new Date();
+        const currentExpiryOnly = new Date(company.expiryDate);
 
-            if (expiryDateOnly <= todayDateOnly) {
-                return await prepareErrorResponse(req, res, "error.expiry_date_must_be_future", StatusCodes.BAD_REQUEST);
+        // Package update is requested
+        if (packageId) {
+            if (!expiryDate) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "company.expiry_date_required_for_package_change",
+                    StatusCodes.BAD_REQUEST
+                );
             }
 
-            if (company.expiryDate < expiry) {
+            const providedExpiryOnly = new Date(expiryDate);
+
+            // Set limits
+            const oldGuardLimit = company.guardLimit || 0;
+            const oldSiteLimit = company.siteLimit || 0;
+
+            if (todayOnly > currentExpiryOnly) {
+                company.packageId = packageId;
+                company.expiryDate = providedExpiryOnly;
+                company.siteLimit = packageExists.siteLimit;
+                company.guardLimit = packageExists.guardLimit;
+            }
+
+            if (expiryDate <= todayOnly) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "company.expiry_date_must_be_today_or_future_for_package_change",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+
+            // Update or create new package summary
+            if (company.expiryDate < providedExpiryOnly) {
                 await PackageSummary.create({
                     company: company._id,
                     package: packageId,
@@ -225,18 +252,7 @@ export const updateCompany = async (req: Request, res: Response) => {
                 );
             }
 
-            company.expiryDate = expiryDate;
-        }
-
-        if (packageId) {
-            const oldGuardLimit = company.guardLimit || 0;
-            const oldSiteLimit = company.siteLimit || 0;
-
-            company.packageId = packageId;
-            company.siteLimit = packageExists.siteLimit;
-            company.guardLimit = packageExists.guardLimit;
-            
-            // Deactivate excess guards if guard limit reduced
+            // Deactivate extra guards
             if (oldGuardLimit > packageExists.guardLimit) {
                 const excessGuards = await User.find({
                     companyId: company._id,
@@ -245,18 +261,21 @@ export const updateCompany = async (req: Request, res: Response) => {
                     isDeleted: 0,
                 })
                     .sort({ createdAt: -1 })
-                    .skip(packageExists.guardLimit); // Keep allowed limit, deactivate rest
+                    .skip(packageExists.guardLimit);
 
                 if (excessGuards.length > 0) {
-                    const ids = excessGuards.map(g => g._id);
-                    await User.updateMany(
-                        { _id: { $in: ids } },
-                        { $set: { isActive: 2 } }
-                    );
+                    const ids = excessGuards.map((g) => g._id);
+                    await User.updateMany({ _id: { $in: ids } }, { $set: { isActive: 2 } });
+                    // Invalidate tokens and emit logout
+                    const promises = ids.map(async (id) => {
+                        await emitForceLogout(id.toString(), "Your company account has been deactivated");
+                        await invalidateAllUserTokens(id.toString());
+                    });
+                    await Promise.all(promises);
                 }
             }
 
-            // Deactivate excess sites if site limit reduced
+            // Deactivate extra sites
             if (oldSiteLimit > packageExists.siteLimit) {
                 const excessSites = await User.find({
                     companyId: company._id,
@@ -268,11 +287,13 @@ export const updateCompany = async (req: Request, res: Response) => {
                     .skip(packageExists.siteLimit);
 
                 if (excessSites.length > 0) {
-                    const ids = excessSites.map(s => s._id);
-                    await User.updateMany(
-                        { _id: { $in: ids } },
-                        { $set: { isActive: 2 } }
-                    );
+                    const ids = excessSites.map((s) => s._id);
+                    await User.updateMany({ _id: { $in: ids } }, { $set: { isActive: 2 } });
+                    const promises = ids.map(async (id) => {
+                        await emitForceLogout(id.toString(), "Your company account has been deactivated");
+                        await invalidateAllUserTokens(id.toString());
+                    });
+                    await Promise.all(promises);
                 }
             }
         }

@@ -24,25 +24,109 @@ import { createScheduledTask } from "../../cronjobs/taskScheduler";
 import { checkUserPermission } from "../../middlewares/userPermission";
 
 // Helper function to schedule immediate task if needed
-const scheduleImmediateTaskIfNeeded = async (task: any) => {
+// const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
+//   try {
+//     const today = moment().startOf("day").utc();
+//     const taskStartDate = moment(task.startDate).startOf("day").utc();
+//     const taskEndDate = moment(task.endDate).endOf("day").utc();
+//     const isSunday = moment(moment().startOf("day").utc().toDate()).day() === 5;
+//     console.log("isSunday::::::::::", moment(moment().startOf("day").utc().toDate()).day());
+
+//     // Handle WEEKLY tasks
+//     if (task.type === TaskType.WEEKLY) {
+//       const weekStart = moment(today).startOf("week").utc(); // Sunday
+//       const weekEnd = moment(today)
+//         .endOf("week")
+//         .set({ hour: 18, minute: 29, second: 59, millisecond: 999 })
+//         .utc();
+
+//       const isWithinWeek =
+//         taskStartDate.isSameOrAfter(weekStart, "day") &&
+//         taskStartDate.isSameOrBefore(weekEnd, "day");
+
+//       if (isWithinWeek) {
+//         const effectiveStart = moment.max(taskStartDate, weekStart).set({
+//           hour: 18,
+//           minute: 30,
+//           second: 0,
+//           millisecond: 0,
+//         });
+
+//         const effectiveEnd = moment.min(taskEndDate, weekEnd).set({
+//           hour: 18,
+//           minute: 29,
+//           second: 59,
+//           millisecond: 999,
+//         });
+//         console.log(effectiveStart,effectiveEnd);
+
+//         if (isUpdate) {
+//           // Update scheduled task instead of creating new
+//           await ScheduledTask.updateMany(
+//             { taskId: task._id },
+//             {
+//               $set: {
+//                 startTime: effectiveStart.toDate(),
+//                 endTime: effectiveEnd.toDate(),
+//               },
+//             }
+//           );
+//         } else if (isSunday) {
+//           // Create scheduled task only if today is Sunday
+//           await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
+//         }
+//       }
+//     }
+
+//     // Handle DAILY tasks for today
+//     if (task.type === TaskType.DAILY && taskStartDate.isSame(today, "day")) {
+//       const startTime = moment(today).set({
+//         hour: 18,
+//         minute: 30,
+//         second: 0,
+//         millisecond: 0,
+//       });
+
+//       const endTime = moment(today)
+//         .add(1, "day")
+//         .set({ hour: 18, minute: 29, second: 59, millisecond: 999 });
+
+//       if (isUpdate) {
+//         await ScheduledTask.updateMany(
+//           { taskId: task._id },
+//           {
+//             $set: {
+//               startTime: startTime.toDate(),
+//               endTime: endTime.toDate(),
+//             },
+//           }
+//         );
+//       } else {
+//         await createScheduledTask(task, startTime.toDate(), endTime.toDate());
+//       }
+//     }
+//   } catch (error) {
+//     console.error("Error scheduling immediate task:", error);
+//   }
+// };
+
+const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
   try {
     const today = moment().startOf("day").utc();
     const taskStartDate = moment(task.startDate).startOf("day").utc();
     const taskEndDate = moment(task.endDate).endOf("day").utc();
 
-    // If task is weekly and starts this week (even if in past)
-    if (task.type === TaskType.WEEKLY) {
-      const weekStart = moment(today).startOf("week").utc(); // Sunday
-      const weekEnd = moment(today)
-        .endOf("week")
-        .set({ hour: 18, minute: 29, second: 59, millisecond: 999 })
-        .utc(); // Saturday 6:29:59 PM
+    const weekStart = moment(today).startOf("week").utc(); // Sunday
+    const weekEnd = moment(today).endOf("week").set({ hour: 18, minute: 29, second: 59, millisecond: 999 }).utc();
 
-      const isWithinWeek =
-        taskStartDate.isSameOrAfter(weekStart, "day") &&
-        taskStartDate.isSameOrBefore(weekEnd, "day");
-      
-      if (isWithinWeek) {
+    if (task.type === TaskType.WEEKLY) {
+      // Check if the task falls within this week
+      const isWithinCurrentWeek =
+        taskStartDate.isSameOrBefore(weekEnd, "day") &&
+        taskEndDate.isSameOrAfter(weekStart, "day");
+
+      if (isWithinCurrentWeek) {
+        // Clamp effective dates within this week
         const effectiveStart = moment.max(taskStartDate, weekStart).set({
           hour: 18,
           minute: 30,
@@ -57,11 +141,40 @@ const scheduleImmediateTaskIfNeeded = async (task: any) => {
           millisecond: 999,
         });
 
-        await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
+        if (isUpdate) {
+          const filter = {
+            taskId: task._id,
+            startDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
+            endDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
+            isDeleted: 0
+          };
+
+          const update = {
+            $set: {
+              startDate: effectiveStart.toDate(),
+              endDate: effectiveEnd.toDate(),
+              type: task?.type,
+              updatedAt: new Date()
+            }
+          };
+
+          const result = await ScheduledTask.updateOne(filter, update);
+
+          if (result.matchedCount === 0) {
+            // No existing scheduled task for current week, create a new one
+            await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
+          }
+        }
+        else {
+          // Only create if today is Sunday
+          const isSunday = moment(moment().startOf("day").utc().toDate()).day() === 5;
+          if (isSunday) {
+            await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
+          }
+        }
       }
     }
 
-    // Daily tasks for today
     if (task.type === TaskType.DAILY && taskStartDate.isSame(today, "day")) {
       const startTime = moment(today).set({
         hour: 18,
@@ -74,13 +187,30 @@ const scheduleImmediateTaskIfNeeded = async (task: any) => {
         .add(1, "day")
         .set({ hour: 18, minute: 29, second: 59, millisecond: 999 });
 
-      await createScheduledTask(task, startTime.toDate(), endTime.toDate());
+      if (isUpdate) {
+        await ScheduledTask.updateOne(
+          {
+            taskId: task._id,
+            startDate: startTime.toDate(),
+            endDate: endTime.toDate(),
+            isDeleted: 0
+          },
+          {
+            $set: {
+              startDate: startTime.toDate(),
+              endDate: endTime.toDate(),
+              updatedAt: new Date()
+            }
+          }
+        );
+      } else {
+        await createScheduledTask(task, startTime.toDate(), endTime.toDate());
+      }
     }
   } catch (error) {
     console.error("Error scheduling immediate task:", error);
   }
 };
-
 
 // Create and update task
 export const createAndUpdateTask = async (req: Request, res: Response) => {
@@ -192,7 +322,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       await task.save();
 
       // Schedule immediately if needed after update
-      await scheduleImmediateTaskIfNeeded(task);
+      await scheduleImmediateTaskIfNeeded(task, true);
 
       if (Array.isArray(removeTaskDocument) && removeTaskDocument.length > 0) {
         await uploadHelper.removeDocuments(

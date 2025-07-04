@@ -73,7 +73,7 @@ export const verifyUserFromToken = async (token: string) => {
     );
     if (!user) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
     if (user.isActive !== 1)
-        return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
+        return throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
 
 
     // Check package if user type requires it

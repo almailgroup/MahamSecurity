@@ -597,7 +597,12 @@
     "Company_activated_successfully": "Company activated successfully.",
     "Company_deactivated_successfully": "Company deactivated successfully.",
     "Already_activated": "Company is already activated.",
-    "Already_deactivated": "Company is already deactivated."
+    "Already_deactivated": "Company is already deactivated.",
+    "package_not_found": "Package not found.",
+    "expiry_date_required_for_package_change": "Expiry date is required to change the package.",
+    "expiry_date_must_be_today_or_future_for_package_change": "Expiry date must be today or a future date to change the package.",
+    "cannot_change_package_before_expiry_date": "You cannot change the package before the current expiry date.",
+    "internal_server_error": "Something went wrong. Please try again later."
   },
   "generalSettings": {
     "Company_id_required": "Company id is required.",
