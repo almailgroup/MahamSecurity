@@ -202,12 +202,12 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
                 return (
                     <div className="flex flex-col items-start gap-1">
                         <span className="text-sm">{data.site?.name || data.name}</span>
-                        {siteStatus !== undefined && (
+                         {siteStatus !== 1 && siteStatus !== undefined && (
                             <Badge
-                                variant={siteStatus === 1 ? "lightSuccess" : "lightDanger"}
+                                variant="lightDanger"
                                 className="text-xs px-1.5 py-0.5"
                             >
-                                {siteStatus === 1 ? t("common.actived") : t("common.inactived")}
+                                {t("common.inactived")}
                             </Badge>
                         )}
                     </div>

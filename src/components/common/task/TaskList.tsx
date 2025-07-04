@@ -233,14 +233,15 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                 const guardStatus = data.guard?.isActive; // Get site status from nested site object
 
                 return (
-                    <div className="flex items-center gap-2">
-                        <span>{data.guard?.name || data.name}</span>
-                        {guardStatus !== undefined && (
+                    <div className="flex flex-col items-start gap-1">
+                        <span className="text-sm">{data.guard?.name || data.name}</span>
+
+                        {guardStatus !== 1 && guardStatus !== undefined && (
                             <Badge
-                                variant={guardStatus === 1 ? "lightSuccess" : "lightDanger"}
-                                className="text-xs px-2 py-0.5"
+                                variant="lightDanger"
+                                className="text-xs px-1.5 py-0.5"
                             >
-                                {guardStatus === 1 ? t("common.actived") : t("common.inactived")}
+                                {t("common.inactived")}
                             </Badge>
                         )}
                     </div>
