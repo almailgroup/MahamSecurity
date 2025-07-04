@@ -142,7 +142,7 @@ const generateDailyAttendanceRecords = async () => {
   }
 };
 
-const determineAttendanceStatus = (
+export const determineAttendanceStatus = (
   leave: any,
   holiday: any,
   isCompanyAvailable: boolean,

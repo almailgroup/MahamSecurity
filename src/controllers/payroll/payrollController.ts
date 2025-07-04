@@ -30,6 +30,7 @@ import { Guard } from "../../models/guardModel";
 import { Company } from "../../models/companyModel";
 import { User } from "../../models/userModel";
 import { toWords } from "number-to-words";
+import { Leave } from "../../models/leaveModel";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -1226,7 +1227,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
     }
 
     // Add salary status flag
-    result.isEmailSent = false,
+    result.isEmailSent = false;
     result.isSalaryGiven = false;
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
@@ -1312,6 +1313,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
         ]);
 
         const formatted = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails, payrollSetting);
+        formatted.guard.profileImage = guard?.profileImage || null;
         summaries.push(formatted);
       } else {
         const result = await getMonthlyAttendanceSummaryData(companyId, guardId.toString(), month, year);
@@ -1324,7 +1326,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
           result.payrollSummary.taxAmount = 0;
           result.payrollSummary.netSalary = result.payrollSummary.finalPay;
         }
-        result.isEmailSent = false,
+        result.isEmailSent = false;
         result.isSalaryGiven = false;
         result.salaryReleasedAt = null;
         result.salaryReleasedBy = null;
@@ -1733,6 +1735,7 @@ const formatSalaryResponse = (
       email: guardDetails?.email || "",
       mobile: guardDetails?.mobile || "",
       countryId: guardDetails?.countryId || null,
+      profileImage: guardDetails?.profileImage || null,
       guardDetails: guardModelDetails && {
         _id: guardModelDetails._id,
         gender: guardModelDetails.gender,
@@ -2002,6 +2005,27 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
           });
           continue;
         }
+
+        // check for pending leave request
+        const pendingLeave = await Leave.findOne({
+          userId: guardId,
+          status: LeaveStatus.PENDING,
+          isDeleted: 0,
+          leaveDate: {
+            $elemMatch: {
+              date: {
+                $gte: salaryMonthDate.clone().startOf("month").toDate(),
+                $lte: salaryMonthDate.clone().endOf("month").toDate(),
+              },
+            },
+          },
+        });
+
+        if (pendingLeave) {
+          results.push({ guardId, name: guardName, error: req.t("leave.leave_pending_error") });
+          continue;
+        }
+
 
         const attendanceData = await getMonthlyAttendanceSummaryData(companyId, guardId, month, year);
         if (!attendanceData) {
@@ -2316,7 +2340,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     }
 
     // Add salary status flag
-    result.isEmailSent = salary.isEmailSent || false,
+    result.isEmailSent = salary.isEmailSent || false;
     result.isSalaryGiven = salary.isSalaryGiven || false;
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
