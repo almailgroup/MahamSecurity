@@ -65,7 +65,6 @@ const CompanyModal: FC<Props> = ({
     const [total, setTotal] = useState(0)
     const [statusFilter, setStatusFilter] = useState<string>("all");
 
-
     const formatDateForInput = (date: Date | null) => {
         if (!date) return "";
         return new Date(date).toISOString().split("T")[0];
@@ -189,6 +188,11 @@ const CompanyModal: FC<Props> = ({
         setFieldTouched
     } = formik;
 
+    const isPackageNotExpired = !!(
+        editDeviceData?.expiryDate &&
+        new Date().setHours(0, 0, 0, 0) < new Date(editDeviceData?.expiryDate).setHours(0, 0, 0, 0)
+    );
+    
     return (
         <Dialog
             open={open}
@@ -308,6 +312,7 @@ const CompanyModal: FC<Props> = ({
                                         <div className="flex flex-col gap-1 min-w-[130px]">
                                             <Select
                                                 value={values.packageId}
+                                                disabled={isPackageNotExpired}
                                                 onValueChange={(value) => {
                                                     setFieldValue("packageId", value);
                                                 }}
@@ -361,6 +366,7 @@ const CompanyModal: FC<Props> = ({
                                                 // labelText={t("company_module.expiry_date")}
                                                 placeholder={t("company_module.expiryDatePlaceholder")}
                                                 className="w-full"
+                                                disabled={isPackageNotExpired}
                                             />
 
                                             <ErrorMessage
