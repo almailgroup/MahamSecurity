@@ -305,7 +305,8 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                         <div className="flex items-start">
                                             <span className="text-primary text-sm font-medium whitespace-nowrap">{t("leave.status")}:&nbsp;</span>
                                             <Badge className={`${getBadgeClass(leaveData?.status)} text-sm`}>
-                                                {t(`leave.${getLeaveStatusLabel(leaveData?.status)?.toLowerCase()}`)}
+                                                {/* {t(`leave.${getLeaveStatusLabel(leaveData?.status)?.toLowerCase()}`)} */}
+                                                {getLeaveStatusLabel(leaveData?.status)}
                                             </Badge>
                                         </div>
                                     </div>
