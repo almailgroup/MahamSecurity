@@ -27,7 +27,7 @@ const nextConfig = {
             key: "X-XSS-Protection",
             value: "1; mode=block",
           },
-          // {
+          // {  
           //   key: "X-Frame-Options",
           //   value: "DENY",
           // },
@@ -78,13 +78,13 @@ const nextConfig = {
             key: "Content-Security-Policy",
             value: `
               default-src 'self';
-              script-src 'self' 'unsafe-inline' 'unsafe-eval';
-              style-src 'self' 'unsafe-inline';
-              img-src 'self' data: https: blob: ${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || ""};
-              font-src 'self';
-              connect-src 'self' ${process.env.NEXT_PUBLIC_API_BASE_URL || ""} ${process.env.NEXT_PUBLIC_SOCKET_URL || ""} blob:;
-              frame-src 'self' https://maps.google.com https://www.google.com;
-              frame-ancestors 'self' https://www.google.com https://google.com *.google.com;
+              script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://maps.gstatic.com;
+              style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://maps.googleapis.com;
+              img-src 'self' data: https: blob: https://maps.googleapis.com https://maps.gstatic.com https://streetviewpixels-pa.googleapis.com https://geo0.ggpht.com https://geo1.ggpht.com https://geo2.ggpht.com https://geo3.ggpht.com ${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || ""};
+              font-src 'self' https://fonts.gstatic.com;
+              connect-src 'self' https://maps.googleapis.com ${process.env.NEXT_PUBLIC_API_BASE_URL || ""} ${process.env.NEXT_PUBLIC_SOCKET_URL || ""} blob:;
+              frame-src 'self' https://maps.google.com/maps https://maps.google.com https://www.google.com;
+              frame-ancestors 'none';
               form-action 'self';
               base-uri 'self';
               object-src 'none';
