@@ -1272,8 +1272,6 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
     };
 
     const guards = await User.find(guardQuery).lean();
-    console.log("guards", guards);
-    
 
     // Filter out guards who joined after the target month
     const validGuards = [];
