@@ -217,7 +217,7 @@ const PackageModal: FC<Props> = ({
                                             <Input
                                                 id="title"
                                                 type="text"
-                                                placeholder= {t("package.enter_title")}
+                                                placeholder={t("package.enter_title")}
                                                 {...getFieldProps("title")}
                                                 onKeyDown={handleKeyDown}
                                             />
@@ -239,7 +239,7 @@ const PackageModal: FC<Props> = ({
                                             <Input
                                                 id="amount"
                                                 type="text"
-                                                placeholder= {t("package.enter_amount")}
+                                                placeholder={t("package.enter_amount")}
                                                 {...getFieldProps("amount")}
                                                 onChange={(e) => {
                                                     const value = e.target.value;
@@ -290,7 +290,7 @@ const PackageModal: FC<Props> = ({
                                             <Input
                                                 id="siteLimit"
                                                 type="text"
-                                                placeholder= {t("package.enter_site_limit")}
+                                                placeholder={t("package.enter_site_limit")}
                                                 {...getFieldProps("siteLimit")}
                                                 onChange={handleIntegerChange("siteLimit")}
                                                 onKeyDown={preventPlusMinus}
@@ -304,7 +304,7 @@ const PackageModal: FC<Props> = ({
 
                                         <div className="border-t border-border pt-4">
                                             <Button type="submit" disabled={btnLoading} className="w-full">
-                                                {btnLoading ? <Loader /> : t("common.submit")}
+                                                {btnLoading ? <Loader /> : editDeviceData ? t("common.update") : t("common.submit")}
                                             </Button>
                                         </div>
                                     </form>

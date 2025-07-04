@@ -341,12 +341,12 @@ const CompanyModal: FC<Props> = ({
                                         </div>
                                         <div>
                                             <label
-                                            htmlFor="expiryDate"
-                                            className="block text-sm font-medium"
-                                        >
-                                            {t("company_module.expiry_date")}<span className='text-red-600'>*</span>
+                                                htmlFor="expiryDate"
+                                                className="block text-sm font-medium"
+                                            >
+                                                {t("company_module.expiry_date")}<span className='text-red-600'>*</span>
 
-                                        </label>
+                                            </label>
                                             <InputIcon
                                                 name="expiryDate"
                                                 type="date"
@@ -371,7 +371,9 @@ const CompanyModal: FC<Props> = ({
                                         </div>
                                         <div className="border-t border-border pt-4">
                                             <Button type="submit" disabled={btnLoading} className="w-full">
-                                                {btnLoading ? <Loader /> : t("company_module.submit")}
+                                                {/* {btnLoading ? <Loader /> : t("company_module.submit")}*/}
+                                                {btnLoading ? <Loader /> : editDeviceData ? t("common.update") : t("common.submit")}
+
                                             </Button>
                                         </div>
                                     </form>
