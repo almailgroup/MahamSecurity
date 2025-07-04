@@ -456,6 +456,7 @@ const getLeaveList = async (req: Request, res: Response) => {
                 name: 1,
                 email: 1,
                 companyId: 1,
+                profileImage: 1
               }
             }
           ]
@@ -541,7 +542,8 @@ const getLeaveList = async (req: Request, res: Response) => {
                 _id: "$userId._id",
                 name: "$userId.name",
                 email: "$userId.email",
-                companyId: "$userId.companyId"
+                companyId: "$userId.companyId",
+                profileImage: "$userId.profileImage"
               },
               approvedBy: {
                 $cond: {
