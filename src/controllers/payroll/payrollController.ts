@@ -1272,6 +1272,8 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
     };
 
     const guards = await User.find(guardQuery).lean();
+    console.log("guards", guards);
+    
 
     // Filter out guards who joined after the target month
     const validGuards = [];
@@ -1313,6 +1315,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
         ]);
 
         const formatted = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails, payrollSetting);
+        formatted.guard.profileImage = guard?.profileImage || null;
         summaries.push(formatted);
       } else {
         const result = await getMonthlyAttendanceSummaryData(companyId, guardId.toString(), month, year);
@@ -1734,6 +1737,7 @@ const formatSalaryResponse = (
       email: guardDetails?.email || "",
       mobile: guardDetails?.mobile || "",
       countryId: guardDetails?.countryId || null,
+      profileImage: guardDetails?.profileImage || null,
       guardDetails: guardModelDetails && {
         _id: guardModelDetails._id,
         gender: guardModelDetails.gender,
