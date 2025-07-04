@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation"
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
+import { Badge } from "@/components/ui/badge";
 
 
 
@@ -220,9 +221,31 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
             header: t("task.id"),
             cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
         },
+        // {
+        //     accessorKey: "guard.name",
+        //     header: t("task.guard_name"),
+        // },
         {
             accessorKey: "guard.name",
             header: t("task.guard_name"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const guardStatus = data.guard?.isActive; // Get site status from nested site object
+
+                return (
+                    <div className="flex items-center gap-2">
+                        <span>{data.guard?.name || data.name}</span>
+                        {guardStatus !== undefined && (
+                            <Badge
+                                variant={guardStatus === 1 ? "lightSuccess" : "lightDanger"}
+                                className="text-xs px-2 py-0.5"
+                            >
+                                {guardStatus === 1 ? t("common.actived") : t("common.inactived")}
+                            </Badge>
+                        )}
+                    </div>
+                );
+            },
         },
         {
             accessorKey: "type",
@@ -257,6 +280,9 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
             id: "actions",
             header: t("task.actions"),
             cell: ({ row }) => {
+                const data: any = row.original;
+                const guardStatus = data.guard?.isActive;
+
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
@@ -270,7 +296,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                                     <p>{t("task.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            {([UserType.COMPANY].includes(adminData.userType) ||
+                            {guardStatus == 1 && ([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                     permissions.includes("task_main_update"))) && (
                                     <>

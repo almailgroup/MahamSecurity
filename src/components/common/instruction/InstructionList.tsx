@@ -16,6 +16,8 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import InstructionViewModel from "../../../modals/InstructionViewModel";
+import { Badge } from "@/components/ui/badge";
+
 
 
 type Props = {};
@@ -208,7 +210,29 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "site.name",
             header: t("instruction.site"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const siteStatus = data.site?.isActive; // Get site status from nested site object
+
+                return (
+                    <div className="flex items-center gap-2">
+                        <span>{data.site?.name || data.name}</span>
+                        {siteStatus !== undefined && (
+                            <Badge
+                                variant={siteStatus === 1 ? "lightSuccess" : "lightDanger"}
+                                className="text-xs px-2 py-0.5"
+                            >
+                                {siteStatus === 1 ? t("common.actived") : t("common.inactived")}
+                            </Badge>
+                        )}
+                    </div>
+                );
+            },
         },
+        // {
+        //     accessorKey: "site.name",
+        //     header: t("instruction.site"),
+        // },
         {
             accessorKey: "title",
             header: t("instruction.title"),
@@ -226,6 +250,8 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
             id: "actions",
             header: t("instruction.actions"),
             cell: ({ row }) => {
+                const data: any = row.original;
+                const siteStatus = data.site?.isActive;
                 // Show only View button for UserType.SITES
                 if (adminData.userType === UserType.SITES) {
                     return (
@@ -248,7 +274,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            {([UserType.COMPANY].includes(adminData.userType) ||
+                            {siteStatus == 1 && ([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_update"))) && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
