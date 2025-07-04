@@ -119,7 +119,7 @@ export async function google2faCheckLogin(payload: Google2faCheckLoginPayload) {
     try {
         const response = await createAxiosPrivate().post(AUTH_API_URL.google2faCheckLoginTime, payload);
         const responseDataObject: DataResponse = response.data
-        cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken }))
+        // cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken }))
         return responseDataObject
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
@@ -292,8 +292,6 @@ export async function getCompany(params: any) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        console.log(error, "error");
-
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
             status: 2,
@@ -451,8 +449,6 @@ export interface EditGuardTypePayload {
 
 export async function editGuardTypeApi(payload: EditGuardTypePayload) {
     try {
-        console.log("payload", payload);
-
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editGuardType, payload);
         const responseDataObject: DataResponse = response.data
         return responseDataObject

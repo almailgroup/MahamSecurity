@@ -19,20 +19,25 @@ import { toast } from "react-toastify";
 import { useTranslation } from "@/i18n/client";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { cookieKeyName, UserType } from "@/actions/clientCommon";
+import { assignPermissionList } from "@/actions/roleAction";
+import permissionProvider from "@/context/PermissionProvider";
+import Cookies from "js-cookie";
 
 type Google2faProps = {
   values: any;
 };
 
 export default function Google2fa({ values }: Google2faProps) {
-  const params = useParams() as { lng: string };
-  const { lng } = params;
+  const params = useParams() as { lng: string, webUser: string };
+  const { lng, webUser } = params;
   const { t } = useTranslation(lng, "validations");
   const schema = twoFaValidationSchema(t);
   const [btnLoading, setBtnLoading] = useState(false);
   const useStore = useAuthStore();
   const { setAdminData } = useStore();
   const router = useRouter();
+  const { setPermissions } = permissionProvider();
 
   const { mutateAsync: google2faCheckLoginTimeApi } = useMutation(
     async (data: any) => {
@@ -40,16 +45,29 @@ export default function Google2fa({ values }: Google2faProps) {
       return response;
     },
     {
-      onSuccess: async (data:any) => {
+      onSuccess: async (data: any) => {
         const errorStatus = data?.status;
         if (errorStatus == 2) {
           handleApiError(data?.error);
         } else {
           const message = data?.message;
-          setAdminData(data?.data);
           toast.success(message);
+          const cookieName = cookieKeyName(webUser);
+          Cookies.set(cookieName, JSON.stringify({ accessToken: data?.data?.accessToken, refreshToken: data?.data?.refreshToken }), {
+            secure: true,
+            sameSite: "strict",
+            path: "/",
+            expires: new Date(Date.now() + Number(process.env.NEXT_PUBLIC_SOCKET_URL) * 60 * 60 * 1000),
+          });
+          setAdminData(data?.data);
           setBtnLoading(false);
-          window.location.href = `/${lng}/dashboard`;
+          if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(data?.data?.user?.userType)) {
+            const response = await assignPermissionList();
+            if (response?.data && response?.data?.length != 0) {
+              setPermissions(response?.data);
+            }
+          }
+          router.push(`/${lng}/${webUser}/dashboard`);
         }
         setBtnLoading(false);
       },

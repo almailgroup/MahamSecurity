@@ -30,7 +30,12 @@ export const createAxiosPrivate = (): AxiosInstance => {
         }
       );
       const decryptedData = new Security().decrypt(response.data);
-      cookies().set(authCookieName, JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }))
+      cookies().set(authCookieName, JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }), {
+        secure: true,
+        sameSite: "strict",
+        path: "/",
+        expires: new Date(Date.now() + Number(process.env.NEXT_PUBLIC_SOCKET_URL) * 60 * 60 * 1000),
+      });
       return decryptedData?.data;
     } catch (error) {
       await deleteCookies(pathUser ?? "");
