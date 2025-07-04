@@ -392,7 +392,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                             <div className="">
                                 <div className="border dark:border-gray-600 p-4 w-full rounded-md bg-white dark:bg-secondary/80">
                                     <div className="flex border-b dark:border-gray-600 pb-4">
-                                        <p className="text-sm text-gray-900 dark:text-gray-100">Run payroll</p>
+                                        <p className="text-sm text-gray-900 dark:text-gray-100">{t("payroll.run_payroll")}</p>
                                     </div>
                                     <>
                                         <div className="flex flex-col gap-4 text-sm flex-grow mt-6">
@@ -403,14 +403,14 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     onClick={handleProcessPayroll}
                                                     disabled={[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
                                                 >
-                                                    Process Payroll
+                                                    {t("payroll.process_payroll")}
                                                 </Button>
                                                 <Button
                                                     size={'sm'}
                                                     disabled={[PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
                                                     onClick={handlReviewAllGuard}
                                                 >
-                                                    Review all employees
+                                                   {t("payroll.review_all_employees")}
                                                 </Button>
                                                 {/* <Button size={'sm'}>
                                                 Lock Payroll
@@ -421,21 +421,21 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     {
                                                         icon: <List className="w-4 h-4 text-teal-600" />,
                                                         bg: "bg-teal-100 dark:bg-teal-900/70",
-                                                        title: "Leaves Summury",
+                                                        title: t("payroll.leaves_summary"),
                                                         onClick: handleLeaveDetails,
                                                         disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
                                                     },
                                                     {
                                                         icon: <UserPlus className="w-4 h-4 text-pink-700" />,
                                                         bg: "bg-pink-200 dark:bg-pink-900/50",
-                                                        title: "Bank Details",
+                                                        title: t("payroll.bank_details"),
                                                         onClick: handleBankDetails,
                                                         disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
                                                     },
                                                     {
                                                         icon: <Briefcase className="w-4 h-4 text-indigo-600" />,
                                                         bg: "bg-indigo-200 dark:bg-indigo-900/50",
-                                                        title: "Bonus & Overtime",
+                                                        title: t("payroll.bonus_overtime"),
                                                         onClick: handleBonusOvertime,
                                                         disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
 
@@ -450,7 +450,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         <div className={`${item.bg} p-2 rounded-full`}>{item.icon}</div>
                                                         <div className="flex flex-col">
                                                             <p className="font-medium text-gray-900 dark:text-gray-100">{item.title}</p>
-                                                            {[PayrollStatus.COMPLETED, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "") ? <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">No Action taken</p> : ""}
+                                                            {[PayrollStatus.COMPLETED, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "") ? <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t("payroll.no_action_taken")}</p> : ""}
                                                         </div>
                                                     </div>
                                                 ))}
@@ -514,18 +514,18 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
                                     {/* <div className="border dark:border-gray-600 rounded-lg p-4 mb-6 pt-2 bg-gray-50 dark:bg-card"> */}
                                     <div>
-                                        <h3 className="text-base font-medium mb-2 text-gray-900 dark:text-gray-100">Guards payables</h3>
+                                        <h3 className="text-base font-medium mb-2 text-gray-900 dark:text-gray-100">{t("payroll.guards_payables")}</h3>
                                         <div className="grid grid-cols-5 gap-4 items-center">
                                             <div>
-                                                <p className="text-sm text-gray-500 dark:text-gray-400">Total Guard</p>
+                                                <p className="text-sm text-gray-500 dark:text-gray-400">{t("payroll.total_guard")}</p>
                                                 <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.totalGuards || 0}</p>
                                             </div>
                                             <div>
-                                                <p className="text-sm text-gray-500 dark:text-gray-400">Guard to be paid</p>
+                                                <p className="text-sm text-gray-500 dark:text-gray-400">{t("payroll.guard_to_be_paid")}</p>
                                                 <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.guardToBePaid || 0}</p>
                                             </div>
                                             <div>
-                                                <p className="text-sm text-gray-500 dark:text-gray-400">Bank Transfer</p>
+                                                <p className="text-sm text-gray-500 dark:text-gray-400">{t("payroll.bank_transfer")}</p>
                                                 <p className="font-medium text-base text-gray-900 dark:text-gray-100">${dashboardSummuryData?.totalBankTransfer || 0}</p>
                                             </div>
                                             {/* <div>

@@ -97,7 +97,6 @@ const formatDate = (dateString: string): string => {
 const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   const [downloadFlag, setDownloadFlag] = useState(false);
   const router = useRouter()
-  const queryClient = useQueryClient();
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const printRef = useRef<HTMLDivElement>(null);
@@ -226,7 +225,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   }
 
   if (!paySlipData) {
-    return <div>No data available</div>;
+    return <div>{t("payroll.no_data_available")}</div>;
   }
 
   return (

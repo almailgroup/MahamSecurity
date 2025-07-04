@@ -816,7 +816,19 @@
     "overtime": "Overtime",
     "hr": "hr",
     "min": "min",
-    "payroll_report": "Payroll_Report"
+    "payroll_report": "Payroll_Report",
+    "run_payroll": "Run payroll",
+    "process_payroll": "Process Payroll",
+    "review_all_employees": "Review all employees",
+    "leaves_summary": "Leaves Summary",
+    "bonus_overtime": "Bonus & Overtime",
+    "no_action_taken": "No Action taken",
+    "guards_payables": "Guards payables",
+    "total_guard": "Total Guard",
+    "guard_to_be_paid": "Guard to be paid",
+    "bank_transfer": "Bank Transfer",
+    "monthly_salary_summury": "Monthly Salary Summary",
+    "no_data_available": "No data available"
   },
   "task": {
     "id": "ID",

@@ -363,7 +363,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                                 <CardTitle className="flex items-center gap-2">
                                     <Building className="h-5 w-5" />
-                                    Monthly Salary Summary - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}
+                                    {t("payroll.monthly_salary_summury")} - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}
                                 </CardTitle>
                                 <div className="flex items-center gap-4">
                                     {paySlipData && paySlipData.length > 0 && (
