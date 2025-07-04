@@ -92,7 +92,8 @@ export const getInstructions = async (req: Request, res: Response) => {
               "site.mobile": "$siteData.mobile",
               "site.address": "$siteData.address",
               "site.location": "$siteData.location",
-              "site.isDeleted": "$siteData.isDeleted"
+              "site.isDeleted": "$siteData.isDeleted",
+              "site.isActive":"$siteData.isActive"
             }
           }
         ],

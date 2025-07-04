@@ -368,6 +368,7 @@ export const getTask = async (req: Request, res: Response) => {
               name: "$guardInfo.name",
               email: "$guardInfo.email",
               mobile: "$guardInfo.mobile",
+              isActive: "$guardInfo.isActive",
               companyId: "$guardInfo.companyId",
             },
           },
