@@ -1333,7 +1333,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
         result.salaryStatus = null;
         result.bonus = salary?.bonus || result.bonus;
         result.notes = "";
-
+        result.guard.profileImage = guard?.profileImage || null;
         summaries.push({ ...result, guardId });
       }
     }
@@ -1409,6 +1409,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 $expr: {
                   $and: [
                     { $eq: ["$user", "$$userId"] }
+
                   ]
                 }
               }
@@ -1681,6 +1682,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 _id: 1,
                 name: 1,
                 email: 1,
+                profileImage: 1,
                 month: 1,
                 payslipReleased: 1,
                 guardDetails: 1,
