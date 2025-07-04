@@ -130,7 +130,8 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
         const zoom = 16
         
         // Using Google Maps embed URL format that doesn't require API key
-        return `https://maps.google.com/maps?width=100%&height=100%&hl=en&q=${lat},${lng}&t=&z=${zoom}&ie=UTF8&iwloc=B&output=embed`
+        // return `https://maps.google.com/maps?width=100%&height=100%&hl=en&q=${lat},${lng}&t=&z=${zoom}&ie=UTF8&iwloc=B&output=embed`
+        return `https://www.openstreetmap.org/export/embed.html?bbox=${lng-0.01},${lat-0.01},${lng+0.01},${lat+0.01}&layer=mapnik&marker=${lat},${lng}`;
     }
 
     return (
