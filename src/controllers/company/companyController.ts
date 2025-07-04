@@ -20,6 +20,7 @@ import { emitForceLogout } from "../../utils/helper/socketHelper";
 import countriesController from "../common/countriesController";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
+import { sendMailOtp } from "../../email";
 dotenv.config();
 
 
@@ -69,7 +70,7 @@ export const createCompany = async (req: Request, res: Response) => {
             amount: packageExists.amount,
         });
 
-
+        // sendMailOtp(email, password, UserType.COMPANY);
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created");
 
     } catch (error: any) {
