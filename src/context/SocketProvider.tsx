@@ -14,12 +14,16 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 interface SocketContextProps {
     chatClient: any;
     connected: boolean;
-    notificationCount: number
+    notificationCount: number;
+    setNotificationCount: (data: any) => void;
+    notificationData: any;
 }
 export const SocketContext = createContext<SocketContextProps>({
     chatClient: null,
     connected: false,
     notificationCount: 0,
+    setNotificationCount: () => { },
+    notificationData: {}
 });
 
 const SocketContextProvider = ({ children }: any) => {
@@ -31,6 +35,7 @@ const SocketContextProvider = ({ children }: any) => {
     const [connected, setConnected] = useState<boolean>(false);
     const [chatClient, setChatClient] = useState<any>(null);
     const [notificationCount, setNotificationCount] = useState(0);
+    const [notificationData, setNotificationData] = useState({});
     const hasEffectRun = useRef(false);
     const queryClient = useQueryClient();
     const cookieName = cookieKeyName(webUser);
@@ -92,8 +97,9 @@ const SocketContextProvider = ({ children }: any) => {
                 if (notificationCount) setNotificationCount(notificationCount.count);
             });
 
-            chatClient.on("notification", function () {
-                queryClient.invalidateQueries(["notifications"]);
+            chatClient.on("notification", function (data: any) {
+                setNotificationData(data)
+                // queryClient.invalidateQueries(["notifications"]);
             });
 
             chatClient.on("roleUpdated", function () {
@@ -131,7 +137,9 @@ const SocketContextProvider = ({ children }: any) => {
             value={{
                 chatClient,
                 connected,
-                notificationCount
+                notificationCount,
+                setNotificationCount,
+                notificationData
             }}
         >
             {children}

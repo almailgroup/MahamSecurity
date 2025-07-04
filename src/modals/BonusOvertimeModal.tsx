@@ -323,23 +323,21 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                     <Loading2 />
                                                 ) : (
                                                     <FormikProvider value={formik}>
-                                                        <Table>
-                                                            <THead>
-                                                                <TR>
-                                                                    {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
-                                                                        <TH>
-                                                                            <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
-                                                                        </TH>
-                                                                    )}
-                                                                    <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
-                                                                    <TH>{t("guard_module.guard_email") || "Email"}</TH>
-                                                                    <TH>{t("payroll.bonus")}</TH>
-                                                                    <TH>{t("bank_details.overtime")}</TH>
-                                                                </TR>
-                                                            </THead>
-                                                        </Table>
-                                                        <div className="max-h-[530px] overflow-y-auto theme-scrollbar">
-                                                            <Table className="">
+                                                        <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
+                                                            <Table>
+                                                                <THead>
+                                                                    <TR>
+                                                                        {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
+                                                                            <TH>
+                                                                                <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
+                                                                            </TH>
+                                                                        )}
+                                                                        <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
+                                                                        <TH>{t("guard_module.guard_email") || "Email"}</TH>
+                                                                        <TH>{t("payroll.bonus")}</TH>
+                                                                        <TH>{t("bank_details.overtime")}</TH>
+                                                                    </TR>
+                                                                </THead>
                                                                 <TBody>
                                                                     {guardData && guardData.length > 0 ? (
                                                                         guardData.map((guard: any) => {
