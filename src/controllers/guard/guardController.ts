@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
-import { Document, UserDocumentType } from "../../models/documentModel";
+import { UserDocumentType } from "../../models/documentModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -14,6 +14,7 @@ import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import {
   getCompanyId,
   checkGuardActiveSchedules,
+  checkPackageLimits,
 } from "../../utils/helper/userHelper";
 import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
@@ -703,6 +704,9 @@ async function updateGaurdStatus(req: Request, res: Response) {
 
     // Toggle active status
     const newStatus = guard.isActive === 1 ? 2 : 1;
+
+    // If activating, check package limit
+    if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.GUARD)
 
     // If deactivating, check for active schedules
     if (newStatus === 2) {

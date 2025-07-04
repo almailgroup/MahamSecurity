@@ -6,7 +6,7 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import mongoose, { Types } from "mongoose";
-import { getCompanyId, checkSiteActiveSchedules, inactiveShifting, findActiveUserByCompany } from "../../utils/helper/userHelper";
+import { getCompanyId, checkSiteActiveSchedules, inactiveShifting, findActiveUserByCompany, checkPackageLimits } from "../../utils/helper/userHelper";
 import { UserPayload } from "../../utils/interface/user";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
@@ -299,6 +299,9 @@ async function updateSiteStatus(req: Request, res: Response) {
 
         // Toggle isActive
         const newStatus = site.isActive === 1 ? 2 : 1;
+
+        // If activating, check package limit
+        if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.SITES)
 
         // If trying to deactivate, check for existing schedules using helper function
         if (newStatus === 2) {
