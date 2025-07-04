@@ -3,11 +3,16 @@ import {
     DailyAttendanceStatus,
     DailyAttendanceType,
     LeaveDurationType,
+    LeaveStatus,
 } from "../../utils/enum";
 import moment from "moment";
 import { Scheduling } from "../../models/schedulingModel";
 import mongoose from "mongoose";
 import { Attendance } from "../../models/attendanceModel";
+import { HolidaySetting } from "../../models/holidaySettingModel";
+import { AvailabilitySetting } from "../../models/availabilitySettingModel";
+import { Leave } from "../../models/leaveModel";
+import { determineAttendanceStatus } from "../../cronjobs/dailyAttendanceCronService";
 
 export const updateDailyAttendanceForLeave = async (
     guardId: string | mongoose.Types.ObjectId,
@@ -142,7 +147,6 @@ export const updateDailyAttendanceForCheckIn = async (
     endOfDay: Date
 ) => {
     try {
-        // Find existing daily attendance for the date
         let dailyAttendance = await DailyAttendance.findOne({
             guardId,
             companyId,
@@ -151,15 +155,62 @@ export const updateDailyAttendanceForCheckIn = async (
         });
 
         if (!dailyAttendance) {
-            // Create new daily attendance if none exists
+            // Get required details for determining autoAttendanceStatus
+            const [holiday, availabilitySetting, leave, schedule] = await Promise.all([
+                HolidaySetting.findOne({
+                    user: companyId,
+                    date: startOfDay,
+                }),
+                AvailabilitySetting.findOne({ user: companyId }),
+                Leave.findOne({
+                    userId: guardId,
+                    leaveDate: {
+                        $elemMatch: {
+                            date: {
+                                $gte: startOfDay,
+                                $lte: endOfDay,
+                            },
+                        },
+                    },
+                    status: LeaveStatus.APPROVED,
+                    isDeleted: 0,
+                }),
+                Scheduling.findOne({
+                    guardId,
+                    fromDate: { $lte: startOfDay },
+                    toDate: { $gte: startOfDay },
+                    isCancel: 1,
+                    isDeleted: 0,
+                }),
+            ]);
+
+            const isCompanyAvailable =
+                availabilitySetting?.days.includes(moment(startOfDay).day()) || false;
+            console.log(leave,
+                holiday,
+                isCompanyAvailable,
+                schedule);
+
+            // Determine auto attendance status
+            const autoAttendanceStatus = determineAttendanceStatus(
+                leave,
+                holiday,
+                isCompanyAvailable,
+                schedule
+            );
+
+            // Create new daily attendance
             dailyAttendance = await DailyAttendance.create({
                 guardId,
                 companyId,
                 date: startOfDay,
                 status: DailyAttendanceStatus.PRESENT,
+                autoAttendanceStatus,
                 type: DailyAttendanceType.AUTO,
                 scheduleId: schedulingId,
                 attendanceIds: [attendanceId],
+                leaveId: leave?._id,
+                holidayId: holiday?._id,
             });
         } else {
             // Add new attendance ID to existing record if not already present
@@ -167,13 +218,9 @@ export const updateDailyAttendanceForCheckIn = async (
                 dailyAttendance.attendanceIds.push(attendanceId);
                 dailyAttendance.status = DailyAttendanceStatus.PRESENT;
 
-                if (
-                    dailyAttendance.autoAttendanceStatus ==
-                    DailyAttendanceStatus.SCHEDULED
-                )
-                    dailyAttendance.autoAttendanceStatus = DailyAttendanceStatus.PRESENT;
+                if (dailyAttendance.autoAttendanceStatus === DailyAttendanceStatus.SCHEDULED) dailyAttendance.autoAttendanceStatus = DailyAttendanceStatus.PRESENT;
+                await dailyAttendance.save();
             }
-            await dailyAttendance.save();
         }
 
         return dailyAttendance;
@@ -182,6 +229,7 @@ export const updateDailyAttendanceForCheckIn = async (
         throw error;
     }
 };
+
 
 // Calculate minutes between two dates
 export const calculateMinutes = (startDate: Date, endDate: Date): number => {

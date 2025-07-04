@@ -340,7 +340,7 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
         company.isActive = newStatus;
         await company.save();
 
-        // 🚨 If deactivating company, logout all related users
+        // If deactivating company, logout all related users
         if (newStatus === 2) {
             const relatedUsers = await User.find({
                 $or: [
