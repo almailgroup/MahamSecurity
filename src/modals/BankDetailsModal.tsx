@@ -378,6 +378,13 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                                 onChange={setSearchText}
                                                 onSearch={handleSearch}
                                                 className="w-60"
+                                                onClear={() => {
+                                                    setSearchText("")
+                                                    setCurrentPage(1) 
+                                                    setTimeout(() => {
+                                                        refetch()
+                                                    }, 0)
+                                                }}
                                             />
                                         </div>
                                     </div>

@@ -467,6 +467,13 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                 onChange={setSearchText}
                                                 onSearch={handleSearchTransaction}
                                                 className="w-60"
+                                                onClear={() => {
+                                                    setSearchText("")
+                                                    setCurrentPage(1)
+                                                    setTimeout(() => {
+                                                        refetch()
+                                                    }, 0)
+                                                }}
                                             />
                                         </div>
                                     </div>

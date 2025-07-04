@@ -49,7 +49,7 @@ export function SearchInput({
         <div className={cn("relative flex items-center", className)}>
             <div className="relative flex-1">
                 <Input
-                    type="search"
+                    type="text"
                     placeholder={placeholder}
                     value={searchValue}
                     onChange={(e) => setSearchValue(e.target.value)}
@@ -57,7 +57,7 @@ export function SearchInput({
                     className="pr-12"
                 />
                 <div className="absolute right-0 top-0 h-full flex items-center">
-                    {/* {searchValue && (
+                    {searchValue && (
                         <Button
                             type="button"
                             variant="ghost"
@@ -68,7 +68,7 @@ export function SearchInput({
                             <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
                             <span className="sr-only">Clear search</span>
                         </Button>
-                    )} */}
+                    )}
                     <Button
                         type="button"
                         variant="ghost"
