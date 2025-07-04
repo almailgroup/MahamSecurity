@@ -673,7 +673,11 @@
     "total_working_days": "Total Working Days",
     "total_present_days": "Total Present Days",
     "total_holidays": "Total Holidays",
-    "overtime_minutes": "Overtime Minutes"
+    "overtime_minutes": "Overtime Minutes",
+    "map_view": "MAP VIEW",
+    "web_clock_in": "WEB CLOCK IN",
+    "coordinates": "Coordinates",
+    "no_location_data": "No location data available"
   },
   "month": {
     "jan": "Jan",
