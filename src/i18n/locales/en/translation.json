@@ -791,7 +791,8 @@
     "Leaves_required" : "leaves are required.",
     "Approve_successful": "Leave request approved successfully.",
     "Reject_successful": "Leave request rejected successfully.",
-    "leave_pending_error": "There is a pending leave request for this month. Please approve or reject it before releasing salary."
+    "leave_pending_error": "There is a pending leave request for this month. Please approve or reject it before releasing salary.",
+    "No_valid_leave_days":"Leave Request includes non-working days."
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",
