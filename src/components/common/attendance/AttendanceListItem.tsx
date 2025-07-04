@@ -484,6 +484,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           guardName={attendanceData.guard.name}
           date={attendanceData.date}
           onClose={() => setIsMapModalOpen(false)}
+          t={t}
         />
       )}
 
