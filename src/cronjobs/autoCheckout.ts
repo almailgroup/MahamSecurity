@@ -55,7 +55,7 @@ export const startAutoCheckoutJob = () => {
 
                     const shift = scheduling.shiftId;
                     const checkInDate = moment(attendance.checkIn).utc().toDate();
-                    
+
                     // Calculate the expected checkout time based on shift end time
                     const expectedCheckout = moment(checkInDate).utc().toDate();
                     const [shiftEndHours, shiftEndMinutes] = shift.endTime.split(':').map(Number);
@@ -111,6 +111,43 @@ export const startAutoCheckoutJob = () => {
     }
     return autoCheckoutJob;
 };
+
+export async function autoCheckoutOnDeleteScheduling(schedulingId: string) {
+    const attendances = await Attendance.find({
+        schedulingId,
+        checkOut: null,
+        autoCheckedOut: false,
+        isDeleted: 0,
+    });
+    const now = moment().utc().toDate(); // Immediate checkout time
+
+    const updates = attendances.map(async (attendance) => {
+        attendance.checkOut = now;
+        attendance.autoCheckedOut = true;
+        attendance.checkOutLocation = {
+            address: {
+                fullAddress: "Automatic checkout - Scheduling deleted",
+                country: "N/A",
+                state: "N/A",
+                city: "N/A",
+                street: "N/A",
+                zipCode: "N/A"
+            },
+            countryId: null,
+            stateId: null,
+            cityId: null,
+            location: {
+                type: "Point",
+                coordinates: [0, 0]
+            }
+        };
+
+        return attendance.save();
+    });
+
+    return Promise.all(updates);
+}
+
 
 // export const startAutoCheckoutJob = () => {
 //     if (!autoCheckoutJob) {

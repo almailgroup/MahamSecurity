@@ -24,6 +24,7 @@ import { sendSchedulingNotification } from "../../utils/helper/notificationHelpe
 import { UserPayload } from "../../utils/interface/user";
 import { User } from "../../models/userModel";
 import { Shifting } from "../../models/shiftingModel";
+import { autoCheckoutOnDeleteScheduling } from "../../cronjobs/autoCheckout";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
@@ -792,6 +793,9 @@ async function deleteScheduling(req: Request, res: Response) {
     // Soft delete by updating isDeleted flag
     scheduling.isDeleted = 1;
     await scheduling.save();
+
+    // auto checkout on scheduling delete
+    await autoCheckoutOnDeleteScheduling(scheduling._id.toString());
 
     return prepareSuccessResponse(
       StatusCodes.OK,
