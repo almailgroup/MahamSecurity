@@ -86,17 +86,27 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
       }).select('_id name email userType')
     ]);
     const allRecipients = [...guards, ...sites, ...supervisors];
-    const recipientIds = allRecipients?.length == 0 ? [] : allRecipients.map(recipient => recipient?._id.toString());
-    recipientIds.push(senderGuard?.companyId.toString())
+    const recipientUsers = allRecipients?.length === 0 ? [] : allRecipients.map((recipient) => ({
+      recipientId: recipient._id.toString(),
+      userType: recipient.userType,
+    }));
 
-    if (recipientIds && recipientIds.length !== 0) {
+    // Add company as a recipient with a userType, if needed
+    recipientUsers.push({
+      recipientId: senderGuard?.companyId.toString(),
+      userType: UserType.COMPANY,
+    });
+
+
+    if (recipientUsers && recipientUsers.length !== 0) {
       await Promise.all(
-        recipientIds.map(async (recipient) =>
+        recipientUsers.map(async ({ recipientId, userType }) =>
           await sendNotification({
-            notificationType: NotificationType.SOS_NOTIFICATION,
-            recipientId: recipient,
             senderId,
+            recipientId,
+            notificationType: NotificationType.SOS_NOTIFICATION,
             message,
+            userType,
             address: {
               fullAddress: address,
               country,
@@ -106,7 +116,6 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
               zipCode: zipcode,
             },
             location: { coordinates: coordinates },
-            guardName: senderGuard?.name
           })
         )
       );

@@ -356,8 +356,8 @@ const applyLeave = async (req: Request, res: Response) => {
     const message = isUpdate
       ? req.t("leave.Leave_updated")
       : leaveType === LeaveType.UNPAID
-      ? req.t("leave.Unpaid_leave_applied", { totalDays })
-      : req.t("leave.Leave_applied");
+        ? req.t("leave.Unpaid_leave_applied", { totalDays })
+        : req.t("leave.Leave_applied");
 
     const findNewGuard = await User.findOne({ _id: userId, isDeleted: 0 });
 
@@ -640,8 +640,7 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
         guard,
         leave,
         decisionBy: approver,
-        isApproved: false,
-        rejectionReason
+        isApproved: false
       });
 
 
@@ -746,8 +745,7 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
           guard,
           leave,
           decisionBy: approver,
-          isApproved: false,
-          rejectionReason
+          isApproved: false
         });
 
         results.push({ leaveId, message: req.t("leave.Reject_successful") });

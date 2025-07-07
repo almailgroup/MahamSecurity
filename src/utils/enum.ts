@@ -80,7 +80,9 @@ export enum NotificationType {
   LEAVE_APPLIED = 4,
   APPROVE_LEAVE = 5,
   REJECT_LEAVE = 6,
-  SCHEDULING_CREATED = 7
+  SCHEDULING_CREATED = 7,
+  COMPLAIN = 8,
+  COMPLAIN_STATUS_UPDATE = 9,
 }
 
 export enum TaskType {

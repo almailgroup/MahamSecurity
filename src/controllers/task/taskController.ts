@@ -1016,15 +1016,13 @@ export const updateTask = async (req: Request, res: Response) => {
       // send to company
       if (companyId) {
         await sendNotification({
-          notificationType: NotificationType.TASK_STATUS_UPDATE,
-          recipientId: companyId,
           senderId: userId?.toString(),
-          taskMongoId,
+          recipientId: companyId,
+          notificationType: NotificationType.TASK_STATUS_UPDATE,
           userType: UserType.COMPANY,
           senderType: UserType.GUARD,
+          taskMongoId,
           taskStatus: status,
-          taskTitle,
-          guardName: task?.guardId?.name,
         });
       }
 
@@ -1034,15 +1032,13 @@ export const updateTask = async (req: Request, res: Response) => {
       if (supervisors.length > 0) {
         for (const supervisor of supervisors) {
           await sendNotification({
-            notificationType: NotificationType.TASK_STATUS_UPDATE,
-            recipientId: supervisor?._id.toString(),
             senderId: userId?.toString(),
-            taskMongoId: taskMongoId,
+            recipientId: supervisor?._id.toString(),
+            notificationType: NotificationType.TASK_STATUS_UPDATE,
             userType: UserType.SUPERVISOR,
             senderType: UserType.GUARD,
+            taskMongoId,
             taskStatus: status,
-            taskTitle,
-            guardName: task?.guardId?.name,
           });
         }
       }
@@ -1061,15 +1057,13 @@ export const updateTask = async (req: Request, res: Response) => {
 
       if (activeSchedules) {
         await sendNotification({
-          notificationType: NotificationType.TASK_STATUS_UPDATE,
-          recipientId: activeSchedules?.siteId?.toString(),
           senderId: userId?.toString(),
-          taskMongoId,
+          recipientId: activeSchedules?.siteId?.toString(),
+          notificationType: NotificationType.TASK_STATUS_UPDATE,
           userType: UserType.SITES,
           senderType: UserType.GUARD,
+          taskMongoId,
           taskStatus: status,
-          taskTitle,
-          guardName: task?.guardId?.name,
         });
       }
     } else if (type === 2) {

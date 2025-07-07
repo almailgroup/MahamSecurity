@@ -27,7 +27,6 @@ export interface LeaveDecisionNotificationOptions {
     leave: any;
     decisionBy: any; // user who approved or rejected
     isApproved: boolean;
-    rejectionReason?: string;
 }
 
 export interface SchedulingNotificationOptions{
@@ -36,5 +35,12 @@ export interface SchedulingNotificationOptions{
     senderId: string;
     senderType: number;
     scheduling: any;
-    guard: any;
+}
+
+export interface ComplainNotificationOptions{
+    recipientId: string;
+    recipientType: number;
+    senderId: string;
+    senderType: number;
+    complainId: string;
 }
