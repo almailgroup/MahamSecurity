@@ -24,7 +24,7 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [adminData]);
   useEffect(() => {
-    if (!isAuthenticated || [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) || hasFetchedToken.current) return;
+    if (!isAuthenticated || hasFetchedToken.current) return;
     hasFetchedToken.current = true;
     const registerServiceWorker = async () => {
       if ("serviceWorker" in navigator) {
