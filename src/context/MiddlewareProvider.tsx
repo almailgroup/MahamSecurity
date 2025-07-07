@@ -83,9 +83,9 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
         if ([UserType.SUB_ADMIN].includes(adminData?.userType)) {
           const adminPermissions = route?.permissionName?.find((item: any) => item.hasOwnProperty("admin"))?.admin || [];
           if (adminPermissions?.length) {
-            if(route?.differentMatch){
+            if (route?.differentMatch) {
               return adminPermissions?.some((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
-            }else{
+            } else {
               return adminPermissions?.every((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
             }
           }
@@ -93,17 +93,17 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
         if ([UserType.SUPERVISOR].includes(adminData?.userType)) {
           const companyPermissions = route?.permissionName?.find((item: any) => item.hasOwnProperty("company"))?.company || [];
           if (companyPermissions?.length) {
-            if(route?.differentMatch){
+            if (route?.differentMatch) {
               return companyPermissions?.some((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
-            }else{
+            } else {
               return companyPermissions?.every((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
             }
           }
         }
+      }else{
+        return true;
       }
-      return false;
     });
-
 
     if (isAuthenticated) {
       if (cleanPathname == "/google_authenticator") {
