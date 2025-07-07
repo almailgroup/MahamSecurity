@@ -115,7 +115,7 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/company`,
               label: t("company_module.company"),
-              active: pathname.includes("company"),
+              active: pathname.includes("company") || pathname.includes("guard/list") || pathname.includes("site/list") ||  pathname.includes("guard/view") ||  pathname.includes("site/view"),
               icon: <InstructionIcon className="size-5" />,
               submenus: []
             }
@@ -238,7 +238,7 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/guard/list`,
               label: t("guard_module.guard"),
-              active: pathname.includes("guard/list") || pathname.includes("guard/add") || pathname.includes("guard/edit"),
+              active: pathname.includes("guard/list") || pathname.includes("guard/add") || pathname.includes("guard/edit") || pathname.includes("guard/view"),
               icon: <GuardIcon className="size-5" />,
               submenus: []
             }
@@ -255,7 +255,7 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/site/list`,
               label: t("site.sites"),
-              active: pathname.includes("site/list") || pathname.includes("site/add") || pathname.includes("site/edit"),
+              active: pathname.includes("site/list") || pathname.includes("site/add") || pathname.includes("site/edit") || pathname.includes("site/view"),
               icon: <SitesIcon className="size-5" />,
               submenus: []
             }
@@ -375,7 +375,7 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/payroll/list`,
               label: t("payroll.payroll"),
-              active: pathname.includes("/payroll/list"),
+              active: pathname.includes("payroll/list") || pathname.includes("payroll/edit") || pathname.includes("payroll/payslip") || pathname.includes("payroll/run"),
               icon: <PayrollIcon className="size-5" />,
               submenus: []
             }
@@ -575,7 +575,7 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/guard/list`,
               label: t("guard_module.guard"),
-              active: pathname.includes("guard/list") || pathname.includes("guard/add") || pathname.includes("guard/edit"),
+              active: pathname.includes("guard/list") || pathname.includes("guard/view"),
               icon: <GuardIcon className="size-5" />,
               submenus: []
             }

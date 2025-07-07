@@ -239,7 +239,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
         },
     ];
 
-    const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isCompany = [UserType.COMPANY, UserType.SITES].includes(adminData.userType);
     const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
         permissions.includes("instruction_update") ||
         permissions.includes("instruction_delete")
