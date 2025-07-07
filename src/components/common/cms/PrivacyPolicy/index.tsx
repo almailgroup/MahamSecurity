@@ -99,12 +99,10 @@ const PrivacyPolicyContainer = ({ t }: Props) => {
             {isLoadingTermAndCondition ? (
                 <Loading />
             ) : (
-                <Card className="mb-6">
-                    <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                        {/* <CardTitle>{title}</CardTitle> */}
-                    </CardHeader>
-                    <div className="tabs p-4 xl:p-6 pt-0 xl:pt-0">
-                        <Tabs defaultValue="privacy-policy" className="">
+                <Card className="">
+                    <Tabs defaultValue="privacy-policy" className="">
+                        <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4 py-2 xl:py-4">
+                            {/* <CardTitle>{title}</CardTitle> */}
                             {/* {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("cms_list"))) && ( */}
                             <TabsList className="h-[unset] flex w-max gap-3 p-2">
@@ -119,12 +117,14 @@ const PrivacyPolicyContainer = ({ t }: Props) => {
                                 </TabsTrigger>
                             </TabsList>
                             {/* )} */}
+                        </CardHeader>
+                        <div className="tabs p-4 xl:p-6 pt-0 xl:pt-0">
                             <TabsContent value="privacy-policy">
                                 <FormikProvider value={formik}>
                                     <Form onSubmit={handleSubmit}>
                                         <CardContent className="!p-0 mt-4">
                                             <ReactQuill
-                                                className="[&_.ql-editor]:h-[600px]"
+                                                className="[&_.ql-editor]:h-[517px]"
                                                 value={values.description}
                                                 onChange={(value: any) => {
                                                     setFieldValue("description", value);
@@ -170,9 +170,9 @@ const PrivacyPolicyContainer = ({ t }: Props) => {
                             <TabsContent value="end-user-license">
                                 <EndUserLicenseContainer t={t} title={t("cms.end_user_license")} />
                             </TabsContent>
-                        </Tabs>
-                    </div>
-                </Card>
+                        </div>
+                    </Tabs>
+                </Card >
             )}
         </>
     );

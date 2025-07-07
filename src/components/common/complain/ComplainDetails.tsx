@@ -145,12 +145,12 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                     </Badge>
                                 </div>
 
-                                <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm col-span-12">
+                                <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm col-span-full">
                                     <p className="text-primary font-medium whitespace-nowrap">{t("shifting.description")} :</p>
                                     <p className="">{complainData?.description ?? "-"}</p>
                                 </div>
 
-                                <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm col-span-12">
+                                <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm col-span-full">
                                     <p className="text-primary font-medium whitespace-nowrap">{t("complain.reply")} :</p>
                                     <p className="">{complainData?.reply ?? "-"}</p>
                                 </div>
@@ -185,7 +185,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                                                 alt="media"
                                                                 height={180}
                                                                 width={180}
-                                                                className="object-cover cursor-pointer"
+                                                                className="object-cover cursor-pointer max-h-[180px]"
                                                             />
                                                         ) : isVideoFile ? (
                                                             <video
@@ -231,7 +231,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                                 return (
                                                     <div
                                                         key={idx}
-                                                        className="border border-border p-5 rounded-lg bg-background flex items-center justify-center max-h-[200px]"
+                                                        className="border border-border p-3 rounded-lg bg-background flex items-center justify-center max-h-[200px]"
                                                     >
                                                         {isImageFile ? (
                                                             <Image
@@ -240,7 +240,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                                                 alt="media"
                                                                 height={180}
                                                                 width={180}
-                                                                className="object-cover cursor-pointer"
+                                                                className="object-cover cursor-pointer max-h-[180px]"
                                                             />
                                                         ) : isVideoFile ? (
                                                             <div className="rounded-md size-full">
