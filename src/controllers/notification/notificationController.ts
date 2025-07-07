@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { Notification } from "../../models/notificationModel";
-import { NotificationType, UserType } from "../../utils/enum";
+import { ComplainStatus, NotificationType, TaskStatus, UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import {
   prepareErrorResponse,
@@ -14,13 +14,14 @@ import mongoose from "mongoose";
 import { User } from "../../models/userModel";
 import { emitNotificationToUser } from "../../utils/helper/socketHelper";
 import moment from "moment";
-import { ScheduledTask, scheduledTaskModelDoc } from "../../models/scheduledTaskModel";
-import { taskModelDoc } from "../../models/taskModel";
+import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Leave } from "../../models/leaveModel";
+import { Scheduling } from "../../models/schedulingModel";
+import { complain } from "../../models/complainModel";
 
 // Send notification
 export const sendNotification = async (data: any) => {
-  const { notificationType, recipientId, senderId, taskMongoId, userType, senderType, message, address, location, taskStatus, taskTitle, taskDescription, task, guardName, companyName, leaveId, schedulingId } = data;
+  const { senderId, recipientId, notificationType, userType, senderType, message, taskMongoId, address, location, taskStatus, leaveId, schedulingId, complainId } = data;
 
   let title = "";
   let body = "";
@@ -31,18 +32,15 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.SOS_NOTIFICATION: {
       title = "SOS Alert Triggered!";
-      // body = `Guard ${guardName} sent an emergency alert at ${address?.fullAddress}.` + (message ? ` Message: ${message}` : "");
-      // body = `SOS Alert from ${guardName}: "${message}" — Please respond immediately at ${address?.fullAddress}.`;
       body = `SOS Alert from ${senderData?.name}: "${message}" — Please respond immediately at ${address?.fullAddress}.`;
+
       notification = await createNotification({
         userId: recipientId,
         senderId,
-        message,
-        taskId: taskMongoId,
-        notificationType: NotificationType.SOS_NOTIFICATION,
         userType,
-        senderType,
-        taskStatus,
+        senderType: UserType.GUARD,
+        message,
+        notificationType: NotificationType.SOS_NOTIFICATION,
         address,
         location,
       });
@@ -53,17 +51,16 @@ export const sendNotification = async (data: any) => {
       const findTaskScheduled: any = await ScheduledTask.findOne({ _id: taskMongoId }).populate("taskId", "title description").populate("guardId", "name email");
       const schedulingDate = moment(findTaskScheduled.startDate).format('DD-MM-YYYY')
       title = "Task Scheduled";
-      // body = `${companyName} has assigned the task "${taskTitle}" to ${guardName} — ${taskDescription} on ${schedulingDate}.`
       body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${receiverData?.userType == UserType.GUARD ? "you" : findTaskScheduled?.guardId?.name} — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`
+
       notification = await createNotification({
         userId: recipientId,
         senderId,
-        message: "New Task Assignment",
-        taskId: taskMongoId,
-        notificationType: NotificationType.TASK_SCHEDULED,
         userType,
         senderType,
-        taskStatus
+        message: body,
+        notificationType: NotificationType.TASK_SCHEDULED,
+        taskId: taskMongoId
       });
       break;
     }
@@ -71,26 +68,25 @@ export const sendNotification = async (data: any) => {
     case NotificationType.TASK_STATUS_UPDATE: {
       const findTaskStatus: any = await ScheduledTask.findOne({ _id: taskMongoId }).populate("taskId", "title description").populate("guardId", "name email");
       const statusText =
-        taskStatus === 1
+        taskStatus === TaskStatus.PENDING
           ? "Pending"
-          : taskStatus === 2
+          : taskStatus === TaskStatus.IN_PROGRESS
             ? "In Progress"
-            : taskStatus === 3
+            : taskStatus === TaskStatus.COMPLETED
               ? "Completed"
               : "Canceled";
 
       title = "Task Status Updated";
-      // body = `Task ${taskTitle} updated to ${statusText} by ${guardName}`;
       body = `Task ${findTaskStatus?.taskId?.title} updated to ${statusText} by ${senderData?.name}`;
 
       notification = await createNotification({
         userId: recipientId,
         senderId,
-        message: "Task Status Updated",
-        taskId: taskMongoId,
-        notificationType: NotificationType.TASK_STATUS_UPDATE,
         userType,
         senderType,
+        message: body,
+        notificationType: NotificationType.TASK_STATUS_UPDATE,
+        taskId: taskMongoId,
         taskStatus
       });
       break;
@@ -99,7 +95,10 @@ export const sendNotification = async (data: any) => {
     case NotificationType.LEAVE_APPLIED: {
       const leaveData = await Leave.findOne({ _id: leaveId });
       title = "New Leave Request Received";
-      body = `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays} days. ${[UserType.COMPANY, UserType.SUPERVISOR].includes(receiverData?.userType) && "Please review the request and take appropriate action."}`;
+      body = `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays} days.` +
+        ([UserType.COMPANY, UserType.SUPERVISOR].includes(receiverData?.userType)
+          ? " Please review the request and take appropriate action."
+          : "");
 
       notification = await createNotification({
         userId: recipientId,
@@ -114,8 +113,9 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.APPROVE_LEAVE: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
       title = "Leave Application Submitted";
-      body = message;
+      body = `${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name} leave has been approved by ${senderData?.name}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -130,8 +130,9 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.REJECT_LEAVE: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
       title = "Leave Application Submitted";
-      body = message;
+      body = `${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name} leave has been rejected by ${senderData?.name}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -146,8 +147,11 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.SCHEDULING_CREATED: {
+      const schedulingData: any = await Scheduling.findOne({ _id: schedulingId }).populate("guardId", "name")
+      const fromDate = schedulingData?.fromDate ? moment(schedulingData?.fromDate).format("DD MMM YYYY") : "";
+      const toDate = schedulingData?.toDate ? moment(schedulingData?.toDate).format("DD MMM YYYY") : "";
       title = "New Scheduling Assigned";
-      body = message;
+      body = `A new scheduling has been assigned to ${receiverData?.userType == UserType.GUARD ? "You" : schedulingData?.guardId?.name} from ${fromDate} to ${toDate}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -157,6 +161,50 @@ export const sendNotification = async (data: any) => {
         userType,
         senderType,
         schedulingId
+      });
+      break;
+    }
+
+    case NotificationType.COMPLAIN: {
+      const complainData = await complain.findOne({ _id: complainId })
+      title = "New Complaint Raised";
+      body = `${senderData?.name} raised a complaint titled "${complainData?.subject}". Please review it.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.COMPLAIN,
+        userType,
+        senderType,
+        complainId,
+      });
+      break;
+    }
+
+    case NotificationType.COMPLAIN_STATUS_UPDATE: {
+      const complainData = await complain.findOne({ _id: complainId })
+      const statusText =
+        complainData?.status === ComplainStatus.PENDING
+          ? "Pending"
+          : complainData?.status === ComplainStatus.IN_PROGRESS
+            ? "In Progress"
+            : complainData?.status === ComplainStatus.RESOLVED
+              ? "Resolved"
+              : "Closed";
+
+      title = "Complaint Status Updated";
+      body = `Complaint "${complainData?.subject}" has been marked as "${statusText}" by ${senderData?.name}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.COMPLAIN_STATUS_UPDATE,
+        userType,
+        senderType,
+        complainId,
+        complainStatus: complainData?.status,
       });
       break;
     }
@@ -403,6 +451,43 @@ async function notificationList(req: Request, res: Response) {
       {
         $unwind: {
           path: "$leaves",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "complains",
+          localField: "complainId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $lookup: {
+                from: "users",
+                localField: "userId",
+                foreignField: "_id",
+                pipeline: [
+                  {
+                    $project: {
+                      name: 1,
+                    },
+                  },
+                ],
+                as: "site",
+              },
+            },
+            {
+              $unwind: {
+                path: "$site",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+          ],
+          as: "complains",
+        },
+      },
+      {
+        $unwind: {
+          path: "$complains",
           preserveNullAndEmptyArrays: true,
         },
       },

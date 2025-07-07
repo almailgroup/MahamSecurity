@@ -4,20 +4,20 @@ import { Request, Response } from "express";
 import { complain } from "../../models/complainModel";
 import { UserPayload } from "../../utils/interface/user";
 import { UserType } from "../../utils/enum";
-import { throwError } from "../../utils/handler/errorHandler";
 import { Document } from "../../models/documentModel";
 import { UserDocumentType } from "../../models/documentModel";
 import mongoose from "mongoose";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
+import { sendComplainNotification, sendComplainStatusUpdateNotification } from "../../utils/helper/notificationHelper";
 
 export const createComplain = async (req: Request, res: Response) => {
     try {
         const { subject, description, complainDocument } = req.body;
         const trimmedSubject = subject?.trim?.();
         const trimmedDescription = description?.trim?.();
-        const { _id: userId } = req.user as UserPayload;
+        const { _id: userId, userType } = req.user as UserPayload;
 
         // Create complaint
         const complainData = await complain.create({
@@ -37,6 +37,39 @@ export const createComplain = async (req: Request, res: Response) => {
                 complainData._id
             );
         }
+
+        const site = await User.findOne({ _id: userId });
+        const supervisors = await User.find({
+            companyId: site?.companyId,
+            userType: UserType.SUPERVISOR,
+            isDeleted: 0
+        });
+
+        // Prepare the notification payloads
+        const notifications = [
+            // Notify the company
+            sendComplainNotification({
+                senderId: userId.toString(),
+                recipientId: site?.companyId.toString(),
+                senderType: userType,
+                recipientType: UserType.COMPANY,
+                complainId: complainData?._id.toString(),
+            }),
+
+            // Notify each supervisor
+            ...supervisors.map((supervisor) =>
+                sendComplainNotification({
+                    senderId: userId.toString(),
+                    recipientId: supervisor._id.toString(),
+                    senderType: userType,
+                    recipientType: UserType.SUPERVISOR,
+                    complainId: complainData?._id.toString(),
+                })
+            )
+        ];
+
+        // send notification to cmp/supervisor
+        await Promise.all(notifications);
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -553,7 +586,7 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
         }
 
         // Update complaint
-        const updatedComplain = await complain.findByIdAndUpdate(
+        const updatedComplain: any = await complain.findByIdAndUpdate(
             complainId,
             { $set: updateData },
             { new: true }
@@ -578,6 +611,15 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
                 UserDocumentType.COMPLAIN_REPLY
             );
         }
+
+        // Send complaint status update notification
+        await sendComplainStatusUpdateNotification({
+            senderId: userId.toString(),
+            recipientId: updatedComplain.userId._id.toString(),
+            senderType: userType,
+            recipientType: UserType.SITES,
+            complainId: complainId.toString(),
+        });
 
         return await prepareSuccessResponse(
             StatusCodes.OK,

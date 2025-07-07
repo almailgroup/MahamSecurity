@@ -92,23 +92,20 @@ async function createScheduling(req: Request, res: Response) {
       utcToDate
     );
 
-    const guard = await findUserByType(guardId, UserType.GUARD)
     await Promise.all([
       sendSchedulingNotification({
-        recipientId: guardId,
-        recipientType: UserType.GUARD,
         senderId: assignedBy.toString(),
+        recipientId: guardId,
         senderType: userType,
-        scheduling: scheduling,
-        guard: guard
+        recipientType: UserType.GUARD,
+        scheduling: scheduling
       }),
       sendSchedulingNotification({
-        recipientId: siteId,
-        recipientType: UserType.SITES,
         senderId: assignedBy.toString(),
+        recipientId: siteId,
         senderType: userType,
-        scheduling: scheduling,
-        guard: guard
+        recipientType: UserType.SITES,
+        scheduling: scheduling
       }),
     ]);
 

@@ -3,7 +3,7 @@ import { Notification } from "../../models/notificationModel";
 import { NotificationType, UserType } from "../../utils/enum";
 import notification from "../firebase/firebaseConfig";
 import { emitNotificationToUser } from "./socketHelper";
-import { LeaveDecisionNotificationOptions, LeaveNotificationOptions, SchedulingNotificationOptions } from "../interface/notification";
+import { ComplainNotificationOptions, LeaveDecisionNotificationOptions, LeaveNotificationOptions, SchedulingNotificationOptions } from "../interface/notification";
 import { User } from "../../models/userModel";
 import { sendNotification } from "../../controllers/notification/notificationController";
 import { Scheduling } from "../../models/schedulingModel";
@@ -334,6 +334,43 @@ const getNotification = async (notificationId: any) => {
             },
         },
         {
+            $lookup: {
+                from: "complains",
+                localField: "complainId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $lookup: {
+                            from: "users",
+                            localField: "userId",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        name: 1,
+                                    },
+                                },
+                            ],
+                            as: "site",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$site",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+                ],
+                as: "complains",
+            },
+        },
+        {
+            $unwind: {
+                path: "$complains",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+        {
             $project: {
                 updatedAt: 0,
                 __v: 0,
@@ -376,12 +413,10 @@ export const sendLeaveNotifications = async ({
 }: LeaveNotificationOptions) => {
     try {
         const baseNotification = {
-            notificationType: NotificationType.LEAVE_APPLIED,
             senderId: guard._id,
-            guardName: guard.name,
-            totalDays,
-            leaveId: leave._id,
+            notificationType: NotificationType.LEAVE_APPLIED,
             senderType: guard.userType,
+            leaveId: leave._id,
         };
         // Notify Company
         const companyUser = await User.findOne({ _id: companyId, isDeleted: 0 });
@@ -391,7 +426,6 @@ export const sendLeaveNotifications = async ({
                 ...baseNotification,
                 recipientId: companyUser._id,
                 userType: UserType.COMPANY,
-                message: `${guard.name} has submitted a leave request for ${totalDays} days. Please review the request and take appropriate action.`
             });
         }
 
@@ -406,7 +440,6 @@ export const sendLeaveNotifications = async ({
                 ...baseNotification,
                 recipientId: supervisor._id,
                 userType: UserType.SUPERVISOR,
-                message: `${guard.name} has submitted a leave request for ${totalDays} days. Please review the request and take appropriate action.`
             });
         }
 
@@ -438,7 +471,6 @@ export const sendLeaveNotifications = async ({
                             ...baseNotification,
                             recipientId: schedule.siteId,
                             userType: UserType.SITES,
-                            message: `${guard.name} has submitted a leave request for ${totalDays} days.`
                         });
                         notifiedSiteIds.add(siteIdStr);
                     }
@@ -454,20 +486,14 @@ export const sendLeaveDecisionNotifications = async ({
     guard,
     leave,
     decisionBy,
-    isApproved,
-    rejectionReason,
+    isApproved
 }: LeaveDecisionNotificationOptions) => {
     try {
-        const message = isApproved
-            ? `${guard?.name || "A guard"}'s leave has been approved by ${decisionBy?.name}.`
-            : `${guard?.name || "A guard"}'s leave has been rejected by ${decisionBy?.name}. Reason: ${rejectionReason || "N/A"}`;
-
         const baseNotification = {
-            notificationType: isApproved ? NotificationType.APPROVE_LEAVE : NotificationType.REJECT_LEAVE,
             senderId: decisionBy._id,
             senderType: decisionBy.userType,
+            notificationType: isApproved ? NotificationType.APPROVE_LEAVE : NotificationType.REJECT_LEAVE,
             leaveId: leave._id,
-            message,
         };
 
         // Notify guard
@@ -515,27 +541,58 @@ export const sendLeaveDecisionNotifications = async ({
     }
 }
 
-// utils/sendNotification.ts
 export async function sendSchedulingNotification({
     recipientId,
     recipientType,
     senderId,
     senderType,
-    scheduling,
-    guard
+    scheduling
 }: SchedulingNotificationOptions) {
-    const fromDate = scheduling?.fromDate ? moment(scheduling?.fromDate).format("DD MMM YYYY") : "";
-    const toDate = scheduling?.toDate ? moment(scheduling?.toDate).format("DD MMM YYYY") : "";
-    const body = `A new scheduling has been assigned to ${guard?.name} from ${fromDate} to ${toDate}.`;
-
     const baseNotification = {
+        senderId,
+        recipientId,
         notificationType: NotificationType.SCHEDULING_CREATED,
-        senderId: senderId,
-        senderType: senderType,
-        recipientId: recipientId,
+        senderType,
         userType: recipientType,
-        schedulingId: scheduling._id,
-        message: body,
+        schedulingId: scheduling._id
+    };
+
+    await sendNotification(baseNotification);
+}
+
+export async function sendComplainNotification({
+    recipientId,
+    recipientType,
+    senderId,
+    senderType,
+    complainId
+}: ComplainNotificationOptions) {
+    const baseNotification = {
+        senderId,
+        recipientId,
+        notificationType: NotificationType.COMPLAIN,
+        senderType,
+        userType: recipientType,
+        complainId
+    };
+
+    await sendNotification(baseNotification);
+}
+
+export async function sendComplainStatusUpdateNotification({
+    recipientId,
+    recipientType,
+    senderId,
+    senderType,
+    complainId
+}: ComplainNotificationOptions) {
+    const baseNotification = {
+        senderId,
+        recipientId,
+        notificationType: NotificationType.COMPLAIN_STATUS_UPDATE,
+        senderType,
+        userType: recipientType,
+        complainId
     };
 
     await sendNotification(baseNotification);

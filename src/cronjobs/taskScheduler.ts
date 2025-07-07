@@ -47,22 +47,14 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   const guard = await User.findById(task.guardId).select("companyId name");
   if (!guard) return savedTask;
 
-  const company = await User.findById({ _id: guard?.companyId }).select("name");
-
   // Send notification to guard
   await sendNotification({
-    notificationType: NotificationType.TASK_SCHEDULED,
-    recipientId: task?.guardId?.toString(),
     senderId: guard?.companyId?.toString(),
+    recipientId: task?.guardId?.toString(),
+    notificationType: NotificationType.TASK_SCHEDULED,
     taskMongoId: savedTask?._id?.toString(),
     userType: UserType.GUARD,
     senderType: UserType.COMPANY,
-    taskStatus: TaskStatus.PENDING,
-    taskTitle: task?.title,
-    taskDescription: task?.description,
-    guardName: guard?.name,
-    companyName: company?.name,
-    task: savedTask,
   });
 
   // send notification to supervisor
@@ -73,18 +65,12 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   if (supervisors.length > 0) {
     for (const supervisor of supervisors) {
       await sendNotification({
-        notificationType: NotificationType.TASK_SCHEDULED,
-        recipientId: supervisor?._id.toString(),
         senderId: guard?.companyId?.toString(),
+        recipientId: supervisor?._id.toString(),
+        notificationType: NotificationType.TASK_SCHEDULED,
         taskMongoId: savedTask?._id?.toString(),
         userType: UserType.SUPERVISOR,
-        senderType: UserType.COMPANY,
-        taskStatus: TaskStatus.PENDING,
-        taskTitle: task?.title,
-        taskDescription: task?.description,
-        guardName: guard?.name,
-        companyName: company?.name,
-        task: savedTask,
+        senderType: UserType.COMPANY
       });
     }
   }
@@ -105,18 +91,12 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   if (activeSchedules.length > 0) {
     for (const schedule of activeSchedules) {
       await sendNotification({
-        notificationType: NotificationType.TASK_SCHEDULED,
-        recipientId: schedule?.siteId?.toString(),
         senderId: guard?.companyId?.toString(),
+        recipientId: schedule?.siteId?.toString(),
+        notificationType: NotificationType.TASK_SCHEDULED,
         taskMongoId: savedTask?._id?.toString(),
         userType: UserType.SITES,
         senderType: UserType.COMPANY,
-        taskStatus: TaskStatus.PENDING,
-        taskTitle: task?.title,
-        taskDescription: task?.description,
-        guardName: guard?.name,
-        companyName: company?.name,
-        task: savedTask,
       });
     }
   }
