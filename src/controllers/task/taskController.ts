@@ -991,7 +991,6 @@ export const updateTask = async (req: Request, res: Response) => {
       scheduleDocument,
       scheduleremoveDocument,
     } = req.body;
-
     const task: any = await ScheduledTask.findOne({
       _id: taskId,
       isDeleted: 0,
@@ -1011,7 +1010,6 @@ export const updateTask = async (req: Request, res: Response) => {
 
     if (type === 1) {
       task.status = status;
-
       const companyId = task?.guardId?.companyId?.toString();
       const taskTitle = task?.taskId?.title;
       const taskMongoId = task?._id?.toString();

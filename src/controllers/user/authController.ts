@@ -23,6 +23,7 @@ import {
   getAccessToken,
 } from "../../middlewares/jwtAuth";
 import {
+  createAndSubscribeNotification,
   deleteAndUnsubscribeNotifcation,
   subscribeNotificationTopic,
 } from "../../utils/helper/notificationHelper";
@@ -153,7 +154,7 @@ async function loginUser(req: Request, res: Response) {
     // Handle push token (if applicable)
     if (pushToken && deviceId) {
       await PushToken.create({ userId: user._id, deviceId, pushToken });
-      await subscribeNotificationTopic([pushToken], user._id);
+      await createAndSubscribeNotification(user._id, pushToken, deviceId);
     }
 
     return await prepareSuccessResponse(
