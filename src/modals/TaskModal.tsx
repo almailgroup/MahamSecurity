@@ -544,6 +544,7 @@ const TaskModal: FC<Props> = ({
                                                         <Select
                                                             value={values.type.toString()}
                                                             onValueChange={(value) => setFieldValue("type", Number(value))}
+                                                            disabled={!!editData?.type}
                                                         >
                                                             <SelectTrigger className="input-class text-muted h-10 text-sm">
                                                                 <SelectValue placeholder={t("task.select_type")} />
