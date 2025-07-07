@@ -9,19 +9,21 @@ import {
     prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
-import { SupportTicketStatus, UserType } from "../../utils/enum";
+import { NotificationType, SupportTicketStatus, UserType } from "../../utils/enum";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import mongoose, { PipelineStage } from "mongoose";
 import { throwError } from "../../utils/handler/errorHandler";
 import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment";
 import { io } from "../../server";
+import { sendNotification } from "../notification/notificationController";
+import { isPermission } from "../../middlewares/userPermission";
 
 async function createTicket(req: Request, res: Response) {
+    const companyId = await getCompanyId(req);
     const { subject, message, mediaMessage, msgType } = req.body;
     const { userType, _id: userId } = req.user as UserPayload;
     let ticketNo = new Date().getTime();
-    const userFind = await User.findOne({ _id: userId });
     const ticketData = await SupportTicket.create({
         userId,
         userType,
@@ -38,16 +40,23 @@ async function createTicket(req: Request, res: Response) {
         mediaMessage,
         msgType,
     });
-    // const ticketObj = {
-    //     subject: ticketData?.subject,
-    //     ticketId: chatData?.ticketId,
-    //     message: chatData?.message,
-    //     mediaMessage: chatData?.mediaMessage,
-    //     msgType: chatData?.msgType,
-    //     createdAt: new Date(),
-    //     name: userFind.name,
-    // };
-    // io.emit("createTicket", ticketObj);
+
+    // Send notification
+    const recipients = await getSupportNotificationRecipients(userType, companyId.toString());
+    await Promise.all(
+        recipients.map(rec =>
+            sendNotification({
+                senderId: userId,
+                recipientId: rec.id,
+                senderType: userType,
+                userType: rec.type,
+                notificationType: NotificationType.SUPPORT_TICKET_CREATED,
+                message: subject,
+                ticketId: ticketData._id.toString(),
+            })
+        )
+    );
+
     return await prepareSuccessResponse(
         StatusCodes.OK,
         req,
@@ -353,9 +362,7 @@ async function sendMessage(req: Request, res: Response) {
 
         if (userType === UserType.SITES) {
             const ticket = await SupportTicket.findOne({ _id: ticketId, userId: userId });
-            if (!ticket) {
-                throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
-            }
+            if (!ticket) throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
         }
 
         if (isCompanyTicket || isLowerLevelTicket) {
@@ -400,6 +407,27 @@ async function sendMessage(req: Request, res: Response) {
             }
         };
         io.to(String(chatData?.ticketId))?.emit("supportSendMessage", { ticketObj });
+
+        // Send notification
+        // const recipients = await getSupportMessageRecipients(
+        //     userType,
+        //     findTicket.userType,
+        //     findTicket.userId.toString(),
+        //     userFind.companyId.toString()
+        // );
+        // console.log("recipients:::::::::::",recipients);
+
+        // await Promise.all(
+        //     recipients.map(target =>
+        //         sendNotification({
+        //             senderId: userId.toString(),
+        //             recipientId: target.id,
+        //             notificationType: NotificationType.SUPPORT_TICKET_REPLY,
+        //             ticketId: ticketId.toString(),
+        //         })
+        //     )
+        // );
+
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
@@ -534,6 +562,102 @@ async function closeTicket(req: Request, res: Response) {
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
+}
+
+export async function getSupportNotificationRecipients(
+    userType: number,
+    companyId: string
+): Promise<{ id: string; type: number }[]> {
+    const recipients: { id: string; type: number }[] = [];
+
+    if (userType === UserType.COMPANY) {
+        const [admins, subAdmins] = await Promise.all([
+            User.find({ userType: UserType.ADMIN, isDeleted: 0 }, "_id"),
+            User.find({ userType: UserType.SUB_ADMIN, isDeleted: 0 }, "_id"),
+        ]);
+        recipients.push(
+            ...admins.map((a) => ({ id: a._id.toString(), type: UserType.ADMIN })),
+            ...subAdmins.map((a) => ({ id: a._id.toString(), type: UserType.SUB_ADMIN }))
+        );
+    }
+
+    if (userType === UserType.SUPERVISOR) {
+        const [admins, subAdmins, companies] = await Promise.all([
+            User.find({ userType: UserType.ADMIN, isDeleted: 0 }, "_id"),
+            User.find({ userType: UserType.SUB_ADMIN, isDeleted: 0 }, "_id"),
+            User.find({ _id: companyId, isDeleted: 0 }, "_id"),
+        ]);
+        recipients.push(
+            ...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY })),
+            ...admins.map((a) => ({ id: a._id.toString(), type: UserType.ADMIN })),
+            ...subAdmins.map((a) => ({ id: a._id.toString(), type: UserType.SUB_ADMIN }))
+        );
+    }
+
+    if (userType === UserType.GUARD || userType === UserType.SITES) {
+        const [companies, supervisors] = await Promise.all([
+            User.find({ _id: companyId, isDeleted: 0 }, "_id"),
+            User.find({ companyId, userType: UserType.SUPERVISOR, isDeleted: 0 }, "_id roleId"),
+        ]);
+
+        // Check permission for each supervisor
+        for (const supervisor of supervisors) {
+            const hasPerm = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            });
+
+            if (hasPerm) {
+                recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
+            }
+        }
+
+        recipients.push(
+            ...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY }))
+        );
+    }
+
+    return recipients;
+}
+
+export async function getSupportMessageRecipients(
+    senderType: number,
+    ticketUserType: number,
+    ticketUserId: string,
+    senderCompanyId: string
+): Promise<{ id: string; type: number }[]> {
+    const recipients: { id: string; type: number }[] = [];
+
+    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(senderType)) {
+        recipients.push({ id: ticketUserId, type: ticketUserType });
+    }
+
+    if (
+        [UserType.COMPANY, UserType.SUPERVISOR].includes(senderType) &&
+        [UserType.GUARD, UserType.SITES].includes(ticketUserType)
+    ) {
+        recipients.push({ id: ticketUserId, type: ticketUserType });
+    }
+
+    if ([UserType.GUARD, UserType.SITES].includes(senderType)) {
+        const [companies, supervisors] = await Promise.all([
+            User.find({ _id: senderCompanyId, isDeleted: 0 }, "_id"),
+            User.find({ companyId: senderCompanyId, userType: UserType.SUPERVISOR, isDeleted: 0 }, "_id"),
+        ]);
+
+        recipients.push(...companies.map(u => ({ id: u._id.toString(), type: UserType.COMPANY })));
+        recipients.push(...supervisors.map(u => ({ id: u._id.toString(), type: UserType.SUPERVISOR })));
+    }
+
+    if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES].includes(senderType)) {
+        const [admins, subAdmins] = await Promise.all([
+            User.find({ userType: UserType.ADMIN, isDeleted: 0 }, "_id"),
+            User.find({ userType: UserType.SUB_ADMIN, isDeleted: 0 }, "_id"),
+        ]);
+        recipients.push(...admins.map(u => ({ id: u._id.toString(), type: UserType.ADMIN })));
+        recipients.push(...subAdmins.map(u => ({ id: u._id.toString(), type: UserType.SUB_ADMIN })));
+    }
+
+    return recipients;
 }
 
 export default {

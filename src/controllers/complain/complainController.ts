@@ -11,6 +11,7 @@ import uploadHelper from "../../utils/helper/uploadHelper";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { sendComplainNotification, sendComplainStatusUpdateNotification } from "../../utils/helper/notificationHelper";
+import { isPermission } from "../../middlewares/userPermission";
 
 export const createComplain = async (req: Request, res: Response) => {
     try {
@@ -57,14 +58,17 @@ export const createComplain = async (req: Request, res: Response) => {
             }),
 
             // Notify each supervisor
-            ...supervisors.map((supervisor) =>
-                sendComplainNotification({
-                    senderId: userId.toString(),
-                    recipientId: supervisor._id.toString(),
-                    senderType: userType,
-                    recipientType: UserType.SUPERVISOR,
-                    complainId: complainData?._id.toString(),
-                })
+            ...supervisors.map(async (supervisor) => {
+                const isUserPermission = await isPermission(supervisor?._id.toString(), UserType.SUPERVISOR, { [UserType.SUPERVISOR]: ["complaint_list"] })
+                if (isUserPermission)
+                    sendComplainNotification({
+                        senderId: userId.toString(),
+                        recipientId: supervisor._id.toString(),
+                        senderType: userType,
+                        recipientType: UserType.SUPERVISOR,
+                        complainId: complainData?._id.toString(),
+                    })
+            }
             )
         ];
 

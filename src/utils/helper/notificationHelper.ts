@@ -9,6 +9,7 @@ import { sendNotification } from "../../controllers/notification/notificationCon
 import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment";
 import mongoose from "mongoose";
+import { isPermission } from "../../middlewares/userPermission";
 
 export async function firebaseNotification(
     title: string,
@@ -371,6 +372,20 @@ const getNotification = async (notificationId: any) => {
             },
         },
         {
+            $lookup: {
+                from: "supporttickets",
+                localField: "ticketId",
+                foreignField: "_id",
+                as: "supportTicketDetails",
+            },
+        },
+        {
+            $unwind: {
+                path: "$supportTicketDetails",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+        {
             $project: {
                 updatedAt: 0,
                 __v: 0,
@@ -436,11 +451,13 @@ export const sendLeaveNotifications = async ({
             isDeleted: 0,
         }).select("_id");
         for (const supervisor of supervisors) {
-            await sendNotification({
-                ...baseNotification,
-                recipientId: supervisor._id,
-                userType: UserType.SUPERVISOR,
-            });
+            const isUserPermission = await isPermission(supervisor?._id.toString(), UserType.SUPERVISOR, { [UserType.SUPERVISOR]: ["leave_list"] })
+            if (isUserPermission)
+                await sendNotification({
+                    ...baseNotification,
+                    recipientId: supervisor._id,
+                    userType: UserType.SUPERVISOR,
+                });
         }
 
         // Get leave dates as moment UTC days

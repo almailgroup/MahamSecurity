@@ -21,7 +21,7 @@ import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
 import { sendNotification } from "../notification/notificationController";
 import { createScheduledTask } from "../../cronjobs/taskScheduler";
-import { checkUserPermission } from "../../middlewares/userPermission";
+import { checkUserPermission, isPermission } from "../../middlewares/userPermission";
 
 // Helper function to schedule immediate task if needed
 // const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
@@ -1031,15 +1031,18 @@ export const updateTask = async (req: Request, res: Response) => {
 
       if (supervisors.length > 0) {
         for (const supervisor of supervisors) {
-          await sendNotification({
-            senderId: userId?.toString(),
-            recipientId: supervisor?._id.toString(),
-            notificationType: NotificationType.TASK_STATUS_UPDATE,
-            userType: UserType.SUPERVISOR,
-            senderType: UserType.GUARD,
-            taskMongoId,
-            taskStatus: status,
-          });
+          const isUserPermission = await isPermission(supervisor?._id.toString(), UserType.SUPERVISOR, { [UserType.SUPERVISOR]: ["task_scheduled_list"] })
+          if (isUserPermission) {
+            await sendNotification({
+              senderId: userId?.toString(),
+              recipientId: supervisor?._id.toString(),
+              notificationType: NotificationType.TASK_STATUS_UPDATE,
+              userType: UserType.SUPERVISOR,
+              senderType: UserType.GUARD,
+              taskMongoId,
+              taskStatus: status,
+            });
+          }
         }
       }
       // send to sites

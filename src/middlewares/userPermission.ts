@@ -74,3 +74,24 @@ export const checkUserPermission = async (
     throwError("You do not have the required permissions to access this module.", StatusCodes.NOT_ACCEPTABLE);
   }
 };
+
+export const isPermission = async (
+  userId: string,
+  userType: UserType,
+  requiredPermissions: { [key in UserType]?: string[] }
+) => {
+  if (![UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(userType)) {
+    return true; // No permission check needed
+  }
+
+  const user = await User.findById(userId).select("roleId");
+  if (!user?.roleId) return false;
+
+  const role = await Role.findById(user.roleId).populate("permissionIds", "permissionName");
+  const userPermissions = role?.permissionIds?.map((p: any) => p.permissionName) || [];
+
+  const permissionsForRole = requiredPermissions[userType] || [];
+  const hasAccess = permissionsForRole.every((perm) => userPermissions.includes(perm));
+  if (!hasAccess) return false;
+  return true
+}

@@ -21,7 +21,7 @@ import { complain } from "../../models/complainModel";
 
 // Send notification
 export const sendNotification = async (data: any) => {
-  const { senderId, recipientId, notificationType, userType, senderType, message, taskMongoId, address, location, taskStatus, leaveId, schedulingId, complainId } = data;
+  const { senderId, recipientId, notificationType, userType, senderType, message, taskMongoId, address, location, taskStatus, leaveId, schedulingId, complainId, ticketId } = data;
 
   let title = "";
   let body = "";
@@ -206,6 +206,28 @@ export const sendNotification = async (data: any) => {
         complainId,
         complainStatus: complainData?.status,
       });
+      break;
+    }
+
+    case NotificationType.SUPPORT_TICKET_CREATED: {
+      title = "New Support Ticket Created";
+      body = `${senderData?.name} has created a new support ticket: "${message}".`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType,
+        senderType,
+        message: body,
+        notificationType: NotificationType.SUPPORT_TICKET_CREATED,
+        ticketId
+      });
+      break;
+    }
+
+    case NotificationType.SUPPORT_TICKET_REPLY: {
+      title = "New Support Ticket Created";
+      body = `${senderData?.name} replied to a support ticket: "${message}".`;
       break;
     }
 
@@ -488,6 +510,20 @@ async function notificationList(req: Request, res: Response) {
       {
         $unwind: {
           path: "$complains",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "supporttickets",
+          localField: "ticketId",
+          foreignField: "_id",
+          as: "supportTicketDetails",
+        },
+      },
+      {
+        $unwind: {
+          path: "$supportTicketDetails",
           preserveNullAndEmptyArrays: true,
         },
       },

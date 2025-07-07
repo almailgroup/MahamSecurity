@@ -9,6 +9,7 @@ import { TaskStatus } from "../utils/enum";
 import { User } from "../models/userModel";
 import { sendNotification } from "../controllers/notification/notificationController";
 import { findSupervisorsByCompany } from "../utils/helper/userHelper";
+import { isPermission } from "../middlewares/userPermission";
 
 // Function to check if a scheduled task already exists for the period
 async function scheduledTaskExists(
@@ -64,14 +65,18 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
 
   if (supervisors.length > 0) {
     for (const supervisor of supervisors) {
-      await sendNotification({
-        senderId: guard?.companyId?.toString(),
-        recipientId: supervisor?._id.toString(),
-        notificationType: NotificationType.TASK_SCHEDULED,
-        taskMongoId: savedTask?._id?.toString(),
-        userType: UserType.SUPERVISOR,
-        senderType: UserType.COMPANY
-      });
+      const isUserPermission = await isPermission(supervisor?._id.toString(), UserType.SUPERVISOR, { [UserType.SUPERVISOR]: ["task_main_list"] })
+
+      if (isUserPermission) {
+        await sendNotification({
+          senderId: guard?.companyId?.toString(),
+          recipientId: supervisor?._id.toString(),
+          notificationType: NotificationType.TASK_SCHEDULED,
+          taskMongoId: savedTask?._id?.toString(),
+          userType: UserType.SUPERVISOR,
+          senderType: UserType.COMPANY
+        });
+      }
     }
   }
 
