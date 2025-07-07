@@ -27,6 +27,7 @@ import countriesController from "../common/countriesController";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import { sendMailOtp } from "../../email";
+import { PayrollSetting } from "../../models/payrollSettingModel";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -116,9 +117,29 @@ async function createGuard(req: Request, res: Response) {
       guardNumber,
     };
 
-    // Create guard
     await Guard.create(guardPayload);
-    // sendMailOtp(email, password,UserType.GUARD);
+
+    const payrollDefaults = {
+      guard: user._id,
+      company: companyIdFromUser,
+      basicWage: 0,
+      grossWage: 0,
+      netWage: 0,
+      hourlyWage: 0,
+      overTimeWage: 0,
+      pfContribution: 0,
+      pfContributionType: 2, // 1=percentage, 2=fixed
+      bankDetails: {
+        accountNumber: "",
+        accountHolderName: "",
+        bankName: "",
+        swiftCode: "",
+      },
+    };
+
+    await PayrollSetting.create(payrollDefaults);
+
+    // sendMailOtp(email, password,UserType.GUARD); 
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
