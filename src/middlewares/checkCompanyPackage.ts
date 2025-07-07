@@ -37,8 +37,10 @@ const validateCompanyPackage = async (user: any, auth: boolean = false) => {
   // if (!company.packageId)
   //   throw throwError("package.Package_not_found", StatusCodes.FORBIDDEN);
 
-  const today = moment().utc().endOf("day").toDate();
-  if (company?.expiryDate && today > new Date(company?.expiryDate)) {
+  const today = moment().endOf("day").toDate();
+  const companyExpiryDate = moment(company?.expiryDate).endOf("day").toDate();
+
+  if (company?.expiryDate && today > companyExpiryDate) {
     const errorKey = [UserType.COMPANY, UserType.SUPERVISOR].includes(
       user.userType
     )
