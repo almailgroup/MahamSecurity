@@ -86,7 +86,9 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
       }).select('_id name email userType')
     ]);
     const allRecipients = [...guards, ...sites, ...supervisors];
-    const recipientIds = allRecipients?.length == 0 ? [] : allRecipients.map(recipient => recipient?._id.toString());
+    const recipientIds = allRecipients
+      ?.filter(recipient => recipient?._id.toString() !== senderId.toString())
+      .map(recipient => recipient?._id.toString()) || [];
     recipientIds.push(senderGuard?.companyId.toString())
 
     if (recipientIds && recipientIds.length !== 0) {
