@@ -29,7 +29,7 @@ const validateCompanyPackage = async (user: any, auth: boolean = false) => {
     userType: UserType.COMPANY,
     isDeleted: 0
   });
-  
+
   if (company?.isActive !== 1) {
     throw throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
   }
@@ -37,8 +37,8 @@ const validateCompanyPackage = async (user: any, auth: boolean = false) => {
   // if (!company.packageId)
   //   throw throwError("package.Package_not_found", StatusCodes.FORBIDDEN);
 
-  const today = moment().startOf("day").utc().toDate();  
-  if (company?.expiryDate && today >= new Date(company?.expiryDate)) {
+  const today = moment().utc().endOf("day").toDate();
+  if (company?.expiryDate && today > new Date(company?.expiryDate)) {
     const errorKey = [UserType.COMPANY, UserType.SUPERVISOR].includes(
       user.userType
     )
