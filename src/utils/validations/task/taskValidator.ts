@@ -36,17 +36,18 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
                 })
                 .min(2, req.t("task.description_min_length"))
                 .transform((val) => val.trim()),
-            startDate: dateStringOrDate.optional().refine(
-                (date) => {
-                    if (!date) return true; // allow undefined
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0); // start of today
-                    return date >= today;
-                },
-                {
-                    message: req.t("task.start_date_cannot_be_past"),
-                }
-            ),
+            startDate: dateStringOrDate.optional(),
+            // .refine(
+            //     (date) => {
+            //         if (!date) return true; // allow undefined
+            //         const today = new Date();
+            //         today.setHours(0, 0, 0, 0); // start of today
+            //         return date >= today;
+            //     },
+            //     {
+            //         message: req.t("task.start_date_cannot_be_past"),
+            //     }
+            // ),
             endDate: dateStringOrDate.optional().refine(
                 (date) => {
                     if (!date) return true; // allow undefined

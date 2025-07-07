@@ -26,6 +26,7 @@ import { UserPayload } from "../../utils/interface/user";
 import countriesController from "../common/countriesController";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
+import { sendMailOtp } from "../../email";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -117,7 +118,7 @@ async function createGuard(req: Request, res: Response) {
 
     // Create guard
     await Guard.create(guardPayload);
-
+    // sendMailOtp(email, password,UserType.GUARD);
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,

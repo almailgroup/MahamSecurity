@@ -1,6 +1,7 @@
 import path from "path";
 import ejs from 'ejs';
 import { ENV } from "../utils/config/envConfig";
+import { UserType } from "../utils/enum";
 const url = ENV.MAIL_URL;
 const token = ENV.MAIL_TOKEN;
 const zeptomail = require("zeptomail");
@@ -9,14 +10,9 @@ let client = new SendMailClient({ url, token });
 const imgePath = `/logo/logo.png`;
 const webDomain = `WEB_DOMAIN`;
 
-const sendMailOtp = (email: string, otp: string, type: number) => {
-  let location_file = "";
-  if (type == 1) {
-    location_file = path.join(__dirname + "/sendMailRegOtpFile.ejs");
-  } else {
-    location_file = path.join(__dirname + "/sendMailChangeEmailOtpFile.ejs");
-  }
-  ejs.renderFile(location_file, { otp, logo: imgePath, webDomain, type }, async function (err: any, htmlBody: any) {
+const sendMailOtp = (email: string, password: string, userType: keyof typeof UserType) => {
+  let location_file = path.join(__dirname, "/sendMailRegOtpFile.ejs");
+  ejs.renderFile(location_file, { email,password, logo: imgePath, webDomain, userType}, async function (err: any, htmlBody: any) {
     if (err) {
       console.log(err);
     } else {
@@ -24,7 +20,7 @@ const sendMailOtp = (email: string, otp: string, type: number) => {
         .sendMail({
           from: {
             address: "noreply@modenatechnology.net",
-            name: "iMedica",
+            name: "Maham",
           },
           to: [
             {
@@ -33,7 +29,7 @@ const sendMailOtp = (email: string, otp: string, type: number) => {
               },
             },
           ],
-          subject: `Your Verification Code for iMedica - ${otp}`,
+          subject: `Your Account Credentials - Maham`,
           htmlbody: htmlBody,
         })
         .then((resp: any) => {

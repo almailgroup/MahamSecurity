@@ -11,6 +11,7 @@ import { UserPayload } from "../../utils/interface/user";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import countriesController from "../common/countriesController";
+import { sendMailOtp } from "../../email";
 
 // Create site
 async function createSite(req: Request, res: Response) {
@@ -41,6 +42,7 @@ async function createSite(req: Request, res: Response) {
         };
 
         await User.create(userPayload);
+        // sendMail(email, password, UserType.SITES);
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,

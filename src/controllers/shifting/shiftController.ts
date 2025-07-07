@@ -172,6 +172,7 @@ async function getAllShifts(req: Request, res: Response) {
               "site._id": 1,
               "site.name": 1,
               "site.isDeleted": 1,
+              "site.isActive":1
             },
           },
         ],

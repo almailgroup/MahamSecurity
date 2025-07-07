@@ -4,6 +4,7 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../utils/handler/errorHandler";
 import { UserType } from "../utils/enum";
 import redisClient from "../utils/helper/redisHelper";
+import moment from "moment";
 
 // Array of user types that need package check
 export const PACKAGE_CHECK_USER_TYPES = [
@@ -28,16 +29,16 @@ const validateCompanyPackage = async (user: any, auth: boolean = false) => {
     userType: UserType.COMPANY,
     isDeleted: 0
   });
-  
+
   if (company?.isActive !== 1) {
-    throw throwError("user.inactive_account", StatusCodes.NOT_FOUND);
+    throw throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
   }
 
   // if (!company.packageId)
   //   throw throwError("package.Package_not_found", StatusCodes.FORBIDDEN);
 
-  const currentDate = new Date();
-  if (company?.expiryDate && currentDate > company?.expiryDate) {
+  const today = moment().utc().endOf("day").toDate();
+  if (company?.expiryDate && today > new Date(company?.expiryDate)) {
     const errorKey = [UserType.COMPANY, UserType.SUPERVISOR].includes(
       user.userType
     )
