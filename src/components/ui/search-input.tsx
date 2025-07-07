@@ -54,7 +54,7 @@ export function SearchInput({
                     value={searchValue}
                     onChange={(e) => setSearchValue(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    className="pr-12"
+                    className="pe-16"
                 />
                 <div className="absolute right-0 top-0 h-full flex items-center">
                     {searchValue && (
