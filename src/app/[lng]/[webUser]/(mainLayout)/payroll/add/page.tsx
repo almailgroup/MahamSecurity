@@ -14,7 +14,8 @@ export default function PayrollAddpage({ }: Props) {
 
   return (
     <ContentLayout title={t("payroll.add_payroll")}>
-      <AddPayRoll t={t} />
+      {/* <AddPayRoll t={t} /> */}
+      <></>
     </ContentLayout>
   )
 }

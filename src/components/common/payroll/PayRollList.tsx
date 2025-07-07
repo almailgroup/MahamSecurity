@@ -349,14 +349,14 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                                     Run Payroll
                                 </Button>
                             )}
-                        {([UserType.COMPANY].includes(adminData.userType) ||
+                        {/* {([UserType.COMPANY].includes(adminData.userType) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                 permissions.includes("payroll_setting_add"))) && (
                                 <Button type="button" onClick={() => router.push("add")}>
                                     <Plus className="mr-2 h-4 w-4" />
                                     {t("payroll.add_payroll")}
                                 </Button>
-                            )}
+                            )} */}
                     </div>
                 }
 
