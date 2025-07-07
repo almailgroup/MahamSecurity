@@ -167,7 +167,7 @@ const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
         }
         else {
           // Only create if today is Sunday
-          const isSunday = moment(moment().startOf("day").utc().toDate()).day() === 5;
+          const isSunday = moment(moment().startOf("day").utc().toDate()).day() === 1;
           if (isSunday) {
             await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
           }
