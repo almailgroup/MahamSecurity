@@ -86,12 +86,13 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
       }).select('_id name email userType')
     ]);
     const allRecipients = [...guards, ...sites, ...supervisors];
-    const recipientUsers = allRecipients?.length === 0 ? [] : allRecipients.map((recipient) => ({
-      recipientId: recipient._id.toString(),
-      userType: recipient.userType,
-    }));
+    const recipientUsers = allRecipients
+      ?.filter(recipient => recipient?._id.toString() !== senderId.toString())
+      .map((recipient) => ({
+        recipientId: recipient._id.toString(),
+        userType: recipient.userType,
+      })) || [];
 
-    // Add company as a recipient with a userType, if needed
     recipientUsers.push({
       recipientId: senderGuard?.companyId.toString(),
       userType: UserType.COMPANY,
