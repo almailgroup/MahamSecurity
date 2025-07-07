@@ -15,8 +15,8 @@ interface NavbarProps {
 }
 
 export function Navbar({ title }: NavbarProps) {
-  const params = useParams() as { lng: string ,webUser: string};
-  const { lng , webUser} = params;
+  const params = useParams() as { lng: string, webUser: string };
+  const { lng, webUser } = params;
   const { t } = useTranslation(lng, "validations")
   const useStore = useAuthStore();
   const { adminData } = useStore();
@@ -29,9 +29,7 @@ export function Navbar({ title }: NavbarProps) {
           <h1 className="font-bold">{title}</h1>
         </div>
         <div className="flex flex-1 items-center space-x-2 justify-end">
-          {![UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) && (
-            <NotificationDropdown t={t} webUser={webUser} lng={lng} />
-          )}
+          <NotificationDropdown t={t} webUser={webUser} lng={lng} />
           <SwitchLanguage />
           <ModeSwitch />
           <UserMenu />

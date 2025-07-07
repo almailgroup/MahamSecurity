@@ -11,6 +11,20 @@ export enum UserType {
     SITES = 8,
 }
 
+export enum NotificationType {
+    SOS_NOTIFICATION = 1,
+    TASK_SCHEDULED = 2,
+    TASK_STATUS_UPDATE = 3,
+    LEAVE_APPLIED = 4,
+    APPROVE_LEAVE = 5,
+    REJECT_LEAVE = 6,
+    SCHEDULING_CREATED = 7,
+    COMPLAIN = 8,
+    COMPLAIN_STATUS_UPDATE = 9,
+    SUPPORT_TICKET_CREATED = 10,
+    SUPPORT_TICKET_REPLY = 11
+}
+
 export enum WebUserType {
     ADMIN_USER = "admin",
     COMPANY_USER = "company",

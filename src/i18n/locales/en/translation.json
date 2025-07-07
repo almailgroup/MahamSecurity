@@ -1224,7 +1224,10 @@
     "complain_status_updated_details": "Complaint Status Updated Details",
     "complaint_subject": "Subject",
     "complaint_description": "Description",
-    "reply": "Reply"
+    "reply": "Reply",
+    "support_ticket_created_details": "Support Ticket Details",
+    "subject": "Subject",
+    "ticket_number": "Ticket Number"
   },
   "complain": {
     "complain_list": "Complain List",
@@ -1290,6 +1293,11 @@
     "in_progress": "In Progress",
     "resolved": "Resolved",
     "closed": "Closed"
+  },
+  "support_ticket_status": {
+    "close": "Close",
+    "open": "Open",
+    "response": "Response"
   },
   "leave_duration": {
     "first_half": "First Half",
