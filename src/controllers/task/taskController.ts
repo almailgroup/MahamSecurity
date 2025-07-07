@@ -1011,7 +1011,8 @@ export const updateTask = async (req: Request, res: Response) => {
 
     if (type === 1) {
       task.status = status;
-
+      console.log("ENTER HERERE");
+      
       const companyId = task?.guardId?.companyId?.toString();
       const taskTitle = task?.taskId?.title;
       const taskMongoId = task?._id?.toString();
