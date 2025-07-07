@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { Notification } from "../../models/notificationModel";
-import { NotificationType } from "../../utils/enum";
+import { NotificationType, UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import {
   prepareErrorResponse,
@@ -14,6 +14,9 @@ import mongoose from "mongoose";
 import { User } from "../../models/userModel";
 import { emitNotificationToUser } from "../../utils/helper/socketHelper";
 import moment from "moment";
+import { ScheduledTask, scheduledTaskModelDoc } from "../../models/scheduledTaskModel";
+import { taskModelDoc } from "../../models/taskModel";
+import { Leave } from "../../models/leaveModel";
 
 // Send notification
 export const sendNotification = async (data: any) => {
@@ -22,14 +25,15 @@ export const sendNotification = async (data: any) => {
   let title = "";
   let body = "";
   let notification;
-
+  const receiverData = await User.findOne({ _id: recipientId });
+  const senderData = await User.findOne({ _id: senderId });
   switch (Number(notificationType)) {
 
     case NotificationType.SOS_NOTIFICATION: {
       title = "SOS Alert Triggered!";
       // body = `Guard ${guardName} sent an emergency alert at ${address?.fullAddress}.` + (message ? ` Message: ${message}` : "");
-      body = `SOS Alert from ${guardName}: "${message}" — Please respond immediately at ${address?.fullAddress}.`;
-
+      // body = `SOS Alert from ${guardName}: "${message}" — Please respond immediately at ${address?.fullAddress}.`;
+      body = `SOS Alert from ${senderData?.name}: "${message}" — Please respond immediately at ${address?.fullAddress}.`;
       notification = await createNotification({
         userId: recipientId,
         senderId,
@@ -46,9 +50,11 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.TASK_SCHEDULED: {
-      const schedulingDate = moment(task?.startDate).format('DD-MM-YYYY')
+      const findTaskScheduled: any = await ScheduledTask.findOne({ _id: taskMongoId }).populate("taskId", "title description").populate("guardId", "name email");
+      const schedulingDate = moment(findTaskScheduled.startDate).format('DD-MM-YYYY')
       title = "Task Scheduled";
-      body = `${companyName} has assigned the task "${taskTitle}" to ${guardName} — ${taskDescription} on ${schedulingDate}.`
+      // body = `${companyName} has assigned the task "${taskTitle}" to ${guardName} — ${taskDescription} on ${schedulingDate}.`
+      body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${receiverData?.userType == UserType.GUARD ? "you" : findTaskScheduled?.guardId?.name} — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`
       notification = await createNotification({
         userId: recipientId,
         senderId,
@@ -63,6 +69,7 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.TASK_STATUS_UPDATE: {
+      const findTaskStatus: any = await ScheduledTask.findOne({ _id: taskMongoId }).populate("taskId", "title description").populate("guardId", "name email");
       const statusText =
         taskStatus === 1
           ? "Pending"
@@ -73,7 +80,8 @@ export const sendNotification = async (data: any) => {
               : "Canceled";
 
       title = "Task Status Updated";
-      body = `Task ${taskTitle} updated to ${statusText} by ${guardName}`;
+      // body = `Task ${taskTitle} updated to ${statusText} by ${guardName}`;
+      body = `Task ${findTaskStatus?.taskId?.title} updated to ${statusText} by ${senderData?.name}`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -89,8 +97,9 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.LEAVE_APPLIED: {
+      const leaveData = await Leave.findOne({ _id: leaveId });
       title = "New Leave Request Received";
-      body = message;
+      body = `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays} days. ${[UserType.COMPANY, UserType.SUPERVISOR].includes(receiverData?.userType) && "Please review the request and take appropriate action."}`;
 
       notification = await createNotification({
         userId: recipientId,
