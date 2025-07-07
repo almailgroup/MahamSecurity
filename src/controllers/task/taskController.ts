@@ -991,7 +991,7 @@ export const updateTask = async (req: Request, res: Response) => {
       scheduleDocument,
       scheduleremoveDocument,
     } = req.body;
-
+    console.log(req.body);
     const task: any = await ScheduledTask.findOne({
       _id: taskId,
       isDeleted: 0,
