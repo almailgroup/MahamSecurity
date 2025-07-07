@@ -1219,7 +1219,12 @@
     "read_all_confirm_title": "Are you sure?",
     "read_all_confirm_text": "Do you want to mark all notifications as read?",
     "read_all_success": "All notifications marked as read",
-    "read_all_failed": "Failed to mark all notifications as read"
+    "read_all_failed": "Failed to mark all notifications as read",
+    "complain_raised_details": "Complaint Raised Details",
+    "complain_status_updated_details": "Complaint Status Updated Details",
+    "complaint_subject": "Subject",
+    "complaint_description": "Description",
+    "reply": "Reply"
   },
   "complain": {
     "complain_list": "Complain List",
@@ -1279,6 +1284,12 @@
     "approved": "Approved",
     "rejected": "Rejected",
     "canceled": "Canceled"
+  },
+  "complaint_status": {
+    "pending": "Pending",
+    "in_progress": "In Progress",
+    "resolved": "Resolved",
+    "closed": "Closed"
   },
   "leave_duration": {
     "first_half": "First Half",

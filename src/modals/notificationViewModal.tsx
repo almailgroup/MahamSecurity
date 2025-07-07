@@ -13,7 +13,9 @@ enum NotificationType {
     LEAVE_APPLIED = 4,
     APPROVE_LEAVE = 5,
     REJECT_LEAVE = 6,
-    SCHEDULING_CREATED = 7
+    SCHEDULING_CREATED = 7,
+    COMPLAIN = 8,
+    COMPLAIN_STATUS_UPDATE = 9,
 }
 
 const taskStatusMap: Record<number, string> = {
@@ -22,7 +24,6 @@ const taskStatusMap: Record<number, string> = {
     3: "Completed",
     4: "Canceled",
 };
-
 interface Props {
     open: boolean;
     close: () => void;
@@ -39,6 +40,13 @@ const NotificationViewModal: FC<Props> = ({
     // console.log({ notificationData });
     const statusCode = notificationData?.taskStatus || notificationData?.scheduledTask?.status;
     const statusText = taskStatusMap[statusCode] || "Updated";
+
+    const ComplainStatusMap: Record<number, string> = {
+        1: t("complaint_status.pending"),
+        2: t("complaint_status.in_progress"),
+        3: t("complaint_status.resolved"),
+        4: t("complaint_status.closed")
+    };
 
     // Move these inside the component:
     const LeaveStatusMap: Record<number, string> = {
@@ -368,6 +376,83 @@ const NotificationViewModal: FC<Props> = ({
         </>
     );
 
+    const renderComplainRaisedContent = () => (
+        <>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.sender")}
+                </div>
+                <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.complaint_subject")}
+                </div>
+                <div className="w-1/2">{notificationData?.complains?.subject ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.complaint_description")}
+                </div>
+                <div className="w-1/2">{notificationData?.complains?.description ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.createdAt")}
+                </div>
+                <div className="w-1/2">
+                    {formatTime(notificationData?.createdAt)}{" "}
+                    <span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+                </div>
+            </div>
+        </>
+    );
+
+    const renderComplainStatusUpdatedContent = () => {
+        const statusCode = notificationData?.complainStatus || notificationData?.complains?.status;
+        const statusText = ComplainStatusMap?.[statusCode] || "-";
+
+        return (
+            <>
+                <div className="flex">
+                    <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("notification.sender")}
+                    </div>
+                    <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
+                </div>
+                <div className="flex">
+                    <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("notification.complaint_subject")}
+                    </div>
+                    <div className="w-1/2">{notificationData?.complains?.subject ?? "-"}</div>
+                </div>
+                <div className="flex">
+                    <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("notification.status")}
+                    </div>
+                    <div className="w-1/2">{statusText}</div>
+                </div>
+                {notificationData?.complains?.reply && (
+                    <div className="flex">
+                        <div className="text-sm font-medium w-1/2 text-muted">
+                            {t("notification.reply")}
+                        </div>
+                        <div className="w-1/2">{notificationData?.complains?.reply}</div>
+                    </div>
+                )}
+                <div className="flex">
+                    <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("notification.createdAt")}
+                    </div>
+                    <div className="w-1/2">
+                        {formatTime(notificationData?.createdAt)}{" "}
+                        <span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+                    </div>
+                </div>
+            </>
+        );
+    };
+
     const getModalTitle = () => {
         switch (notificationData?.notificationType) {
             case NotificationType.SOS_NOTIFICATION:
@@ -384,6 +469,10 @@ const NotificationViewModal: FC<Props> = ({
                 return t("notification.leave_status_update_details");
             case NotificationType.SCHEDULING_CREATED:
                 return t("notification.scheduling_created_details");
+            case NotificationType.COMPLAIN:
+                return t("notification.complain_raised_details");
+            case NotificationType.COMPLAIN_STATUS_UPDATE:
+                return t("notification.complain_status_updated_details");
             default:
                 return t("notification.details");
         }
@@ -405,6 +494,10 @@ const NotificationViewModal: FC<Props> = ({
                 return renderLeaveStatusUpdateContent();
             case NotificationType.SCHEDULING_CREATED:
                 return renderSchedulingCreatedContent();
+            case NotificationType.COMPLAIN:
+                return renderComplainRaisedContent();
+            case NotificationType.COMPLAIN_STATUS_UPDATE:
+                return renderComplainStatusUpdatedContent();
             default:
                 return <div>Unknown notification type</div>;
         }
