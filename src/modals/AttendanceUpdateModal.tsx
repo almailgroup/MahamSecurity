@@ -28,8 +28,6 @@ const AttendanceUpdateModal: FC<Props> = ({
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const schema = manualClockInUpdateValidationSchema(t);
-    console.log(editData?.date, "editData?.date");
-
 
     const { mutateAsync: updateManualAttendanceApi } = useMutation(
         async (data: UpdateManualAttendancePayload) => {
@@ -37,8 +35,6 @@ const AttendanceUpdateModal: FC<Props> = ({
         },
         {
             onSuccess: (data) => {
-                console.log(data, "data");
-
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);

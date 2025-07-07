@@ -23,6 +23,7 @@ import { companyValidationSchema } from "@/validation/validations";
 import DatePickerRange from "@/components/ui/DatePickerRange";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import moment from "moment";
 
 
 interface CompanyData {
@@ -190,9 +191,9 @@ const CompanyModal: FC<Props> = ({
 
     const isPackageNotExpired = !!(
         editDeviceData?.expiryDate &&
-        new Date().setHours(0, 0, 0, 0) < new Date(editDeviceData?.expiryDate).setHours(0, 0, 0, 0)
+        moment().startOf('day').isBefore(moment(editDeviceData.expiryDate).startOf('day'))
     );
-    
+
     return (
         <Dialog
             open={open}
