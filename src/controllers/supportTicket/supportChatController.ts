@@ -149,6 +149,7 @@ async function listOfTicket(req: Request, res: Response) {
                 { subject: { $regex: search, $options: "i" } },
                 { message: { $regex: search, $options: "i" } },
                 { "userData.name": { $regex: search, $options: "i" } },
+                { ticketNo: { $regex: search, $options: "i" } },
             ];
         }
         if (filterUserType) {
