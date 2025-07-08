@@ -191,12 +191,14 @@ export const getDashboard = async (req: Request, res: Response) => {
           $or: guardDateConditions
         });
       }
-      todayTasks = await ScheduledTask.countDocuments({
-        isDeleted: 0,
-        $or: guardDateConditions,
-        startDate: { $lte: todayEnd },
-        endDate: { $gte: todayStart }
-      });
+      if (guardDateConditions.length > 0) {
+        todayTasks = await ScheduledTask.countDocuments({
+          isDeleted: 0,
+          $or: guardDateConditions,
+          startDate: { $lte: todayEnd },
+          endDate: { $gte: todayStart }
+        });
+      }
 
       dashboardData = {
         guard: {
