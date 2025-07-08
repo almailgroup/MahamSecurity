@@ -84,7 +84,8 @@ export enum NotificationType {
   COMPLAIN = 8,
   COMPLAIN_STATUS_UPDATE = 9,
   SUPPORT_TICKET_CREATED = 10,
-  SUPPORT_TICKET_REPLY = 11
+  SUPPORT_TICKET_REPLY = 11,
+  SUPPORT_TICKET_CLOSE = 12,
 }
 
 export enum TaskType {

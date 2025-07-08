@@ -10,11 +10,11 @@ import { Scheduling } from "../../models/schedulingModel";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import moment from "moment";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
-  
+
 export const getDashboard = async (req: Request, res: Response) => {
   try {
     const userType = req.user.userType;
-    const companyId = await getCompanyId(req);   
+    const companyId = await getCompanyId(req);
 
     // Get today's start and end timestamps
     const todayStart = moment().startOf("day").toDate();
@@ -110,7 +110,7 @@ export const getDashboard = async (req: Request, res: Response) => {
         isDeleted: 0,
         createdAt: { $gte: todayStart, $lte: todayEnd },
       });
-      
+
       // Total Guards and today Guards for company
       const totalGuards = await User.countDocuments({
         userType: UserType.GUARD,
@@ -176,41 +176,29 @@ export const getDashboard = async (req: Request, res: Response) => {
         .filter((s) => s.guardId && s.fromDate && s.toDate)
         .map((s) => ({
           guardId: s.guardId,
-          $and: [
-            {
-              startDate: {
-                $gte: moment(s.fromDate).startOf("day").utc().toDate(),
-              }
-            },
-            {
-              endDate: {
-                $lte: moment(s.toDate).endOf("day").utc().toDate(),
-              }
-            }
-          ]
+          startDate: {
+            $gte: moment(s.fromDate).startOf("day").utc().toDate(),
+          },
+          endDate: {
+            $lte: moment(s.toDate).endOf("day").utc().toDate(),
+          }
         }));
-
-      const totalTasks = await ScheduledTask.countDocuments({
-        isDeleted: 0,
-        $or: guardDateConditions
-      });
-
-      const todayTasks = await ScheduledTask.countDocuments({
-        isDeleted: 0,
-        $or: guardDateConditions,
-        startDate: { $lte: todayEnd },
-        endDate: { $gte: todayStart }
-      });
-
-      // Last 10 Tasks
-      const lastTasks = await Scheduling.find({
-        siteId: req.user._id,
-        isDeleted: 0,
-      })
-        .populate("guardId", "name")
-        .populate("shiftId", "shiftName startTime endTime")
-        .sort({ createdAt: -1 })
-        .limit(10);
+      let totalTasks = 0;
+      let todayTasks = 0;
+      if (guardDateConditions.length > 0) {
+        totalTasks = await ScheduledTask.countDocuments({
+          isDeleted: 0,
+          $or: guardDateConditions
+        });
+      }
+      if (guardDateConditions.length > 0) {
+        todayTasks = await ScheduledTask.countDocuments({
+          isDeleted: 0,
+          $or: guardDateConditions,
+          startDate: { $lte: todayEnd },
+          endDate: { $gte: todayStart }
+        });
+      }
 
       dashboardData = {
         guard: {
@@ -225,7 +213,6 @@ export const getDashboard = async (req: Request, res: Response) => {
           totalTasks,
           todayTasks,
         },
-        // lastTasks,
       };
     } else {
       // fallback for unexpected userType
@@ -263,5 +250,5 @@ export const getDashboard = async (req: Request, res: Response) => {
 
 
 export default {
-    getDashboard
+  getDashboard
 }
