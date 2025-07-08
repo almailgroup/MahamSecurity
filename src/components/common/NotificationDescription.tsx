@@ -88,6 +88,10 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
         return `A new support ticket has been created by ${senderName}: "${notification?.supportTicketDetails?.subject}". Please review.`
       }
 
+      case NotificationType.SUPPORT_TICKET_CLOSED: {
+        return `Support ticket "${notification?.supportTicketDetails?.subject}" from ${senderName} has been closed.`
+      }
+
       default:
         return "";
     }

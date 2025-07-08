@@ -26,7 +26,7 @@ const NotificationViewModal: FC<Props> = ({
     notificationData,
     t
 }) => {
-    console.log({ notificationData });
+    // console.log({ notificationData });
     const statusCode = notificationData?.taskStatus || notificationData?.scheduledTask?.status;
     const statusText = taskStatusMap[statusCode] || "Updated";
 
@@ -494,6 +494,52 @@ const NotificationViewModal: FC<Props> = ({
         );
     };
 
+    const renderSupportTicketClosedContent = () => {
+        return (
+            <>
+                <div className="flex">
+                    <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("notification.ticket_number")}
+                    </div>
+                    <div className="w-1/2">{notificationData?.supportTicketDetails?.ticketNo ?? "-"}</div>
+                </div>
+                <div className="flex">
+                    <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("notification.sender")}
+                    </div>
+                    <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
+                </div>
+                <div className="flex">
+                    <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("notification.subject")}
+                    </div>
+                    <div className="w-1/2">{notificationData?.supportTicketDetails?.subject ?? "-"}</div>
+                </div>
+            <div className="flex">
+                    <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("notification.message")}
+                    </div>
+                    <div className="w-1/2">{notificationData?.supportTicketDetails?.message ?? "-"}</div>
+                </div>
+                <div className="flex">
+                    <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("notification.status")}
+                    </div>
+                    <div className="w-1/2">{SupportTicketStatusMap?.[notificationData?.supportTicketDetails?.status] || "-"}</div>
+                </div>
+                <div className="flex">
+                    <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("notification.closedAt")}
+                    </div>
+                    <div className="w-1/2">
+                        {formatTime(notificationData?.createdAt)}{" "}
+                        <span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+                    </div>
+                </div>
+            </>
+        );
+    };
+
     const getModalTitle = () => {
         switch (notificationData?.notificationType) {
             case NotificationType.SOS_NOTIFICATION:
@@ -516,6 +562,8 @@ const NotificationViewModal: FC<Props> = ({
                 return t("notification.complain_status_updated_details");
             case NotificationType.SUPPORT_TICKET_CREATED:
                 return t("notification.support_ticket_created_details");
+            case NotificationType.SUPPORT_TICKET_CLOSED:
+                return t("notification.support_ticket_closed_details");
             default:
                 return t("notification.details");
         }
@@ -543,6 +591,9 @@ const NotificationViewModal: FC<Props> = ({
                 return renderComplainStatusUpdatedContent();
             case NotificationType.SUPPORT_TICKET_CREATED:
                 return renderSupportTicketCreatedContent();
+            case NotificationType.SUPPORT_TICKET_CLOSED:
+                return renderSupportTicketClosedContent();
+
             default:
                 return <div>Unknown notification type</div>;
         }

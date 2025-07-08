@@ -1229,7 +1229,9 @@
     "reply": "Reply",
     "support_ticket_created_details": "Support Ticket Details",
     "subject": "Subject",
-    "ticket_number": "Ticket Number"
+    "ticket_number": "Ticket Number",
+    "support_ticket_closed_details": "Support Ticket Closed Details",
+    "closedAt": "Closed At"
   },
   "complain": {
     "complain_list": "Complain List",

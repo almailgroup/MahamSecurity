@@ -53,6 +53,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
                 leaveType: filterLeave,
                 isPermission: true,
+                isAll: true
             })
 
             if (response?.status == 2) {
