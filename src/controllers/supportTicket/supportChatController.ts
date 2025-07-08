@@ -538,13 +538,31 @@ async function closeTicket(req: Request, res: Response) {
         const { ticketId } = req.query;
         const { userType, _id: userId } = req.user as UserPayload;
 
-        await validateAndGetTicket(req, userType, userId.toString(), ticketId as string);
+        const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId as string);
 
         await SupportTicket.updateOne(
             { _id: ticketId },
             { $set: { status: SupportTicketStatus.CLOSE } }
         );
         io.to(String(ticketId))?.emit("closeTicket", { ticketId, message: "AppString.ticket_is_closed" });
+        const recipients = await getSupportTicketCloseNotificationRecipients(
+            userType,
+            userId.toString(),
+            findTicket?.userType,
+            findTicket?.userId?.toString(),
+            ticketId?.toString(),
+        );
+        await Promise.all(
+            recipients.map(rec =>
+                sendNotification({
+                    senderId: userId,
+                    recipientId: rec.id,
+                    notificationType: NotificationType.SUPPORT_TICKET_CLOSE,
+                    ticketId: ticketId.toString(),
+                })
+            )
+        );
+
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
@@ -559,6 +577,45 @@ async function closeTicket(req: Request, res: Response) {
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
+}
+
+export async function getSupportTicketCloseNotificationRecipients(
+    senderType: number,
+    senderId: string,
+    ticketUserType: number,
+    ticketUserId: string,
+    ticketId: string
+): Promise<{ id: string; type: number }[]> {
+    const recipients: { id: string; type: number }[] = [];
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(senderType)) {
+        recipients.push({ id: ticketUserId.toString(), type: ticketUserType });
+    }
+
+    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(senderType)) {
+        let companyId = ticketUserId;
+        if ([UserType.SUPERVISOR].includes(ticketUserType)) {
+            const ticketUser = await User.findOne({ _id: ticketUserId }, "companyId");
+            if (!ticketUser) return recipients;
+            companyId = ticketUser.companyId.toString();
+        }
+        const [companies, supervisors] = await Promise.all([
+            User.find({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id"),
+            User.find({ companyId, userType: UserType.SUPERVISOR, isActive: 1, isDeleted: 0 }, "_id roleId"),
+        ]);
+        for (const supervisor of supervisors) {
+            const hasPerm = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            });
+            if (hasPerm) {
+                recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
+            }
+        }
+        recipients.push(
+            ...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY }))
+        );
+    }
+
+    return recipients;
 }
 
 export async function getSupportNotificationRecipients(

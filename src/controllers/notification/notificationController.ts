@@ -230,6 +230,27 @@ export const sendNotification = async (data: any) => {
       const findTicket = await SupportTicket.findOne({ _id: ticketId });
       title = findTicket?.subject;
       body = `${message}`;
+      notification = {
+        notificationType: NotificationType.SUPPORT_TICKET_REPLY,
+        ticketId
+      };
+      break;
+    }
+
+    case NotificationType.SUPPORT_TICKET_CLOSE: {
+      const findTicket = await SupportTicket.findOne({ _id: ticketId });
+      title = "Support Ticket Closed";
+      body = `Support ticket "${findTicket.subject}" from ${senderData?.name} has been closed.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SUPPORT_TICKET_CLOSE,
+        ticketId
+      });
       break;
     }
 
