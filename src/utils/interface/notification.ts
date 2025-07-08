@@ -18,8 +18,6 @@ export interface LeaveNotificationOptions {
     guard: any;
     companyId: string | mongoose.Types.ObjectId;
     leave: any;
-    totalDays: number;
-    reason: string
 }
 
 export interface LeaveDecisionNotificationOptions {

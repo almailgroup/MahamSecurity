@@ -365,8 +365,6 @@ const applyLeave = async (req: Request, res: Response) => {
       guard: findNewGuard,
       companyId,
       leave: leave,
-      totalDays,
-      reason,
     });
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, message);

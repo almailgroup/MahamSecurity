@@ -423,8 +423,6 @@ export const sendLeaveNotifications = async ({
     guard,
     companyId,
     leave,
-    totalDays,
-    reason
 }: LeaveNotificationOptions) => {
     try {
         const baseNotification = {
