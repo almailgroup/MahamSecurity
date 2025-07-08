@@ -113,7 +113,7 @@ const LoginForm = () => {
               secure: true,
               sameSite: "strict",
               path: "/",
-              expires: new Date(Date.now() + Number(process.env.NEXT_PUBLIC_SOCKET_URL) * 60 * 60 * 1000),
+              expires: new Date(Date.now() + Number(process.env.NEXT_PUBLIC_COOKIE_EXPIRE_TIME_HR) * 60 * 60 * 1000),
             });
             setAdminData(decryptedData?.data);
             if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(decryptedData?.data?.user?.userType)) {
