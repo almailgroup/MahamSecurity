@@ -4,9 +4,6 @@ import { UserType } from "../utils/enum";
 
 export enum roleEnum { }
 export interface userModelDoc {
-  // firstName: string;
-  // lastName: string;
-  // userName: string;
   name: string;
   email: string;
   mobile: string;
@@ -14,6 +11,7 @@ export interface userModelDoc {
   profileImage: string;
   isActive: number;
   isDeleted: number;
+  deletedAt: Date;
   google2faSecret: string;
   google2faStatus: number;
   hasSubAdmin: number;
@@ -45,9 +43,6 @@ export interface userModelDoc {
 
 const userModelSchema = new Schema<userModelDoc>(
   {
-    // firstName: { type: String },
-    // lastName: { type: String },
-    // userName: { type: String },
     name: { type: String },
     email: { type: String, trim: true, lowercase: true },
     mobile: { type: String },
@@ -60,6 +55,7 @@ const userModelSchema = new Schema<userModelDoc>(
       comment: "1 -> Active | 2 -> In-Active",
     },
     isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
+    deletedAt: { type: Date },
     google2faSecret: { type: String, default: null },
     google2faStatus: {
       type: Number,
@@ -125,6 +121,37 @@ const userModelSchema = new Schema<userModelDoc>(
 );
 
 userModelSchema.index({ location: "2dsphere" });
+
+// Handles save() and create()
+userModelSchema.pre("save", function (next) {
+  if (this.isModified("isDeleted") && this.isDeleted === 1 && !this.deletedAt) {
+    this.deletedAt = new Date();
+  }
+  next();
+});
+
+// Handles findOneAndUpdate, updateMany, updateOne
+userModelSchema.pre(["updateOne", "updateMany", "findOneAndUpdate"], function (next) {
+  const update = this.getUpdate() as any;
+
+  // Support both direct and $set
+  const isDeletedValue = update?.isDeleted ?? update?.$set?.isDeleted;
+
+  if (isDeletedValue === 1) {
+    const hasDeletedAt = update?.deletedAt || update?.$set?.deletedAt;
+
+    if (!hasDeletedAt) {
+      const now = new Date();
+      if (update.$set) {
+        update.$set.deletedAt = now;
+      } else {
+        update.deletedAt = now;
+      }
+    }
+  }
+
+  next();
+});
 
 export const User = model<userModelDoc>(
   AppStatic.modelConstants.UserModel,

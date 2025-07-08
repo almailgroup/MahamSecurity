@@ -389,7 +389,7 @@ const getLeaveList = async (req: Request, res: Response) => {
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
     const { status, startDate, endDate, leaveType } = req.query;
-
+    const isAll = req.query.isAll === "true"
     const user = req.user as UserPayload;
 
     // Build match filter
@@ -401,7 +401,7 @@ const getLeaveList = async (req: Request, res: Response) => {
     } else if (user.userType === UserType.COMPANY) {
       const companyUsers = await User.find({
         companyId: user._id,
-        isDeleted: 0,
+        // isDeleted: 0,
       }).select('_id');
       const companyUserIds = companyUsers.map(u => u._id);
       matchFilter.userId = { $in: companyUserIds };
@@ -409,7 +409,7 @@ const getLeaveList = async (req: Request, res: Response) => {
       const supervisor = await User.findById(user._id).select('companyId');
       const companyUsers = await User.find({
         companyId: supervisor.companyId,
-        isDeleted: 0,
+        // isDeleted: 0,
       }).select('_id');
       const companyUserIds = companyUsers.map(u => u._id);
       matchFilter.userId = { $in: companyUserIds };
@@ -438,7 +438,11 @@ const getLeaveList = async (req: Request, res: Response) => {
         matchFilter['leaveDate.date'] = { $lte: queryEndDate };
       }
     }
-
+    // Set deletionCutoffDate based on endDate or current month
+    const deletionCutoffDate = startDate
+      ? moment(startDate as string).utc().toDate()
+      : moment().startOf("month").utc().toDate()
+    
     // Aggregation pipeline
     const aggregationPipeline: any[] = [
       { $match: matchFilter },
@@ -454,13 +458,27 @@ const getLeaveList = async (req: Request, res: Response) => {
                 name: 1,
                 email: 1,
                 companyId: 1,
-                profileImage: 1
+                profileImage: 1,
+                isDeleted: 1,
+                deletedAt: 1
               }
             }
           ]
         }
       },
       { $unwind: { path: '$userId', preserveNullAndEmptyArrays: true } },
+    ]
+    if (!isAll) {
+      aggregationPipeline.push({
+        $match: {
+          $or: [
+            { "userId.deletedAt": null },
+            { "userId.deletedAt": { $gt: deletionCutoffDate } },
+          ],
+        },
+      });
+    }
+    aggregationPipeline.push(
       {
         $lookup: {
           from: 'documents',
@@ -498,7 +516,7 @@ const getLeaveList = async (req: Request, res: Response) => {
         }
       },
       { $unwind: { path: '$approvedBy', preserveNullAndEmptyArrays: true } }
-    ];
+    )
 
     // If search is present, filter by user name/email inside aggregation
     if (search) {

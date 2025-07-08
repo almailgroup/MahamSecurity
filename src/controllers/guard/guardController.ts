@@ -9,7 +9,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserType } from "../../utils/enum";
+import { LeaveStatus, UserType } from "../../utils/enum";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import {
   getCompanyId,
@@ -28,6 +28,8 @@ import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import { sendMailOtp } from "../../email";
 import { PayrollSetting } from "../../models/payrollSettingModel";
+import moment from "moment";
+import { Leave } from "../../models/leaveModel";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -681,6 +683,24 @@ async function deleteGuard(req: Request, res: Response) {
         StatusCodes.BAD_REQUEST
       );
     }
+
+    // Reject future leaves
+    const today = moment().startOf("day").toDate();
+    await Leave.updateMany(
+      {
+        userId: guard._id,
+        isDeleted: 0,
+        status: LeaveStatus.PENDING,
+        "leaveDate.date": { $gte: today },
+      },
+      {
+        $set: {
+          status: LeaveStatus.REJECTED,
+          rejectionReason: "Guard deleted",
+          approvedAt: new Date(),
+        },
+      }
+    );
 
     guard.isDeleted = 1;
 

@@ -69,7 +69,7 @@ export async function findUserByCompany(
     userType: type,
     companyId,
     // isActive: 1,
-    isDeleted: 0,
+    // isDeleted: 0,
   })
     .select("_id mobile email name userType countryId")
     .lean();
@@ -99,7 +99,7 @@ export async function findCompanyGuardById(
     path: "user",
     match: {
       companyId: new Types.ObjectId(companyId),
-      isDeleted: 0,
+      // isDeleted: 0,
     },
     select: "_id name",
   });

@@ -31,6 +31,7 @@ import { Company } from "../../models/companyModel";
 import { User } from "../../models/userModel";
 import { toWords } from "number-to-words";
 import { Leave } from "../../models/leaveModel";
+import { isEmpty } from "lodash";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -69,6 +70,7 @@ const getMonthlyAttendanceSummaryData = async (
     .utc()
     .endOf("month")
     .format("YYYY-MM-DD");
+  const selectedMonthStart = moment().year(year).month(month - 1).startOf("month").utc().toDate();
 
   const pipeline: PipelineStage[] = [
     // First get all guards
@@ -83,7 +85,13 @@ const getMonthlyAttendanceSummaryData = async (
                 $and: [
                   { $eq: ["$companyId", "$$companyId"] },
                   { $eq: ["$userType", UserType.GUARD] },
-                  { $eq: ["$isDeleted", 0] },
+                  // { $eq: ["$isDeleted", 0] },
+                  {
+                    $or: [
+                      { $eq: ["$deletedAt", null] },
+                      { $gt: ["$deletedAt", selectedMonthStart] },
+                    ]
+                  },
                   ...(guardId && Types.ObjectId.isValid(guardId)
                     ? [
                       {
@@ -320,7 +328,13 @@ const getMonthlyAttendanceSummaryData = async (
                 $and: [
                   { $eq: ["$_id", "$$companyId"] },
                   { $eq: ["$userType", UserType.COMPANY] },
-                  { $eq: ["$isDeleted", 0] },
+                  // { $eq: ["$isDeleted", 0] },
+                  {
+                    $or: [
+                      { $eq: ["$deletedAt", null] },
+                      { $gt: ["$deletedAt", selectedMonthStart] },
+                    ]
+                  },
                 ],
               },
             },
@@ -1085,7 +1099,8 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
       return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
     }
 
-    const selectedMonthStart = moment().month(month).year(year).startOf("month").utc().toDate();
+    const selectedMonthStart = moment().year(year).month(month - 1).startOf("month").utc().toDate();
+    const selectedMonthEnd = moment().year(year).month(month - 1).endOf("month").utc().toDate();
 
     const [totalGuardsResult, salaryStats] = await Promise.all([
       // Count total guards joined on or before selected month
@@ -1094,7 +1109,11 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
           $match: {
             companyId,
             userType: UserType.GUARD,
-            isDeleted: 0,
+            // isDeleted: 0,
+            $or: [
+              { deletedAt: null },
+              { deletedAt: { $gt: selectedMonthStart } }
+            ]
           },
         },
         {
@@ -1110,7 +1129,7 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
                       {
                         $or: [
                           { $eq: ["$joinDate", null] },
-                          { $lte: ["$joinDate", selectedMonthStart] },
+                          { $lte: ["$joinDate", selectedMonthEnd] },
                         ],
                       },
                     ],
@@ -1167,7 +1186,6 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
   }
 };
 
-
 // Get monthly attendance summary for payslip generation
 const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
   try {
@@ -1213,27 +1231,29 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
     );
 
     // Calculate taxes for each guard's salary
-    if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
-      const taxAmount = calculateTax(
-        result.payrollSummary.finalPay,
-        result.taxSettings.taxSlabs
-      );
+    if (!isEmpty(result)) {
+      if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
+        const taxAmount = calculateTax(
+          result.payrollSummary.finalPay,
+          result.taxSettings.taxSlabs
+        );
 
-      result.payrollSummary.taxAmount = taxAmount;
-      result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
-    } else {
-      result.payrollSummary.taxAmount = 0;
-      result.payrollSummary.netSalary = result.payrollSummary.finalPay;
+        result.payrollSummary.taxAmount = taxAmount;
+        result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+      } else {
+        result.payrollSummary.taxAmount = 0;
+        result.payrollSummary.netSalary = result.payrollSummary.finalPay;
+      }
+
+      // Add salary status flag
+      result.isEmailSent = false;
+      result.isSalaryGiven = false;
+      result.salaryReleasedAt = null;
+      result.salaryReleasedBy = null;
+      result.salaryStatus = null;
+      result.bonus = salary?.bonus || result.bonus;
+      result.notes = "";
     }
-
-    // Add salary status flag
-    result.isEmailSent = false;
-    result.isSalaryGiven = false;
-    result.salaryReleasedAt = null;
-    result.salaryReleasedBy = null;
-    result.salaryStatus = null;
-    result.bonus = salary?.bonus || result.bonus;
-    result.notes = "";
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -1263,12 +1283,16 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
     const skip = (page - 1) * limit;
 
     if (!month || !year) return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
-
+    const selectedMonthStart = moment().year(year).month(month - 1).startOf("month").utc().toDate();
     // Fetch all active guards for the company
     const guardQuery = {
       companyId,
       userType: UserType.GUARD,
-      isDeleted: 0,
+      // isDeleted: 0,
+      $or: [
+        { deletedAt: null },
+        { deletedAt: { $gt: selectedMonthStart } }
+      ]
     };
 
     const guards = await User.find(guardQuery).lean();
@@ -1317,24 +1341,25 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
         summaries.push(formatted);
       } else {
         const result = await getMonthlyAttendanceSummaryData(companyId, guardId.toString(), month, year);
-
-        if (result?.payrollSummary?.finalPay && result?.taxSettings?.taxSlabs) {
-          const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
-          result.payrollSummary.taxAmount = taxAmount;
-          result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
-        } else {
-          result.payrollSummary.taxAmount = 0;
-          result.payrollSummary.netSalary = result.payrollSummary.finalPay;
+        if (!isEmpty(result)) {
+          if (result?.payrollSummary?.finalPay && result?.taxSettings?.taxSlabs) {
+            const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
+            result.payrollSummary.taxAmount = taxAmount;
+            result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+          } else {
+            result.payrollSummary.taxAmount = 0;
+            result.payrollSummary.netSalary = result.payrollSummary.finalPay;
+          }
+          result.isEmailSent = false;
+          result.isSalaryGiven = false;
+          result.salaryReleasedAt = null;
+          result.salaryReleasedBy = null;
+          result.salaryStatus = null;
+          result.bonus = salary?.bonus || result.bonus;
+          result.notes = "";
+          result.guard.profileImage = guard?.profileImage || null;
+          summaries.push({ ...result, guardId });
         }
-        result.isEmailSent = false;
-        result.isSalaryGiven = false;
-        result.salaryReleasedAt = null;
-        result.salaryReleasedBy = null;
-        result.salaryStatus = null;
-        result.bonus = salary?.bonus || result.bonus;
-        result.notes = "";
-        result.guard.profileImage = guard?.profileImage || null;
-        summaries.push({ ...result, guardId });
       }
     }
 
@@ -1355,7 +1380,6 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
   }
 };
 
-
 // Get gaurd list for payroll
 const getPayrollGuardList = async (req: Request, res: Response) => {
   try {
@@ -1373,7 +1397,8 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
     }
 
     const monthName = moment().month(month - 1).format("MMMM");
-    const selectedMonthStart = moment().startOf("month").month(month).year(year).utc().toDate();
+    const selectedMonthStart = moment().year(year).month(month - 1).startOf("month").utc().toDate();
+    const selectedMonthEnd = moment().year(year).month(month - 1).endOf("month").utc().toDate();
 
     // Calculate start and end dates for the month
     const startDate = moment()
@@ -1396,7 +1421,10 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
         $match: {
           companyId,
           userType: UserType.GUARD,
-          isDeleted: 0,
+          $or: [
+            { deletedAt: null },
+            { deletedAt: { $gt: selectedMonthStart } }
+          ]
         },
       },
       {
@@ -1668,7 +1696,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
           $expr: {
             $or: [
               { $eq: ["$guardDetails.joinDate", null] },
-              { $lte: ["$guardDetails.joinDate", selectedMonthStart] }
+              { $lte: ["$guardDetails.joinDate", selectedMonthEnd] }
             ]
           }
         }
@@ -1978,12 +2006,16 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
     const companyId: any = await getCompanyId(req);
     const { guardIds, month, year } = req.body;
     const results = [];
-
+    const selectedMonthStart = moment().year(year).month(month - 1).startOf("month").utc().toDate();
     const companyGuards = await User.find({
       _id: { $in: guardIds },
       userType: UserType.GUARD,
       companyId,
-      isDeleted: 0,
+      // isDeleted: 0,
+      $or: [
+        { deletedAt: null },
+        { deletedAt: { $gt: selectedMonthStart } }
+      ]
     });
 
     if (companyGuards.length !== guardIds.length) {
@@ -2404,7 +2436,7 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
         $match: {
           companyId,
           userType: UserType.GUARD,
-          isDeleted: 0,
+          // isDeleted: 0,
         }
       },
       {
