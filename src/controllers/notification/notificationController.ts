@@ -211,8 +211,8 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.SUPPORT_TICKET_CREATED: {
       const findTicket = await SupportTicket.findOne({ _id: ticketId });
-      title = "New Support Ticket Created";
-      body = `${senderData?.name} has created a new support ticket: "${findTicket?.subject}".`;
+      title = "New Support Request Received";
+      body = `A new support ticket has been created by ${senderData?.name}: "${findTicket?.subject}". Please review.`;
 
       notification = await createNotification({
         userId: recipientId,
