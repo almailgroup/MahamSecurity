@@ -21,8 +21,7 @@ import { complain } from "../../models/complainModel";
 
 // Send notification
 export const sendNotification = async (data: any) => {
-  const { senderId, recipientId, notificationType, userType, senderType, message, taskMongoId, address, location, taskStatus, leaveId, schedulingId, complainId, ticketId } = data;
-
+  const { senderId, recipientId, notificationType, message, taskMongoId, address, location, taskStatus, leaveId, schedulingId, complainId, ticketId } = data;
   let title = "";
   let body = "";
   let notification;
@@ -37,8 +36,8 @@ export const sendNotification = async (data: any) => {
       notification = await createNotification({
         userId: recipientId,
         senderId,
-        userType,
-        senderType: UserType.GUARD,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
         message,
         notificationType: NotificationType.SOS_NOTIFICATION,
         address,
@@ -56,8 +55,8 @@ export const sendNotification = async (data: any) => {
       notification = await createNotification({
         userId: recipientId,
         senderId,
-        userType,
-        senderType,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.TASK_SCHEDULED,
         taskId: taskMongoId
@@ -82,8 +81,8 @@ export const sendNotification = async (data: any) => {
       notification = await createNotification({
         userId: recipientId,
         senderId,
-        userType,
-        senderType,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.TASK_STATUS_UPDATE,
         taskId: taskMongoId,
@@ -105,8 +104,8 @@ export const sendNotification = async (data: any) => {
         senderId,
         message: body,
         notificationType: NotificationType.LEAVE_APPLIED,
-        userType,
-        senderType,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
         leaveId
       });
       break;
@@ -122,8 +121,8 @@ export const sendNotification = async (data: any) => {
         senderId,
         message: body,
         notificationType: NotificationType.APPROVE_LEAVE,
-        userType,
-        senderType,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
         leaveId
       });
       break;
@@ -139,8 +138,8 @@ export const sendNotification = async (data: any) => {
         senderId,
         message: body,
         notificationType: NotificationType.REJECT_LEAVE,
-        userType,
-        senderType,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
         leaveId
       });
       break;
@@ -158,8 +157,8 @@ export const sendNotification = async (data: any) => {
         senderId,
         message: body,
         notificationType: NotificationType.SCHEDULING_CREATED,
-        userType,
-        senderType,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
         schedulingId
       });
       break;
@@ -175,8 +174,8 @@ export const sendNotification = async (data: any) => {
         senderId,
         message: body,
         notificationType: NotificationType.COMPLAIN,
-        userType,
-        senderType,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
         complainId,
       });
       break;
@@ -201,8 +200,8 @@ export const sendNotification = async (data: any) => {
         senderId,
         message: body,
         notificationType: NotificationType.COMPLAIN_STATUS_UPDATE,
-        userType,
-        senderType,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
         complainId,
         complainStatus: complainData?.status,
       });
@@ -216,8 +215,8 @@ export const sendNotification = async (data: any) => {
       notification = await createNotification({
         userId: recipientId,
         senderId,
-        userType,
-        senderType,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.SUPPORT_TICKET_CREATED,
         ticketId

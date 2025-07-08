@@ -54,8 +54,6 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
     recipientId: task?.guardId?.toString(),
     notificationType: NotificationType.TASK_SCHEDULED,
     taskMongoId: savedTask?._id?.toString(),
-    userType: UserType.GUARD,
-    senderType: UserType.COMPANY,
   });
 
   // send notification to supervisor
@@ -73,8 +71,6 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
           recipientId: supervisor?._id.toString(),
           notificationType: NotificationType.TASK_SCHEDULED,
           taskMongoId: savedTask?._id?.toString(),
-          userType: UserType.SUPERVISOR,
-          senderType: UserType.COMPANY
         });
       }
     }
@@ -100,8 +96,6 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
         recipientId: schedule?.siteId?.toString(),
         notificationType: NotificationType.TASK_SCHEDULED,
         taskMongoId: savedTask?._id?.toString(),
-        userType: UserType.SITES,
-        senderType: UserType.COMPANY,
       });
     }
   }

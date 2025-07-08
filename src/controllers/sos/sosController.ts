@@ -107,7 +107,6 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
             recipientId,
             notificationType: NotificationType.SOS_NOTIFICATION,
             message,
-            userType,
             address: {
               fullAddress: address,
               country,

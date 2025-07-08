@@ -48,8 +48,6 @@ async function createTicket(req: Request, res: Response) {
             sendNotification({
                 senderId: userId,
                 recipientId: rec.id,
-                senderType: userType,
-                userType: rec.type,
                 notificationType: NotificationType.SUPPORT_TICKET_CREATED,
                 message: subject,
                 ticketId: ticketData._id.toString(),

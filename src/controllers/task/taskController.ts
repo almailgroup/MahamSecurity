@@ -1019,8 +1019,6 @@ export const updateTask = async (req: Request, res: Response) => {
           senderId: userId?.toString(),
           recipientId: companyId,
           notificationType: NotificationType.TASK_STATUS_UPDATE,
-          userType: UserType.COMPANY,
-          senderType: UserType.GUARD,
           taskMongoId,
           taskStatus: status,
         });
@@ -1037,8 +1035,6 @@ export const updateTask = async (req: Request, res: Response) => {
               senderId: userId?.toString(),
               recipientId: supervisor?._id.toString(),
               notificationType: NotificationType.TASK_STATUS_UPDATE,
-              userType: UserType.SUPERVISOR,
-              senderType: UserType.GUARD,
               taskMongoId,
               taskStatus: status,
             });
@@ -1063,8 +1059,6 @@ export const updateTask = async (req: Request, res: Response) => {
           senderId: userId?.toString(),
           recipientId: activeSchedules?.siteId?.toString(),
           notificationType: NotificationType.TASK_STATUS_UPDATE,
-          userType: UserType.SITES,
-          senderType: UserType.GUARD,
           taskMongoId,
           taskStatus: status,
         });

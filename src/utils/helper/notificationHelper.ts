@@ -428,7 +428,6 @@ export const sendLeaveNotifications = async ({
         const baseNotification = {
             senderId: guard._id,
             notificationType: NotificationType.LEAVE_APPLIED,
-            senderType: guard.userType,
             leaveId: leave._id,
         };
         // Notify Company
@@ -438,7 +437,6 @@ export const sendLeaveNotifications = async ({
             await sendNotification({
                 ...baseNotification,
                 recipientId: companyUser._id,
-                userType: UserType.COMPANY,
             });
         }
 
@@ -454,7 +452,6 @@ export const sendLeaveNotifications = async ({
                 await sendNotification({
                     ...baseNotification,
                     recipientId: supervisor._id,
-                    userType: UserType.SUPERVISOR,
                 });
         }
 
@@ -485,7 +482,6 @@ export const sendLeaveNotifications = async ({
                         await sendNotification({
                             ...baseNotification,
                             recipientId: schedule.siteId,
-                            userType: UserType.SITES,
                         });
                         notifiedSiteIds.add(siteIdStr);
                     }
@@ -506,7 +502,6 @@ export const sendLeaveDecisionNotifications = async ({
     try {
         const baseNotification = {
             senderId: decisionBy._id,
-            senderType: decisionBy.userType,
             notificationType: isApproved ? NotificationType.APPROVE_LEAVE : NotificationType.REJECT_LEAVE,
             leaveId: leave._id,
         };
@@ -515,7 +510,6 @@ export const sendLeaveDecisionNotifications = async ({
         await sendNotification({
             ...baseNotification,
             recipientId: guard._id,
-            userType: UserType.GUARD,
         });
 
         // Notify relevant sites with scheduled shifts during leave
@@ -544,7 +538,6 @@ export const sendLeaveDecisionNotifications = async ({
                         await sendNotification({
                             ...baseNotification,
                             recipientId: schedule.siteId,
-                            userType: UserType.SITES,
                         });
                         notifiedSiteIds.add(siteIdStr);
                     }
@@ -560,15 +553,12 @@ export async function sendSchedulingNotification({
     recipientId,
     recipientType,
     senderId,
-    senderType,
     scheduling
 }: SchedulingNotificationOptions) {
     const baseNotification = {
         senderId,
         recipientId,
         notificationType: NotificationType.SCHEDULING_CREATED,
-        senderType,
-        userType: recipientType,
         schedulingId: scheduling._id
     };
 
@@ -579,15 +569,12 @@ export async function sendComplainNotification({
     recipientId,
     recipientType,
     senderId,
-    senderType,
     complainId
 }: ComplainNotificationOptions) {
     const baseNotification = {
         senderId,
         recipientId,
         notificationType: NotificationType.COMPLAIN,
-        senderType,
-        userType: recipientType,
         complainId
     };
 
@@ -598,15 +585,12 @@ export async function sendComplainStatusUpdateNotification({
     recipientId,
     recipientType,
     senderId,
-    senderType,
     complainId
 }: ComplainNotificationOptions) {
     const baseNotification = {
         senderId,
         recipientId,
         notificationType: NotificationType.COMPLAIN_STATUS_UPDATE,
-        senderType,
-        userType: recipientType,
         complainId
     };
 
