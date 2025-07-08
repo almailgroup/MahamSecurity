@@ -85,7 +85,7 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
       }
 
       case NotificationType.SUPPORT_TICKET_CREATED: {
-        return `${senderName} has created a new support ticket: "${notification?.supportTicketDetails?.subject}".`;
+        return `A new support ticket has been created by ${senderName}: "${notification?.supportTicketDetails?.subject}". Please review.`
       }
 
       default:

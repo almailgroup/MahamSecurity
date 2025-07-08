@@ -196,7 +196,7 @@ const CompanySupportTicket = ({ t }: { t: (key: string) => string }) => {
                             </SelectContent>
                         </Select>
 
-                        <Select
+                        {/* <Select
                             value={userOption}
                             onValueChange={(value) => {
                                 setUserOption(value.trim());
@@ -213,7 +213,7 @@ const CompanySupportTicket = ({ t }: { t: (key: string) => string }) => {
                                     <SelectItem value="4">{t("general_module.supervisor")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
-                        </Select>
+                        </Select> */}
 
                     </>
                 }

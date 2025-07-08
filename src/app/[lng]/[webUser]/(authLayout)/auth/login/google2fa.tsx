@@ -57,7 +57,7 @@ export default function Google2fa({ values }: Google2faProps) {
             secure: true,
             sameSite: "strict",
             path: "/",
-            expires: new Date(Date.now() + Number(process.env.NEXT_PUBLIC_SOCKET_URL) * 60 * 60 * 1000),
+            expires: new Date(Date.now() + Number(process.env.NEXT_PUBLIC_COOKIE_EXPIRE_TIME_HR) * 60 * 60 * 1000),
           });
           setAdminData(data?.data);
           setBtnLoading(false);
