@@ -834,12 +834,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             {
                                                 stateFetching ? (
                                                     <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                        Loading ...
+                                                    {t("common.loading")}
                                                     </div>
                                                 ) : (statesData?.length == 0 ? (
                                                     cityFetching ? (
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            Loading cities...
+                                                            {t("common.loading")}
                                                         </div>
                                                     ) : (
                                                         citiesData && citiesData.length > 0 ? (
@@ -863,7 +863,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                     ) : (
                                                         cityFetching ? (
                                                             <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                Loading cities...
+                                                                {t("common.loading_cities")}
                                                             </div>
                                                         ) : (
                                                             citiesData && citiesData.length > 0 ? (

@@ -223,11 +223,13 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                             <label htmlFor="schedulingId" className="block text-sm font-medium mb-1">
                                                 {t("attendance.schedule")}
                                             </label>
-                                            <Input
-                                                type="text"
+                                            
+                                            <textarea
                                                 value={getFieldProps("scheduleName").value}
-                                                placeholder={t("bank_details.enter_bonus")}
                                                 disabled={true}
+                                                className="w-full px-3 py-2 rounded-md bg-lightPrimary-20 text-sm resize-none min-h-[50px] text-gray-400 dark:bg-primary/5 border"
+                                                rows={2}
+                                                style={{ wordWrap: 'break-word', whiteSpace: 'pre-wrap' }}
                                             />
                                             {/* <Select
                                                 value={getFieldProps("schedulingId").value}

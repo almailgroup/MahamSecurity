@@ -1156,7 +1156,9 @@
     "download": "Download",
     "confirmation": "Are you sure?",
     "download_success": "Excel file downloaded successfully",
-    "download_error": "Failed to download Excel file"
+    "download_error": "Failed to download Excel file",
+    "loading": "Loading ...",
+    "loading_cities": "Loading cities..."
   },
   "notification": {
     "sos_details": "SOS Alert Details",
