@@ -9,7 +9,7 @@ import {
     prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
-import { NotificationType, SupportTicketStatus, UserType } from "../../utils/enum";
+import { MessageType, NotificationType, SupportTicketStatus, UserType } from "../../utils/enum";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import mongoose, { PipelineStage } from "mongoose";
 import { throwError } from "../../utils/handler/errorHandler";
@@ -49,7 +49,6 @@ async function createTicket(req: Request, res: Response) {
                 senderId: userId,
                 recipientId: rec.id,
                 notificationType: NotificationType.SUPPORT_TICKET_CREATED,
-                message: subject,
                 ticketId: ticketData._id.toString(),
             })
         )
@@ -421,7 +420,7 @@ async function sendMessage(req: Request, res: Response) {
                     recipientId: target.id,
                     notificationType: NotificationType.SUPPORT_TICKET_REPLY,
                     ticketId: ticketId.toString(),
-                    message: message,
+                    message: msgType == MessageType.TEXT ? message : "Attachment",
                 })
             )
         );
@@ -682,7 +681,7 @@ export async function getSupportMessageRecipients(
             ...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY }))
         );
     }
-    
+
     return recipients;
 }
 

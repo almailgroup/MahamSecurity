@@ -18,6 +18,7 @@ import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Leave } from "../../models/leaveModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { complain } from "../../models/complainModel";
+import { SupportTicket } from "../../models/supportTicketModel";
 
 // Send notification
 export const sendNotification = async (data: any) => {
@@ -209,8 +210,9 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.SUPPORT_TICKET_CREATED: {
+      const findTicket = await SupportTicket.findOne({ _id: ticketId });
       title = "New Support Ticket Created";
-      body = `${senderData?.name} has created a new support ticket: "${message}".`;
+      body = `${senderData?.name} has created a new support ticket: "${findTicket?.subject}".`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -225,8 +227,9 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.SUPPORT_TICKET_REPLY: {
-      title = "New Support Ticket Created";
-      body = `${senderData?.name} replied to a support ticket: "${message}".`;
+      const findTicket = await SupportTicket.findOne({ _id: ticketId });
+      title = findTicket?.subject;
+      body = `${message}`;
       break;
     }
 
