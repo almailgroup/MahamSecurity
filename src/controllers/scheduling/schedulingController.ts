@@ -22,9 +22,8 @@ import { updateDailyAttendanceForSchedule } from "../../utils/helper/dailyAttend
 import moment from "moment";
 import { sendSchedulingNotification } from "../../utils/helper/notificationHelper";
 import { UserPayload } from "../../utils/interface/user";
-import { User } from "../../models/userModel";
 import { Shifting } from "../../models/shiftingModel";
-import { autoCheckoutOnDeleteScheduling } from "../../cronjobs/autoCheckout";
+import { Attendance } from "../../models/attendanceModel";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
@@ -672,15 +671,25 @@ async function updateScheduling(req: Request, res: Response) {
   }
 }
 
+async function hasSameDayCheckIn(schedulingId: string): Promise<boolean> {
+  const attendance = await Attendance.find({
+    schedulingId: new Types.ObjectId(schedulingId),
+    checkIn: { $exists: true, $ne: null },
+    isDeleted: 0,
+  });
+
+  const today = moment.utc().startOf("day");
+
+  return attendance.some(att =>
+    moment.utc(att.checkIn).isSame(today, "day")
+  );
+}
+
 // Cancel Scheduling
 async function cancelScheduling(req: Request, res: Response) {
   try {
     const schedulingId = req.query.schedulingId as string;
-    if (!mongoose.Types.ObjectId.isValid(schedulingId)) {
-      return res
-        .status(400)
-        .json({ message: req.t("validation.schedulingId_invalid") });
-    }
+    if (!mongoose.Types.ObjectId.isValid(schedulingId)) return throwError("validation.schedulingId_invalid", StatusCodes.NOT_FOUND);
 
     const companyId: any = await getCompanyId(req);
     const scheduling = await Scheduling.findOne({
@@ -727,6 +736,14 @@ async function cancelScheduling(req: Request, res: Response) {
           "scheduling.Conflict_guard_shift",
           StatusCodes.NOT_FOUND
         );
+    } else {
+      // Check if guard has already checked in and out for this scheduling
+      if (await hasSameDayCheckIn(scheduling._id.toString())) {
+        return throwError(
+          "scheduling.Cannot_deactive_same_day_checkin_checkout",
+          StatusCodes.BAD_REQUEST
+        );
+      }
     }
 
     scheduling.isCancel = newIsCancelStatus;
@@ -767,6 +784,7 @@ async function deleteScheduling(req: Request, res: Response) {
         .status(400)
         .json({ message: req.t("validation.schedulingId_invalid") });
     }
+
     const companyId: any = await getCompanyId(req);
 
     const scheduling = await Scheduling.findOne({
@@ -774,6 +792,7 @@ async function deleteScheduling(req: Request, res: Response) {
       companyId: new Types.ObjectId(companyId),
       isDeleted: 0,
     });
+
     if (!scheduling) {
       return throwError(
         "scheduling.Scheduling_Not_found",
@@ -781,21 +800,17 @@ async function deleteScheduling(req: Request, res: Response) {
       );
     }
 
-    // Check if scheduling is in the past
-    // const currentDate = moment().utc();
-    // if (moment(scheduling.fromDate).isBefore(currentDate)) {
-    //   return throwError(
-    //     "scheduling.Cannot_delete_past_scheduling",
-    //     StatusCodes.BAD_REQUEST
-    //   );
-    // }
+    // Check if guard has already checked in and out for this scheduling
+    if (await hasSameDayCheckIn(scheduling._id.toString())) {
+      return throwError(
+        "scheduling.Cannot_delete_same_day_checkin_checkout",
+        StatusCodes.BAD_REQUEST
+      );
+    }
 
-    // Soft delete by updating isDeleted flag
+    // Soft delete scheduling
     scheduling.isDeleted = 1;
     await scheduling.save();
-
-    // auto checkout on scheduling delete
-    await autoCheckoutOnDeleteScheduling(scheduling._id.toString());
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -803,6 +818,7 @@ async function deleteScheduling(req: Request, res: Response) {
       res,
       "scheduling.Deleted_successfully"
     );
+
   } catch (error: any) {
     return prepareErrorResponse(
       req,

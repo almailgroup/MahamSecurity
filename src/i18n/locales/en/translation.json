@@ -745,7 +745,9 @@
     "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date.",
     "No_running_schedule": "No running schedule found.",
     "Running_schedule_fetched": "Running schedule fetched successfully.",
-    "Cannot_schedule_for_today":"Cannot schedule a shift that has already started."
+    "Cannot_schedule_for_today":"Cannot schedule a shift that has already started.",
+    "Cannot_delete_same_day_checkin_checkout": "Cannot delete today's scheduling if guard already checked in.",
+    "Cannot_deactive_same_day_checkin_checkout": "Cannot deactive today's scheduling if guard already checked in."
   },
   "leavePolicy": {
     "Leave_policy_created": "Leave policy has been successfully added.",
