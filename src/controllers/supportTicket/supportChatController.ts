@@ -352,9 +352,7 @@ async function sendMessage(req: Request, res: Response) {
         const companyId = await getCompanyId(req);
         const { ticketId, message, mediaMessage, msgType } = req.body;
         const { userType, _id: userId } = req.user as UserPayload;
-
         const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId);
-
         const isAdminResponse = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType);
         const isCompanyResponse = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
         const isCompanyTicket = [UserType.COMPANY, UserType.SUPERVISOR].includes(findTicket.userType);
@@ -413,8 +411,8 @@ async function sendMessage(req: Request, res: Response) {
             userType,
             findTicket?.userType,
             findTicket?.userId?.toString(),
-            companyId?.toString()
         );
+        console.log(recipients);
 
         await Promise.all(
             recipients.map(target =>
@@ -570,34 +568,28 @@ export async function getSupportNotificationRecipients(
 ): Promise<{ id: string; type: number }[]> {
     const recipients: { id: string; type: number }[] = [];
 
-    if (userType === UserType.COMPANY) {
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
         const [admins, subAdmins] = await Promise.all([
             User.find({ userType: UserType.ADMIN, isDeleted: 0 }, "_id"),
-            User.find({ userType: UserType.SUB_ADMIN, isDeleted: 0 }, "_id"),
+            User.find({ userType: UserType.SUB_ADMIN, isActive: 1, isDeleted: 0 }, "_id"),
         ]);
+        for (const subAdmin of subAdmins) {
+            const hasPerm = await isPermission(subAdmin._id.toString(), UserType.SUB_ADMIN, {
+                [UserType.SUB_ADMIN]: ["admin_support_ticket_list"],
+            });
+            if (hasPerm) {
+                recipients.push({ id: subAdmin._id.toString(), type: UserType.SUB_ADMIN });
+            }
+        }
         recipients.push(
-            ...admins.map((a) => ({ id: a._id.toString(), type: UserType.ADMIN })),
-            ...subAdmins.map((a) => ({ id: a._id.toString(), type: UserType.SUB_ADMIN }))
-        );
-    }
-
-    if (userType === UserType.SUPERVISOR) {
-        const [admins, subAdmins, companies] = await Promise.all([
-            User.find({ userType: UserType.ADMIN, isDeleted: 0 }, "_id"),
-            User.find({ userType: UserType.SUB_ADMIN, isDeleted: 0 }, "_id"),
-            User.find({ _id: companyId, isDeleted: 0 }, "_id"),
-        ]);
-        recipients.push(
-            ...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY })),
-            ...admins.map((a) => ({ id: a._id.toString(), type: UserType.ADMIN })),
-            ...subAdmins.map((a) => ({ id: a._id.toString(), type: UserType.SUB_ADMIN }))
+            ...admins.map((a) => ({ id: a._id.toString(), type: UserType.ADMIN }))
         );
     }
 
     if (userType === UserType.GUARD || userType === UserType.SITES) {
         const [companies, supervisors] = await Promise.all([
-            User.find({ _id: companyId, isDeleted: 0 }, "_id"),
-            User.find({ companyId, userType: UserType.SUPERVISOR, isDeleted: 0 }, "_id roleId"),
+            User.find({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id"),
+            User.find({ companyId, userType: UserType.SUPERVISOR, isActive: 1, isDeleted: 0 }, "_id roleId"),
         ]);
 
         // Check permission for each supervisor
@@ -605,12 +597,10 @@ export async function getSupportNotificationRecipients(
             const hasPerm = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
                 [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
             });
-
             if (hasPerm) {
                 recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
             }
         }
-
         recipients.push(
             ...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY }))
         );
@@ -623,61 +613,76 @@ export async function getSupportMessageRecipients(
     senderType: number,
     ticketUserType: number,
     ticketUserId: string,
-    senderCompanyId: string
 ): Promise<{ id: string; type: number }[]> {
     const recipients: { id: string; type: number }[] = [];
 
-    // Admin/Sub-Admin replying to ticket owner
-    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(senderType)) {
-        recipients.push({ id: ticketUserId, type: ticketUserType });
-    }
-
-    // Company/Supervisor replying to lower level user
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(senderType) &&
-        [UserType.GUARD, UserType.SITES].includes(ticketUserType)) {
-        recipients.push({ id: ticketUserId, type: ticketUserType });
-    }
-
-    // Guard/Site sending to company and supervisor
-    if ([UserType.GUARD, UserType.SITES].includes(senderType)) {
+    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(senderType) && [UserType.COMPANY, UserType.SUPERVISOR].includes(ticketUserType)) {
+        let companyId = ticketUserId;
+        if ([UserType.SUPERVISOR].includes(ticketUserType)) {
+            const ticketUser = await User.findOne({ _id: ticketUserId }, "companyId");
+            if (!ticketUser) return recipients;
+            companyId = ticketUser.companyId.toString();
+        }
         const [companies, supervisors] = await Promise.all([
-            User.find({ _id: senderCompanyId, isDeleted: 0 }, "_id"),
-            User.find({ companyId: senderCompanyId, userType: UserType.SUPERVISOR, isDeleted: 0 }, "_id"),
+            User.find({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id"),
+            User.find({ companyId, userType: UserType.SUPERVISOR, isActive: 1, isDeleted: 0 }, "_id roleId"),
         ]);
-
-        // Filter supervisors by permission
-        for (const sup of supervisors) {
-            const hasPerm = await isPermission(sup._id.toString(), UserType.SUPERVISOR, {
-                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+        for (const supervisor of supervisors) {
+            const hasPerm = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_view_chat"],
             });
             if (hasPerm) {
-                recipients.push({ id: sup._id.toString(), type: UserType.SUPERVISOR });
+                recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
             }
         }
-
-        recipients.push(...companies.map(u => ({ id: u._id.toString(), type: UserType.COMPANY })));
+        recipients.push(
+            ...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY }))
+        );
     }
 
-    // Company/Supervisor/Guard/Site sending to Admin/SubAdmin (with permission for SubAdmin)
-    if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES].includes(senderType)) {
-        const [admins, subAdminsRaw] = await Promise.all([
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(senderType) && [UserType.COMPANY, UserType.SUPERVISOR].includes(ticketUserType)) {
+        const [admins, subAdmins] = await Promise.all([
             User.find({ userType: UserType.ADMIN, isDeleted: 0 }, "_id"),
-            User.find({ userType: UserType.SUB_ADMIN, isDeleted: 0 }, "_id roleId"),
+            User.find({ userType: UserType.SUB_ADMIN, isActive: 1, isDeleted: 0 }, "_id"),
         ]);
-
-        recipients.push(...admins.map(u => ({ id: u._id.toString(), type: UserType.ADMIN })));
-
-        // Filter subAdmins by permission
-        for (const sub of subAdminsRaw) {
-            const hasPerm = await isPermission(sub._id.toString(), UserType.SUB_ADMIN, {
-                [UserType.SUB_ADMIN]: ["admin_support_ticket_list"],
+        for (const subAdmin of subAdmins) {
+            const hasPerm = await isPermission(subAdmin._id.toString(), UserType.SUB_ADMIN, {
+                [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat"],
             });
             if (hasPerm) {
-                recipients.push({ id: sub._id.toString(), type: UserType.SUB_ADMIN });
+                recipients.push({ id: subAdmin._id.toString(), type: UserType.SUB_ADMIN });
             }
         }
+        recipients.push(
+            ...admins.map((a) => ({ id: a._id.toString(), type: UserType.ADMIN }))
+        );
     }
 
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(senderType) && [UserType.GUARD, UserType.SITES].includes(ticketUserType)) {
+        recipients.push({ id: ticketUserId, type: ticketUserType });
+    }
+
+    if ([UserType.GUARD, UserType.SITES].includes(senderType) && [UserType.GUARD, UserType.SITES].includes(ticketUserType)) {
+        const ticketUser = await User.findOne({ _id: ticketUserId }, "companyId");
+        const companyId = ticketUser?.companyId.toString();
+
+        const [companies, supervisors] = await Promise.all([
+            User.find({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id"),
+            User.find({ companyId, userType: UserType.SUPERVISOR, isActive: 1, isDeleted: 0 }, "_id roleId"),
+        ]);
+        for (const supervisor of supervisors) {
+            const hasPerm = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_view_chat"],
+            });
+            if (hasPerm) {
+                recipients.push({ id: supervisor._id.toString(), type: UserType.SUPERVISOR });
+            }
+        }
+        recipients.push(
+            ...companies.map((a) => ({ id: a._id.toString(), type: UserType.COMPANY }))
+        );
+    }
+    
     return recipients;
 }
 
