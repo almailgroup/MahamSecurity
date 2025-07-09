@@ -35,6 +35,10 @@ type Guard = {
     joinDate: string
     guardType: string
     guard: string
+    isReleasedAllMonthSalary: boolean
+    guardDetails:{
+        isDeleted: number
+    }
 }
 
 const PayRollList = ({ t }: { t: (key: string) => string }) => {
@@ -87,7 +91,6 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
             keepPreviousData: true,
         }
     );
-
 
     // Handle search input
     const handleSearch = (value: string) => {
@@ -266,12 +269,18 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("payroll_setting_update"))) && (
+                                {((row.original?.guardDetails?.isDeleted === 1 && !row.original?.isReleasedAllMonthSalary) ||
+                                    row.original?.guardDetails?.isDeleted !== 1) &&
+                                    ([UserType.COMPANY].includes(adminData.userType) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("payroll_setting_update"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
-                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleEditData(row.original)}
+                                                >
                                                     <Edit size={20} />
                                                 </Button>
                                             </TooltipTrigger>
@@ -280,6 +289,7 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
+
                                 {([UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         permissions.includes("payroll_summary"))) && (
