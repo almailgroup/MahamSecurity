@@ -145,7 +145,7 @@ export async function getOnePayroll(id: string) {
 }
 
 export interface MonthlySummaryPayload {
-  month: number;
+  month: any;
   year: number;
   guardId: string;
 }

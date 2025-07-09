@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { ChevronDown, ArrowDownToLine, ArrowLeft, Loader, AlertCircle, FileX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import ReleasePayslipModal from '@/modals/ReleasePayslipModal';
 import Image from "next/image";
 import { toast } from 'react-toastify';
 import moment from 'moment';
+import { getGuardByIdApi } from '@/actions/authAction';
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const getMonthNumber = (monthName: string): number | null => {
@@ -36,6 +37,23 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   const guardId: any = searchParams.get("id");
   const hasSetInitialMonth = useRef(false);
 
+  // Get profile
+  const { data: guardData, isLoading: isGuardDetailLoading, } = useQuery(
+    useMemo(() => ["get-guard-details", guardId], [guardId]),
+    async () => {
+      const response = await getGuardByIdApi(guardId);
+      if (response?.status == 2) {
+        handleApiError(response)
+      }
+      return response?.data
+    },
+    {
+      enabled: !!guardId,
+      refetchOnWindowFocus: false,
+    },
+  )
+  console.log({ guardData });
+
   // Get previous month
   const getPreviousMonth = () => {
     return moment().subtract(1, 'months').format('MMMM');
@@ -45,14 +63,39 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   const { data: paySlipData, isFetching } = useQuery(
     ['monthlySummary', selectedYear, selectedMonth, guardId],
     async () => {
-      const monthNumber = getMonthNumber(selectedMonth);
-      if (!monthNumber || !guardId) return null;
+      if (!selectedMonth || !selectedYear || !guardId) return null;
+
+      // Determine actual month/year to send
+      let month = getMonthNumber(selectedMonth);
+      let year = selectedYear;
+
+      if (
+        guardData?.isDeleted === 1 &&
+        guardData?.deletedAt
+      ) {
+        const deletedMoment = moment(guardData.deletedAt);
+        const currentMoment = moment();
+
+        // Only override if deletion is in the current month
+        const isCurrentMonth = deletedMoment.isSame(currentMoment, 'month') &&
+          deletedMoment.isSame(currentMoment, 'year');
+
+        if (isCurrentMonth) {
+          // Do NOT pass current month → return null
+          return null;
+        } else {
+          // Use deleted month/year
+          month = deletedMoment.month() + 1; // moment months are 0-based
+          year = deletedMoment.year();
+        }
+      }
 
       const response = await getMonthlySummary({
-        month: monthNumber,
-        year: selectedYear,
-        guardId
+        month,
+        year,
+        guardId,
       });
+
       if (response?.status === 2) {
         handleApiError(response);
         return null;
@@ -61,7 +104,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
       return response?.data;
     },
     {
-      enabled: !!guardId && !!selectedMonth && !!selectedYear,
+      enabled: !!guardId && !!selectedMonth && !!selectedYear && !!guardData,
       refetchOnWindowFocus: false,
     }
   );
@@ -176,8 +219,35 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   }
 
   if (!paySlipData) {
-    return <div>{t("payroll.no_data_available")}</div>;
+const joinDate = moment(guardData?.guard?.joinDate).format("MMMM D, YYYY");
+const deletedAt = moment(guardData?.deletedAt).format("MMMM D, YYYY");
+
+    return <Card className="md:col-span-3 flex items-center justify-center h-[700px]">
+      <CardContent className="text-center">
+        <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
+
+        <h4 className="text-lg font-semibold mb-1">
+          {t("salary.no_salary_data")}
+        </h4>
+        {joinDate && deletedAt &&
+          <p className="text-sm text-muted-foreground mb-2">
+            {`The guard was removed on ${deletedAt}, before their joining date of ${joinDate}.`}
+            {/* {t("salary.guard_not_joined_yet") || "This guard has not joined yet, so no salary data is available."} */}
+          </p>
+        }
+
+        <Button
+          variant="lightPrimary"
+          size="sm"
+          onClick={() => router.back()}
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          {t("general_module.back")}
+        </Button>
+      </CardContent>
+    </Card>
   }
+  console.log({ monthsByYear, paySlipData });
 
   return (
     <>
