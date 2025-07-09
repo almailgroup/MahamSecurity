@@ -24,6 +24,7 @@ export enum NotificationType {
     SUPPORT_TICKET_CREATED = 10,
     SUPPORT_TICKET_REPLY = 11,
     SUPPORT_TICKET_CLOSED = 12,
+    LEAVE_APPLIED_ON_BEHALF = 13
 }
 
 export enum WebUserType {

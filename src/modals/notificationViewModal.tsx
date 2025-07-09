@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { X } from "lucide-react"
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { formatTime } from "@/components/common/NotificationDropdown"
-import { NotificationType } from "@/actions/clientCommon"
+import { NotificationType, UserType } from "@/actions/clientCommon"
 
 const taskStatusMap: Record<number, string> = {
     1: "Pending",
@@ -265,12 +265,27 @@ const NotificationViewModal: FC<Props> = ({
                 </div>
                 <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
             </div>
-            <div className="flex">
-                <div className="text-sm font-medium w-1/2 text-muted">
-                    {t("notification.message")}
-                </div>
-                <div className="w-1/2">{notificationData?.message ?? "-"}</div>
-            </div>
+
+            {notificationData?.notificationType === NotificationType.LEAVE_APPLIED_ON_BEHALF &&
+                [UserType.SITES].includes(notificationData?.userType) && (
+                    <>
+                        <div className="flex">
+                            <div className="text-sm font-medium w-1/2 text-muted">
+                                {t("notification.message")}
+                            </div>
+                            <div className="w-1/2">{notificationData?.message ?? "-"}</div>
+                        </div>
+                        <div className="flex">
+                            <div className="text-sm font-medium w-1/2 text-muted">
+                                {t("notification.createdAt")}
+                            </div>
+                            <div className="w-1/2">
+                                {formatTime(notificationData?.createdAt)}{" "}
+                                <span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+                            </div>
+                        </div>
+                    </>
+                )}
             <div className="flex">
                 <div className="text-sm font-medium w-1/2 text-muted">
                     {t("notification.leave_type")}
@@ -284,10 +299,11 @@ const NotificationViewModal: FC<Props> = ({
                 <div className="w-1/2">
                     {notificationData?.leaves?.leaveDate?.length > 0
                         ? notificationData.leaves.leaveDate.map((d: any, idx: number) => (
-                            <div key={d._id || idx}
-                                className="flex items-center gap-2"
-                            >
-                                {moment(d.date).format("DD-MM-YYYY")}<span className="ml-2">({LeaveDurationTypeMap[d.durationType] || "-"})</span>
+                            <div key={d._id || idx} className="flex items-center gap-2">
+                                {moment(d.date).format("DD-MM-YYYY")}
+                                <span className="ml-2">
+                                    ({LeaveDurationTypeMap[d.durationType] || "-"})
+                                </span>
                             </div>
                         ))
                         : "-"}
@@ -319,14 +335,6 @@ const NotificationViewModal: FC<Props> = ({
                     <div className="w-1/2">{notificationData.leaves.rejectionReason}</div>
                 </div>
             )}
-            <div className="flex">
-                <div className="text-sm font-medium w-1/2 text-muted">
-                    {t("notification.createdAt")}
-                </div>
-                <div className="w-1/2">
-                    {formatTime(notificationData?.createdAt)}{" "}<span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
-                </div>
-            </div>
         </>
     );
 
@@ -515,7 +523,7 @@ const NotificationViewModal: FC<Props> = ({
                     </div>
                     <div className="w-1/2">{notificationData?.supportTicketDetails?.subject ?? "-"}</div>
                 </div>
-            <div className="flex">
+                <div className="flex">
                     <div className="text-sm font-medium w-1/2 text-muted">
                         {t("notification.message")}
                     </div>
@@ -578,6 +586,7 @@ const NotificationViewModal: FC<Props> = ({
             case NotificationType.TASK_STATUS_UPDATE:
                 return renderTaskStatusUpdateContent();
             case NotificationType.LEAVE_APPLIED:
+            case NotificationType.LEAVE_APPLIED_ON_BEHALF:
                 return renderLeaveAppliedContent();
             case NotificationType.APPROVE_LEAVE:
                 return renderLeaveStatusUpdateContent();
