@@ -16,10 +16,11 @@ export interface CreateNotificationParams {
 
 export interface LeaveNotificationOptions {
     guard: any;
-    companyId: string | mongoose.Types.ObjectId;
+    companyId: string;
     leave: any;
+    createdByType?: number;
+    senderId : string
 }
-
 export interface LeaveDecisionNotificationOptions {
     guard: any;
     leave: any;
@@ -27,7 +28,7 @@ export interface LeaveDecisionNotificationOptions {
     isApproved: boolean;
 }
 
-export interface SchedulingNotificationOptions{
+export interface SchedulingNotificationOptions {
     recipientId: string;
     recipientType: number; // UserType.GUARD or UserType.SITES
     senderId: string;
@@ -35,7 +36,7 @@ export interface SchedulingNotificationOptions{
     scheduling: any;
 }
 
-export interface ComplainNotificationOptions{
+export interface ComplainNotificationOptions {
     recipientId: string;
     recipientType: number;
     senderId: string;

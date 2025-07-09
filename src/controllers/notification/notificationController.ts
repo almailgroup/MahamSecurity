@@ -111,10 +111,15 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
-    case NotificationType.LEAVE_APPLIED: {
-      const leaveData = await Leave.findOne({ _id: leaveId });
-      title = "New Leave Request Received";
-      body = `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays} days.` +
+    case NotificationType.LEAVE_APPLIED:
+    case NotificationType.LEAVE_APPLIED_ON_BEHALF: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      const isOnBehalf = notificationType === NotificationType.LEAVE_APPLIED_ON_BEHALF;
+
+      title = isOnBehalf ? "Leave Assigned on Your Behalf" : "New Leave Request Received";
+      body = isOnBehalf
+        ? `${senderData?.name} has applied leave on ${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name} behalf for ${leaveData?.totalDays} days.`
+        : `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays} days.` +
         ([UserType.COMPANY, UserType.SUPERVISOR].includes(receiverData?.userType)
           ? " Please review the request and take appropriate action."
           : "");
@@ -123,10 +128,10 @@ export const sendNotification = async (data: any) => {
         userId: recipientId,
         senderId,
         message: body,
-        notificationType: NotificationType.LEAVE_APPLIED,
+        notificationType,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
-        leaveId
+        leaveId,
       });
       break;
     }
