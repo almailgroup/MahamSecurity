@@ -48,14 +48,14 @@ export const sendNotification = async (data: any) => {
       });
       notification = {
         ...notification?.toObject?.(),
-        notification: {
-          sound: "sos.mp3",
-        }
+        sound: "sos.mp3",
       };
       android = {
         priority: "high" as const,
         ttl: 2419200,
-        sound: "sos.mp3"
+        notification: {
+          sound: "sos.mp3",
+        }
       }
       apns = {
         payload: {
