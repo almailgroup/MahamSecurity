@@ -634,6 +634,33 @@ async function updateGuard(req: Request, res: Response) {
       User.findByIdAndUpdate(guardId, { $set: userUpdateData }),
       Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }),
     ]);
+       // Ensure payroll exists; create default if not
+    const existingPayroll = await PayrollSetting.findOne({
+      guard: guardId,
+      company: companyIdFromUser,
+    });
+
+    if (!existingPayroll) {
+      const payrollDefaults = {
+        guard: guardId,
+        company: companyIdFromUser,
+        basicWage: 0,
+        grossWage: 0,
+        netWage: 0,
+        hourlyWage: 0,
+        overTimeWage: 0,
+        pfContribution: 0,
+        pfContributionType: 2, // 1 = percentage, 2 = fixed
+        bankDetails: {
+          accountNumber: "",
+          accountHolderName: "",
+          bankName: "",
+          swiftCode: "",
+        },
+      };
+
+      await PayrollSetting.create(payrollDefaults);
+    }
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
