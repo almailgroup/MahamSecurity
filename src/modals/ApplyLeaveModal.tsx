@@ -446,6 +446,15 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         setFieldTouched("toDate", true)
     }
 
+    const selectedGuardData = useMemo(() => {
+        if (Array.isArray(guardData)) {
+            return guardData.find((guard: any) => guard._id === selectedGuardId)
+        } else if (guardData && guardData._id === selectedGuardId) {
+            return guardData
+        }
+        return null
+    }, [guardData, selectedGuardId])
+
     return (
         <Dialog open={open} as="div" className="relative z-20 focus:outline-none !top-10" onClose={handleClose}>
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
@@ -512,6 +521,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                     onDateChange={handleFromDateChange}
                                                     placeholder={t("leave.select_date")}
                                                     // minDate={moment().startOf("day").toDate()}
+                                                    minDate={moment(selectedGuardData?.guard?.joinDate).startOf("day").toDate()}
                                                 />
                                                 <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
                                             </div>
