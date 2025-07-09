@@ -109,16 +109,129 @@ async function getAllPayrollSettings(req: Request, res: Response) {
           from: "users",
           localField: "guard",
           foreignField: "_id",
-          pipeline: [{
-            $match: {
-              // isDeleted: 0
-            }
-          }],
           as: "guardDetails",
         },
       },
-      { $unwind: "$guardDetails" },
+      {
+        $unwind: {
+          path: "$guardDetails",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $lookup: {
+          from: "guards",
+          localField: "guard",
+          foreignField: "user",
+          as: "guardExtraDetails",
+        },
+      },
+      {
+        $unwind: {
+          path: "$guardExtraDetails",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $addFields: {
+          joinDate: "$guardExtraDetails.joinDate"
+        }
+      },
       { $match: matchStage },
+      {
+        $lookup: {
+          from: "salaries",
+          let: {
+            guardId: "$guard",
+            joinDate: "$joinDate"
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ["$guard", "$$guardId"]
+                }
+              }
+            },
+            {
+              $project: {
+                year: 1,
+                month: 1
+              }
+            }
+          ],
+          as: "monthlySalaries"
+        }
+      },
+      {
+        $addFields: {
+          expectedMonths: {
+            $map: {
+              input: {
+                $range: [
+                  {
+                    $add: [
+                      { $multiply: [{ $year: "$joinDate" }, 12] },
+                      { $month: "$joinDate" }
+                    ]
+                  },
+                  {
+                    $add: [
+                      { $multiply: [{ $year: new Date() }, 12] },
+                      { $month: new Date() }
+                    ]
+                  }
+                ]
+              },
+              as: "m",
+              in: {
+                year: {
+                  $floor: { $divide: ["$$m", 12] }
+                },
+                month: {
+                  $mod: ["$$m", 12]
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        $addFields: {
+          isReleasedAllMonthSalary: {
+            $eq: [
+              { $size: "$expectedMonths" },
+              {
+                $size: {
+                  $filter: {
+                    input: "$expectedMonths",
+                    as: "expected",
+                    cond: {
+                      $gt: [
+                        {
+                          $size: {
+                            $filter: {
+                              input: "$monthlySalaries",
+                              as: "actual",
+                              cond: {
+                                $and: [
+                                  { $eq: ["$$actual.year", "$$expected.year"] },
+                                  { $eq: ["$$actual.month", "$$expected.month"] }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        0
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
 
       // Lookup documents associated with the user
       {
@@ -155,6 +268,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
             {
               $project: {
                 guard: 1,
+                isReleasedAllMonthSalary: 1,
                 "guardDetails.name": 1,
                 "guardDetails.email": 1,
                 "guardDetails.profileImage": 1,
