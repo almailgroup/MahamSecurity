@@ -1679,18 +1679,18 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
             }
           },
           // Get bonus amount
-          bonusAmount: {
-            $cond: {
-              if: {
-                $and: [
-                  { $gt: [{ $size: "$salaryData" }, 0] },
-                  { $eq: [{ $arrayElemAt: ["$salaryData.isSalaryGiven", 0] }, true] }
-                ]
-              },
-              then: { $arrayElemAt: ["$salaryData.bonus", 0] },
-              else: 0
-            }
-          }
+          // bonusAmount: {
+          //   $cond: {
+          //     if: {
+          //       $and: [
+          //         { $gt: [{ $size: "$salaryData" }, 0] },
+          //         { $eq: [{ $arrayElemAt: ["$salaryData.isSalaryGiven", 0] }, true] }
+          //       ]
+          //     },
+          //     then: { $arrayElemAt: ["$salaryData.bonus", 0] },
+          //     else: 0
+          //   }
+          // }
         },
       },
       {
@@ -1718,7 +1718,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 guardDetails: 1,
                 salaryData: { $arrayElemAt: ["$salaryData", 0] },
                 overtimeMinutes: 1,
-                bonusAmount: 1,
+                // bonusAmount: 1,
                 paysettingExist: 1,
                 bankDetails: 1
               },
