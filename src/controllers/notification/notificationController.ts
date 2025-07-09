@@ -53,7 +53,7 @@ export const sendNotification = async (data: any) => {
         payload: {
           aps: {
             "mutable-content": 1,
-            sound: "default"
+            sound: "sos.mp3"
           }
         }
       }
