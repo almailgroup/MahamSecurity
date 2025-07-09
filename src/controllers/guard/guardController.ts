@@ -349,7 +349,7 @@ async function getGuardById(req: Request, res: Response) {
     const matchStage: any = {
       _id: new mongoose.Types.ObjectId(guardId),
       userType: UserType.GUARD,
-      isDeleted: 0,
+      // isDeleted: 0,
     };
 
     if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
@@ -485,6 +485,8 @@ async function getGuardById(req: Request, res: Response) {
           country: 1,
           state: 1,
           city: 1,
+          isDeleted: 1,
+          deletedAt: 1,
           // Guard-specific fields
           guard: {
             gender: "$guard.gender",
@@ -634,7 +636,7 @@ async function updateGuard(req: Request, res: Response) {
       User.findByIdAndUpdate(guardId, { $set: userUpdateData }),
       Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }),
     ]);
-       // Ensure payroll exists; create default if not
+    // Ensure payroll exists; create default if not
     const existingPayroll = await PayrollSetting.findOne({
       guard: guardId,
       company: companyIdFromUser,
