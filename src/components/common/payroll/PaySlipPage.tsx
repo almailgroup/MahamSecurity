@@ -52,7 +52,6 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
       refetchOnWindowFocus: false,
     },
   )
-  console.log({ guardData });
 
   // Get previous month
   const getPreviousMonth = () => {
@@ -218,9 +217,9 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
     return <Loading />;
   }
 
-  if (!paySlipData) {
-const joinDate = moment(guardData?.guard?.joinDate).format("MMMM D, YYYY");
-const deletedAt = moment(guardData?.deletedAt).format("MMMM D, YYYY");
+  if (!isFetching && !paySlipData) {
+    const joinDate = moment(guardData?.guard?.joinDate).format("MMMM D, YYYY");
+    const deletedAt = moment(guardData?.deletedAt).format("MMMM D, YYYY");
 
     return <Card className="md:col-span-3 flex items-center justify-center h-[700px]">
       <CardContent className="text-center">
@@ -247,7 +246,6 @@ const deletedAt = moment(guardData?.deletedAt).format("MMMM D, YYYY");
       </CardContent>
     </Card>
   }
-  console.log({ monthsByYear, paySlipData });
 
   return (
     <>
