@@ -13,9 +13,15 @@ type Sites = {
     profileImage?: string
     name: string
     email: string
+    tableClass?: any
 }
 
-const SiteTable = ({ t }: { t: (key: string) => string }) => {
+type SiteTableProps = {
+    t: (key: string) => string;
+    tableClass?: string;
+};
+
+const SiteTable = ({ t, tableClass }: SiteTableProps) => {
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
 
@@ -75,6 +81,7 @@ const SiteTable = ({ t }: { t: (key: string) => string }) => {
     return (
         <>
             <DataTable
+                tableClass={tableClass}
                 title={t("site.site_list")}
                 columns={columns}
                 data={siteData || []}
