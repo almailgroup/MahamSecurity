@@ -16,7 +16,8 @@ export async function firebaseNotification(
     body: string,
     data: any,
     userId: string,
-    apns: any
+    apns: any,
+    android: any
 ) {
     const newData = data?.toObject?.() ?? data;
     const formattedData = flattenAndStringify(newData);
@@ -26,6 +27,7 @@ export async function firebaseNotification(
             body: body,
         },
         apns,
+        android,
         data: formattedData,
         topic: userId.toString(),
     };
