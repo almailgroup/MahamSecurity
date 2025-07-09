@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { handleApiError } from "@/lib/validation";
 import permissionProvider from "@/context/PermissionProvider";
+import GuardTable from "@/components/common/dashboard/guardTable";
 
 const DashboardPage = ({ t }: { t: (key: string) => string }) => {
   const [loading, setLoading] = useState(false);
@@ -204,6 +205,7 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
           [UserType.ADMIN].includes(userType) ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xxl:grid-cols-2 gap-6" : [UserType.SUB_ADMIN].includes(userType) && permissions.includes("company_list") &&
             "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xxl:grid-cols-2 gap-6"
         )}
+
       >
         <div className="mb-6">
           {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? (
@@ -215,21 +217,51 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
           ) : null}
         </div>
         <div>
-          {[UserType.ADMIN].includes(userType) ?
+          {[UserType.ADMIN].includes(userType) ? (
             <CompanyTable
               t={t}
-              tableClass={"md:max-h-[440px] theme-scrollbar md:overflow-y-auto"}
+              tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
             />
-            : [UserType.SUB_ADMIN].includes(userType) && permissions.includes("company_list") ? (
-              <CompanyTable
+          ) : [UserType.SUB_ADMIN].includes(userType) && permissions.includes("company_list") ? (
+            <CompanyTable
+              t={t}
+              tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+            />
+          ) : [UserType.COMPANY].includes(userType) ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Site Table - Left */}
+              <SiteTable
                 t={t}
-                tableClass={"md:max-h-[440px] theme-scrollbar md:overflow-y-auto"}
+                tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
               />
-            ) : [UserType.COMPANY].includes(userType) ? <SiteTable t={t} /> : [UserType.SUPERVISOR].includes(userType) && permissions.includes("site_list") ? (
-              <SiteTable t={t} />
-            ) : [UserType.SITES].includes(userType) ? (
-              <TaskTable t={t} />
-            ) : null}
+
+              {/* Guard Table - Right */}
+              <GuardTable
+                t={t}
+                tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+              />
+            </div>
+          ) : [UserType.SUPERVISOR].includes(userType) ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Show Site Table if permission */}
+              {permissions.includes("site_list") && (
+                <SiteTable
+                  t={t}
+                  tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+                />
+              )}
+
+              {/* Show Guard Table if permission */}
+              {permissions.includes("guard_list") && (
+                <GuardTable
+                  t={t}
+                  tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+                />
+              )}
+            </div>
+          ) : [UserType.SITES].includes(userType) ? (
+            <TaskTable t={t} />
+          ) : null}
         </div>
       </div>
     </ContentLayout>

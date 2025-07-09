@@ -246,10 +246,8 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     };
 
     useEffect(() => {
-        if (profileData?.profileImage) {
-            const image = `${BASE_URL}/${profileData?.profileImage}`;
-            setSelectedImage(image);
-        }
+        const image = `${BASE_URL}/${profileData?.profileImage}`;
+        setSelectedImage(profileData?.profileImage ? image : null);
     }, [profileData]);
 
     return (

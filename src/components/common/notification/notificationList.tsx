@@ -258,7 +258,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
     return (
         <>
             <Card>
-                {notificationAllData?.length > 0 && <CardHeader className="flex-row items-center justify-end pb-0 xl:pb-0 gap-3">
+                {notificationAllData?.length > 0 && <CardHeader className="flex-row items-center justify-end pb-2 xl:pb-2 gap-3">
                     <Button size="sm" variant="lightPrimary" onClick={handleReadAll}>
                         {t("notification.read_all")}
                     </Button>
