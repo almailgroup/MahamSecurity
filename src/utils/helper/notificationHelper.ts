@@ -440,9 +440,7 @@ export const sendLeaveNotifications = async ({
                     : NotificationType.LEAVE_APPLIED_ON_BEHALF,
         };
 
-        const leaveDateStrings = (leave.leaveDate || []).map((ld: any) =>
-            moment(ld.date).startOf("day").utc().format("YYYY-MM-DD")
-        );
+        const leaveDateStrings = (leave.leaveDate || []).map((ld: any) => ld.date);
 
         // Send to site
         const schedules = await Scheduling.find({
@@ -538,9 +536,7 @@ export const sendLeaveDecisionNotifications = async ({
         });
 
         // Notify relevant sites with scheduled shifts during leave
-        const leaveDateStrings = (leave.leaveDate || []).map((ld: any) =>
-            moment(ld.date).startOf("day").utc().format("YYYY-MM-DD")
-        );
+        const leaveDateStrings = (leave.leaveDate || []).map((ld: any) => ld.date);
 
         const schedules = await Scheduling.find({
             guardId: guard._id,

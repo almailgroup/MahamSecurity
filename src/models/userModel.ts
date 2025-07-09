@@ -55,7 +55,7 @@ const userModelSchema = new Schema<userModelDoc>(
       comment: "1 -> Active | 2 -> In-Active",
     },
     isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
-    deletedAt: { type: Date },
+    deletedAt: { type: Date, default: null },
     google2faSecret: { type: String, default: null },
     google2faStatus: {
       type: Number,

@@ -179,7 +179,7 @@ const getMonthlyAttendanceSummaryData = async (
         as: "guards",
       },
     },
-    { $unwind: "$guards" },
+    { $unwind: { path: '$guards', preserveNullAndEmptyArrays: true } },
 
     // Get company availability settings
     {
@@ -1866,7 +1866,8 @@ const createSalaryRecord = async (
   // Final Salary Calculation
   const presentDaysWage = payrollSummary.presentDaysWage || 0;
   const unpaidLeaveCut = payrollSummary.unpaidLeaveCut || 0;
-  const finalSalary = presentDaysWage + calculatedOvertimeAmount - taxAmount - unpaidLeaveCut + bonus;
+  // const finalSalary = presentDaysWage + calculatedOvertimeAmount - taxAmount - unpaidLeaveCut + bonus;
+  const finalSalary = netSalary > 0 ? netSalary : 0;
 
   // Salary Document
   const salary = new Salary({
@@ -2063,8 +2064,6 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
           results.push({ guardId, name: guardName, error: req.t("leave.leave_pending_error") });
           continue;
         }
-
-
         const attendanceData = await getMonthlyAttendanceSummaryData(companyId, guardId, month, year);
         if (!attendanceData) {
           results.push({
