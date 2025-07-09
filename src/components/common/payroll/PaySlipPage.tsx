@@ -1,11 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { ChevronDown, ArrowDownToLine, ArrowLeft, Loader, AlertCircle, FileX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useQuery, useQueryClient } from 'react-query';
+import { useQuery } from 'react-query';
 import { getMonthlySummary, downloadSalarySlip } from '@/actions/payrollAction';
 import { handleApiError } from '@/lib/validation';
 import Loading from '../loader';
@@ -14,84 +14,16 @@ import { isEmpty } from 'lodash';
 import ReleasePayslipModal from '@/modals/ReleasePayslipModal';
 import Image from "next/image";
 import { toast } from 'react-toastify';
+import moment from 'moment';
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
-// Types
-// interface PayslipData {
-//   guard: {
-//     _id: string;
-//     name: string;
-//     email: string;
-//     mobile: string;
-//   };
-//   company: {
-//     name: string;
-//     address: string;
-//     city: string;
-//     state: string;
-//     pincode: string;
-//   };
-//   payrollSetting: {
-//     _id: string;
-//     basicWage: number;
-//     grossWage: number;
-//     netWage: number;
-//     hourlyWage: number;
-//     overTimeWage: number;
-//     bankDetails: {
-//       accountNumber: string;
-//       accountHolderName: string;
-//       bankName: string;
-//       swiftCode: string;
-//     };
-//   };
-//   summary: {
-//     totalWorkingDays: number;
-//     totalPresentDays: number;
-//     leaves: {
-//       paid: number;
-//       unpaid: number;
-//       compOffs: number;
-//       floater: number;
-//     };
-//     totalLeaves: number;
-//     totalHolidays: number;
-//     totalGrossMinutes: number;
-//     totalEffectiveMinutes: number;
-//     overtimeMinutes: number;
-//   };
-//   payrollSummary: {
-//     totalWage: number;
-//     perDayWage: number;
-//     presentDaysWage: number;
-//     overTimeAmount: number;
-//     unpaidLeaveCut: number;
-//     taxAmount: number;
-//     netSalary: number;
-//   };
-//   isSalaryGiven: boolean;
-//   salaryReleasedAt: string;
-//   salaryReleasedBy: string;
-//   salaryStatus: number;
-//   bonus: number;
-//   notes: string;
-// }
-
 const getMonthNumber = (monthName: string): number | null => {
-  const monthIndex = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ].indexOf(monthName);
-
-  return monthIndex !== -1 ? monthIndex + 1 : null;
+  const month = moment().month(monthName);
+  return month.isValid() ? month.month() + 1 : null;
 };
 
 const formatDate = (dateString: string): string => {
-  const date = new Date(dateString);
-  const day = date.getDate().toString().padStart(2, '0');
-  const month = (date.getMonth() + 1).toString().padStart(2, '0');
-  const year = date.getFullYear();
-  return `${day}-${month}-${year}`;
+  return moment(dateString).format("DD-MM-YYYY");
 };
 
 const PayslipPage = ({ t }: { t: (key: string) => string }) => {
@@ -102,16 +34,15 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   const printRef = useRef<HTMLDivElement>(null);
   const searchParams = useSearchParams() as { get: (key: string) => string | null };
   const guardId: any = searchParams.get("id");
+  const hasSetInitialMonth = useRef(false);
+
   // Get previous month
   const getPreviousMonth = () => {
-    const date = new Date();
-    date.setMonth(date.getMonth() - 1);
-    return date.toLocaleString('default', { month: 'long' });
+    return moment().subtract(1, 'months').format('MMMM');
   };
-
   const [selectedMonth, setSelectedMonth] = useState<string>(getPreviousMonth());
 
-  const { data: paySlipData, isLoading } = useQuery(
+  const { data: paySlipData, isFetching } = useQuery(
     ['monthlySummary', selectedYear, selectedMonth, guardId],
     async () => {
       const monthNumber = getMonthNumber(selectedMonth);
@@ -137,41 +68,57 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
 
   // Get years and months based on guard's join date
   const getYearsAndMonthsFromJoinDate = () => {
-    if (!paySlipData?.guard?.guardDetails?.joinDate) return { years: [], monthsByYear: {} };
+    const joinDateStr = paySlipData?.guard?.guardDetails?.joinDate;
+    if (!joinDateStr) return { years: [], monthsByYear: {} };
 
-    const joinDate = new Date(paySlipData.guard.guardDetails.joinDate);
-    const joinYear = joinDate.getFullYear();
-    const joinMonth = joinDate.getMonth(); // 0-based
-    const currentYear = new Date().getFullYear();
-    const currentMonth = new Date().getMonth(); // 0-based
+    const joinDate = moment(joinDateStr);
+    const currentMoment = moment();
 
-    const monthNames = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
-    ];
+    // Determine if guard is deleted
+    const isDeleted = paySlipData?.guard?.isDeleted !== 0;
+    const deletedAtStr = paySlipData?.guard?.deletedAt;
 
-    // If join year is in the future, or join year is current year but join month is after current month, show nothing
-    if (joinYear > currentYear || (joinYear === currentYear && joinMonth >= currentMonth)) {
+    // Determine the cutoff month
+    let cutoffMonth = currentMoment.month();
+    let cutoffYear = currentMoment.year();
+
+    if (isDeleted && deletedAtStr) {
+      const deletedMoment = moment(deletedAtStr);
+
+      // If deleted in current month → exclude it
+      if (!deletedMoment.isSame(currentMoment, "month")) {
+        cutoffMonth = deletedMoment.month() + 1;
+        cutoffYear = deletedMoment.year();
+      }
+    }
+
+    const joinYear = joinDate.year();
+    const joinMonth = joinDate.month(); // 0-based
+
+    // Guard joined after current/deleted cutoff → no data
+    if (joinYear > cutoffYear || (joinYear === cutoffYear && joinMonth >= cutoffMonth)) {
       return { years: [], monthsByYear: {} };
     }
 
+    const monthNames = moment.months();
     const years: number[] = [];
     const monthsByYear: { [key: number]: string[] } = {};
 
-    for (let year = joinYear; year <= currentYear; year++) {
+    for (let year = joinYear; year <= cutoffYear; year++) {
       years.push(year);
-      if (year === joinYear && year === currentYear) {
-        // Join year is current year: show from join month up to previous month
-        monthsByYear[year] = monthNames.slice(joinMonth, currentMonth);
+
+      if (year === joinYear && year === cutoffYear) {
+        // Same year: from joinMonth to cutoffMonth - 1
+        monthsByYear[year] = monthNames.slice(joinMonth, cutoffMonth);
       } else if (year === joinYear) {
-        // Join year (not current year): show from join month to December
+        // Join year only: from joinMonth to December
         monthsByYear[year] = monthNames.slice(joinMonth);
-      } else if (year === currentYear) {
-        // Current year (not join year): show from January up to previous month
-        monthsByYear[year] = monthNames.slice(0, currentMonth);
+      } else if (year === cutoffYear) {
+        // Last year: from Jan to cutoffMonth - 1
+        monthsByYear[year] = monthNames.slice(0, cutoffMonth);
       } else {
-        // Years in between: show all months
-        monthsByYear[year] = monthNames;
+        // Full middle year
+        monthsByYear[year] = [...monthNames];
       }
     }
 
@@ -179,6 +126,13 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   };
 
   const { years, monthsByYear } = getYearsAndMonthsFromJoinDate();
+  useEffect(() => {
+    if (!hasSetInitialMonth.current && !isEmpty(monthsByYear) && selectedYear && monthsByYear[selectedYear]?.length > 0) {
+      const lastMonth = monthsByYear[selectedYear][monthsByYear[selectedYear].length - 1];
+      setSelectedMonth(lastMonth);
+      hasSetInitialMonth.current = true;
+    }
+  }, [monthsByYear, selectedYear]);
 
   const handleDownloadPdf = async (): Promise<void> => {
     try {
@@ -216,11 +170,8 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   };
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [modalLoading, setModalLoading] = useState(false);
 
-
-
-  if (isLoading) {
+  if (isFetching) {
     return <Loading />;
   }
 
@@ -502,11 +453,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
             {paySlipData?.guard?.guardDetails?.joinDate && (
               <p className="text-sm text-muted-foreground mb-4">
                 <strong>{t("general_module.joining_date")}:</strong>{" "}
-                {new Date(paySlipData?.guard?.guardDetails?.joinDate).toLocaleDateString("en-IN", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                })}
+                {moment(paySlipData?.guard?.guardDetails?.joinDate).format("DD-MMM-YYYY")}
               </p>
             )}
 
