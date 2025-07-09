@@ -71,7 +71,7 @@ export async function findUserByCompany(
     // isActive: 1,
     // isDeleted: 0,
   })
-    .select("_id mobile email name userType countryId")
+    .select("_id mobile email name userType countryId isDeleted deletedAt")
     .lean();
   return user;
 }

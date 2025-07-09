@@ -170,7 +170,9 @@ const getMonthlyAttendanceSummaryData = async (
               email: 1,
               mobile: 1,
               countryId: 1,
-              guardDetails: 1
+              guardDetails: 1,
+              isDeleted: 1,
+              deletedAt: 1
             },
           },
         ],
@@ -1766,6 +1768,8 @@ const formatSalaryResponse = (
       mobile: guardDetails?.mobile || "",
       countryId: guardDetails?.countryId || null,
       profileImage: guardDetails?.profileImage || null,
+      isDeleted: guardDetails?.isDeleted,
+      deletedAt: guardDetails?.deletedAt,
       guardDetails: guardModelDetails && {
         _id: guardModelDetails._id,
         gender: guardModelDetails.gender,
