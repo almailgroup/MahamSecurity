@@ -43,6 +43,7 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.SOS_NOTIFICATION,
         address,
         location,
+        sound: "sos.mp3"
       });
       break;
     }

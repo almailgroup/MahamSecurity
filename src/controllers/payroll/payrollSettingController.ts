@@ -111,7 +111,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
           foreignField: "_id",
           pipeline: [{
             $match: {
-              isDeleted: 0
+              // isDeleted: 0
             }
           }],
           as: "guardDetails",

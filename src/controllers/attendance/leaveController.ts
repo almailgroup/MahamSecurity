@@ -360,12 +360,12 @@ const applyLeave = async (req: Request, res: Response) => {
         : req.t("leave.Leave_applied");
 
     const findNewGuard = await User.findOne({ _id: userId, isDeleted: 0 });
-
-    sendLeaveNotifications({
-      guard: findNewGuard,
-      companyId,
-      leave: leave,
-    });
+    if ([UserType.GUARD].includes(userType))
+      sendLeaveNotifications({
+        guard: findNewGuard,
+        companyId,
+        leave: leave,
+      });
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, message);
   } catch (error: any) {
@@ -442,7 +442,7 @@ const getLeaveList = async (req: Request, res: Response) => {
     const deletionCutoffDate = startDate
       ? moment(startDate as string).utc().toDate()
       : moment().startOf("month").utc().toDate()
-    
+
     // Aggregation pipeline
     const aggregationPipeline: any[] = [
       { $match: matchFilter },

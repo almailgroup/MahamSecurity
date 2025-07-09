@@ -170,7 +170,9 @@ const getMonthlyAttendanceSummaryData = async (
               email: 1,
               mobile: 1,
               countryId: 1,
-              guardDetails: 1
+              guardDetails: 1,
+              isDeleted: 1,
+              deletedAt: 1
             },
           },
         ],
@@ -1677,18 +1679,18 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
             }
           },
           // Get bonus amount
-          bonusAmount: {
-            $cond: {
-              if: {
-                $and: [
-                  { $gt: [{ $size: "$salaryData" }, 0] },
-                  { $eq: [{ $arrayElemAt: ["$salaryData.isSalaryGiven", 0] }, true] }
-                ]
-              },
-              then: { $arrayElemAt: ["$salaryData.bonus", 0] },
-              else: 0
-            }
-          }
+          // bonusAmount: {
+          //   $cond: {
+          //     if: {
+          //       $and: [
+          //         { $gt: [{ $size: "$salaryData" }, 0] },
+          //         { $eq: [{ $arrayElemAt: ["$salaryData.isSalaryGiven", 0] }, true] }
+          //       ]
+          //     },
+          //     then: { $arrayElemAt: ["$salaryData.bonus", 0] },
+          //     else: 0
+          //   }
+          // }
         },
       },
       {
@@ -1716,7 +1718,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 guardDetails: 1,
                 salaryData: { $arrayElemAt: ["$salaryData", 0] },
                 overtimeMinutes: 1,
-                bonusAmount: 1,
+                // bonusAmount: 1,
                 paysettingExist: 1,
                 bankDetails: 1
               },
@@ -1766,6 +1768,8 @@ const formatSalaryResponse = (
       mobile: guardDetails?.mobile || "",
       countryId: guardDetails?.countryId || null,
       profileImage: guardDetails?.profileImage || null,
+      isDeleted: guardDetails?.isDeleted,
+      deletedAt: guardDetails?.deletedAt,
       guardDetails: guardModelDetails && {
         _id: guardModelDetails._id,
         gender: guardModelDetails.gender,
