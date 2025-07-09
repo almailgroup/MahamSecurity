@@ -272,6 +272,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                 "guardDetails.name": 1,
                 "guardDetails.email": 1,
                 "guardDetails.profileImage": 1,
+                "guardDetails.isDeleted": 1,
                 basicWage: 1,
                 grossWage: 1,
                 netWage: 1,
