@@ -176,10 +176,20 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                     ]
                   },
                   {
-                    $add: [
-                      { $multiply: [{ $year: new Date() }, 12] },
-                      { $month: new Date() }
-                    ]
+                    $let: {
+                      vars: {
+                        endDate: {
+                          $ifNull: ["$guardDetails.deletedAt", "$$NOW"]
+                        }
+                      },
+                      in: {
+                        $add: [
+                          { $multiply: [{ $year: "$$endDate" }, 12] },
+                          { $month: "$$endDate" },
+                          1
+                        ]
+                      }
+                    }
                   }
                 ]
               },
@@ -189,7 +199,18 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                   $floor: { $divide: ["$$m", 12] }
                 },
                 month: {
-                  $mod: ["$$m", 12]
+                  $let: {
+                    vars: {
+                      mod: { $mod: ["$$m", 12] }
+                    },
+                    in: {
+                      $cond: [
+                        { $eq: ["$$mod", 0] },
+                        12,
+                        "$$mod"
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -269,6 +290,8 @@ async function getAllPayrollSettings(req: Request, res: Response) {
               $project: {
                 guard: 1,
                 isReleasedAllMonthSalary: 1,
+                expectedMonths: 1,
+                monthlySalaries: 1,
                 "guardDetails.name": 1,
                 "guardDetails.email": 1,
                 "guardDetails.profileImage": 1,
