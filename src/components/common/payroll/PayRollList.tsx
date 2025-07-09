@@ -35,6 +35,7 @@ type Guard = {
     joinDate: string
     guardType: string
     guard: string
+    isReleasedAllMonthSalary: boolean
 }
 
 const PayRollList = ({ t }: { t: (key: string) => string }) => {
@@ -266,9 +267,10 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("payroll_setting_update"))) && (
+                                {!row.original?.isReleasedAllMonthSalary &&
+                                    ([UserType.COMPANY].includes(adminData.userType) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("payroll_setting_update"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
