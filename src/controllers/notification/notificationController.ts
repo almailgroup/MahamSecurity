@@ -25,7 +25,7 @@ export const sendNotification = async (data: any) => {
   const { senderId, recipientId, notificationType, message, taskMongoId, address, location, taskStatus, leaveId, schedulingId, complainId, ticketId } = data;
   let title = "";
   let body = "";
-  let notification;
+  let notification: any;
   const receiverData = await User.findOne({ _id: recipientId });
   const senderData = await User.findOne({ _id: senderId });
   switch (Number(notificationType)) {
@@ -43,8 +43,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.SOS_NOTIFICATION,
         address,
         location,
-        sound: "sos.mp3"
       });
+      notification.sound = "sos.mp3"
       break;
     }
 
