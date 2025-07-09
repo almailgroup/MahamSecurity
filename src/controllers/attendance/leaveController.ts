@@ -111,7 +111,7 @@ const applyLeave = async (req: Request, res: Response) => {
       );
     }
 
-    // ✅ New block: skip holidays instead of throwing error
+    // New block: skip holidays instead of throwing error
     const dateSet = new Set();
     const finalValidDates: typeof filteredLeaveDates = [];
 
@@ -360,12 +360,23 @@ const applyLeave = async (req: Request, res: Response) => {
         : req.t("leave.Leave_applied");
 
     const findNewGuard = await User.findOne({ _id: userId, isDeleted: 0 });
-    if ([UserType.GUARD].includes(userType))
+    if ([UserType.GUARD].includes(userType)) {
       sendLeaveNotifications({
         guard: findNewGuard,
         companyId,
-        leave: leave,
+        leave,
+        createdByType: userType,
+        senderId: loginUserID.toString()
       });
+    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      sendLeaveNotifications({
+        guard: findNewGuard,
+        companyId,
+        leave,
+        createdByType: userType,
+        senderId: loginUserID.toString()
+      });
+    }
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, message);
   } catch (error: any) {
@@ -378,8 +389,6 @@ const applyLeave = async (req: Request, res: Response) => {
     );
   }
 };
-
-
 
 // Get leave list
 const getLeaveList = async (req: Request, res: Response) => {

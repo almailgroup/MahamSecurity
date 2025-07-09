@@ -423,44 +423,24 @@ export const sendLeaveNotifications = async ({
     guard,
     companyId,
     leave,
+    createdByType = UserType.GUARD,
+    senderId
 }: LeaveNotificationOptions) => {
     try {
         const baseNotification = {
-            senderId: guard._id,
-            notificationType: NotificationType.LEAVE_APPLIED,
+            senderId: senderId,
             leaveId: leave._id,
+            notificationType:
+                createdByType === UserType.GUARD
+                    ? NotificationType.LEAVE_APPLIED
+                    : NotificationType.LEAVE_APPLIED_ON_BEHALF,
         };
-        // Notify Company
-        const companyUser = await User.findOne({ _id: companyId, isDeleted: 0 });
 
-        if (companyUser) {
-            await sendNotification({
-                ...baseNotification,
-                recipientId: companyUser._id,
-            });
-        }
-
-        // Notify all Supervisors in the company
-        const supervisors = await User.find({
-            companyId,
-            userType: UserType.SUPERVISOR,
-            isDeleted: 0,
-        }).select("_id");
-        for (const supervisor of supervisors) {
-            const isUserPermission = await isPermission(supervisor?._id.toString(), UserType.SUPERVISOR, { [UserType.SUPERVISOR]: ["leave_list"] })
-            if (isUserPermission)
-                await sendNotification({
-                    ...baseNotification,
-                    recipientId: supervisor._id,
-                });
-        }
-
-        // Get leave dates as moment UTC days
         const leaveDateStrings = (leave.leaveDate || []).map((ld: any) =>
             moment(ld.date).startOf("day").utc().format("YYYY-MM-DD")
         );
 
-        // Find active schedules for the guard overlapping with leave dates
+        // Send to site
         const schedules = await Scheduling.find({
             guardId: guard._id,
             isDeleted: 0,
@@ -488,10 +468,51 @@ export const sendLeaveNotifications = async ({
                 }
             }
         }
+
+        // Handle based on creator type
+        if (createdByType === UserType.GUARD) {
+            // Guard applied → Notify company and supervisors
+            const companyUser = await User.findOne({ _id: companyId, isDeleted: 0 });
+            if (companyUser) {
+                await sendNotification({
+                    ...baseNotification,
+                    recipientId: companyUser._id,
+                });
+            }
+
+            const supervisors = await User.find({
+                companyId,
+                userType: UserType.SUPERVISOR,
+                isDeleted: 0,
+            }).select("_id");
+
+            for (const supervisor of supervisors) {
+                const hasPermission = await isPermission(
+                    supervisor._id.toString(),
+                    UserType.SUPERVISOR,
+                    { [UserType.SUPERVISOR]: ["leave_list"] }
+                );
+
+                if (hasPermission) {
+                    await sendNotification({
+                        ...baseNotification,
+                        recipientId: supervisor._id,
+                    });
+                }
+            }
+        } else if (
+            [UserType.COMPANY, UserType.SUPERVISOR].includes(createdByType)
+        ) {
+            // Company/Supervisor applied → Notify the guard
+            await sendNotification({
+                ...baseNotification,
+                recipientId: guard._id,
+            });
+        }
     } catch (error) {
         console.error("Error sending leave notifications:", error);
     }
-}
+};
 
 export const sendLeaveDecisionNotifications = async ({
     guard,
