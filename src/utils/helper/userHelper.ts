@@ -306,16 +306,24 @@ export async function checkPackageLimits(
 ): Promise<boolean> {
   try {
     // Get company details with package info
-    const company = await User.findOne({ _id: companyId }).lean();
+    const company = await User.findOne({
+      _id: companyId,
+      userType: UserType.COMPANY,
+      isDeleted: 0
+    });
 
-    if (!company || !company.packageId) {
+    if (!company || !company.packageId)
       throwError("package.Package_not_found", StatusCodes.NOT_FOUND);
-    }
+
+    if (company?.isActive !== 1)
+      throw throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
+
+    const today = moment().endOf("day").toDate();
+    const companyExpiryDate = moment(company?.expiryDate).endOf("day").toDate();
 
     // Check if package is expired
-    if (company.expiryDate && new Date(company.expiryDate) < new Date()) {
+    if (company?.expiryDate && today > companyExpiryDate)
       throwError("error.expiry_date_in_past", StatusCodes.BAD_REQUEST);
-    }
 
     const limit =
       type === UserType.GUARD ? company.guardLimit : company.siteLimit;
@@ -342,43 +350,6 @@ export async function checkPackageLimits(
     throw error;
   }
 }
-
-export const checkPermission = (permissionNames: string[] = []) => {
-  return async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const adminId = req.user?._id;
-
-      const admin = await User.findById(adminId);
-
-      if (admin?.userType === 1 || admin?.userType === 2) {
-        // If the user is a Super Admin or Sub Admin, bypass permission check
-        // Super Admin has all permissions, Sub Admin can access all except permission management
-        return next(); // Super Admin bypasses permission check
-      }
-
-      const role = await Role.findById(admin.roleId);
-
-
-      if (!role) {
-        return res.status(403).json({ error: "Not assign role." });
-      }
-
-      const hasPermission = await Permission.exists({
-        _id: { $in: role.permissionIds },
-        permissionName: { $in: permissionNames },
-      });
-
-      if (!hasPermission) {
-        return res.status(403).json({ error: "No permission." });
-      }
-
-      next(); // Proceed to the next middleware
-    } catch (error) {
-      console.error("Permission check error:", error);
-      return res.status(500).json({ error: "Internal Server Error: Permission check failed." });
-    }
-  };
-};
 
 export async function someCheckTitleExists(
   title: string,
