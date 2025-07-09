@@ -232,7 +232,11 @@ export const sendNotification = async (data: any) => {
       body = `${message}`;
       notification = {
         notificationType: NotificationType.SUPPORT_TICKET_REPLY,
-        ticketId
+        ticketId,
+        subject: findTicket?.subject,
+        status: findTicket?.status,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
       };
       break;
     }
