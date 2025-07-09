@@ -51,18 +51,22 @@ export const sendNotification = async (data: any) => {
         sound: "sos.mp3",
       };
       android = {
-        priority: "high" as const,
+        priority: "high",
         ttl: 2419200,
         notification: {
-          sound: "sos.mp3",
+          channel_id: "emergency_channel",
+          sound: "emergency_alert"
         }
-      }
+      };
       apns = {
         payload: {
           aps: {
-            "mutable-content": 1,
-            sound: "sos.mp3"
-          }
+            sound: "emergency_alert.caf",
+            alert: {
+              title: "EMERGENCY!",
+              body: "This is an emergency alert."
+            }
+          },
         }
       }
       break;
