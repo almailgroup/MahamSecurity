@@ -528,6 +528,7 @@
     "add_leave": "Add Leave",
     "edit_leave": "Edit Leave",
     "leave_type": "Leave Type",
+    "reason": "Reason",
     "types": {
       "1": "Paid Leave",
       "2": "Unpaid Leave",

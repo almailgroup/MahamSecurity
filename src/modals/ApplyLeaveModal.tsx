@@ -663,6 +663,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                         </div>
 
                                         <div className="mb-3">
+                                            <label htmlFor="reason" className="block text-sm font-medium mb-1">
+                                                {t("leave.reason")}<span className='text-red-600'>*</span>
+                                            </label>
                                             <Textarea
                                                 id="reason"
                                                 placeholder={t("leave.enter_reasons")}

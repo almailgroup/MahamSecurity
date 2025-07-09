@@ -515,6 +515,7 @@
     "add_leave": "Urlaub hinzufügen",
     "edit_leave": "Urlaub bearbeiten",
     "leave_type": "Urlaubstyp",
+    "reason":"Grund",
     "types": {
       "1": "Bezahlter Urlaub",
       "2": "Unbezahlter Urlaub",

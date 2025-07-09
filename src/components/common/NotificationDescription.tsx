@@ -92,6 +92,23 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
         return `Support ticket "${notification?.supportTicketDetails?.subject}" from ${senderName} has been closed.`
       }
 
+      case NotificationType.LEAVE_APPLIED_ON_BEHALF: {
+        const totalDays = notification?.leaves?.totalDays || 0;
+        const appliedForName = notification?.leaves?.guard?.name || "a user";
+        const isSiteUser = userType === UserType.SITES;
+
+        const title = isSiteUser
+          ? "New Leave Request Received (On Behalf)"
+          : "Leave Assigned on Your Behalf";
+
+        const body = isSiteUser
+          ? `${senderName} has submitted a leave request for ${appliedForName} (on behalf) for ${totalDays} day(s).`
+          : `${senderName} has applied leave on behalf of ${appliedForName} for ${totalDays} day(s).`;
+
+        return `${title}: ${body}`;
+      }
+
+
       default:
         return "";
     }
