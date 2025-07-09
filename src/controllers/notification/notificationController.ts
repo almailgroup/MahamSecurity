@@ -27,6 +27,7 @@ export const sendNotification = async (data: any) => {
   let body = "";
   let notification;
   let apns;
+  let android;
   const receiverData = await User.findOne({ _id: recipientId });
   const senderData = await User.findOne({ _id: senderId });
   switch (Number(notificationType)) {
@@ -49,6 +50,11 @@ export const sendNotification = async (data: any) => {
         ...notification?.toObject?.(),
         sound: "sos.mp3",
       };
+      android = {
+        priority: "high" as const,
+        ttl: 2419200,
+        sound: "sos.mp3"
+      }
       apns = {
         payload: {
           aps: {
@@ -283,7 +289,7 @@ export const sendNotification = async (data: any) => {
 
   // Send Firebase push notification
   if (title && body) {
-    await firebaseNotification(title, body, notification, recipientId, apns);
+    await firebaseNotification(title, body, notification, recipientId, apns, android);
   }
 };
 
