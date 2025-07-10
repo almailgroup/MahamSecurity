@@ -1,30 +1,21 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Edit, Plus, EyeIcon, Trash2 } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { Edit } from "lucide-react"
+import { useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { getPayrollList } from "@/actions/payrollAction"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import CompanyModal from "@/models/CompanyModal"
-import Swal from "sweetalert2"
-import Image from "next/image"
 import ImagePreviewModal from "../ImagePreviewModal"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import moment from "moment"
 import { useRouter } from "next/navigation"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
 import PaySlipIcon from "@/components/icons/PaySlipIcon"
-import PayslipPage from "./PaySlipPage"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
 import { UserType } from "@/actions/clientCommon"
-
-
 
 type Guard = {
     _id: string

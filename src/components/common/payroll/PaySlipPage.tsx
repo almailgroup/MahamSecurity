@@ -64,28 +64,23 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
     async () => {
       if (!selectedMonth || !selectedYear || !guardId) return null;
 
-      // Determine actual month/year to send
       let month = getMonthNumber(selectedMonth);
       let year = selectedYear;
 
-      if (
-        guardData?.isDeleted === 1 &&
-        guardData?.deletedAt
-      ) {
+      const selectedMoment = moment(`${selectedYear}-${month}-01`, "YYYY-M-DD");
+      const defaultMonth = moment().subtract(1, "months");
+
+      const isSelectedMonthDefault =
+        selectedMoment.isSame(defaultMonth, 'month') && selectedMoment.isSame(defaultMonth, 'year');
+
+      if (guardData?.isDeleted === 1 && guardData?.deletedAt && isSelectedMonthDefault) {
         const deletedMoment = moment(guardData.deletedAt);
-        const currentMoment = moment();
 
-        // Only override if deletion is in the current month
-        const isCurrentMonth = deletedMoment.isSame(currentMoment, 'month') &&
-          deletedMoment.isSame(currentMoment, 'year');
-
-        if (isCurrentMonth) {
-          // Do NOT pass current month → return null
-          return null;
-        } else {
-          // Use deleted month/year
-          month = deletedMoment.month() + 1; // moment months are 0-based
+        if (deletedMoment.isValid()) {
+          month = deletedMoment.month() + 1;
           year = deletedMoment.year();
+        } else {
+          return null;
         }
       }
 
