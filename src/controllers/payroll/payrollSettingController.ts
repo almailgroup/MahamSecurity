@@ -179,7 +179,16 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                     $let: {
                       vars: {
                         endDate: {
-                          $ifNull: ["$guardDetails.deletedAt", "$$NOW"]
+                          $cond: [
+                            {
+                              $and: [
+                                { $ifNull: ["$guardDetails.deletedAt", false] },
+                                { $lt: ["$guardDetails.deletedAt", "$joinDate"] }
+                              ]
+                            },
+                            "$joinDate", // prevent range from joining to earlier deleted date
+                            { $ifNull: ["$guardDetails.deletedAt", "$$NOW"] }
+                          ]
                         }
                       },
                       in: {
@@ -253,6 +262,22 @@ async function getAllPayrollSettings(req: Request, res: Response) {
           }
         }
       },
+      {
+        $addFields: {
+          hasValidWorkPeriod: {
+            $cond: [
+              {
+                $or: [
+                  { $eq: ["$guardDetails.isDeleted", 0] },
+                  { $gte: ["$guardDetails.deletedAt", "$joinDate"] }
+                ]
+              },
+              true,
+              false
+            ]
+          }
+        }
+      },
 
       // Lookup documents associated with the user
       {
@@ -290,8 +315,9 @@ async function getAllPayrollSettings(req: Request, res: Response) {
               $project: {
                 guard: 1,
                 isReleasedAllMonthSalary: 1,
-                expectedMonths: 1,
-                monthlySalaries: 1,
+                // expectedMonths: 1,
+                // monthlySalaries: 1,
+                hasValidWorkPeriod: 1,
                 "guardDetails.name": 1,
                 "guardDetails.email": 1,
                 "guardDetails.profileImage": 1,
