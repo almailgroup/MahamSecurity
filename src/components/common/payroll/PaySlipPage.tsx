@@ -64,7 +64,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
     async () => {
       if (!selectedMonth || !selectedYear || !guardId) return null;
 
-      let month = getMonthNumber(selectedMonth);
+      let month: number | null = getMonthNumber(selectedMonth);
       let year = selectedYear;
 
       const selectedMoment = moment(`${selectedYear}-${month}-01`, "YYYY-M-DD");
@@ -75,8 +75,9 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
 
       if (guardData?.isDeleted === 1 && guardData?.deletedAt && isSelectedMonthDefault) {
         const deletedMoment = moment(guardData.deletedAt);
-
-        if (deletedMoment.isValid()) {
+        const currentMoment = moment();
+        const isCurrentMonth = deletedMoment.isSame(currentMoment, 'month') && deletedMoment.isSame(currentMoment, 'year');
+        if (!isCurrentMonth && deletedMoment.isValid()) {
           month = deletedMoment.month() + 1;
           year = deletedMoment.year();
         } else {
