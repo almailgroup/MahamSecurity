@@ -27,9 +27,10 @@ type Guard = {
     guardType: string
     guard: string
     isReleasedAllMonthSalary: boolean
-    guardDetails:{
+    guardDetails: {
         isDeleted: number
-    }
+    },
+    hasValidWorkPeriod: boolean
 }
 
 const PayRollList = ({ t }: { t: (key: string) => string }) => {
@@ -260,11 +261,20 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {((row.original?.guardDetails?.isDeleted === 1 && !row.original?.isReleasedAllMonthSalary) ||
-                                    row.original?.guardDetails?.isDeleted !== 1) &&
-                                    ([UserType.COMPANY].includes(adminData.userType) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                            permissions.includes("payroll_setting_update"))) && (
+                                {(
+                                    (
+                                        (row.original?.guardDetails?.isDeleted === 1 && !row.original?.isReleasedAllMonthSalary) ||
+                                        row.original?.guardDetails?.isDeleted !== 1
+                                    ) &&
+                                    row.original?.hasValidWorkPeriod &&
+                                    (
+                                        [UserType.COMPANY].includes(adminData.userType) ||
+                                        (
+                                            [UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("payroll_setting_update")
+                                        )
+                                    )
+                                ) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
