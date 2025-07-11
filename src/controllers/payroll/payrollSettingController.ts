@@ -492,7 +492,30 @@ async function getPayrollSettingById(req: Request, res: Response) {
           ],
         },
       },
+      {
+        $lookup: {
+          from: "users", 
+          localField: "guard",
+          foreignField: "_id",
+          as: "guardDetails",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$guardDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
     ]);
+
 
     if (!payrollSetting) {
       return throwError(
