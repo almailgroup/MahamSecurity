@@ -41,8 +41,17 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [filterLeave, setFilterLeave] = useState("");
     const [filterLeaveSite, setFilterLeaveSite] = useState("");
 
+    // Fixed regular leave list query
     const { data: listData, isFetching, refetch } = useQuery(
-        useMemo(() => ["leave-list", currentPage, limit, searchText, filterOption, endDate, filterLeave], [currentPage, limit, searchText, filterOption, endDate, filterLeave]),
+        useMemo(() => [
+            "leave-list",
+            currentPage,
+            limit,
+            searchText,
+            filterOption,
+            endDate,
+            filterLeave
+        ], [currentPage, limit, searchText, filterOption, endDate, filterLeave]),
         async () => {
             const response = await leaveList({
                 search: searchText,
@@ -58,28 +67,34 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
 
             if (response?.status == 2) {
                 handleApiError(response)
+                return [] // Return empty array on error
             }
-            setTotal(response.meta.total)
-            return response.data
+
+            return response // Return the full response
         },
         {
             enabled: adminData?.userType !== UserType.SITES,
             refetchOnWindowFocus: false,
+            onSuccess: (data) => {
+                // Move setTotal to onSuccess callback
+                if (data?.meta?.total !== undefined) {
+                    setTotal(data.meta.total)
+                }
+            }
         }
     );
 
-    const queryKey = useMemo(() => [
-        "site-leave-list",
-        currentPage,
-        limit,
-        searchText,
-        filterOption,
-        endDate ? moment(endDate).format("YYYY-MM-DD") : null,
-        filterLeaveSite
-    ], [currentPage, limit, searchText, filterOption, endDate, filterLeaveSite]);
-
+    // Fixed site leave list query
     const { data: listSiteData, isFetching: isFetchingSiteData } = useQuery(
-        queryKey,
+        useMemo(() => [
+            "site-leave-list",
+            currentPage,
+            limit,
+            searchText,
+            filterOption,
+            endDate,
+            filterLeaveSite 
+        ], [currentPage, limit, searchText, filterOption, endDate, filterLeaveSite]),
         async () => {
             const response = await siteLeaveList({
                 search: searchText,
@@ -89,18 +104,23 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
                 endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
                 leaveType: filterLeaveSite
-            });
+            })
 
             if (response?.status == 2) {
-                handleApiError(response);
+                handleApiError(response)
+                return [] // Return empty array on error
             }
-            return response;
+
+            return response // Return the full response
         },
         {
             enabled: adminData?.userType === UserType.SITES,
             refetchOnWindowFocus: false,
-            onSuccess: (response) => {
-                setTotal(response?.meta?.total);
+            onSuccess: (data) => {
+                // Move setTotal to onSuccess callback
+                if (data?.meta?.total !== undefined) {
+                    setTotal(data.meta.total)
+                }
             }
         }
     );
@@ -330,11 +350,14 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
             })
     }
     const isLoading = adminData?.userType === UserType.SITES ? isFetchingSiteData : isFetching;
+    const tableData = adminData?.userType === UserType.SITES
+        ? listSiteData?.data || []
+        : listData?.data || [];
     return (
         <>
             <DataTable
                 columns={columns}
-                data={adminData?.userType === UserType.SITES ? listSiteData || [] : listData || []}
+                data={tableData}
                 searchKey="guard.name site.name shift.shiftName"
                 searchPlaceholder={t("general_module.search")}
                 onSearch={handleSearch}
