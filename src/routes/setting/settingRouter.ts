@@ -5,6 +5,7 @@ import apiRouteHandler from "../../utils/handler/routehandler";
 import { RouteProps } from "../../utils/interface/common";
 import { validation } from "../../utils/validations/validateRequest";
 import settingController from "../../controllers/setting/settingController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 
 
@@ -16,6 +17,7 @@ const settingRoutesArray: RouteProps[] = [
         validation: validation("settingValidator"),
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["admin_setting_view", "admin_setting_update"] })
         ],
     },
     {
@@ -24,6 +26,7 @@ const settingRoutesArray: RouteProps[] = [
         handler: settingController.getSetting,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["admin_setting_view"] })
         ],
     },
     {

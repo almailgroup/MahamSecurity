@@ -1,14 +1,14 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
-import { Setting } from "../../models/SettingModel";
+import { AdminSetting } from "../../models/SettingModel";
 
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const { type, days } = req.body;
 
         // Check if setting already exists
-        const existingSetting = await Setting.findOne({ type, isDeleted: 0 });
+        const existingSetting = await AdminSetting.findOne({ type, isDeleted: 0 });
 
         if (existingSetting) {
             // Update existing setting
@@ -17,7 +17,7 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
             return prepareSuccessResponse(StatusCodes.OK, req, res, "setting.updated_successfully");
         } else {
             // Create new setting
-            const newSetting = new Setting({ type, days });
+            const newSetting = new AdminSetting({ type, days });
             await newSetting.save();
             return prepareSuccessResponse(StatusCodes.CREATED, req, res, "setting.created_successfully");
         }
@@ -34,7 +34,7 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
 
 export const getSetting = async (req: Request, res: Response) => {
     try {
-        const settings = await Setting.find({ isDeleted: 0 });
+        const settings = await AdminSetting.find({ isDeleted: 0 });
 
         if (!settings) {
             return prepareErrorResponse(
@@ -75,7 +75,7 @@ export const deleteSetting = async (req: Request, res: Response) => {
             );
         }
 
-        const setting = await Setting.findOne({ _id: id });
+        const setting = await AdminSetting.findOne({ _id: id });
 
         if (!setting) {
             return prepareErrorResponse(

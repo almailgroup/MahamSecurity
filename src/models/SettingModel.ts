@@ -23,4 +23,4 @@ const SettingSchema: Schema = new Schema(
     }
 );
 
-export const Setting = model<Setting>(AppStatic.modelConstants.setting, SettingSchema); 
+export const AdminSetting = model<Setting>(AppStatic.modelConstants.AdminSetting, SettingSchema); 

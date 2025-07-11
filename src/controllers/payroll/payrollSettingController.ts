@@ -384,7 +384,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       {
         $facet: {
           data: [
-            { $sort: { createdAt: -1 } },
+            { $sort: { "guardDetails.deletedAt": 1 } },
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {

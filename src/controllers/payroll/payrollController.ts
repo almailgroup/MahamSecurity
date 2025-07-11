@@ -33,7 +33,7 @@ import { User } from "../../models/userModel";
 import { toWords } from "number-to-words";
 import { Leave } from "../../models/leaveModel";
 import { isEmpty } from "lodash";
-import { Setting } from "../../models/SettingModel";
+import { AdminSetting } from "../../models/SettingModel";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -1410,8 +1410,8 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
 
         if (guard.deletedAt) {
           // Deletion & minimum working days check
-          const payrollSetting = await Setting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
-          const requiredDays = payrollSetting?.days ?? 0;
+          const adminsettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+          const requiredDays = adminsettings?.days ?? 0;
           const deletedAt = new Date(guard.deletedAt);
 
           const sameMonth =
@@ -2152,8 +2152,8 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
     if (guard?.deletedAt) {
       const joinDate = new Date(guardDetails.joinDate);
       // Deletion & minimum working days check
-      const payrollSetting = await Setting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
-      const requiredDays = payrollSetting?.days ?? 0;
+      const adminSettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+      const requiredDays = adminSettings?.days ?? 0;
       const deletedAt = new Date(guard.deletedAt);
 
       const sameMonth =
@@ -2280,8 +2280,8 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
         if (guardDetails?.user?.deletedAt) {
           const joinDate = new Date(guardDetails.joinDate);
           // Deletion & minimum working days check
-          const payrollSetting = await Setting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
-          const requiredDays = payrollSetting?.days ?? 0;
+          const adminSettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+          const requiredDays = adminSettings?.days ?? 0;
           const deletedAt = new Date(guardDetails?.user?.deletedAt);
 
           const sameMonth =
