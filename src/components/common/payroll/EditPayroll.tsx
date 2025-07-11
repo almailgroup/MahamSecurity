@@ -211,23 +211,23 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    const { data: guardData, isFetching, refetch, } = useQuery(
-        ["guardList", currentPage, limit],
-        async () => {
-            const isPermission = true
-            const response = await getGuardList({
-                page: currentPage,
-                limit: limit,
-                isPermission: isPermission
-            })
-            return response?.data
-        },
-        {
-            enabled: true,
-            refetchOnWindowFocus: false,
-            keepPreviousData: true,
-        }
-    );
+    // const { data: guardData, isFetching, refetch, } = useQuery(
+    //     ["guardList", currentPage, limit],
+    //     async () => {
+    //         const isPermission = true
+    //         const response = await getGuardList({
+    //             page: currentPage,
+    //             limit: limit,
+    //             isPermission: isPermission
+    //         })
+    //         return response?.data
+    //     },
+    //     {
+    //         enabled: true,
+    //         refetchOnWindowFocus: false,
+    //         keepPreviousData: true,
+    //     }
+    // );
 
     const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
@@ -325,9 +325,17 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
         };
     }, []);
 
+    useEffect(() => {
+        if (payrollData?.guardDetails?.name && payrollData?.guardDetails?.email) {
+            const nameWithEmail = `${payrollData.guardDetails.name} (${payrollData.guardDetails.email})`;
+            setFieldValue("guardName", nameWithEmail);
+        }
+    }, [payrollData, setFieldValue]);
+
+
     return (
         <>
-            {isLoading || isFetching ? (
+            {isLoading ? (
                 <Loading />
             ) : (
                 <Card className="mb-6">
@@ -347,7 +355,12 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                             <label htmlFor="guard" className="block text-md">
                                                 {t("payroll.select_guard")}<span className='text-red-600'>*</span>
                                             </label>
-                                            <Select
+                                            <Input
+                                                type="text"
+                                                value={getFieldProps("guardName").value}
+                                                disabled={true}
+                                            />
+                                            {/* <Select
                                                 value={values.guardId}
                                                 onValueChange={(value) => {
                                                     setFieldValue("guardId", value);
@@ -373,7 +386,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         )}
                                                     </SelectGroup>
                                                 </SelectContent>
-                                            </Select>
+                                            </Select> */}
                                             <ErrorMessage
                                                 name="guardId"
                                                 component="span"
