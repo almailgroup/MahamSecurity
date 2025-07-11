@@ -211,24 +211,6 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    // const { data: guardData, isFetching, refetch, } = useQuery(
-    //     ["guardList", currentPage, limit],
-    //     async () => {
-    //         const isPermission = true
-    //         const response = await getGuardList({
-    //             page: currentPage,
-    //             limit: limit,
-    //             isPermission: isPermission
-    //         })
-    //         return response?.data
-    //     },
-    //     {
-    //         enabled: true,
-    //         refetchOnWindowFocus: false,
-    //         keepPreviousData: true,
-    //     }
-    // );
-
     const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
 
@@ -360,33 +342,6 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 value={getFieldProps("guardName").value}
                                                 disabled={true}
                                             />
-                                            {/* <Select
-                                                value={values.guardId}
-                                                onValueChange={(value) => {
-                                                    setFieldValue("guardId", value);
-                                                }}
-                                            >
-                                                <SelectTrigger className="input-class text-muted">
-                                                    <SelectValue placeholder="Select Guard" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectGroup>
-                                                        <SelectLabel>{t("payroll.select_guard")}</SelectLabel>
-                                                        {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                        {guardData && guardData?.length > 0 ? (
-                                                            guardData?.map((pkg: any) => (
-                                                                <SelectItem key={pkg._id} value={pkg._id}>
-                                                                    {`${pkg.name} (${pkg.email})`}
-                                                                </SelectItem>
-                                                            ))
-                                                        ) : (
-                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                {t("general_module.no_guards_found")}
-                                                            </div>
-                                                        )}
-                                                    </SelectGroup>
-                                                </SelectContent>
-                                            </Select> */}
                                             <ErrorMessage
                                                 name="guardId"
                                                 component="span"
@@ -482,59 +437,6 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                             <Input id="swiftCode" type="text" placeholder={t("payroll.enter_swiftCode")} {...getFieldProps("swiftCode")} />
                                             <ErrorMessage name="swiftCode" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
-
-                                        {/* File Upload */}
-                                        {/* <div className="mt-4">
-                                            <label className="block text-sm">Upload Documents</label>
-                                            <input
-                                                type="file"
-                                                accept="image/*,.pdf"
-                                                multiple
-                                                onChange={handleFileChange}
-                                            // className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                            />
-                                            {formik.values.attachments && formik.values.attachments.length > 0 && (
-                                                <div className="flex flex-wrap mt-4 gap-3">
-                                                    {formik.values.attachments.map((file: any, idx: number) => (
-                                                        <div key={`${file.name}-${idx}`} className="relative group">
-                                                            <div className="w-24 h-24 border rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center">
-                                                                {file.type === 'pdf' || file.path?.endsWith('.pdf') ? (
-                                                                    <div className="text-center p-2">
-                                                                        <div className="text-red-500 text-xs font-semibold">PDF</div>
-                                                                        <div className="text-xs text-gray-600 truncate w-full" title={file.name}>
-                                                                            {file.name}
-                                                                        </div>
-                                                                    </div>
-                                                                ) : (
-                                                                    <Image
-                                                                        src={file.path || file.url}
-                                                                        alt={`preview-${idx}`}
-                                                                        className="object-cover"
-                                                                        fill
-                                                                        sizes="96px"
-                                                                        onError={(e) => {
-                                                                            console.error('Image load error:', e);
-                                                                            // You could set a fallback image here
-                                                                        }}
-                                                                    />
-                                                                )}
-                                                            </div>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleRemoveImage(idx)}
-                                                                className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 shadow-lg transition-colors"
-                                                                title="Remove file"
-                                                            >
-                                                                <X className="w-3 h-3" />
-                                                            </button>
-                                                            <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 truncate opacity-0 group-hover:opacity-100 transition-opacity">
-                                                                {file.name}
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div> */}
                                     </div>
 
                                     {/* Submit Button */}
