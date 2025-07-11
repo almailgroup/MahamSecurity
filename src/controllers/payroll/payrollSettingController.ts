@@ -9,7 +9,7 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import { findUserByCompany, findActiveUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
-import { UserType } from "../../utils/enum";
+import { SettingType, UserType } from "../../utils/enum";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType } from "../../models/documentModel";
 
@@ -263,17 +263,92 @@ async function getAllPayrollSettings(req: Request, res: Response) {
         }
       },
       {
+        $lookup: {
+          from: "adminsettings",
+          let: {},
+          pipeline: [
+            {
+              $match: {
+                type: SettingType.ADTTENDANCEDAY,
+                isDeleted: 0
+              }
+            },
+            {
+              $limit: 1
+            }
+          ],
+          as: "salarySetting"
+        }
+      },
+      {
+        $unwind: {
+          path: "$salarySetting",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $addFields: {
+          deletedDayOfMonth: {
+            $cond: [
+              {
+                $and: [
+                  { $ne: ["$guardDetails.deletedAt", null] },
+                  { $ne: ["$joinDate", null] }
+                ]
+              },
+              {
+                $cond: [
+                  {
+                    $and: [
+                      { $eq: [{ $month: "$guardDetails.deletedAt" }, { $month: "$joinDate" }] },
+                      { $eq: [{ $year: "$guardDetails.deletedAt" }, { $year: "$joinDate" }] }
+                    ]
+                  },
+                  {
+                    $max: [
+                      1,
+                      {
+                        $ceil: {
+                          $divide: [
+                            { $subtract: ["$guardDetails.deletedAt", "$joinDate"] },
+                            1000 * 60 * 60 * 24
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  { $dayOfMonth: "$guardDetails.deletedAt" }
+                ]
+              },
+              null
+            ]
+          }
+        }
+      },
+      {
         $addFields: {
           hasValidWorkPeriod: {
             $cond: [
+              { $eq: ["$guardDetails.isDeleted", 0] },
               {
                 $or: [
-                  { $eq: ["$guardDetails.isDeleted", 0] },
+                  { $eq: ["$guardDetails.deletedAt", null] },
                   { $gte: ["$guardDetails.deletedAt", "$joinDate"] }
                 ]
               },
-              true,
-              false
+              {
+                $cond: [
+                  {
+                    $and: [
+                      { $gt: ["$guardDetails.deletedAt", "$joinDate"] },
+                      { $ne: ["$deletedDayOfMonth", null] },
+                      { $ne: ["$salarySetting.days", null] }
+                    ]
+                  },
+                  { $gte: ["$deletedDayOfMonth", "$salarySetting.days"] },
+                  false
+                ]
+              }
             ]
           }
         }

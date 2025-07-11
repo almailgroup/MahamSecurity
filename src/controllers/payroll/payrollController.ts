@@ -15,6 +15,7 @@ import {
   UserType,
   LeaveDurationType,
   SalaryStatus,
+  SettingType,
 } from "../../utils/enum";
 import { throwError } from "../../utils/handler/errorHandler";
 import { Attendance } from "../../models/attendanceModel";
@@ -32,6 +33,7 @@ import { User } from "../../models/userModel";
 import { toWords } from "number-to-words";
 import { Leave } from "../../models/leaveModel";
 import { isEmpty } from "lodash";
+import { Setting } from "../../models/SettingModel";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -1121,7 +1123,6 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
           $match: {
             companyId,
             userType: UserType.GUARD,
-            // isDeleted: 0,
             $or: [
               { deletedAt: null },
               { deletedAt: { $gt: selectedMonthStart } }
@@ -1154,11 +1155,85 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
         },
         { $unwind: "$guardDetails" },
         {
+          $lookup: {
+            from: "adminsettings",
+            let: {},
+            pipeline: [
+              {
+                $match: {
+                  type: SettingType.ADTTENDANCEDAY,
+                  isDeleted: 0
+                }
+              },
+              {
+                $limit: 1
+              }
+            ],
+            as: "salarySetting"
+          }
+        },
+        {
+          $unwind: {
+            path: "$salarySetting",
+            preserveNullAndEmptyArrays: true
+          }
+        },
+        {
+          $addFields: {
+            joinDate: "$guardDetails.joinDate",
+            effectiveStartDate: {
+              $cond: [
+                {
+                  $and: [
+                    { $ne: ["$guardDetails.joinDate", null] },
+                    { $gt: ["$guardDetails.joinDate", selectedMonthStart] }
+                  ]
+                },
+                "$guardDetails.joinDate",
+                selectedMonthStart
+              ]
+            },
+            effectiveEndDate: {
+              $cond: [
+                {
+                  $and: [
+                    { $ne: ["$deletedAt", null] },
+                    { $lt: ["$deletedAt", selectedMonthEnd] }
+                  ]
+                },
+                "$deletedAt",
+                selectedMonthEnd
+              ]
+            }
+          }
+        },
+
+        // Calculate worked days
+        {
+          $addFields: {
+            workedDays: {
+              $ceil: {
+                $divide: [
+                  { $subtract: ["$effectiveEndDate", "$effectiveStartDate"] },
+                  1000 * 60 * 60 * 24
+                ]
+              }
+            }
+          }
+        },
+
+        // Final eligible condition
+        {
           $match: {
             $expr: {
               $or: [
-                { $eq: ["$deletedAt", null] },
-                { $gte: ["$deletedAt", "$guardDetails.joinDate"] }
+                { $eq: ["$isDeleted", 0] },
+                {
+                  $and: [
+                    { $eq: ["$isDeleted", 1] },
+                    { $gte: ["$workedDays", "$salarySetting.days"] }
+                  ]
+                }
               ]
             }
           }
@@ -1325,11 +1400,34 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
       const guardModelDetails = await Guard.findOne({ user: guard._id }).populate("guardType", "title").lean();
       if (guardModelDetails?.joinDate) {
         const joinDate = new Date(guardModelDetails.joinDate);
-        const targetDate = new Date(year, month);
+        const targetDate = new Date(year, month); // targetDate = 1st of next month
+
+        // Skip if joined after the selected month
         if (joinDate > targetDate) continue;
+
+        // Skip if deleted before joining
         if (guard.deletedAt && guard.deletedAt < joinDate) continue;
+
+        if (guard.deletedAt) {
+          // Deletion & minimum working days check
+          const payrollSetting = await Setting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+          const requiredDays = payrollSetting?.days ?? 0;
+          const deletedAt = new Date(guard.deletedAt);
+
+          const sameMonth =
+            deletedAt.getFullYear() === joinDate.getFullYear() &&
+            deletedAt.getMonth() === joinDate.getMonth();
+
+          if (sameMonth) {
+            const workedDays = deletedAt.getDate() - joinDate.getDate() + 1;
+            if (workedDays < requiredDays) continue;
+          } else {
+            const workedDays = deletedAt.getDate();
+            if (workedDays < requiredDays) continue;
+          }
+        }
+        validGuards.push({ guard, guardModelDetails });
       }
-      validGuards.push({ guard, guardModelDetails });
     }
 
     // Now apply pagination on filtered results
@@ -1505,15 +1603,99 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
         }
       },
       {
-        $match: {
-          $expr: {
-            $or: [
-              { $eq: ["$deletedAt", null] },
-              { $gte: ["$deletedAt", "$guardDetails.joinDate"] }
+        $lookup: {
+          from: "adminsettings",
+          let: {},
+          pipeline: [
+            {
+              $match: {
+                type: SettingType.ADTTENDANCEDAY,
+                isDeleted: 0
+              }
+            },
+            {
+              $limit: 1
+            }
+          ],
+          as: "salarySetting"
+        }
+      },
+      {
+        $unwind: {
+          path: "$salarySetting",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $addFields: {
+          joinDate: "$guardDetails.joinDate",
+          effectiveStartDate: {
+            $cond: [
+              {
+                $and: [
+                  { $ne: ["$guardDetails.joinDate", null] },
+                  { $gt: ["$guardDetails.joinDate", selectedMonthStart] }
+                ]
+              },
+              "$guardDetails.joinDate",
+              selectedMonthStart
+            ]
+          },
+          effectiveEndDate: {
+            $cond: [
+              {
+                $and: [
+                  { $ne: ["$deletedAt", null] },
+                  { $lt: ["$deletedAt", selectedMonthEnd] }
+                ]
+              },
+              "$deletedAt",
+              selectedMonthEnd
             ]
           }
         }
       },
+
+      // Calculate worked days
+      {
+        $addFields: {
+          workedDays: {
+            $ceil: {
+              $divide: [
+                { $subtract: ["$effectiveEndDate", "$effectiveStartDate"] },
+                1000 * 60 * 60 * 24
+              ]
+            }
+          }
+        }
+      },
+
+      // Final eligible condition
+      {
+        $match: {
+          $expr: {
+            $or: [
+              { $eq: ["$isDeleted", 0] },
+              {
+                $and: [
+                  { $eq: ["$isDeleted", 1] },
+                  { $gte: ["$workedDays", "$salarySetting.days"] }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      // {
+      //   $match: {
+      //     $expr: {
+      //       $or: [
+      //         { $eq: ["$deletedAt", null] },
+      //         { $gte: ["$deletedAt", "$guardDetails.joinDate"] }
+      //       ]
+      //     }
+      //   }
+      // },
       ...(search
         ? [{
           $match: {
@@ -1963,8 +2145,28 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
     const salaryMonthDate = moment.utc(`${year}-${paddedMonth}-01`);
     const guardJoinDate = moment.utc(guardDetails.joinDate);
 
-    if (salaryMonthDate.isBefore(guardJoinDate, "month") || (guardDetails?.user?.deletedAt && guardDetails?.user?.deletedAt < guardDetails?.joinDate)) {
+    if (salaryMonthDate.isBefore(guardJoinDate, "month") || (guard?.deletedAt && guard?.deletedAt < guardDetails?.joinDate)) {
       return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);
+    }
+
+    if (guard?.deletedAt) {
+      const joinDate = new Date(guardDetails.joinDate);
+      // Deletion & minimum working days check
+      const payrollSetting = await Setting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+      const requiredDays = payrollSetting?.days ?? 0;
+      const deletedAt = new Date(guard.deletedAt);
+
+      const sameMonth =
+        deletedAt.getFullYear() === joinDate.getFullYear() &&
+        deletedAt.getMonth() === joinDate.getMonth();
+
+      if (sameMonth) {
+        const workedDays = deletedAt.getDate() - joinDate.getDate() + 1;
+        if (workedDays < requiredDays) return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);;
+      } else {
+        const workedDays = deletedAt.getDate();
+        if (workedDays < requiredDays) return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);;
+      }
     }
 
     // Prevent duplicate salary record
@@ -2073,6 +2275,26 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
             error: req.t("salary.Cannot_release_before_joinDate"),
           });
           continue;
+        }
+
+        if (guardDetails?.user?.deletedAt) {
+          const joinDate = new Date(guardDetails.joinDate);
+          // Deletion & minimum working days check
+          const payrollSetting = await Setting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+          const requiredDays = payrollSetting?.days ?? 0;
+          const deletedAt = new Date(guardDetails?.user?.deletedAt);
+
+          const sameMonth =
+            deletedAt.getFullYear() === joinDate.getFullYear() &&
+            deletedAt.getMonth() === joinDate.getMonth();
+
+          if (sameMonth) {
+            const workedDays = deletedAt.getDate() - joinDate.getDate() + 1;
+            if (workedDays < requiredDays) continue;
+          } else {
+            const workedDays = deletedAt.getDate();
+            if (workedDays < requiredDays) continue;
+          }
         }
 
         // check for pending leave request

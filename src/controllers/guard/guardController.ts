@@ -713,14 +713,12 @@ async function deleteGuard(req: Request, res: Response) {
       );
     }
 
-    // Reject future leaves
-    const today = moment().startOf("day").toDate();
+    // Reject leaves
     await Leave.updateMany(
       {
         userId: guard._id,
         isDeleted: 0,
         status: LeaveStatus.PENDING,
-        "leaveDate.date": { $gte: today },
       },
       {
         $set: {
