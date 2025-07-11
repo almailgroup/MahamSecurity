@@ -339,11 +339,13 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                 </CardContent>
               </Card>
               <Card className="md:col-span-3 relative border-solid">
-                {/* <div className='absolute -rotate-45 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20'>
-                  {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={500} width={500} className='h-32' onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }} />}
-                </div> */}
+                {paySlipData?.isSalaryGiven && !selectPayslip &&
+                  <div className='absolute -rotate-45 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20'>
+                    {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={500} width={500} className='h-32' onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }} />}
+                  </div>
+                }
                 <div className="flex flex-1 flex-col w-full h-full min-h-[650px]">
                   {selectPayslip ? <Loading /> :
                     <>
