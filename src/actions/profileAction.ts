@@ -192,3 +192,36 @@ export async function createLeaveSettings(payload: CreateLeaveSettingsPayload) {
     }
 }
 
+export async function getAdminSetting() {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getAdminSettingList)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+export interface CreateAdminSettingsPayload {
+    type: number;
+    days: number;
+}
+
+export async function createAdminSettings(payload: CreateAdminSettingsPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addUpdateAdminSetting, payload)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+

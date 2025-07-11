@@ -252,4 +252,9 @@ export const routeArray = [
         permissionName: [],
         userType: [UserType.SITES]
     },
+     {
+        routeName: "/admin-setting",
+        permissionName: ["admin_setting_view"],
+        userType: [UserType.ADMIN, UserType.SUB_ADMIN]
+    },
 ];

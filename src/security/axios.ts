@@ -162,7 +162,7 @@ const ADMIN_API_URL = {
   dashboardSummury: path(BASE_URL, "/payroll/dashboard-summary"),
   monthlyPayrollStatus: path(BASE_URL, "/payroll/monthly-status"),
   payrollGuardList: path(BASE_URL, "/payroll/guard-list"),
-  releaseSalaryInBulk: path(BASE_URL, "/payroll/release-bulk"),  
+  releaseSalaryInBulk: path(BASE_URL, "/payroll/release-bulk"),
   sendPayslipByEmail: path(BASE_URL, "/payroll/send-payslip-email"),
   updateBonusOvertime: path(BASE_URL, "/payroll/update-overtime-bonus"),
 
@@ -220,10 +220,13 @@ const ADMIN_API_URL = {
   complainUpdateStatus: path(BASE_URL, "/complain/update-complain-status"),
   complainDetails: path(BASE_URL, "/complain/get-complain-one-details"),
 
-    // CMS Module
+  // CMS Module
   listCms: path(BASE_URL, "/cms/get-cms"),
   addCms: path(BASE_URL, "/cms/add-cms"),
 
+  // Admin setting Module
+  addUpdateAdminSetting: path(BASE_URL, "/setting/add-update-setting"),
+  getAdminSettingList: path(BASE_URL, "/setting/get-setting"),
 
 };
 

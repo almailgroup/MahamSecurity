@@ -181,5 +181,11 @@
     "swiftCode_max": "SWIFT code must not exceed 16 characters.",
     "swiftCode_required": "SWIFT code is required.",
     "guards_must_be_array": "At least one guard must be provided with valid bank details."
+  },
+  "adminsetting": {
+    "days_required": "Days is required",
+    "days_min": "Days must be at least 1 day",
+    "days_max": "Days must be at most 31 days",
+    "days_number_required": "Days must be a number"
   }
 }

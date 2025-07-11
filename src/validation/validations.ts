@@ -2026,3 +2026,15 @@ export const buckLeaveUpdateValidationSchema = (t: any) =>
     ).nonempty({ message: t("leave.leaves_must_be_array") }),
   });
 
+export const adminSettingValidationSchema = (t: any) =>
+  z.object({
+    days: z
+      .number({
+        // required_error: t("adminsetting.days_required"),
+        invalid_type_error: t("adminsetting.days_required"),
+      })
+      .min(0, { message: t("adminsetting.days_min") })
+      .max(31, { message: t("adminsetting.days_max") }),
+  });
+
+

@@ -72,6 +72,7 @@ export function useMenuList(pathname: string): Group[] {
   const adminRolePermissionList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && (permissions.includes("admin_role_list") || permissions.includes("sub_admin_list")))
   const adminSupportTicketList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_support_ticket_list"));
   const adminCmsList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_cms_page_view"));
+  const adminSettingList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_setting_view"));
 
   const cmpGuardTypeList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_list"));
   const cmpGuardList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_list"));
@@ -115,7 +116,7 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/company`,
               label: t("company_module.company"),
-              active: pathname.includes("company") || pathname.includes("guard/list") || pathname.includes("site/list") ||  pathname.includes("guard/view") ||  pathname.includes("site/view"),
+              active: pathname.includes("company") || pathname.includes("guard/list") || pathname.includes("site/list") || pathname.includes("guard/view") || pathname.includes("site/view"),
               icon: <InstructionIcon className="size-5" />,
               submenus: []
             }
@@ -204,6 +205,23 @@ export function useMenuList(pathname: string): Group[] {
               label: t("cms.cms"),
               active: pathname.includes("/cms"),
               icon: <LeavePolicyIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
+      ]
+      : []),
+
+    ...(adminSettingList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/admin-setting`,
+              label: t("admin_setting.admin_setting"),
+              active: pathname.includes("admin-setting"),
+              icon: <InstructionIcon className="size-5" />,
               submenus: []
             }
           ]
