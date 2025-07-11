@@ -76,7 +76,6 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
         },
     )
 
-    console.log(payrollData, "payrollData");
 
     // Initialize formik with proper default values
     const formik = useFormik<payrollEditPayload>({
