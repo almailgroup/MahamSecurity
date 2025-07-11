@@ -32,10 +32,79 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   const router = useRouter()
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
+  const [selectPayslip, setSelectPayslip] = useState<boolean>(false);
   const printRef = useRef<HTMLDivElement>(null);
   const searchParams = useSearchParams() as { get: (key: string) => string | null };
   const guardId: any = searchParams.get("id");
   const hasSetInitialMonth = useRef(false);
+  const [years, setYears] = useState<number[]>([]);
+  const [monthsByYear, setMonthsByYear] = useState<any>({});
+
+  // Get years and months based on guard's join date
+  const getYearsAndMonthsFromJoinDate = async (guardDeleted: number, guardDeletedAt?: Date, guardJoinDate?: Date) => {
+    const joinDateStr = guardJoinDate;
+    if (!joinDateStr) {
+      setYears([])
+      setMonthsByYear({})
+    }
+
+    const joinDate = moment(joinDateStr);
+    const currentMoment = moment();
+
+    // Determine if guard is deleted
+    const isDeleted = guardDeleted !== 0;
+    const deletedAtStr = guardDeletedAt;
+
+    // Determine the cutoff month
+    let cutoffMonth = currentMoment.month();
+    let cutoffYear = currentMoment.year();
+
+    if (isDeleted && deletedAtStr) {
+      const deletedMoment = moment(deletedAtStr);
+
+      // If deleted in current month → exclude it
+      if (!deletedMoment.isSame(currentMoment, "month")) {
+        cutoffMonth = deletedMoment.month() + 1;
+        cutoffYear = deletedMoment.year();
+      }
+    }
+
+    const joinYear = joinDate.year();
+    const joinMonth = joinDate.month(); // 0-based
+
+    // Guard joined after current/deleted cutoff → no data
+    if (joinYear > cutoffYear || (joinYear === cutoffYear && joinMonth >= cutoffMonth)) {
+      setYears([])
+      setMonthsByYear({})
+    }
+
+    const monthNames = moment.months();
+    const newYears: number[] = [];
+    const newMonthsByYear: { [key: number]: string[] } = {};
+
+    for (let year = joinYear; year <= cutoffYear; year++) {
+      newYears.push(year);
+
+      if (year === joinYear && year === cutoffYear) {
+        // Same year: from joinMonth to cutoffMonth - 1
+        newMonthsByYear[year] = monthNames.slice(joinMonth, cutoffMonth);
+      } else if (year === joinYear) {
+        // Join year only: from joinMonth to December
+        newMonthsByYear[year] = monthNames.slice(joinMonth);
+      } else if (year === cutoffYear) {
+        // Last year: from Jan to cutoffMonth - 1
+        newMonthsByYear[year] = monthNames.slice(0, cutoffMonth);
+      } else {
+        // Full middle year
+        newMonthsByYear[year] = [...monthNames];
+      }
+    }
+    setYears(newYears)
+    setMonthsByYear(newMonthsByYear)
+    const lastMonth = newMonthsByYear[selectedYear][newMonthsByYear[selectedYear].length - 1];
+    setSelectedMonth(lastMonth);
+  };
+
 
   // Get profile
   const { data: guardData, isFetching: isGuardDetailFetching, } = useQuery(
@@ -44,6 +113,9 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
       const response = await getGuardByIdApi(guardId);
       if (response?.status == 2) {
         handleApiError(response)
+      }
+      if (response?.data) {
+        await getYearsAndMonthsFromJoinDate(response?.data?.isDeleted, response?.data?.deletedAt, response?.data?.guard?.joinDate);
       }
       return response?.data
     },
@@ -59,7 +131,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   };
   const [selectedMonth, setSelectedMonth] = useState<string>(getPreviousMonth());
 
-  const { data: paySlipData, isFetching } = useQuery(
+  const { data: paySlipData, isFetching: isSalaryDetailFetching } = useQuery(
     ['monthlySummary', selectedYear, selectedMonth, guardId],
     async () => {
       if (!selectedMonth || !selectedYear || !guardId) return null;
@@ -95,7 +167,8 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         handleApiError(response);
         return null;
       }
-
+      hasSetInitialMonth.current = true;
+      setSelectPayslip(false);
       return response?.data;
     },
     {
@@ -103,74 +176,6 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
       refetchOnWindowFocus: false,
     }
   );
-
-  // Get years and months based on guard's join date
-  const getYearsAndMonthsFromJoinDate = () => {
-    const joinDateStr = paySlipData?.guard?.guardDetails?.joinDate;
-    if (!joinDateStr) return { years: [], monthsByYear: {} };
-
-    const joinDate = moment(joinDateStr);
-    const currentMoment = moment();
-
-    // Determine if guard is deleted
-    const isDeleted = paySlipData?.guard?.isDeleted !== 0;
-    const deletedAtStr = paySlipData?.guard?.deletedAt;
-
-    // Determine the cutoff month
-    let cutoffMonth = currentMoment.month();
-    let cutoffYear = currentMoment.year();
-
-    if (isDeleted && deletedAtStr) {
-      const deletedMoment = moment(deletedAtStr);
-
-      // If deleted in current month → exclude it
-      if (!deletedMoment.isSame(currentMoment, "month")) {
-        cutoffMonth = deletedMoment.month() + 1;
-        cutoffYear = deletedMoment.year();
-      }
-    }
-
-    const joinYear = joinDate.year();
-    const joinMonth = joinDate.month(); // 0-based
-
-    // Guard joined after current/deleted cutoff → no data
-    if (joinYear > cutoffYear || (joinYear === cutoffYear && joinMonth >= cutoffMonth)) {
-      return { years: [], monthsByYear: {} };
-    }
-
-    const monthNames = moment.months();
-    const years: number[] = [];
-    const monthsByYear: { [key: number]: string[] } = {};
-
-    for (let year = joinYear; year <= cutoffYear; year++) {
-      years.push(year);
-
-      if (year === joinYear && year === cutoffYear) {
-        // Same year: from joinMonth to cutoffMonth - 1
-        monthsByYear[year] = monthNames.slice(joinMonth, cutoffMonth);
-      } else if (year === joinYear) {
-        // Join year only: from joinMonth to December
-        monthsByYear[year] = monthNames.slice(joinMonth);
-      } else if (year === cutoffYear) {
-        // Last year: from Jan to cutoffMonth - 1
-        monthsByYear[year] = monthNames.slice(0, cutoffMonth);
-      } else {
-        // Full middle year
-        monthsByYear[year] = [...monthNames];
-      }
-    }
-
-    return { years, monthsByYear };
-  };
-
-  const { years, monthsByYear } = getYearsAndMonthsFromJoinDate();
-  useEffect(() => {
-    if (!hasSetInitialMonth.current && !isEmpty(monthsByYear) && selectedYear && monthsByYear[selectedYear]?.length > 0) {
-      const lastMonth = monthsByYear[selectedYear][monthsByYear[selectedYear].length - 1];
-      setSelectedMonth(lastMonth);
-      hasSetInitialMonth.current = true;
-    }
-  }, [monthsByYear, selectedYear]);
 
   const handleDownloadPdf = async (): Promise<void> => {
     try {
@@ -214,9 +219,9 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   return (
     <>
       {
-        isFetching || isGuardDetailFetching ?
+        !hasSetInitialMonth.current && (isSalaryDetailFetching || isGuardDetailFetching) ?
           <Loading />
-          : !paySlipData ?
+          : !hasSetInitialMonth.current && !paySlipData ?
             <Card className="md:col-span-3 flex items-center justify-center h-[700px]">
               <CardContent className="text-center">
                 <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
@@ -310,7 +315,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                 <CardContent>
                   <div className="p-2 rounded-md text-white dark:text-muted-foreground dark:border-muted my-2">
                     <ul className='max-md:flex max-md:flex-wrap gap-2'>
-                      {monthsByYear[selectedYear]?.map((month) => (
+                      {monthsByYear[selectedYear]?.map((month: any) => (
                         <li
                           key={month}
                           className={clsx(
@@ -321,7 +326,10 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                             "dark:text-foreground",
                             "dark:hover:bg-muted"
                           )}
-                          onClick={() => setSelectedMonth(month)}
+                          onClick={() => {
+                            setSelectedMonth(month);
+                            setSelectPayslip(true);
+                          }}
                         >
                           <p className="p-1 md:p-2">{month}</p>
                         </li>
@@ -331,159 +339,164 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                 </CardContent>
               </Card>
               <Card className="md:col-span-3 relative border-solid">
-                <div className='absolute -rotate-45 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20'>
+                {/* <div className='absolute -rotate-45 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20'>
                   {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={500} width={500} className='h-32' onError={(e) => {
                     e.currentTarget.style.display = 'none';
                   }} />}
-                </div>
+                </div> */}
                 <div className="flex flex-1 flex-col w-full h-full min-h-[650px]">
-                  {!paySlipData?.isSalaryGiven ?
-                    <div className="flex flex-1 flex-col items-center justify-center py-12 gap-4">
-                      <FileX className="w-12 h-12 text-muted-foreground" />
-                      <p className="text-lg font-semibold text-muted-foreground">
-                        {t("salary.no_payslip_found")}
-                      </p>
-                      <p className="text-sm text-muted-foreground text-center max-w-md">
-                        {t("salary.payslip_will_be_generated_once_salary_is_released")}
-                      </p>
-                    </div>
-                    // <div className="relative">
-                    //   <PayslipSkeleton paySlipData={paySlipData} />
-                    // </div>
-                    :
-                    <CardContent className="">
-                      <div className="flex-1 rounded-md py-1 dark:border-muted dark:bg-card">
-                        <div className="flex items-center justify-center flex-col">
-                          <div className="w-full p-4 my-2 rounded dark:bg-background" ref={printRef}>
-                            <div className="flex justify-between">
-                              <div className="w-[40%]">
-                                <h4 className="text-lg font-semibold text-foreground">
-                                  {t("salary.payslip")} {selectedMonth} {selectedYear}
-                                </h4>
-                                <p className="mt-1 text-gray-600 text-sm dark:text-muted-foreground">{paySlipData?.company?.companyDetails?.companyName}</p>
-                                {!isEmpty(paySlipData?.company?.companyDetails?.address?.fullAddress) ? (
-                                  <>
-                                    <p className="text-gray-500 text-sm mt-1 dark:text-muted-foreground">
-                                      {paySlipData?.company?.companyDetails?.address?.fullAddress}, {paySlipData?.company?.companyDetails?.address?.city}
-                                    </p>
-                                    <p className="text-gray-500 text-sm mt-1 dark:text-muted-foreground">
-                                      {paySlipData?.company?.companyDetails?.address?.state}, {paySlipData?.company?.companyDetails?.address?.country}, {paySlipData?.company?.companyDetails?.address?.zipCode}.
-                                    </p>
-                                  </>
-                                ) : t("general_module.na")}
-                              </div>
-                              {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={120} width={120} className='h-10' onError={(e) => {
-                                e.currentTarget.style.display = 'none';
-                              }} />}
-                            </div>
-                            <p className="mt-4 mb-1 font-semibold text-base text-foreground">{paySlipData?.guard?.name}</p>
-                            <div className="gap-4 border-t border-slate-600 py-4 text-sm grid gap-y-1 dark:border-muted">
-                              <div className="grid gap-4 py-2 grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 border-b dark:border-muted">
-                                {[
-                                  [t("salary.emp_number"), paySlipData?.guard?.guardDetails?.guardNumber ?? t("general_module.na")],
-                                  [t("salary.date_joined"), formatDate(paySlipData?.guard?.guardDetails?.joinDate) ?? t("general_module.na")],
-                                  [t("salary.job_title"), paySlipData?.guard?.jobTitle ?? t("salary.security_guard")],
-                                  [t("salary.guard_type"), paySlipData?.guard?.guardDetails?.guardType?.title ?? t("general_module.na")],
-                                  [t("salary.email"), paySlipData?.guard?.email ?? t("general_module.na")],
-                                  [t("salary.mobile_number"), paySlipData?.guard?.mobile ?? t("general_module.na")],
-                                  [t("salary.account_holder"), paySlipData?.payrollSetting?.bankDetails?.accountHolderName ?? t("general_module.na")],
-                                  [t("salary.bank_name1"), paySlipData?.payrollSetting?.bankDetails?.bankName ?? t("general_module.na")],
-                                  [t("salary.bank_swift_code"), paySlipData?.payrollSetting?.bankDetails?.swiftCode ?? t("general_module.na")],
-                                  [t("salary.account_no"), paySlipData?.payrollSetting?.bankDetails?.accountNumber ?? t("general_module.na")],
-                                ].map(([label, value], i) => (
-                                  <div key={i} className="flex flex-col">
-                                    <span className="font-semibold text-foreground">{label}</span>
-                                    <span className="text-foreground">{value}</span>
+                  {selectPayslip ? <Loading /> :
+                    <>
+                      {!paySlipData?.isSalaryGiven ?
+                        <div className="flex flex-1 flex-col items-center justify-center py-12 gap-4">
+                          <FileX className="w-12 h-12 text-muted-foreground" />
+                          <p className="text-lg font-semibold text-muted-foreground">
+                            {t("salary.no_payslip_found")}
+                          </p>
+                          <p className="text-sm text-muted-foreground text-center max-w-md">
+                            {t("salary.payslip_will_be_generated_once_salary_is_released")}
+                          </p>
+                        </div>
+                        // <div className="relative">
+                        //   <PayslipSkeleton paySlipData={paySlipData} />
+                        // </div>
+                        :
+                        <CardContent className="">
+                          <div className="flex-1 rounded-md py-1 dark:border-muted dark:bg-card">
+                            <div className="flex items-center justify-center flex-col">
+                              <div className="w-full p-4 my-2 rounded dark:bg-background" ref={printRef}>
+                                <div className="flex justify-between">
+                                  <div className="w-[40%]">
+                                    <h4 className="text-lg font-semibold text-foreground">
+                                      {t("salary.payslip")} {selectedMonth} {selectedYear}
+                                    </h4>
+                                    <p className="mt-1 text-gray-600 text-sm dark:text-muted-foreground">{paySlipData?.company?.companyDetails?.companyName}</p>
+                                    {!isEmpty(paySlipData?.company?.companyDetails?.address?.fullAddress) ? (
+                                      <>
+                                        <p className="text-gray-500 text-sm mt-1 dark:text-muted-foreground">
+                                          {paySlipData?.company?.companyDetails?.address?.fullAddress}, {paySlipData?.company?.companyDetails?.address?.city}
+                                        </p>
+                                        <p className="text-gray-500 text-sm mt-1 dark:text-muted-foreground">
+                                          {paySlipData?.company?.companyDetails?.address?.state}, {paySlipData?.company?.companyDetails?.address?.country}, {paySlipData?.company?.companyDetails?.address?.zipCode}.
+                                        </p>
+                                      </>
+                                    ) : t("general_module.na")}
                                   </div>
-                                ))}
-                              </div>
-                            </div>
-                            <div className="border-t border-slate-400 dark:border-muted">
-                              <h5 className="text-sm font-semibold mt-6 mb-2 text-foreground">{t("salary.salary_details")}</h5>
-                              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4 text-sm border-t border-slate-400 dark:border-muted">
-                                <div className="mt-2">
-                                  <p className="text-sm text-muted-foreground">{t("salary.actual_payable_days")}</p>
-                                  <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalPresentDays}</p>
+                                  {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={120} width={120} className='h-10' onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }} />}
                                 </div>
-                                <div className="mt-2">
-                                  <p className="text-sm text-muted-foreground">{t("salary.total_working_days")}</p>
-                                  <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalWorkingDays}</p>
+                                <p className="mt-4 mb-1 font-semibold text-base text-foreground">{paySlipData?.guard?.name}</p>
+                                <div className="gap-4 border-t border-slate-600 py-4 text-sm grid gap-y-1 dark:border-muted">
+                                  <div className="grid gap-4 py-2 grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 border-b dark:border-muted">
+                                    {[
+                                      [t("salary.emp_number"), paySlipData?.guard?.guardDetails?.guardNumber ?? t("general_module.na")],
+                                      [t("salary.date_joined"), formatDate(paySlipData?.guard?.guardDetails?.joinDate) ?? t("general_module.na")],
+                                      [t("salary.job_title"), paySlipData?.guard?.jobTitle ?? t("salary.security_guard")],
+                                      [t("salary.guard_type"), paySlipData?.guard?.guardDetails?.guardType?.title ?? t("general_module.na")],
+                                      [t("salary.email"), paySlipData?.guard?.email ?? t("general_module.na")],
+                                      [t("salary.mobile_number"), paySlipData?.guard?.mobile ?? t("general_module.na")],
+                                      [t("salary.account_holder"), paySlipData?.payrollSetting?.bankDetails?.accountHolderName ?? t("general_module.na")],
+                                      [t("salary.bank_name1"), paySlipData?.payrollSetting?.bankDetails?.bankName ?? t("general_module.na")],
+                                      [t("salary.bank_swift_code"), paySlipData?.payrollSetting?.bankDetails?.swiftCode ?? t("general_module.na")],
+                                      [t("salary.account_no"), paySlipData?.payrollSetting?.bankDetails?.accountNumber ?? t("general_module.na")],
+                                    ].map(([label, value], i) => (
+                                      <div key={i} className="flex flex-col">
+                                        <span className="font-semibold text-foreground">{label}</span>
+                                        <span className="text-foreground">{value}</span>
+                                      </div>
+                                    ))}
+                                  </div>
                                 </div>
-                                <div className="mt-2">
-                                  <p className="text-sm text-muted-foreground">{t("salary.loss_of_pay_days")}</p>
-                                  <p className="text-foreground text-base font-medium">{paySlipData?.summary?.leaves?.unpaid}</p>
+                                <div className="border-t border-slate-400 dark:border-muted">
+                                  <h5 className="text-sm font-semibold mt-6 mb-2 text-foreground">{t("salary.salary_details")}</h5>
+                                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4 text-sm border-t border-slate-400 dark:border-muted">
+                                    <div className="mt-2">
+                                      <p className="text-sm text-muted-foreground">{t("salary.actual_payable_days")}</p>
+                                      <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalPresentDays}</p>
+                                    </div>
+                                    <div className="mt-2">
+                                      <p className="text-sm text-muted-foreground">{t("salary.total_working_days")}</p>
+                                      <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalWorkingDays}</p>
+                                    </div>
+                                    <div className="mt-2">
+                                      <p className="text-sm text-muted-foreground">{t("salary.loss_of_pay_days")}</p>
+                                      <p className="text-foreground text-base font-medium">{paySlipData?.summary?.leaves?.unpaid}</p>
+                                    </div>
+                                    <div className="mt-2">
+                                      <p className="text-sm text-muted-foreground">{t("salary.holidays")}</p>
+                                      <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalHolidays}</p>
+                                    </div>
+                                  </div>
                                 </div>
-                                <div className="mt-2">
-                                  <p className="text-sm text-muted-foreground">{t("salary.holidays")}</p>
-                                  <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalHolidays}</p>
-                                </div>
-                              </div>
-                            </div>
-                            <h5 className="text-sm font-semibold mt-6 text-foreground">{t("salary.earnings")}</h5>
-                            <div className="flex flex-col gap-1 text-sm text-foreground sm:w-[60%] lg:w-[40%] ms-auto pe-2">
-                              <div className="flex justify-between">
-                                <span>{t("salary.basic_wage")}:</span>
-                                <span>${(paySlipData?.payrollSetting?.basicWage ?? 0).toFixed(2)}</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>{t("salary.gross_wage")}:</span>
-                                <span>${(paySlipData?.payrollSetting?.grossWage ?? 0).toFixed(2)}</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>{t("salary.net_wage")}:</span>
-                                <span>${(paySlipData?.payrollSetting?.netWage ?? 0).toFixed(2)}</span>
-                              </div>
-                              {/* <div className="flex justify-between">
+                                <h5 className="text-sm font-semibold mt-6 text-foreground">{t("salary.earnings")}</h5>
+                                <div className="flex flex-col gap-1 text-sm text-foreground sm:w-[60%] lg:w-[40%] ms-auto pe-2">
+                                  <div className="flex justify-between">
+                                    <span>{t("salary.basic_wage")}:</span>
+                                    <span>${(paySlipData?.payrollSetting?.basicWage ?? 0).toFixed(2)}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span>{t("salary.gross_wage")}:</span>
+                                    <span>${(paySlipData?.payrollSetting?.grossWage ?? 0).toFixed(2)}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span>{t("salary.net_wage")}:</span>
+                                    <span>${(paySlipData?.payrollSetting?.netWage ?? 0).toFixed(2)}</span>
+                                  </div>
+                                  {/* <div className="flex justify-between">
                         <span>Total Wage:</span>
                         <span>${paySlipData?.payrollSummary?.totalWage?.toFixed(2)}</span>
                       </div> */}
-                              <div className="flex justify-between">
-                                <span>{t("salary.present_days_wage")}:</span>
-                                <span>${paySlipData?.payrollSummary?.presentDaysWage?.toFixed(2)}</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>{t("salary.overtime_amount")}:</span>
-                                <span>${paySlipData?.payrollSummary?.overTimeAmount?.toFixed(2)}</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>{t("salary.bonus")}:</span>
-                                <span>${paySlipData?.bonus?.toFixed(2)}</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>{t("salary.unpaid_leave_cut")}:</span>
-                                <span>${paySlipData?.payrollSummary?.unpaidLeaveCut?.toFixed(2)}</span>
-                              </div>
-                              {/* <div className="flex justify-between">
+                                  <div className="flex justify-between">
+                                    <span>{t("salary.present_days_wage")}:</span>
+                                    <span>${paySlipData?.payrollSummary?.presentDaysWage?.toFixed(2)}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span>{t("salary.overtime_amount")}:</span>
+                                    <span>${paySlipData?.payrollSummary?.overTimeAmount?.toFixed(2)}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span>{t("salary.bonus")}:</span>
+                                    <span>${paySlipData?.bonus?.toFixed(2)}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span>{t("salary.unpaid_leave_cut")}:</span>
+                                    <span>${paySlipData?.payrollSummary?.unpaidLeaveCut?.toFixed(2)}</span>
+                                  </div>
+                                  {/* <div className="flex justify-between">
                         <span>Tax Amount:</span>
                         <span>₹{paySlipData?.payrollSummary?.taxAmount?.toFixed(2)}</span>
                       </div> */}
-                            </div>
+                                </div>
 
-                            <div className="bg-gray-200 my-4 p-2 dark:bg-secondary rounded-sm">
-                              <div className="flex justify-between text-sm font-semibold sm:w-[60%] lg:w-[40%] ms-auto">
-                                <span>{t("salary.payable_salary")}:</span>
-                                <span>${paySlipData?.payrollSummary?.netSalary?.toFixed(2)}</span>
-                              </div>
-                              <div className="flex justify-between text-sm sm:w-[60%] lg:w-[40%] font-semibold  ms-auto">
-                                <span>{t("salary.salary_in_words")}:</span>
-                                <span className="italic text-sm">
-                                  {toWords(Math.floor(paySlipData?.payrollSummary?.netSalary || 0))}
-                                </span>
+                                <div className="bg-gray-200 my-4 p-2 dark:bg-secondary rounded-sm">
+                                  <div className="flex justify-between text-sm font-semibold sm:w-[60%] lg:w-[40%] ms-auto">
+                                    <span>{t("salary.payable_salary")}:</span>
+                                    <span>${paySlipData?.payrollSummary?.netSalary?.toFixed(2)}</span>
+                                  </div>
+                                  <div className="flex justify-between text-sm sm:w-[60%] lg:w-[40%] font-semibold  ms-auto">
+                                    <span>{t("salary.salary_in_words")}:</span>
+                                    <span className="italic text-sm">
+                                      {toWords(Math.floor(paySlipData?.payrollSummary?.netSalary || 0))}
+                                    </span>
+                                  </div>
+                                </div>
+                                <p className="mb-1 text-sm text-foreground">
+                                  <strong>{t("salary.note")} :</strong>{' '}
+                                  <span className="italic">
+                                    {t("salary.all_amounts_displayed_in_this_payslip_are_in")} <strong>{t("salary.usd")} ($)</strong>
+                                  </span>
+                                </p>
+                                <p className="italic text-[11px] mt-1 text-foreground">
+                                  {t("salary.this_is_computer_generated_statement_does_not_require_signature")}
+                                </p>
                               </div>
                             </div>
-                            <p className="mb-1 text-sm text-foreground">
-                              <strong>{t("salary.note")} :</strong>{' '}
-                              <span className="italic">
-                                {t("salary.all_amounts_displayed_in_this_payslip_are_in")} <strong>{t("salary.usd")} ($)</strong>
-                              </span>
-                            </p>
-                            <p className="italic text-[11px] mt-1 text-foreground">
-                              {t("salary.this_is_computer_generated_statement_does_not_require_signature")}
-                            </p>
                           </div>
-                        </div>
-                      </div>
-                    </CardContent>
+
+                        </CardContent>
+                      }
+                    </>
                   }
                 </div>
               </Card>
@@ -495,7 +508,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                 selectedYear={selectedYear}
                 t={t}
               />
-            </div>
+            </div >
               : <Card className="md:col-span-3 flex items-center justify-center h-[700px]">
                 <CardContent className="text-center">
                   <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
