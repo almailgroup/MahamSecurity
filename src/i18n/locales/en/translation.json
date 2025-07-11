@@ -1079,5 +1079,16 @@
     "Term_and_condition_updated":"Cms updated successfully.",
     "Missing_required_fields":"Missing required fields.",
     "Term_and_condition_retrieved":"Cms retrieved successfully."
+  },
+  "setting":{
+  "days_min":"Day must be at least 0",
+  "days_max":"Day cannot exceed 31",
+  "created_successfully": "Setting created successfully.",
+  "updated_successfully": "Setting updated successfully.",
+  "not_found": "Setting not found.",
+   "fetched_successfully": "Settings fetched successfully",
+   "Invalid_setting_id": "Invalid setting id.",
+   "already_deleted": "Setting already deleted.",
+   "deleted_successfully": "Setting deleted successfully."
   }
 }

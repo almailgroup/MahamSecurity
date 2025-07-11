@@ -124,3 +124,7 @@ export enum CmsType {
   TERMS_AND_CONDITIONS = 2,
   EULA = 3
 }
+
+export enum SettingType {
+  ADTTENDANCEDAY = 1,
+}
