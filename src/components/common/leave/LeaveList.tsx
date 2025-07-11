@@ -68,9 +68,18 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
+    const queryKey = useMemo(() => [
+        "site-leave-list",
+        currentPage,
+        limit,
+        searchText,
+        filterOption,
+        endDate ? moment(endDate).format("YYYY-MM-DD") : null,
+        filterLeaveSite
+    ], [currentPage, limit, searchText, filterOption, endDate, filterLeaveSite]);
 
     const { data: listSiteData, isFetching: isFetchingSiteData } = useQuery(
-        useMemo(() => ["site-leave-list", currentPage, limit, searchText, filterOption, endDate, filterLeaveSite], [currentPage, limit, searchText, filterOption, endDate, filterLeaveSite]),
+        queryKey,
         async () => {
             const response = await siteLeaveList({
                 search: searchText,
@@ -80,17 +89,19 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
                 endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
                 leaveType: filterLeaveSite
-            })
+            });
 
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            setTotal(response.meta.total)
-            return response.data
+            return response;
         },
         {
             enabled: adminData?.userType === UserType.SITES,
             refetchOnWindowFocus: false,
+            onSuccess: (response) => {
+                setTotal(response?.meta?.total);
+            }
         }
     );
 
