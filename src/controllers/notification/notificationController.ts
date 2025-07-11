@@ -48,7 +48,8 @@ export const sendNotification = async (data: any) => {
       });
       notification = {
         ...notification?.toObject?.(),
-        sound: "sos.mp3",
+        sound: "emergency_alert",
+        channel_id: "emergency_channel",
       };
       android = {
         priority: "high",
