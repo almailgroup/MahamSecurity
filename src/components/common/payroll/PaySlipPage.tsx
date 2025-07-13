@@ -39,6 +39,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   const hasSetInitialMonth = useRef(false);
   const [years, setYears] = useState<number[]>([]);
   const [monthsByYear, setMonthsByYear] = useState<any>({});
+  const [modalOpen, setModalOpen] = useState(false);
 
   // Get years and months based on guard's join date
   const getYearsAndMonthsFromJoinDate = async (guardDeleted: number, guardDeletedAt?: Date, guardJoinDate?: Date) => {
@@ -76,6 +77,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
     if (joinYear > cutoffYear || (joinYear === cutoffYear && joinMonth >= cutoffMonth)) {
       setYears([])
       setMonthsByYear({})
+      return;
     }
 
     const monthNames = moment.months();
@@ -99,12 +101,18 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         newMonthsByYear[year] = [...monthNames];
       }
     }
+    const hasUsableMonths = Object.values(newMonthsByYear).some(months => months.length > 0);
+    if (!hasUsableMonths) {
+      setYears([]);
+      setMonthsByYear({});
+      return;
+    }
+
     setYears(newYears)
     setMonthsByYear(newMonthsByYear)
     const lastMonth = newMonthsByYear[selectedYear][newMonthsByYear[selectedYear].length - 1];
     setSelectedMonth(lastMonth);
   };
-
 
   // Get profile
   const { data: guardData, isFetching: isGuardDetailFetching, } = useQuery(
@@ -212,14 +220,14 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
     }
   };
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const joinDate = moment(guardData?.guard?.joinDate).format("MMMM D, YYYY");
-  const deletedAt = moment(guardData?.deletedAt).format("MMMM D, YYYY");
-
+  const joinDateMoment = moment(guardData?.guard?.joinDate);
+  const deletedAtMoment = moment(guardData?.deletedAt);
+  const isDeletedBeforeJoined = joinDateMoment.isValid() && deletedAtMoment.isValid() && deletedAtMoment.isBefore(joinDateMoment);
+  
   return (
     <>
       {
-        !hasSetInitialMonth.current && (isSalaryDetailFetching || isGuardDetailFetching) ?
+        !hasSetInitialMonth.current && (isSalaryDetailFetching || isGuardDetailFetching) ?  
           <Loading />
           : !isEmpty(monthsByYear) ? <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div className="flex items-center justify-end gap-3 mb-2 col-span-full">
@@ -486,7 +494,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
               t={t}
             />
           </div >
-            : !hasSetInitialMonth.current && !paySlipData && joinDate && deletedAt && joinDate < deletedAt
+            : isDeletedBeforeJoined
               ?
               <Card className="md:col-span-3 flex items-center justify-center h-[700px]">
                 <CardContent className="text-center">
@@ -496,7 +504,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                     {t("salary.no_salary_data")}
                   </h4>
                   <p className="text-sm text-muted-foreground mb-2">
-                    {`The guard was removed on ${deletedAt}, before their joining date of ${joinDate}.`}
+                    {`The guard was removed on ${deletedAtMoment.format("MMMM D, YYYY")}, before their joining date of ${joinDateMoment.format("MMMM D, YYYY")}.`}
                     {/* {t("salary.guard_not_joined_yet") || "This guard has not joined yet, so no salary data is available."} */}
                   </p>
 

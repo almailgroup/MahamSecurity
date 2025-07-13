@@ -154,15 +154,15 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
     // Fetch guard list
     const queryKey = useMemo(
-        () => ['payroll-dashboard-summury', currentMonthIndex, selectedYear],
-        [currentMonthIndex, selectedYear]
+        () => ['payroll-dashboard-summury', selectedMonthIndex, selectedYear],
+        [selectedMonthIndex, selectedYear]
     );
 
     const { isFetching, refetch: fetchDashboardSummury } = useQuery(
         queryKey,
         async () => {
             const params = {
-                month: currentMonthIndex, // because moment month is 0-indexed
+                month: +currentMonthIndex, // because moment month is 0-indexed
                 year: selectedYear,
             };
             const response = await dashboardSummuryPayload(params);
