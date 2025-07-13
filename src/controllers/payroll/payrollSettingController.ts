@@ -164,105 +164,6 @@ async function getAllPayrollSettings(req: Request, res: Response) {
         }
       },
       {
-        $addFields: {
-          expectedMonths: {
-            $map: {
-              input: {
-                $range: [
-                  {
-                    $add: [
-                      { $multiply: [{ $year: "$joinDate" }, 12] },
-                      { $month: "$joinDate" }
-                    ]
-                  },
-                  {
-                    $let: {
-                      vars: {
-                        endDate: {
-                          $cond: [
-                            {
-                              $and: [
-                                { $ifNull: ["$guardDetails.deletedAt", false] },
-                                { $lt: ["$guardDetails.deletedAt", "$joinDate"] }
-                              ]
-                            },
-                            "$joinDate", // prevent range from joining to earlier deleted date
-                            { $ifNull: ["$guardDetails.deletedAt", "$$NOW"] }
-                          ]
-                        }
-                      },
-                      in: {
-                        $add: [
-                          { $multiply: [{ $year: "$$endDate" }, 12] },
-                          { $month: "$$endDate" },
-                          1
-                        ]
-                      }
-                    }
-                  }
-                ]
-              },
-              as: "m",
-              in: {
-                year: {
-                  $floor: { $divide: ["$$m", 12] }
-                },
-                month: {
-                  $let: {
-                    vars: {
-                      mod: { $mod: ["$$m", 12] }
-                    },
-                    in: {
-                      $cond: [
-                        { $eq: ["$$mod", 0] },
-                        12,
-                        "$$mod"
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      {
-        $addFields: {
-          isReleasedAllMonthSalary: {
-            $eq: [
-              { $size: "$expectedMonths" },
-              {
-                $size: {
-                  $filter: {
-                    input: "$expectedMonths",
-                    as: "expected",
-                    cond: {
-                      $gt: [
-                        {
-                          $size: {
-                            $filter: {
-                              input: "$monthlySalaries",
-                              as: "actual",
-                              cond: {
-                                $and: [
-                                  { $eq: ["$$actual.year", "$$expected.year"] },
-                                  { $eq: ["$$actual.month", "$$expected.month"] }
-                                ]
-                              }
-                            }
-                          }
-                        },
-                        0
-                      ]
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        }
-      },
-      {
         $lookup: {
           from: "adminsettings",
           let: {},
@@ -327,25 +228,175 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       },
       {
         $addFields: {
+          expectedMonths: {
+            $let: {
+              vars: {
+                monthsArray: {
+                  $map: {
+                    input: {
+                      $range: [
+                        {
+                          $add: [
+                            { $multiply: [{ $year: "$joinDate" }, 12] },
+                            { $month: "$joinDate" }
+                          ]
+                        },
+                        {
+                          $let: {
+                            vars: {
+                              endDate: {
+                                $cond: [
+                                  {
+                                    $and: [
+                                      { $ifNull: ["$guardDetails.deletedAt", false] },
+                                      { $lt: ["$guardDetails.deletedAt", "$joinDate"] }
+                                    ]
+                                  },
+                                  "$joinDate",
+                                  { $ifNull: ["$guardDetails.deletedAt", "$$NOW"] }
+                                ]
+                              }
+                            },
+                            in: {
+                              $add: [
+                                { $multiply: [{ $year: "$$endDate" }, 12] },
+                                { $month: "$$endDate" },
+                                1
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    as: "m",
+                    in: {
+                      year: { $floor: { $divide: ["$$m", 12] } },
+                      month: {
+                        $let: {
+                          vars: { mod: { $mod: ["$$m", 12] } },
+                          in: { $cond: [{ $eq: ["$$mod", 0] }, 12, "$$mod"] }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              in: {
+                $let: {
+                  vars: {
+                    lastMonthObj: {
+                      $arrayElemAt: [
+                        "$$monthsArray",
+                        { $subtract: [{ $size: "$$monthsArray" }, 1] }
+                      ]
+                    }
+                  },
+                  in: {
+                    $cond: [
+                      {
+                        $and: [
+                          { $eq: ["$guardDetails.isDeleted", 1] },
+                          { $ne: ["$deletedDayOfMonth", null] },
+                          { $ne: ["$salarySetting.days", null] },
+                          { $lt: ["$deletedDayOfMonth", "$salarySetting.days"] },
+                          { $eq: [{ $year: "$guardDetails.deletedAt" }, "$$lastMonthObj.year"] },
+                          { $eq: [{ $month: "$guardDetails.deletedAt" }, "$$lastMonthObj.month"] }
+                        ]
+                      },
+                      {
+                        $slice: [
+                          "$$monthsArray",
+                          0,
+                          { $subtract: [{ $size: "$$monthsArray" }, 1] }
+                        ]
+                      },
+                      "$$monthsArray"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        $addFields: {
+          isReleasedAllMonthSalary: {
+            $eq: [
+              { $size: "$expectedMonths" },
+              {
+                $size: {
+                  $filter: {
+                    input: "$expectedMonths",
+                    as: "expected",
+                    cond: {
+                      $gt: [
+                        {
+                          $size: {
+                            $filter: {
+                              input: "$monthlySalaries",
+                              as: "actual",
+                              cond: {
+                                $and: [
+                                  { $eq: ["$$actual.year", "$$expected.year"] },
+                                  { $eq: ["$$actual.month", "$$expected.month"] }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        0
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        $addFields: {
           hasValidWorkPeriod: {
             $cond: [
               { $eq: ["$guardDetails.isDeleted", 0] },
-              {
-                $or: [
-                  { $eq: ["$guardDetails.deletedAt", null] },
-                  { $gte: ["$guardDetails.deletedAt", "$joinDate"] }
-                ]
-              },
+              true,
               {
                 $cond: [
                   {
                     $and: [
                       { $gt: ["$guardDetails.deletedAt", "$joinDate"] },
                       { $ne: ["$deletedDayOfMonth", null] },
-                      { $ne: ["$salarySetting.days", null] }
+                      { $ne: ["$salarySetting.days", null] },
+                      {
+                        $or: [
+                          // Deleted month is not in expectedMonths → it was filtered already (worked < 10 days)
+                          {
+                            $not: {
+                              $in: [
+                                {
+                                  $map: {
+                                    input: ["$guardDetails.deletedAt"],
+                                    as: "del",
+                                    in: {
+                                      year: { $year: "$$del" },
+                                      month: { $month: "$$del" }
+                                    }
+                                  }
+                                },
+                                "$expectedMonths"
+                              ]
+                            }
+                          },
+                          // OR deleted month is included in expectedMonths and worked enough
+                          {
+                            $gte: ["$deletedDayOfMonth", "$salarySetting.days"]
+                          }
+                        ]
+                      }
                     ]
                   },
-                  { $gte: ["$deletedDayOfMonth", "$salarySetting.days"] },
+                  true,
                   false
                 ]
               }
@@ -391,12 +442,16 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                 guard: 1,
                 isReleasedAllMonthSalary: 1,
                 // expectedMonths: 1,
+                // deletedDayOfMonth: 1,
                 // monthlySalaries: 1,
                 hasValidWorkPeriod: 1,
                 "guardDetails.name": 1,
                 "guardDetails.email": 1,
                 "guardDetails.profileImage": 1,
                 "guardDetails.isDeleted": 1,
+                // "guardDetails.deletedAt": 1,
+                // salarySetting:1,
+                // joinDate: 1,
                 basicWage: 1,
                 grossWage: 1,
                 netWage: 1,
@@ -494,7 +549,7 @@ async function getPayrollSettingById(req: Request, res: Response) {
       },
       {
         $lookup: {
-          from: "users", 
+          from: "users",
           localField: "guard",
           foreignField: "_id",
           as: "guardDetails",

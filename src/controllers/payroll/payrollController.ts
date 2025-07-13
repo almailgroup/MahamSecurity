@@ -191,7 +191,9 @@ const getMonthlyAttendanceSummaryData = async (
         as: "guards",
       },
     },
-    { $unwind: { path: '$guards', preserveNullAndEmptyArrays: true } },
+    {
+      $unwind: "$guards"
+    },
 
     // Get company availability settings
     {
@@ -1326,7 +1328,6 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
       month,
       year
     );
-
     // Calculate taxes for each guard's salary
     if (!isEmpty(result)) {
       if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
@@ -1381,6 +1382,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
 
     if (!month || !year) return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
     const selectedMonthStart = moment().year(year).month(month - 1).startOf("month").utc().toDate();
+    const selectedMonthEnd = moment().year(year).month(month - 1).endOf("month").utc().toDate();
     // Fetch all active guards for the company
     const guardQuery = {
       companyId,
@@ -1392,44 +1394,43 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
     };
 
     const guards = await User.find(guardQuery).lean();
-
-    // Filter out guards who joined after the target month
     const validGuards = [];
 
     for (const guard of guards) {
       const guardModelDetails = await Guard.findOne({ user: guard._id }).populate("guardType", "title").lean();
-      if (guardModelDetails?.joinDate) {
-        const joinDate = new Date(guardModelDetails.joinDate);
-        const targetDate = new Date(year, month); // targetDate = 1st of next month
+      if (!guardModelDetails?.joinDate) continue;
 
-        // Skip if joined after the selected month
-        if (joinDate > targetDate) continue;
+      const joinDate = new Date(guardModelDetails.joinDate);
+      const deletedAt = guard.deletedAt ? new Date(guard.deletedAt) : null;
 
-        // Skip if deleted before joining
-        if (guard.deletedAt && guard.deletedAt < joinDate) continue;
+      // Skip if joined after the selected month
+      const targetMonthEnd = new Date(selectedMonthEnd); // Last day of the selected month
+      if (joinDate > targetMonthEnd) continue;
 
-        if (guard.deletedAt) {
-          // Deletion & minimum working days check
-          const adminsettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
-          const requiredDays = adminsettings?.days ?? 0;
-          const deletedAt = new Date(guard.deletedAt);
+      // Skip if deleted before joining
+      if (deletedAt && deletedAt < joinDate) continue;
 
-          const sameMonth =
-            deletedAt.getFullYear() === joinDate.getFullYear() &&
-            deletedAt.getMonth() === joinDate.getMonth();
+      const adminsettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+      const requiredDays = adminsettings?.days ?? 0;
 
-          if (sameMonth) {
-            const workedDays = deletedAt.getDate() - joinDate.getDate() + 1;
-            if (workedDays < requiredDays) continue;
-          } else {
-            const workedDays = deletedAt.getDate();
-            if (workedDays < requiredDays) continue;
-          }
-        }
-        validGuards.push({ guard, guardModelDetails });
-      }
+      // Effective start & end date logic
+      const effectiveStartDate = (joinDate > selectedMonthStart) ? joinDate : selectedMonthStart;
+      const effectiveEndDate = (deletedAt && deletedAt < selectedMonthEnd) ? deletedAt : selectedMonthEnd;
+
+      // Calculate worked days
+      const workedDays = Math.ceil(
+        (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
+      );
+
+      // Eligibility check
+      const isEligible =
+        guard.isDeleted === 0 ||
+        (guard.isDeleted === 1 && workedDays >= requiredDays);
+
+      if (!isEligible) continue;
+
+      validGuards.push({ guard, guardModelDetails });
     }
-
     // Now apply pagination on filtered results
     const total = validGuards.length;
     const paginatedGuards = validGuards.slice(skip, page * limit);
@@ -2144,29 +2145,34 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
     const paddedMonth = String(month).padStart(2, "0");
     const salaryMonthDate = moment.utc(`${year}-${paddedMonth}-01`);
     const guardJoinDate = moment.utc(guardDetails.joinDate);
+    const joinDate = new Date(guardDetails.joinDate);
+    const deletedAt = guard.deletedAt ? new Date(guard.deletedAt) : null;
 
-    if (salaryMonthDate.isBefore(guardJoinDate, "month") || (guard?.deletedAt && guard?.deletedAt < guardDetails?.joinDate)) {
+    if (salaryMonthDate.isBefore(guardJoinDate, "month") || (deletedAt && deletedAt < joinDate)) {
       return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);
     }
+    const selectedMonthStart = moment().year(year).month(month - 1).startOf("month").utc().toDate();
+    const selectedMonthEnd = moment().year(year).month(month - 1).endOf("month").utc().toDate();
 
-    if (guard?.deletedAt) {
-      const joinDate = new Date(guardDetails.joinDate);
-      // Deletion & minimum working days check
-      const adminSettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
-      const requiredDays = adminSettings?.days ?? 0;
-      const deletedAt = new Date(guard.deletedAt);
+    if (deletedAt) {
+      const adminsettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+      const requiredDays = adminsettings?.days ?? 0;
 
-      const sameMonth =
-        deletedAt.getFullYear() === joinDate.getFullYear() &&
-        deletedAt.getMonth() === joinDate.getMonth();
+      // Effective start & end date logic
+      const effectiveStartDate = (joinDate > selectedMonthStart) ? joinDate : selectedMonthStart;
+      const effectiveEndDate = (deletedAt && deletedAt < selectedMonthEnd) ? deletedAt : selectedMonthEnd;
 
-      if (sameMonth) {
-        const workedDays = deletedAt.getDate() - joinDate.getDate() + 1;
-        if (workedDays < requiredDays) return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);;
-      } else {
-        const workedDays = deletedAt.getDate();
-        if (workedDays < requiredDays) return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);;
-      }
+      // Calculate worked days
+      const workedDays = Math.ceil(
+        (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
+      );
+
+      // Eligibility check
+      const isEligible =
+        guard.isDeleted === 0 ||
+        (guard.isDeleted === 1 && workedDays >= requiredDays);
+
+      if (!isEligible) return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST)
     }
 
     // Prevent duplicate salary record
@@ -2243,61 +2249,75 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
     const companyId: any = await getCompanyId(req);
     const { guardIds, month, year } = req.body;
     const results = [];
+
     const selectedMonthStart = moment().year(year).month(month - 1).startOf("month").utc().toDate();
-    const companyGuards = await User.find({
+    const selectedMonthEnd = moment().year(year).month(month - 1).endOf("month").utc().toDate();
+
+    const guards = await User.find({
       _id: { $in: guardIds },
       userType: UserType.GUARD,
       companyId,
-      // isDeleted: 0,
       $or: [
         { deletedAt: null },
         { deletedAt: { $gt: selectedMonthStart } }
       ]
     });
 
-    if (companyGuards.length !== guardIds.length) {
+    if (guards.length !== guardIds.length) {
       throwError("Invalid GuardId's", StatusCodes.INTERNAL_SERVER_ERROR);
     }
 
-    for (const guardId of guardIds) {
+    // Eligibility check based on worked days
+    const adminsettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+    const requiredDays = adminsettings?.days ?? 0;
+    const validGuards: { guard: any; guardModelDetails: any }[] = [];
+    
+    for (const guard of guards) {
+      const guardModelDetails = await Guard.findOne({ user: guard._id }).lean();
+      if (!guardModelDetails?.joinDate) continue;
+
+      const joinDate = new Date(guardModelDetails.joinDate);
+      const deletedAt = guard.deletedAt ? new Date(guard.deletedAt) : null;
+
+      const targetMonthEnd = new Date(selectedMonthEnd);
+      if (joinDate > targetMonthEnd) continue;
+      if (deletedAt && deletedAt < joinDate) continue;
+
+      const effectiveStartDate = joinDate > selectedMonthStart ? joinDate : selectedMonthStart;
+      const effectiveEndDate = deletedAt && deletedAt < selectedMonthEnd ? deletedAt : selectedMonthEnd;
+
+      const workedDays = Math.ceil(
+        (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
+      );
+
+      const isEligible =
+        guard.isDeleted === 0 ||
+        (guard.isDeleted === 1 && workedDays >= requiredDays);
+
+      if (!isEligible) continue;
+
+      validGuards.push({ guard, guardModelDetails });
+    }
+    
+    // Process only valid guards
+    for (const { guard, guardModelDetails } of validGuards) {
       try {
-        const guardDetails: any = await findCompanyGuardById(guardId, companyId);
-        const guardName = guardDetails?.user?.name;
+        const guardId = guard._id;
+        const guardName = guard.name;
 
         const paddedMonth = String(month).padStart(2, "0");
         const salaryMonthDate = moment.utc(`${year}-${paddedMonth}-01`);
-        const guardJoinDate = moment.utc(guardDetails?.joinDate);
 
-        if (salaryMonthDate.isBefore(guardJoinDate, "month") || (guardDetails?.user?.deletedAt && guardDetails?.user?.deletedAt < guardDetails?.joinDate)) {
+        const attendanceData = await getMonthlyAttendanceSummaryData(companyId, guardId, month, year);
+        if (!attendanceData) {
           results.push({
             guardId,
             name: guardName,
-            error: req.t("salary.Cannot_release_before_joinDate"),
+            error: req.t("attendance.attendance_not_found"),
           });
           continue;
         }
 
-        if (guardDetails?.user?.deletedAt) {
-          const joinDate = new Date(guardDetails.joinDate);
-          // Deletion & minimum working days check
-          const adminSettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
-          const requiredDays = adminSettings?.days ?? 0;
-          const deletedAt = new Date(guardDetails?.user?.deletedAt);
-
-          const sameMonth =
-            deletedAt.getFullYear() === joinDate.getFullYear() &&
-            deletedAt.getMonth() === joinDate.getMonth();
-
-          if (sameMonth) {
-            const workedDays = deletedAt.getDate() - joinDate.getDate() + 1;
-            if (workedDays < requiredDays) continue;
-          } else {
-            const workedDays = deletedAt.getDate();
-            if (workedDays < requiredDays) continue;
-          }
-        }
-
-        // check for pending leave request
         const pendingLeave = await Leave.findOne({
           userId: guardId,
           status: LeaveStatus.PENDING,
@@ -2314,15 +2334,6 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
 
         if (pendingLeave) {
           results.push({ guardId, name: guardName, error: req.t("leave.leave_pending_error") });
-          continue;
-        }
-        const attendanceData = await getMonthlyAttendanceSummaryData(companyId, guardId, month, year);
-        if (!attendanceData) {
-          results.push({
-            guardId,
-            name: guardName,
-            error: req.t("attendance.attendance_not_found"),
-          });
           continue;
         }
 
@@ -2354,7 +2365,6 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
             continue;
           }
 
-          // Update fields
           const updatedSalary = await createSalaryRecord(
             guardId,
             companyId,
@@ -2396,7 +2406,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
         // results.push({ guardId, name: guardName, message: req.t("salary.Released_successfully") });
 
       } catch (err: any) {
-        results.push({ guardId, error: err.message });
+        results.push({ guardId: guard._id, error: err.message });
       }
     }
 
@@ -2417,6 +2427,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
     );
   }
 };
+
 
 // Send Payslip Email
 const sendPayslipEmail = async (req: Request, res: Response) => {
