@@ -156,7 +156,8 @@ async function getAllPayrollSettings(req: Request, res: Response) {
             {
               $project: {
                 year: 1,
-                month: 1
+                month: 1,
+                isSalaryGiven: 1
               }
             }
           ],
@@ -346,7 +347,8 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                               cond: {
                                 $and: [
                                   { $eq: ["$$actual.year", "$$expected.year"] },
-                                  { $eq: ["$$actual.month", "$$expected.month"] }
+                                  { $eq: ["$$actual.month", "$$expected.month"] },
+                                  { $eq: ["$$actual.isSalaryGiven", true] }
                                 ]
                               }
                             }
