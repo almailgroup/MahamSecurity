@@ -28,14 +28,6 @@ const settingRoutesArray: RouteProps[] = [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["admin_setting_view"] })
         ],
-    },
-    {
-        method: "delete",
-        path: "/delete-setting",
-        handler: settingController.deleteSetting,
-        middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-        ],
     }
 ]
 

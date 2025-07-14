@@ -9,42 +9,32 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
         const { type, days } = req.body;
-        // Check if setting already exists for the company
-        const existingSetting = await CompnaySetting.findOne({
-            type,
-            companyId,
-            isDeleted: 0,
-        });
 
-        if (existingSetting) {
-            // Update existing setting
-            existingSetting.days = days;
-            await existingSetting.save();
+        const result = await CompnaySetting.updateOne(
+            { companyId, type, isDeleted: 0 },
+            {
+                $set: {
+                    companyId,
+                    type,
+                    days,
+                    isDeleted: 0,
+                    updatedAt: new Date()
+                }
+            },
+            { upsert: true }
+        );
 
-            return prepareSuccessResponse(
-                StatusCodes.OK,
-                req,
-                res,
-                "setting.updated_successfully"
-            );
-        } else {
-            // Create new setting
-            const newSetting = new CompnaySetting({
-                type,
-                days,
-                companyId,
-                isDeleted: 0
-            });
+        const message =
+            result.upsertedCount > 0
+                ? "setting.created_successfully"
+                : "setting.updated_successfully";
 
-            await newSetting.save();
-
-            return prepareSuccessResponse(
-                StatusCodes.CREATED,
-                req,
-                res,
-                "setting.created_successfully"
-            );
-        }
+        return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            message
+        );
     } catch (error: any) {
         return prepareErrorResponse(
             req,
@@ -119,63 +109,9 @@ export const getSetting = async (req: Request, res: Response) => {
     }
 };
 
-export const deleteSetting = async (req: Request, res: Response) => {
-    try {
-        const id = req.query._id as string;
-
-        if (!id) {
-            return prepareErrorResponse(
-                req,
-                res,
-                "setting.invalid_setting_id",
-                StatusCodes.BAD_REQUEST
-            );
-        }
-
-        const companyId: any = await getCompanyId(req);
-
-        const setting = await CompnaySetting.findOne({ _id: id, companyId });
-
-        if (!setting) {
-            return prepareErrorResponse(
-                req,
-                res,
-                "setting.not_found_or_unauthorized",
-                StatusCodes.BAD_REQUEST
-            );
-        }
-
-        if (setting.isDeleted === 1) {
-            return prepareErrorResponse(
-                req,
-                res,
-                "setting.already_deleted",
-                StatusCodes.BAD_REQUEST
-            );
-        }
-
-        setting.isDeleted = 1;
-        await setting.save();
-
-        return prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "setting.deleted_successfully",
-        );
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
-};
 
 
 export default {
     createAndUpdateSetting,
-    getSetting,
-    deleteSetting
+    getSetting
 };
