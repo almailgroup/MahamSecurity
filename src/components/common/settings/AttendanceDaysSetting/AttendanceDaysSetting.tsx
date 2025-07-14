@@ -1,6 +1,6 @@
 "use client"
 
-import { createAdminSettings, CreateAdminSettingsPayload, getAdminSetting } from "@/actions/profileAction";
+import { createAttendanceSettings, CreateAttendanceSettingsPayload, getAttandanceSetting } from "@/actions/profileAction";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,22 +11,22 @@ import { Loader } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import Loading2 from "../loader2";
+import Loading2 from "../../loader2";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 
-const AdminSettings = ({ t }: { t: (key: string) => string }) => {
+const AttendanceDaysSetting = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
     const queryClient = useQueryClient();
 
-    const { data: adminSettingData, isFetching } = useQuery(
-        useMemo(() => ["getAdminSettingData"], []),
+    const { data: attendanceSettingData, isFetching } = useQuery(
+        useMemo(() => ["getAttendanceSettingData"], []),
         async () => {
-            const response = await getAdminSetting();
+            const response = await getAttandanceSetting();
             if (response?.status == 2) {
                 handleApiError(response)
             }
@@ -40,8 +40,8 @@ const AdminSettings = ({ t }: { t: (key: string) => string }) => {
 
     const schema = adminSettingValidationSchema(t);
     const { mutateAsync: createLeaveSettingsApi, isLoading: isLeaveSettingLoading } = useMutation(
-        async (data: CreateAdminSettingsPayload) => {
-            const response = await createAdminSettings(data);
+        async (data: CreateAttendanceSettingsPayload) => {
+            const response = await createAttendanceSettings(data);
             return response;
         },
         {
@@ -56,7 +56,7 @@ const AdminSettings = ({ t }: { t: (key: string) => string }) => {
                         values: formik.values
                     });
                     // Optionally refetch the data to get updated values from server
-                    queryClient.invalidateQueries(["getAdminSettingData"]);
+                    queryClient.invalidateQueries(["getAttendanceSettingData"]);
                 }
                 setBtnLoading(false);
             },
@@ -73,8 +73,8 @@ const AdminSettings = ({ t }: { t: (key: string) => string }) => {
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
-            type: adminSettingData?.[0]?.type ?? 1,
-            days: adminSettingData?.[0]?.days ?? "",
+            type: attendanceSettingData?.[0]?.type ?? 1,
+            days: attendanceSettingData?.[0]?.days ?? "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -105,14 +105,14 @@ const AdminSettings = ({ t }: { t: (key: string) => string }) => {
                                     <div className="space-y-4">
                                         <div>
                                             <label htmlFor="days" className="block text-md font-medium mb-2">
-                                                {t("admin_setting.attendance_days")}
+                                                {t("attendance_setting.attendance_days")}
                                             </label>
                                             <Input
                                                 id="days"
                                                 type="text"
                                                 inputMode="numeric"
                                                 pattern="\d*"
-                                                placeholder={t("admin_setting.enter_days")}
+                                                placeholder={t("attendance_setting.enter_days")}
                                                 {...getFieldProps("days")}
                                                 onChange={(e) => {
                                                     const value = e.target.value;
@@ -124,8 +124,8 @@ const AdminSettings = ({ t }: { t: (key: string) => string }) => {
                                             />
                                             <ErrorMessage name="days" component="span" className="text-red-600 text-sim" />
                                         </div>
-                                        {([UserType.ADMIN].includes(adminData.userType) ||
-                                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_setting_update"))) && (
+                                        {([UserType.COMPANY].includes(adminData.userType) ||
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("admin_setting_update"))) && (
                                                 <Button type="submit" disabled={btnLoading || !formik.dirty} className="w-full">
                                                     {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("auth.save")}
                                                 </Button>
@@ -140,4 +140,4 @@ const AdminSettings = ({ t }: { t: (key: string) => string }) => {
     )
 }
 
-export default AdminSettings
+export default AttendanceDaysSetting

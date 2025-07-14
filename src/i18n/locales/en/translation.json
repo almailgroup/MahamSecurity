@@ -99,6 +99,7 @@
     "holiday_setting": "Holiday Settings",
     "availability_setting": "Availability Settings",
     "leave_setting": "Leave Settings",
+    "attendance_days_setting": "Attendance Days Settings",
     "approved": "Approve",
     "rejected": "Reject",
     "view": "View",
@@ -1345,8 +1346,8 @@
     "terms_condition_updated_successfully": "Terms & Condition updated successfully.",
     "end_user_license_updated_successfully": "End User License updated successfully."
   },
-  "admin_setting": {
-    "admin_setting": "Admin Setting",
+  "attendance_setting": {
+    "attendance_setting": "Attendance Setting",
     "attendance_days": "Attendance Days",
     "enter_days": "Enter days"
   }

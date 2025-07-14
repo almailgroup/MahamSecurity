@@ -253,8 +253,8 @@ export const routeArray = [
         userType: [UserType.SITES]
     },
      {
-        routeName: "/admin-setting",
-        permissionName: ["admin_setting_view"],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN]
+        routeName: "/attendance-days-setting",
+        // permissionName: ["admin_setting_view"],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
 ];

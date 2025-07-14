@@ -72,7 +72,7 @@ export function useMenuList(pathname: string): Group[] {
   const adminRolePermissionList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && (permissions.includes("admin_role_list") || permissions.includes("sub_admin_list")))
   const adminSupportTicketList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_support_ticket_list"));
   const adminCmsList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_cms_page_view"));
-  const adminSettingList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_setting_view"));
+  // const adminSettingList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_setting_view"));
 
   const cmpGuardTypeList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_list"));
   const cmpGuardList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_list"));
@@ -86,7 +86,7 @@ export function useMenuList(pathname: string): Group[] {
   const cmpLeaveList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_list"));
   const cmpPayrollList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("payroll_setting_list"));
   const cmpTaskList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("task_main_list"));
-  const cmpSettingList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && (permissions.includes("availability_setting_view") || permissions.includes("holiday_setting_view") || permissions.includes("leave_setting_view")))
+  const cmpSettingList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && (permissions.includes("availability_setting_view") || permissions.includes("holiday_setting_view") || permissions.includes("leave_setting_view") || permissions.includes("admin_setting_view")));
   const cmpVisitorList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("visitor_list"));
   const cmpAttendanceList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_list"));
   const cmpComplainList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("complaint_list"));
@@ -212,22 +212,6 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(adminSettingList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/admin-setting`,
-              label: t("admin_setting.admin_setting"),
-              active: pathname.includes("admin-setting"),
-              icon: <InstructionIcon className="size-5" />,
-              submenus: []
-            }
-          ]
-        },
-      ]
-      : []),
 
 
     // For company and supervisor
@@ -427,7 +411,7 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: "",
               label: t("general_module.settings"),
-              active: pathname.includes("settings/holiday-setting") || pathname.includes("settings/availability-setting") || pathname.includes("settings/leave-setting"),
+              active: pathname.includes("settings/holiday-setting") || pathname.includes("settings/availability-setting") || pathname.includes("settings/leave-setting") || pathname.includes("settings/attendance-days-setting"),
               icon: <SettingsIcon className="size-5" />,
               submenus: [
                 ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("availability_setting_view"))
@@ -454,6 +438,15 @@ export function useMenuList(pathname: string): Group[] {
                       href: `/${lng}/${webUser}/settings/leave-setting`,
                       label: t("general_module.leave_setting"),
                       active: pathname.includes("/settings/leave-setting")
+                    },
+                  ]
+                  : []),
+                  ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("admin-setting"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/settings/attendance-days-setting`,
+                      label: t("general_module.attendance_days_setting"),
+                      active: pathname.includes("/settings/attendance-days-setting")
                     },
                   ]
                   : []),
@@ -489,7 +482,7 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/attendance`,
               label: t("attendance.attendance"),
-              active: pathname.includes("attendance"),
+              active: pathname.includes("attendance") && !pathname.includes("attendance-days-setting"),
               icon: <AttendanceIcon className="size-5" />,
               submenus: []
             }

@@ -192,9 +192,9 @@ export async function createLeaveSettings(payload: CreateLeaveSettingsPayload) {
     }
 }
 
-export async function getAdminSetting() {
+export async function getAttandanceSetting() {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getAdminSettingList)
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getAttandanceSettingList)
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -206,14 +206,14 @@ export async function getAdminSetting() {
     }
 }
 
-export interface CreateAdminSettingsPayload {
+export interface CreateAttendanceSettingsPayload {
     type: number;
     days: number;
 }
 
-export async function createAdminSettings(payload: CreateAdminSettingsPayload) {
+export async function createAttendanceSettings(payload: CreateAttendanceSettingsPayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.addUpdateAdminSetting, payload)
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addUpdateAttandanceSetting, payload)
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {

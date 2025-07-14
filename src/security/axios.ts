@@ -225,8 +225,8 @@ const ADMIN_API_URL = {
   addCms: path(BASE_URL, "/cms/add-cms"),
 
   // Admin setting Module
-  addUpdateAdminSetting: path(BASE_URL, "/setting/add-update-setting"),
-  getAdminSettingList: path(BASE_URL, "/setting/get-setting"),
+  addUpdateAttandanceSetting: path(BASE_URL, "/setting/add-update-setting"),
+  getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
 
 };
 

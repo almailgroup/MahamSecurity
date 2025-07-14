@@ -97,6 +97,7 @@
     "holiday_setting": "Feiertagseinstellungen",
     "availability_setting": "Verfügbarkeitseinstellungen",
     "leave_setting": "Urlaubseinstellungen",
+    "attendance_days_setting": "Anwesenheitszeiteinstellungen",
     "approved": "Genehmigen",
     "rejected": "Ablehnen",
     "view": "Ansehen",
@@ -515,7 +516,7 @@
     "add_leave": "Urlaub hinzufügen",
     "edit_leave": "Urlaub bearbeiten",
     "leave_type": "Urlaubstyp",
-    "reason":"Grund",
+    "reason": "Grund",
     "types": {
       "1": "Bezahlter Urlaub",
       "2": "Unbezahlter Urlaub",
@@ -1094,5 +1095,10 @@
     "something_went_wrong": "Etwas ist schiefgelaufen! Bitte versuchen Sie es erneut.",
     "terms_condition_updated_successfully": "Die Allgemeinen Geschäftsbedingungen wurden erfolgreich aktualisiert.",
     "end_user_license_updated_successfully": "Die Endbenutzer-Lizenzvereinbarung wurde erfolgreich aktualisiert."
+  },
+  "attendance_setting": {
+    "attendance_setting": "Anwesenheitseinstellung",
+    "attendance_days": "Anwesenheitstage",
+    "enter_days": "Tage eingeben"
   }
 }
