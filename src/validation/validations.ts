@@ -2031,10 +2031,10 @@ export const adminSettingValidationSchema = (t: any) =>
     days: z
       .number({
         // required_error: t("adminsetting.days_required"),
-        invalid_type_error: t("adminsetting.days_required"),
+        invalid_type_error: t("common_setting.days_required"),
       })
-      .min(0, { message: t("adminsetting.days_min") })
-      .max(31, { message: t("adminsetting.days_max") }),
+      .min(0, { message: t("common_setting.days_min") })
+      .max(27, { message: t("common_setting.days_max") }),
   });
 
 
