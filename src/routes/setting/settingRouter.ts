@@ -16,7 +16,7 @@ const settingRoutesArray: RouteProps[] = [
         handler: settingController.createAndUpdateSetting,
         validation: validation("settingValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["admin_setting_view", "admin_setting_update"] })
         ],
     },
@@ -25,7 +25,7 @@ const settingRoutesArray: RouteProps[] = [
         path: "/get-setting",
         handler: settingController.getSetting,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["admin_setting_view"] })
         ],
     },
@@ -34,7 +34,7 @@ const settingRoutesArray: RouteProps[] = [
         path: "/delete-setting",
         handler: settingController.deleteSetting,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
         ],
     }
 ]

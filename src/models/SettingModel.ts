@@ -2,6 +2,7 @@ import mongoose, { Schema, Document, model } from 'mongoose';
 import AppStatic from '../utils/common/AppStatic';
 import { Days, SettingType } from '../utils/enum';
 export interface Setting extends Document {
+    companyId?: string;
     type: number;
     days: number;
     isDeleted: number;
@@ -9,6 +10,11 @@ export interface Setting extends Document {
 
 const SettingSchema: Schema = new Schema(
     {
+        companyId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.CompanyModel,
+            required: true,
+        },
         type: {
             type: Number,
             enum: SettingType,
@@ -23,4 +29,4 @@ const SettingSchema: Schema = new Schema(
     }
 );
 
-export const AdminSetting = model<Setting>(AppStatic.modelConstants.AdminSetting, SettingSchema); 
+export const CompnaySetting = model<Setting>(AppStatic.modelConstants.CompnaySetting, SettingSchema); 
