@@ -387,7 +387,12 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                                                 placeholder={t("bank_details.enter_bonus")}
                                                                                                 disabled={isDisabled}
                                                                                                 className={`${isDisabled ? "opacity-50" : ""}`}
-
+                                                                                                onInput={(e) => {
+                                                                                                    const value = e.currentTarget.value;
+                                                                                                    if (value.length > 5) {
+                                                                                                        e.currentTarget.value = value.slice(0, 5);
+                                                                                                    }
+                                                                                                }}
                                                                                             />
                                                                                         </div>
                                                                                     </TD>

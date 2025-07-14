@@ -224,6 +224,13 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
 
   return (
     <>
+      <div className="mb-4 flex items-center gap-2">
+        <div className="flex flex-col">
+          <h5 className="text-lg font-semibold text-foreground">
+            {guardData?.name || "N/A"} ({guardData?.email || "N/A"})
+          </h5>
+        </div>
+      </div>
       {
         !hasSetInitialMonth.current && (isSalaryDetailFetching || isGuardDetailFetching) ?
           <Loading />
