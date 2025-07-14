@@ -160,8 +160,6 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         if (!isCurrentMonth && deletedMoment.isValid()) {
           month = deletedMoment.month() + 1;
           year = deletedMoment.year();
-        } else {
-          return null;
         }
       }
 
@@ -223,11 +221,11 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   const joinDateMoment = moment(guardData?.guard?.joinDate);
   const deletedAtMoment = moment(guardData?.deletedAt);
   const isDeletedBeforeJoined = joinDateMoment.isValid() && deletedAtMoment.isValid() && deletedAtMoment.isBefore(joinDateMoment);
-  
+
   return (
     <>
       {
-        !hasSetInitialMonth.current && (isSalaryDetailFetching || isGuardDetailFetching) ?  
+        !hasSetInitialMonth.current && (isSalaryDetailFetching || isGuardDetailFetching) ?
           <Loading />
           : !isEmpty(monthsByYear) ? <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div className="flex items-center justify-end gap-3 mb-2 col-span-full">
