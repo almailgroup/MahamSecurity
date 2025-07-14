@@ -9,7 +9,7 @@ import { DateFormat } from "../../models/dateFormatModel";
 import { TimeFormat } from "../../models/timeFormatModel";
 import { throwError } from "../../utils/handler/errorHandler";
 import { User } from "../../models/userModel";
-import { Days, UserType } from "../../utils/enum";
+import { Days, SettingType, UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import mongoose, { Types } from "mongoose";
 import { isEmpty } from "lodash";
@@ -21,6 +21,7 @@ import countriesController from "../common/countriesController";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import { sendMailOtp } from "../../email";
+import { CompnaySetting } from "../../models/SettingModel";
 dotenv.config();
 
 
@@ -68,6 +69,13 @@ export const createCompany = async (req: Request, res: Response) => {
             company: company._id,
             package: packageId,
             amount: packageExists.amount,
+        });
+
+        await CompnaySetting.create({
+            companyId: company._id,
+            type: SettingType.ADTTENDANCEDAY,
+            days: 5,
+            isDeleted: 0,
         });
 
         // sendMailOtp(email, password, UserType.COMPANY);
