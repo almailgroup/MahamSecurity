@@ -33,7 +33,7 @@ import { User } from "../../models/userModel";
 import { toWords } from "number-to-words";
 import { Leave } from "../../models/leaveModel";
 import { isEmpty } from "lodash";
-import { AdminSetting } from "../../models/SettingModel";
+import { CompnaySetting } from "../../models/SettingModel";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -1410,7 +1410,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
       // Skip if deleted before joining
       if (deletedAt && deletedAt < joinDate) continue;
 
-      const adminsettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+      const adminsettings = await CompnaySetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
       const requiredDays = adminsettings?.days ?? 0;
 
       // Effective start & end date logic
@@ -2155,7 +2155,7 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
     const selectedMonthEnd = moment().year(year).month(month - 1).endOf("month").utc().toDate();
 
     if (deletedAt) {
-      const adminsettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+      const adminsettings = await CompnaySetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
       const requiredDays = adminsettings?.days ?? 0;
 
       // Effective start & end date logic
@@ -2268,7 +2268,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
     }
 
     // Eligibility check based on worked days
-    const adminsettings = await AdminSetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+    const adminsettings = await CompnaySetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
     const requiredDays = adminsettings?.days ?? 0;
     const validGuards: { guard: any; guardModelDetails: any }[] = [];
     

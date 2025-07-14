@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document, model } from 'mongoose';
 import AppStatic from '../utils/common/AppStatic';
-import { Days, SettingType } from '../utils/enum';
+import { SettingType } from '../utils/enum';
 export interface Setting extends Document {
     companyId?: string;
     type: number;
