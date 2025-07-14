@@ -67,7 +67,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
   const isCurrentYear = Number.parseInt(selectYear) === currentYear
 
   // Get profile
-  const { data: profileData } = useQuery(
+  const { data: profileData, isLoading: profileLoading } = useQuery(
     useMemo(() => ["adminProfile"], []),
     async () => {
       const response = await getProfile({ isPermission: true });
@@ -87,25 +87,35 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
       refetchOnWindowFocus: false,
     }
   );
-
-  // createdAt should be a Date object or ISO string like '2022-05-21T08:54:13.584Z'
   const getMonthList = () => {
+     if (profileLoading || startYear === null) return [];
     const currentMonth = new Date().getMonth() + 1; // getMonth() returns 0-11, so add 1
     const selectedYearNum = Number.parseInt(selectYear);
 
     const createdDate = startMonthIndex ? new Date(startMonthIndex) : null;
-    const createdYear = createdDate?.getFullYear();
-    const createdMonth = createdDate?.getMonth() ? createdDate?.getMonth() + 1 : 1;
+    const createdYear: any = createdDate?.getFullYear();
+    const createdMonth = createdDate ? createdDate.getMonth() + 1 : 1; // Fixed: removed optional chaining
 
     if (selectedYearNum === currentYear) {
-      // For current year, show months from current month down to January
-      return allMonthList.filter(month => month.id <= currentMonth);
+      // For current year, show months from current month down to created month (if created this year)
+      if (createdYear === currentYear) {
+        // If created this year, show from current month down to created month
+        return allMonthList.filter(month =>
+          month.id <= currentMonth && month.id >= createdMonth
+        );
+      } else {
+        // If not created this year, show from current month down to January
+        return allMonthList.filter(month => month.id <= currentMonth);
+      }
     } else if (createdDate && selectedYearNum === createdYear) {
       // For created year, show months from created month to December
-      return allMonthList.filter(month => month.id >= createdMonth!);
-    } else {
-      // For other years, show all 12 months in descending order
+      return allMonthList.filter(month => month.id >= createdMonth);
+    } else if (selectedYearNum > createdYear) {
+      // For years after created year, show all 12 months
       return allMonthList;
+    } else {
+      // For years before created year, show no months (shouldn't happen if years array is correct)
+      return [];
     }
   };
 
