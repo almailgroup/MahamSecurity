@@ -624,7 +624,7 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/guard-task`,
               label: t("task.task"),
-              active: pathname.includes("/task-detail"),
+              active: pathname.includes("/task-detail") || pathname.includes("/guard-task"),
               icon: <TaskIcon className="size-5" />,
               submenus: []
             }
