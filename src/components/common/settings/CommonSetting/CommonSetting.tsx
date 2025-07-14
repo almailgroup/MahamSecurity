@@ -48,7 +48,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             onSuccess: (response) => {
                 const errorStatus = response?.status;
                 if (errorStatus == 2) {
-                    handleApiError(response?.error, setFieldError);
+                    handleApiError(response, setFieldError);
                 } else {
                     toast.success(response.message);
                     // Reset form dirty state after successful save
