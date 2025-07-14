@@ -28,6 +28,8 @@ type Guard = {
     guard: string
     isReleasedAllMonthSalary: boolean
     guardDetails: {
+        name: string
+        email: string
         isDeleted: number
     },
     hasValidWorkPeriod: boolean
@@ -73,14 +75,20 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
             const response = await getPayrollList(params);
             if (response?.status == 2) {
                 handleApiError(response)
+                return []
             }
-            setTotal(response.meta.total);
+            // setTotal(response.meta.total);
             return response.data;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
-            keepPreviousData: true,
+            onSuccess: (data) => {
+                // Move setTotal to onSuccess callback
+                if (data?.meta?.total !== undefined) {
+                    setTotal(data.meta.total)
+                }
+            }
         }
     );
 
