@@ -304,11 +304,17 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                         ]
                       },
                       {
-                        $slice: [
-                          "$$monthsArray",
-                          0,
-                          { $subtract: [{ $size: "$$monthsArray" }, 1] }
-                        ]
+                        $cond: [
+                          { $gt: [{ $size: "$$monthsArray" }, 1] },
+                          {
+                            $slice: [
+                              "$$monthsArray",
+                              0,
+                              { $subtract: [{ $size: "$$monthsArray" }, 1] }
+                            ]
+                          },
+                          "$$monthsArray"
+                        ],
                       },
                       "$$monthsArray"
                     ]
