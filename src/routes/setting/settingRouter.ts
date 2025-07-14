@@ -17,7 +17,7 @@ const settingRoutesArray: RouteProps[] = [
         validation: validation("settingValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["common_setting_view", "common_setting_update "] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["common_setting_view", "common_setting_update"] })
         ],
     },
     {
