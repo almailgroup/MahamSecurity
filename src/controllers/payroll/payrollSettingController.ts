@@ -165,11 +165,12 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       },
       {
         $lookup: {
-          from: "adminsettings",
+          from: "compnaysettings",
           let: {},
           pipeline: [
             {
               $match: {
+                companyId: companyIdFromUser,
                 type: SettingType.ADTTENDANCEDAY,
                 isDeleted: 0
               }

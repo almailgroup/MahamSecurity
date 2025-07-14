@@ -1158,11 +1158,12 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
         { $unwind: "$guardDetails" },
         {
           $lookup: {
-            from: "adminsettings",
+            from: "compnaysettings",
             let: {},
             pipeline: [
               {
                 $match: {
+                  companyId: companyId,
                   type: SettingType.ADTTENDANCEDAY,
                   isDeleted: 0
                 }
@@ -1265,6 +1266,7 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
             _id: 0,
             guardToBePaid: 1,
             totalBankTransfer: { $round: ["$totalBankTransfer", 2] },
+            salarySetting: 1
           },
         },
       ]),
@@ -1410,8 +1412,8 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
       // Skip if deleted before joining
       if (deletedAt && deletedAt < joinDate) continue;
 
-      const adminsettings = await CompnaySetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
-      const requiredDays = adminsettings?.days ?? 0;
+      const compnaysettings = await CompnaySetting.findOne({ companyId: companyId, type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+      const requiredDays = compnaysettings?.days ?? 0;
 
       // Effective start & end date logic
       const effectiveStartDate = (joinDate > selectedMonthStart) ? joinDate : selectedMonthStart;
@@ -1605,11 +1607,12 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
       },
       {
         $lookup: {
-          from: "adminsettings",
+          from: "compnaysettings",
           let: {},
           pipeline: [
             {
               $match: {
+                companyId: companyId,
                 type: SettingType.ADTTENDANCEDAY,
                 isDeleted: 0
               }
@@ -1786,18 +1789,23 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
             },
           },
           bankDetails: {
-            $cond: {
-              if: {
+            $cond: [
+              {
                 $and: [
-                  { $isArray: "$salaryData" },
                   { $gt: [{ $size: "$salaryData" }, 0] },
-                  { $ne: [{ $arrayElemAt: ["$salaryData.bankDetails", 0] }, null] }
+                  {
+                    $and: [
+                      { $ne: [{ $arrayElemAt: ["$salaryData.bankDetails", 0] }, null] },
+                      { $ne: [{ $type: { $arrayElemAt: ["$salaryData.bankDetails", 0] } }, "missing"] },
+                      { $ne: [{ $arrayElemAt: ["$salaryData.bankDetails.accountNumber", 0] }, null] }
+                    ]
+                  }
                 ]
               },
-              then: { $arrayElemAt: ["$salaryData.bankDetails", 0] },
-              else: { $arrayElemAt: ["$payrollSetting.bankDetails", 0] }
-            }
-          }
+              { $arrayElemAt: ["$salaryData.bankDetails", 0] },
+              { $arrayElemAt: ["$payrollSetting.bankDetails", 0] }
+            ]
+          }          
         }
       },
       {
@@ -1933,7 +1941,9 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 overtimeMinutes: 1,
                 // bonusAmount: 1,
                 paysettingExist: 1,
-                bankDetails: 1
+                bankDetails: 1,
+                salarySetting: 1,
+                payrollSetting:1
               },
             },
           ],
@@ -2155,8 +2165,8 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
     const selectedMonthEnd = moment().year(year).month(month - 1).endOf("month").utc().toDate();
 
     if (deletedAt) {
-      const adminsettings = await CompnaySetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
-      const requiredDays = adminsettings?.days ?? 0;
+      const compnaysettings = await CompnaySetting.findOne({ companyId: companyId, type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+      const requiredDays = compnaysettings?.days ?? 0;
 
       // Effective start & end date logic
       const effectiveStartDate = (joinDate > selectedMonthStart) ? joinDate : selectedMonthStart;
@@ -2268,10 +2278,10 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
     }
 
     // Eligibility check based on worked days
-    const adminsettings = await CompnaySetting.findOne({ type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
-    const requiredDays = adminsettings?.days ?? 0;
+    const compnaysettings = await CompnaySetting.findOne({ companyId: companyId,type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+    const requiredDays = compnaysettings?.days ?? 0;
     const validGuards: { guard: any; guardModelDetails: any }[] = [];
-    
+
     for (const guard of guards) {
       const guardModelDetails = await Guard.findOne({ user: guard._id }).lean();
       if (!guardModelDetails?.joinDate) continue;
@@ -2298,7 +2308,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
 
       validGuards.push({ guard, guardModelDetails });
     }
-    
+
     // Process only valid guards
     for (const { guard, guardModelDetails } of validGuards) {
       try {
