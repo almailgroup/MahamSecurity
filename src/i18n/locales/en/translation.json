@@ -1082,7 +1082,7 @@
   },
   "setting":{
   "days_min":"Day must be at least 0",
-  "days_max":"Day cannot exceed 31",
+  "days_max":"Day cannot exceed 27",
   "created_successfully": "Setting created successfully.",
   "updated_successfully": "Setting updated successfully.",
   "not_found": "Setting not found.",

@@ -10,7 +10,7 @@ export const settingValidator = (req: Request) =>
             required_error: req.t("validation.days_required")
         }).refine(val => val >= 0, {
             message: req.t("setting.days_min")
-        }).refine(val => val <= 31, {
+        }).refine(val => val <= 27, {
             message: req.t("setting.days_max")
         }),
     });
