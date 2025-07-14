@@ -86,7 +86,7 @@ export function useMenuList(pathname: string): Group[] {
   const cmpLeaveList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_list"));
   const cmpPayrollList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("payroll_setting_list"));
   const cmpTaskList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("task_main_list"));
-  const cmpSettingList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && (permissions.includes("availability_setting_view") || permissions.includes("holiday_setting_view") || permissions.includes("leave_setting_view") || permissions.includes("admin_setting_view")));
+  const cmpSettingList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && (permissions.includes("availability_setting_view") || permissions.includes("holiday_setting_view") || permissions.includes("leave_setting_view") || permissions.includes("common_setting_view")));
   const cmpVisitorList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("visitor_list"));
   const cmpAttendanceList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_list"));
   const cmpComplainList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("complaint_list"));
@@ -441,12 +441,12 @@ export function useMenuList(pathname: string): Group[] {
                     },
                   ]
                   : []),
-                  ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("admin-setting"))
+                  ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("common_setting_view"))
                   ? [
                     {
-                      href: `/${lng}/${webUser}/settings/attendance-days-setting`,
-                      label: t("general_module.attendance_days_setting"),
-                      active: pathname.includes("/settings/attendance-days-setting")
+                      href: `/${lng}/${webUser}/settings/common-setting`,
+                      label: t("general_module.common_setting"),
+                      active: pathname.includes("/settings/common-setting")
                     },
                   ]
                   : []),

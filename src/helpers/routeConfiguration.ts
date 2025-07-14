@@ -44,12 +44,12 @@ export const routeArray = [
     },
     {
         routeName: "/site/list",
-        permissionName: [{ admin: ["company_list","company_site_list"] }, { company: ["site_list"] }],
+        permissionName: [{ admin: ["company_list", "company_site_list"] }, { company: ["site_list"] }],
         userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
         routeName: "/site/view",
-        permissionName: [{ admin: ["company_list","company_site_view", "company_site_list"] }, { company: ["site_list", "site_view"] }],
+        permissionName: [{ admin: ["company_list", "company_site_view", "company_site_list"] }, { company: ["site_list", "site_view"] }],
         userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
@@ -252,9 +252,9 @@ export const routeArray = [
         permissionName: [],
         userType: [UserType.SITES]
     },
-     {
-        routeName: "/attendance-days-setting",
-        // permissionName: ["admin_setting_view"],
+    {
+        routeName: "/settings/common-setting",
+        permissionName: [{ company: ["common_setting_view"] }],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
 ];

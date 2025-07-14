@@ -16,7 +16,7 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 
-const AttendanceDaysSetting = ({ t }: { t: (key: string) => string }) => {
+const CommonSetting = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -105,14 +105,14 @@ const AttendanceDaysSetting = ({ t }: { t: (key: string) => string }) => {
                                     <div className="space-y-4">
                                         <div>
                                             <label htmlFor="days" className="block text-md font-medium mb-2">
-                                                {t("attendance_setting.attendance_days")}
+                                                {t("common_setting.attendance_days")}
                                             </label>
                                             <Input
                                                 id="days"
                                                 type="text"
                                                 inputMode="numeric"
                                                 pattern="\d*"
-                                                placeholder={t("attendance_setting.enter_days")}
+                                                placeholder={t("common_setting.enter_days")}
                                                 {...getFieldProps("days")}
                                                 onChange={(e) => {
                                                     const value = e.target.value;
@@ -125,7 +125,7 @@ const AttendanceDaysSetting = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="days" component="span" className="text-red-600 text-sim" />
                                         </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("admin_setting_update"))) && (
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("common_setting_update"))) && (
                                                 <Button type="submit" disabled={btnLoading || !formik.dirty} className="w-full">
                                                     {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("auth.save")}
                                                 </Button>
@@ -140,4 +140,4 @@ const AttendanceDaysSetting = ({ t }: { t: (key: string) => string }) => {
     )
 }
 
-export default AttendanceDaysSetting
+export default CommonSetting
