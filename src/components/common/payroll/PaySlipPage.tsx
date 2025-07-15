@@ -224,80 +224,78 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
 
   return (
     <>
-      <div className="mb-4 flex items-center gap-2">
-        <div className="flex flex-col">
-          <h5 className="text-lg font-semibold text-foreground">
-            {guardData?.name || "N/A"} ({guardData?.email || "N/A"})
-          </h5>
-        </div>
-      </div>
       {
         !hasSetInitialMonth.current && (isSalaryDetailFetching || isGuardDetailFetching) ?
           <Loading />
           : !isEmpty(monthsByYear) ? <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="flex items-center justify-end gap-3 mb-2 col-span-full">
-              <Listbox value={selectedYear} onChange={setSelectedYear}>
-                <ListboxButton
-                  className={clsx(
-                    'w-[200px] rounded border border-primary p-2 text-sm font-medium flex items-center justify-between',
-                    'focus:outline-none data-[focus]:outline-2 data-[focus]:-outline-offset-2 data-[focus]:outline-white/25',
-                    'dark:border-muted'
-                  )}
-                >
-                  {t("salary.year")} {selectedYear}
-                  <ChevronDown className="h-4 w-4" />
-                </ListboxButton>
-                <ListboxOptions
-                  anchor="bottom start"
-                  transition
-                  className={clsx(
-                    'w-[210px] rounded-xl shadow-custom border border-border bg-white !max-h-[300px] overflow-auto focus:outline-none',
-                    'transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0',
-                    'dark:bg-card dark:border-white/20'
-                  )}
-                >
-                  {years.map((year) => (
-                    <ListboxOption
-                      key={year}
-                      value={year}
-                      className="group bg-white text-dark border-b dark:border-white/20 flex cursor-pointer items-center justify-between gap-2 py-1.5 px-2 select-none hover:bg-secondary/20 dark:bg-card dark:hover:bg-secondary/40 dark:text-foreground last:border-0"
-                    >
-                      <div className="text-sm font-medium">{year}</div>
-                    </ListboxOption>
-                  ))}
-                </ListboxOptions>
-              </Listbox>
-              {
-                !paySlipData?.isSalaryGiven ?
-                  <Button>{t("salary.not_released")}</Button>
-                  // onClick={() => setModalOpen(true)}
-                  :
-                  <Button
-                    className="px-2 text-sm rounded border border-primary bg-white text-primary hover:text-white font-semibold dark:bg-card dark:text-primary-foreground"
-                    onClick={handleDownloadPdf}
-                    disabled={downloadFlag}
+            <div className="flex flex-col xl:flex-row items-end justify-between gap-3 mb-2 col-span-full">
+              <h5 className="text-lg font-semibold text-primary">
+                {guardData?.name || "N/A"} ({guardData?.email || "N/A"})
+              </h5>
+              <div className="flex flex-col xsm:flex-row items-end justify-end gap-3">
+                <Listbox value={selectedYear} onChange={setSelectedYear}>
+                  <ListboxButton
+                    className={clsx(
+                      'w-[200px] rounded border border-primary p-2 text-sm font-medium flex items-center justify-between',
+                      'focus:outline-none data-[focus]:outline-2 data-[focus]:-outline-offset-2 data-[focus]:outline-white/25',
+                      'dark:border-muted'
+                    )}
                   >
-                    {downloadFlag ?
-                      <>
-                        {t("general_module.downloading")}
-                        <Loader className="h-4 w-4 ml-2 inline-block" />
-                      </> :
-                      <>
-                        {selectedMonth} {t("salary.pay_slip")}
-                        <ArrowDownToLine className="h-4 w-4 ml-2 inline-block" />
-                      </>
-                    }
-                  </Button>
-              }
-              <Button
-                variant="lightPrimary"
-                size="sm"
-                onClick={() => router.back()}
-                className="flex items-center gap-2"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                {t("general_module.back")}
-              </Button>
+                    {t("salary.year")} {selectedYear}
+                    <ChevronDown className="h-4 w-4" />
+                  </ListboxButton>
+                  <ListboxOptions
+                    anchor="bottom start"
+                    transition
+                    className={clsx(
+                      'w-[210px] rounded-xl shadow-custom border border-border bg-white !max-h-[300px] overflow-auto focus:outline-none',
+                      'transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0',
+                      'dark:bg-card dark:border-white/20'
+                    )}
+                  >
+                    {years.map((year) => (
+                      <ListboxOption
+                        key={year}
+                        value={year}
+                        className="group bg-white text-dark border-b dark:border-white/20 flex cursor-pointer items-center justify-between gap-2 py-1.5 px-2 select-none hover:bg-secondary/20 dark:bg-card dark:hover:bg-secondary/40 dark:text-foreground last:border-0"
+                      >
+                        <div className="text-sm font-medium">{year}</div>
+                      </ListboxOption>
+                    ))}
+                  </ListboxOptions>
+                </Listbox>
+                {
+                  !paySlipData?.isSalaryGiven ?
+                    <Button>{t("salary.not_released")}</Button>
+                    // onClick={() => setModalOpen(true)}
+                    :
+                    <Button
+                      className="px-2 text-sm rounded border border-primary bg-white text-primary hover:text-white font-semibold dark:bg-card dark:text-primary-foreground"
+                      onClick={handleDownloadPdf}
+                      disabled={downloadFlag}
+                    >
+                      {downloadFlag ?
+                        <>
+                          {t("general_module.downloading")}
+                          <Loader className="h-4 w-4 ml-2 inline-block" />
+                        </> :
+                        <>
+                          {selectedMonth} {t("salary.pay_slip")}
+                          <ArrowDownToLine className="h-4 w-4 ml-2 inline-block" />
+                        </>
+                      }
+                    </Button>
+                }
+                <Button
+                  variant="lightPrimary"
+                  size="sm"
+                  onClick={() => router.back()}
+                  className="flex items-center gap-2"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  {t("general_module.back")}
+                </Button>
+              </div>
             </div>
             <Card className='col-span-1 border-solid'>
               <CardContent>
@@ -339,13 +337,36 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                   <>
                     {!paySlipData?.isSalaryGiven ?
                       <div className="flex flex-1 flex-col items-center justify-center py-12 gap-4">
-                        <FileX className="w-12 h-12 text-muted-foreground" />
-                        <p className="text-lg font-semibold text-muted-foreground">
-                          {t("salary.no_payslip_found")}
-                        </p>
-                        <p className="text-sm text-muted-foreground text-center max-w-md">
-                          {t("salary.payslip_will_be_generated_once_salary_is_released")}
-                        </p>
+                        {/* Enhanced container with gradient background */}
+                        <div className="bg-gradient-to-br from-red-50/50 to-red-50/50 dark:from-red-950/20 dark:to-red-950/20 rounded-2xl p-8 border border-red-100/50 dark:border-red-800/30 max-w-lg w-full text-center relative overflow-hidden">
+
+                          {/* Background decoration */}
+                          <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-red-500/5 dark:from-red-500/10 dark:to-red-500/10"></div>
+
+                          {/* Enhanced icon with container */}
+                          <div className="relative mb-6">
+                            <div className="w-20 h-20 bg-white dark:bg-red-800/20 rounded-full shadow-lg flex items-center justify-center mx-auto ring-4 ring-red-50 dark:ring-red-900/30 transition-transform duration-300 hover:scale-105">
+                              <FileX className="w-12 h-12 text-red-500 dark:text-red-700" />
+                            </div>
+
+                            {/* Decorative elements */}
+                            <div className="absolute -top-2 -right-2 w-4 h-4 bg-red-200 dark:bg-red-700 rounded-full opacity-60 animate-pulse"></div>
+                            <div className="absolute -bottom-1 -left-3 w-3 h-3 bg-red-200 dark:bg-red-700 rounded-full opacity-40 animate-pulse" style={{ animationDelay: '0.5s' }}></div>
+                          </div>
+
+                          {/* Enhanced title */}
+                          <p className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4 relative z-10">
+                            {t("salary.no_payslip_found")}
+                          </p>
+
+                          {/* Enhanced description with better styling */}
+                          <p className="text-gray-600 dark:text-gray-300 text-center max-w-md mx-auto leading-relaxed relative z-10">
+                            {t("salary.payslip_will_be_generated_once_salary_is_released")}
+                          </p>
+
+                          {/* Status indicator */}
+                        </div>
+
                       </div>
                       // <div className="relative">
                       //   <PayslipSkeleton paySlipData={paySlipData} />
@@ -378,7 +399,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                               </div>
                               <p className="mt-4 mb-1 font-semibold text-base text-foreground">{paySlipData?.guard?.name}</p>
                               <div className="gap-4 border-t border-slate-600 py-4 text-sm grid gap-y-1 dark:border-muted">
-                                <div className="grid gap-4 py-2 grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 border-b dark:border-muted">
+                                <div className="grid gap-4 py-2 grid-cols-1 xsm:grid-cols-2 xl:grid-cols-3 xxl:grid-cols-4 border-b dark:border-muted">
                                   {[
                                     [t("salary.emp_number"), paySlipData?.guard?.guardDetails?.guardNumber ?? t("general_module.na")],
                                     [t("salary.date_joined"), formatDate(paySlipData?.guard?.guardDetails?.joinDate) ?? t("general_module.na")],
@@ -525,33 +546,85 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                 </CardContent>
               </Card>
               :
-              <Card className="md:col-span-3 flex items-center justify-center h-[700px]">
-                <CardContent className="text-center">
-                  <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
+              <Card className="md:col-span-3 flex items-center justify-center min-h-[700px] p-6">
+                <CardContent className="text-center max-w-lg w-full">
+                  {/* Main content container with subtle background */}
+                  <div className="bg-gradient-to-br from-blue-50/50 to-indigo-50/50 dark:from-blue-950/20 dark:to-indigo-950/20 rounded-2xl p-8 border border-blue-100/50 dark:border-blue-800/30">
 
-                  <h4 className="text-lg font-semibold mb-1">
-                    {t("salary.no_salary_data")}
-                  </h4>
+                    {/* Icon container with enhanced styling */}
+                    <div className="relative mb-6">
+                      <div className="w-20 h-20 bg-white dark:bg-gray-800 rounded-full shadow-lg flex items-center justify-center mx-auto mb-4 ring-4 ring-blue-50 dark:ring-blue-900/30 transition-transform duration-300 hover:scale-105">
+                        <AlertCircle className="w-10 h-10 text-blue-500 dark:text-blue-400" />
+                      </div>
 
-                  <p className="text-sm text-muted-foreground mb-2">
-                    {t("salary.guard_not_joined_yet") || "This guard has not joined yet, so no salary data is available."}
-                  </p>
+                      {/* Decorative elements */}
+                      <div className="absolute -top-2 -right-2 w-4 h-4 bg-blue-200 dark:bg-blue-700 rounded-full opacity-60 animate-pulse"></div>
+                      <div className="absolute -bottom-1 -left-3 w-3 h-3 bg-indigo-200 dark:bg-indigo-700 rounded-full opacity-40 animate-pulse" style={{ animationDelay: '0.5s' }}></div>
+                    </div>
 
-                  {paySlipData?.guard?.guardDetails?.joinDate && (
-                    <p className="text-sm text-muted-foreground mb-4">
-                      <strong>{t("general_module.joining_date")}:</strong>{" "}
-                      {moment(paySlipData?.guard?.guardDetails?.joinDate).format("DD-MMM-YYYY")}
+                    {/* Title with improved typography */}
+                    <h4 className="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100 tracking-tight">
+                      {t("salary.no_salary_data")}
+                    </h4>
+
+                    {/* Main description with better spacing */}
+                    <p className="text-gray-600 dark:text-gray-300 text-lg leading-relaxed">
+                      {t("salary.guard_not_joined_yet") || "This guard has not joined yet, so no salary data is available."}
                     </p>
-                  )}
+                    <h5 className="text-lg font-semibold text-primary mb-2">
+                      {guardData?.name || "N/A"} ({guardData?.email || "N/A"})
+                    </h5>
+                    {/* Join date info with enhanced styling */}
+                    {paySlipData?.guard?.guardDetails?.joinDate && (
+                      <div className="bg-white/60 dark:bg-gray-800/60 rounded-xl p-4 mb-6 border border-blue-100/50 dark:border-blue-800/30 backdrop-blur-sm">
+                        <div className="flex items-center justify-center gap-2 text-gray-700 dark:text-gray-200">
+                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                          <p className="text-sm font-medium">
+                            <strong>{t("general_module.joining_date")}:</strong>{" "}
+                            <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                              {moment(paySlipData?.guard?.guardDetails?.joinDate).format("DD-MMM-YYYY")}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                    )}
 
-                  <Button
-                    variant="lightPrimary"
-                    size="sm"
-                    onClick={() => router.back()}
-                  >
-                    <ArrowLeft className="w-4 h-4 mr-2" />
-                    {t("general_module.back")}
-                  </Button>
+                    {/* Status indicator */}
+                    {/* <div className="flex items-center justify-center mb-6">
+                      <div className="flex items-center bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 px-4 py-2 rounded-full border border-amber-200 dark:border-amber-800/50">
+                        <div className="w-2 h-2 bg-amber-400 rounded-full mr-2 animate-pulse"></div>
+                        <span className="text-sm font-medium">Pending Guard Activation</span>
+                      </div>
+                    </div> */}
+
+                    {/* Enhanced back button */}
+                    <Button
+                      variant="lightPrimary"
+                      size="sm"
+                      onClick={() => router.back()}
+                      className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-200 dark:focus:ring-blue-800 shadow-lg hover:shadow-xl"
+                    >
+                      <ArrowLeft className="w-4 h-4 mr-2" />
+                      {t("general_module.back")}
+                    </Button>
+
+                  </div>
+
+                  {/* Additional info section */}
+                  {/* <div className="mt-6 bg-blue-50/50 dark:bg-blue-950/20 rounded-xl p-4 border border-blue-100/50 dark:border-blue-800/30">
+                    <div className="flex items-start justify-center gap-3">
+                      <div className="flex-shrink-0 w-6 h-6 bg-blue-100 dark:bg-blue-800 rounded-full flex items-center justify-center mt-0.5">
+                        <AlertCircle className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <div className="text-center">
+                        <h5 className="font-semibold text-blue-900 dark:text-blue-100 mb-1 text-sm">What's Next?</h5>
+                        <p className="text-blue-700 dark:text-blue-300 text-xs leading-relaxed">
+                          Once the guard completes onboarding and joins, salary data will be available here.
+                        </p>
+                      </div>
+                    </div>
+                  </div> */}
+
                 </CardContent>
               </Card>
       }
