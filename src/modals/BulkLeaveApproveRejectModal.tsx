@@ -418,6 +418,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                         <Button
                                                             size="sm"
                                                             // disabled={selected.length === 0 || btnLoading}
+                                                            disabled={btnLoading}
                                                             onClick={handleApprove}
                                                             type="button"
                                                             variant="lightSuccess"
@@ -428,6 +429,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                         <Button
                                                             size="sm"
                                                             // disabled={selected.length === 0 || btnLoading}
+                                                            disabled={btnLoading}
                                                             onClick={handleReject}
                                                             type="button"
                                                             variant="lightDanger"
