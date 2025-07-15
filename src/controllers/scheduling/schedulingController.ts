@@ -15,7 +15,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { CheckConflictOptions } from "../../utils/interface/scheduling";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserType } from "../../utils/enum";
+import { LeaveStatus, UserType } from "../../utils/enum";
 import { Guard } from "../../models/guardModel";
 import { Instruction } from "../../models/instructionModel";
 import { updateDailyAttendanceForSchedule } from "../../utils/helper/dailyAttendanceHelper";
@@ -24,6 +24,11 @@ import { sendSchedulingNotification } from "../../utils/helper/notificationHelpe
 import { UserPayload } from "../../utils/interface/user";
 import { Shifting } from "../../models/shiftingModel";
 import { Attendance } from "../../models/attendanceModel";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
+import { HolidaySetting } from "../../models/holidaySettingModel";
+import { AvailabilitySetting } from "../../models/availabilitySettingModel";
+import { Leave } from "../../models/leaveModel";
+import { determineAttendanceStatus } from "../../cronjobs/dailyAttendanceCronService";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
@@ -86,10 +91,11 @@ async function createScheduling(req: Request, res: Response) {
 
     // Update daily attendance records
     await updateDailyAttendanceForSchedule(
+      companyId,
       guardId,
       scheduling._id.toString(),
       utcFromDate,
-      utcToDate
+      utcToDate,
     );
 
     await Promise.all([
@@ -598,12 +604,65 @@ async function updateScheduling(req: Request, res: Response) {
 
       await scheduling.save();
 
-      await updateDailyAttendanceForSchedule(
-        scheduling.guardId.toString(),
-        scheduling._id.toString(),
-        scheduling.fromDate,
-        scheduling.toDate
-      );
+      const todayStart = moment().startOf("day");
+      const todayEnd = todayStart.clone().endOf("day");
+
+      const isTodayNotInRange = todayStart.isBefore(moment(utcFromDate).startOf("day")) || todayStart.isAfter(moment(utcToDate).endOf("day"));
+      if (isTodayNotInRange) {
+        const [holiday, availabilitySetting, leave, schedule] = await Promise.all([
+          HolidaySetting.findOne({
+            user: companyId,
+            date: todayStart,
+          }),
+          AvailabilitySetting.findOne({ user: companyId }),
+          Leave.findOne({
+            userId: guardId,
+            leaveDate: {
+              $elemMatch: {
+                date: {
+                  $gte: todayStart,
+                  $lte: todayEnd,
+                },
+              },
+            },
+            status: LeaveStatus.APPROVED,
+            isDeleted: 0,
+          }),
+          Scheduling.findOne({
+            guardId,
+            fromDate: { $lte: todayStart },
+            toDate: { $gte: todayStart },
+            isCancel: 1,
+            isDeleted: 0,
+          }),
+        ]);
+
+        const isCompanyAvailable =
+          availabilitySetting?.days.includes(moment(todayStart).day()) || false;
+
+        // Determine auto attendance status
+        const autoAttendanceStatus = determineAttendanceStatus(
+          leave,
+          holiday,
+          isCompanyAvailable,
+          schedule
+        );
+        await DailyAttendance.updateMany({ scheduleId: schedulingId }, {
+          $set: {
+            scheduleId: null, autoAttendanceStatus: autoAttendanceStatus, leaveId: leave?._id,
+            holidayId: holiday?._id,
+          }
+        }, { new: true })
+      } else {
+        await updateDailyAttendanceForSchedule(
+          companyId,
+          scheduling.guardId.toString(),
+          scheduling._id.toString(),
+          scheduling.fromDate,
+          scheduling.toDate
+        );
+      }
+
 
       return prepareSuccessResponse(
         StatusCodes.OK,
@@ -654,6 +713,7 @@ async function updateScheduling(req: Request, res: Response) {
 
     // Update daily attendance records
     await updateDailyAttendanceForSchedule(
+      companyId,
       scheduling.guardId.toString(),
       scheduling._id.toString(),
       scheduling.fromDate,
@@ -736,6 +796,13 @@ async function cancelScheduling(req: Request, res: Response) {
           "scheduling.Conflict_guard_shift",
           StatusCodes.NOT_FOUND
         );
+      await updateDailyAttendanceForSchedule(
+        companyId,
+        scheduling.guardId.toString(),
+        scheduling._id.toString(),
+        scheduling.fromDate,
+        scheduling.toDate
+      );
     } else {
       // Check if guard has already checked in and out for this scheduling
       if (await hasSameDayCheckIn(scheduling._id.toString())) {
@@ -744,19 +811,20 @@ async function cancelScheduling(req: Request, res: Response) {
           StatusCodes.BAD_REQUEST
         );
       }
+      // Update daily attendance records for cancelled schedule
+      await updateDailyAttendanceForSchedule(
+        companyId,
+        scheduling.guardId.toString(),
+        scheduling._id.toString(),
+        scheduling.fromDate,
+        scheduling.toDate,
+        newIsCancelStatus === 2 // isCancelled = true
+      );
     }
 
     scheduling.isCancel = newIsCancelStatus;
     await scheduling.save();
 
-    // Update daily attendance records for cancelled schedule
-    await updateDailyAttendanceForSchedule(
-      scheduling.guardId.toString(),
-      scheduling._id.toString(),
-      scheduling.fromDate,
-      scheduling.toDate,
-      newIsCancelStatus === 2 // isCancelled = true
-    );
     return prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -811,6 +879,15 @@ async function deleteScheduling(req: Request, res: Response) {
     // Soft delete scheduling
     scheduling.isDeleted = 1;
     await scheduling.save();
+
+    await updateDailyAttendanceForSchedule(
+      companyId,
+      scheduling.guardId.toString(),
+      scheduling._id.toString(),
+      scheduling.fromDate,
+      scheduling.toDate,
+      true // isCancelled = true
+    );
 
     return prepareSuccessResponse(
       StatusCodes.OK,

@@ -63,12 +63,14 @@ export const updateDailyAttendanceForLeave = async (
 };
 
 export const updateDailyAttendanceForSchedule = async (
+    companyId: string | mongoose.Types.ObjectId,
     guardId: string,
-    scheduleId: string,
+    schedulingId: string,
     startDate: Date,
     endDate: Date,
-    isCancelled: boolean = false
+    isCancelled: boolean = false,
 ) => {
+    // 1️. Existing “update” behaviour (unchanged)
     const start = moment(startDate).startOf("day").utc().toDate();
     const end = moment(endDate).endOf("day").utc().toDate();
 
@@ -76,7 +78,7 @@ export const updateDailyAttendanceForSchedule = async (
         guardId,
         date: { $gte: start, $lte: end },
         isDeleted: 0,
-        // Don't update if already marked as PRESENT or has a leave
+        // Skip records that are already PRESENT or have an approved leave
         $or: [
             { status: { $ne: DailyAttendanceStatus.PRESENT } },
             { leaveId: { $exists: false } },
@@ -86,7 +88,7 @@ export const updateDailyAttendanceForSchedule = async (
         ? DailyAttendanceStatus.ABSENT
         : DailyAttendanceStatus.SCHEDULED;
 
-    // Then, update autoAttendanceStatus only where status is ABSENT
+    // update autoAttendanceStatus where status is ABSENT
     await DailyAttendance.updateMany(
         {
             ...matchFilter,
@@ -94,23 +96,93 @@ export const updateDailyAttendanceForSchedule = async (
             autoAttendanceStatus: DailyAttendanceStatus.ABSENT,
         },
         {
-            $set: {
-                autoAttendanceStatus: statusToSet,
-            },
+            $set: { autoAttendanceStatus: statusToSet },
         }
     );
 
-    // First, update attendance and type
+    // update status/type/scheduleId for every matched record
     await DailyAttendance.updateMany(
         matchFilter,
         {
             $set: {
                 status: statusToSet,
                 type: DailyAttendanceType.MANUAL,
-                scheduleId,
+                scheduleId: isCancelled ? null : schedulingId,
             },
         }
     );
+
+    // 2️. NEW: create a record **only for today** if it doesn’t exist
+    const todayStart = moment().startOf("day");
+    const todayEnd = todayStart.clone().endOf("day");
+
+    // Check that today lies inside the schedule window
+    if (
+        todayStart.isSameOrAfter(moment(startDate).startOf("day")) &&
+        todayStart.isSameOrBefore(moment(endDate).endOf("day"))
+    ) {
+        
+        const existingToday = await DailyAttendance.findOne({
+            guardId,
+            date: { $gte: todayStart.toDate(), $lte: todayEnd.toDate() },
+            isDeleted: 0,
+        });
+
+        if (!existingToday) {
+            // Get required details for determining autoAttendanceStatus
+            const [holiday, availabilitySetting, leave, schedule] = await Promise.all([
+                HolidaySetting.findOne({
+                    user: companyId,
+                    date: todayStart,
+                }),
+                AvailabilitySetting.findOne({ user: companyId }),
+                Leave.findOne({
+                    userId: guardId,
+                    leaveDate: {
+                        $elemMatch: {
+                            date: {
+                                $gte: todayStart,
+                                $lte: todayEnd,
+                            },
+                        },
+                    },
+                    status: LeaveStatus.APPROVED,
+                    isDeleted: 0,
+                }),
+                Scheduling.findOne({
+                    guardId,
+                    fromDate: { $lte: todayStart },
+                    toDate: { $gte: todayStart },
+                    isCancel: 1,
+                    isDeleted: 0,
+                }),
+            ]);
+
+            const isCompanyAvailable =
+                availabilitySetting?.days.includes(moment(todayStart).day()) || false;
+
+            // Determine auto attendance status
+            const autoAttendanceStatus = determineAttendanceStatus(
+                leave,
+                holiday,
+                isCompanyAvailable,
+                schedule
+            );
+            await DailyAttendance.create({
+                guardId,
+                companyId,
+                date: todayStart.toDate(),
+                status: statusToSet,
+                autoAttendanceStatus: autoAttendanceStatus,
+                type: DailyAttendanceType.AUTO,
+                scheduleId: schedulingId,
+                leaveId: leave?._id,
+                holidayId: holiday?._id,
+            });
+        }else{
+
+        }
+    }
 };
 
 export const updateDailyAttendanceForGuardStatus = async (
