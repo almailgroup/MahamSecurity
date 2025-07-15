@@ -598,31 +598,41 @@ async function updateScheduling(req: Request, res: Response) {
       toDate: utcToDate,
     });
     if (isRunning) {
+      const todayStart = moment().startOf("day").utc().toDate();
+      const todayEnd = moment().endOf("day").utc().toDate();
+    
+      // Check if attendance already exists for today
+      const attendance = await Attendance.findOne({
+        schedulingId,
+        checkIn: { $gte: todayStart, $lte: todayEnd },
+        isDeleted: 0,
+      });
+    
+      // Apply updates to scheduling
       if (allowedUpdates.fromDate) scheduling.fromDate = allowedUpdates.fromDate;
       if (allowedUpdates.toDate) scheduling.toDate = allowedUpdates.toDate;
       if (instructions) scheduling.instructions = instructions;
-
+    
+      // Only update shiftId if guard has not checked in today
+      if (!attendance && shiftId) {
+        scheduling.shiftId = shiftId;
+      }
+    
       await scheduling.save();
-
-      const todayStart = moment().startOf("day");
-      const todayEnd = todayStart.clone().endOf("day");
-
-      const isTodayNotInRange = todayStart.isBefore(moment(utcFromDate).startOf("day")) || todayStart.isAfter(moment(utcToDate).endOf("day"));
-      if (isTodayNotInRange) {
+    
+      const isTodayOutsideRange =
+        moment(todayStart).isBefore(moment(utcFromDate).startOf("day")) ||
+        moment(todayStart).isAfter(moment(utcToDate).endOf("day"));
+    
+      if (isTodayOutsideRange) {
         const [holiday, availabilitySetting, leave, schedule] = await Promise.all([
-          HolidaySetting.findOne({
-            user: companyId,
-            date: todayStart,
-          }),
+          HolidaySetting.findOne({ user: companyId, date: todayStart }),
           AvailabilitySetting.findOne({ user: companyId }),
           Leave.findOne({
             userId: guardId,
             leaveDate: {
               $elemMatch: {
-                date: {
-                  $gte: todayStart,
-                  $lte: todayEnd,
-                },
+                date: { $gte: todayStart, $lte: todayEnd },
               },
             },
             status: LeaveStatus.APPROVED,
@@ -636,23 +646,29 @@ async function updateScheduling(req: Request, res: Response) {
             isDeleted: 0,
           }),
         ]);
-
+    
         const isCompanyAvailable =
           availabilitySetting?.days.includes(moment(todayStart).day()) || false;
-
-        // Determine auto attendance status
+    
         const autoAttendanceStatus = determineAttendanceStatus(
           leave,
           holiday,
           isCompanyAvailable,
           schedule
         );
-        await DailyAttendance.updateMany({ scheduleId: schedulingId }, {
-          $set: {
-            scheduleId: null, autoAttendanceStatus: autoAttendanceStatus, leaveId: leave?._id,
-            holidayId: holiday?._id, grossMinutes: 0
+    
+        await DailyAttendance.updateMany(
+          { scheduleId: schedulingId },
+          {
+            $set: {
+              scheduleId: null,
+              autoAttendanceStatus,
+              leaveId: leave?._id ?? null,
+              holidayId: holiday?._id ?? null,
+              grossMinutes: 0,
+            },
           }
-        }, { new: true })
+        );
       } else {
         await updateDailyAttendanceForSchedule(
           companyId,
@@ -662,7 +678,7 @@ async function updateScheduling(req: Request, res: Response) {
           scheduling.toDate
         );
       }
-
+    
       return prepareSuccessResponse(
         StatusCodes.OK,
         req,
@@ -670,6 +686,7 @@ async function updateScheduling(req: Request, res: Response) {
         "scheduling.Scheduling_updated"
       );
     }
+    
 
     // For non-running scheduling, proceed with normal update
     // Final values for validation and conflict check
