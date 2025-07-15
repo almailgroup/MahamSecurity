@@ -77,7 +77,7 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                 handleApiError(response)
                 return []
             }
-            // setTotal(response.meta.total);
+            setTotal(response.meta.total);
             return response.data;
         },
         {
