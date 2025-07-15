@@ -267,6 +267,7 @@ const manualAttendance = async (req: Request, res: Response) => {
       );
     }
 
+    const now = moment().utc();
     const startOfDay = moment(attendance.checkIn).startOf("day").utc().toDate();
     const endOfDay = moment(attendance.checkIn).endOf("day").utc().toDate();
 
@@ -284,6 +285,16 @@ const manualAttendance = async (req: Request, res: Response) => {
         res,
         "guard.Guard_not_found",
         StatusCodes.NOT_FOUND
+      );
+    }
+
+    // Check if checkInDateTime is in the future
+    if (moment(date).isAfter(now)) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Scheduling_not_update",
+        StatusCodes.BAD_REQUEST
       );
     }
 
@@ -537,6 +548,7 @@ const createManualAttendance = async (req: Request, res: Response) => {
         StatusCodes.NOT_FOUND
       );
     }
+    const now = moment().utc();
 
     // Create check-in datetime
     const [checkInHours, checkInMinutes] = checkInTime.split(":").map(Number);
@@ -549,6 +561,17 @@ const createManualAttendance = async (req: Request, res: Response) => {
       })
       .utc()
       .toDate();
+
+    // Check if checkInDateTime is in the future
+    if (moment(date).isAfter(now)) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Scheduling_not_started",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
 
     // Create check-out datetime
     let checkOutDateTime = null;

@@ -823,7 +823,9 @@
     "attendance_deleted": "Attendance deleted successfully.",
     "Check_in_time_must_be_before_check_out": "Check-in time must be before check-out time.",
     "Check_out_time_must_be_after_check_in": "Check-out time must be after check-in time.",
-    "Total_attendance_duration_cannot_exceed_24_hours": "Oops! The total work time recorded for the day is more than 24 hours. Please check your check-in and check-out times."
+    "Total_attendance_duration_cannot_exceed_24_hours": "Oops! The total work time recorded for the day is more than 24 hours. Please check your check-in and check-out times.",
+    "Scheduling_not_started": "You cannot check in before the scheduled time.",
+    "Scheduling_not_update": "You cannot update attendance before the scheduled time."
   },
   "holidaySetting": {
     "Duplicate_in_request": "Duplicate holidays in request.",
