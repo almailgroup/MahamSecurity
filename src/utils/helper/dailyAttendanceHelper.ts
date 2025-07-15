@@ -14,6 +14,140 @@ import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import { Leave } from "../../models/leaveModel";
 import { determineAttendanceStatus } from "../../cronjobs/dailyAttendanceCronService";
 
+export async function createDailyAttendanceRecord(guardId: string, companyId: string, date: Date = new Date()) {
+    const todayStart = moment(date).startOf("day");
+    const todayEnd = moment(date).endOf("day");
+
+    // Fetch data in parallel
+    const [holiday, availabilitySetting, leave, schedule] = await Promise.all([
+        HolidaySetting.findOne({
+            user: companyId,
+            date: todayStart.toDate(),
+        }),
+        AvailabilitySetting.findOne({ user: companyId }),
+        Leave.findOne({
+            userId: guardId,
+            leaveDate: {
+                $elemMatch: {
+                    date: {
+                        $gte: todayStart.toDate(),
+                        $lte: todayEnd.toDate(),
+                    },
+                },
+            },
+            status: LeaveStatus.APPROVED,
+            isDeleted: 0,
+        }),
+        Scheduling.findOne({
+            guardId,
+            fromDate: { $lte: todayStart.toDate() },
+            toDate: { $gte: todayStart.toDate() },
+            isCancel: 1,
+            isDeleted: 0,
+        }),
+    ]);
+
+    const isCompanyAvailable = availabilitySetting?.days.includes(todayStart.day()) || false;
+
+    const autoAttendanceStatus = determineAttendanceStatus(
+        leave,
+        holiday,
+        isCompanyAvailable,
+        schedule
+    );
+
+    const attendance = new DailyAttendance({
+        guardId,
+        companyId,
+        date: todayStart.toDate(),
+        status: autoAttendanceStatus,
+        autoAttendanceStatus: autoAttendanceStatus,
+        type: DailyAttendanceType.AUTO,
+        scheduleId: schedule?._id || null,
+        leaveId: leave?._id || null,
+        holidayId: holiday?._id || null,
+    })
+
+    // Create daily attendance
+    await attendance.save()
+}
+
+interface CreateDailyAttendanceOptions {
+    guardId: string;
+    companyId: string | mongoose.ObjectId;
+    date: Date;
+    status: DailyAttendanceStatus;
+    scheduleId?: string | null;
+    attendanceId?: string;
+}
+
+export const createDailyAttendanceIfNotExists = async ({
+    guardId,
+    companyId,
+    date,
+    status,
+    scheduleId = null,
+    attendanceId,
+}: CreateDailyAttendanceOptions) => {
+    const startOfDay = moment(date).startOf("day").toDate();
+    const endOfDay = moment(date).endOf("day").toDate();
+
+    let dailyAttendance = await DailyAttendance.findOne({
+        guardId,
+        companyId,
+        date: { $gte: startOfDay, $lte: endOfDay },
+        isDeleted: 0,
+    });
+
+    if (!dailyAttendance) {
+        const [holiday, availabilitySetting, leave, schedule] = await Promise.all([
+            HolidaySetting.findOne({ user: companyId, date: startOfDay }),
+            AvailabilitySetting.findOne({ user: companyId }),
+            Leave.findOne({
+                userId: guardId,
+                leaveDate: {
+                    $elemMatch: {
+                        date: { $gte: startOfDay, $lte: endOfDay },
+                    },
+                },
+                status: LeaveStatus.APPROVED,
+                isDeleted: 0,
+            }),
+            Scheduling.findOne({
+                guardId,
+                fromDate: { $lte: startOfDay },
+                toDate: { $gte: startOfDay },
+                isCancel: 1,
+                isDeleted: 0,
+            }),
+        ]);
+
+        const isCompanyAvailable = availabilitySetting?.days.includes(moment(startOfDay).day()) || false;
+
+        const autoAttendanceStatus = determineAttendanceStatus(
+            leave,
+            holiday,
+            isCompanyAvailable,
+            schedule
+        );
+        const attendance = new DailyAttendance({
+            guardId,
+            companyId,
+            date: startOfDay,
+            status,
+            autoAttendanceStatus,
+            type: DailyAttendanceType.AUTO,
+            scheduleId,
+            attendanceIds: attendanceId ? [attendanceId] : [],
+            leaveId: leave?._id,
+            holidayId: holiday?._id,
+        })
+        await attendance.save()
+    }
+
+    return dailyAttendance;
+};
+
 export const updateDailyAttendanceForLeave = async (
     guardId: string | mongoose.Types.ObjectId,
     leaveId: string | mongoose.Types.ObjectId,
@@ -25,7 +159,7 @@ export const updateDailyAttendanceForLeave = async (
     const start = moment(startDate).startOf("day").utc().toDate();
     const end = moment(endDate).endOf("day").utc().toDate();
 
-    // Check if guard has scheduling for this date
+    // Check if guard has scheduling for this date range
     const scheduling = await Scheduling.findOne({
         guardId,
         fromDate: { $lte: start },
@@ -34,61 +168,71 @@ export const updateDailyAttendanceForLeave = async (
         isDeleted: 0,
     });
 
-    // Update daily attendance with both leave and scheduling info
-    await DailyAttendance.updateMany(
-        {
-            guardId,
-            date: { $gte: start, $lte: end },
-            isDeleted: 0,
-            // Don't update if already marked as PRESENT
-            status: { $ne: DailyAttendanceStatus.PRESENT },
-        },
-        {
-            $set: {
-                status: isApproved
-                    ? DailyAttendanceStatus.LEAVE
-                    : DailyAttendanceStatus.ABSENT,
-                type: DailyAttendanceType.MANUAL,
-                leaveId: isApproved ? leaveId : null,
-                scheduleId: scheduling?._id,
-                notes:
-                    durationType === LeaveDurationType.FIRST_HALF
-                        ? "First Half Leave"
-                        : durationType === LeaveDurationType.SECOND_HALF
-                            ? "Second Half Leave"
-                            : "Full Day Leave",
-            },
+    const matchFilter = {
+        guardId,
+        date: { $gte: start, $lte: end },
+        isDeleted: 0,
+        status: { $ne: DailyAttendanceStatus.PRESENT },
+    };
+
+    const updatePayload: any = {
+        status: isApproved
+            ? DailyAttendanceStatus.LEAVE
+            : DailyAttendanceStatus.ABSENT,
+        type: DailyAttendanceType.MANUAL,
+        leaveId: isApproved ? leaveId : null,
+        scheduleId: scheduling?._id ?? null,
+        notes:
+            durationType === LeaveDurationType.FIRST_HALF
+                ? "First Half Leave"
+                : durationType === LeaveDurationType.SECOND_HALF
+                    ? "Second Half Leave"
+                    : "Full Day Leave",
+        ...(scheduling ? {} : { grossMinutes: 0 }), // Clear grossMinutes if no schedule
+    };
+
+    // Update attendance records
+    await DailyAttendance.updateMany(matchFilter, { $set: updatePayload });
+
+    // If a schedule is applied, calculate grossMinutes for those days
+    if (scheduling) {
+        const affectedDocs = await DailyAttendance.find({
+            ...matchFilter,
+            scheduleId: scheduling._id,
+        });
+
+        for (const doc of affectedDocs) {
+            await doc.calculateAndUpdateHours();
+            await doc.save();
         }
-    );
+    }
 };
 
 export const updateDailyAttendanceForSchedule = async (
-    companyId: string | mongoose.Types.ObjectId,
+    companyId: string,
     guardId: string,
     schedulingId: string,
     startDate: Date,
     endDate: Date,
-    isCancelled: boolean = false,
+    isCancelled: boolean = false
 ) => {
-    // 1️. Existing “update” behaviour (unchanged)
     const start = moment(startDate).startOf("day").utc().toDate();
     const end = moment(endDate).endOf("day").utc().toDate();
 
-    const matchFilter: any = {
+    const statusToSet = isCancelled
+        ? DailyAttendanceStatus.ABSENT
+        : DailyAttendanceStatus.SCHEDULED;
+
+    const matchFilter = {
         guardId,
         date: { $gte: start, $lte: end },
         isDeleted: 0,
-        // Skip records that are already PRESENT or have an approved leave
         $or: [
             { status: { $ne: DailyAttendanceStatus.PRESENT } },
             { leaveId: { $exists: false } },
         ],
     };
-    const statusToSet = isCancelled
-        ? DailyAttendanceStatus.ABSENT
-        : DailyAttendanceStatus.SCHEDULED;
 
-    // update autoAttendanceStatus where status is ABSENT
     await DailyAttendance.updateMany(
         {
             ...matchFilter,
@@ -100,7 +244,6 @@ export const updateDailyAttendanceForSchedule = async (
         }
     );
 
-    // update status/type/scheduleId for every matched record
     await DailyAttendance.updateMany(
         matchFilter,
         {
@@ -108,20 +251,31 @@ export const updateDailyAttendanceForSchedule = async (
                 status: statusToSet,
                 type: DailyAttendanceType.MANUAL,
                 scheduleId: isCancelled ? null : schedulingId,
+                ...(isCancelled ? { grossMinutes: 0 } : {}),
             },
         }
     );
 
-    // 2️. NEW: create a record **only for today** if it doesn’t exist
+    if (!isCancelled) {
+        const updatedDocs = await DailyAttendance.find({
+            ...matchFilter,
+            scheduleId: schedulingId,
+        });
+
+        for (const doc of updatedDocs) {
+            await doc.calculateAndUpdateHours();
+            await doc.save();
+        }
+    }
+
+    // Create today’s attendance if within schedule
     const todayStart = moment().startOf("day");
     const todayEnd = todayStart.clone().endOf("day");
 
-    // Check that today lies inside the schedule window
     if (
         todayStart.isSameOrAfter(moment(startDate).startOf("day")) &&
         todayStart.isSameOrBefore(moment(endDate).endOf("day"))
     ) {
-        
         const existingToday = await DailyAttendance.findOne({
             guardId,
             date: { $gte: todayStart.toDate(), $lte: todayEnd.toDate() },
@@ -129,58 +283,13 @@ export const updateDailyAttendanceForSchedule = async (
         });
 
         if (!existingToday) {
-            // Get required details for determining autoAttendanceStatus
-            const [holiday, availabilitySetting, leave, schedule] = await Promise.all([
-                HolidaySetting.findOne({
-                    user: companyId,
-                    date: todayStart,
-                }),
-                AvailabilitySetting.findOne({ user: companyId }),
-                Leave.findOne({
-                    userId: guardId,
-                    leaveDate: {
-                        $elemMatch: {
-                            date: {
-                                $gte: todayStart,
-                                $lte: todayEnd,
-                            },
-                        },
-                    },
-                    status: LeaveStatus.APPROVED,
-                    isDeleted: 0,
-                }),
-                Scheduling.findOne({
-                    guardId,
-                    fromDate: { $lte: todayStart },
-                    toDate: { $gte: todayStart },
-                    isCancel: 1,
-                    isDeleted: 0,
-                }),
-            ]);
-
-            const isCompanyAvailable =
-                availabilitySetting?.days.includes(moment(todayStart).day()) || false;
-
-            // Determine auto attendance status
-            const autoAttendanceStatus = determineAttendanceStatus(
-                leave,
-                holiday,
-                isCompanyAvailable,
-                schedule
-            );
-            await DailyAttendance.create({
+            await createDailyAttendanceIfNotExists({
                 guardId,
                 companyId,
                 date: todayStart.toDate(),
                 status: statusToSet,
-                autoAttendanceStatus: autoAttendanceStatus,
-                type: DailyAttendanceType.AUTO,
-                scheduleId: schedulingId,
-                leaveId: leave?._id,
-                holidayId: holiday?._id,
+                scheduleId: isCancelled ? null : schedulingId,
             });
-        }else{
-
         }
     }
 };
@@ -227,70 +336,23 @@ export const updateDailyAttendanceForCheckIn = async (
         });
 
         if (!dailyAttendance) {
-            // Get required details for determining autoAttendanceStatus
-            const [holiday, availabilitySetting, leave, schedule] = await Promise.all([
-                HolidaySetting.findOne({
-                    user: companyId,
-                    date: startOfDay,
-                }),
-                AvailabilitySetting.findOne({ user: companyId }),
-                Leave.findOne({
-                    userId: guardId,
-                    leaveDate: {
-                        $elemMatch: {
-                            date: {
-                                $gte: startOfDay,
-                                $lte: endOfDay,
-                            },
-                        },
-                    },
-                    status: LeaveStatus.APPROVED,
-                    isDeleted: 0,
-                }),
-                Scheduling.findOne({
-                    guardId,
-                    fromDate: { $lte: startOfDay },
-                    toDate: { $gte: startOfDay },
-                    isCancel: 1,
-                    isDeleted: 0,
-                }),
-            ]);
-
-            const isCompanyAvailable =
-                availabilitySetting?.days.includes(moment(startOfDay).day()) || false;
-            console.log(leave,
-                holiday,
-                isCompanyAvailable,
-                schedule);
-
-            // Determine auto attendance status
-            const autoAttendanceStatus = determineAttendanceStatus(
-                leave,
-                holiday,
-                isCompanyAvailable,
-                schedule
-            );
-
-            // Create new daily attendance
-            dailyAttendance = await DailyAttendance.create({
+            dailyAttendance = await createDailyAttendanceIfNotExists({
                 guardId,
                 companyId,
                 date: startOfDay,
                 status: DailyAttendanceStatus.PRESENT,
-                autoAttendanceStatus,
-                type: DailyAttendanceType.AUTO,
                 scheduleId: schedulingId,
-                attendanceIds: [attendanceId],
-                leaveId: leave?._id,
-                holidayId: holiday?._id,
+                attendanceId,
             });
         } else {
-            // Add new attendance ID to existing record if not already present
             if (!dailyAttendance.attendanceIds.includes(attendanceId)) {
                 dailyAttendance.attendanceIds.push(attendanceId);
                 dailyAttendance.status = DailyAttendanceStatus.PRESENT;
 
-                if (dailyAttendance.autoAttendanceStatus === DailyAttendanceStatus.SCHEDULED) dailyAttendance.autoAttendanceStatus = DailyAttendanceStatus.PRESENT;
+                if (dailyAttendance.autoAttendanceStatus === DailyAttendanceStatus.SCHEDULED) {
+                    dailyAttendance.autoAttendanceStatus = DailyAttendanceStatus.PRESENT;
+                }
+
                 await dailyAttendance.save();
             }
         }
@@ -301,7 +363,6 @@ export const updateDailyAttendanceForCheckIn = async (
         throw error;
     }
 };
-
 
 // Calculate minutes between two dates
 export const calculateMinutes = (startDate: Date, endDate: Date): number => {

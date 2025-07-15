@@ -120,7 +120,9 @@ const calculateMinutes = (startDate: Date, endDate: Date): number => {
 dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promise<void> {
   try {
     // Calculate gross minutes from scheduling's shift
-    if (this.scheduleId) {
+    if (!this.scheduleId) {
+      this.grossMinutes = 0;
+    } else if (this.scheduleId) {
       const scheduling = await mongoose.model(AppStatic.modelConstants.SchedulingModel)
         .findById(this.scheduleId)
         .populate('shiftId');
@@ -181,6 +183,29 @@ dailyAttendanceSchema.pre('save', async function (next) {
   if (this.attendanceIds.length > 0 || this.scheduleId) {
     await this.calculateAndUpdateHours();
   }
+
+  // Ensure grossMinutes is zeroed when scheduleId is removed
+  if (!this.scheduleId) {
+    this.grossMinutes = 0;
+  }
+
+  next();
+});
+
+// Handle grossMinutes reset when scheduleId is removed during updates
+dailyAttendanceSchema.pre(["updateOne", "updateMany", "findOneAndUpdate"], function (next) {
+  const update = this.getUpdate() as any;
+
+  const scheduleIdValue = update?.scheduleId ?? update?.$set?.scheduleId;
+
+  if (scheduleIdValue === null) {
+    if (update.$set) {
+      update.$set.grossMinutes = 0;
+    } else {
+      update.grossMinutes = 0;
+    }
+  }
+
   next();
 });
 

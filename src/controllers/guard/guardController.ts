@@ -18,7 +18,7 @@ import {
 } from "../../utils/helper/userHelper";
 import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
-import { updateDailyAttendanceForGuardStatus } from "../../utils/helper/dailyAttendanceHelper";
+import { createDailyAttendanceRecord, updateDailyAttendanceForGuardStatus } from "../../utils/helper/dailyAttendanceHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 import { Scheduling } from "../../models/schedulingModel";
@@ -140,6 +140,10 @@ async function createGuard(req: Request, res: Response) {
     };
 
     await PayrollSetting.create(payrollDefaults);
+
+    if (moment(joinDate).isSame(moment(), 'day')) {
+      await createDailyAttendanceRecord(user._id.toString(), companyIdFromUser.toString());
+    }
 
     // sendMailOtp(email, password,UserType.GUARD); 
     return await prepareSuccessResponse(

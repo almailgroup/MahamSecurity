@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { RouteProps } from "../../utils/interface/common";
 import apiRouteHandler from "../../utils/handler/routehandler";
-import { validation } from "../../utils/validations/validateRequest";
 import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
 import dailyAttendanceController from "../../controllers/attendance/dailyAttendanceController";

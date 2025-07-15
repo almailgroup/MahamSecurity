@@ -315,7 +315,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                               { $subtract: [{ $size: "$$monthsArray" }, 1] }
                             ]
                           },
-                          "$$monthsArray"
+                          []
                         ],
                       },
                       "$$monthsArray"

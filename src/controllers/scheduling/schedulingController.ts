@@ -650,7 +650,7 @@ async function updateScheduling(req: Request, res: Response) {
         await DailyAttendance.updateMany({ scheduleId: schedulingId }, {
           $set: {
             scheduleId: null, autoAttendanceStatus: autoAttendanceStatus, leaveId: leave?._id,
-            holidayId: holiday?._id,
+            holidayId: holiday?._id, grossMinutes: 0
           }
         }, { new: true })
       } else {
@@ -662,7 +662,6 @@ async function updateScheduling(req: Request, res: Response) {
           scheduling.toDate
         );
       }
-
 
       return prepareSuccessResponse(
         StatusCodes.OK,
