@@ -634,7 +634,7 @@ async function updateGuard(req: Request, res: Response) {
     // Update both Guard and User in parallel
     await Promise.all([
       User.findByIdAndUpdate(guardId, { $set: userUpdateData }),
-      Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }),
+      Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true }),
     ]);
     // Ensure payroll exists; create default if not
     const existingPayroll = await PayrollSetting.findOne({
@@ -725,6 +725,7 @@ async function deleteGuard(req: Request, res: Response) {
           status: LeaveStatus.REJECTED,
           rejectionReason: "Guard deleted",
           approvedAt: new Date(),
+          approvedBy: companyIdFromUser
         },
       }
     );
