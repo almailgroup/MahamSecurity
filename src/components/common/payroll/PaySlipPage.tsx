@@ -224,11 +224,6 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
 
   return (
     <>
-      <div className="mb-4 flex items-center gap-2">
-        <div className="flex flex-col">
-
-        </div>
-      </div>
       {
         !hasSetInitialMonth.current && (isSalaryDetailFetching || isGuardDetailFetching) ?
           <Loading />
@@ -573,10 +568,12 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                     </h4>
 
                     {/* Main description with better spacing */}
-                    <p className="text-gray-600 dark:text-gray-300 mb-6 text-lg leading-relaxed">
+                    <p className="text-gray-600 dark:text-gray-300 text-lg leading-relaxed">
                       {t("salary.guard_not_joined_yet") || "This guard has not joined yet, so no salary data is available."}
                     </p>
-
+                    <h5 className="text-lg font-semibold text-primary mb-2">
+                      {guardData?.name || "N/A"} ({guardData?.email || "N/A"})
+                    </h5>
                     {/* Join date info with enhanced styling */}
                     {paySlipData?.guard?.guardDetails?.joinDate && (
                       <div className="bg-white/60 dark:bg-gray-800/60 rounded-xl p-4 mb-6 border border-blue-100/50 dark:border-blue-800/30 backdrop-blur-sm">
