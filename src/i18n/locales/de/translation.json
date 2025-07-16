@@ -34,7 +34,7 @@
     "invalid_user": "Ungültiger Benutzer"
   },
   "general_module": {
-    "dashboard": "Dashboard",
+    "dashboard": "Armaturenbrett",
     "authenticator": "Authentifikator",
     "settings": "Einstellungen",
     "setting_header:": "Einstellung",
@@ -754,6 +754,7 @@
     "weekly": "Wöchentlich",
     "upload_image": "Bild hochladen",
     "task_details": "Aufgabendetails",
+    "task_detail": "Aufgabendetail",
     "view_task_detail": "Aufgabendetails anzeigen",
     "view_task": "Aufgabe anzeigen",
     "notes": "Notizen",
@@ -1028,7 +1029,27 @@
     "pending": "Ausstehend",
     "responded": "Beantwortet",
     "select_user_type": "Benutzertyp auswählen",
-    "update": "Aktualisieren"
+    "update": "Aktualisieren",
+    "select_site_first": "Wählen Sie zuerst die Site aus",
+    "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG- und WEBP-Dateien zulässig!",
+    "file_too_large": "Jede Datei muss kleiner als 5 MB sein.",
+    "supported_guard_file_types": "Unterstützte Dateien: PNG, JPG, JPEG, WEBP, PDF",
+    "select_image": "Datei auswählen",
+    "image_selected": "Datei ausgewählt",
+    "support_img_pdf_file_types": "Unterstützte Dateien: PNG, JPG, JPEG, WEBP, PDF",
+    "support_img_video_file_types": "Unterstützte Dateien: PNG, JPG, JPEG, WEBP, MP4, MOV, AVI, MKV, WEBM",
+    "image_too_large": "Jedes Bild muss kleiner als 5 MB sein.",
+    "video_too_large": "Jedes Video muss kleiner als 30 MB sein.",
+    "upload_file": "Datei hochladen",
+    "data_not_found": "Daten nicht gefunden",
+    "email": "E-Mail",
+    "mobile": "Mobile",
+    "download": "Herunterladen",
+    "confirmation": "Bist du sicher?",
+    "download_success": "Excel-Datei erfolgreich heruntergeladen",
+    "download_error": "Herunterladen der Excel-Datei fehlgeschlagen",
+    "loading": "Wird geladen ...",
+    "loading_cities": "Städte werden geladen..."
   },
   "notification": {
     "sos_details": "SOS-Alarm Details",
@@ -1100,5 +1121,31 @@
     "attendance_setting": "Anwesenheitseinstellung",
     "attendance_days": "Anwesenheitstage",
     "enter_days": "Tage eingeben"
+  },
+  "common_setting": {
+    "common_setting": "Gemeinsame Einstellung",
+    "attendance_days": "Präsenztage",
+    "enter_days": "Tage eingeben"
+  },
+  "complain": {
+    "complain_list": "Beschwerdeliste",
+    "complain": "Beschweren",
+    "deleteConfirmTitle": "Bist du sicher?",
+    "deleteConfirmText": "Sie möchten diese Beschwerde löschen?",
+    "deleteSuccess": "Diese Beschwerde wurde erfolgreich gelöscht",
+    "pending": "Ausstehend",
+    "in_progress": "Im Gange",
+    "resolved": "Gelöst",
+    "closed": "Geschlossen",
+    "unknown": "Unbekannt",
+    "reply": "Antwort",
+    "add_complain": "Beschwerde hinzufügen",
+    "edit_complain": "Beschwerde bearbeiten",
+    "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG-, WEBP-, MP4-, MOV-, AVI-, MKV- und WEBM-Dateien zulässig!",
+    "enter_reply": "Geben Sie Ihre Antwort ein",
+    "reply_complain": "Antwort Beschwerde",
+    "complain_details": "Details der Beschwerde",
+    "document": "Unterlagen",
+    "reply_document": "Antwortdokument"
   }
 }
