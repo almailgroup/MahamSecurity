@@ -48,7 +48,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
     const shouldDisableFields = useMemo(() => {
         if (!editData?.fromDate) return false
         const fromDate = moment(editData.fromDate).format("YYYY-MM-DD")
-        return fromDate < todayDate
+        return fromDate <= todayDate
     }, [editData?.fromDate])
 
     const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t)
