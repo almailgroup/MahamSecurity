@@ -565,6 +565,20 @@ async function updateScheduling(req: Request, res: Response) {
   try {
     const { schedulingId, siteId, shiftId, guardId, fromDate, toDate, instructions } =
       req.body;
+
+    // Fetch shift details
+    const shift = await Shifting.findById(shiftId);
+    // Check if scheduling is for today
+    const today = moment().startOf('day');
+    const schedulingDate = moment(fromDate).startOf('day');
+    if (schedulingDate.isSame(today, 'day')) {
+      // Combine today's date with shift start time
+      const shiftStartDateTime = moment(`${today.format('YYYY-MM-DD')} ${shift.startTime}`, 'YYYY-MM-DD HH:mm');
+      if (moment().isAfter(shiftStartDateTime)) {
+        return throwError("scheduling.Cannot_schedule_for_today", StatusCodes.BAD_REQUEST);
+      }
+    }
+
     const companyId: any = await getCompanyId(req);
 
     if (fromDate > toDate) {
@@ -616,7 +630,8 @@ async function updateScheduling(req: Request, res: Response) {
       // Apply updates to scheduling
       if (allowedUpdates.toDate) scheduling.toDate = allowedUpdates.toDate;
       if (instructions) scheduling.instructions = instructions;
-      if (attendance) {
+      const isUpdateFromDate = moment(utcFromDate).isSame(scheduling?.fromDate)
+      if (attendance && (!isUpdateFromDate || shiftId !== scheduling.shiftId.toString() || guardId !== scheduling.guardId.toString() || siteId !== scheduling.siteId.toString())) {
         return throwError(
           "scheduling.Cannot_update_running_scheduling",
           StatusCodes.CONFLICT

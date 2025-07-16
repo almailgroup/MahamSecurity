@@ -216,9 +216,21 @@ export const updateDailyAttendanceForSchedule = async (
     endDate: Date,
     isCancelled: boolean = false
 ) => {
-    // Create today’s attendance if within schedule
     const todayStart = moment().startOf("day").utc().toDate();
     const todayEnd = moment().endOf("day").utc().toDate();
+    const scheduleStart = moment(startDate).startOf("day").utc().toDate();
+    const scheduleEnd = moment(endDate).endOf("day").utc().toDate();
+
+    // If today is not within scheduling range, skip update
+    const isTodayWithinSchedule =
+        moment(todayStart).isSameOrAfter(scheduleStart) &&
+        moment(todayStart).isSameOrBefore(scheduleEnd);
+    console.log({isTodayWithinSchedule});
+    
+    if (!isTodayWithinSchedule) {
+        console.log("Today is outside the scheduling period. Skipping update.");
+        return;
+    }
 
     const statusToSet = isCancelled
         ? DailyAttendanceStatus.ABSENT
@@ -234,7 +246,8 @@ export const updateDailyAttendanceForSchedule = async (
         ],
     };
 
-    await DailyAttendance.updateMany(
+    // Update autoAttendanceStatus only if originally ABSENT
+    await DailyAttendance.findOneAndUpdate(
         {
             ...matchFilter,
             status: DailyAttendanceStatus.ABSENT,
@@ -245,7 +258,8 @@ export const updateDailyAttendanceForSchedule = async (
         }
     );
 
-    await DailyAttendance.updateMany(
+    // Update today's record
+    await DailyAttendance.findOneAndUpdate(
         matchFilter,
         {
             $set: {
@@ -257,38 +271,39 @@ export const updateDailyAttendanceForSchedule = async (
         }
     );
 
+    // Recalculate hours if not cancelled
     if (!isCancelled) {
         const updatedDoc = await DailyAttendance.findOne({
-            ...matchFilter,
+            guardId,
+            date: { $gte: todayStart, $lte: todayEnd },
             scheduleId: schedulingId,
+            isDeleted: 0,
         });
+
         if (updatedDoc) {
             await updatedDoc.calculateAndUpdateHours();
             await updatedDoc.save();
         }
     }
 
-    if (
-        moment(todayStart).isSameOrAfter(moment(startDate).startOf("day")) &&
-        moment(todayStart).isSameOrBefore(moment(endDate).endOf("day"))
-    ) {
-        const existingToday = await DailyAttendance.findOne({
-            guardId,
-            date: { $gte: todayStart, $lte: todayEnd },
-            isDeleted: 0,
-        });
+    // If no attendance exists for today, create it
+    const existingToday = await DailyAttendance.findOne({
+        guardId,
+        date: { $gte: todayStart, $lte: todayEnd },
+        isDeleted: 0,
+    });
 
-        if (!existingToday) {
-            await createDailyAttendanceIfNotExists({
-                guardId,
-                companyId,
-                date: todayStart,
-                status: statusToSet,
-                scheduleId: isCancelled ? null : schedulingId,
-            });
-        }
+    if (!existingToday) {
+        await createDailyAttendanceIfNotExists({
+            guardId,
+            companyId,
+            date: todayStart,
+            status: statusToSet,
+            scheduleId: isCancelled ? null : schedulingId,
+        });
     }
 };
+
 
 export const updateDailyAttendanceForGuardStatus = async (
     guardId: string,
