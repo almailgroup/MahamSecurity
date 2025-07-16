@@ -524,6 +524,7 @@ async function validateRunningSchedulingUpdate(
     guardId?: string;
     fromDate?: Date;
     toDate?: Date;
+    isValidDate?: boolean
   }
 ): Promise<{ isRunning: boolean, allowedUpdates: Partial<typeof updateData> }> {
   const today = moment().startOf("day").utc();
@@ -550,6 +551,10 @@ async function validateRunningSchedulingUpdate(
   // Allow toDate only if it is in future
   if (updateData.toDate && moment(updateData.toDate).isAfter(today)) {
     allowedUpdates.toDate = updateData.toDate;
+  }
+
+  if (updateData.fromDate && moment(updateData.fromDate).isSame(today, "day")) {
+    allowedUpdates.isValidDate = true;
   }
 
   return { isRunning: true, allowedUpdates };
@@ -595,7 +600,7 @@ async function updateScheduling(req: Request, res: Response) {
       shiftId,
       guardId,
       fromDate: utcFromDate,
-      toDate: utcToDate,
+      toDate: utcToDate
     });
     if (isRunning) {
       const todayStart = moment().startOf("day").utc().toDate();
@@ -604,24 +609,26 @@ async function updateScheduling(req: Request, res: Response) {
       // Check if attendance already exists for today
       const attendance = await Attendance.findOne({
         schedulingId,
-        checkIn: { $gte: todayStart, $lte: todayEnd },
+        checkIn: { $gte: todayStart, $lte: todayEnd }, // Check if attendance exists for today
         isDeleted: 0,
       });
 
       // Apply updates to scheduling
       if (allowedUpdates.toDate) scheduling.toDate = allowedUpdates.toDate;
       if (instructions) scheduling.instructions = instructions;
-      if (attendance && allowedUpdates.fromDate) {
+      if (attendance) {
         return throwError(
           "scheduling.Cannot_update_running_scheduling",
           StatusCodes.CONFLICT
         );
-      }
-
-      // Only update shiftId if guard has not checked in today
-      if (!attendance) {
+      } else if (!attendance) {
+        // Only update shiftId if guard has not checked in today
         if (allowedUpdates.fromDate) scheduling.fromDate = allowedUpdates.fromDate;
-        scheduling.shiftId = shiftId;
+        if (allowedUpdates?.isValidDate) {
+          scheduling.guardId = guardId;
+          scheduling.siteId = siteId;
+          scheduling.shiftId = shiftId;
+        }
       }
 
       await scheduling.save();
@@ -749,7 +756,12 @@ async function updateScheduling(req: Request, res: Response) {
       "scheduling.Scheduling_updated"
     );
   } catch (error: any) {
-    return prepareErrorResponse(req, res, error.message, error.statusCode);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
   }
 }
 

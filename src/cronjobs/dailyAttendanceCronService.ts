@@ -131,7 +131,11 @@ const generateDailyAttendanceRecords = async () => {
 
         // Bulk insert attendance records if any exist
         if (attendanceRecords.length > 0) {
-          await DailyAttendance.insertMany(attendanceRecords);
+          // await DailyAttendance.insertMany(attendanceRecords);
+          for (const record of attendanceRecords) {
+            const attendance = new DailyAttendance(record);
+            await attendance.save();
+          }          
         }
       }
     }

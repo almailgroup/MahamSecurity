@@ -216,8 +216,9 @@ export const updateDailyAttendanceForSchedule = async (
     endDate: Date,
     isCancelled: boolean = false
 ) => {
-    const start = moment(startDate).startOf("day").utc().toDate();
-    const end = moment(endDate).endOf("day").utc().toDate();
+    // Create today’s attendance if within schedule
+    const todayStart = moment().startOf("day").utc().toDate();
+    const todayEnd = moment().endOf("day").utc().toDate();
 
     const statusToSet = isCancelled
         ? DailyAttendanceStatus.ABSENT
@@ -225,7 +226,7 @@ export const updateDailyAttendanceForSchedule = async (
 
     const matchFilter = {
         guardId,
-        date: { $gte: start, $lte: end },
+        date: { $gte: todayStart, $lte: todayEnd },
         isDeleted: 0,
         $or: [
             { status: { $ne: DailyAttendanceStatus.PRESENT } },
@@ -257,28 +258,23 @@ export const updateDailyAttendanceForSchedule = async (
     );
 
     if (!isCancelled) {
-        const updatedDocs = await DailyAttendance.find({
+        const updatedDoc = await DailyAttendance.findOne({
             ...matchFilter,
             scheduleId: schedulingId,
         });
-
-        for (const doc of updatedDocs) {
-            await doc.calculateAndUpdateHours();
-            await doc.save();
+        if (updatedDoc) {
+            await updatedDoc.calculateAndUpdateHours();
+            await updatedDoc.save();
         }
     }
 
-    // Create today’s attendance if within schedule
-    const todayStart = moment().startOf("day");
-    const todayEnd = todayStart.clone().endOf("day");
-
     if (
-        todayStart.isSameOrAfter(moment(startDate).startOf("day")) &&
-        todayStart.isSameOrBefore(moment(endDate).endOf("day"))
+        moment(todayStart).isSameOrAfter(moment(startDate).startOf("day")) &&
+        moment(todayStart).isSameOrBefore(moment(endDate).endOf("day"))
     ) {
         const existingToday = await DailyAttendance.findOne({
             guardId,
-            date: { $gte: todayStart.toDate(), $lte: todayEnd.toDate() },
+            date: { $gte: todayStart, $lte: todayEnd },
             isDeleted: 0,
         });
 
@@ -286,7 +282,7 @@ export const updateDailyAttendanceForSchedule = async (
             await createDailyAttendanceIfNotExists({
                 guardId,
                 companyId,
-                date: todayStart.toDate(),
+                date: todayStart,
                 status: statusToSet,
                 scheduleId: isCancelled ? null : schedulingId,
             });
