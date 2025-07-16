@@ -164,7 +164,7 @@ export const removeFile = async (req: Request, res: Response, next: NextFunction
 
 async function processFileData(files: any[], destination: string, type: string) {
     return Promise.all(files.map(async (file: any) => {
-        const isVideo = /mp4|mkv|mov|avi/.test(file.mimetype);
+        const isVideo = /^video\/(mp4|mkv|mov|avi|webm)$/.test(file.mimetype);
         let thumbnail = null;
 
         if (isVideo) {
@@ -183,25 +183,26 @@ async function processFileData(files: any[], destination: string, type: string) 
 
 async function generateThumbnail(file: any, destination: string, type: string) {
     try {
-        const thumbnailDir = `${destination}/thumbnails`;
+        const thumbnailDir = path.join(destination, "thumbnails");
         createDirectoryIfNotExists(thumbnailDir);
 
         const thumbnailFileName = `${path.parse(file.filename).name}_thumbnail.jpg`;
+        const inputPath = path.join(destination, file.filename);
+        const outputPath = path.join(thumbnailDir, thumbnailFileName);
+
         await new Promise<void>((resolve, reject) => {
-            ffmpeg(`${destination}/${file.filename}`)
-                .screenshots({
-                    count: 1,
-                    folder: thumbnailDir,
-                    filename: thumbnailFileName,
-                    size: "320x240",
-                })
+            ffmpeg(inputPath)
+                .seekInput(1)
+                .frames(1)
+                .output(outputPath)
+                .size("320x240")
                 .on("end", resolve)
-                .on("error", reject);
+                .on("error", reject)
+                .run();
         });
 
         return `${type}/thumbnails/${thumbnailFileName}`;
-    } catch (err) {
-        console.error("Thumbnail error:", err);
+    } catch {
         return null;
     }
 }

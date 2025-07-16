@@ -50,6 +50,7 @@ export const fileFilter = (
         'text/plain', // TXT
         'text/csv', // CSV
         "video/mp4",
+        "video/webm",
         "video/x-msvideo", // .avi
         "video/quicktime", // .mov
         "video/x-matroska" // .mkv
