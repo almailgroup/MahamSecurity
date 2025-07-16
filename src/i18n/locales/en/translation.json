@@ -747,7 +747,8 @@
     "Running_schedule_fetched": "Running schedule fetched successfully.",
     "Cannot_schedule_for_today":"Cannot schedule a shift that has already started.",
     "Cannot_delete_same_day_checkin_checkout": "Cannot delete today's scheduling if guard already checked in.",
-    "Cannot_deactive_same_day_checkin_checkout": "Cannot deactive today's scheduling if guard already checked in."
+    "Cannot_deactive_same_day_checkin_checkout": "Cannot deactive today's scheduling if guard already checked in.",
+    "Cannot_update_running_scheduling": "You can’t change the start date because this schedule is already in progress (the guard has checked in)."
   },
   "leavePolicy": {
     "Leave_policy_created": "Leave policy has been successfully added.",

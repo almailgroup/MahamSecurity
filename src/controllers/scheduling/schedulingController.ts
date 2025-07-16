@@ -600,30 +600,36 @@ async function updateScheduling(req: Request, res: Response) {
     if (isRunning) {
       const todayStart = moment().startOf("day").utc().toDate();
       const todayEnd = moment().endOf("day").utc().toDate();
-    
+
       // Check if attendance already exists for today
       const attendance = await Attendance.findOne({
         schedulingId,
         checkIn: { $gte: todayStart, $lte: todayEnd },
         isDeleted: 0,
       });
-    
+
       // Apply updates to scheduling
-      if (allowedUpdates.fromDate) scheduling.fromDate = allowedUpdates.fromDate;
       if (allowedUpdates.toDate) scheduling.toDate = allowedUpdates.toDate;
       if (instructions) scheduling.instructions = instructions;
-    
+      if (attendance && allowedUpdates.fromDate) {
+        return throwError(
+          "scheduling.Cannot_update_running_scheduling",
+          StatusCodes.CONFLICT
+        );
+      }
+
       // Only update shiftId if guard has not checked in today
-      if (!attendance && shiftId) {
+      if (!attendance) {
+        if (allowedUpdates.fromDate) scheduling.fromDate = allowedUpdates.fromDate;
         scheduling.shiftId = shiftId;
       }
-    
+
       await scheduling.save();
-    
+
       const isTodayOutsideRange =
         moment(todayStart).isBefore(moment(utcFromDate).startOf("day")) ||
         moment(todayStart).isAfter(moment(utcToDate).endOf("day"));
-    
+
       if (isTodayOutsideRange) {
         const [holiday, availabilitySetting, leave, schedule] = await Promise.all([
           HolidaySetting.findOne({ user: companyId, date: todayStart }),
@@ -646,17 +652,17 @@ async function updateScheduling(req: Request, res: Response) {
             isDeleted: 0,
           }),
         ]);
-    
+
         const isCompanyAvailable =
           availabilitySetting?.days.includes(moment(todayStart).day()) || false;
-    
+
         const autoAttendanceStatus = determineAttendanceStatus(
           leave,
           holiday,
           isCompanyAvailable,
           schedule
         );
-    
+
         await DailyAttendance.updateMany(
           { scheduleId: schedulingId },
           {
@@ -678,7 +684,7 @@ async function updateScheduling(req: Request, res: Response) {
           scheduling.toDate
         );
       }
-    
+
       return prepareSuccessResponse(
         StatusCodes.OK,
         req,
@@ -686,7 +692,7 @@ async function updateScheduling(req: Request, res: Response) {
         "scheduling.Scheduling_updated"
       );
     }
-    
+
 
     // For non-running scheduling, proceed with normal update
     // Final values for validation and conflict check
