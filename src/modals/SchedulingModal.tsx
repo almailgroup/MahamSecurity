@@ -43,26 +43,14 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
     const [selectedSiteId, setSelectedSiteId] = useState<string>("")
     // Add state to track if form has been initialized
     const [formInitialized, setFormInitialized] = useState(false)
-    const [currentFromDate, setCurrentFromDate] = useState<string>(
-        editData?.fromDate ? moment(editData.fromDate).format("YYYY-MM-DD") : ""
-    );
 
-    // Update the date checks to use currentFromDate instead of editData
-    const isPastDate = useMemo(() => {
-        if (!currentFromDate) return false;
-        return currentFromDate < todayDate;
-    }, [currentFromDate]);
+    // Check if fields should be disabled (when editing and fromDate is less than current date)
+    const shouldDisableFields = useMemo(() => {
+        if (!editData?.fromDate) return false
+        const fromDate = moment(editData.fromDate).format("YYYY-MM-DD")
+        return fromDate < todayDate
+    }, [editData?.fromDate])
 
-    const isToday = useMemo(() => {
-        if (!currentFromDate) return false;
-        return currentFromDate === todayDate;
-    }, [currentFromDate]);
-
-    const shouldDisableField = (fieldName: string) => {
-        if (isPastDate) return true; // All disabled for past
-        if (isToday && fieldName !== 'fromDate') return true; // Only fromDate enabled for today
-        return false; // All enabled for future
-    };
     const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t)
 
     const {
@@ -215,15 +203,13 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
         },
     })
 
-    // Update the form initialization to set currentFromDate
+    // Set initial selected site ID when editing or when form initializes
     useEffect(() => {
-        if (editData?.fromDate && !formInitialized) {
-            const initialDate = moment(editData.fromDate).format("YYYY-MM-DD");
-            setCurrentFromDate(initialDate);
-            setSelectedSiteId(editData.site?._id || "");
-            setFormInitialized(true);
+        if (editData?.site?._id && !formInitialized) {
+            setSelectedSiteId(editData.site._id)
+            setFormInitialized(true)
         }
-    }, [editData, formInitialized]);
+    }, [editData, formInitialized])
 
     const handleClose = () => {
         close()
@@ -253,7 +239,6 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
     const handleFromDateChange = (date: Date | undefined) => {
         // Fix: Handle undefined/cleared dates properly
         const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
-        setCurrentFromDate(dateString);
         setFieldValue("fromDate", dateString)
         setFieldError("fromDate", "") // Clear error when date is selected or cleared
 
@@ -316,8 +301,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 <Select
                                                     value={getFieldProps("guardId").value}
                                                     onValueChange={(value) => setFieldValue("guardId", value)}
-                                                    // disabled={shouldDisableFields}
-                                                    disabled={shouldDisableField('guardId')}
+                                                    disabled={shouldDisableFields}
                                                 >
                                                     <SelectTrigger className="input-class h-10 text-sm">
                                                         <SelectValue placeholder={t("scheduling.select_guard")} />
@@ -346,7 +330,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 <Select
                                                     value={getFieldProps("siteId").value}
                                                     onValueChange={handleSiteChange}
-                                                    disabled={shouldDisableField('siteId')}
+                                                    disabled={shouldDisableFields}
                                                 >
                                                     <SelectTrigger className="input-class h-10 text-sm">
                                                         <SelectValue placeholder={t("shifting.select_site")} />
@@ -436,7 +420,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                     date={values.fromDate ? moment(values.fromDate).format("DD-MM-YYYY") : undefined}
                                                     onDateChange={handleFromDateChange}
                                                     placeholder="dd/mm/yyyy"
-                                                    disabled={shouldDisableField('fromDate')}
+                                                    disabled={shouldDisableFields}
                                                     minDate={new Date(todayDate)}
                                                 />
                                                 <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
