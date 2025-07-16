@@ -1084,7 +1084,8 @@
     "yes_release": "Yes, release",
     "yes_send": "Yes, send",
     "no_payslip_found": "No payslip found",
-    "payslip_will_be_generated_once_salary_is_released": "Payslip will be available once the salary is released."
+    "payslip_will_be_generated_once_salary_is_released": "Payslip will be available once the salary is released.",
+     "guard_deleted_before_minimum_days": "The guard was deleted after completing just {{deletedDayOfMonth}} of the minimum {{requiredDays}} working days needed for salary eligibility."
   },
   "dashboard": {
     "total_companies": "Total Companies",
