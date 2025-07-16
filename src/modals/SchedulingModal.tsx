@@ -44,13 +44,25 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
     // Add state to track if form has been initialized
     const [formInitialized, setFormInitialized] = useState(false)
 
-    // Check if fields should be disabled (when editing and fromDate is less than current date)
-    const shouldDisableFields = useMemo(() => {
-        if (!editData?.fromDate) return false
-        const fromDate = moment(editData.fromDate).format("YYYY-MM-DD")
-        return fromDate <= todayDate
-    }, [editData?.fromDate])
+    // Check if fromDate is past 
+    const isPastDate = useMemo(() => {
+        if (!editData?.fromDate) return false;
+        const fromDate = moment(editData.fromDate).format("YYYY-MM-DD");
+        return fromDate < todayDate; 
+    }, [editData?.fromDate]);
 
+    // Check if fromDate is today 
+    const isToday = useMemo(() => {
+        if (!editData?.fromDate) return false;
+        const fromDate = moment(editData.fromDate).format("YYYY-MM-DD");
+        return fromDate === todayDate; 
+    }, [editData?.fromDate]);
+
+    const shouldDisableField = (fieldName: string) => {
+        if (isPastDate) return true; // All disabled for past
+        if (isToday && fieldName !== 'fromDate') return true; // Only fromDate enabled for today
+        return false; // All enabled for future
+    };
     const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t)
 
     const {
@@ -301,7 +313,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 <Select
                                                     value={getFieldProps("guardId").value}
                                                     onValueChange={(value) => setFieldValue("guardId", value)}
-                                                    disabled={shouldDisableFields}
+                                                    // disabled={shouldDisableFields}
+                                                    disabled={shouldDisableField('guardId')}
                                                 >
                                                     <SelectTrigger className="input-class h-10 text-sm">
                                                         <SelectValue placeholder={t("scheduling.select_guard")} />
@@ -330,7 +343,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 <Select
                                                     value={getFieldProps("siteId").value}
                                                     onValueChange={handleSiteChange}
-                                                    disabled={shouldDisableFields}
+                                                    disabled={shouldDisableField('siteId')}
                                                 >
                                                     <SelectTrigger className="input-class h-10 text-sm">
                                                         <SelectValue placeholder={t("shifting.select_site")} />
@@ -420,7 +433,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                     date={values.fromDate ? moment(values.fromDate).format("DD-MM-YYYY") : undefined}
                                                     onDateChange={handleFromDateChange}
                                                     placeholder="dd/mm/yyyy"
-                                                    disabled={shouldDisableFields}
+                                                    disabled={shouldDisableField('fromDate')}
                                                     minDate={new Date(todayDate)}
                                                 />
                                                 <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
