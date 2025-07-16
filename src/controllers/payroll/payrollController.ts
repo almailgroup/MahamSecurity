@@ -475,6 +475,102 @@ const getMonthlyAttendanceSummaryData = async (
     {
       $unwind: { path: "$salary", preserveNullAndEmptyArrays: true },
     },
+    {
+      $lookup: {
+        from: "compnaysettings",
+        let: {},
+        pipeline: [
+          {
+            $match: {
+              companyId: new mongoose.Types.ObjectId(companyId),
+              type: SettingType.ADTTENDANCEDAY,
+              isDeleted: 0
+            }
+          },
+          {
+            $limit: 1
+          }
+        ],
+        as: "salarySetting"
+      }
+    },
+    {
+      $unwind: {
+        path: "$salarySetting",
+        preserveNullAndEmptyArrays: true
+      }
+    },
+    {
+      $addFields: {
+        deletedDayOfMonth: {
+          $cond: [
+            {
+              $and: [
+                { $ne: ["$guard.deletedAt", null] },
+                { $ne: ["$guard.guardDetails.joinDate", null] }
+              ]
+            },
+            {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: [{ $month: "$guard.deletedAt" }, { $month: "$guard.guardDetails.joinDate" }] },
+                    { $eq: [{ $year: "$guard.deletedAt" }, { $year: "$guard.guardDetails.joinDate" }] }
+                  ]
+                },
+                {
+                  $max: [
+                    1,
+                    {
+                      $ceil: {
+                        $divide: [
+                          { $subtract: ["$guard.deletedAt", "$guard.guardDetails.joinDate"] },
+                          1000 * 60 * 60 * 24
+                        ]
+                      }
+                    }
+                  ]
+                },
+                { $dayOfMonth: "$guard.deletedAt" }
+              ]
+            },
+            null
+          ]
+        }
+      }
+    },
+    {
+      $addFields: {
+        isEligibleForSalary: {
+          $cond: [
+            {
+              $and: [
+                { $ifNull: ["$guard.deletedAt", false] },
+                {
+                  $eq: [
+                    { $month: "$guard.deletedAt" },
+                    +month // selected salary month from request
+                  ]
+                },
+                {
+                  $eq: [
+                    { $year: "$guard.deletedAt" },
+                    +year // selected salary year from request
+                  ]
+                }
+              ]
+            },
+            {
+              $gte: [
+                { $dayOfMonth: "$guard.deletedAt" },
+                { $ifNull: ["$salarySetting.days", 0] }
+              ]
+            },
+            true // If not deleted in selected month, treat as eligible
+          ]
+        }
+      }
+    },
 
     // Get scheduling details for overtime
     // {
@@ -1080,6 +1176,9 @@ const getMonthlyAttendanceSummaryData = async (
         summary: 1,
         payrollSetting: 1,
         payrollSummary: 1,
+        salarySetting: 1,
+        "deletedDayOfMonth": 1,
+        "isEligibleForSalary": 1,
         // taxSettings: 1,
         // dailyAttendances: {
         //   $map: {
@@ -1330,6 +1429,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
       month,
       year
     );
+
     // Calculate taxes for each guard's salary
     if (!isEmpty(result)) {
       if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
@@ -1805,7 +1905,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
               { $arrayElemAt: ["$salaryData.bankDetails", 0] },
               { $arrayElemAt: ["$payrollSetting.bankDetails", 0] }
             ]
-          }          
+          }
         }
       },
       {
@@ -1943,7 +2043,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 paysettingExist: 1,
                 bankDetails: 1,
                 salarySetting: 1,
-                payrollSetting:1
+                payrollSetting: 1
               },
             },
           ],
@@ -2054,6 +2154,7 @@ const formatSalaryResponse = (
     salaryStatus: status,
     bonus,
     notes,
+    isEligibleForSalary: true
   };
 };
 
@@ -2278,7 +2379,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
     }
 
     // Eligibility check based on worked days
-    const compnaysettings = await CompnaySetting.findOne({ companyId: companyId,type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+    const compnaysettings = await CompnaySetting.findOne({ companyId: companyId, type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
     const requiredDays = compnaysettings?.days ?? 0;
     const validGuards: { guard: any; guardModelDetails: any }[] = [];
 
