@@ -43,20 +43,20 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
     const [selectedSiteId, setSelectedSiteId] = useState<string>("")
     // Add state to track if form has been initialized
     const [formInitialized, setFormInitialized] = useState(false)
+    const [currentFromDate, setCurrentFromDate] = useState<string>(
+        editData?.fromDate ? moment(editData.fromDate).format("YYYY-MM-DD") : ""
+    );
 
-    // Check if fromDate is past 
+    // Update the date checks to use currentFromDate instead of editData
     const isPastDate = useMemo(() => {
-        if (!editData?.fromDate) return false;
-        const fromDate = moment(editData.fromDate).format("YYYY-MM-DD");
-        return fromDate < todayDate; 
-    }, [editData?.fromDate]);
+        if (!currentFromDate) return false;
+        return currentFromDate < todayDate;
+    }, [currentFromDate]);
 
-    // Check if fromDate is today 
     const isToday = useMemo(() => {
-        if (!editData?.fromDate) return false;
-        const fromDate = moment(editData.fromDate).format("YYYY-MM-DD");
-        return fromDate === todayDate; 
-    }, [editData?.fromDate]);
+        if (!currentFromDate) return false;
+        return currentFromDate === todayDate;
+    }, [currentFromDate]);
 
     const shouldDisableField = (fieldName: string) => {
         if (isPastDate) return true; // All disabled for past
@@ -215,13 +215,15 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
         },
     })
 
-    // Set initial selected site ID when editing or when form initializes
+    // Update the form initialization to set currentFromDate
     useEffect(() => {
-        if (editData?.site?._id && !formInitialized) {
-            setSelectedSiteId(editData.site._id)
-            setFormInitialized(true)
+        if (editData?.fromDate && !formInitialized) {
+            const initialDate = moment(editData.fromDate).format("YYYY-MM-DD");
+            setCurrentFromDate(initialDate);
+            setSelectedSiteId(editData.site?._id || "");
+            setFormInitialized(true);
         }
-    }, [editData, formInitialized])
+    }, [editData, formInitialized]);
 
     const handleClose = () => {
         close()
@@ -251,6 +253,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
     const handleFromDateChange = (date: Date | undefined) => {
         // Fix: Handle undefined/cleared dates properly
         const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
+        setCurrentFromDate(dateString);
         setFieldValue("fromDate", dateString)
         setFieldError("fromDate", "") // Clear error when date is selected or cleared
 
