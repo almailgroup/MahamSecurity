@@ -845,6 +845,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "view": "View",
+    "images": "Task Images",
     "status": "Status",
     "details": "Details",
     "task_details": "Task Details",
@@ -1083,7 +1084,8 @@
     "yes_release": "Yes, release",
     "yes_send": "Yes, send",
     "no_payslip_found": "No payslip found",
-    "payslip_will_be_generated_once_salary_is_released": "Payslip will be available once the salary is released."
+    "payslip_will_be_generated_once_salary_is_released": "Payslip will be available once the salary is released.",
+     "guard_deleted_before_minimum_days": "The guard was deleted after completing just {{deletedDayOfMonth}} of the minimum {{requiredDays}} working days needed for salary eligibility."
   },
   "dashboard": {
     "total_companies": "Total Companies",
@@ -1144,7 +1146,7 @@
     "select_site_first": "Select site first",
     "invalid_file_type": "Only PNG, JPG, JPEG, WEBP files are allowed!",
     "file_too_large": "Each file must be smaller than 5 MB.",
-    "supported_guard_file_types": "File Supported: PNG, JPG, JPEG, WEBP",
+    "supported_guard_file_types": "File Supported: PNG, JPG, JPEG, WEBP, PDF",
     "select_image": "Select file",
     "image_selected": "file selected",
     "support_img_pdf_file_types": "File Supported: PNG, JPG, JPEG, WEBP, PDF",

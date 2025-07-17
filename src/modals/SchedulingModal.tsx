@@ -359,7 +359,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 <Select
                                                     value={getFieldProps("shiftId").value}
                                                     onValueChange={(value) => setFieldValue("shiftId", value)}
-                                                // disabled={shouldDisableFields || !selectedSiteId || shiftIsFetching}
+                                                    disabled={shouldDisableFields || !selectedSiteId || shiftIsFetching}
                                                 >
                                                     {shiftIsFetching ?
                                                         <div className="flex items-center justify-center">

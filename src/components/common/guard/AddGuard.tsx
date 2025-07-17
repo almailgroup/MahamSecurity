@@ -30,6 +30,7 @@ import moment from "moment"
 import FileUploader from "@/components/ui/FileUploader";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import IconPdf from "@/components/icons/IconPdf";
 
 
 
@@ -266,7 +267,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             const response = await getGuardTypeList({
                 page: currentPage,
                 limit: limit,
-                isPermission : true,
+                isPermission: true,
             })
             if (response?.status == 2) {
                 handleApiError(response)
@@ -418,6 +419,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             "image/jpg",
             "image/png",
             "image/webp",
+            "application/pdf",
         ]
         // File validation logic
         if (files.length + selectedFiles.length > 5) {
@@ -453,6 +455,23 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
             ...uploadedDocs,
         ]);
+    };
+
+    // Helper function to check if file is PDF
+    const isPDF = (file: any) => {
+        return file.type === 'application/pdf';
+    };
+
+    // Helper function to get file icon for non-images
+    const getFileIcon = (fileType: string) => {
+        if (fileType === 'application/pdf') {
+            return (
+                <div className="w-full h-full flex items-center justify-center bg-red-100">
+                    <span className="text-red-600 font-semibold text-xs">PDF</span>
+                </div>
+            );
+        }
+        return null;
     };
 
     const handleRemoveImage = (index: number) => {
@@ -834,7 +853,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             {
                                                 stateFetching ? (
                                                     <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                    {t("common.loading")}
+                                                        {t("common.loading")}
                                                     </div>
                                                 ) : (statesData?.length == 0 ? (
                                                     cityFetching ? (
@@ -912,7 +931,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             onChange={handleFileChange}
                                             multiple
                                             maxFiles={5}
-                                            accept="image/*"
+                                            accept="image/*,.pdf"
                                             className={cn("my-custom", formik.values.guardDocument.length > 0 && 'border-none')}
                                             selectedFiles={values.guardDocument
                                                 .filter((file: any) => file?.file instanceof File)
@@ -927,12 +946,16 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div className="flex flex-wrap p-2 gap-2">
                                             {formik.values.guardDocument.map((file, idx) => (
                                                 <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
-                                                    <Image
-                                                        src={file.path}
-                                                        alt={`preview-${idx}`}
-                                                        className="object-cover"
-                                                        fill
-                                                    />
+                                                    {isPDF(file) ? (
+                                                        IconPdf(file.type)
+                                                    ) : (
+                                                        <Image
+                                                            src={file.path}
+                                                            alt={`preview-${idx}`}
+                                                            className="object-cover"
+                                                            fill
+                                                        />
+                                                    )}
                                                     <button
                                                         type="button"
                                                         onClick={() => handleRemoveImage(idx)}

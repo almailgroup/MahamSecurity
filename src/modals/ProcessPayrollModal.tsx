@@ -11,7 +11,7 @@ import Loading2 from '@/components/common/loader2';
 import { toast } from 'react-toastify';
 import Swal from 'sweetalert2';
 import { bulkMonthlySummary, releaseSalaryInBulk, sendPayslipByEmail } from '@/actions/payrollAction';
-import { X } from 'lucide-react';
+import { Loader, X } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
 import { downloadExcel } from '@/lib/excelUtils';
 import { handleApiError } from '@/lib/validation';
@@ -34,6 +34,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
   const [guardData, setGuardData] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const queryClient = useQueryClient();
+  const [btnLoading, setBtnLoading] = useState(false)
 
   const selectableGuards = useMemo(() =>
     guardData.filter(
@@ -127,12 +128,15 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
 
   // Handle Excel download for all records
   const handleDownloadExcel = async () => {
+    const startTime = Date.now();
+    const MIN_LOADING_TIME = 500; // Minimum 500ms loading time
+
     try {
       if (guardData.length === 0) {
         toast.error(t('common.no_data_found') || 'No data found to download');
         return;
       }
-
+      setBtnLoading(true);
       // Prepare data for Excel export
       const excelData = guardData.map((data: any, index: number) => ({
         [t('payroll.s_no')]: index + 1,
@@ -150,10 +154,17 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
       // Generate filename with current date and month
       const filename = `Payroll_All_Records_${moment().month(selectedMonth - 1).format("MMMM")}_${selectedYear}.xlsx`;
       downloadExcel(excelData, filename);
+      // Ensure minimum loading time
+      const elapsed = Date.now() - startTime;
+      if (elapsed < MIN_LOADING_TIME) {
+        await new Promise(resolve => setTimeout(resolve, MIN_LOADING_TIME - elapsed));
+      }
       toast.success(t('common.download_success') || `Excel file downloaded successfully`);
     } catch (error) {
       console.error('Download error:', error);
       toast.error(t('common.download_error') || 'Failed to download Excel file');
+    } finally {
+      setBtnLoading(false)
     }
   };
 
@@ -407,8 +418,16 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                           size="sm"
                           variant="default"
                           onClick={handleDownloadExcel}
+                          disabled={btnLoading}
                         >
-                          {t('common.download')}
+                          {btnLoading ? (
+                            <>
+                              <Loader className="w-4 h-4 animate-spin mr-2" />
+                              {t('common.download')}
+                            </>
+                          ) : (
+                            t('common.download')
+                          )}
                         </Button>
                       )}
                     </div>

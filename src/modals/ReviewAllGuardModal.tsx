@@ -86,8 +86,10 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
     }, [paySlipData]);
 
     const handleDownloadExcel = async () => {
-        setBtnLoading(true)
+        const startTime = Date.now();
+        const MIN_LOADING_TIME = 500; // Minimum 500ms loading time
         try {
+            setBtnLoading(true)
             // Prepare data for Excel export with all columns
             const excelData = guardData.map((guard: any, index: number) => ({
                 [t('payroll.s_no') || 'S.No']: index + 1,
@@ -132,6 +134,11 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             const filename = `${t('payroll.payroll_report') || 'Payroll_Report'}_${monthName}_${selectedYear}.xlsx`;
 
             downloadExcel(excelData, filename);
+            // Ensure minimum loading time
+            const elapsed = Date.now() - startTime;
+            if (elapsed < MIN_LOADING_TIME) {
+                await new Promise(resolve => setTimeout(resolve, MIN_LOADING_TIME - elapsed));
+            }
             toast.success(t('common.download_success') || `Excel file downloaded successfully with ${guardData.length} records`);
         } catch (error) {
             console.error('Download error:', error);
@@ -372,7 +379,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                                                 onClick={handleDownloadExcel}
                                                 variant="outline"
                                                 disabled={btnLoading}
-                                                className="w-8 h-8 p-0 rounded-lg"
+                                                className="w-12 h-8 p-0 rounded-lg"
                                             >
                                                 {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
                                                 <Download className="h-4 w-4" />

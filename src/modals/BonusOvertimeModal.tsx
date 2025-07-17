@@ -295,6 +295,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                     <Button
                                                         size="sm"
                                                         // disabled={selected.length === 0 || btnLoading}
+                                                        disabled={btnLoading}
                                                         onClick={() => handleSubmit()}
                                                         type="button"
                                                     >

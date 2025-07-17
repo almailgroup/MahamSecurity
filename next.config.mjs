@@ -12,8 +12,8 @@ const nextConfig = {
   },
 
   async headers() {
-    return [];
     if (process.env.NEXT_PUBLIC_ENV === "development") {
+      return [];
     }
     return [
       {
@@ -56,10 +56,10 @@ const nextConfig = {
             key: "X-Permitted-Cross-Domain-Policies",
             value: "none",
           },
-          {
-            key: "Cross-Origin-Embedder-Policy",
-            value: "require-corp",
-          },
+          // {
+          //   key: "Cross-Origin-Embedder-Policy",
+          //   value: "require-corp",
+          // },
           {
             key: "Cross-Origin-Opener-Policy",
             value: "same-origin",
@@ -78,21 +78,25 @@ const nextConfig = {
             key: "Content-Security-Policy",
             value: `
               default-src 'self';
-              script-src 'self' 'unsafe-inline' 'unsafe-eval';
-              style-src 'self' 'unsafe-inline';
-              img-src 'self' data: https: blob: ${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || ""};
-              font-src 'self';
-              connect-src 'self' ${process.env.NEXT_PUBLIC_API_BASE_URL || ""} ${process.env.NEXT_PUBLIC_SOCKET_URL || ""} blob:;
-              frame-ancestors 'none';
+              script-src 'self' 'unsafe-inline' 'unsafe-eval' *.google.com *.googleapis.com *.gstatic.com maps.googleapis.com;
+              style-src 'self' 'unsafe-inline' *.googleapis.com *.gstatic.com;
+              img-src 'self' data: blob: *.google.com *.googleapis.com *.gstatic.com *.ggpht.com maps.gstatic.com csi.gstatic.com ${
+                process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || ""
+              };
+              font-src 'self' data: *.gstatic.com;
+              connect-src 'self' *.google.com *.googleapis.com maps.googleapis.com ${
+                process.env.NEXT_PUBLIC_API_BASE_URL || ""
+              } ${process.env.NEXT_PUBLIC_SOCKET_URL || ""} blob:;
+              frame-src 'self' *.google.com maps.google.com www.google.com/maps;
+              child-src 'self' *.google.com;
               form-action 'self';
               base-uri 'self';
               object-src 'none';
               media-src 'self' blob:;
               worker-src 'self' blob:;
-              upgrade-insecure-requests;
+              report-uri https://your-domain.com/csp-report;
             `
-              .replace(/\n/g, "")
-              .replace(/\s{2,}/g, " ")
+              .replace(/\s+/g, " ")
               .trim(),
           },
         ],
