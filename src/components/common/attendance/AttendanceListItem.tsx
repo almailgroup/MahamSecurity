@@ -136,25 +136,25 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
         <ul className="mt-2 flex flex-col gap-1.5 max-h-48 overflow-y-auto px-2 pb-2">
           {attendanceData.attendances.map((attendance, index) => (
             <li key={attendance._id} className="flex items-center justify-between gap-2">
-              <div className="flex flex-col xsm:flex-row items-center justify-between gap-1 sm:gap-3 max-xsm:border max-xsm:rounded-lg max-xsm:p-2">
-                <span className="flex items-center gap-1">
+              <div className="flex flex-col xsm:flex-row items-center justify-between gap-1 sm:gap-2 max-xsm:border max-xsm:rounded-lg max-xsm:p-2 w-full">
+                <span className="flex items-center gap-1 w-full">
                   <ArrowDownLeft className="text-green-400 h-4 w-4" />
-                  <span className="text-sm">{moment(attendance.checkIn).format("DD/MM/YYYY hh:mm A")}</span>
+                  <span className="text-sm flex-grow">{moment(attendance.checkIn).format("DD/MM/YYYY hh:mm A")}</span>
                   {([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_upsert_manual"))) && (
                     <Button size="sm" variant="lightPrimary" className='size-8 px-2' onClick={() => onCheckInEdit(attendance, attendanceData)}>
                       <Edit size={16} />
                     </Button>
                   )}
                 </span>
-                <span className="flex items-center gap-1">
+                <span className="flex items-center gap-1 w-full">
                   <ArrowUpRight className="text-red-400 h-4 w-4" />
                   {attendance.autoCheckedOut ? (
                     <>
-                      <span className="text-xs">{t("attendance.missing")}</span>
+                      <span className="text-xs flex-grow">{t("attendance.missing")}</span>
                     </>
                   ) : (
                     <>
-                      <span className="text-sm">
+                      <span className="text-sm flex-grow whitespace-nowrap">
                         {attendance.checkOut ? moment(attendance.checkOut).format("DD/MM/YYYY hh:mm A") : "--"}
                       </span>
                     </>
