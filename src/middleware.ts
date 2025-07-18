@@ -21,7 +21,6 @@ export function middleware(request: NextRequest) {
   const isNotFoundPath = pathname === `/${pathLanguage}/not-found`;
   const authCookieName = pathUser == "admin" ? "security-admin" : pathUser == "site" ? "security-site" : pathUser == "company" ? "security-cmp" : "security";
   const cookieData: any = cookies.get(authCookieName);
-  console.log("HELLO WORLD", { pathLanguage, pathUser, });
 
   const adminCookie: any = cookies.get("security-admin");
   const cmpCookie: any = cookies.get("security-cmp");
@@ -29,7 +28,9 @@ export function middleware(request: NextRequest) {
   if (!adminCookie && !cmpCookie && !siteCookie && pathname == `/${pathLanguage}`) {
     return NextResponse.redirect(new URL(`/${pathLanguage}/company/auth/login`, request.url));
   }
-  if (!pathUser && cmpCookie) {
+  if (!pathUser && !cmpCookie && !siteCookie && !adminCookie) {
+    return NextResponse.redirect(new URL(`/${pathLanguage}/company`, request.url));
+  } else if (!pathUser && cmpCookie) {
     return NextResponse.redirect(new URL(`/${pathLanguage}/company`, request.url));
   } else if (!pathUser && siteCookie) {
     return NextResponse.redirect(new URL(`/${pathLanguage}/site`, request.url));
