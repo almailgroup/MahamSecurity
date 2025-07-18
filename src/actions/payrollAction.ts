@@ -204,6 +204,8 @@ interface GuardBankDetails {
 
 export interface UpdateMultipleBankDetailsPayload {
   guards: GuardBankDetails[];
+  month: number;
+  year: number;
 }
 
 export async function updateMultipleBankDetails(payload: UpdateMultipleBankDetailsPayload) {
@@ -281,7 +283,7 @@ export async function payrollGuardList(params: payrollGuardListPayload) {
 }
 
 interface ReleaseSalaryPayload {
-  guardIds : string[]
+  guardIds: string[]
   month: number;
   year: number;
 }

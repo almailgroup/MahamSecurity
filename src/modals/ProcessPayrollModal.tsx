@@ -399,7 +399,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                           size="sm"
                           onClick={handleReleasePayslips}
                           variant="default"
-                          disabled={!hasUnreleasedPayslips}
+                          disabled={!hasUnreleasedPayslips} 
                         >
                           {t('payroll.release_payslips') || 'Release Payslips'}
                         </Button>

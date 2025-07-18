@@ -199,6 +199,8 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
 
                 const payload = {
                     guards: selectedGuardData,
+                    month: selectedMonth,
+                    year: selectedYear
                 }
 
                 await updateMultipleBankDetailsApi(payload)
@@ -380,7 +382,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                                 className="w-60"
                                                 onClear={() => {
                                                     setSearchText("")
-                                                    setCurrentPage(1) 
+                                                    setCurrentPage(1)
                                                     setTimeout(() => {
                                                         refetch()
                                                     }, 0)
