@@ -28,6 +28,14 @@ export function middleware(request: NextRequest) {
   if (!adminCookie && !cmpCookie && !siteCookie && pathname == `/${pathLanguage}`) {
     return NextResponse.redirect(new URL(`/${pathLanguage}/company/auth/login`, request.url));
   }
+  if (!pathUser && cmpCookie) {
+    return NextResponse.redirect(new URL(`/${pathLanguage}/company`, request.url));
+  } else if (!pathUser && siteCookie) {
+    return NextResponse.redirect(new URL(`/${pathLanguage}/site`, request.url));
+  } else if (!pathUser && adminCookie) {
+    return NextResponse.redirect(new URL(`/${pathLanguage}/admin`, request.url));
+  }
+
   if (pathname == `/${pathLanguage}` && cmpCookie) {
     return NextResponse.redirect(new URL(`/${pathLanguage}/company/dashboard`, request.url));
   } else if (pathname == `/${pathLanguage}` && siteCookie) {
