@@ -12,6 +12,7 @@ import { findUserByCompany, findActiveUserByCompany, getCompanyId } from "../../
 import { SettingType, UserType } from "../../utils/enum";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType } from "../../models/documentModel";
+import { NewSalary } from "../../models/newSalaryModel";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
@@ -738,7 +739,7 @@ async function deletePayrollSetting(req: Request, res: Response) {
 async function updateMultipleBankDetails(req: Request, res: Response) {
   try {
     const companyIdFromUser: any = await getCompanyId(req);
-    const { guards } = req.body;
+    const { guards, month, year } = req.body;
     const results = [];
 
     for (const guard of guards) {
@@ -785,6 +786,38 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
           await payrollSetting.save();
           results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Bank_details_updated") });
         }
+
+        let existingSalary = await NewSalary.findOne({
+          guard: guardId,
+          company: companyIdFromUser,
+          month,
+          year,
+          isDeleted: 0,
+        });
+
+        if (!existingSalary) {
+          existingSalary = new NewSalary({
+            guard: guardId,
+            company: companyIdFromUser,
+            bankDetails: {
+              accountNumber: accountNumber || "",
+              accountHolderName: accountHolderName || "",
+              bankName: bankName || "",
+              swiftCode: swiftCode || "",
+            },
+          });
+          await existingSalary.save();
+        } else {
+          // Update existing payroll setting bank details
+          existingSalary.bankDetails = {
+            accountNumber: accountNumber || existingSalary?.bankDetails?.accountNumber,
+            accountHolderName: accountHolderName || existingSalary?.bankDetails?.accountHolderName,
+            bankName: bankName || existingSalary?.bankDetails?.bankName,
+            swiftCode: swiftCode || existingSalary?.bankDetails?.swiftCode,
+          };
+          await existingSalary.save();
+        }
+
       } catch (err: any) {
         results.push({ guardId, error: req.t("payroll.Bank_details_not_updated") });
       }

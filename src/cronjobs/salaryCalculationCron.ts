@@ -965,7 +965,6 @@ const createSalaryRecord = async (
             leaveDeductions: unpaidLeaveCut,
             leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
             bankDetails: payrollSetting?.bankDetails || {},
-            bonus: 0,
             taxAmount,
             finalSalary,
             status: SalaryStatus.PENDING,
@@ -1064,7 +1063,6 @@ const generateMonthlySalariesCron = async () => {
                         year,
                         isDeleted: 0,
                     });
-                    console.log({ salary });
 
                     if (salary && salary.status === SalaryStatus.RELEASED && salary.isSalaryGiven) continue;
 
@@ -1104,15 +1102,13 @@ const generateMonthlySalariesCron = async () => {
 export const initializeSalaryCalculationCron = () => {
     // Run at midnight UTC only on the LAST day of each month
     cron.schedule(
-        "*/10 * * * * *",
-        // "0 0 28-31 * *", // Run on 28th–31st, filter below
+        // "*/10 * * * * *",
+        "0 0 28-31 * *", // Run on 28th–31st, filter below
         async () => {
             const today = moment.utc();
             const lastDay = today.clone().endOf("month").date();
-            console.log(today, today.date(), lastDay);
 
-            // if (today.date() === lastDay)
-            await generateMonthlySalariesCron();
+            if (today.date() === lastDay) await generateMonthlySalariesCron();
         },
         {
             scheduled: true,

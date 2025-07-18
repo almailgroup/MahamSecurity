@@ -1,5 +1,6 @@
 import { startAutoCheckoutJob, stopAutoCheckoutJob } from "./autoCheckout";
 import { initializeDailyAttendanceCron } from "./dailyAttendanceCronService";
+import { initializeSalaryCalculationCron } from "./salaryCalculationCron";
 import { initializeTaskSchedulerCron } from "./taskScheduler";
 import { initializeUnsubscribeExpiredTokensCron } from "./unsubscribeExpiredTokens";
 
@@ -9,6 +10,7 @@ export const initializeCronJobs = () => {
     initializeDailyAttendanceCron();
     initializeTaskSchedulerCron();
     initializeUnsubscribeExpiredTokensCron()
+    initializeSalaryCalculationCron()
 };
 
 export const stopCronJobs = () => {

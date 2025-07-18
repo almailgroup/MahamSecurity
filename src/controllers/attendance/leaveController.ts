@@ -21,6 +21,7 @@ import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import moment from "moment";
 import { sendLeaveDecisionNotifications, sendLeaveNotifications } from "../../utils/helper/notificationHelper";
 import { checkUserPermission } from "../../middlewares/userPermission";
+import newPayrollController from "../../controllers/payroll/newPayrollController";
 
 const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -697,6 +698,9 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
         );
       }
 
+      // Update salary
+      await newPayrollController.updateSalaryForLeave(leave);
+
       // Send approval notification
       await sendLeaveDecisionNotifications({
         guard,
@@ -794,6 +798,9 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
           const leaveDate = moment(leaveDay.date).startOf("day").utc().toDate();
           await updateDailyAttendanceForLeave(leave.userId, leaveId, leaveDate, leaveDate, true, leaveDay.durationType);
         }
+
+      // Update salary
+        await newPayrollController.updateSalaryForLeave(leave);
 
         await sendLeaveDecisionNotifications({
           guard,
