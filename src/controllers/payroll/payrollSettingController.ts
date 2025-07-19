@@ -13,6 +13,7 @@ import { SettingType, UserType } from "../../utils/enum";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType } from "../../models/documentModel";
 import { NewSalary } from "../../models/newSalaryModel";
+import newPayrollController from "./newPayrollController";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
@@ -671,7 +672,9 @@ async function updatePayrollSetting(req: Request, res: Response) {
         $set: { ...filteredUpdateData, bankDetails },
       });
     }
-
+    
+    // Update salary
+    await newPayrollController.updateSalaryOnUpdatePayrollSetting(payrollSetting)
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,

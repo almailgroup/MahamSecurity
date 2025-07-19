@@ -2245,6 +2245,59 @@ const formatSalaryResponse = (
   };
 };
 
+const updateSalaryRecord = async (
+  attendanceData: any,
+  payrollSetting: any,
+  existingSalary: any,
+) => {
+  // Extract relevant data with fallbacks
+  const payrollSummary = attendanceData?.payrollSummary || {};
+  const summary = attendanceData?.summary || {};
+  const setting = attendanceData?.payrollSetting || {};
+  const taxSlabs = attendanceData?.taxSettings?.taxSlabs || [];
+
+  // Tax Calculation
+  const finalPay = payrollSummary.finalPay || 0;
+  const taxAmount = taxSlabs.length ? calculateTax(finalPay, taxSlabs) : 0;
+
+  // Overtime Calculation
+  const hourlyWage = setting.hourlyWage || 0;
+  const overTimeWage = setting.overTimeWage || 1;
+  const effectiveOvertimeMinutes = (existingSalary?.overtimeMinutes ?? summary?.overtimeMinutes) || 0;
+  const calculatedOvertimeAmount = (effectiveOvertimeMinutes * hourlyWage * overTimeWage) / 60;
+
+  // Final Salary Calculation
+  const presentDaysWage = payrollSummary.presentDaysWage || 0;
+  const unpaidLeaveCut = payrollSummary.unpaidLeaveCut || 0;
+  const finalSalary = presentDaysWage + calculatedOvertimeAmount - taxAmount - unpaidLeaveCut + existingSalary?.bonus;
+
+  const salary = {
+    basicWage: setting.basicWage || 0,
+    grossWage: setting.grossWage || 0,
+    netWage: setting.netWage || 0,
+    totalWorkingDays: summary.totalWorkingDays || 0,
+    totalPresentDays: summary.totalPresentDays || 0,
+    totalHolidays: summary.totalHolidays || 0,
+    totalGrossMinutes: summary.totalGrossMinutes || 0,
+    totalEffectiveMinutes: summary.totalEffectiveMinutes || 0,
+    perDayWage: payrollSummary.perDayWage || 0,
+    presentDaysWage,
+    hourlyWage,
+    overTimeWage,
+    overtimeMinutes: effectiveOvertimeMinutes,
+    overtimeAmount: calculatedOvertimeAmount,
+    leaveDeductions: unpaidLeaveCut,
+    leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
+    bankDetails: payrollSetting?.bankDetails || {},
+    bonus: existingSalary?.bonus,
+    taxAmount,
+    finalSalary: finalSalary > 0 ? finalSalary : 0,
+    status: SalaryStatus.PENDING,
+  }
+
+  return salary;
+};
+
 // Helper function to create salary record
 const createSalaryRecord = async (
   guardId: string,
@@ -2317,130 +2370,130 @@ const createSalaryRecord = async (
 };
 
 // Create and release salary from monthly attendance
-const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
-  try {
-    const companyId: any = await getCompanyId(req);
-    const {
-      guardId,
-      month,
-      year,
-      transactionId,
-      overtimeMinutes,
-      notes,
-      accountNumber,
-      accountHolderName,
-      bankName,
-      swiftCode,
-      bonus,
-    } = req.body;
+// const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
+//   try {
+//     const companyId: any = await getCompanyId(req);
+//     const {
+//       guardId,
+//       month,
+//       year,
+//       transactionId,
+//       overtimeMinutes,
+//       notes,
+//       accountNumber,
+//       accountHolderName,
+//       bankName,
+//       swiftCode,
+//       bonus,
+//     } = req.body;
 
-    // Validate guard
-    const guard = await findUserByCompany(guardId, companyId, UserType.GUARD);
-    if (!guard) {
-      return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
-    }
+//     // Validate guard
+//     const guard = await findUserByCompany(guardId, companyId, UserType.GUARD);
+//     if (!guard) {
+//       return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+//     }
 
-    const guardDetails: any = await findCompanyGuardById(guardId, companyId);
-    const paddedMonth = String(month).padStart(2, "0");
-    const salaryMonthDate = moment.utc(`${year}-${paddedMonth}-01`);
-    const guardJoinDate = moment.utc(guardDetails.joinDate);
-    const joinDate = new Date(guardDetails.joinDate);
-    const deletedAt = guard.deletedAt ? new Date(guard.deletedAt) : null;
+//     const guardDetails: any = await findCompanyGuardById(guardId, companyId);
+//     const paddedMonth = String(month).padStart(2, "0");
+//     const salaryMonthDate = moment.utc(`${year}-${paddedMonth}-01`);
+//     const guardJoinDate = moment.utc(guardDetails.joinDate);
+//     const joinDate = new Date(guardDetails.joinDate);
+//     const deletedAt = guard.deletedAt ? new Date(guard.deletedAt) : null;
 
-    if (salaryMonthDate.isBefore(guardJoinDate, "month") || (deletedAt && deletedAt < joinDate)) {
-      return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);
-    }
-    const selectedMonthStart = moment().year(year).month(month - 1).startOf("month").utc().toDate();
-    const selectedMonthEnd = moment().year(year).month(month - 1).endOf("month").utc().toDate();
+//     if (salaryMonthDate.isBefore(guardJoinDate, "month") || (deletedAt && deletedAt < joinDate)) {
+//       return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);
+//     }
+//     const selectedMonthStart = moment().year(year).month(month - 1).startOf("month").utc().toDate();
+//     const selectedMonthEnd = moment().year(year).month(month - 1).endOf("month").utc().toDate();
 
-    if (deletedAt) {
-      const compnaysettings = await CompnaySetting.findOne({ companyId: companyId, type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
-      const requiredDays = compnaysettings?.days ?? 0;
+//     if (deletedAt) {
+//       const compnaysettings = await CompnaySetting.findOne({ companyId: companyId, type: SettingType.ADTTENDANCEDAY, isDeleted: 0 }).lean();
+//       const requiredDays = compnaysettings?.days ?? 0;
 
-      // Effective start & end date logic
-      const effectiveStartDate = (joinDate > selectedMonthStart) ? joinDate : selectedMonthStart;
-      const effectiveEndDate = (deletedAt && deletedAt < selectedMonthEnd) ? deletedAt : selectedMonthEnd;
+//       // Effective start & end date logic
+//       const effectiveStartDate = (joinDate > selectedMonthStart) ? joinDate : selectedMonthStart;
+//       const effectiveEndDate = (deletedAt && deletedAt < selectedMonthEnd) ? deletedAt : selectedMonthEnd;
 
-      // Calculate worked days
-      const workedDays = Math.ceil(
-        (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
+//       // Calculate worked days
+//       const workedDays = Math.ceil(
+//         (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
+//       );
 
-      // Eligibility check
-      const isEligible =
-        guard.isDeleted === 0 ||
-        (guard.isDeleted === 1 && workedDays >= requiredDays);
+//       // Eligibility check
+//       const isEligible =
+//         guard.isDeleted === 0 ||
+//         (guard.isDeleted === 1 && workedDays >= requiredDays);
 
-      if (!isEligible) return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST)
-    }
+//       if (!isEligible) return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST)
+//     }
 
-    // Prevent duplicate salary record
-    const existingSalary = await NewSalary.findOne({
-      guard: guardId,
-      company: companyId,
-      month,
-      year,
-      isDeleted: 0,
-    });
-    if (existingSalary) {
-      return throwError("salary.Already_exists_for_month", StatusCodes.BAD_REQUEST);
-    }
+//     // Prevent duplicate salary record
+//     const existingSalary = await NewSalary.findOne({
+//       guard: guardId,
+//       company: companyId,
+//       month,
+//       year,
+//       isDeleted: 0,
+//     });
+//     if (existingSalary) {
+//       return throwError("salary.Already_exists_for_month", StatusCodes.BAD_REQUEST);
+//     }
 
-    // Get attendance
-    const attendanceData = await getMonthlyAttendanceSummaryData(companyId, guardId, month, year);
-    if (!attendanceData) {
-      return prepareErrorResponse(req, res, "attendance.attendance_not_found", StatusCodes.NOT_FOUND);
-    }
+//     // Get attendance
+//     const attendanceData = await getMonthlyAttendanceSummaryData(companyId, guardId, month, year);
+//     if (!attendanceData) {
+//       return prepareErrorResponse(req, res, "attendance.attendance_not_found", StatusCodes.NOT_FOUND);
+//     }
 
-    const payrollSetting = await PayrollSetting.findOne({ guard: guardId, company: companyId });
-    if (!payrollSetting) return prepareErrorResponse(req, res, "payroll.not_found", StatusCodes.NOT_FOUND);
+//     const payrollSetting = await PayrollSetting.findOne({ guard: guardId, company: companyId });
+//     if (!payrollSetting) return prepareErrorResponse(req, res, "payroll.not_found", StatusCodes.NOT_FOUND);
 
-    // Create salary record
-    const salary = await createSalaryRecord(
-      guardId,
-      companyId,
-      month,
-      year,
-      attendanceData,
-      payrollSetting,
-      req,
-      bonus,
-      overtimeMinutes
-    );
+//     // Create salary record
+//     const salary = await createSalaryRecord(
+//       guardId,
+//       companyId,
+//       month,
+//       year,
+//       attendanceData,
+//       payrollSetting,
+//       req,
+//       bonus,
+//       overtimeMinutes
+//     );
 
-    // Set bank details from input or fallback to payrollSetting
-    if (accountNumber || accountHolderName || bankName || swiftCode) {
-      salary.bankDetails = {
-        accountNumber: accountNumber ?? payrollSetting?.bankDetails?.accountNumber,
-        accountHolderName: accountHolderName ?? payrollSetting?.bankDetails?.accountHolderName,
-        bankName: bankName ?? payrollSetting?.bankDetails?.bankName,
-        swiftCode: swiftCode ?? payrollSetting?.bankDetails?.swiftCode,
-      };
-    }
+//     // Set bank details from input or fallback to payrollSetting
+//     if (accountNumber || accountHolderName || bankName || swiftCode) {
+//       salary.bankDetails = {
+//         accountNumber: accountNumber ?? payrollSetting?.bankDetails?.accountNumber,
+//         accountHolderName: accountHolderName ?? payrollSetting?.bankDetails?.accountHolderName,
+//         bankName: bankName ?? payrollSetting?.bankDetails?.bankName,
+//         swiftCode: swiftCode ?? payrollSetting?.bankDetails?.swiftCode,
+//       };
+//     }
 
-    // Add optional fields
-    if (transactionId) salary.transactionId = transactionId;
-    if (notes) salary.notes = notes;
+//     // Add optional fields
+//     if (transactionId) salary.transactionId = transactionId;
+//     if (notes) salary.notes = notes;
 
-    await salary.save();
+//     await salary.save();
 
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "salary.Released_successfully",
-      salary
-    );
-  } catch (error: any) {
-    console.error("Release salary error:", error);
-    return prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
-};
+//     return prepareSuccessResponse(
+//       StatusCodes.OK,
+//       req,
+//       res,
+//       "salary.Released_successfully",
+//       salary
+//     );
+//   } catch (error: any) {
+//     console.error("Release salary error:", error);
+//     return prepareErrorResponse(
+//       req,
+//       res,
+//       error?.message || "error.internal_server_error",
+//       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+//     );
+//   }
+// };
 
 // Release bulk salary
 const releaseBulkSalary = async (req: Request, res: Response) => {
@@ -2645,7 +2698,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
         let baseSalary = existingSalary?.finalSalary || 0;
         const hourlyWage = existingSalary?.hourlyWage || 0;
         const overtimeWage = existingSalary?.overTimeWage || 1;
-        baseSalary = baseSalary - existingSalary.bonus - existingSalary.overtimeAmount
+        baseSalary = baseSalary - existingSalary.bonus - existingSalary.overtimeAmount;
         const calculatedOvertimeAmount = (overtimeMinutes * hourlyWage * overtimeWage) / 60;
         const finalSalary = baseSalary + bonus + calculatedOvertimeAmount;
 
@@ -2962,6 +3015,7 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
   }
 };
 
+// Update salary for leave
 const updateSalaryForLeave = async (leave: any) => {
   try {
     const leaveMonth = moment(leave.leaveDate[0].date).month() + 1;
@@ -3003,18 +3057,50 @@ const updateSalaryForLeave = async (leave: any) => {
   }
 }
 
+// Update salary on update payroll setting
+const updateSalaryOnUpdatePayrollSetting = async (payrollSetting: any) => {
+  try {
+    const remainSalaries = await NewSalary.find({
+      guard: payrollSetting.guard,
+      isSalaryGiven: false,
+      status: SalaryStatus.PENDING
+    })
+
+    for (let salary of remainSalaries) {
+      const attendanceData = await getMonthlyAttendanceSummaryData(
+        salary.company.toString(),
+        salary.guard.toString(),
+        salary.month,
+        salary.year
+      );
+      if (!attendanceData) continue;
+
+      const updatedSalary = await updateSalaryRecord(
+        attendanceData,
+        payrollSetting,
+        salary,
+      );
+
+      Object.assign(salary, updatedSalary);
+      await salary.save();
+    }
+  } catch (error: any) {
+    return throwError(error.message, StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+}
 
 export default {
   getPayrollDashboardSummary,
   getMonthlyAttendanceSummary,
   getMonthlyAttendanceSummaryInBulk,
   getPayrollGuardList,
-  releaseSalaryFromAttendance,
+  // releaseSalaryFromAttendance,
   releaseBulkSalary,
   sendPayslipEmail,
   updateOvertimeAndBonus,
   getSalaryList,
   downloadSalaryslip,
   getPayrollMonthlyStatus,
-  updateSalaryForLeave
+  updateSalaryForLeave,
+  updateSalaryOnUpdatePayrollSetting
 };
