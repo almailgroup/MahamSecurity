@@ -12,8 +12,8 @@ import { Types } from "mongoose";
 import { Document } from "../../models/documentModel";
 
 const ffmpeg = require("fluent-ffmpeg");
-ffmpeg.setFfmpegPath(process.env.FFMPEG_PATH || "/usr/local/bin/ffmpeg");
-ffmpeg.setFfprobePath(process.env.FFPROBE_PATH || "/usr/local/bin/ffprobe");
+ffmpeg.setFfmpegPath(process.env.FFMPEG_PATH || "/usr/bin/ffmpeg");
+ffmpeg.setFfprobePath(process.env.FFPROBE_PATH || "/usr/bin/ffprobe");
 
 
 
