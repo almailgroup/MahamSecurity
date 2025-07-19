@@ -1044,7 +1044,7 @@ export const updateSalaryRecord = async (
         overtimeAmount: calculatedOvertimeAmount,
         leaveDeductions: unpaidLeaveCut,
         leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
-        bankDetails: payrollSetting?.bankDetails || {},
+        bankDetails: attendanceData?.payrollSetting?.bankDetails || payrollSetting?.bankDetails || {},
         bonus: existingSalary?.bonus,
         taxAmount,
         finalSalary: finalSalary > 0 ? finalSalary : 0,

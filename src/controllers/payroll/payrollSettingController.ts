@@ -14,6 +14,7 @@ import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType } from "../../models/documentModel";
 import { NewSalary } from "../../models/newSalaryModel";
 import newPayrollController from "./newPayrollController";
+import { isEmpty } from "lodash";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
@@ -672,7 +673,7 @@ async function updatePayrollSetting(req: Request, res: Response) {
         $set: { ...filteredUpdateData, bankDetails },
       });
     }
-    
+
     // Update salary
     await newPayrollController.updateSalaryOnUpdatePayrollSetting(payrollSetting)
     return await prepareSuccessResponse(
@@ -779,13 +780,15 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
           await payrollSetting.save();
           results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Payroll_setting_created_with_bank_details") });
         } else {
-          // Update existing payroll setting bank details
-          payrollSetting.bankDetails = {
-            accountNumber: accountNumber || payrollSetting?.bankDetails?.accountNumber,
-            accountHolderName: accountHolderName || payrollSetting?.bankDetails?.accountHolderName,
-            bankName: bankName || payrollSetting?.bankDetails?.bankName,
-            swiftCode: swiftCode || payrollSetting?.bankDetails?.swiftCode,
-          };
+          if (isEmpty(payrollSetting?.bankDetails)) {
+            // Update existing payroll setting bank details
+            payrollSetting.bankDetails = {
+              accountNumber: accountNumber || payrollSetting?.bankDetails?.accountNumber,
+              accountHolderName: accountHolderName || payrollSetting?.bankDetails?.accountHolderName,
+              bankName: bankName || payrollSetting?.bankDetails?.bankName,
+              swiftCode: swiftCode || payrollSetting?.bankDetails?.swiftCode,
+            };
+          }
           await payrollSetting.save();
           results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Bank_details_updated") });
         }
