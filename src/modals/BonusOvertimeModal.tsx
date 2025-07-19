@@ -248,9 +248,18 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                 setFieldValue(`${guardId}.${field}`, value);
             }
         } else {
-            // For bonus, allow decimal numbers
-            const regex = /^(\d+\.?\d{0,2}|\.\d{1,2})?$/;
-            if (value === "" || regex.test(value)) {
+            if (value === "") {
+                setFieldValue(`${guardId}.${field}`, value);
+                return;
+            }
+
+            const [intPart, decimalPart] = value.split(".");
+
+            const isIntegerValid = intPart.length <= 5 && /^\d+$/.test(intPart);
+            const isDecimalValid = !decimalPart || /^\d{0,2}$/.test(decimalPart);
+            const isWholeNumber = /^(\d+)(\.\d*)?$/.test(value);
+
+            if (isWholeNumber && isIntegerValid && isDecimalValid) {
                 setFieldValue(`${guardId}.${field}`, value);
             }
         }
@@ -388,12 +397,6 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                                                 placeholder={t("bank_details.enter_bonus")}
                                                                                                 disabled={isDisabled}
                                                                                                 className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                                                onInput={(e) => {
-                                                                                                    const value = e.currentTarget.value;
-                                                                                                    if (value.length > 5) {
-                                                                                                        e.currentTarget.value = value.slice(0, 5);
-                                                                                                    }
-                                                                                                }}
                                                                                             />
                                                                                         </div>
                                                                                     </TD>
