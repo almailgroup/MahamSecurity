@@ -196,8 +196,15 @@ async function generateThumbnail(file: any, destination: string, type: string) {
                 .frames(1)
                 .output(outputPath)
                 .size("320x240")
-                .on("end", resolve)
-                .on("error", reject)
+                .on("start", (cmd: any) => console.log("FFmpeg cmd:", cmd))
+                .on("end", () => {
+                    console.log("Thumbnail created:", outputPath);
+                    resolve();
+                })
+                .on("error", (err: any) => {
+                    console.error("FFmpeg error:", err);
+                    reject(err);
+                })
                 .run();
         });
 
@@ -226,41 +233,41 @@ async function handleOldImage(oldImage: string, destination: string): Promise<st
 }
 
 // Create guard documents
-async function createDocuments(docs: any[], userId: Types.ObjectId, type: number,taskId?: Types.ObjectId,complainId?: Types.ObjectId) {
+async function createDocuments(docs: any[], userId: Types.ObjectId, type: number, taskId?: Types.ObjectId, complainId?: Types.ObjectId) {
     // console.log(docs,userId,type);
     const documentPromises = docs.map((doc) =>
-      Document.create({
-        name: doc.name,
-        fileUrl: doc.path,
-        fileType: doc.type,
-        fileSize: doc.size,
-        thumbnail: doc.thumbnail,
-        type: type,
-        user: userId,
-        task: taskId ?? undefined,
-        complain: complainId ?? undefined,
-      })
+        Document.create({
+            name: doc.name,
+            fileUrl: doc.path,
+            fileType: doc.type,
+            fileSize: doc.size,
+            thumbnail: doc.thumbnail,
+            type: type,
+            user: userId,
+            task: taskId ?? undefined,
+            complain: complainId ?? undefined,
+        })
     );
     const createdDocuments = await Promise.all(documentPromises);
     return createdDocuments.map((doc) => doc._id);
-  }
-  
-  // Remove guard documents
-  async function removeDocuments(docIds: string[], userId: string, type: number) {
+}
+
+// Remove guard documents
+async function removeDocuments(docIds: string[], userId: string, type: number) {
     const documents = await Document.find({
-      _id: { $in: docIds },
-      user: userId,
-      type: type,
-      isDeleted: 0,
+        _id: { $in: docIds },
+        user: userId,
+        type: type,
+        isDeleted: 0,
     });
     for (const doc of documents) {
-      const filePath = path.join(process.cwd(), "uploads", doc.fileUrl);
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+        const filePath = path.join(process.cwd(), "uploads", doc.fileUrl);
+        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
     }
     await Document.updateMany(
-      { _id: { $in: docIds } },
-      { $set: { isDeleted: 1 } }
+        { _id: { $in: docIds } },
+        { $set: { isDeleted: 1 } }
     );
-  }
+}
 
 export default { uploadFiles, removeFile, createDocuments, removeDocuments };
