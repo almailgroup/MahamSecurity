@@ -1716,32 +1716,6 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
           }
         }
       },
-      {
-        $lookup: {
-          from: "payrollsettings",
-          let: { guardId: "$guardUser._id" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $eq: ["$guard", "$$guardId"] },
-                    { $eq: ["$company", new Types.ObjectId(companyId)] },
-                  ],
-                },
-              },
-            },
-            { $limit: 1 },
-          ],
-          as: "payrollSetting",
-        },
-      },
-      {
-        $unwind: {
-          path: "$payrollSetting",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
 
       {
         $lookup: {
@@ -1824,13 +1798,12 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
             }
           },
           payrollSetting: {
-            _id: "$payrollSetting._id",
-            basicWage: "$payrollSetting.basicWage",
-            grossWage: "$payrollSetting.grossWage",
-            netWage: "$payrollSetting.netWage",
-            hourlyWage: "$payrollSetting.hourlyWage",
-            overTimeWage: "$payrollSetting.overTimeWage",
-            bankDetails: "$payrollSetting.bankDetails"
+            basicWage: "$basicWage",
+            grossWage: "$grossWage",
+            netWage: "$netWage",
+            hourlyWage: "$hourlyWage",
+            overTimeWage: "$overTimeWage",
+            bankDetails: "$bankDetails"
           },
           summary: {
             totalWorkingDays: "$totalWorkingDays",

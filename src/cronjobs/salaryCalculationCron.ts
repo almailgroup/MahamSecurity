@@ -943,10 +943,6 @@ const createSalaryRecord = async (
     let salary;
     if (existingSalary) {
         salary = {
-            guard: guardId,
-            company: companyId,
-            month,
-            year,
             basicWage: setting.basicWage || 0,
             grossWage: setting.grossWage || 0,
             netWage: setting.netWage || 0,
@@ -965,8 +961,9 @@ const createSalaryRecord = async (
             leaveDeductions: unpaidLeaveCut,
             leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
             bankDetails: payrollSetting?.bankDetails || {},
+            bonus: existingSalary?.bonus,
             taxAmount,
-            finalSalary,
+            finalSalary: finalSalary > 0 ? finalSalary : 0,
             status: SalaryStatus.PENDING,
         }
     } else {

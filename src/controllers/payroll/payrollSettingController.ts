@@ -638,27 +638,27 @@ async function updatePayrollSetting(req: Request, res: Response) {
     };
 
     // Create documents if guardDocument array exists
-    const newDocs =
-      attachments?.length > 0
-        ? await uploadHelper.createDocuments(
-          attachments,
-          payrollSetting.guard,
-          UserDocumentType.PAYROLL
-        )
-        : [];
+    // const newDocs =
+    //   attachments?.length > 0
+    //     ? await uploadHelper.createDocuments(
+    //       attachments,
+    //       payrollSetting.guard,
+    //       UserDocumentType.PAYROLL
+    //     )
+    //     : [];
 
     // Handle document removal if removeDocument array is provided
-    if (
-      removeDocument &&
-      Array.isArray(removeDocument) &&
-      removeDocument.length > 0
-    ) {
-      await uploadHelper.removeDocuments(
-        removeDocument,
-        payrollSetting.guard.toString(),
-        UserDocumentType.PAYROLL
-      );
-    }
+    // if (
+    //   removeDocument &&
+    //   Array.isArray(removeDocument) &&
+    //   removeDocument.length > 0
+    // ) {
+    //   await uploadHelper.removeDocuments(
+    //     removeDocument,
+    //     payrollSetting.guard.toString(),
+    //     UserDocumentType.PAYROLL
+    //   );
+    // }
 
     // Filter out undefined values
     const filteredUpdateData = Object.fromEntries(
