@@ -24,6 +24,8 @@ import moment from "moment"
 import Image from "next/image";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import FileUploader from "@/components/ui/FileUploader";
+import IconPdf from "@/components/icons/IconPdf";
+import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0]
@@ -68,6 +70,8 @@ const TaskModal: FC<Props> = ({
     const [hasMoreData, setHasMoreData] = useState(true);
     const [listSiteData, setListSiteData] = useState<any>([]);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [imagePreviewModal, setImagePreviewModal] = useState(false)
+    const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
     const listInnerRef = useRef<HTMLDivElement>(null);
     const schemaAdd = taskAddValidationSchema(t);
     const schema = schemaAdd;
@@ -103,7 +107,6 @@ const TaskModal: FC<Props> = ({
                 setBtnLoading(false);
             },
             onError: (error) => {
-                console.log("error", error);
                 setBtnLoading(false);
             },
         }
@@ -116,12 +119,10 @@ const TaskModal: FC<Props> = ({
                 taskId: taskId,
                 ...rest,
             };
-            console.log("updated payload", payload);
             return await editTaskApi(payload);
         },
         {
             onSuccess: (data: any) => {
-                console.log("success", data);
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
@@ -134,7 +135,6 @@ const TaskModal: FC<Props> = ({
                 setBtnLoading(false);
             },
             onError: (error) => {
-                console.log("error", error);
                 setBtnLoading(false);
             },
         }
@@ -274,6 +274,7 @@ const TaskModal: FC<Props> = ({
             "image/jpg",
             "image/png",
             "image/webp",
+            "application/pdf",
         ]
         // File validation logic
         if (files.length + selectedFiles.length > 5) {
@@ -283,7 +284,7 @@ const TaskModal: FC<Props> = ({
 
         const hasInvalidType = files.some(file => !allowedTypes.includes(file.type));
         if (hasInvalidType) {
-            toast.error(t("common.invalid_file_type"));
+            toast.error(t("task.invalid_file_type"));
             return;
         }
 
@@ -311,6 +312,16 @@ const TaskModal: FC<Props> = ({
 
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
+        }
+    };
+
+    const isPDF = (file: any) => {
+        const fileName = file?.name || file?.path || "";
+        const pdfExt = fileName?.toLowerCase().endsWith(".pdf");
+        if (pdfExt) {
+            return true
+        } else {
+            return false
         }
     };
 
@@ -359,7 +370,16 @@ const TaskModal: FC<Props> = ({
         if (!dateString) return "N/A";
         return moment(dateString).format("DD/MM/YYYY");
     };
+    const handleClickImage = (imageUrl: string) => {
+        setImagePreviewLink(imageUrl)
+        setImagePreviewModal(true)
+    }
 
+    // Handle image modal close
+    const handleImageModalClose = () => {
+        setImagePreviewLink("")
+        setImagePreviewModal(false)
+    }
     return (
         <>
             <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
@@ -459,12 +479,23 @@ const TaskModal: FC<Props> = ({
                                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                                                     {values.taskDocument.map((file: any, idx: any) => (
                                                         <div key={idx} className="relative aspect-square border-2 border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden hover:border-blue-300 dark:hover:border-blue-600 transition-colors">
-                                                            <Image
-                                                                src={file.path}
-                                                                alt={`Task image ${idx + 1}`}
-                                                                className="object-cover hover:scale-105 transition-transform duration-200"
-                                                                fill
-                                                            />
+                                                            {isPDF(file) ? (
+                                                                <IconPdf handleClick={() => window.open(file?.path, '_blank')} />
+                                                            ) : (
+                                                                <Image
+                                                                    src={file.path}
+                                                                    alt={`Task image ${idx + 1}`}
+                                                                    className="object-cover hover:scale-105 transition-transform duration-200"
+                                                                    fill
+                                                                    onClick={() =>
+                                                                        handleClickImage(
+                                                                            file.path
+                                                                                ? file.path
+                                                                                : "/assets/images/user-dummy.jpg",
+                                                                        )
+                                                                    }
+                                                                />
+                                                            )}
                                                         </div>
                                                     ))}
                                                 </div>
@@ -488,10 +519,10 @@ const TaskModal: FC<Props> = ({
                                         <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
                                             <div className="p-4 max-h-[500px] overflow-y-auto overflow-x-visible">
                                                 {/* Title */}
-                                                    <div>
-                                                        <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                                            {t("task.title")}<span className='text-red-600'>*</span>
-                                                        </label>
+                                                <div>
+                                                    <label htmlFor="name" className="block text-sm font-medium mb-1">
+                                                        {t("task.title")}<span className='text-red-600'>*</span>
+                                                    </label>
                                                     <Input
                                                         id="name"
                                                         type="text"
@@ -633,7 +664,7 @@ const TaskModal: FC<Props> = ({
                                                 {/* Images */}
                                                 <div>
                                                     <label className="block text-sm font-medium mb-1">
-                                                         {t("task.upload_image")}
+                                                        {t("task.upload_image")}
                                                     </label>
                                                     <FileUploader
                                                         // ref={fileInputRef}
@@ -649,24 +680,21 @@ const TaskModal: FC<Props> = ({
                                                         selectedFilesText={t("common.image_selected")}
                                                         fileTypeText={t("common.supported_guard_file_types")}
                                                     />
-                                                    {/* <input
-                                                    ref={fileInputRef}
-                                                    type="file"
-                                                    accept="image/*"
-                                                    multiple
-                                                    onChange={handleFileChange}
-                                                /> */}
                                                     <ErrorMessage name="taskDocument" component="span" className="block mt-1 pt-1  text-red-500 text-sm" />
 
                                                     <div className="flex flex-wrap mt-2 gap-2">
                                                         {(formik.values.taskDocument || []).map((file: any, idx: any) => (
                                                             <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
-                                                                <Image
-                                                                    src={file.path}
-                                                                    alt={`preview-${idx}`}
-                                                                    className="object-cover"
-                                                                    fill
-                                                                />
+                                                                {isPDF(file) ? (
+                                                                    <IconPdf />
+                                                                ) : (
+                                                                    <Image
+                                                                        src={file.path}
+                                                                        alt={`preview - ${idx}`}
+                                                                        className="object-cover"
+                                                                        fill
+                                                                    />
+                                                                )}
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => handleRemoveImage(idx)}
@@ -697,6 +725,13 @@ const TaskModal: FC<Props> = ({
                     </div>
                 </div>
             </Dialog>
+            {imagePreviewModal && (
+                <ImagePreviewModal
+                    modalOpen={imagePreviewModal}
+                    modelClose={handleImageModalClose}
+                    imagePreview={imagePreviewLink}
+                />
+            )}
         </>
     );
 };

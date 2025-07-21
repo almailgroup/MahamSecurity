@@ -249,7 +249,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 };
                 await editGuard(payload);
             } catch (error) {
-                console.log("error", error);
                 setBtnLoading(false);
             }
         }

@@ -357,7 +357,9 @@
     "addtional_notes": "Zusätzliche Hinweise",
     "no_addtional_notes": "Keine zusätzlichen Hinweise vorhanden",
     "guard_doc_images": "Wächterdokumente & Bilder",
-    "document": "Dokumente"
+    "document": "Dokumente",
+    "guard_number": "Wachnummer",
+    "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG-, WEBP- und PDF-Dateien zulässig!"
   },
   "site": {
     "sites": "Standorte",
@@ -804,7 +806,8 @@
     "pending": "Ausstehend",
     "in_progress": "In Bearbeitung",
     "completed": "Abgeschlossen",
-    "cancelled": "Abgebrochen"
+    "cancelled": "Abgebrochen",
+    "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG-, WEBP- und PDF-Dateien zulässig!"
   },
   "holiday": {
     "holidays_calendar": "Feiertagskalender",

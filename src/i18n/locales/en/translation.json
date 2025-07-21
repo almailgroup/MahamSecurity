@@ -366,7 +366,8 @@
     "no_addtional_notes": "No Additional Notes Provided",
     "guard_doc_images": "Guard Document & Images",
     "document": "Documents",
-    "guard_number": "Guard Number"
+    "guard_number": "Guard Number",
+    "invalid_file_type": "Only PNG, JPG, JPEG, WEBP, PDF files are allowed!"
   },
   "site": {
     "sites": "Sites",
@@ -902,7 +903,8 @@
     "pending": "Pending",
     "in_progress": "In Progress",
     "completed": "Completed",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "invalid_file_type": "Only PNG, JPG, JPEG, WEBP, PDF files are allowed!"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",
@@ -1085,7 +1087,7 @@
     "yes_send": "Yes, send",
     "no_payslip_found": "No payslip found",
     "payslip_will_be_generated_once_salary_is_released": "Payslip will be available once the salary is released.",
-     "guard_deleted_before_minimum_days": "The guard was deleted after completing just {{deletedDayOfMonth}} of the minimum {{requiredDays}} working days needed for salary eligibility."
+    "guard_deleted_before_minimum_days": "The guard was deleted after completing just {{deletedDayOfMonth}} of the minimum {{requiredDays}} working days needed for salary eligibility."
   },
   "dashboard": {
     "total_companies": "Total Companies",

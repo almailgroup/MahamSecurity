@@ -429,7 +429,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
         const hasInvalidType = files.some(file => !allowedTypes.includes(file.type));
         if (hasInvalidType) {
-            toast.error(t("common.invalid_file_type"));
+            toast.error(t("guard_module.invalid_file_type"));
             return;
         }
 
