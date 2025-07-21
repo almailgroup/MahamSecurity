@@ -1244,7 +1244,8 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
               guard: guardId,
               company: companyId,
             })
-
+            existingSalary.bonus = bonus
+            existingSalary.overtimeMinutes = overtimeMinutes
             const updatedSalary = await updateSalaryRecord(
               attendanceData,
               payrollSetting,
