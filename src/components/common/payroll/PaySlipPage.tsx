@@ -315,7 +315,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                           )}
                           onClick={() => {
                             setSelectedMonth(month);
-                            setSelectPayslip(true);
+                            setSelectPayslip(month != selectedMonth ? true : false);
                           }}
                         >
                           <p className="p-1 md:p-2">{month}</p>
