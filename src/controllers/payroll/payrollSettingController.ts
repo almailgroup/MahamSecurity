@@ -143,7 +143,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       { $match: matchStage },
       {
         $lookup: {
-          from: "salaries",
+          from: "newsalaries",
           let: {
             guardId: "$guard",
             joinDate: "$joinDate"
@@ -453,17 +453,17 @@ async function getAllPayrollSettings(req: Request, res: Response) {
               $project: {
                 guard: 1,
                 isReleasedAllMonthSalary: 1,
-                // expectedMonths: 1,
-                // deletedDayOfMonth: 1,
-                // monthlySalaries: 1,
+                expectedMonths: 1,
+                deletedDayOfMonth: 1,
+                monthlySalaries: 1,
                 hasValidWorkPeriod: 1,
                 "guardDetails.name": 1,
                 "guardDetails.email": 1,
                 "guardDetails.profileImage": 1,
                 "guardDetails.isDeleted": 1,
-                // "guardDetails.deletedAt": 1,
-                // salarySetting:1,
-                // joinDate: 1,
+                "guardDetails.deletedAt": 1,
+                salarySetting:1,
+                joinDate: 1,
                 basicWage: 1,
                 grossWage: 1,
                 netWage: 1,
