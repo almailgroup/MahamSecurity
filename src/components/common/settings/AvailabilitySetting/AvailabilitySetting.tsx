@@ -16,15 +16,26 @@ import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
 
-const DAYS = [
-    { id: 0, name: "Sunday", short: "Sun", color: "from-red-400 to-pink-500" },
-    { id: 1, name: "Monday", short: "Mon", color: "from-blue-400 to-cyan-500" },
-    { id: 2, name: "Tuesday", short: "Tue", color: "from-green-400 to-emerald-500" },
-    { id: 3, name: "Wednesday", short: "Wed", color: "from-yellow-400 to-orange-500" },
-    { id: 4, name: "Thursday", short: "Thu", color: "from-purple-400 to-violet-500" },
-    { id: 5, name: "Friday", short: "Fri", color: "from-indigo-400 to-blue-500" },
-    { id: 6, name: "Saturday", short: "Sat", color: "from-pink-400 to-rose-500" },
-]
+// const DAYS = [
+//     { id: 0, name: "Sunday", short: "Sun", color: "from-red-400 to-pink-500" },
+//     { id: 1, name: "Monday", short: "Mon", color: "from-blue-400 to-cyan-500" },
+//     { id: 2, name: "Tuesday", short: "Tue", color: "from-green-400 to-emerald-500" },
+//     { id: 3, name: "Wednesday", short: "Wed", color: "from-yellow-400 to-orange-500" },
+//     { id: 4, name: "Thursday", short: "Thu", color: "from-purple-400 to-violet-500" },
+//     { id: 5, name: "Friday", short: "Fri", color: "from-indigo-400 to-blue-500" },
+//     { id: 6, name: "Saturday", short: "Sat", color: "from-pink-400 to-rose-500" },
+// ]
+
+const DAY_IDS = [
+    { id: 0, color: "from-red-400 to-pink-500" },
+    { id: 1, color: "from-blue-400 to-cyan-500" },
+    { id: 2, color: "from-green-400 to-emerald-500" },
+    { id: 3, color: "from-yellow-400 to-orange-500" },
+    { id: 4, color: "from-purple-400 to-violet-500" },
+    { id: 5, color: "from-indigo-400 to-blue-500" },
+    { id: 6, color: "from-pink-400 to-rose-500" },
+];
+
 
 const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
@@ -86,6 +97,14 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
+    const localizedDays = useMemo(() => {
+        return DAY_IDS.map(day => ({
+            ...day,
+            name: t(`days.${day.id}.full`),
+            short: t(`days.${day.id}.short`)
+        }));
+    }, [t]);
+
     return (
         <>
             <Card>
@@ -117,7 +136,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
 
                                 <CardContent className="p-2 xl:p-4 dark:bg-border">
                                     <div className="divide-y divide-white">
-                                        {DAYS.map((day, index) => (
+                                        {localizedDays.map((day, index) => (
                                             <div
                                                 key={day.id}
                                                 className={`group rounded-lg my-1 relative overflow-hidden transition-all duration-300 hover:bg-gradient-to-r hover:from-secondary/5 dark:from-sidebar hover:to-secondary/15 dark:to-sidebar/20 ${availability.includes(day.id) ? "bg-gradient-to-r from-primary/30 to-primary/10" : ""
@@ -138,7 +157,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                             <div className="flex items-center gap-2 mt-1">
                                                                 <Clock className="w-4 h-4 text-gray-400" />
                                                                 <span className="text-sm text-gray-500 dark:text-gray-300">
-                                                                    {availability.includes(day.id) ? "Available" : "Not available"}
+                                                                    {availability.includes(day.id) ? t("availability.available") : t("availability.not_available")}
                                                                 </span>
                                                             </div>
                                                         </div>
@@ -178,7 +197,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                 <span>{7 - availableDays} {t("availability.days_off")}</span>
                                             </div>
                                             <div className="flex gap-1">
-                                                {DAYS.map((day) => (
+                                                {localizedDays.map((day) => (
                                                     <div
                                                         key={day.id}
                                                         className={`w-2 h-2 rounded-full transition-all duration-300 ${availability.includes(day.id) ? "bg-primary scale-125" : "bg-primary-foreground/50"
@@ -188,14 +207,14 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                         </div>
                                         {updatePermission && (
-                                                <Button
-                                                    onClick={handleSave}
-                                                    className="w-full text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-200"
-                                                    disabled={btnLoading}
-                                                >
-                                                    {btnLoading ? <Loader /> : t("button.save_availability")}
-                                                </Button>
-                                            )}
+                                            <Button
+                                                onClick={handleSave}
+                                                className="w-full text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-200"
+                                                disabled={btnLoading}
+                                            >
+                                                {btnLoading ? <Loader /> : t("button.save_availability")}
+                                            </Button>
+                                        )}
                                     </div>
                                 </CardContent>
                             </Card>

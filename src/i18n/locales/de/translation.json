@@ -739,7 +739,109 @@
     "swift_code_required": "SWIFT-Code ist erforderlich",
     "swift_code_min": "SWIFT-Code muss mindestens 8 Zeichen haben",
     "swift_code_max": "SWIFT-Code darf maximal 11 Zeichen haben",
-    "swift_code_alpha_numeric_only": "SWIFT-Code darf nur Buchstaben und Zahlen enthalten"
+    "swift_code_alpha_numeric_only": "SWIFT-Code darf nur Buchstaben und Zahlen enthalten",
+    "transaction_list": "Transaktionsliste",
+    "release_payslips": "Gehaltsabrechnungen freigeben",
+    "send_payslips_by_email": "Versenden Sie Gehaltsabrechnungen per E-Mail",
+    "guard_name": "Name des Wachmanns",
+    "department": "Abteilung",
+    "guard_type": "Schutztyp",
+    "job_title": "Berufsbezeichnung",
+    "month": "Monat",
+    "payslip_release": "Freigabe der Gehaltsabrechnung",
+    "email_sent": "E-Mail gesendet",
+    "review_all_guards": "Überprüfen Sie alle Wachen",
+    "year": "Jahr",
+    "total_wage": "Gesamtlohn",
+    "final_pay": "Endgültige Bezahlung",
+    "given": "Gegeben",
+    "not_given": "Nicht gegeben",
+    "guard_list": "Wachliste",
+    "guard": "Bewachen",
+    "s_no": "S.Nr",
+    "employee_name": "Name des Mitarbeiters",
+    "employee_id": "Mitarbeiter-ID",
+    "phone": "Telefon",
+    "account_number": "Kontonummer",
+    "account_holder": "Kontoinhaber",
+    "bank_name": "Bankname",
+    "swift_code": "SWIFT-Code",
+    "attendance": "Teilnahme",
+    "attendance_percentage": "Anwesenheit %",
+    "total_leaves": "Gesamtblätter",
+    "paid_leaves": "Bezahlter Urlaub",
+    "unpaid_leaves": "Unbezahlter Urlaub",
+    "comp_offs": "Comp Offs",
+    "floater_leaves": "Floater-Blätter",
+    "basic_wage": "Grundlohn",
+    "per_day_wage": "Lohn pro Tag",
+    "present_days_wage": "Heutiger Lohn",
+    "overtime_amount": "Überstundenbetrag",
+    "overtime_hours": "Überstunden",
+    "deductions": "Abzüge",
+    "net_salary": "Nettogehalt",
+    "salary_status": "Gehaltsstatus",
+    "paid": "Bezahlt",
+    "pending": "Ausstehend",
+    "contact": "Kontakt",
+    "bank_details": "Bankverbindung",
+    "account_number_short": "Konto",
+    "account_holder_short": "Name",
+    "bank_name_short": "Bank",
+    "swift_code_short": "SWIFT",
+    "leaves": "Blätter",
+    "unpaid": "Unbezahlt",
+    "total": "Gesamt",
+    "days": "Tage",
+    "per_day": "Pro Tag",
+    "overtime": "Im Laufe der Zeit",
+    "hr": "Std",
+    "min": "Min",
+    "payroll_report": "Gehaltsabrechnungsbericht",
+    "run_payroll": "Führen Sie die Gehaltsabrechnung durch",
+    "process_payroll": "Lohn- und Gehaltsabrechnung verarbeiten",
+    "review_all_employees": "Überprüfen Sie alle Mitarbeiter",
+    "leaves_summary": "Zusammenfassung der Blätter",
+    "bonus_overtime": "Bonus und Überstunden",
+    "no_action_taken": "Es wurden keine Maßnahmen ergriffen",
+    "guards_payables": "Verbindlichkeiten der Wachen",
+    "total_guard": "Totale Wache",
+    "guard_to_be_paid": "Wache muss bezahlt werden",
+    "bank_transfer": "Banküberweisung",
+    "monthly_salary_summury": "Monatliche Gehaltsübersicht",
+    "no_data_available": "Keine Daten verfügbar"
+  },
+  "bank_details": {
+    "bank_details": "Bankverbindung",
+    "account_holder_name": "Name des Kontoinhabers",
+    "account_number": "Kontonummer",
+    "bank_name": "Bankname",
+    "swift_code": "SWIFT-Code",
+    "enter_account_holder_name": "Geben Sie den Namen des Kontoinhabers ein",
+    "enter_account_number": "Geben Sie die Kontonummer ein",
+    "enter_bank_name": "Geben Sie den Banknamen ein",
+    "enter_swift_code": "Geben Sie den Swift-Code ein",
+    "year": "Jahr",
+    "month": "Monat",
+    "bonus": "Bonus",
+    "overtime": "Überstunden (Minuten)",
+    "enter_bonus": "Geben Sie den Bonus ein",
+    "enter_overtime": "Geben Sie Überstunden ein",
+    "bonus_and_overtime_modal": "Bonus- und Überstundendetails"
+  },
+  "leave_type": {
+    "paid": "Bezahlter Urlaub",
+    "unpaid": "Unbezahlter Urlaub",
+    "comp_offs": "Comp Offs",
+    "floater": "Floater verlassen",
+    "leave_details_modal": "Details hinterlassen"
+  },
+  "payroll_status": {
+    "PENDING": "PENDING",
+    "PARTIAL": "PARTIAL",
+    "COMPLETED": "COMPLETED",
+    "CURRENT": "CURRENT",
+    "UPCOMING": "UPCOMING"
   },
   "task": {
     "id": "ID",
@@ -833,7 +935,39 @@
     "days": "Tage",
     "days_selected": "Tage ausgewählt",
     "days_off": "Tage frei",
-    "mange_weekly_schedule": "Verwalten Sie Ihren Wochenplan"
+    "mange_weekly_schedule": "Verwalten Sie Ihren Wochenplan",
+    "available": "Verfügbar",
+    "not_available": "Nicht verfügbar"
+  },
+  "days": {
+    "0": {
+      "full": "Sonntag",
+      "short": "So"
+    },
+    "1": {
+      "full": "Montag",
+      "short": "Mo"
+    },
+    "2": {
+      "full": "Dienstag",
+      "short": "Di"
+    },
+    "3": {
+      "full": "Mittwoch",
+      "short": "Mi"
+    },
+    "4": {
+      "full": "Donnerstag",
+      "short": "Do"
+    },
+    "5": {
+      "full": "Freitag",
+      "short": "Fr"
+    },
+    "6": {
+      "full": "Samstag",
+      "short": "Sa"
+    }
   },
   "button": {
     "cancel": "Abbrechen",
@@ -976,7 +1110,22 @@
     "account_no": "Kontonummer:",
     "bank_name1": "Bankname:",
     "payable_salary": "Zahlbares Gehalt",
-    "security_guard": "Sicherheitswachmann"
+    "security_guard": "Sicherheitswachmann",
+    "no_salary_data": "Keine Gehaltsdaten",
+    "guard_not_joined_yet": "Dieser Sicherheitsmitarbeiter ist noch nicht beigetreten, daher sind keine Gehaltsdaten verfügbar.",
+    "Bulk_release_success": "Das Gehalt wurde erfolgreich für mehrere Sicherheitsmitarbeiter freigegeben.",
+    "Email_send_success": "E-Mail wurde erfolgreich gesendet.",
+    "not_released": "Nicht freigegeben",
+    "release_payslips_confirmation": "Möchten Sie die Gehaltsabrechnungen für die ausgewählten Sicherheitsmitarbeiter freigeben?",
+    "send_payslips_confirmation": "Möchten Sie die Gehaltsabrechnungen für die ausgewählten Sicherheitsmitarbeiter senden?",
+    "some_salaries_were_not_released": "Einige Gehälter wurden nicht freigegeben",
+    "some_salaries_were_not_sent": "Einige Gehälter wurden nicht gesendet",
+    "yes_release": "Ja, freigeben",
+    "yes_send": "Ja, senden",
+    "no_payslip_found": "Keine Gehaltsabrechnung gefunden",
+    "payslip_will_be_generated_once_salary_is_released": "Die Gehaltsabrechnung wird verfügbar sein, sobald das Gehalt freigegeben ist.",
+    "guard_deleted_before_minimum_days": "Der Sicherheitsmitarbeiter wurde gelöscht, nachdem er nur {{deletedDayOfMonth}} von den erforderlichen {{requiredDays}} Mindestarbeitstagen abgeschlossen hatte, um gehaltsberechtigt zu sein.",
+    "no_eligible_guards_to_release": "Der Sicherheitsmitarbeiter ist nicht berechtigt, das Gehalt freizugeben."
   },
   "dashboard": {
     "total_companies": "Unternehmen gesamt",
@@ -1052,7 +1201,8 @@
     "download_success": "Excel-Datei erfolgreich heruntergeladen",
     "download_error": "Herunterladen der Excel-Datei fehlgeschlagen",
     "loading": "Wird geladen ...",
-    "loading_cities": "Städte werden geladen..."
+    "loading_cities": "Städte werden geladen...",
+    "save": "Speichern"
   },
   "notification": {
     "sos_details": "SOS-Alarm Details",

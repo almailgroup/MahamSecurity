@@ -15,7 +15,7 @@ import { payrollGuardList, updateBonusOvertime } from "@/actions/payrollAction"
 import { handleApiError } from "@/lib/validation"
 import { toast } from "react-toastify"
 import { useFormik, FormikProvider } from "formik"
-import { Clock, Loader, X } from "lucide-react"
+import { Loader, X } from "lucide-react"
 import { SearchInput } from "@/components/ui/search-input"
 import moment from "moment"
 
@@ -147,8 +147,8 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
 
                         const payload: any = {
                             id: guardData.id,
-                            bonus: Number(guardData.bonus) || 0,
-                            overTime: Number(guardData.overTime) || 0
+                            bonus: +guardData.bonus || 0,
+                            overTime: +guardData.overTime || 0
                         }
 
                         return payload
@@ -167,7 +167,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
         },
     })
 
-    const { handleSubmit, setFieldError, setFieldValue, values, errors, resetForm } = formik
+    const { handleSubmit, setFieldError, setFieldValue, values, errors, resetForm, setErrors } = formik
 
 
     // Helper function to check if field should be disabled
@@ -210,10 +210,10 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
 
     // Handle select one
     const handleSelectOne = (id: string, checked: boolean) => {
-        const guardData: any = values[id]
+        const guard: any = values[id]
 
         // Don't allow selection if payslip is released
-        if (guardData?.payslipReleased) {
+        if (guard?.payslipReleased) {
             return
         }
 
@@ -221,6 +221,26 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
             setSelected((prev) => [...prev, id])
         } else {
             setSelected((prev) => prev.filter((sid) => sid !== id))
+
+            // Clear errors for this specific guard by creating a new errors object without this guard's errors
+            const newErrors = { ...errors }
+            if (newErrors[id]) {
+                delete newErrors[id]
+            }
+            // Force update the errors state
+            setErrors(newErrors)
+
+            // Reset the form values for this guard to their original state
+            const guard = guardData?.find((g: any) => g._id === id)
+            if (guard) {
+                setFieldValue(`${id}.bonus`, guard?.salaryData?.bonus || "")
+                setFieldValue(`${id}.overTime`, guard?.salaryData?.overtimeMinutes || "")
+            }
+
+            // Trigger validation for remaining selected items to ensure consistency
+            setTimeout(() => {
+                formik.validateForm()
+            }, 0)
         }
     }
 
@@ -248,9 +268,18 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                 setFieldValue(`${guardId}.${field}`, value);
             }
         } else {
-            // For bonus, allow decimal numbers
-            const regex = /^(\d+\.?\d{0,2}|\.\d{1,2})?$/;
-            if (value === "" || regex.test(value)) {
+            if (value === "") {
+                setFieldValue(`${guardId}.${field}`, value);
+                return;
+            }
+
+            const [intPart, decimalPart] = value.split(".");
+
+            const isIntegerValid = intPart.length <= 5 && /^\d+$/.test(intPart);
+            const isDecimalValid = !decimalPart || /^\d{0,2}$/.test(decimalPart);
+            const isWholeNumber = /^(\d+)(\.\d*)?$/.test(value);
+
+            if (isWholeNumber && isIntegerValid && isDecimalValid) {
                 setFieldValue(`${guardId}.${field}`, value);
             }
         }
@@ -388,12 +417,6 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                                                 placeholder={t("bank_details.enter_bonus")}
                                                                                                 disabled={isDisabled}
                                                                                                 className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                                                onInput={(e) => {
-                                                                                                    const value = e.currentTarget.value;
-                                                                                                    if (value.length > 5) {
-                                                                                                        e.currentTarget.value = value.slice(0, 5);
-                                                                                                    }
-                                                                                                }}
                                                                                             />
                                                                                         </div>
                                                                                     </TD>

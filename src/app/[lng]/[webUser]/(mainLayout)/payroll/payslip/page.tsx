@@ -11,7 +11,7 @@ export default function PaySlip() {
 
     return (
         <ContentLayout title={'Pay Slips'}>
-            <PayslipPage t={t} />
+            <PayslipPage t={t} lng={lng} />
         </ContentLayout>
     );
 

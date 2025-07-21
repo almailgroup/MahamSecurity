@@ -123,7 +123,7 @@ const FloaterLeaveContainer = ({ t, title }: Props) => {
                       disabled={btnLoading}
                       size={"sm"}
                     >
-                      {btnLoading ? <Loader /> : "Save"}
+                      {btnLoading ? <Loader /> : t("common.save") || "Save"}
                     </Button>
                   )}
               </div>

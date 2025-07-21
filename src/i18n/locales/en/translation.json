@@ -771,7 +771,7 @@
     "send_payslips_by_email": "Send Payslips by email",
     "guard_name": "Guard Name",
     "department": "Department",
-    "guard_type": "Guard Type ",
+    "guard_type": "Guard Type",
     "job_title": "Job Title",
     "month": "Month",
     "payslip_release": "Payslip Release",
@@ -836,6 +836,13 @@
     "bank_transfer": "Bank Transfer",
     "monthly_salary_summury": "Monthly Salary Summary",
     "no_data_available": "No data available"
+  },
+  "payroll_status": {
+    "PENDING": "AUSSTEHEND",
+    "PARTIAL": "TEILWEISE",
+    "COMPLETED": "VOLLENDET",
+    "CURRENT": "AKTUELL",
+    "UPCOMING": "KOMMT"
   },
   "task": {
     "id": "ID",
@@ -930,7 +937,39 @@
     "days": "days",
     "days_selected": "days selected",
     "days_off": "days off",
-    "mange_weekly_schedule": "Manage your weekly schedule"
+    "mange_weekly_schedule": "Manage your weekly schedule",
+    "available": "Available",
+    "not_available": "Not available"
+  },
+  "days": {
+    "0": {
+      "full": "Sunday",
+      "short": "Sun"
+    },
+    "1": {
+      "full": "Monday",
+      "short": "Mon"
+    },
+    "2": {
+      "full": "Tuesday",
+      "short": "Tue"
+    },
+    "3": {
+      "full": "Wednesday",
+      "short": "Wed"
+    },
+    "4": {
+      "full": "Thursday",
+      "short": "Thu"
+    },
+    "5": {
+      "full": "Friday",
+      "short": "Fri"
+    },
+    "6": {
+      "full": "Saturday",
+      "short": "Sat"
+    }
   },
   "button": {
     "cancel": "Cancel",
@@ -1087,7 +1126,8 @@
     "yes_send": "Yes, send",
     "no_payslip_found": "No payslip found",
     "payslip_will_be_generated_once_salary_is_released": "Payslip will be available once the salary is released.",
-    "guard_deleted_before_minimum_days": "The guard was deleted after completing just {{deletedDayOfMonth}} of the minimum {{requiredDays}} working days needed for salary eligibility."
+    "guard_deleted_before_minimum_days": "The guard was deleted after completing just {{deletedDayOfMonth}} of the minimum {{requiredDays}} working days needed for salary eligibility.",
+    "no_eligible_guards_to_release": "Gaurd is not eligible to release salary."
   },
   "dashboard": {
     "total_companies": "Total Companies",
@@ -1164,7 +1204,8 @@
     "download_success": "Excel file downloaded successfully",
     "download_error": "Failed to download Excel file",
     "loading": "Loading ...",
-    "loading_cities": "Loading cities..."
+    "loading_cities": "Loading cities...",
+    "save": "Save"
   },
   "notification": {
     "sos_details": "SOS Alert Details",
