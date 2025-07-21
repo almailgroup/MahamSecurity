@@ -61,6 +61,8 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
     // country list
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
+        console.log("Handle:::::::::::");
+        
         setImagePreviewLink(imageUrl)
         setImagePreviewModal(true)
     }
@@ -131,7 +133,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div className="text-center mb-8">
                                             <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4">
                                                 {guardData?.profileImage ? (
-                                                    <img
+                                                    <Image
                                                         src={`${BASE_URL || 'your-base-url'}/${guardData.profileImage}`}
                                                         alt="Guard Profile"
                                                         className="w-full h-full object-cover"
@@ -334,9 +336,11 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                             onClick={handleClick}
                                                                         >
                                                                             {isImage ? (
-                                                                                <img
+                                                                                <Image
                                                                                     src={fileUrl}
                                                                                     alt={`Guard document ${idx + 1}`}
+                                                                                    width={200}
+                                                                                    height={200}
                                                                                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                                                                                     onError={(e) => {
                                                                                         e.currentTarget.src =

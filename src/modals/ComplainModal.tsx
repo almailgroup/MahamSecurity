@@ -14,8 +14,10 @@ import { ComplainValidationSchema } from "@/validation/validations";
 import { addComplain, AddComplainPayload, ComplainPayload, editComplain, EditComplainPayload } from "@/actions/complainAction";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
-import IconPdf from "@/components/icons/IconPdf";
 import FileUploader from "@/components/ui/FileUploader";
+import SwiperSupportImagePreviewModal from "../components/common/SwiperImagePreviewModal";
+import ImagePreviewModal from "@/components/common/ImagePreviewModal";
+import VideoPreviewModal from "@/components/common/VideoPreviewModal";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL
 
 
@@ -35,6 +37,10 @@ const ComplainModal: FC<Props> = ({
     const [btnLoading, setBtnLoading] = useState(false);
     const [uploadingFiles, setUploadingFiles] = useState(false);
     const schema = ComplainValidationSchema(t);
+    const [imagePreviewModal, setImagePreviewModal] = useState(false)
+    const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+    const [videoPreviewModal, setVideoPreviewModal] = useState(false)
+    const [videoPreviewLink, setVideoPreviewLink] = useState<string>("")
 
     const isImage = (filename: string) =>
         [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext))
@@ -316,8 +322,6 @@ const ComplainModal: FC<Props> = ({
         formik.setFieldValue("complainDocument", updatedDocs)
     }
 
-
-
     const handleClose = () => {
         close();
         resetForm();
@@ -326,6 +330,26 @@ const ComplainModal: FC<Props> = ({
     };
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik;
+
+    const handleClickImage = (imagePath: string) => {
+        setImagePreviewLink(imagePath);
+        setImagePreviewModal(true)
+    }
+
+    const handleImageModalClose = () => {
+        setImagePreviewLink("")
+        setImagePreviewModal(false)
+    }
+
+    const handleClickVideo = (videoPath: any) => {
+        setVideoPreviewLink(videoPath);
+        setVideoPreviewModal(true)
+    }
+
+    const handleVideoModalClose = () => {
+        setVideoPreviewLink("")
+        setVideoPreviewModal(false)
+    }
 
     return (
         <>
@@ -443,6 +467,7 @@ const ComplainModal: FC<Props> = ({
                                                                 className="object-cover w-full h-full"
                                                                 fill
                                                                 sizes="96px"
+                                                                onClick={() => handleClickImage(file.path)}
                                                             />
                                                         ) : isVideo(file.name) ? (
                                                             <div className="relative w-full h-full">
@@ -453,6 +478,7 @@ const ComplainModal: FC<Props> = ({
                                                                         className="object-cover w-full h-full"
                                                                         fill
                                                                         sizes="96px"
+
                                                                     />
                                                                 ) : (
                                                                     <div className="flex items-center justify-center w-full h-full bg-gray-200 dark:bg-gray-700">
@@ -461,7 +487,7 @@ const ComplainModal: FC<Props> = ({
                                                                 )}
 
                                                                 {/* Centered Video Play Icon Overlay */}
-                                                                <div className="absolute inset-0 flex items-center justify-center">
+                                                                <div className="absolute inset-0 flex items-center justify-center" onClick={() => handleClickVideo(file?.path)}>
                                                                     <div className="bg-black bg-opacity-60 rounded-full p-2 hover:bg-opacity-80 transition-all duration-200">
                                                                         <Play className="w-6 h-6 text-white fill-white" />
                                                                     </div>
@@ -505,6 +531,20 @@ const ComplainModal: FC<Props> = ({
                     </div>
                 </div >
             </Dialog >
+            {imagePreviewModal && (
+                <ImagePreviewModal
+                    modalOpen={imagePreviewModal}
+                    modelClose={handleImageModalClose}
+                    imagePreview={imagePreviewLink}
+                />
+            )}
+            {videoPreviewModal && (
+                <VideoPreviewModal
+                    modalOpen={videoPreviewModal}
+                    modelClose={handleVideoModalClose}
+                    videoPreview={videoPreviewLink}
+                />
+            )}
         </>
     );
 };

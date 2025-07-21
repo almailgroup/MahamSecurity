@@ -453,8 +453,15 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     };
     // Helper function to check if file is PDF
     const isPDF = (file: any) => {
-        return file.type === 'application/pdf';
+        const fileName = file?.name || file?.path || "";
+        const pdfExt = fileName?.toLowerCase().endsWith(".pdf");
+        if (pdfExt) {
+            return true
+        } else {
+            return false
+        }
     };
+
 
     // Helper function to get file icon for non-images
     const getFileIcon = (fileType: string) => {
@@ -860,7 +867,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 {formik.values.guardDocument.map((file: any, idx: any) => (
                                                     <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
                                                         {isPDF(file) ? (
-                                                            IconPdf(file.type)
+                                                            <IconPdf />
                                                         ) : (
                                                             <Image
                                                                 src={file.path}
