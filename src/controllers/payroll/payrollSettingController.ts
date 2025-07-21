@@ -780,15 +780,13 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
           await payrollSetting.save();
           results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Payroll_setting_created_with_bank_details") });
         } else {
-          if (isEmpty(payrollSetting?.bankDetails)) {
-            // Update existing payroll setting bank details
-            payrollSetting.bankDetails = {
-              accountNumber: accountNumber || payrollSetting?.bankDetails?.accountNumber,
-              accountHolderName: accountHolderName || payrollSetting?.bankDetails?.accountHolderName,
-              bankName: bankName || payrollSetting?.bankDetails?.bankName,
-              swiftCode: swiftCode || payrollSetting?.bankDetails?.swiftCode,
-            };
-          }
+          // Update existing payroll setting bank details
+          payrollSetting.bankDetails = {
+            accountNumber: accountNumber || payrollSetting?.bankDetails?.accountNumber,
+            accountHolderName: accountHolderName || payrollSetting?.bankDetails?.accountHolderName,
+            bankName: bankName || payrollSetting?.bankDetails?.bankName,
+            swiftCode: swiftCode || payrollSetting?.bankDetails?.swiftCode,
+          };
           await payrollSetting.save();
           results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Bank_details_updated") });
         }
