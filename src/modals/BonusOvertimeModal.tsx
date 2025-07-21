@@ -234,7 +234,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
             const guard = guardData?.find((g: any) => g._id === id)
             if (guard) {
                 setFieldValue(`${id}.bonus`, guard?.salaryData?.bonus || "")
-                setFieldValue(`${id}.overTime`, guard?.salaryData?.overtimeMinutes || "")
+                setFieldValue(`${id}.overTime`, guard?.salaryData?.overtimeMinutes || guard?.overtimeMinutes)
             }
 
             // Trigger validation for remaining selected items to ensure consistency
