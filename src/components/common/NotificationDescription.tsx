@@ -1,6 +1,10 @@
+"use client";
+
 import { NotificationType, UserType } from "@/actions/clientCommon";
 import moment from "moment";
 import { FC } from "react";
+import { useParams } from "next/navigation"
+import { useTranslation } from "@/i18n/client"
 
 const taskStatusMap: Record<number, string> = {
   1: "Pending",
@@ -18,15 +22,20 @@ const complainStatusMap: Record<number, string> = {
 
 interface NotificationDescriptionProps {
   notification?: any;
-  userType: UserType
+  userType: UserType;
 }
 
 const NotificationDescription: FC<NotificationDescriptionProps> = ({
   notification,
-  userType
+  userType,
 }) => {
+  const params = useParams() as { lng: string };
+  const { lng } = params;
+  const { t } = useTranslation(lng, "validations")
+
   const getDescription = () => {
     if (!notification) return "";
+
     const senderName = notification?.sender?.name || "Someone";
     const taskTitle = notification?.scheduledTask?.task?.title || "Unnamed Task";
     const taskDescription = notification?.scheduledTask?.task?.description || "Unnamed Task";
@@ -36,60 +45,87 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
     switch (notification.notificationType) {
       case NotificationType.SOS_NOTIFICATION: {
         const address = notification.address?.fullAddress || "Unknown location";
-        return `SOS Alert from ${senderName}: "${message}" — Please respond immediately at ${address}.`
+        return t("notification.sos", { sender: senderName, message, location: address });
       }
 
       case NotificationType.TASK_SCHEDULED: {
-        const schedulingDate = moment(notification?.scheduledTask?.startDate).format('DD-MM-YYYY')
-        return `${senderName} has assigned the task "${taskTitle}" to ${guardName} — ${taskDescription} on ${schedulingDate}.`
+        const schedulingDate = moment(notification?.scheduledTask?.startDate).format('DD-MM-YYYY');
+        return t("notification.taskScheduled", {
+          sender: senderName,
+          title: taskTitle,
+          guard: guardName,
+          description: taskDescription,
+          date: schedulingDate,
+        });
       }
 
       case NotificationType.TASK_STATUS_UPDATE: {
         const statusCode = notification?.taskStatus || notification?.scheduledTask?.status;
         const statusText = taskStatusMap[statusCode] || "Updated";
-        return `Task '${taskTitle}' updated to ${statusText} by ${guardName}`;
+        return t("notification.taskUpdated", { title: taskTitle, status: statusText, guard: guardName });
       }
 
       case NotificationType.LEAVE_APPLIED: {
         const totalDays = notification?.leaves?.totalDays || 0;
-        if (userType === UserType.SITES) {
-          return `${senderName} has submitted a leave request for ${totalDays} days.`
-        } else {
-          return `${senderName} has submitted a leave request for ${totalDays} days. Please review the request and take appropriate action.`
-        }
+        return userType === UserType.SITES
+          ? t("notification.leaveApplied.site", { sender: senderName, days: totalDays })
+          : t("notification.leaveApplied.guard", { sender: senderName, days: totalDays });
       }
 
       case NotificationType.APPROVE_LEAVE: {
-        return `${guardName || "A guard"}'s leave has been approved by ${notification?.leaves?.approvedBy?.name}.`;
+        return t("notification.leaveApproved", {
+          guard: guardName,
+          approver: notification?.leaves?.approvedBy?.name || "someone",
+        });
       }
 
       case NotificationType.REJECT_LEAVE: {
-        return `${guardName || "A guard"}'s leave has been Rejected by ${notification?.leaves?.approvedBy?.name}.`;
+        return t("notification.leaveRejected", {
+          guard: guardName,
+          approver: notification?.leaves?.approvedBy?.name || "someone",
+        });
       }
 
       case NotificationType.SCHEDULING_CREATED: {
         const sched = notification?.schedulings;
         const fromDate = sched?.fromDate ? moment(sched.fromDate).format("DD MMM YYYY") : "";
         const toDate = sched?.toDate ? moment(sched.toDate).format("DD MMM YYYY") : "";
-        return `A new scheduling has been assigned to ${sched?.guard?.name} from ${fromDate} to ${toDate}.`;
+        return t("notification.scheduling", {
+          guard: sched?.guard?.name || "A guard",
+          from: fromDate,
+          to: toDate,
+        });
       }
 
       case NotificationType.COMPLAIN: {
-        return `${senderName} raised a complaint titled "${notification?.complains?.subject}". Please review it.`;
+        return t("notification.complain", {
+          sender: senderName,
+          subject: notification?.complains?.subject || "a complaint",
+        });
       }
 
       case NotificationType.COMPLAIN_STATUS_UPDATE: {
         const statusCode = notification?.complainStatus || notification?.complains?.status;
         const statusText = complainStatusMap[statusCode] || "Pending";
-        return `Complaint "${notification?.complains?.subject}" has been marked as "${statusText}" by ${senderName}.`;
+        return t("notification.complainStatus", {
+          subject: notification?.complains?.subject || "",
+          status: statusText,
+          sender: senderName,
+        });
       }
 
       case NotificationType.SUPPORT_TICKET_CREATED: {
-        return `A new support ticket has been created by ${senderName}: "${notification?.supportTicketDetails?.subject}". Please review.`
+        return t("notification.ticketCreated", {
+          sender: senderName,
+          subject: notification?.supportTicketDetails?.subject || "",
+        });
       }
 
       case NotificationType.SUPPORT_TICKET_CLOSED: {
-        return `Support ticket "${notification?.supportTicketDetails?.subject}" from ${senderName} has been closed.`
+        return t("notification.ticketClosed", {
+          sender: senderName,
+          subject: notification?.supportTicketDetails?.subject || "",
+        });
       }
 
       case NotificationType.LEAVE_APPLIED_ON_BEHALF: {
@@ -97,17 +133,15 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
         const appliedForName = notification?.leaves?.guard?.name || "a user";
         const isSiteUser = userType === UserType.SITES;
 
-        const title = isSiteUser
-          ? "New Leave Request Received (On Behalf)"
-          : "Leave Assigned on Your Behalf";
+        const titleKey = isSiteUser ? "notification.leaveOnBehalf.title.site" : "notification.leaveOnBehalf.title.guard";
+        const bodyKey = isSiteUser ? "notification.leaveOnBehalf.site" : "notification.leaveOnBehalf.guard";
 
-        const body = isSiteUser
-          ? `${senderName} has submitted a leave request for ${appliedForName} (on behalf) for ${totalDays} day(s).`
-          : `${senderName} has applied leave on behalf of ${appliedForName} for ${totalDays} day(s).`;
-
-        return `${title}: ${body}`;
+        return `${t(titleKey)}: ${t(bodyKey, {
+          sender: senderName,
+          guard: appliedForName,
+          days: totalDays,
+        })}`;
       }
-
 
       default:
         return "";
