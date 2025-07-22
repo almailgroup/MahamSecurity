@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button"
 import { Edit, Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { useMutation, useQuery } from "react-query"
+import { useQuery } from "react-query"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -12,8 +12,7 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import moment from "moment"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SubadminModal from "@/modals/SubadminModal"
 import { deleteSubadmin, subadminList, SubadminPayload, updateSubadminStatus } from "@/actions/subadminAction"
 import permissionProvider from "@/context/PermissionProvider"
@@ -28,7 +27,6 @@ const SupervisorList = ({ t }: { t: TranslationFunction }) => {
     const [openModal, setOpenModal] = useState(false)
     const [editData, setEditData] = useState<SubadminPayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
-    const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();

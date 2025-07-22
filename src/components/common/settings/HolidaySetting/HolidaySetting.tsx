@@ -1,4 +1,4 @@
-import { DAYS, MONTHS, UserType } from "@/actions/clientCommon";
+import { UserType } from "@/actions/clientCommon";
 import { companyHolidaySettings, getCompanyHolidaySettings, HolidaySettingsPayload } from "@/actions/profileAction";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,7 +12,6 @@ import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import Loading2 from "../../loader2";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import H3 from "@/components/ui/h3";
 import H4 from "@/components/ui/h4";
 import H2 from "@/components/ui/h2";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -39,7 +38,8 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const updatePermission = ([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("holiday_setting_update")))
-
+    const months = moment.months();
+    const days = moment.weekdaysShort();
     const getDaysInMonth = (month: number, year: number) => {
         return new Date(year, month, 0).getDate()
     }
@@ -367,7 +367,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                     <div className="flex space-x-6">
                                                         <div>
                                                             <H4 className="text-white">
-                                                                {MONTHS[currentMonth - 1]} {currentYear}
+                                                                {months[currentMonth - 1]} {currentYear}
                                                             </H4>
                                                             <p className="text-gray-300 mt-1">{t("holiday.marks_holidays")}</p>
                                                         </div>
@@ -382,7 +382,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                                             </div>
                                                                         </SelectTrigger>
                                                                         <SelectContent className="backdrop-blur-md rounded-xl shadow-xl">
-                                                                            {MONTHS.map((month, index) => (
+                                                                            {months.map((month, index) => (
                                                                                 <SelectItem
                                                                                     key={month}
                                                                                     value={(index + 1).toString()}
@@ -442,7 +442,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
 
                                             <div className="p-4">
                                                 <div className="grid grid-cols-7 gap-2">
-                                                    {DAYS.map((day) => (
+                                                    {days.map((day) => (
                                                         <div
                                                             key={day}
                                                             className="text-center py-3 text-sm font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wide"
