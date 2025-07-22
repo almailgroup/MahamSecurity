@@ -255,7 +255,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         try {
                             filePreview.thumbnail = await generateVideoThumbnail(file)
                         } catch (error) {
-                            console.error('Failed to generate video thumbnail:', error)
                             filePreview.thumbnail = '/default-video-thumbnail.jpg'
                         }
                     }
@@ -267,7 +266,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             setSelectedFiles(prev => [...prev, ...newFilePreviews])
 
         } catch (error) {
-            console.error('File processing error:', error);
             showError(t("file.processing_error"));
         }
         finally {
@@ -376,9 +374,12 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         }
                         return prevMessages
                     })
-
+                    setMessage("")
+                    setMediaFiles([])
+                    setLoading(false)
+                    setSelectedFiles([])
                     // Also invalidate the query to ensure consistency with server
-                    queryClient.invalidateQueries(["getMessageList", ticketId])
+                    // queryClient.invalidateQueries(["getMessageList", ticketId])
                 }
             }
             chatClient.on("supportSendMessage", handleNewMessage)
@@ -548,10 +549,10 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         },
         {
             onSuccess: (res: any) => {
-                queryClient.invalidateQueries(["getMessageList", ticketId]);
-                setMessage("");
-                setMediaFiles([]);
-                scrollToBottom();
+                // queryClient.invalidateQueries(["getMessageList", ticketId]);
+                // setMessage("");
+                // setMediaFiles([]);
+                // scrollToBottom();
             },
             onError: (error: any) => {
                 Swal.fire("Error", error.message || "Failed to send message", "error");
@@ -580,7 +581,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         throw new Error('Failed to upload files')
                     }
                 } catch (error: any) {
-                    console.error('Upload error:', error)
                     Swal.fire('Error', `Failed to upload files: ${error.message}`, 'error')
                     return
                 }
@@ -603,17 +603,17 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
             await sendMessageMutation(payload)
             // Clean up
-            setMessage("")
-            setMediaFiles([])
             selectedFiles.forEach(file => URL.revokeObjectURL(file.url))
-            setSelectedFiles([])
+            // setMessage("")
+            // setMediaFiles([])
+            // setLoading(false)
+            // setSelectedFiles([])
             setShowEmojiPicker(false)
 
         } catch (error: any) {
-            console.error('Send message error:', error)
             Swal.fire('Error', error.message || 'Failed to send message', 'error')
         } finally {
-            setLoading(false)
+            // setLoading(false)
         }
     }
 
