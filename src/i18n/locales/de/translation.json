@@ -837,11 +837,11 @@
     "leave_details_modal": "Details hinterlassen"
   },
   "payroll_status": {
-    "PENDING": "PENDING",
-    "PARTIAL": "PARTIAL",
-    "COMPLETED": "COMPLETED",
-    "CURRENT": "CURRENT",
-    "UPCOMING": "UPCOMING"
+    "PENDING": "AUSSTEHEND",
+    "PARTIAL": "TEILWEISE",
+    "COMPLETED": "VOLLENDET",
+    "CURRENT": "AKTUELL",
+    "UPCOMING": "KOMMT"
   },
   "task": {
     "id": "ID",
@@ -968,6 +968,20 @@
       "full": "Samstag",
       "short": "Sa"
     }
+  },
+  "months": {
+    "january": "Januar",
+    "february": "Februar",
+    "march": "März",
+    "april": "April",
+    "may": "Mai",
+    "june": "Juni",
+    "july": "Juli",
+    "august": "August",
+    "september": "September",
+    "october": "Oktober",
+    "november": "November",
+    "december": "Dezember"
   },
   "button": {
     "cancel": "Abbrechen",
