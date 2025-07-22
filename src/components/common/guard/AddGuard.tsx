@@ -429,7 +429,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
         const hasInvalidType = files.some(file => !allowedTypes.includes(file.type));
         if (hasInvalidType) {
-            toast.error(t("common.invalid_file_type"));
+            toast.error(t("guard_module.invalid_file_type"));
             return;
         }
 
@@ -947,7 +947,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             {formik.values.guardDocument.map((file, idx) => (
                                                 <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
                                                     {isPDF(file) ? (
-                                                        IconPdf(file.type)
+                                                        <IconPdf />
                                                     ) : (
                                                         <Image
                                                             src={file.path}

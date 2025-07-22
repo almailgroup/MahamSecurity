@@ -73,7 +73,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
       const response = await getProfile({ isPermission: true });
       if (response?.status === 2) handleApiError(response);
 
-      const createdAt = response?.data?.createdAt;
+      const createdAt = response?.data?.startDate || response?.data?.createdAt;
       if (createdAt) {
         const createdMoment = moment(createdAt);
         const createdYear = createdMoment.year();
@@ -88,7 +88,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
     }
   );
   const getMonthList = () => {
-     if (profileLoading || startYear === null) return [];
+    if (profileLoading || startYear === null) return [];
     const currentMonth = new Date().getMonth() + 1; // getMonth() returns 0-11, so add 1
     const selectedYearNum = Number.parseInt(selectYear);
 

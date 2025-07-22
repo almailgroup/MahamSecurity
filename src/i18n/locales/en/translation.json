@@ -366,7 +366,8 @@
     "no_addtional_notes": "No Additional Notes Provided",
     "guard_doc_images": "Guard Document & Images",
     "document": "Documents",
-    "guard_number": "Guard Number"
+    "guard_number": "Guard Number",
+    "invalid_file_type": "Only PNG, JPG, JPEG, WEBP, PDF files are allowed!"
   },
   "site": {
     "sites": "Sites",
@@ -770,7 +771,7 @@
     "send_payslips_by_email": "Send Payslips by email",
     "guard_name": "Guard Name",
     "department": "Department",
-    "guard_type": "Guard Type ",
+    "guard_type": "Guard Type",
     "job_title": "Job Title",
     "month": "Month",
     "payslip_release": "Payslip Release",
@@ -835,6 +836,13 @@
     "bank_transfer": "Bank Transfer",
     "monthly_salary_summury": "Monthly Salary Summary",
     "no_data_available": "No data available"
+  },
+  "payroll_status": {
+    "PENDING": "PENDING",
+    "PARTIAL": "PARTIAL",
+    "COMPLETED": "COMPLETED",
+    "CURRENT": "CURRENT",
+    "UPCOMING": "UPCOMING"
   },
   "task": {
     "id": "ID",
@@ -902,7 +910,8 @@
     "pending": "Pending",
     "in_progress": "In Progress",
     "completed": "Completed",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "invalid_file_type": "Only PNG, JPG, JPEG, WEBP, PDF files are allowed!"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",
@@ -928,7 +937,53 @@
     "days": "days",
     "days_selected": "days selected",
     "days_off": "days off",
-    "mange_weekly_schedule": "Manage your weekly schedule"
+    "mange_weekly_schedule": "Manage your weekly schedule",
+    "available": "Available",
+    "not_available": "Not available"
+  },
+  "days": {
+    "0": {
+      "full": "Sunday",
+      "short": "Sun"
+    },
+    "1": {
+      "full": "Monday",
+      "short": "Mon"
+    },
+    "2": {
+      "full": "Tuesday",
+      "short": "Tue"
+    },
+    "3": {
+      "full": "Wednesday",
+      "short": "Wed"
+    },
+    "4": {
+      "full": "Thursday",
+      "short": "Thu"
+    },
+    "5": {
+      "full": "Friday",
+      "short": "Fri"
+    },
+    "6": {
+      "full": "Saturday",
+      "short": "Sat"
+    }
+  },
+  "months": {
+    "january": "January",
+    "february": "February",
+    "march": "March",
+    "april": "April",
+    "may": "May",
+    "june": "June",
+    "july": "July",
+    "august": "August",
+    "september": "September",
+    "october": "October",
+    "november": "November",
+    "december": "December"
   },
   "button": {
     "cancel": "Cancel",
@@ -1163,7 +1218,8 @@
     "download_success": "Excel file downloaded successfully",
     "download_error": "Failed to download Excel file",
     "loading": "Loading ...",
-    "loading_cities": "Loading cities..."
+    "loading_cities": "Loading cities...",
+    "save": "Save"
   },
   "notification": {
     "sos_details": "SOS Alert Details",
@@ -1236,7 +1292,23 @@
     "subject": "Subject",
     "ticket_number": "Ticket Number",
     "support_ticket_closed_details": "Support Ticket Closed Details",
-    "closedAt": "Closed At"
+    "closedAt": "Closed At",
+    "sos": "SOS Alert from {{sender}}: \"{{message}}\" — Please respond immediately at {{location}}.",
+    "taskScheduled": "{{sender}} has assigned the task \"{{title}}\" to {{guard}} — {{description}} on {{date}}.",
+    "taskUpdated": "Task '{{title}}' updated to {{status}} by {{guard}}.",
+    "leaveApplied.site": "{{sender}} has submitted a leave request for {{days}} days.",
+    "leaveApplied.guard": "{{sender}} has submitted a leave request for {{days}} days. Please review the request and take appropriate action.",
+    "leaveApproved": "{{guard}}'s leave has been approved by {{approver}}.",
+    "leaveRejected": "{{guard}}'s leave has been rejected by {{approver}}.",
+    "scheduling": "A new scheduling has been assigned to {{guard}} from {{from}} to {{to}}.",
+    "complain": "{{sender}} raised a complaint titled \"{{subject}}\". Please review it.",
+    "complainStatus": "Complaint \"{{subject}}\" has been marked as \"{{status}}\" by {{sender}}.",
+    "ticketCreated": "A new support ticket has been created by {{sender}}: \"{{subject}}\". Please review.",
+    "ticketClosed": "Support ticket \"{{subject}}\" from {{sender}} has been closed.",
+    "leaveOnBehalf.site": "{{sender}} has submitted a leave request for {{guard}} (on behalf) for {{days}} day(s).",
+    "leaveOnBehalf.guard": "{{sender}} has applied leave on behalf of {{guard}} for {{days}} day(s).",
+    "leaveOnBehalf.title.site": "New Leave Request Received (On Behalf)",
+    "leaveOnBehalf.title.guard": "Leave Assigned on Your Behalf"
   },
   "complain": {
     "complain_list": "Complain List",

@@ -117,7 +117,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
     const handleViewData = (data: any) => {
         setTaskModal(true);
         setEditData(data);
-        setViewMode(true); // View mode - this is the key addition
+        setViewMode(true);
     };
 
     const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);

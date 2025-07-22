@@ -3,9 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react"
-import {
-    ArrowLeft, Briefcase, ChevronsUpDownIcon, CircleCheck, List, UserPlus,
-} from "lucide-react"
+import { ArrowLeft, Briefcase, ChevronsUpDownIcon, CircleCheck, List, UserPlus } from "lucide-react"
 import moment from "moment"
 import { useEffect, useMemo, useRef, useState } from "react"
 import ProcessPayrollModal from '@/modals/ProcessPayrollModal'
@@ -28,50 +26,50 @@ enum PayrollStatus {
     UPCOMING = "UPCOMING",
 }
 
-const generateMonthData = (
-    year: number,
-    salaryStatusByMonth: any[],
-    startYear: number,
-    startMonthIndex: number
-) => {
-    const today = moment();
-    const months = [];
-
-    for (let i = 0; i < 12; i++) {
-        // Skip months before company created
-        if (year === startYear && i < startMonthIndex) continue;
-
-        const month = moment().year(year).month(i);
-        const monthData = salaryStatusByMonth.find((m) => m.month === i + 1); // month is 1-indexed in API
-        let status: PayrollStatus = PayrollStatus.UPCOMING;
-
-        if (month.isBefore(today, "month")) {
-            if (!monthData || monthData?.paid === 0 || monthData.totalGuards === 0) {
-                status = PayrollStatus.PENDING;
-            } else if (monthData.paid === monthData.totalGuards) {
-                status = PayrollStatus.COMPLETED;
-            } else {
-                status = PayrollStatus.PARTIAL;
-            }
-        } else if (month.isSame(today, "month")) {
-            status = PayrollStatus.CURRENT;
-        }
-
-        months.push({
-            label: month.format("MMM YYYY"),
-            start: month.startOf("month").format("MMM DD"),
-            end: month.endOf("month").format("MMM DD"),
-            days: month.daysInMonth(),
-            status,
-            month: month.month(),
-        });
-    }
-
-    return months;
-};
-
 
 const RunPayroll = ({ t }: { t: (key: string) => string }) => {
+    const generateMonthData = (
+        year: number,
+        salaryStatusByMonth: any[],
+        startYear: number,
+        startMonthIndex: number
+    ) => {
+        const today = moment();
+        const months = [];
+
+        for (let i = 0; i < 12; i++) {
+            // Skip months before company created
+            if (year === startYear && i < startMonthIndex) continue;
+
+            const month = moment().year(year).month(i);
+            const monthData = salaryStatusByMonth.find((m) => m.month === i + 1); // month is 1-indexed in API
+            let status: PayrollStatus = PayrollStatus.UPCOMING;
+
+            if (month.isBefore(today, "month")) {
+                if (!monthData || monthData?.paid === 0 || monthData.totalGuards === 0) {
+                    status = PayrollStatus.PENDING;
+                } else if (monthData.paid === monthData.totalGuards) {
+                    status = PayrollStatus.COMPLETED;
+                } else {
+                    status = PayrollStatus.PARTIAL;
+                }
+            } else if (month.isSame(today, "month")) {
+                status = PayrollStatus.CURRENT;
+            }
+
+            months.push({
+                label: month.format("MMM YYYY"),
+                start: month.startOf("month").format("MMM DD"),
+                end: month.endOf("month").format("MMM DD"),
+                days: month.daysInMonth(),
+                status,
+                statusLabel: t(`payroll_status.${status}`),
+                month: month.month(),
+            });
+        }
+
+        return months;
+    };
     const router = useRouter()
     const currentYear = moment().year()
     const [selectedYear, setSelectedYear] = useState(currentYear)
@@ -119,16 +117,16 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const { data: profileData } = useQuery(
         useMemo(() => ["adminProfile"], []),
         async () => {
-            const response = await getProfile({isPermission: true});
+            const response = await getProfile({ isPermission: true });
             if (response?.status === 2) {
                 handleApiError(response);
             }
 
-            const createdAt = response?.data?.createdAt;
+            const createdAt = response?.data?.startDate || response?.data?.createdAt;
             if (createdAt) {
                 const createdMoment = moment(createdAt);
                 const createdYear = createdMoment.year();
-                const createdMonth = createdMoment.month(); // 0-indexed
+                const createdMonth = createdMoment.month();
 
                 setStartYear(createdYear);
                 setStartMonthIndex(createdMonth);
@@ -231,7 +229,6 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
         }
     }, [months]);
 
-
     return (
         <>
             <Card className="">
@@ -312,7 +309,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     {(m.status === PayrollStatus.COMPLETED || m.status === PayrollStatus.CURRENT) && (
                                                         <CircleCheck className="h-4 w-4" />
                                                     )}
-                                                    {m.status}
+                                                    {m.statusLabel}
                                                 </div>
                                             </div>
                                         </div>
@@ -410,7 +407,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     disabled={[PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
                                                     onClick={handlReviewAllGuard}
                                                 >
-                                                   {t("payroll.review_all_employees")}
+                                                    {t("payroll.review_all_employees")}
                                                 </Button>
                                                 {/* <Button size={'sm'}>
                                                 Lock Payroll

@@ -47,8 +47,6 @@ export const uploadMultipleFiles = async (
 
   // Match curl: field name is `upload` (not `files`)
   files.forEach((file: File) => {
-    console.log("file>>>>>",file);
-    
     formData.append("upload", file);
   });
 
@@ -62,11 +60,8 @@ export const uploadMultipleFiles = async (
     },
     withCredentials: true // only if your API requires cookies
   });
-console.log("res>>>>",res);
 
   const fileDetails = res?.data?.data;
-console.log("fileDetailsfileDetails",fileDetails);
-
   if (!Array.isArray(fileDetails)) {
     throw new Error("Upload response format invalid — expected array of fileDetails");
   }

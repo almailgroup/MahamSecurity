@@ -42,11 +42,16 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
   const [modalOpen, setModalOpen] = useState(false);
 
   // Get years and months based on guard's join date
-  const getYearsAndMonthsFromJoinDate = async (guardDeleted: number, guardDeletedAt?: Date, guardJoinDate?: Date) => {
+  const getYearsAndMonthsFromJoinDate = async (
+    guardDeleted: number,
+    guardDeletedAt?: Date,
+    guardJoinDate?: Date,
+  ) => {
     const joinDateStr = guardJoinDate;
     if (!joinDateStr) {
-      setYears([])
-      setMonthsByYear({})
+      setYears([]);
+      setMonthsByYear({});
+      return;
     }
 
     const joinDate = moment(joinDateStr);
@@ -75,8 +80,8 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
 
     // Guard joined after current/deleted cutoff → no data
     if (joinYear > cutoffYear || (joinYear === cutoffYear && joinMonth >= cutoffMonth)) {
-      setYears([])
-      setMonthsByYear({})
+      setYears([]);
+      setMonthsByYear({});
       return;
     }
 
@@ -108,10 +113,13 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
       return;
     }
 
-    setYears(newYears)
-    setMonthsByYear(newMonthsByYear)
-    const lastMonth = newMonthsByYear[selectedYear][newMonthsByYear[selectedYear].length - 1];
-    setSelectedMonth(lastMonth);
+    setYears(newYears);
+    setMonthsByYear(newMonthsByYear);
+
+    const lastMonth = newMonthsByYear[selectedYear]?.[newMonthsByYear[selectedYear].length - 1];
+    if (lastMonth) {
+      setSelectedMonth(lastMonth);
+    }
   };
 
   // Get profile
