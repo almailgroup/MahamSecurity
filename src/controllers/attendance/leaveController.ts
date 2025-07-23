@@ -22,6 +22,7 @@ import moment from "moment";
 import { sendLeaveDecisionNotifications, sendLeaveNotifications } from "../../utils/helper/notificationHelper";
 import { checkUserPermission } from "../../middlewares/userPermission";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
+import { isEmpty } from "lodash";
 
 const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -51,7 +52,7 @@ const applyLeave = async (req: Request, res: Response) => {
     const findGuard = await User.findOne({ _id: guardId, isDeleted: 0 });
 
     let initialStatus = LeaveStatus.PENDING;
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && isEmpty(_id)) {
       initialStatus = LeaveStatus.APPROVED;
     }
 
@@ -799,7 +800,7 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
           await updateDailyAttendanceForLeave(leave.userId, leaveId, leaveDate, leaveDate, true, leaveDay.durationType);
         }
 
-      // Update salary
+        // Update salary
         await newPayrollController.updateSalaryForLeave(leave);
 
         await sendLeaveDecisionNotifications({
