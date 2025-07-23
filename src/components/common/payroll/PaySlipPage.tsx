@@ -561,20 +561,20 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
 
                     {/* Main description with better spacing */}
                     <p className="text-gray-600 dark:text-gray-300 text-lg leading-relaxed">
-                      {`The guard was removed on ${deletedAtMoment.format("MMMM D, YYYY")}, before their joining date of ${joinDateMoment.format("MMMM D, YYYY")}.`}
+                      {`The guard was removed on ${deletedAtMoment.format("D MMM, YYYY")}, before their joining date of ${joinDateMoment.format("D MMM, YYYY")}.`}
                     </p>
                     <h5 className="text-lg font-semibold text-primary mb-2">
                       {guardData?.name || "N/A"} ({guardData?.email || "N/A"})
                     </h5>
                     {/* Join date info with enhanced styling */}
-                    {paySlipData?.guard?.guardDetails?.joinDate && (
+                    {joinDateMoment && (
                       <div className="bg-white/60 dark:bg-gray-800/60 rounded-xl p-4 mb-6 border border-blue-100/50 dark:border-blue-800/30 backdrop-blur-sm">
                         <div className="flex items-center justify-center gap-2 text-gray-700 dark:text-gray-200">
                           <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                           <p className="text-sm font-medium">
                             <strong>{t("general_module.joining_date")}:</strong>{" "}
                             <span className="text-blue-600 dark:text-blue-400 font-semibold">
-                              {moment(paySlipData?.guard?.guardDetails?.joinDate).format("DD-MMM-YYYY")}
+                              {moment(joinDateMoment).format("D MMM, YYYY")}
                             </span>
                           </p>
                         </div>
@@ -617,20 +617,20 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
 
                     {/* Main description with better spacing */}
                     <p className="text-gray-600 dark:text-gray-300 text-lg leading-relaxed">
-                      {t("salary.guard_not_joined_yet") || "This guard has not joined yet, so no salary data is available."}
+                      {t("salary.guard_not_joined_yet", { joinDate: moment(joinDateMoment).format("D MMM, YYYY") }) || "This guard has not joined yet, so no salary data is available."}
                     </p>
                     <h5 className="text-lg font-semibold text-primary mb-2">
                       {guardData?.name || "N/A"} ({guardData?.email || "N/A"})
                     </h5>
                     {/* Join date info with enhanced styling */}
-                    {paySlipData?.guard?.guardDetails?.joinDate && (
+                    {joinDateMoment && (
                       <div className="bg-white/60 dark:bg-gray-800/60 rounded-xl p-4 mb-6 border border-blue-100/50 dark:border-blue-800/30 backdrop-blur-sm">
                         <div className="flex items-center justify-center gap-2 text-gray-700 dark:text-gray-200">
                           <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                           <p className="text-sm font-medium">
                             <strong>{t("general_module.joining_date")}:</strong>{" "}
                             <span className="text-blue-600 dark:text-blue-400 font-semibold">
-                              {moment(paySlipData?.guard?.guardDetails?.joinDate).format("DD-MMM-YYYY")}
+                              {moment(joinDateMoment).format("D MMM, YYYY")}
                             </span>
                           </p>
                         </div>
