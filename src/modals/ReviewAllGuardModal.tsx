@@ -416,7 +416,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                                     ) : (
                                         <>
                                             {moment().month(selectedMonth - 1).month() === moment().month() &&
-                                                <div className="p-4 flex items-center justify-between">
+                                                <div className="p-4 flex flex-col items-end justify-between space-y-3">
                                                     <Button
                                                         size="sm"
                                                         onClick={handleProcessPayroll}
@@ -425,11 +425,9 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                                                         {updatwSalarybtnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
                                                         {t("payroll.process_payroll")}
                                                     </Button>
-
-                                                    {/* {lastProcessed && ( */}
                                                     {salaryUpdateAt && (
-                                                        <span className="text-sm text-muted-foreground">
-                                                            Last processed: {moment(salaryUpdateAt).format("MMMM D, YYYY, h:mm A")}
+                                                        <span className="text-md font-semibold text-primary">
+                                                            {t('payroll.last_processed')} : {moment(salaryUpdateAt).format("MMMM D, YYYY, h:mm A")}
                                                         </span>
                                                     )}
                                                 </div>

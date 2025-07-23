@@ -809,7 +809,8 @@
     "guard_to_be_paid": "Wache muss bezahlt werden",
     "bank_transfer": "Banküberweisung",
     "monthly_salary_summury": "Monatliche Gehaltsübersicht",
-    "no_data_available": "Keine Daten verfügbar"
+    "no_data_available": "Keine Daten verfügbar",
+    "last_processed": "Zuletzt bearbeitet"
   },
   "bank_details": {
     "bank_details": "Bankverbindung",

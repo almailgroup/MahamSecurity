@@ -835,7 +835,8 @@
     "guard_to_be_paid": "Guard to be paid",
     "bank_transfer": "Bank Transfer",
     "monthly_salary_summury": "Monthly Salary Summary",
-    "no_data_available": "No data available"
+    "no_data_available": "No data available",
+    "last_processed": "Last processed"
   },
   "payroll_status": {
     "PENDING": "PENDING",
