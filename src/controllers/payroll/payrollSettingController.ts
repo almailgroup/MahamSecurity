@@ -447,7 +447,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       {
         $facet: {
           data: [
-            { $sort: { "guardDetails.deletedAt": 1 } },
+            { $sort: { "guardDetails.deletedAt": 1, createdAt: -1 } },
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {
@@ -462,7 +462,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                 "guardDetails.profileImage": 1,
                 "guardDetails.isDeleted": 1,
                 "guardDetails.deletedAt": 1,
-                salarySetting:1,
+                salarySetting: 1,
                 joinDate: 1,
                 basicWage: 1,
                 grossWage: 1,
