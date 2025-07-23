@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { DataTable } from "@/components/common/tables/DataTable";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
-import { useQuery } from "react-query";
-import { bulkMonthlySummary } from "@/actions/payrollAction";
+import { useMutation, useQuery, useQueryClient } from "react-query";
+import { bulkMonthlySummary, updateSalary } from "@/actions/payrollAction";
 import { handleApiError } from "@/lib/validation";
 import Loading2 from '@/components/common/loader2';
 import { Badge } from "@/components/ui/badge";
@@ -35,11 +35,13 @@ interface ReviewAllGuardModalProps {
 
 const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClose, t, selectedYear, selectedMonth }) => {
     const [btnLoading, setBtnLoading] = useState(false)
+    const [updatwSalarybtnLoading, setUpdatwSalaryBtnLoading] = useState(false)
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [guardData, setGuardData] = useState<any[]>([]);
-
+    const [salaryUpdateAt, setSalaryUpdateAt] = useState("")
+    const queryClient = useQueryClient();
 
     const { data: paySlipData, isFetching, refetch: fetchBulkMonthlySummary } = useQuery(
         ['monthlySummary', currentPage, limit, selectedYear, selectedMonth],
@@ -54,6 +56,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                 handleApiError(response);
                 return null;
             }
+            setSalaryUpdateAt(response?.data?.[0]?.company?.companyDetails?.salaryUpdateAt)
             setGuardData(response?.data || [])
             setTotal(response.meta.total);
             return response?.data;
@@ -65,25 +68,31 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
         }
     );
 
-    // Calculate summary statistics
-    const summaryStats = useMemo(() => {
-        if (!paySlipData || paySlipData.length === 0) return null;
+    const { mutateAsync: updateBonusOvertimeApi } = useMutation(
+        async (data: any) => {
+            return await updateSalary(data)
+        },
+        {
+            onSuccess: (data) => {
+                console.log(data);
+                const errorStatus = data?.status
+                if (errorStatus == 2) {
+                    handleApiError(data?.error)
+                } else {
+                    const message = data?.message
+                    toast.success(message)
+                    queryClient.invalidateQueries(["monthlySummary"])
+                }
+                setUpdatwSalaryBtnLoading(false)
+            },
+            onError: (error) => {
+                console.log(error);
 
-        const totalGuards = paySlipData.length;
-        const totalSalary = paySlipData.reduce((sum: number, item: any) => sum + (item.payrollSummary?.netSalary || 0), 0);
-        const totalPresentDays = paySlipData.reduce((sum: number, item: any) => sum + (item.summary?.totalPresentDays || 0), 0);
-        const totalWorkingDays = paySlipData.reduce((sum: number, item: any) => sum + (item.summary?.totalWorkingDays || 0), 0);
-        const salaryGivenCount = paySlipData.filter((item: any) => item.isSalaryGiven).length;
-        const salaryPendingCount = totalGuards - salaryGivenCount;
-
-        return {
-            totalGuards,
-            totalSalary,
-            salaryGivenCount,
-            salaryPendingCount,
-            attendanceRate: totalWorkingDays > 0 ? ((totalPresentDays / totalWorkingDays) * 100).toFixed(1) : 0
-        };
-    }, [paySlipData]);
+                setUpdatwSalaryBtnLoading(false)
+                toast.error("Failed to update bonus and overtime")
+            },
+        },
+    )
 
     const handleDownloadExcel = async () => {
         const startTime = Date.now();
@@ -307,9 +316,6 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             cell: ({ row }) => (
                 <div className="flex flex-col">
                     <span className="font-medium text-red-500">${row.original.payrollSummary?.unpaidLeaveCut?.toLocaleString() || 0}</span>
-                    {/* <span className="text-xs text-gray-400">
-                        Tax: ${row.original.payrollSummary?.taxAmount?.toLocaleString() || 0}
-                    </span> */}
                 </div>
             ),
         },
@@ -319,9 +325,6 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             cell: ({ row }) => (
                 <div className="flex flex-col">
                     <span className="font-semibold text-lg text-secondary/80 dark:text-gray-300">${row.original.payrollSummary?.netSalary?.toLocaleString() || 0}</span>
-                    {/* <span className="text-xs text-gray-400">
-                        Final: ${row.original.payrollSummary?.finalPay?.toLocaleString() || 0}
-                    </span> */}
                 </div>
             ),
         },
@@ -360,6 +363,15 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
         onClose();
     }
 
+    const handleProcessPayroll = () => {
+        setUpdatwSalaryBtnLoading(true)
+        const payload = {
+            month: selectedMonth,
+            year: selectedYear,
+        }
+        updateBonusOvertimeApi(payload)
+    }
+
     return (
         <Dialog open={isOpen} onClose={() => { }} className="relative z-20 focus:outline-none">
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
@@ -396,85 +408,49 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                                 </div>
                             </CardHeader>
 
-                            <div className="mt-4 space-y-4">
-                                {/* Summary Statistics Cards */}
-                                {/* {summaryStats && !isFetching && (
-                        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                            <Card>
-                                <CardHeader className="pb-2">
-                                    <CardTitle className="text-sm flex items-center gap-2">
-                                        <User className="h-4 w-4" />
-                                        Total Employees
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="text-2xl font-bold">{summaryStats.totalGuards}</div>
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <CardHeader className="pb-2">
-                                    <CardTitle className="text-sm flex items-center gap-2">
-                                        <DollarSign className="h-4 w-4" />
-                                        Total Salary
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="text-2xl font-bold">${summaryStats.totalSalary.toLocaleString()}</div>
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <CardHeader className="pb-2">
-                                    <CardTitle className="text-sm flex items-center gap-2">
-                                        <CheckCircle className="h-4 w-4 text-green-600" />
-                                        Salary Paid
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="text-2xl font-bold text-green-600">{summaryStats.salaryGivenCount}</div>
-                                    <div className="text-xs text-gray-400">of {summaryStats.totalGuards}</div>
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <CardHeader className="pb-2">
-                                    <CardTitle className="text-sm flex items-center gap-2">
-                                        <AlertCircle className="h-4 w-4 text-orange-600" />
-                                        Salary Pending
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="text-2xl font-bold text-orange-600">{summaryStats.salaryPendingCount}</div>
-                                    <div className="text-xs text-gray-400">of {summaryStats.totalGuards}</div>
-                                </CardContent>
-                            </Card>
-                        </div>
-                    )} */}
-
+                            <div>
                                 {/* Data Table */}
                                 <div className="p-4 xl:p-6">
-
-
                                     {isFetching ? (
                                         <Loading2 />
                                     ) : (
-                                        <DataTable
-                                            columns={columns}
-                                            data={paySlipData || []}
-                                            showCheckbox={false}
-                                            showPagination={true}
-                                            className="[&_>div]:overflow-x-auto"
-                                            tableClass="[&_>div]:min-w-[1700px]"
-                                            totalCount={total}
-                                            currentPage={currentPage}
-                                            limit={limit}
-                                            totalPages={Math.ceil(total / limit)}
-                                            onPageChange={handlePageChange}
-                                            handleLimitChange={handleLimitChange}
-                                            loadingComponent={<Loading />}
-                                            isLoading={isFetching}
-                                        />
+                                        <>
+                                            {moment().month(selectedMonth - 1).month() === moment().month() &&
+                                                <div className="p-4 flex items-center justify-between">
+                                                    <Button
+                                                        size="sm"
+                                                        onClick={handleProcessPayroll}
+                                                        disabled={updatwSalarybtnLoading}
+                                                    >
+                                                        {updatwSalarybtnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                                        {t("payroll.process_payroll")}
+                                                    </Button>
+
+                                                    {/* {lastProcessed && ( */}
+                                                    {salaryUpdateAt && (
+                                                        <span className="text-sm text-muted-foreground">
+                                                            Last processed: {moment(salaryUpdateAt).format("MMMM D, YYYY, h:mm A")}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            }
+                                            <DataTable
+                                                columns={columns}
+                                                data={paySlipData || []}
+                                                showCheckbox={false}
+                                                showPagination={true}
+                                                className="[&_>div]:overflow-x-auto"
+                                                tableClass="[&_>div]:min-w-[1700px]"
+                                                totalCount={total}
+                                                currentPage={currentPage}
+                                                limit={limit}
+                                                totalPages={Math.ceil(total / limit)}
+                                                onPageChange={handlePageChange}
+                                                handleLimitChange={handleLimitChange}
+                                                loadingComponent={<Loading />}
+                                                isLoading={isFetching}
+                                            />
+                                        </>
                                     )}
                                 </div>
                             </div>

@@ -165,7 +165,7 @@ const ADMIN_API_URL = {
   releaseSalaryInBulk: path(BASE_URL, "/payroll/release-bulk"),
   sendPayslipByEmail: path(BASE_URL, "/payroll/send-payslip-email"),
   updateBonusOvertime: path(BASE_URL, "/payroll/update-overtime-bonus"),
-
+  updateSalary: path(BASE_URL, "/payroll/update-salary"),
 
   // Task Module
   taskList: path(BASE_URL, "/task/get-task"),

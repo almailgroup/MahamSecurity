@@ -98,6 +98,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const [reviewAllGuardModalOpen, setReviewAllGuardModalOpen] = useState(false)
     const currentMonthData = months[selectedMonthIndex];
     const [leaveModalOpen, setLeaveModalOpen] = useState(false)
+    const [salaryUpdateAt, setSalaryUpdateAt] = useState("")
     const currentMonthIndex = currentMonthData?.month + 1
     const prevSelectedMonth = useRef<{ month: number, year: number } | null>(null);
 
@@ -121,7 +122,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             if (response?.status === 2) {
                 handleApiError(response);
             }
-
+            setSalaryUpdateAt(response?.data?.companyDetails?.salaryUpdateAt)
             const createdAt = response?.data?.startDate || response?.data?.createdAt;
             if (createdAt) {
                 const createdMoment = moment(createdAt);
