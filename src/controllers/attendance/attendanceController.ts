@@ -629,8 +629,8 @@ const createManualAttendance = async (req: Request, res: Response) => {
     const scheduling = await Scheduling.findOne({
       _id: schedulingId,
       guardId: guardId,
-      isDeleted: 0,
-      isCancel: 1,
+      // isDeleted: 0,
+      // isCancel: 1,
       fromDate: { $lte: endOfDay },
       toDate: { $gte: startOfDay },
     });

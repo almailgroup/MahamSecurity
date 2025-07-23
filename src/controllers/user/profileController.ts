@@ -9,7 +9,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { generateOtpToken } from "../../utils/helper/otpHelper";
-import { checkAvailable } from "../../utils/helper/userHelper";
+import { checkAvailable, getCompanyId } from "../../utils/helper/userHelper";
 import { tokenVerificationType } from "../../utils/enum";
 import { ChangeCredentialPayload, UserPayload } from "../../utils/interface/user";
 import redisClient, { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
@@ -59,6 +59,11 @@ async function getProfile(req: Request, res: Response) {
                     .lean();
                 if (company) userData.companyDetails = company;
                 break;
+
+            case UserType.SUPERVISOR:
+                const companyId = await getCompanyId(req);
+                const supervisor: any = await User.findOne({ _id: companyId });
+                userData.startDate = supervisor.createdAt
 
             case UserType.GUARD:
                 const guard = await Guard.findOne({ user: _id })
