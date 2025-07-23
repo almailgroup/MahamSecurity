@@ -21,6 +21,7 @@ export interface companyModelDoc {
   logo: string;
   lightLogo: string;
   favicon: string;
+  salaryUpdateAt: Date;
 }
 
 const companyModelSchema = new Schema<companyModelDoc>(
@@ -52,7 +53,8 @@ const companyModelSchema = new Schema<companyModelDoc>(
     appName: { type: String },
     logo: { type: String },
     lightLogo: { type: String },
-    favicon: { type: String }
+    favicon: { type: String },
+    salaryUpdateAt: { type: Date }
   },
   { timestamps: true }
 );

@@ -6,6 +6,7 @@ import { Guard } from "../models/guardModel";
 import { PayrollSetting } from "../models/payrollSettingModel";
 import { NewSalary } from "../models/newSalaryModel";
 import { createSalaryRecord, getMonthlyAttendanceSummaryData } from "../utils/helper/payrollHelper";
+import { Company } from "../models/companyModel";
 
 const generateMonthlySalariesCron = async () => {
     try {
@@ -93,8 +94,8 @@ const generateMonthlySalariesCron = async () => {
             }
 
             console.log(`✅ Salary records processed for company ${company.name} (${companyId})`);
+            await Company.updateOne({ company: companyId }, { salaryUpdateAt: new Date() }, { upsert: true });
         }
-
         console.log("✅ All salary records created/updated at end of month.");
     } catch (error) {
         console.error("❌ Monthly Salary Cron Error:", error);
@@ -103,15 +104,17 @@ const generateMonthlySalariesCron = async () => {
 
 // Initialize cron job to run at UTC midnight
 export const initializeSalaryCalculationCron = () => {
-    // Run at midnight UTC only on the LAST day of each month
+    // End of month cron: Runs on 28th–31st and checks if it's the last day
     cron.schedule(
-        // "*/10 * * * * *",
-        "0 0 28-31 * *", // Run on 28th–31st, filter below
+        "*/10 * * * * *",
+        // "0 0 28-31 * *", // Run on 28th–31st, filter below
         async () => {
             const today = moment.utc();
             const lastDay = today.clone().endOf("month").date();
 
-            if (today.date() === lastDay) await generateMonthlySalariesCron();
+            // if (today.date() === lastDay) {
+            await generateMonthlySalariesCron();
+            // }
         },
         {
             scheduled: true,
@@ -119,5 +122,18 @@ export const initializeSalaryCalculationCron = () => {
         }
     );
 
-    console.log("🕛 Salary Calculation Cron initialized to run at UTC midnight on month's end.");
+    // Start of month cron: Runs at 00:00 UTC on the 1st
+    cron.schedule(
+        "0 0 1 * *", // 00:00 UTC on the 1st day of each month
+        async () => {
+            await generateMonthlySalariesCron();
+        },
+        {
+            scheduled: true,
+            timezone: "UTC",
+        }
+    );
+
+    console.log("🕛 Salary Calculation Cron initialized for both start and end of each month.");
 };
+

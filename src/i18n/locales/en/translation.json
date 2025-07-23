@@ -516,6 +516,7 @@
     "year_must_be_number": "Year must be a number",
     "year_must_be_positive": "Year must be a positive number",
     "cannot_release_for_current_or_future_month": "Cannot release salary for current or future month",
+    "only_current_month_salary_can_be_updated": "Only current month salary can be updated",
 
     "overtime_minutes_required": "Overtime minutes is required",
     "overtime_minutes_must_be_number": "Overtime minutes must be a number",
@@ -888,6 +889,7 @@
     "Salary_not_found": "Salary not found.",
     "Cannot_release_before_joinDate": "Can not released salary before joining.",
     "Bulk_release_completed": "Bulk salary released successfully.",
+    "Salary_update_sucessfully": "Salary updated successfully.",
     "Cannot_release_for_current_or_future_month": "Cannot release salary for current or future month",
     "Salary_updated_successfully": "Salary updated successfully.",
     "Salary_updated_successfully_bulk": "Salary updated successfully for all guards.",

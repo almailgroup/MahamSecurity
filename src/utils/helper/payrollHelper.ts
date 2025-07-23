@@ -1005,6 +1005,7 @@ export const updateSalaryRecord = async (
     attendanceData: any,
     payrollSetting: any,
     existingSalary: any,
+    isCurrentMonth: boolean
 ) => {
     // Extract relevant data with fallbacks
     const payrollSummary = attendanceData?.payrollSummary || {};
@@ -1019,7 +1020,7 @@ export const updateSalaryRecord = async (
     // Overtime Calculation
     const hourlyWage = setting.hourlyWage || 0;
     const overTimeWage = setting.overTimeWage || 1;
-    const effectiveOvertimeMinutes = (existingSalary?.overtimeMinutes ?? summary?.overtimeMinutes) || 0;
+    const effectiveOvertimeMinutes = isCurrentMonth ? summary?.overtimeMinutes : existingSalary?.overtimeMinutes;
     const calculatedOvertimeAmount = (effectiveOvertimeMinutes * hourlyWage * overTimeWage) / 60;
 
     // Final Salary Calculation

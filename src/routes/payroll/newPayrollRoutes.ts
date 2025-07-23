@@ -53,6 +53,16 @@ const payrollRoutes = [
   //     checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_summary"] })
   //   ],
   // },
+    {
+    method: "post",
+    path: "/update-salary",
+    handler: newPayrollController.updateSalary,
+    validation: validation("updateSalaryValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] })
+    ],
+  },
   {
     method: "post",
     path: "/release-bulk",

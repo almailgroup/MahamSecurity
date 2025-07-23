@@ -14,8 +14,21 @@ const isPastMonth = (month: number, year: number) => {
   );
 };
 
+const isCurrentMonth = (month: number, year: number) => {
+  const now = moment().utc();
+  const currentMonth = now.month() + 1; // moment months are 0-based
+  const currentYear = now.year();
+
+  return year === currentYear && month === currentMonth;
+};
+
 const pastMonthRefinement = (req: Request) => ({
   message: req.t("validation.cannot_release_for_current_or_future_month"),
+  path: ["month"],
+});
+
+const currentMonthRefinement = (req: Request) => ({
+  message: req.t("validation.only_current_month_salary_can_be_updated"),
   path: ["month"],
 });
 
@@ -99,6 +112,26 @@ const ReleaseBulkSalaryValidator = (req: Request) =>
     pastMonthRefinement(req)
   );
 
+const updateSalaryValidator = (req: Request) =>
+  z.object({
+    month: z
+      .number({
+        required_error: req.t("validation.month_required"),
+        invalid_type_error: req.t("validation.month_must_be_number"),
+      })
+      .min(1, req.t("validation.month_must_be_positive"))
+      .max(12, req.t("validation.month_must_be_less_than_12")),
+    year: z
+      .number({
+        required_error: req.t("validation.year_required"),
+        invalid_type_error: req.t("validation.year_must_be_number"),
+      })
+      .min(1, req.t("validation.year_must_be_positive")),
+  }).refine(
+    (data) => isCurrentMonth(data.month, data.year),
+    currentMonthRefinement(req)
+  );
+
 const updateOvertimeBonusValidator = (req: Request) =>
   z.object({
     month: z
@@ -122,4 +155,4 @@ const updateOvertimeBonusValidator = (req: Request) =>
       }), { required_error: req.t("guard.guardId_must_be_array") }),
   });
 
-export default { payrollValidator, ReleaseBulkSalaryValidator, updateOvertimeBonusValidator };
+export default { payrollValidator, updateSalaryValidator, ReleaseBulkSalaryValidator, updateOvertimeBonusValidator };

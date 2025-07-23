@@ -627,6 +627,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
                 address: 1,
                 companyName: 1,
                 logo: 1,
+                salaryUpdateAt: 1
               },
             },
           ],
@@ -683,7 +684,8 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
               _id: "$companyDetails._id",
               companyName: "$companyDetails.companyName",
               logo: "$companyDetails.logo",
-              address: "$companyDetails.address"
+              address: "$companyDetails.address",
+              salaryUpdateAt: "$companyDetails.salaryUpdateAt"
             }
           },
           payrollSetting: {
@@ -1159,6 +1161,52 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
   }
 };
 
+//Update Salary
+const updateSalary = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const { month, year } = req.body;
+    const salaries = await NewSalary.find({ company: companyId, month, year, isSalaryGiven: false, status: SalaryStatus.PENDING });
+
+    for (const salary of salaries) {
+      const attendanceData = await getMonthlyAttendanceSummaryData(
+        salary.company.toString(),
+        salary.guard.toString(),
+        salary.month,
+        salary.year
+      );
+
+      const payrollSetting = await PayrollSetting.findOne({
+        guard: salary.guard,
+        company: salary.company,
+      })
+      const updatedSalary = await updateSalaryRecord(
+        attendanceData,
+        payrollSetting,
+        salary,
+        true
+      );
+      Object.assign(salary, updatedSalary);
+      await salary.save();
+      await Company.updateOne({ company: companyId }, { salaryUpdateAt: new Date() }, { upsert: true });
+    }
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "salary.Salary_update_sucessfully",
+    );
+
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 // Send Payslip Email
 const sendPayslipEmail = async (req: Request, res: Response) => {
   try {
@@ -1250,6 +1298,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
               attendanceData,
               payrollSetting,
               existingSalary,
+              false
             );
 
             Object.assign(existingSalary, updatedSalary);
@@ -1621,6 +1670,7 @@ const updateSalaryOnUpdatePayrollSetting = async (payrollSetting: any) => {
         attendanceData,
         payrollSetting,
         salary,
+        false
       );
 
       Object.assign(salary, updatedSalary);
@@ -1636,6 +1686,7 @@ export default {
   getMonthlyAttendanceSummary,
   getMonthlyAttendanceSummaryInBulk,
   getPayrollGuardList,
+  updateSalary,
   releaseBulkSalary,
   sendPayslipEmail,
   updateOvertimeAndBonus,
