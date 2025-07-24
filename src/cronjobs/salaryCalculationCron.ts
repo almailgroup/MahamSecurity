@@ -106,15 +106,15 @@ const generateMonthlySalariesCron = async () => {
 export const initializeSalaryCalculationCron = () => {
     // End of month cron: Runs on 28th–31st and checks if it's the last day
     cron.schedule(
-        "*/10 * * * * *",
-        // "0 0 28-31 * *", // Run on 28th–31st, filter below
+        // "*/10 * * * * *",
+        "0 0 28-31 * *", // Run on 28th–31st, filter below
         async () => {
             const today = moment.utc();
             const lastDay = today.clone().endOf("month").date();
 
-            // if (today.date() === lastDay) {
-            await generateMonthlySalariesCron();
-            // }
+            if (today.date() === lastDay) {
+                await generateMonthlySalariesCron();
+            }
         },
         {
             scheduled: true,

@@ -936,7 +936,7 @@ export const createSalaryRecord = async (
     // Overtime Calculation
     const hourlyWage = setting.hourlyWage || 0;
     const overTimeWage = setting.overTimeWage || 1;
-    const effectiveOvertimeMinutes = !existingSalary.isOvertimeUpdated ? summary?.overtimeMinutes : existingSalary?.overtimeMinutes;
+    const effectiveOvertimeMinutes = !existingSalary?.isOvertimeUpdated ? summary?.overtimeMinutes : existingSalary?.overtimeMinutes;
     const calculatedOvertimeAmount = (effectiveOvertimeMinutes * hourlyWage * overTimeWage) / 60;
 
     // Final Salary Calculation
