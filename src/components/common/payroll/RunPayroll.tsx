@@ -17,6 +17,8 @@ import Loading2 from "../loader2"
 import { getProfile } from "@/actions/authAction"
 import { handleApiError } from "@/lib/validation"
 import { useRouter } from "next/navigation"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { TooltipProvider } from "@/components/ui/tooltip"
 
 enum PayrollStatus {
     PENDING = "PENDING",
@@ -394,15 +396,25 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                     </div>
                                     <>
                                         <div className="flex flex-col gap-4 text-sm flex-grow mt-6">
-
                                             <div className="flex justify-end space-x-2 mt-2">
-                                                <Button
-                                                    size="sm"
-                                                    onClick={handleProcessPayroll}
-                                                    disabled={[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
-                                                >
-                                                    {t("payroll.process_payroll")}
-                                                </Button>
+                                                <TooltipProvider>
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <span>
+                                                                <Button
+                                                                    size="sm"
+                                                                    onClick={handleProcessPayroll}
+                                                                    disabled={[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
+                                                                >
+                                                                    {t("payroll.process_payroll")}
+                                                                </Button>
+                                                            </span>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            <p>{t("payroll.current_month_disabled_tooltip")}</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                </TooltipProvider>
                                                 <Button
                                                     size={'sm'}
                                                     disabled={[PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
@@ -414,47 +426,66 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 Lock Payroll
                                             </Button> */}
                                             </div>
-                                            <div className="grid xl:grid-cols-3 lg:grid-cols-1 md:grid-cols-2 grid-cols-1 gap-2.5">
-                                                {[
-                                                    {
-                                                        icon: <List className="w-4 h-4 text-teal-600" />,
-                                                        bg: "bg-teal-100 dark:bg-teal-900/70",
-                                                        title: t("payroll.leaves_summary"),
-                                                        onClick: handleLeaveDetails,
-                                                        disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
-                                                    },
-                                                    {
-                                                        icon: <UserPlus className="w-4 h-4 text-pink-700" />,
-                                                        bg: "bg-pink-200 dark:bg-pink-900/50",
-                                                        title: t("payroll.bank_details"),
-                                                        onClick: handleBankDetails,
-                                                        disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
-                                                    },
-                                                    {
-                                                        icon: <Briefcase className="w-4 h-4 text-indigo-600" />,
-                                                        bg: "bg-indigo-200 dark:bg-indigo-900/50",
-                                                        title: t("payroll.bonus_overtime"),
-                                                        onClick: handleBonusOvertime,
-                                                        disabled: [PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
+                                            <TooltipProvider>
+                                                <div className="grid xl:grid-cols-3 lg:grid-cols-1 md:grid-cols-2 grid-cols-1 gap-2.5">
+                                                    {[
+                                                        {
+                                                            icon: <List className="w-4 h-4 text-teal-600" />,
+                                                            bg: "bg-teal-100 dark:bg-teal-900/70",
+                                                            title: t("payroll.leaves_summary"),
+                                                            onClick: handleLeaveDetails,
+                                                            disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
+                                                        },
+                                                        {
+                                                            icon: <UserPlus className="w-4 h-4 text-pink-700" />,
+                                                            bg: "bg-pink-200 dark:bg-pink-900/50",
+                                                            title: t("payroll.bank_details"),
+                                                            onClick: handleBankDetails,
+                                                            disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
+                                                        },
+                                                        {
+                                                            icon: <Briefcase className="w-4 h-4 text-indigo-600" />,
+                                                            bg: "bg-indigo-200 dark:bg-indigo-900/50",
+                                                            title: t("payroll.bonus_overtime"),
+                                                            onClick: handleBonusOvertime,
+                                                            disabled: [PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
+                                                        },
+                                                    ].map((item: any, index) => {
+                                                        const card = (
+                                                            <div
+                                                                className={`border dark:border-gray-600 rounded-lg py-3 px-4 flex gap-4 items-center bg-white dark:bg-card
+                                                                ${item.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50"}`}
+                                                                onClick={() => !item.disabled && item.onClick?.()}
+                                                            >
+                                                                <div className={`${item.bg} p-2 rounded-full`}>{item.icon}</div>
+                                                                <div className="flex flex-col">
+                                                                    <p className="font-medium text-gray-900 dark:text-gray-100">{item.title}</p>
+                                                                    {[PayrollStatus.COMPLETED, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "") && (
+                                                                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t("payroll.no_action_taken")}</p>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        );
 
-                                                    },
-                                                ].map((item: any, index) => (
-                                                    <div
-                                                        key={index}
-                                                        className={`border dark:border-gray-600 rounded-lg py-3 px-4 flex gap-4 items-center bg-white dark:bg-card
-                                                        ${item.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50"}`}
-                                                        onClick={() => !item.disabled && item.onClick?.()}
-                                                    >
-                                                        <div className={`${item.bg} p-2 rounded-full`}>{item.icon}</div>
-                                                        <div className="flex flex-col">
-                                                            <p className="font-medium text-gray-900 dark:text-gray-100">{item.title}</p>
-                                                            {[PayrollStatus.COMPLETED, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "") ? <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t("payroll.no_action_taken")}</p> : ""}
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-
-
+                                                        return (
+                                                            <div key={index}>
+                                                                {item.disabled ? (
+                                                                    <Tooltip>
+                                                                        <TooltipTrigger asChild>
+                                                                            <div>{card}</div>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent>
+                                                                            <p>{t("payroll.disabled_tooltip_message")}</p>
+                                                                        </TooltipContent>
+                                                                    </Tooltip>
+                                                                ) : (
+                                                                    card
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </TooltipProvider>
                                         </div>
                                     </>
                                 </div>
@@ -567,7 +598,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                         </div>
                     </CardContent>}
 
-            </Card>
+            </Card >
             <ProcessPayrollModal
                 isOpen={processPayrollModalOpen}
                 onClose={() => setProcessPayrollModalOpen(false)}
