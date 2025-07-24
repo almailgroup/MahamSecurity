@@ -435,7 +435,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         bg: "bg-indigo-200 dark:bg-indigo-900/50",
                                                         title: t("payroll.bonus_overtime"),
                                                         onClick: handleBonusOvertime,
-                                                        disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
+                                                        disabled: [PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
 
                                                     },
                                                 ].map((item: any, index) => (
