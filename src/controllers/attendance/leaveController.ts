@@ -378,6 +378,7 @@ const applyLeave = async (req: Request, res: Response) => {
         createdByType: userType,
         senderId: loginUserID.toString()
       });
+      await newPayrollController.updateSalaryForLeave(leave);
     }
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, message);

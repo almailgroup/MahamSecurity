@@ -3,7 +3,7 @@ import { Attendance } from "../../models/attendanceModel";
 import { throwError } from "../handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 import { findUserByCompany } from "./userHelper";
-import { LeaveDurationType, LeaveStatus, LeaveType, SalaryStatus, SettingType, UserType } from "../enum";
+import { DailyAttendanceStatus, LeaveDurationType, LeaveStatus, LeaveType, SalaryStatus, SettingType, UserType } from "../enum";
 import moment from "moment";
 import { calculateTax } from "./commonHelper";
 import { NewSalary } from "../../models/newSalaryModel";
@@ -707,7 +707,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                         as: "attendance",
                                         cond: {
                                             $and: [
-                                                { $ne: ["$$attendance.autoAttendanceStatus", 5] }, // Present days
+                                                { $ne: ["$$attendance.autoAttendanceStatus", DailyAttendanceStatus.CMP_NOT_AVAILABLE] }, // Present days
                                                 { $eq: ["$$attendance.isDeleted", 0] },
                                             ],
                                         },
@@ -722,7 +722,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                         as: "attendance",
                                         cond: {
                                             $and: [
-                                                { $eq: ["$$attendance.status", 1] }, // Present days
+                                                { $eq: ["$$attendance.status", DailyAttendanceStatus.PRESENT] }, // Present days
                                                 { $eq: ["$$attendance.isDeleted", 0] },
                                             ],
                                         },
@@ -763,20 +763,25 @@ export const getMonthlyAttendanceSummaryData = async (
                             totalEffectiveMinutes: "$$totalEffectiveMinutes",
                             // total overtime minutes calculation
                             overtimeMinutes: {
-                                $ifNull: [
-                                    "$salary.overtimeMinutes", // Direct access after unwind
-                                    {
-                                        $cond: {
-                                            if: {
-                                                $gt: ["$$totalEffectiveMinutes", "$$totalGrossMinutes"]
+                                $cond: {
+                                    if: { $eq: ["$salary.isOvertimeUpdated", true] },
+                                    then: { $ifNull: ["$salary.overtimeMinutes", 0] },
+                                    else: {
+                                        $let: {
+                                            vars: {
+                                                effective: { $ifNull: ["$$totalEffectiveMinutes", 0] },
+                                                gross: { $ifNull: ["$$totalGrossMinutes", 0] }
                                             },
-                                            then: {
-                                                $subtract: ["$$totalEffectiveMinutes", "$$totalGrossMinutes"]
-                                            },
-                                            else: 0
+                                            in: {
+                                                $cond: {
+                                                    if: { $gt: ["$$effective", "$$gross"] },
+                                                    then: { $subtract: ["$$effective", "$$gross"] },
+                                                    else: 0
+                                                }
+                                            }
                                         }
                                     }
-                                ]
+                                }
                             }
                         },
                     },
@@ -931,7 +936,7 @@ export const createSalaryRecord = async (
     // Overtime Calculation
     const hourlyWage = setting.hourlyWage || 0;
     const overTimeWage = setting.overTimeWage || 1;
-    const effectiveOvertimeMinutes = (existingSalary?.overtimeMinutes ?? summary?.overtimeMinutes) || 0;
+    const effectiveOvertimeMinutes = !existingSalary.isOvertimeUpdated ? summary?.overtimeMinutes : existingSalary?.overtimeMinutes;
     const calculatedOvertimeAmount = (effectiveOvertimeMinutes * hourlyWage * overTimeWage) / 60;
 
     // Final Salary Calculation
@@ -1005,7 +1010,6 @@ export const updateSalaryRecord = async (
     attendanceData: any,
     payrollSetting: any,
     existingSalary: any,
-    isCurrentMonth: boolean
 ) => {
     // Extract relevant data with fallbacks
     const payrollSummary = attendanceData?.payrollSummary || {};
@@ -1020,7 +1024,7 @@ export const updateSalaryRecord = async (
     // Overtime Calculation
     const hourlyWage = setting.hourlyWage || 0;
     const overTimeWage = setting.overTimeWage || 1;
-    const effectiveOvertimeMinutes = isCurrentMonth ? summary?.overtimeMinutes : existingSalary?.overtimeMinutes;
+    const effectiveOvertimeMinutes = !existingSalary.isOvertimeUpdated ? summary?.overtimeMinutes : existingSalary?.overtimeMinutes;
     const calculatedOvertimeAmount = (effectiveOvertimeMinutes * hourlyWage * overTimeWage) / 60;
 
     // Final Salary Calculation

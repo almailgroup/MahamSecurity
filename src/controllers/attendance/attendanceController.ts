@@ -23,6 +23,7 @@ import { Country, countryModelDoc } from "../../models/countriesModel";
 import { State, stateModelDoc } from "../../models/statesModel";
 import { City, cityModelDoc } from "../../models/citiesModel";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
+import newPayrollController from "../../controllers/payroll/newPayrollController";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
@@ -220,6 +221,7 @@ const checkOut = async (req: Request, res: Response) => {
 
     //Update daily attendance record if exists
     await updateDailyAttendanceForCheckOut(attendanceId, startOfDay, endOfDay);
+    await newPayrollController.updateSalaryForAttendance(attendance)
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -365,6 +367,8 @@ const manualAttendance = async (req: Request, res: Response) => {
         startOfDay,
         endOfDay
       );
+
+      await newPayrollController.updateSalaryForAttendance(attendance)
       return prepareSuccessResponse(
         StatusCodes.OK,
         req,
@@ -435,6 +439,7 @@ const manualAttendance = async (req: Request, res: Response) => {
         startOfDay,
         endOfDay
       );
+      await newPayrollController.updateSalaryForAttendance(attendance)
 
       return prepareSuccessResponse(
         StatusCodes.OK,
@@ -686,6 +691,8 @@ const createManualAttendance = async (req: Request, res: Response) => {
       startOfDay,
       endOfDay
     );
+
+    await newPayrollController.updateSalaryForAttendance(attendance)
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -1733,7 +1740,7 @@ export const deleteAttendance = async (req: Request, res: Response) => {
 
     // Update daily attendance minutes after marking attendance as deleted
     await updateDailyAttendanceMinutesOnDelete(attendance, startOfDay, endOfDay);
-
+    await newPayrollController.updateSalaryForAttendance(attendance)
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,

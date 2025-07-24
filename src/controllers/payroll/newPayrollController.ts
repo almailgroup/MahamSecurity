@@ -1184,7 +1184,6 @@ const updateSalary = async (req: Request, res: Response) => {
         attendanceData,
         payrollSetting,
         salary,
-        true
       );
       Object.assign(salary, updatedSalary);
       await salary.save();
@@ -1292,27 +1291,20 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
               guard: guardId,
               company: companyId,
             })
+            if (existingSalary.overtimeMinutes !== overtimeMinutes)
+              existingSalary.isOvertimeUpdated = true;
             existingSalary.bonus = bonus
             existingSalary.overtimeMinutes = overtimeMinutes
             const updatedSalary = await updateSalaryRecord(
               attendanceData,
               payrollSetting,
               existingSalary,
-              false
             );
 
             Object.assign(existingSalary, updatedSalary);
             await existingSalary.save();
           }
         } else {
-          let baseSalary = existingSalary?.finalSalary || 0;
-          const hourlyWage = existingSalary?.hourlyWage || 0;
-          const overtimeWage = existingSalary?.overTimeWage || 1;
-          baseSalary = baseSalary - existingSalary.bonus - existingSalary.overtimeAmount;
-
-          const calculatedOvertimeAmount = (overtimeMinutes * hourlyWage * overtimeWage) / 60;
-          const finalSalary = baseSalary + bonus + calculatedOvertimeAmount;
-
           await NewSalary.create({
             guard: guardId,
             company: companyId,
@@ -1320,11 +1312,9 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
             year,
             bonus,
             overtimeMinutes,
-            overtimeAmount: calculatedOvertimeAmount,
-            baseSalary,
-            finalSalary,
             status: SalaryStatus.PENDING,
             isSalaryGiven: false,
+            isOvertimeUpdated: true
           });
         }
 
@@ -1609,8 +1599,17 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
 // Update salary for leave
 const updateSalaryForLeave = async (leave: any) => {
   try {
-    const leaveMonth = moment(leave.leaveDate[0].date).month() + 1;
-    const leaveYear = moment(leave.leaveDate[0].date).year();
+    const leaveDate = moment(leave.leaveDate[0].date);
+    const leaveMonth = leaveDate.month() + 1;
+    const leaveYear = leaveDate.year();
+
+    const currentMonth = moment().month() + 1;
+    const currentYear = moment().year();
+
+    // Don't update if leave is in current month
+    if (leaveMonth === currentMonth && leaveYear === currentYear) {
+      return;
+    }
 
     const salaryDoc = await NewSalary.findOne({
       guard: leave.userId,
@@ -1620,42 +1619,98 @@ const updateSalaryForLeave = async (leave: any) => {
     });
 
     if (!salaryDoc?.isSalaryGiven) {
-      const perDayWage = salaryDoc.perDayWage ?? 0;
+      const attendanceData = await getMonthlyAttendanceSummaryData(
+        salaryDoc.company.toString(),
+        salaryDoc.guard.toString(),
+        salaryDoc.month,
+        salaryDoc.year
+      );
 
-      let unpaidLeaveDays = 0;
-      for (const l of leave.leaveDate) {
-        if (leave.leaveType === LeaveType.UNPAID) {
-          unpaidLeaveDays += l.durationType === LeaveDurationType.FULL_DAY ? 1 : 0.5;
-        }
-      }
+      const payrollSetting = await PayrollSetting.findOne({
+        guard: salaryDoc.guard,
+        company: salaryDoc.company,
+      });
 
-      // Update salary doc
-      const leaveDeductions = unpaidLeaveDays * perDayWage;
-      salaryDoc.leaveDeductions = salaryDoc.leaveDeductions + leaveDeductions;
-      salaryDoc.finalSalary = salaryDoc.finalSalary - leaveDeductions;
-      salaryDoc.leaves = {
-        paid: salaryDoc.leaves?.paid ?? 0,
-        unpaid: (salaryDoc.leaves?.unpaid ?? 0) + unpaidLeaveDays,
-        compOffs: salaryDoc.leaves?.compOffs ?? 0,
-        floater: salaryDoc.leaves?.floater ?? 0,
-      };
+      const updatedSalary = await updateSalaryRecord(
+        attendanceData,
+        payrollSetting,
+        salaryDoc,
+      );
 
+      Object.assign(salaryDoc, updatedSalary);
       await salaryDoc.save();
     }
 
   } catch (error: any) {
     return throwError(error.message, StatusCodes.INTERNAL_SERVER_ERROR);
   }
-}
+};
+
+// Update salary for Attendance
+const updateSalaryForAttendance = async (attendance: any) => {
+  try {
+    const attendanceDate = moment(attendance.checkIn);
+    const attendanceMonth = attendanceDate.month() + 1;
+    const attendanceYear = attendanceDate.year();
+
+    const currentMonth = moment().month() + 1;
+    const currentYear = moment().year();
+
+    // Don't update if leave is in current month
+    if (attendanceMonth === currentMonth && attendanceYear === currentYear) {
+      return;
+    }
+
+    const salaryDoc = await NewSalary.findOne({
+      guard: attendance.userId,
+      month: attendanceMonth,
+      year: attendanceYear,
+      isDeleted: 0,
+    });
+
+    if (!salaryDoc?.isSalaryGiven) {
+      const attendanceData = await getMonthlyAttendanceSummaryData(
+        salaryDoc.company.toString(),
+        salaryDoc.guard.toString(),
+        salaryDoc.month,
+        salaryDoc.year
+      );
+
+      const payrollSetting = await PayrollSetting.findOne({
+        guard: salaryDoc.guard,
+        company: salaryDoc.company,
+      });
+
+      const updatedSalary = await updateSalaryRecord(
+        attendanceData,
+        payrollSetting,
+        salaryDoc,
+      );
+
+      Object.assign(salaryDoc, updatedSalary);
+      await salaryDoc.save();
+    }
+
+  } catch (error: any) {
+    return throwError(error.message, StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+};
 
 // Update salary on update payroll setting
 const updateSalaryOnUpdatePayrollSetting = async (payrollSetting: any) => {
   try {
+    const currentMonth = moment().month() + 1;
+    const currentYear = moment().year();
+
     const remainSalaries = await NewSalary.find({
       guard: payrollSetting.guard,
       isSalaryGiven: false,
-      status: SalaryStatus.PENDING
-    })
+      status: SalaryStatus.PENDING,
+      $or: [
+        { month: { $ne: currentMonth } },
+        { year: { $ne: currentYear } },
+      ],
+    });
 
     for (let salary of remainSalaries) {
       const attendanceData = await getMonthlyAttendanceSummaryData(
@@ -1670,7 +1725,6 @@ const updateSalaryOnUpdatePayrollSetting = async (payrollSetting: any) => {
         attendanceData,
         payrollSetting,
         salary,
-        false
       );
 
       Object.assign(salary, updatedSalary);
@@ -1694,5 +1748,6 @@ export default {
   downloadSalaryslip,
   getPayrollMonthlyStatus,
   updateSalaryForLeave,
+  updateSalaryForAttendance,
   updateSalaryOnUpdatePayrollSetting
 };

@@ -36,6 +36,7 @@ export interface INewSalary extends Document {
   hourlyWage: number;
   overTimeWage: number;
   overtimeMinutes: number;
+  isOvertimeUpdated: boolean;
   overtimeAmount: number;
   leaveDeductions: number;
   leaves: Leaves;
@@ -187,6 +188,11 @@ const newSalarySchema = new Schema(
       type: Number,
       required: true,
       default: 0,
+    },
+    isOvertimeUpdated: {
+      type: Boolean,
+      required: true,
+      default: false,
     },
     overtimeAmount: {
       type: Number,
