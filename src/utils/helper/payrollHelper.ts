@@ -722,7 +722,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                         as: "attendance",
                                         cond: {
                                             $and: [
-                                                { $eq: ["$$attendance.status", DailyAttendanceStatus.PRESENT] }, // Present days
+                                                { $eq: ["$$attendance.autoAttendanceStatus", DailyAttendanceStatus.PRESENT] }, // Present days
                                                 { $eq: ["$$attendance.isDeleted", 0] },
                                             ],
                                         },
@@ -750,7 +750,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                         as: "attendance",
                                         cond: {
                                             $and: [
-                                                { $eq: ["$$attendance.autoAttendanceStatus", 4] },
+                                                { $eq: ["$$attendance.autoAttendanceStatus", DailyAttendanceStatus.HOLIDAY] },
                                                 { $eq: ["$$attendance.isDeleted", 0] },
                                             ],
                                         },
@@ -769,20 +769,128 @@ export const getMonthlyAttendanceSummaryData = async (
                                     else: {
                                         $let: {
                                             vars: {
-                                                effective: { $ifNull: ["$$totalEffectiveMinutes", 0] },
-                                                gross: { $ifNull: ["$$totalGrossMinutes", 0] }
+                                                // Positive overtime
+                                                positiveOvertime: {
+                                                    $sum: {
+                                                        $map: {
+                                                            input: "$dailyAttendances",
+                                                            as: "attendance",
+                                                            in: {
+                                                                $cond: {
+                                                                    if: {
+                                                                        $and: [
+                                                                            { $eq: ["$$attendance.isDeleted", 0] },
+                                                                            {
+                                                                                $or: [
+                                                                                    // Case 1: LEAVE, HOLIDAY, CMP_NOT_AVAILABLE with check-in & check-out
+                                                                                    {
+                                                                                        $and: [
+                                                                                            { $in: ["$$attendance.autoAttendanceStatus", [DailyAttendanceStatus.LEAVE, DailyAttendanceStatus.HOLIDAY, DailyAttendanceStatus.CMP_NOT_AVAILABLE]] }, // LEAVE, HOLIDAY, CMP_NOT_AVAILABLE
+                                                                                            { $ne: ["$$attendance.checkIn", null] },
+                                                                                            { $ne: ["$$attendance.checkOut", null] },
+                                                                                        ],
+                                                                                    },
+                                                                                    // Case 2: effective > gross
+                                                                                    {
+                                                                                        $gt: [
+                                                                                            { $ifNull: ["$$attendance.effectiveMinutes", 0] },
+                                                                                            { $ifNull: ["$$attendance.grossMinutes", 0] },
+                                                                                        ],
+                                                                                    },
+                                                                                ],
+                                                                            },
+                                                                        ],
+                                                                    },
+                                                                    then: {
+                                                                        $cond: {
+                                                                            if: {
+                                                                                $and: [
+                                                                                    { $in: ["$$attendance.autoAttendanceStatus", [DailyAttendanceStatus.LEAVE, DailyAttendanceStatus.HOLIDAY, DailyAttendanceStatus.CMP_NOT_AVAILABLE]] },
+                                                                                    { $ne: ["$$attendance.checkIn", null] },
+                                                                                    { $ne: ["$$attendance.checkOut", null] },
+                                                                                ],
+                                                                            },
+                                                                            then: { $ifNull: ["$$attendance.effectiveMinutes", 0] },
+                                                                            else: {
+                                                                                $subtract: [
+                                                                                    { $ifNull: ["$$attendance.effectiveMinutes", 0] },
+                                                                                    { $ifNull: ["$$attendance.grossMinutes", 0] },
+                                                                                ],
+                                                                            },
+                                                                        },
+                                                                    },
+                                                                    else: 0,
+                                                                },
+                                                            },
+                                                        },
+                                                    },
+                                                },
+
+                                                // Deduction when effective < gross AND status is normal
+                                                negativeOvertime: {
+                                                    $sum: {
+                                                        $map: {
+                                                            input: "$dailyAttendances",
+                                                            as: "attendance",
+                                                            in: {
+                                                                $cond: {
+                                                                    if: {
+                                                                        $and: [
+                                                                            { $eq: ["$$attendance.isDeleted", 0] },
+                                                                            { $not: { $in: ["$$attendance.autoAttendanceStatus", [DailyAttendanceStatus.LEAVE, DailyAttendanceStatus.HOLIDAY, DailyAttendanceStatus.CMP_NOT_AVAILABLE]] } },
+                                                                            {
+                                                                                $lt: [
+                                                                                    { $ifNull: ["$$attendance.effectiveMinutes", 0] },
+                                                                                    { $ifNull: ["$$attendance.grossMinutes", 0] },
+                                                                                ],
+                                                                            },
+                                                                        ],
+                                                                    },
+                                                                    then: {
+                                                                        $subtract: [
+                                                                            { $ifNull: ["$$attendance.grossMinutes", 0] },
+                                                                            { $ifNull: ["$$attendance.effectiveMinutes", 0] },
+                                                                        ],
+                                                                    },
+                                                                    else: 0,
+                                                                },
+                                                            },
+                                                        },
+                                                    },
+                                                },
                                             },
                                             in: {
                                                 $cond: {
-                                                    if: { $gt: ["$$effective", "$$gross"] },
-                                                    then: { $subtract: ["$$effective", "$$gross"] },
-                                                    else: 0
+                                                    if: { $gt: ["$$positiveOvertime", "$$negativeOvertime"] },
+                                                    then: { $subtract: ["$$positiveOvertime", "$$negativeOvertime"] },
+                                                    else: 0,
                                                 }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                            // overtimeMinutes: {
+                            //     $cond: {
+                            //         if: { $eq: ["$salary.isOvertimeUpdated", true] },
+                            //         then: { $ifNull: ["$salary.overtimeMinutes", 0] },
+                            //         else: {
+                            //             $let: {
+                            //                 vars: {
+                            //                     effective: { $ifNull: ["$$totalEffectiveMinutes", 0] },
+                            //                     gross: { $ifNull: ["$$totalGrossMinutes", 0] }
+                            //                 },
+                            //                 in: {
+                            //                     $cond: {
+                            //                         if: { $gt: ["$$effective", "$$gross"] },
+                            //                         then: { $subtract: ["$$effective", "$$gross"] },
+                            //                         else: 0
+                            //                     }
+                            //                 }
+                            //             }
+                            //         }
+                            //     }
+                            // }
                         },
                     },
                 },

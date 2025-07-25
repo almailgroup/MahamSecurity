@@ -325,8 +325,9 @@ export const updateDailyAttendanceForCheckIn = async (
             isDeleted: 0,
         });
 
+        // Create if not exists
         if (!dailyAttendance) {
-            dailyAttendance = await createDailyAttendanceIfNotExists({
+            return await createDailyAttendanceIfNotExists({
                 guardId,
                 companyId,
                 date: startOfDay,
@@ -334,20 +335,23 @@ export const updateDailyAttendanceForCheckIn = async (
                 scheduleId: schedulingId,
                 attendanceId,
             });
-        } else {
-            if (!dailyAttendance.attendanceIds.includes(attendanceId)) {
-                dailyAttendance.attendanceIds.push(attendanceId);
-                dailyAttendance.status = DailyAttendanceStatus.PRESENT;
-
-                if (dailyAttendance.autoAttendanceStatus === DailyAttendanceStatus.SCHEDULED) {
-                    dailyAttendance.autoAttendanceStatus = DailyAttendanceStatus.PRESENT;
-                }
-
-                await dailyAttendance.save();
-            }
         }
 
+        // Ensure attendanceId is added
+        if (!dailyAttendance.attendanceIds.includes(attendanceId)) {
+            dailyAttendance.attendanceIds.push(attendanceId);
+        }
+
+        // Always set PRESENT if called from check-in
+        dailyAttendance.status = DailyAttendanceStatus.PRESENT;
+
+        if (dailyAttendance.autoAttendanceStatus === DailyAttendanceStatus.SCHEDULED) {
+            dailyAttendance.autoAttendanceStatus = DailyAttendanceStatus.PRESENT;
+        }
+
+        await dailyAttendance.save();
         return dailyAttendance;
+
     } catch (error) {
         console.error("Error updating daily attendance for check-in:", error);
         throw error;
