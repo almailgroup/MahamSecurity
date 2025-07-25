@@ -20,7 +20,7 @@ import { emitForceLogout } from "../../utils/helper/socketHelper";
 import countriesController from "../common/countriesController";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
-import { sendMailOtp } from "../../email";
+import { sendEmailAndPwdUser, sendMailOtp } from "../../email";
 import { CompnaySetting } from "../../models/SettingModel";
 dotenv.config();
 
@@ -28,7 +28,7 @@ dotenv.config();
 // Create Company
 export const createCompany = async (req: Request, res: Response) => {
     try {
-        const { name, email, password, mobile, packageId, expiryDate } = req.body;
+        const { name, cmpName, email, password, mobile, packageId, expiryDate } = req.body;
         // Validate packageId
         const packageExists = await Package.findById(packageId);
         if (!packageExists) {
@@ -78,7 +78,15 @@ export const createCompany = async (req: Request, res: Response) => {
             isDeleted: 0,
         });
 
-        // sendMailOtp(email, password, UserType.COMPANY);
+        await Company.findOneAndUpdate(
+            { company: company._id, isDeleted: 0 },
+            {
+                $set: {
+                    companyName: cmpName
+                }
+            }, { new: true, upsert: true, runValidators: true });
+
+        await sendEmailAndPwdUser(email, password, name, cmpName, UserType.COMPANY);
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created");
 
     } catch (error: any) {
@@ -139,6 +147,20 @@ export const getAllCompany = async (req: Request, res: Response) => {
                 },
             },
             {
+                $lookup: {
+                    from: "companies",
+                    localField: "_id",
+                    foreignField: "company",
+                    as: "cmpData",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$cmpData",
+                    preserveNullAndEmptyArrays: true,
+                },
+            },
+            {
                 $facet: {
                     data: [
                         { $sort: { createdAt: -1, _id: -1 } },
@@ -154,6 +176,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
                                 siteLimit: 1,
                                 profileImage: 1,
                                 companyId: 1,
+                                cmpName: "$cmpData.companyName",
                                 packageId: {
                                     _id: "$packageId._id",
                                     title: "$packageId.title",
@@ -193,7 +216,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
 // Update Company
 export const updateCompany = async (req: Request, res: Response) => {
     try {
-        const { userId, name, email, mobile, password, packageId, expiryDate } = req.body;
+        const { userId, name, email, cmpName, mobile, password, packageId, expiryDate } = req.body;
 
         if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
             return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -316,6 +339,13 @@ export const updateCompany = async (req: Request, res: Response) => {
         }
 
         await company.save();
+        await Company.findOneAndUpdate(
+            { company: userId, isDeleted: 0 },
+            {
+                $set: {
+                    companyName: cmpName
+                }
+            }, { new: true, upsert: true, runValidators: true });
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_updated");
     } catch (error: any) {

@@ -11,3 +11,18 @@ export const sendMailOtp = async (
     console.log("send mail error : ", err);
   }
 };
+
+
+export const sendEmailAndPwdUser = async (
+  email: string,
+  password: string,
+  name: string,
+  cmpName: string,
+  type: number
+) => {
+  try {
+    // eventEmitter.emit("send_email_pwd_user", { email, password, name, cmpName, type });
+  } catch (err: any) {
+    console.log("send mail error : ", err);
+  }
+};

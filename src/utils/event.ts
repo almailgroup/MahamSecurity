@@ -27,4 +27,30 @@ eventEmitter.on("send_mail_otp", async (data: SendMailOtpData) => {
   }
 });
 
+interface SendEmailPwdUserData {
+  email: string;
+  password: string;
+  name: string;
+  cmpName: string;
+  type: number;
+}
+
+eventEmitter.on("send_email_pwd_user", async (data: SendEmailPwdUserData) => {
+  try {
+    if (data?.email && data?.password && data?.type !== undefined) {
+      await mailController.sendEmailPwdUsers(
+        data.email,
+        data.password,
+        data.name,
+        data.cmpName,
+        data.type
+      );
+    } else {
+      console.warn("Missing email, password, or type in send_email_pwd_user event");
+    }
+  } catch (err) {
+    console.error(`Error sending OTP email for ${data?.email}:`, err);
+  }
+});
+
 export default eventEmitter;

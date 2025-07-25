@@ -21,6 +21,9 @@ export async function verifyEnv() {
 
         MAIL_URL: z.string(),
         MAIL_TOKEN: z.string(),
+        WEB_NAME: z.string(),
+        APPSTORE_URL: z.string(),
+        PLAYSTORE_URL: z.string(),
 
         WEB_URL: z.string(),
     });

@@ -20,6 +20,9 @@ interface EnvConfig {
     MAIL_TOKEN: string
 
     WEB_URL: string
+    WEB_NAME: string
+    PLAYSTORE_URL: string
+    APPSTORE_URL: string
 
     OTP_EXPIRY_TIME: string // # 60000 milliseconds(ms) = 1 minute
 }

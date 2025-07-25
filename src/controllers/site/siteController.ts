@@ -11,7 +11,8 @@ import { UserPayload } from "../../utils/interface/user";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import countriesController from "../common/countriesController";
-import { sendMailOtp } from "../../email";
+import { sendEmailAndPwdUser, sendMailOtp } from "../../email";
+import { Company } from "../../models/companyModel";
 
 // Create site
 async function createSite(req: Request, res: Response) {
@@ -40,9 +41,9 @@ async function createSite(req: Request, res: Response) {
             address: { fullAddress: address, city, state, country },
 
         };
-
+        const findCmp = await Company.findOne({ company: companyIdFromUser, isDeleted: 0 });
         await User.create(userPayload);
-        // sendMail(email, password, UserType.SITES);
+        await sendEmailAndPwdUser(email, password, name, findCmp?.companyName, UserType.SITES);
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,

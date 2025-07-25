@@ -26,10 +26,11 @@ import { UserPayload } from "../../utils/interface/user";
 import countriesController from "../common/countriesController";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
-import { sendMailOtp } from "../../email";
+import { sendEmailAndPwdUser, sendMailOtp } from "../../email";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import moment from "moment";
 import { Leave } from "../../models/leaveModel";
+import { Company } from "../../models/companyModel";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -144,8 +145,8 @@ async function createGuard(req: Request, res: Response) {
     if (moment(joinDate).isSame(moment(), 'day')) {
       await createDailyAttendanceRecord(user._id.toString(), companyIdFromUser.toString());
     }
-
-    // sendMailOtp(email, password,UserType.GUARD); 
+    const findCmp = await Company.findOne({ company: companyIdFromUser, isDeleted: 0 });
+    await sendEmailAndPwdUser(email, password, name, findCmp?.companyName, UserType.GUARD);
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,

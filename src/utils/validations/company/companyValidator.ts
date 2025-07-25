@@ -13,8 +13,16 @@ export const companyValidator = (req: Request) =>
         required_error: req.t("validation.name_required"),
       })
         .min(2, req.t("validation.name_min"))
-        .max(50, req.t("validation.name_max"))
-        .regex(/^[A-Za-z0-9\s]+$/, req.t("validation.name_no_special_characters")),
+        .max(100, req.t("validation.name_max"))
+        .regex(/^[A-Za-z\s]+$/, req.t("validation.name_no_special_characters")),
+    ),
+    cmpName: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: req.t("validation.companyName_required"),
+      })
+        .min(2, req.t("validation.companyName_min_length"))
+        .max(100, req.t("validation.companyName_max_length"))
     ),
 
     email: z
@@ -101,8 +109,16 @@ export const updatedcompanyValidator = (req: Request) =>
         required_error: req.t("validation.name_required"),
       })
         .min(2, req.t("validation.name_min"))
-        .max(50, req.t("validation.name_max"))
-        .regex(/^[A-Za-z0-9\s]+$/, req.t("validation.name_no_special_characters")),
+        .max(100, req.t("validation.name_max"))
+        .regex(/^[A-Za-z\s]+$/, req.t("validation.name_no_special_characters")),
+    ),
+    cmpName: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: req.t("validation.companyName_required"),
+      })
+        .min(2, req.t("validation.companyName_min_length"))
+        .max(100, req.t("validation.companyName_max_length"))
     ),
     email: z
       .string({ required_error: req.t("validation.email_required") })
