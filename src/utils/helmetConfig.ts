@@ -4,7 +4,7 @@ import { HelmetOptions } from 'helmet';
 import { ENV } from './config/envConfig';
 
 export function applySecurityHeaders(app: Express): void {
-    const isProduction = ENV.NODE_ENV === 'production';
+    const isProduction = ENV.NODE_ENV !== 'development';
     const frontendUrl = ENV.WEB_URL;
     console.log(isProduction);
     console.log(frontendUrl);
