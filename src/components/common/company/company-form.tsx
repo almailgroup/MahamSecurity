@@ -80,6 +80,7 @@ const CompanyList = ({ t, webUser }: { t: (key: string) => string, webUser: stri
         }
     );
 
+    console.log(companyData);
 
     // Handle search input
     const handleSearch = (value: string) => {
@@ -252,7 +253,12 @@ const CompanyList = ({ t, webUser }: { t: (key: string) => string, webUser: stri
         },
         {
             accessorKey: "name",
+            header: t("company_module.name"),
+        },
+        {
+            accessorKey: "cmpName",
             header: t("company_module.company_name"),
+            cell: ({ row }: any) => row?.original?.cmpName ?? "--",
         },
         {
             accessorKey: "email",

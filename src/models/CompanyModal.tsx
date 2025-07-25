@@ -29,6 +29,7 @@ import moment from "moment";
 interface CompanyData {
     _id: string;
     name?: string;
+    cmpName?: string;
     email: string;
     password?: string;
     mobile?: string;
@@ -93,6 +94,7 @@ const CompanyModal: FC<Props> = ({
         initialValues: {
             userId: editDeviceData?._id ?? "",
             name: editDeviceData?.name ?? "",
+            cmpName: editDeviceData?.cmpName ?? "",
             email: editDeviceData?.email ?? "",
             password: editDeviceData?.password ?? "",
             mobile: editDeviceData?.mobile ?? "",
@@ -236,6 +238,25 @@ const CompanyModal: FC<Props> = ({
                                             />
                                             <ErrorMessage
                                                 name="name"
+                                                component="span"
+                                                className="pt-1 text-red-600 text-sm"
+                                            />
+                                        </div>
+                                        <label
+                                            htmlFor="cmpName"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("company_module.company_name")}<span className='text-red-600'>*</span>
+                                        </label>
+                                        <div>
+                                            <Input
+                                                id="cmpName"
+                                                type="text"
+                                                placeholder={t("company_module.enterCmpName")}
+                                                {...getFieldProps("cmpName")}
+                                            />
+                                            <ErrorMessage
+                                                name="cmpName"
                                                 component="span"
                                                 className="pt-1 text-red-600 text-sm"
                                             />
