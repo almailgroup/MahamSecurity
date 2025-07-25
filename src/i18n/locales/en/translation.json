@@ -1131,7 +1131,7 @@
     "payable_salary": "Payable Salary",
     "security_guard": "Security Guard",
     "no_salary_data": "No Salary Data",
-    "guard_not_joined_yet": "This guard's joining date is {{joinDate}}, so no salary data is available for the selected month.",
+    "guard_not_joined_yet": "This guard's joining date is {{joinDate}}, so no salary data is available.",
     "Bulk_release_success": "Bulk salary released successfully.",
     "Email_send_success": "Email sent successfully.",
     "not_released": "Not Released",
