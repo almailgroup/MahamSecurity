@@ -54,7 +54,7 @@
           <tr>
             <td align="center" style="padding: 0 20px 10px">
               <h2 style="margin: 0; font-size: 22px; color: #333">
-                Verify Your <%- verificationType===2 ? 'Current' : 'New' %> Email
+                Verify Your <%- verificationType==2 ? 'Current' : 'New' %> Email
               </h2>
 
             </td>
@@ -67,7 +67,7 @@
               </p>
 
               <p style="font-size: 14px; color: #637b96; line-height: 24px; margin-bottom: 20px;">
-                You requested to update your <strong><%- name %></strong> account. To ensure your security, please
+                You requested to update your <%- verificationType==2 ? 'Current' : 'New' %> Email on your <strong><%- name %></strong> account. To ensure your security, please
                 confirm this request using the OTP below to proceed.
               </p>
 
