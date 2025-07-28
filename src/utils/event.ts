@@ -27,6 +27,30 @@ eventEmitter.on("send_mail_otp", async (data: SendMailOtpData) => {
   }
 });
 
+interface SendEmailForgotPwd {
+  email: string;
+  name: string;
+  otp: string;
+  type: number;
+}
+
+eventEmitter.on("send_email_forgot_pwd", async (data: SendEmailForgotPwd) => {
+  try {
+    if (data?.email && data?.otp) {
+      await mailController.sendForgotPwdMailOtp(
+        data.email,
+        data.name,
+        data.otp,
+        data.type
+      );
+    } else {
+      console.warn("Missing email, password, or type in send_email_forgot_pwd event");
+    }
+  } catch (err) {
+    console.error(`Error sending OTP email for ${data?.email}:`, err);
+  }
+});
+
 interface SendEmailPwdUserData {
   email: string;
   password: string;

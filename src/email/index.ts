@@ -12,6 +12,19 @@ export const sendMailOtp = async (
   }
 };
 
+export const sendEmailForgetPwdOtp = async (
+  email: string,
+  name: string,
+  otp: string,
+  type: number
+) => {
+  try {
+    // eventEmitter.emit("send_email_forgot_pwd", { email, name, otp, type });
+  } catch (err: any) {
+    console.log("send mail error : ", err);
+  }
+};
+
 
 export const sendEmailAndPwdUser = async (
   email: string,
