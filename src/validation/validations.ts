@@ -190,9 +190,17 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
       })
         .min(2, { message: t("company_module.name_min") })
         .max(100, { message: t("company_module.name_max") })
-        .regex(/^[a-zA-Z0-9\s]+$/, {
+        .regex(/^[a-zA-Z\s]+$/, {
           message: t("company_module.name_invalid"),
         })
+    ),
+    cmpName: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("company_module.cmp_name_required"),
+      })
+        .min(2, { message: t("company_module.cmp_name_min") })
+        .max(100, { message: t("company_module.cmp_name_max") })
     ),
 
     email: z.preprocess(
