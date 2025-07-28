@@ -6,7 +6,7 @@ import { findUserByCompany } from "./userHelper";
 import { DailyAttendanceStatus, LeaveDurationType, LeaveStatus, LeaveType, SalaryStatus, SettingType, UserType } from "../enum";
 import moment from "moment";
 import { calculateTax } from "./commonHelper";
-import { NewSalary } from "../../models/newSalaryModel";
+import { Salary } from "../../models/salaryModel";
 
 // Monthly Attendance Summury
 export const getMonthlyAttendanceSummaryData = async (
@@ -1079,7 +1079,7 @@ export const createSalaryRecord = async (
         }
     } else {
         // Salary Document
-        salary = new NewSalary({
+        salary = new Salary({
             guard: guardId,
             company: companyId,
             month,

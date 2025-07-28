@@ -4,7 +4,7 @@ import { SalaryStatus, UserType } from "../utils/enum";
 import moment from "moment";
 import { Guard } from "../models/guardModel";
 import { PayrollSetting } from "../models/payrollSettingModel";
-import { NewSalary } from "../models/newSalaryModel";
+import { Salary } from "../models/salaryModel";
 import { createSalaryRecord, getMonthlyAttendanceSummaryData } from "../utils/helper/payrollHelper";
 import { Company } from "../models/companyModel";
 
@@ -59,7 +59,7 @@ const generateMonthlySalariesCron = async () => {
                     );
                     if (!attendanceData) continue;
 
-                    let salary = await NewSalary.findOne({
+                    let salary = await Salary.findOne({
                         guard: guard._id,
                         company: companyId,
                         month,
@@ -84,7 +84,7 @@ const generateMonthlySalariesCron = async () => {
                         Object.assign(salary, updatedSalary);
                         await salary.save();
                     } else {
-                        salary = new NewSalary(updatedSalary);
+                        salary = new Salary(updatedSalary);
                         await salary.save();
                     }
 

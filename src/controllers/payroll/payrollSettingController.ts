@@ -12,7 +12,7 @@ import { findUserByCompany, findActiveUserByCompany, getCompanyId } from "../../
 import { SettingType, UserType } from "../../utils/enum";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType } from "../../models/documentModel";
-import { NewSalary } from "../../models/newSalaryModel";
+import { Salary } from "../../models/salaryModel";
 import newPayrollController from "./newPayrollController";
 import { isEmpty } from "lodash";
 
@@ -143,7 +143,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       { $match: matchStage },
       {
         $lookup: {
-          from: "newsalaries",
+          from: "salaries",
           let: {
             guardId: "$guard",
             joinDate: "$joinDate"
@@ -791,7 +791,7 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
           results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Bank_details_updated") });
         }
 
-        let existingSalary = await NewSalary.findOne({
+        let existingSalary = await Salary.findOne({
           guard: guardId,
           company: companyIdFromUser,
           month,
@@ -800,7 +800,7 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
         });
 
         if (!existingSalary) {
-          existingSalary = new NewSalary({
+          existingSalary = new Salary({
             guard: guardId,
             company: companyIdFromUser,
             bankDetails: {

@@ -23,7 +23,7 @@ import { User } from "../../models/userModel";
 import { toWords } from "number-to-words";
 import { Leave } from "../../models/leaveModel";
 import { CompnaySetting } from "../../models/SettingModel";
-import { NewSalary } from "../../models/newSalaryModel";
+import { Salary } from "../../models/salaryModel";
 import { formatSalaryResponse, getMonthlyAttendanceSummaryData, updateSalaryRecord } from "../../utils/helper/payrollHelper";
 
 // Get Dashboard summury data
@@ -166,7 +166,7 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
         { $count: "totalGuards" },
       ]),
       // Fetch salary aggregation
-      NewSalary.aggregate([
+      Salary.aggregate([
         {
           $match: {
             company: companyId,
@@ -471,7 +471,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
       },
     ];
 
-    const [result] = await NewSalary.aggregate(pipeline);
+    const [result] = await Salary.aggregate(pipeline);
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -752,7 +752,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
       },
     ];
 
-    const result = await NewSalary.aggregate(pipeline);
+    const result = await Salary.aggregate(pipeline);
     const total = result[0]?.metadata[0]?.total || 0;
     const salaries = result[0]?.data || [];
 
@@ -789,7 +789,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
     if (!month || !year)
       return throwError("salary.Month_year_required", StatusCodes.NOT_FOUND);
 
-    const result = await NewSalary.aggregate([{
+    const result = await Salary.aggregate([{
       $match: {
         company: companyId,
         month,
@@ -1112,7 +1112,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
 
     for (const { guard } of validGuards) {
       try {
-        const salary = await NewSalary.findOne({
+        const salary = await Salary.findOne({
           guard: guard._id,
           company: companyId,
           month,
@@ -1166,7 +1166,7 @@ const updateSalary = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
     const { month, year } = req.body;
-    const salaries = await NewSalary.find({ company: companyId, month, year, isSalaryGiven: false, status: SalaryStatus.PENDING });
+    const salaries = await Salary.find({ company: companyId, month, year, isSalaryGiven: false, status: SalaryStatus.PENDING });
 
     for (const salary of salaries) {
       const attendanceData = await getMonthlyAttendanceSummaryData(
@@ -1211,7 +1211,7 @@ const sendPayslipEmail = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
     const { guardIds, month, year } = req.body;
-    await NewSalary.updateMany(
+    await Salary.updateMany(
       {
         guard: { $in: guardIds },
         company: companyId,
@@ -1257,7 +1257,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
         }
 
         // Fetch existing salary or initialize
-        const existingSalary = await NewSalary.findOne({
+        const existingSalary = await Salary.findOne({
           guard: guardId,
           company: companyId,
           month,
@@ -1305,7 +1305,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
             await existingSalary.save();
           }
         } else {
-          await NewSalary.create({
+          await Salary.create({
             guard: guardId,
             company: companyId,
             month,
@@ -1378,7 +1378,7 @@ const getSalaryList = async (req: Request, res: Response) => {
     // if (status) {
     //   query.status = status;
     // }
-    const salaries = await NewSalary.findOne(query)
+    const salaries = await Salary.findOne(query)
       .populate("guard", "name email mobile")
       .populate("releasedBy", "name email")
       .sort({ createdAt: -1 });
@@ -1408,7 +1408,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     const month = parseInt(req.query.month as string);
     const year = parseInt(req.query.year as string);
     const guardId = req.query.guardId as string;
-    const salary = await NewSalary.findOne({
+    const salary = await Salary.findOne({
       guard: guardId,
       company: companyId,
       month,
@@ -1562,7 +1562,7 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
       }
 
       // Fetch salary data for these guards
-      const salaries = await NewSalary.find({
+      const salaries = await Salary.find({
         guard: { $in: eligibleGuardIds },
         company: companyId,
         month,
@@ -1611,7 +1611,7 @@ const updateSalaryForLeave = async (leave: any) => {
       return;
     }
 
-    const salaryDoc = await NewSalary.findOne({
+    const salaryDoc = await Salary.findOne({
       guard: leave.userId,
       month: leaveMonth,
       year: leaveYear,
@@ -1661,7 +1661,7 @@ const updateSalaryForAttendance = async (attendance: any) => {
       return;
     }
 
-    const salaryDoc = await NewSalary.findOne({
+    const salaryDoc = await Salary.findOne({
       guard: attendance.userId,
       month: attendanceMonth,
       year: attendanceYear,
@@ -1702,7 +1702,7 @@ const updateSalaryOnUpdatePayrollSetting = async (payrollSetting: any) => {
     const currentMonth = moment().month() + 1;
     const currentYear = moment().year();
 
-    const remainSalaries = await NewSalary.find({
+    const remainSalaries = await Salary.find({
       guard: payrollSetting.guard,
       isSalaryGiven: false,
       status: SalaryStatus.PENDING,

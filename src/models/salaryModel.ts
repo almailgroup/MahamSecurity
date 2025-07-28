@@ -25,6 +25,7 @@ export interface ISalary extends Document {
   basicWage: number;
   grossWage: number;
   netWage: number;
+  totalAttendanceDays: number;
   totalWorkingDays: number;
   totalPresentDays: number;
   totalHolidays: number;
@@ -35,6 +36,7 @@ export interface ISalary extends Document {
   hourlyWage: number;
   overTimeWage: number;
   overtimeMinutes: number;
+  isOvertimeUpdated: boolean;
   overtimeAmount: number;
   leaveDeductions: number;
   leaves: Leaves;
@@ -133,6 +135,10 @@ const salarySchema = new Schema(
       required: true,
       default: 0,
     },
+    totalAttendanceDays: {
+      type: Number,
+      default: 0,
+    },
     totalPresentDays: {
       type: Number,
       required: true,
@@ -182,6 +188,11 @@ const salarySchema = new Schema(
       required: true,
       default: 0,
     },
+    isOvertimeUpdated: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
     overtimeAmount: {
       type: Number,
       required: true,
@@ -225,7 +236,7 @@ const salarySchema = new Schema(
       type: Date,
     },
     releasedBy: {
-      type: Schema.Types.ObjectId,  
+      type: Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
     },
     isSalaryGiven: {
