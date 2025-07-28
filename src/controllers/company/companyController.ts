@@ -20,7 +20,7 @@ import { emitForceLogout } from "../../utils/helper/socketHelper";
 import countriesController from "../common/countriesController";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
-import { sendEmailAndPwdUser, sendMailOtp } from "../../email";
+import { sendEmailAndPwdUser } from "../../email";
 import { CompnaySetting } from "../../models/SettingModel";
 dotenv.config();
 

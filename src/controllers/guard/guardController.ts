@@ -26,7 +26,7 @@ import { UserPayload } from "../../utils/interface/user";
 import countriesController from "../common/countriesController";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
-import { sendEmailAndPwdUser, sendMailOtp } from "../../email";
+import { sendEmailAndPwdUser } from "../../email";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import moment from "moment";
 import { Leave } from "../../models/leaveModel";

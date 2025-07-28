@@ -3,30 +3,6 @@ import mailController from "../email/mailController";
 import { tokenVerificationType, UserType } from "./enum";
 
 const eventEmitter = new EventEmitter();
-
-interface SendMailOtpData {
-  email: string;
-  password: string;
-  type: UserType;
-}
-
-eventEmitter.on("send_mail_otp", async (data: SendMailOtpData) => {
-  try {
-    if (data?.email && data?.password && data?.type !== undefined) {
-      const userTypeKey = UserType[data.type];
-      await mailController.sendMailOtp(
-        data.email,
-        data.password,
-        userTypeKey as keyof typeof UserType
-      );
-    } else {
-      console.warn("Missing email, password, or type in send_mail_otp event");
-    }
-  } catch (err) {
-    console.error(`Error sending OTP email for ${data?.email}:`, err);
-  }
-});
-
 interface SendEmailForgotPwd {
   email: string;
   name: string;
@@ -47,6 +23,32 @@ eventEmitter.on("send_email_otp", async (data: SendEmailForgotPwd) => {
       );
     } else {
       console.warn("Missing email, password, or type in send_email_otp event");
+    }
+  } catch (err) {
+    console.error(`Error sending OTP email for ${data?.email}:`, err);
+  }
+});
+
+interface SendPayslip {
+  email: string;
+  name: string;
+  otp: string;
+  userType: number;
+  tokenVerificationType: tokenVerificationType
+}
+
+eventEmitter.on("send_payslip", async (data: SendPayslip) => {
+  try {
+    if (data?.email && data?.otp) {
+      await mailController.sendPayslip(
+        data.email,
+        data.name,
+        data.otp,
+        data.userType,
+        data.tokenVerificationType
+      );
+    } else {
+      console.warn("Missing email, password, or type in send_payslip event");
     }
   } catch (err) {
     console.error(`Error sending OTP email for ${data?.email}:`, err);

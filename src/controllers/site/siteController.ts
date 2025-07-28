@@ -11,7 +11,7 @@ import { UserPayload } from "../../utils/interface/user";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import countriesController from "../common/countriesController";
-import { sendEmailAndPwdUser, sendMailOtp } from "../../email";
+import { sendEmailAndPwdUser } from "../../email";
 import { Company } from "../../models/companyModel";
 
 // Create site

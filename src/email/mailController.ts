@@ -13,9 +13,15 @@ const webUrl = ENV.WEB_URL;
 const androidAppLink = ENV.PLAYSTORE_URL;
 const iosAppLink = ENV.APPSTORE_URL;
 
-const sendMailOtp = (email: string, password: string, userType: keyof typeof UserType) => {
-  let location_file = path.join(__dirname, "/sendMailRegOtpFile.ejs");
-  ejs.renderFile(location_file, { email, password, logo: imgePath, webUrl, userType }, async function (err: any, htmlBody: any) {
+const sendEmailOtp = async (email: string, name: string, otp: string, userType: number, verificationType: tokenVerificationType) => {
+  let location_file;
+  if (verificationType === tokenVerificationType.FORGOT_PASSWORD) {
+    location_file = path.join(__dirname, "/sendForgotPwdOtpMail.ejs");
+  } else {
+    location_file = path.join(__dirname, "/sendChangeCreadMail.ejs");
+  }
+  const webOrgName = webName;
+  ejs.renderFile(location_file, { email, name, otp, userType, webOrgName, verificationType }, async function (err: any, htmlBody: any) {
     if (err) {
       console.log(err);
     } else {
@@ -46,13 +52,8 @@ const sendMailOtp = (email: string, password: string, userType: keyof typeof Use
   );
 };
 
-const sendEmailOtp = async (email: string, name: string, otp: string, userType: number, verificationType: tokenVerificationType) => {
-  let location_file;
-  if (verificationType === tokenVerificationType.FORGOT_PASSWORD) {
-    location_file = path.join(__dirname, "/sendForgotPwdOtpMail.ejs");
-  } else {
-    location_file = path.join(__dirname, "/sendChangeCreadMail.ejs");
-  }
+const sendPayslip = async (email: string, name: string, otp: string, userType: number, verificationType: tokenVerificationType) => {
+  let location_file = path.join(__dirname, "/sendPayslipMail.ejs");
   const webOrgName = webName;
   ejs.renderFile(location_file, { email, name, otp, userType, webOrgName, verificationType }, async function (err: any, htmlBody: any) {
     if (err) {
@@ -121,9 +122,8 @@ const sendEmailPwdUsers = async (email: string, password: string, name: string, 
   );
 };
 
-
 export default {
-  sendMailOtp,
   sendEmailOtp,
+  sendPayslip,
   sendEmailPwdUsers
 }
