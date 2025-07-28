@@ -12,6 +12,9 @@ import { findUserByCompany, findActiveUserByCompany, getCompanyId } from "../../
 import { SettingType, UserType } from "../../utils/enum";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType } from "../../models/documentModel";
+import { NewSalary } from "../../models/newSalaryModel";
+import newPayrollController from "./newPayrollController";
+import { isEmpty } from "lodash";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
@@ -140,7 +143,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       { $match: matchStage },
       {
         $lookup: {
-          from: "salaries",
+          from: "newsalaries",
           let: {
             guardId: "$guard",
             joinDate: "$joinDate"
@@ -444,23 +447,23 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       {
         $facet: {
           data: [
-            { $sort: { "guardDetails.deletedAt": 1 } },
+            { $sort: { "guardDetails.deletedAt": 1, createdAt: -1 } },
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {
                 guard: 1,
                 isReleasedAllMonthSalary: 1,
-                // expectedMonths: 1,
-                // deletedDayOfMonth: 1,
-                // monthlySalaries: 1,
+                expectedMonths: 1,
+                deletedDayOfMonth: 1,
+                monthlySalaries: 1,
                 hasValidWorkPeriod: 1,
                 "guardDetails.name": 1,
                 "guardDetails.email": 1,
                 "guardDetails.profileImage": 1,
                 "guardDetails.isDeleted": 1,
-                // "guardDetails.deletedAt": 1,
-                // salarySetting:1,
-                // joinDate: 1,
+                "guardDetails.deletedAt": 1,
+                salarySetting: 1,
+                joinDate: 1,
                 basicWage: 1,
                 grossWage: 1,
                 netWage: 1,
@@ -636,27 +639,27 @@ async function updatePayrollSetting(req: Request, res: Response) {
     };
 
     // Create documents if guardDocument array exists
-    const newDocs =
-      attachments?.length > 0
-        ? await uploadHelper.createDocuments(
-          attachments,
-          payrollSetting.guard,
-          UserDocumentType.PAYROLL
-        )
-        : [];
+    // const newDocs =
+    //   attachments?.length > 0
+    //     ? await uploadHelper.createDocuments(
+    //       attachments,
+    //       payrollSetting.guard,
+    //       UserDocumentType.PAYROLL
+    //     )
+    //     : [];
 
     // Handle document removal if removeDocument array is provided
-    if (
-      removeDocument &&
-      Array.isArray(removeDocument) &&
-      removeDocument.length > 0
-    ) {
-      await uploadHelper.removeDocuments(
-        removeDocument,
-        payrollSetting.guard.toString(),
-        UserDocumentType.PAYROLL
-      );
-    }
+    // if (
+    //   removeDocument &&
+    //   Array.isArray(removeDocument) &&
+    //   removeDocument.length > 0
+    // ) {
+    //   await uploadHelper.removeDocuments(
+    //     removeDocument,
+    //     payrollSetting.guard.toString(),
+    //     UserDocumentType.PAYROLL
+    //   );
+    // }
 
     // Filter out undefined values
     const filteredUpdateData = Object.fromEntries(
@@ -671,6 +674,8 @@ async function updatePayrollSetting(req: Request, res: Response) {
       });
     }
 
+    // Update salary
+    await newPayrollController.updateSalaryOnUpdatePayrollSetting(payrollSetting)
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -738,7 +743,7 @@ async function deletePayrollSetting(req: Request, res: Response) {
 async function updateMultipleBankDetails(req: Request, res: Response) {
   try {
     const companyIdFromUser: any = await getCompanyId(req);
-    const { guards } = req.body;
+    const { guards, month, year } = req.body;
     const results = [];
 
     for (const guard of guards) {
@@ -777,14 +782,46 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
         } else {
           // Update existing payroll setting bank details
           payrollSetting.bankDetails = {
-            accountNumber: accountNumber || payrollSetting?.bankDetails?.accountNumber,
-            accountHolderName: accountHolderName || payrollSetting?.bankDetails?.accountHolderName,
-            bankName: bankName || payrollSetting?.bankDetails?.bankName,
-            swiftCode: swiftCode || payrollSetting?.bankDetails?.swiftCode,
+            accountNumber: payrollSetting?.bankDetails?.accountNumber || accountNumber,
+            accountHolderName: payrollSetting?.bankDetails?.accountHolderName || accountHolderName,
+            bankName: payrollSetting?.bankDetails?.bankName || bankName,
+            swiftCode: payrollSetting?.bankDetails?.swiftCode || swiftCode,
           };
           await payrollSetting.save();
           results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Bank_details_updated") });
         }
+
+        let existingSalary = await NewSalary.findOne({
+          guard: guardId,
+          company: companyIdFromUser,
+          month,
+          year,
+          isDeleted: 0,
+        });
+
+        if (!existingSalary) {
+          existingSalary = new NewSalary({
+            guard: guardId,
+            company: companyIdFromUser,
+            bankDetails: {
+              accountNumber: accountNumber || "",
+              accountHolderName: accountHolderName || "",
+              bankName: bankName || "",
+              swiftCode: swiftCode || "",
+            },
+          });
+          await existingSalary.save();
+        } else {
+          // Update existing payroll setting bank details
+          existingSalary.bankDetails = {
+            accountNumber: accountNumber || existingSalary?.bankDetails?.accountNumber,
+            accountHolderName: accountHolderName || existingSalary?.bankDetails?.accountHolderName,
+            bankName: bankName || existingSalary?.bankDetails?.bankName,
+            swiftCode: swiftCode || existingSalary?.bankDetails?.swiftCode,
+          };
+          await existingSalary.save();
+        }
+
       } catch (err: any) {
         results.push({ guardId, error: req.t("payroll.Bank_details_not_updated") });
       }

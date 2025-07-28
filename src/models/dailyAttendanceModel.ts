@@ -2,6 +2,7 @@ import mongoose, { Schema, Document, model } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { DailyAttendanceStatus, DailyAttendanceType } from "../utils/enum";
 import moment from "moment";
+import { getAutoAttendanceStatus } from "../utils/helper/dailyAttendanceHelper";
 
 interface IDailyAttendanceDocument extends Document {
   calculateAndUpdateHours(): Promise<void>;
@@ -171,6 +172,11 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
       }
 
       this.effectiveMinutes = Math.max(0, totalEffectiveMinutes);
+      if (this.effectiveMinutes == 0) {
+        const { autoAttendanceStatus } = await getAutoAttendanceStatus(this.guardId, this.companyId, this.date)
+        this.status = autoAttendanceStatus
+        this.autoAttendanceStatus = autoAttendanceStatus
+      }
       console.log("Total effective minutes:", this.effectiveMinutes);
     }
   } catch (error) {

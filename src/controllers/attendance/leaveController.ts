@@ -21,6 +21,8 @@ import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import moment from "moment";
 import { sendLeaveDecisionNotifications, sendLeaveNotifications } from "../../utils/helper/notificationHelper";
 import { checkUserPermission } from "../../middlewares/userPermission";
+import newPayrollController from "../../controllers/payroll/newPayrollController";
+import { isEmpty } from "lodash";
 
 const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -50,7 +52,7 @@ const applyLeave = async (req: Request, res: Response) => {
     const findGuard = await User.findOne({ _id: guardId, isDeleted: 0 });
 
     let initialStatus = LeaveStatus.PENDING;
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && isEmpty(_id)) {
       initialStatus = LeaveStatus.APPROVED;
     }
 
@@ -376,6 +378,7 @@ const applyLeave = async (req: Request, res: Response) => {
         createdByType: userType,
         senderId: loginUserID.toString()
       });
+      await newPayrollController.updateSalaryForLeave(leave);
     }
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, message);
@@ -697,6 +700,9 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
         );
       }
 
+      // Update salary
+      await newPayrollController.updateSalaryForLeave(leave);
+
       // Send approval notification
       await sendLeaveDecisionNotifications({
         guard,
@@ -794,6 +800,9 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
           const leaveDate = moment(leaveDay.date).startOf("day").utc().toDate();
           await updateDailyAttendanceForLeave(leave.userId, leaveId, leaveDate, leaveDate, true, leaveDay.durationType);
         }
+
+        // Update salary
+        await newPayrollController.updateSalaryForLeave(leave);
 
         await sendLeaveDecisionNotifications({
           guard,

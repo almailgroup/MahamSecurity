@@ -36,6 +36,7 @@ const modelConstants = {
   SupportTicketModel: "SupportTicket",
   SupportChatModel: "SupportChat",
   SalaryModel: "Salary",
+  NewSalaryModel: "NewSalary",
   taxSettingModal: "Tax",
   taskModel: "Task",
   scheduledTaskModel: "scheduledTask",
