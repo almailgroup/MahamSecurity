@@ -6,6 +6,7 @@ import { tokenVerificationType } from "../enum";
 import { ENV } from "../config/envConfig";
 import { User } from "../../models/userModel";
 import { checkLoginUserType } from "./authHelper";
+import { sendEmailOtp } from "../../email";
 
 export function generateRandomOTP(length: number = 4) {
     return Math.floor(1000 + Math.random() * 9000);
@@ -20,11 +21,21 @@ export async function generateOtpToken(
     data: string,
     type: number,
     verifyType: number,
+    userId?: string
 ): Promise<string | null> {
     const otp = sendOtp(data);
-
+    // Construct query based on whether userId exists
+    const query: any = { isDeleted: 0 };
+    if (userId) {
+        query._id = userId;
+    } else {
+        query.email = data;
+    }
     // if (type == 1) await smsController.sendSMS(data, otp);
-    // if (type == 2) await sendMailOtp(data, otp, serviceType)
+    if (type == 2) {
+        const user = await User.findOne(query);
+        await sendEmailOtp(data, user?.name, otp, user?.userType, verifyType)
+    }
 
     const token: string = generateUniqueToken();
     if (token) {

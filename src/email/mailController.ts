@@ -1,7 +1,7 @@
 import path from "path";
 import ejs from 'ejs';
 import { ENV } from "../utils/config/envConfig";
-import { UserType } from "../utils/enum";
+import { tokenVerificationType, UserType } from "../utils/enum";
 const url = ENV.MAIL_URL;
 const token = ENV.MAIL_TOKEN;
 const webName = ENV.WEB_NAME;
@@ -46,10 +46,15 @@ const sendMailOtp = (email: string, password: string, userType: keyof typeof Use
   );
 };
 
-const sendForgotPwdMailOtp = async (email: string, name: string, otp: string, userType: number) => {
-  let location_file = path.join(__dirname, "/sendForgotPwdOtpMail.ejs");
+const sendEmailOtp = async (email: string, name: string, otp: string, userType: number, verificationType: tokenVerificationType) => {
+  let location_file;
+  if (verificationType === tokenVerificationType.FORGOT_PASSWORD) {
+    location_file = path.join(__dirname, "/sendForgotPwdOtpMail.ejs");
+  } else {
+    location_file = path.join(__dirname, "/sendChangeCreadMail.ejs");
+  }
   const webOrgName = webName;
-  ejs.renderFile(location_file, { email, name, otp, userType, webOrgName }, async function (err: any, htmlBody: any) {
+  ejs.renderFile(location_file, { email, name, otp, userType, webOrgName, verificationType }, async function (err: any, htmlBody: any) {
     if (err) {
       console.log(err);
     } else {
@@ -119,6 +124,6 @@ const sendEmailPwdUsers = async (email: string, password: string, name: string, 
 
 export default {
   sendMailOtp,
-  sendForgotPwdMailOtp,
+  sendEmailOtp,
   sendEmailPwdUsers
 }

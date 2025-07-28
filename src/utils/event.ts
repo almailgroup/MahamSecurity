@@ -1,6 +1,6 @@
 import { EventEmitter } from "events";
 import mailController from "../email/mailController";
-import { UserType } from "./enum";
+import { tokenVerificationType, UserType } from "./enum";
 
 const eventEmitter = new EventEmitter();
 
@@ -31,20 +31,22 @@ interface SendEmailForgotPwd {
   email: string;
   name: string;
   otp: string;
-  type: number;
+  userType: number;
+  tokenVerificationType: tokenVerificationType
 }
 
-eventEmitter.on("send_email_forgot_pwd", async (data: SendEmailForgotPwd) => {
+eventEmitter.on("send_email_otp", async (data: SendEmailForgotPwd) => {
   try {
     if (data?.email && data?.otp) {
-      await mailController.sendForgotPwdMailOtp(
+      await mailController.sendEmailOtp(
         data.email,
         data.name,
         data.otp,
-        data.type
+        data.userType,
+        data.tokenVerificationType
       );
     } else {
-      console.warn("Missing email, password, or type in send_email_forgot_pwd event");
+      console.warn("Missing email, password, or type in send_email_otp event");
     }
   } catch (err) {
     console.error(`Error sending OTP email for ${data?.email}:`, err);

@@ -196,7 +196,8 @@ async function sendOtpToOldCredential(req: Request, res: Response) {
             token = await generateOtpToken(
                 user.mobile,
                 type,
-                tokenVerificationType.VERIFY_OLD_CREDS
+                tokenVerificationType.VERIFY_OLD_CREDS,
+                req.user._id.toString()
             );
             messageKey = "auth.mobile_otp_send";
             return await prepareSuccessResponse(
@@ -210,7 +211,8 @@ async function sendOtpToOldCredential(req: Request, res: Response) {
             token = await generateOtpToken(
                 user.email,
                 type,
-                tokenVerificationType.VERIFY_OLD_CREDS
+                tokenVerificationType.VERIFY_OLD_CREDS,
+                req.user._id.toString()
             );
             messageKey = "auth.email_otp_send";
             return await prepareSuccessResponse(
@@ -260,7 +262,8 @@ async function changeCredential(req: Request, res: Response) {
             newToken = await generateOtpToken(
                 mobile,
                 type,
-                tokenVerificationType.VERIFY_NEW_CREDS
+                tokenVerificationType.VERIFY_NEW_CREDS,
+                req.user._id.toString()
             );
             await redisClient.del([token]);
             return await prepareSuccessResponse(
@@ -281,7 +284,8 @@ async function changeCredential(req: Request, res: Response) {
             newToken = await generateOtpToken(
                 email,
                 type,
-                tokenVerificationType.VERIFY_NEW_CREDS
+                tokenVerificationType.VERIFY_NEW_CREDS,
+                req.user._id.toString()
             );
             await redisClient.del([token]);
             return await prepareSuccessResponse(

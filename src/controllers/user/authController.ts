@@ -3,7 +3,7 @@ import { User } from "../../models/userModel";
 import { compare } from "bcrypt";
 import DeviceDetector from "node-device-detector";
 import Os from "os";
-import redisClient from "../../utils/helper/redisHelper";
+import redisClient, { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { PushToken } from "../../models/pushTokenModel";
 import QRCode from "qrcode";
 import speakeasy from "speakeasy";
@@ -25,7 +25,6 @@ import {
 import {
   createAndSubscribeNotification,
   deleteAndUnsubscribeNotifcation,
-  subscribeNotificationTopic,
 } from "../../utils/helper/notificationHelper";
 import {
   generateOtpToken,
@@ -46,6 +45,7 @@ import { tokenVerificationType, UserType } from "../../utils/enum";
 import { checkCompanyPackageWithoutAuth } from "../../middlewares/checkCompanyPackage";
 import { Role } from "../../models/roleModel";
 import { checkLoginUserType } from "../../utils/helper/authHelper";
+import { emitForceLogout } from "../../utils/helper/socketHelper";
 
 const detector = new DeviceDetector({
   clientIndexes: true,
@@ -93,7 +93,7 @@ async function loginUser(req: Request, res: Response) {
     if ([UserType.GUARD].includes(user.userType) && isBrowser) {
       return throwError("user.user_not_login_web", StatusCodes.FORBIDDEN);
     }
-    if ([UserType.ADMIN, UserType.SUB_ADMIN,UserType.SITES].includes(user.userType) && (isReactNative || isFlutter)) {
+    if ([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SITES].includes(user.userType) && (isReactNative || isFlutter)) {
       return throwError("user.user_not_login_app", StatusCodes.FORBIDDEN);
     }
 
@@ -513,6 +513,8 @@ async function resetPassword(req: Request, res: Response) {
 
     // Remove only the specific token from Redis list
     await redisClient.del(token);
+    await emitForceLogout(user._id.toString(), "Your password has been changed");
+    await invalidateAllUserTokens(user._id.toString());
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -533,22 +535,42 @@ async function resetPassword(req: Request, res: Response) {
 // Change password
 async function changePassword(req: Request, res: Response) {
   try {
-    let userId = req.user._id;
-    let { currentPassword, newPassword } = req.body;
+    const token = getAccessToken(req); // Get access token from header
+    const userId = String(req.user._id);
+    const { currentPassword, newPassword } = req.body;
 
-    let findData = await User.findById(userId);
+    const user = await User.findById(userId);
+    if (!user) return throwError("validation.user_not_found", StatusCodes.NOT_FOUND);
 
-    const PasswordMatch = await compare(currentPassword, findData.password);
-    if (!PasswordMatch)
+    const passwordMatch = await compare(currentPassword, user.password);
+    if (!passwordMatch)
       return throwError("validation.current_password_wrong", StatusCodes.BAD_REQUEST);
 
-    const isPasswordMatch = await compare(newPassword, findData.password);
-    if (isPasswordMatch)
+    const isSamePassword = await compare(newPassword, user.password);
+    if (isSamePassword)
       return throwError("validation.same_password", StatusCodes.CONFLICT);
 
-    const hazedPassword = bcryptPassword(newPassword);
+    // Hash new password
+    const hashedPassword = bcryptPassword(newPassword);
+    await User.findByIdAndUpdate(userId, { $set: { password: hashedPassword } });
 
-    await User.findByIdAndUpdate(userId, { $set: { password: hazedPassword } });
+    // Filter Redis tokens to keep only the current one
+    const redisKey = userId;
+    const redisTokens = await redisClient.lrange(redisKey, 0, -1);
+
+    for (const item of redisTokens) {
+      try {
+        const parsed = JSON.parse(item);
+        if (parsed.accessToken !== token) {
+          // Remove non-matching token using LREM
+          // await emitForceLogout(user._id.toString(), "Your company account has been deactivated");
+          await redisClient.lrem(userId, 0, item);
+        }
+      } catch {
+        // Optional: remove invalid JSON items
+        await redisClient.lrem(userId, 0, item);
+      }
+    }
 
     return await prepareSuccessResponse(
       StatusCodes.OK,

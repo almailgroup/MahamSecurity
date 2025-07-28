@@ -1,3 +1,4 @@
+import { tokenVerificationType } from "../utils/enum";
 import eventEmitter from "../utils/event";
 
 export const sendMailOtp = async (
@@ -12,19 +13,19 @@ export const sendMailOtp = async (
   }
 };
 
-export const sendEmailForgetPwdOtp = async (
+export const sendEmailOtp = async (
   email: string,
   name: string,
   otp: string,
-  type: number
+  userType: number,
+  tokenVerificationType: tokenVerificationType
 ) => {
   try {
-    // eventEmitter.emit("send_email_forgot_pwd", { email, name, otp, type });
+    // eventEmitter.emit("send_email_otp", { email, name, otp, userType, tokenVerificationType });
   } catch (err: any) {
     console.log("send mail error : ", err);
   }
 };
-
 
 export const sendEmailAndPwdUser = async (
   email: string,
