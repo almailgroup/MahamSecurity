@@ -18,12 +18,11 @@ export const sendEmailOtp = async (
 export const sendPayslip = async (
   email: string,
   name: string,
-  otp: string,
-  userType: number,
-  tokenVerificationType: tokenVerificationType
+  month: string,
+  year: number,
 ) => {
   try {
-    // eventEmitter.emit("send_payslip", { email, name, otp, userType, tokenVerificationType });
+    // eventEmitter.emit("send_payslip", { email, name, month, year });
   } catch (err: any) {
     console.log("send mail error : ", err);
   }

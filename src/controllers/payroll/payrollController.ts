@@ -34,6 +34,7 @@ import { toWords } from "number-to-words";
 import { Leave } from "../../models/leaveModel";
 import { isEmpty } from "lodash";
 import { CompnaySetting } from "../../models/SettingModel";
+import { sendPayslip } from "../../email";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -2539,12 +2540,15 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
   }
 };
 
-
 // Send Payslip Email
 const sendPayslipEmail = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
     const { guardIds, month, year } = req.body;
+    for (const guardId of guardIds) {
+      const user = await User.findOne({ _id: guardId });
+      await sendPayslip(user.email, user.name, month, year)
+    }
     await Salary.updateMany(
       {
         guard: { $in: guardIds },

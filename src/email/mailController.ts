@@ -8,7 +8,6 @@ const webName = ENV.WEB_NAME;
 const zeptomail = require("zeptomail");
 const { SendMailClient } = zeptomail;
 let client = new SendMailClient({ url, token });
-const imgePath = `/logo/logo.png`;
 const webUrl = ENV.WEB_URL;
 const androidAppLink = ENV.PLAYSTORE_URL;
 const iosAppLink = ENV.APPSTORE_URL;
@@ -52,10 +51,10 @@ const sendEmailOtp = async (email: string, name: string, otp: string, userType: 
   );
 };
 
-const sendPayslip = async (email: string, name: string, otp: string, userType: number, verificationType: tokenVerificationType) => {
+const sendPayslip = async (email: string, name: string, month: string, year: number) => {
   let location_file = path.join(__dirname, "/sendPayslipMail.ejs");
   const webOrgName = webName;
-  ejs.renderFile(location_file, { email, name, otp, userType, webOrgName, verificationType }, async function (err: any, htmlBody: any) {
+  ejs.renderFile(location_file, { email, name, month, year, webOrgName }, async function (err: any, htmlBody: any) {
     if (err) {
       console.log(err);
     } else {

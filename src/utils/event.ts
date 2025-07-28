@@ -32,23 +32,21 @@ eventEmitter.on("send_email_otp", async (data: SendEmailForgotPwd) => {
 interface SendPayslip {
   email: string;
   name: string;
-  otp: string;
-  userType: number;
-  tokenVerificationType: tokenVerificationType
+  month: string;
+  year: number;
 }
 
 eventEmitter.on("send_payslip", async (data: SendPayslip) => {
   try {
-    if (data?.email && data?.otp) {
+    if (data?.email) {
       await mailController.sendPayslip(
         data.email,
         data.name,
-        data.otp,
-        data.userType,
-        data.tokenVerificationType
+        data.month,
+        data.year,
       );
     } else {
-      console.warn("Missing email, password, or type in send_payslip event");
+      console.warn("Missing email in send_payslip event");
     }
   } catch (err) {
     console.error(`Error sending OTP email for ${data?.email}:`, err);
