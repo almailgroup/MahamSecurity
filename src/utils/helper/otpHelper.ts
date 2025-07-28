@@ -7,14 +7,23 @@ import { ENV } from "../config/envConfig";
 import { User } from "../../models/userModel";
 import { checkLoginUserType } from "./authHelper";
 import { sendEmailOtp } from "../../email";
+let env = ENV.NODE_ENV ?? '';
 
 export function generateRandomOTP(length: number = 4) {
     return Math.floor(1000 + Math.random() * 9000);
 }
 
 export function sendOtp(mobile: string): string {
-    // Apply Otp logic
-    return "1111";
+    if (!["production"].includes(env)) {
+        return "1111";
+    }
+    let digits = "0123456789";
+    let OTP = "";
+    let len = digits.length;
+    for (let i = 0; i < length; i++) {
+        OTP += digits[Math.floor(Math.random() * len)];
+    }
+    return OTP;
 }
 
 export async function generateOtpToken(
