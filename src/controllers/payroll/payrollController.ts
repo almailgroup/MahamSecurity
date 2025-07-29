@@ -35,6 +35,7 @@ import { Leave } from "../../models/leaveModel";
 import { isEmpty } from "lodash";
 import { CompnaySetting } from "../../models/SettingModel";
 import { sendPayslip } from "../../email";
+import nodemailer from "nodemailer";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -2906,6 +2907,152 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
     );
   }
 };
+const sendEmailFunction = async (req: Request, res: Response) => {
+  try {
+    const { email, companyId, guardId, month, year } = req.body
+    const salary = await Salary.findOne({
+      guard: guardId,
+      company: companyId,
+      month,
+      year,
+      isDeleted: 0,
+    });
+
+    if (!salary) {
+      return throwError("salary.Salary_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    // Fetch guard details
+    const [guardDetails, guardModelDetails, company, companyDetails, payrollSetting] = await Promise.all([
+      findUserByCompany(guardId, companyId, UserType.GUARD),
+      Guard.findOne({ user: guardId }).populate('guardType', 'title'),
+      User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
+      Company.findOne({ company: companyId, isDeleted: 0 }),
+      PayrollSetting.findOne({ guard: guardId, company: companyId })
+    ]);
+
+    const result = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails, payrollSetting) as any;
+
+    // Calculate taxes for each guard's salary
+    if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
+      const taxAmount = calculateTax(
+        result.payrollSummary.finalPay,
+        result.taxSettings.taxSlabs
+      );
+
+      result.payrollSummary.taxAmount = taxAmount;
+      result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+    }
+
+    // Add salary status flag
+    result.isEmailSent = salary.isEmailSent || false;
+    result.isSalaryGiven = salary.isSalaryGiven || false;
+    result.salaryReleasedAt = null;
+    result.salaryReleasedBy = null;
+    result.salaryStatus = null;
+    result.salaryMonth = moment({ month: month - 1 }).format("MMMM").toUpperCase();
+    result.salaryYear = year;
+    result.salaryStatus = null;
+    result.notes = "";
+    result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
+    result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0))
+    const logoPath = result?.company?.companyDetails?.logo
+      ? path.join(__dirname, `../../../uploads/${result?.company?.companyDetails?.logo}`)
+      : null;
+
+    result.cmpLogo = logoPath && fs.existsSync(logoPath) ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString('base64')}` : null;
+    const filePath = path.join(__dirname, "../../views/salary.ejs");
+    const template = fs.readFileSync(filePath, "utf-8");
+    const html = ejs.render(template, result);
+    const browser = await puppeteer.launch({
+      headless: true,
+      ignoreDefaultArgs: ['--disable-extensions'],
+      args: ["--no-sandbox", "--disable-setuid-sandbox"],
+      // executablePath: '/usr/bin/chromium-browser',
+    });
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: "networkidle0" });
+    const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
+    await browser.close();
+
+    const newBuffer = Buffer.from(pdfBuffer);
+    const filename = `payslip-${result.guard?.guardDetails?.guardNumber || 'N/A'}-${new Date().getMonth() + 1}-${new Date().getFullYear()}.pdf`;
+    if (!newBuffer || !(newBuffer instanceof Buffer)) {
+      throw new Error("Invalid PDF buffer");
+    }
+    const uploadDir = path.join(__dirname, "../../../uploads/guardSalarySlip");
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    const uploadFilePath = path.join(uploadDir, filename);
+    await fs.writeFileSync(uploadFilePath, newBuffer);
+    const location_file = path.join(__dirname, "../../email/sendUserTest.ejs");
+    let transporter = nodemailer.createTransport({
+      host: "43.230.201.118",
+      port: 587,
+      secure: false,
+      auth: {
+        user: "gaurav.s@elaunchinfotech.in",
+        pass: "Grv.el@shi040122#"
+      },
+      tls: {
+        rejectUnauthorized: false
+      }
+    });
+
+    let htmlBody: string;
+    try {
+      htmlBody = await ejs.renderFile(location_file, { month: result.salaryMonth, year, webOrgName: "Maham", name: result?.guard?.name });
+    } catch (ejsErr: any) {
+      console.error("Error rendering EJS template:", ejsErr);
+      return await prepareErrorResponse(
+        req,
+        res,
+        "email.template_render_error",
+        StatusCodes.INTERNAL_SERVER_ERROR
+      );
+    }
+    let info = await transporter.sendMail({
+      from: `"Your Company Name" <gaurav.s@elaunchinfotech.in>`,
+      to: email,
+      subject: "Test Subject",
+      html: htmlBody,
+      attachments: [
+        {
+          filename: filename,
+          path: uploadFilePath,
+          contentType: "application/pdf",
+        },
+      ],
+    });
+    console.log("Send Mail", info);
+    await fs.unlink(uploadFilePath, (err) => {
+      if (err) {
+        console.error(`Error deleting file ${uploadFilePath}: ${err}`);
+        return false;
+      } else {
+        console.log("Image deleted successfully.");
+        return true;
+      }
+    });
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "auth.logout",
+      null,
+      { roleName: "User" }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
 
 
 export default {
@@ -2919,5 +3066,6 @@ export default {
   updateOvertimeAndBonus,
   getSalaryList,
   downloadSalaryslip,
-  getPayrollMonthlyStatus
+  getPayrollMonthlyStatus,
+  sendEmailFunction
 };
