@@ -28,7 +28,6 @@ enum PayrollStatus {
     UPCOMING = "UPCOMING",
 }
 
-
 const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const generateMonthData = (
         year: number,
@@ -410,9 +409,12 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                                 </Button>
                                                             </span>
                                                         </TooltipTrigger>
-                                                        <TooltipContent>
-                                                            <p>{t("payroll.current_month_disabled_tooltip")}</p>
-                                                        </TooltipContent>
+
+                                                        {[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status) && (
+                                                            <TooltipContent>
+                                                                <p>{t("payroll.current_month_disabled_tooltip")}</p>
+                                                            </TooltipContent>
+                                                        )}
                                                     </Tooltip>
                                                 </TooltipProvider>
                                                 <Button
