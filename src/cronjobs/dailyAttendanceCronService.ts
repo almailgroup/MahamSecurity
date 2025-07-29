@@ -13,6 +13,23 @@ import {
 import { DailyAttendance } from "../models/dailyAttendanceModel";
 import { User } from "../models/userModel";
 import moment from "moment";
+import { Salary } from "../models/salaryModel";
+
+const calculateBackfillDaysAfterSalaryMonth = async (
+  guardId: string,
+  toDate?: Date
+): Promise<number> => {
+  const endDate = moment(toDate || new Date()).startOf("day");
+
+  const salary = await Salary.findOne({ guard: guardId, isSalaryGiven: true }).sort({ createdAt: -1 });
+  if (!salary) return 30;
+
+  const { month, year } = salary;
+  const paddedMonth = String(month).padStart(2, "0");
+  const nextMonthDate = moment(`${year}-${paddedMonth}-01`).add(1, "month").startOf("month");
+  const days = endDate.diff(nextMonthDate, "days");
+  return days > 0 ? days : 0;
+};
 
 export const generateDailyAttendanceRecords = async (
   fromDate?: Date,
@@ -21,9 +38,10 @@ export const generateDailyAttendanceRecords = async (
   try {
     const start = moment(fromDate || moment().startOf("day")).startOf("day").utc();
     const end = moment(toDate || start).endOf("day").utc();
-    
+
     const dateList: moment.Moment[] = [];
     const current = start.clone();
+
     while (current.isSameOrBefore(end, "day")) {
       dateList.push(current.clone());
       current.add(1, "day");
@@ -48,22 +66,22 @@ export const generateDailyAttendanceRecords = async (
           isActive: 1,
           isDeleted: 0,
           userType: UserType.GUARD,
-        }).limit(1)
+        })
+
         // Get holidays for the company
         const holiday = await HolidaySetting.findOne({
           user: company._id,
           date: today,
         });
-      // Get availability settings for the company
+
+        // Get availability settings for the company
         const availabilitySetting = await AvailabilitySetting.findOne({
           user: company._id,
         });
 
-        // Check if company is available today
-        // const isCompanyAvailable =
-        //   availabilitySetting?.days.includes(today.getUTCDay()) || false;
         const todayDayNumber = moment(today).day(); // 0-6
         const isCompanyAvailable = availabilitySetting?.days.includes(todayDayNumber) || false;
+
         // Process guards in batches of 100
         const batchSize = 100;
         for (let i = 0; i < guards.length; i += batchSize) {
@@ -76,67 +94,102 @@ export const generateDailyAttendanceRecords = async (
 
             // Skip if guard details not found or join date is after today
             if (!guardDetails || guardDetails.joinDate > today) continue;
-            // Check if attendance record already exists for this guard and date
-            const existingAttendance = await DailyAttendance.findOne({
+
+            // Limit the check to recent N days only
+            const daysToBackfill = await calculateBackfillDaysAfterSalaryMonth(guard._id.toString());
+            const joinDate = moment(guardDetails.joinDate).startOf("day").utc();
+            const startDate = moment.max(joinDate, moment().startOf("day").utc().clone().subtract(daysToBackfill, "days"));
+
+            // Get all existing attendance dates for this guard
+            const existingAttendances = await DailyAttendance.find({
               guardId: guard._id,
-              date: today,
+              date: { $gte: startDate.toDate(), $lte: today },
               isDeleted: 0,
-            });
+            }).select("date");
 
-            if (existingAttendance) {
-              console.log(`Attendance record already exists for guard ${guard._id} on `, today);
-              continue;
-            }
-
-            // Check for leaves
-            const leave = await Leave.findOne({
-              userId: guard._id,
-              leaveDate: {
-                $elemMatch: {
-                  date: {
-                    $gte: today,
-                    $lte: endOfDay,
-                  },
-                },
-              },
-              status: { $eq: LeaveStatus.APPROVED },
-              isDeleted: 0,
-            });
-
-            // Check for schedules
-            const schedule = await Scheduling.findOne({
-              guardId: guard._id,
-              fromDate: { $lte: today },
-              toDate: { $gte: today },
-              isCancel: 1,
-              isDeleted: 0,
-            });
-
-            // Determine attendance status
-            const status = determineAttendanceStatus(
-              leave,
-              holiday,
-              isCompanyAvailable,
-              schedule
+            const existingDateSet = new Set(
+              existingAttendances.map((a) =>
+                moment.utc(a.date).format("YYYY-MM-DD")
+              )
             );
 
-            // Create attendance record
-            attendanceRecords.push({
-              guardId: guard._id,
-              companyId: company._id,
-              date: today,
-              status: +status,
-              autoAttendanceStatus: +status,
-              type: +DailyAttendanceType.AUTO,
-              leaveId: leave?._id,
-              holidayId: holiday?._id,
-              scheduleId: schedule?._id,
-            });
+            // Create list of expected dates
+            const missingDates: Date[] = [];
+            const current = startDate.clone();
+
+            while (current.isSameOrBefore(today)) {
+              const dateAt1830UTC = current.clone().utc().set({ hour: 18, minute: 30, second: 0, millisecond: 0 });
+              const dateStr = dateAt1830UTC.format("YYYY-MM-DD");
+
+              if (!existingDateSet.has(dateStr)) {
+                missingDates.push(dateAt1830UTC.toDate());
+              }
+              current.add(1, "day");
+            }
+
+            for (const date of missingDates) {
+              const endOfDay = moment(date).endOf("day").toDate();
+
+              const existingAttendance = await DailyAttendance.findOne({
+                guardId: guard._id,
+                date: date,
+                isDeleted: 0,
+              });
+
+              if (existingAttendance) {
+                console.log(`Attendance record already exists for guard ${guard._id} on `, today);
+                continue;
+              }
+
+              // Check for leaves
+              const leave = await Leave.findOne({
+                userId: guard._id,
+                leaveDate: {
+                  $elemMatch: {
+                    date: {
+                      $gte: date,
+                      $lte: endOfDay,
+                    },
+                  },
+                },
+                status: { $eq: LeaveStatus.APPROVED },
+                isDeleted: 0,
+              });
+              // Check for schedules
+              const schedule = await Scheduling.findOne({
+                guardId: guard._id,
+                fromDate: { $lte: date },
+                toDate: { $gte: date },
+                isCancel: 1,
+                isDeleted: 0,
+              });
+
+              // Determine attendance status
+              const status = determineAttendanceStatus(
+                leave,
+                holiday,
+                isCompanyAvailable,
+                schedule
+              );
+
+              // Create attendance record
+              attendanceRecords.push({
+                guardId: guard._id,
+                companyId: company._id,
+                date,
+                status: +status,
+                autoAttendanceStatus: +status,
+                type: +DailyAttendanceType.AUTO,
+                leaveId: leave?._id,
+                holidayId: holiday?._id,
+                scheduleId: schedule?._id,
+              });
+            }
           }
 
           // Bulk insert attendance records if any exist
           if (attendanceRecords.length > 0) {
-            console.log(`Attendance record create for company ${company._id} on`, today);
+            console.log(`Attendance record create for company ${company._id} on`, today, attendanceRecords);
             for (const record of attendanceRecords) {
               const attendance = new DailyAttendance(record);
               await attendance.save();
@@ -210,7 +263,7 @@ export const determineAttendanceStatus = (
 export const initializeDailyAttendanceCron = async () => {
   cron.schedule(
     "0 0 * * *", // Uncomment for real midnight UTC
-    // "*/20 * * * * *", // Every 10 seconds (for testing)
+    // "*/10 * * * * *", // Every 10 seconds (for testing)
     async () => {
       try {
         console.log("🚀 Cron started");
