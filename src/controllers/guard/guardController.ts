@@ -145,8 +145,8 @@ async function createGuard(req: Request, res: Response) {
     if (moment(joinDate).isSame(moment(), 'day')) {
       await createDailyAttendanceRecord(user._id.toString(), companyIdFromUser.toString());
     }
-    const findCmp = await Company.findOne({ company: companyIdFromUser, isDeleted: 0 });
-    await sendEmailAndPwdUser(email, password, name, findCmp?.companyName, UserType.GUARD);
+    const findCmp: any = await Company.findOne({ company: companyIdFromUser, isDeleted: 0 }).populate({ path: 'company', select: "email" })
+    await sendEmailAndPwdUser(email, password, name, findCmp?.companyName, findCmp?.company?.email, UserType.GUARD);
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,

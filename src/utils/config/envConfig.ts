@@ -25,6 +25,14 @@ interface EnvConfig {
     APPSTORE_URL: string
 
     OTP_EXPIRY_TIME: string // # 60000 milliseconds(ms) = 1 minute
+
+    EMAIL_CLIENT: string
+    SMTP_HOST: string
+    SMTP_PORT: string
+    SMTP_USER: string
+    SMTP_PASS: string
+    SMTP_FROM_NAME: string
+    SMTP_FROM_EMAIL: string
 }
 
 const getEnv = <T extends keyof EnvConfig>(key: T): EnvConfig[T] => {

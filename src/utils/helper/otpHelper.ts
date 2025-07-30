@@ -7,6 +7,7 @@ import { ENV } from "../config/envConfig";
 import { User } from "../../models/userModel";
 import { checkLoginUserType } from "./authHelper";
 import { sendEmailOtp } from "../../email";
+import { Company } from "../../models/companyModel";
 let env = ENV.NODE_ENV ?? '';
 
 export function generateRandomOTP(length: number = 4) {
@@ -42,8 +43,12 @@ export async function generateOtpToken(
     }
     // if (type == 1) await smsController.sendSMS(data, otp);
     if (type == 2) {
-        const user = await User.findOne(query);
-        await sendEmailOtp(data, user?.name, otp, user?.userType, verifyType)
+        const user: any = await User.findOne(query).populate({
+            path: "companyId",
+            select: "email"
+        })
+        const findCmp = await Company.findOne({ company: user?.companyId?._id, isDeleted: 0 });
+        await sendEmailOtp(data, user?.name, otp, user?.userType, verifyType, user?.companyId?.email, findCmp?.companyName)
     }
 
     const token: string = generateUniqueToken();

@@ -64,7 +64,7 @@ const userModelSchema = new Schema<userModelDoc>(
     },
     companyId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: AppStatic.modelConstants.CompanyModel,
+      ref: AppStatic.modelConstants.UserModel,
       default: null,
     },
     packageId: {

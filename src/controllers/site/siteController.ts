@@ -41,9 +41,9 @@ async function createSite(req: Request, res: Response) {
             address: { fullAddress: address, city, state, country },
 
         };
-        const findCmp = await Company.findOne({ company: companyIdFromUser, isDeleted: 0 });
+        const findCmp: any = await Company.findOne({ company: companyIdFromUser, isDeleted: 0 }).populate({path: 'company',select: "email"})
         await User.create(userPayload);
-        await sendEmailAndPwdUser(email, password, name, findCmp?.companyName, UserType.SITES);
+        await sendEmailAndPwdUser(email, password, name, findCmp?.companyName,findCmp?.company?.email, UserType.SITES);
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,

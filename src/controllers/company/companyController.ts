@@ -86,7 +86,7 @@ export const createCompany = async (req: Request, res: Response) => {
                 }
             }, { new: true, upsert: true, runValidators: true });
 
-        await sendEmailAndPwdUser(email, password, name, cmpName, UserType.COMPANY);
+        await sendEmailAndPwdUser(email, password, name, cmpName, email, UserType.COMPANY);
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created");
 
     } catch (error: any) {

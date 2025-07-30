@@ -36,6 +36,7 @@ import { isEmpty } from "lodash";
 import { CompnaySetting } from "../../models/SettingModel";
 import { sendPayslip } from "../../email";
 import nodemailer from "nodemailer";
+import { ENV } from "../../utils/config/envConfig";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -2548,7 +2549,7 @@ const sendPayslipEmail = async (req: Request, res: Response) => {
     const { guardIds, month, year } = req.body;
     for (const guardId of guardIds) {
       const user = await User.findOne({ _id: guardId });
-      await sendPayslip(user.email, user.name, month, year)
+      await sendPayslip({ email: user.email, name: user.name, month, year })
     }
     await Salary.updateMany(
       {
@@ -2945,15 +2946,8 @@ const sendEmailFunction = async (req: Request, res: Response) => {
     }
 
     // Add salary status flag
-    result.isEmailSent = salary.isEmailSent || false;
-    result.isSalaryGiven = salary.isSalaryGiven || false;
-    result.salaryReleasedAt = null;
-    result.salaryReleasedBy = null;
-    result.salaryStatus = null;
     result.salaryMonth = moment({ month: month - 1 }).format("MMMM").toUpperCase();
     result.salaryYear = year;
-    result.salaryStatus = null;
-    result.notes = "";
     result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
     result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0))
     const logoPath = result?.company?.companyDetails?.logo
@@ -2988,16 +2982,16 @@ const sendEmailFunction = async (req: Request, res: Response) => {
     await fs.writeFileSync(uploadFilePath, newBuffer);
     const location_file = path.join(__dirname, "../../email/sendUserTest.ejs");
     let transporter = nodemailer.createTransport({
-      host: "43.230.201.118",
-      port: 587,
+      host: ENV.SMTP_HOST,
+      port: Number(ENV.SMTP_PORT),
       secure: false,
       auth: {
-        user: "gaurav.s@elaunchinfotech.in",
-        pass: "Grv.el@shi040122#"
+        user: ENV.SMTP_USER,
+        pass: ENV.SMTP_PASS,
       },
       tls: {
-        rejectUnauthorized: false
-      }
+        rejectUnauthorized: false,
+      },
     });
 
     let htmlBody: string;

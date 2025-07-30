@@ -25,6 +25,7 @@ import { Leave } from "../../models/leaveModel";
 import { CompnaySetting } from "../../models/SettingModel";
 import { Salary } from "../../models/salaryModel";
 import { formatSalaryResponse, getMonthlyAttendanceSummaryData, updateSalaryRecord } from "../../utils/helper/payrollHelper";
+import { sendPayslip } from "../../email";
 
 // Get Dashboard summury data
 const getPayrollDashboardSummary = async (req: Request, res: Response) => {
@@ -1211,14 +1212,73 @@ const sendPayslipEmail = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
     const { guardIds, month, year } = req.body;
-    await Salary.updateMany(
-      {
-        guard: { $in: guardIds },
-        company: companyId,
-        month,
-        year
-      },
-      { $set: { isEmailSent: true } });
+    const salaries = await Salary.find({
+      guard: { $in: guardIds },
+      company: companyId,
+      month,
+      year
+    })
+    for (const salary of salaries) {
+      const guardId = salary.guard;
+      const [guardDetails, guardModelDetails, company, companyDetails, payrollSetting] = await Promise.all([
+        findUserByCompany(guardId, companyId, UserType.GUARD),
+        Guard.findOne({ user: guardId }).populate('guardType', 'title'),
+        User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
+        Company.findOne({ company: companyId, isDeleted: 0 }),
+        PayrollSetting.findOne({ guard: guardId, company: companyId })
+      ]);
+      const result = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails, payrollSetting) as any;
+      result.salaryMonth = moment({ month: month - 1 }).format("MMMM").toUpperCase();
+      result.salaryYear = year;
+      result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
+      result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0))
+      const logoPath = result?.company?.companyDetails?.logo
+        ? path.join(__dirname, `../../../uploads/${result?.company?.companyDetails?.logo}`)
+        : null;
+      result.cmpLogo = logoPath && fs.existsSync(logoPath) ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString('base64')}` : null;
+
+      const filePath = path.join(__dirname, "../../views/salary.ejs");
+      const template = fs.readFileSync(filePath, "utf-8");
+      const html = ejs.render(template, result);
+      const browser = await puppeteer.launch({
+        headless: true,
+        ignoreDefaultArgs: ['--disable-extensions'],
+        args: ["--no-sandbox", "--disable-setuid-sandbox"],
+      });
+      const page = await browser.newPage();
+      await page.setContent(html, { waitUntil: "networkidle0" });
+      const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
+      await browser.close();
+
+      const newBuffer = Buffer.from(pdfBuffer);
+
+      const filename = `${result.guard?.name}-payslip-${result.salaryMonth}-${result.salaryYear}.pdf`;
+      if (!newBuffer || !(newBuffer instanceof Buffer)) {
+        throw new Error("Invalid PDF buffer");
+      }
+      const uploadDir = path.join(__dirname, "../../../uploads/guardSalarySlip");
+
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      const uploadFilePath = path.join(uploadDir, filename);
+      console.log(uploadFilePath, newBuffer);
+      
+      fs.writeFileSync(uploadFilePath, newBuffer);
+
+      // Send email
+      await sendPayslip({
+        email: result?.guard?.email,
+        name: result?.guard?.name,
+        month: result?.salaryMonth,
+        year: result?.salaryYear,
+        from: `"${companyDetails?.companyName || company?.name}" <${company.email}>`,
+        to: result?.guard?.email,
+        filename: filename,
+        uploadFilePath: uploadFilePath,
+        salaryId: salary._id.toString()
+      })
+    }
     return prepareSuccessResponse(
       StatusCodes.OK,
       req,

@@ -1191,7 +1191,7 @@ export const formatSalaryResponse = (
             profileImage: guard?.profileImage || null,
             isDeleted: guard?.isDeleted,
             deletedAt: guard?.deletedAt,
-            guard: guardDetails && {
+            guardDetails: guardDetails && {
                 _id: guardDetails._id,
                 gender: guardDetails.gender,
                 dateOfBirth: guardDetails.dateOfBirth,

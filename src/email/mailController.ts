@@ -2,127 +2,272 @@ import path from "path";
 import ejs from 'ejs';
 import { ENV } from "../utils/config/envConfig";
 import { tokenVerificationType, UserType } from "../utils/enum";
+import nodemailer from "nodemailer";
+import fs from "fs";
+import { Salary } from "../models/salaryModel";
 const url = ENV.MAIL_URL;
 const token = ENV.MAIL_TOKEN;
 const webName = ENV.WEB_NAME;
+const smtpFromEmail = ENV.SMTP_FROM_EMAIL;
 const zeptomail = require("zeptomail");
 const { SendMailClient } = zeptomail;
 let client = new SendMailClient({ url, token });
 const webUrl = ENV.WEB_URL;
 const androidAppLink = ENV.PLAYSTORE_URL;
 const iosAppLink = ENV.APPSTORE_URL;
+const mailClient = ENV.EMAIL_CLIENT;
 
-const sendEmailOtp = async (email: string, name: string, otp: string, userType: number, verificationType: tokenVerificationType) => {
-  let location_file;
-  if (verificationType === tokenVerificationType.FORGOT_PASSWORD) {
-    location_file = path.join(__dirname, "/sendForgotPwdOtpMail.ejs");
-  } else {
-    location_file = path.join(__dirname, "/sendChangeCreadMail.ejs");
-  }
-  const webOrgName = webName;
-  ejs.renderFile(location_file, { email, name, otp, userType, webOrgName, verificationType }, async function (err: any, htmlBody: any) {
-    if (err) {
-      console.log(err);
-    } else {
-      client
-        .sendMail({
-          from: {
-            address: "noreply@modenatechnology.net",
-            name: "Maham",
-          },
-          to: [
-            {
-              email_address: {
-                address: email,
-              },
-            },
-          ],
-          subject: `Your Account Credentials - Maham`,
-          htmlbody: htmlBody,
-        })
-        .then((resp: any) => {
-          console.log("Email sent:", resp?.request_id);
-        })
-        .catch((err: any) => {
-          console.log("Email_err --->:", err.error.details);
+let transporter = nodemailer.createTransport({
+  host: ENV.SMTP_HOST,
+  port: Number(ENV.SMTP_PORT),
+  secure: false,
+  auth: {
+    user: ENV.SMTP_USER,
+    pass: ENV.SMTP_PASS,
+  },
+  tls: {
+    rejectUnauthorized: false,
+  },
+});
+export interface SendEmailOtp {
+  email?: string
+  name?: string
+  otp?: string
+  userType: number
+  tokenVerificationType?: tokenVerificationType
+  cmpEmail?: string
+  cmpName?: string
+}
+
+const sendEmailOtp = async (data: SendEmailOtp) => {
+  try {
+    const webOrgName = webName;
+    const webOrgMail = `"${data.userType === UserType.COMPANY ? webOrgName : data.cmpName || webOrgName}" <${data.userType === UserType.COMPANY ? smtpFromEmail : data.cmpEmail || smtpFromEmail}>`;
+
+    // Set template path and subject
+    const location_file = path.join(
+      __dirname,
+      data.tokenVerificationType === tokenVerificationType.FORGOT_PASSWORD
+        ? "/sendForgotPwdOtpMail.ejs"
+        : "/sendChangeCreadMail.ejs"
+    );
+
+    const subject =
+      data.tokenVerificationType === tokenVerificationType.FORGOT_PASSWORD
+        ? "Forgot Password OTP"
+        : "Verify Your Identity";
+
+    // Render HTML body
+    const htmlBody = await ejs.renderFile(location_file, {
+      email: data.email,
+      name: data.name,
+      otp: data.otp,
+      userType: data.userType,
+      webOrgName,
+      verificationType: data.tokenVerificationType,
+    });
+
+    // Send mail based on configured mail client
+    const mailClient = process.env.EMAIL_CLIENT?.toLowerCase() || "smtp";
+
+    switch (mailClient) {
+      case "client":
+        ejs.renderFile(location_file, { email: data.email, name: data.name, otp: data.otp, userType: data.userType, webOrgName, verificationType: data.tokenVerificationType }, async function (err: any, htmlBody: any) {
+          if (err) {
+            console.log(err);
+          } else {
+            client
+              .sendMail({
+                from: {
+                  address: webOrgMail,
+                  name: webOrgName,
+                },
+                to: [
+                  {
+                    email_address: {
+                      address: data.email,
+                    },
+                  },
+                ],
+                subject: subject,
+                htmlbody: htmlBody,
+              })
+              .then((resp: any) => {
+                console.log("Email sent:", resp?.request_id);
+              })
+              .catch((err: any) => {
+                console.log("Email_err --->:", err.error.details);
+              });
+          }
+        }
+        );
+        break;
+
+      case "smtp":
+      default:
+        await transporter.sendMail({
+          from: webOrgMail,
+          to: data.email,
+          subject: subject,
+          html: htmlBody,
         });
+        console.log("Email sent via SMTP.");
+        break;
     }
+  } catch (err: any) {
+    console.error("sendEmailOtp error:", err?.error?.details || err);
   }
-  );
 };
+export interface SendPayslip {
+  email?: string
+  name?: string
+  month?: string
+  year?: number
+  from?: string
+  to?: string
+  filename?: string
+  uploadFilePath?: string
+  salaryId?: string
+}
 
-const sendPayslip = async (email: string, name: string, month: string, year: number) => {
+const sendPayslip = async (data: SendPayslip) => {
   let location_file = path.join(__dirname, "/sendPayslipMail.ejs");
   const webOrgName = webName;
-  ejs.renderFile(location_file, { email, name, month, year, webOrgName }, async function (err: any, htmlBody: any) {
-    if (err) {
-      console.log(err);
-    } else {
-      client
-        .sendMail({
-          from: {
-            address: "noreply@modenatechnology.net",
-            name: "Maham",
-          },
-          to: [
+  const subject = `Payslip for ${data.month} ${data.year}`
+  switch (mailClient.toLowerCase()) {
+    case "client":
+      try {
+        ejs.renderFile(location_file, { email: data.email, name: data.name, month: data.month, year: data.year, webOrgName }, async function (err: any, htmlBody: any) {
+          if (err) {
+            console.log(err);
+          } else {
+            client
+              .sendMail({
+                from: {
+                  address: data.from,
+                  name: webOrgName,
+                },
+                to: [
+                  {
+                    email_address: {
+                      address: data.to,
+                    },
+                  },
+                ],
+                subject: subject,
+                htmlbody: htmlBody,
+              })
+              .then((resp: any) => {
+                console.log("Email sent:", resp?.request_id);
+              })
+              .catch((err: any) => {
+                console.log("Email_err --->:", err.error.details);
+              });
+          }
+        }
+        );
+      } catch (error: any) {
+        console.log("Client Email error:", error?.error?.details || error);
+      }
+    case "smtp":
+    default:
+      try {
+        const htmlBody = await ejs.renderFile(location_file, { month: data.month, year: data.year, webOrgName: webOrgName, name: data?.name });
+        const info = await transporter.sendMail({
+          from: data.from,
+          to: data.to,
+          subject: subject,
+          html: htmlBody,
+          attachments: data.filename && data.uploadFilePath ? [
             {
-              email_address: {
-                address: email,
-              },
+              filename: data.filename,
+              path: data.uploadFilePath,
+              contentType: "application/pdf",
             },
-          ],
-          subject: `Your Account Credentials - Maham`,
-          htmlbody: htmlBody,
-        })
-        .then((resp: any) => {
-          console.log("Email sent:", resp?.request_id);
-        })
-        .catch((err: any) => {
-          console.log("Email_err --->:", err.error.details);
+          ] : [],
         });
-    }
+        if (info.messageId) {
+          fs.unlink(data.uploadFilePath, (err) => {
+            if (err) {
+              console.error(`Error deleting file ${data.uploadFilePath}: ${err}`);
+              return false;
+            } else {
+              console.log("Image deleted successfully.");
+              return true;
+            }
+          });
+          if (data.salaryId) {
+            await Salary.updateOne({ _id: data.salaryId }, { isEmailSent: true });
+          }
+        }
+      } catch (error) {
+        console.log("SMTP Email error:", error);
+      }
   }
-  );
 };
 
-const sendEmailPwdUsers = async (email: string, password: string, name: string, cmpName: string, userType: number) => {
+export interface SendEmailPwdUserData {
+  email: string;
+  password: string;
+  name: string;
+  cmpName: string;
+  cmpEmail: string;
+  userType: number;
+}
+
+const sendEmailPwdUsers = async (data: SendEmailPwdUserData) => {
   const webOrgName = webName;
-  // const webOrgName = userType == UserType.COMPANY ? webName : cmpName;
-  const webOrgLink = userType == UserType.SITES ? `${webUrl}/site` : `${webUrl}/company`;
+  const webOrgLink = data.userType == UserType.SITES ? `${webUrl}/site` : `${webUrl}/company`;
+  const webOrgMail = `"${data.userType === UserType.COMPANY ? webOrgName : data.cmpName || webOrgName}" <${data.userType === UserType.COMPANY ? smtpFromEmail : data.cmpEmail || smtpFromEmail}>`;
+
   let location_file = path.join(__dirname, "/sendUserCreadMail.ejs");
-  ejs.renderFile(location_file, { email, password, name, cmpName, userType: String(userType), webOrgLink, webOrgName, iosAppLink, androidAppLink }, async function (err: any, htmlBody: any) {
-    if (err) {
-      console.log(err);
-    } else {
-      client
-        .sendMail({
-          from: {
-            address: "noreply@modenatechnology.net",
-            name: "Maham",
-          },
-          to: [
-            {
-              email_address: {
-                address: email,
+  const subject = `Login Credentials`;
+  switch (mailClient.toLowerCase()) {
+    case "client":
+      ejs.renderFile(location_file, { email: data.email, password: data.password, name: data.name, cmpName: data.cmpName, userType: String(data.userType), webOrgLink, webOrgName, iosAppLink, androidAppLink }, async function (err: any, htmlBody: any) {
+        if (err) {
+          console.log(err);
+        } else {
+          client
+            .sendMail({
+              from: {
+                address: webOrgMail,
+                name: webOrgName,
               },
-            },
-          ],
-          subject: `Your Account Credentials - Maham`,
-          htmlbody: htmlBody,
-        })
-        .then((resp: any) => {
-          console.log("Email sent:", resp?.request_id);
-        })
-        .catch((err: any) => {
-          console.log("Email_err --->:", err.error.details);
-        });
-    }
+              to: [
+                {
+                  email_address: {
+                    address: data.email,
+                  },
+                },
+              ],
+              subject: subject,
+              htmlbody: htmlBody,
+            })
+            .then((resp: any) => {
+              console.log("Email sent:", resp?.request_id);
+            })
+            .catch((err: any) => {
+              console.log("Email_err --->:", err.error.details);
+            });
+        }
+      }
+      );
+    case "smtp":
+    default:
+      const htmlBody = await ejs.renderFile(location_file, { email: data.email, password: data.password, name: data.name, cmpName: data.cmpName, userType: String(data.userType), webOrgLink, webOrgName, iosAppLink, androidAppLink });
+      await transporter.sendMail({
+        from: webOrgMail,
+        to: data.email,
+        subject: subject,
+        html: htmlBody,
+      });
   }
-  );
+
 };
 
 export default {
   sendEmailOtp,
   sendPayslip,
-  sendEmailPwdUsers
+  sendEmailPwdUsers,
 }
