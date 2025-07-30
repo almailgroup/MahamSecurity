@@ -1,42 +1,52 @@
 import path from "path";
-import ejs from 'ejs';
+import fs from "fs";
+import ejs from "ejs";
+import nodemailer from "nodemailer";
 import { ENV } from "../utils/config/envConfig";
 import { tokenVerificationType, UserType } from "../utils/enum";
-import nodemailer from "nodemailer";
-import fs from "fs";
 import { Salary } from "../models/salaryModel";
-const url = ENV.MAIL_URL;
-const token = ENV.MAIL_TOKEN;
-const webName = ENV.WEB_NAME;
-const smtpFromEmail = ENV.SMTP_FROM_EMAIL;
+
+const {
+  MAIL_URL: url,
+  MAIL_TOKEN: token,
+  WEB_NAME: webName,
+  SMTP_FROM_EMAIL: smtpFromEmail,
+  EMAIL_CLIENT: mailClient = "smtp",
+  SMTP_HOST,
+  SMTP_PORT,
+  SMTP_USER,
+  SMTP_PASS,
+  WEB_URL: webUrl,
+  PLAYSTORE_URL: androidAppLink,
+  APPSTORE_URL: iosAppLink,
+} = ENV;
+
 const zeptomail = require("zeptomail");
 const { SendMailClient } = zeptomail;
-let client = new SendMailClient({ url, token });
-const webUrl = ENV.WEB_URL;
-const androidAppLink = ENV.PLAYSTORE_URL;
-const iosAppLink = ENV.APPSTORE_URL;
-const mailClient = ENV.EMAIL_CLIENT;
+const client = new SendMailClient({ url, token });
 
-let transporter = nodemailer.createTransport({
-  host: ENV.SMTP_HOST,
-  port: Number(ENV.SMTP_PORT),
+const transporter = nodemailer.createTransport({
+  host: SMTP_HOST,
+  port: Number(SMTP_PORT),
   secure: false,
   auth: {
-    user: ENV.SMTP_USER,
-    pass: ENV.SMTP_PASS,
+    user: SMTP_USER,
+    pass: SMTP_PASS,
   },
   tls: {
     rejectUnauthorized: false,
   },
 });
+
+// === SEND OTP EMAIL ===
 export interface SendEmailOtp {
-  email?: string
-  name?: string
-  otp?: string
-  userType: number
-  tokenVerificationType?: tokenVerificationType
-  cmpEmail?: string
-  cmpName?: string
+  email?: string;
+  name?: string;
+  otp?: string;
+  userType: number;
+  tokenVerificationType?: tokenVerificationType;
+  cmpEmail?: string;
+  cmpName?: string;
 }
 
 const sendEmailOtp = async (data: SendEmailOtp) => {
@@ -118,16 +128,18 @@ const sendEmailOtp = async (data: SendEmailOtp) => {
     console.error("sendEmailOtp error:", err?.error?.details || err);
   }
 };
+
+// === SEND PAYSLIP EMAIL ===
 export interface SendPayslip {
-  email?: string
-  name?: string
-  month?: string
-  year?: number
-  from?: string
-  to?: string
-  filename?: string
-  uploadFilePath?: string
-  salaryId?: string
+  email?: string;
+  name?: string;
+  month?: string;
+  year?: number;
+  from?: string;
+  to?: string;
+  filename?: string;
+  uploadFilePath?: string;
+  salaryId?: string;
 }
 
 const sendPayslip = async (data: SendPayslip) => {
@@ -206,6 +218,7 @@ const sendPayslip = async (data: SendPayslip) => {
   }
 };
 
+// === SEND USER CREDENTIALS EMAIL ===
 export interface SendEmailPwdUserData {
   email: string;
   password: string;
@@ -270,4 +283,4 @@ export default {
   sendEmailOtp,
   sendPayslip,
   sendEmailPwdUsers,
-}
+};
