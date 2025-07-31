@@ -1262,8 +1262,6 @@ const sendPayslipEmail = async (req: Request, res: Response) => {
         fs.mkdirSync(uploadDir, { recursive: true });
       }
       const uploadFilePath = path.join(uploadDir, filename);
-      console.log(uploadFilePath, newBuffer);
-      
       fs.writeFileSync(uploadFilePath, newBuffer);
 
       // Send email
@@ -1561,12 +1559,12 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
     const year = parseInt(req.query.year as string);
     if (!year) return throwError("salary.Year_required", StatusCodes.BAD_REQUEST);
 
+    // Get all guards once
     const guards = await User.aggregate([
       {
         $match: {
           companyId,
           userType: UserType.GUARD,
-          // isDeleted: 0,
         }
       },
       {
@@ -1577,60 +1575,89 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
           as: "guardDetails"
         }
       },
+      { $unwind: { path: "$guardDetails", preserveNullAndEmptyArrays: true } },
       {
-        $unwind: {
-          path: "$guardDetails",
-          preserveNullAndEmptyArrays: true
+        $lookup: {
+          from: "compnaysettings",
+          pipeline: [
+            {
+              $match: {
+                companyId: companyId,
+                type: SettingType.ADTTENDANCEDAY,
+                isDeleted: 0
+              }
+            },
+            { $limit: 1 }
+          ],
+          as: "salarySetting"
         }
       },
-      {
-        $match: {
-          $expr: {
-            $or: [
-              { $eq: ["$deletedAt", null] },
-              { $gte: ["$deletedAt", "$guardDetails.joinDate"] }
-            ]
-          }
-        }
-      },
+      { $unwind: { path: "$salarySetting", preserveNullAndEmptyArrays: true } },
       {
         $project: {
           _id: 1,
-          joinDate: "$guardDetails.joinDate"
+          joinDate: "$guardDetails.joinDate",
+          deletedAt: 1,
+          days: "$salarySetting.days"
         }
       }
     ]);
 
-    const result = [];
+    const result: any[] = [];
 
-    for (let month = 1; month <= 12; month++) {
-      const monthStart = moment().year(year).month(month).startOf("month").toDate();
+    // Prepare months
+    const months = Array.from({ length: 12 }, (_, i) => {
+      const start = moment().year(year).month(i).startOf("month").toDate();
+      const end = moment().year(year).month(i).endOf("month").toDate();
+      return { month: i + 1, start, end };
+    });
 
-      // Only include guards joined before or during the selected month
-      const eligibleGuards = guards.filter(g => !g.joinDate || new Date(g.joinDate) <= monthStart);
+    // Prepare salary map (guardId+month) -> salary
+    const allEligibleGuardIds = guards.map(g => g._id);
+    const salaries = await Salary.find({
+      guard: { $in: allEligibleGuardIds },
+      company: companyId,
+      year,
+      isDeleted: 0
+    }).lean();
+
+    const salaryMap = new Map();
+    for (const s of salaries) {
+      salaryMap.set(`${s.guard}_${s.month}`, s);
+    }
+
+    // Process all months in memory
+    for (const { month, start: monthStart, end: monthEnd } of months) {
+      const eligibleGuards = guards.filter(g => {
+        const joinDate = g.joinDate ? new Date(g.joinDate) : null;
+        const deletedAt = g.deletedAt ? new Date(g.deletedAt) : null;
+        if (!joinDate || joinDate > monthEnd) return false;
+        if (deletedAt && deletedAt < joinDate) return false;
+
+        const effectiveStart = joinDate > monthStart ? joinDate : monthStart;
+        const effectiveEnd = deletedAt && deletedAt < monthEnd ? deletedAt : monthEnd;
+        const workedDays = Math.ceil((effectiveEnd.getTime() - effectiveStart.getTime()) / (1000 * 60 * 60 * 24));
+        return !deletedAt || workedDays >= (g.days || 0);
+      });
+
       const eligibleGuardIds = eligibleGuards.map(g => g._id);
-
       if (eligibleGuardIds.length === 0) {
         result.push({
           month,
           year,
-          totalGuards: eligibleGuardIds.length,
+          totalGuards: 0,
           paid: 0,
           status: "NO_EMPLOYEES"
         });
         continue;
       }
 
-      // Fetch salary data for these guards
-      const salaries = await Salary.find({
-        guard: { $in: eligibleGuardIds },
-        company: companyId,
-        month,
-        year,
-        isDeleted: 0
-      });
+      let paidCount = 0;
+      for (const guardId of eligibleGuardIds) {
+        const salaryDoc = salaryMap.get(`${guardId}_${month}`);
+        if (salaryDoc?.isSalaryGiven) paidCount++;
+      }
 
-      const paidCount = salaries.filter(s => s.isSalaryGiven === true).length;
       let status = "PENDING";
       if (paidCount === 0) status = "PENDING";
       else if (paidCount === eligibleGuardIds.length) status = "COMPLETED";
@@ -1644,7 +1671,6 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
         status,
       });
     }
-
     return prepareSuccessResponse(StatusCodes.OK, req, res, "payroll.Monthly_status_fetched", result);
   } catch (error: any) {
     return prepareErrorResponse(
