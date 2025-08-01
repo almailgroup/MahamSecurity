@@ -16,7 +16,8 @@ const profileRoutesArray: RouteProps[] = [
         handler: profileController.getProfile,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view"], [UserType.SUPERVISOR]: ["company_profile_view"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view"], [UserType.SUPERVISOR]: ["company_profile_view"] }),
+            createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "get_profile_", message: "Too many OTP requests. Please try again after some time." })
         ]
     },
     {
@@ -25,7 +26,7 @@ const profileRoutesArray: RouteProps[] = [
         handler: profileController.updatePersonalDetails,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] }),
         ]
     },
     {
@@ -34,8 +35,8 @@ const profileRoutesArray: RouteProps[] = [
         handler: profileController.sendOtpToOldCredential,
         validation: validation("sendOtpToOldCredentialValidator"),
         middleware: [
-            createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "otp_limit_", message: "Too many OTP requests. Try again later." }),
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]), checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] })
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]), checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] }),
+            createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "verify_old_creds_", message: "Too many OTP requests. Please try again after some time." })
         ]
     },
     {
@@ -43,7 +44,10 @@ const profileRoutesArray: RouteProps[] = [
         path: '/change-credential',
         handler: profileController.changeCredential,
         validation: validation("changeCredentialValidator"),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
+        middleware: [
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
+            createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "verify_new_creds_", message: "Too many OTP requests. Please try again after some time." })
+        ]
     },
     {
         method: 'delete',

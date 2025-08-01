@@ -2,6 +2,7 @@ import rateLimit from "express-rate-limit";
 import RedisStore from "rate-limit-redis";
 import { Request } from "express";
 import Redis from "ioredis";
+import requestIp from "request-ip";
 
 const client: any = new Redis();
 
@@ -23,9 +24,11 @@ export const createRateLimiter = ({
     max,
     legacyHeaders: false,
     standardHeaders: true,
-    message: { success: false, message },
+    message: { success: false, error: message },
 
     keyGenerator: (req: Request) => {
+      const clientIp = requestIp.getClientIp(req);
+      console.log("clientIp::::::", clientIp);
       const ip = req.ip;
       const userId = (req as any)?.user?._id?.toString(); // May be undefined
       const key = userId ? `${userId}_${ip}` : `anon_${ip}`;
