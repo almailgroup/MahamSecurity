@@ -354,6 +354,9 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
 // Forgot password
 async function forgotPassword(req: Request, res: Response) {
   try {
+    const ipAdd = req.ip.split(":").pop()
+    console.log({ ipAdd });
+
     const { type, email, mobile, loginUserType } = <ForgotPasswordBodyPayload>req.body;
 
     let filter: any = { isDeleted: 0, isActive: 1 };
