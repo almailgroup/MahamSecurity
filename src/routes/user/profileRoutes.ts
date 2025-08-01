@@ -7,6 +7,7 @@ import profileController from "../../controllers/user/profileController";
 import { validation } from "../../utils/validations/validateRequest";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
+import { createRateLimiter } from "../../utils/helper/rateLimiter";
 
 const profileRoutesArray: RouteProps[] = [
     {
@@ -33,6 +34,7 @@ const profileRoutesArray: RouteProps[] = [
         handler: profileController.sendOtpToOldCredential,
         validation: validation("sendOtpToOldCredentialValidator"),
         middleware: [
+            createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "otp_limit_", message: "Too many OTP requests. Try again later." }),
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]), checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] })
         ]
     },

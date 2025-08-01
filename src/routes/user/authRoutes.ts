@@ -6,6 +6,7 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import authController from "../../controllers/user/authController";
 import { UserType } from "../../utils/enum";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
+import { createRateLimiter } from "../../utils/helper/rateLimiter";
 
 const authRoutesArray: RouteProps[] = [
   {
@@ -47,6 +48,7 @@ const authRoutesArray: RouteProps[] = [
     path: "/forgot-password",
     handler: authController.forgotPassword,
     validation: validation("forgotPasswordValidator"),
+    middleware: [createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "otp_limit_", message: "Too many OTP requests. Try again later." })]
   },
   {
     method: 'post',
@@ -59,6 +61,7 @@ const authRoutesArray: RouteProps[] = [
     path: '/resend-otp',
     handler: authController.resendOtp,
     validation: validation('resendOtpValidator'),
+    middleware: [createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "otp_limit_", message: "Too many OTP requests. Try again later." })]
   },
   {
     method: "post",
