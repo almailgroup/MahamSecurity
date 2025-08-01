@@ -17,7 +17,6 @@ const profileRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view"], [UserType.SUPERVISOR]: ["company_profile_view"] }),
-            createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "get_profile_", message: "Too many OTP requests. Please try again after some time." })
         ]
     },
     {

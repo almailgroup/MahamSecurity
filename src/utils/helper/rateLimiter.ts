@@ -29,9 +29,8 @@ export const createRateLimiter = ({
     keyGenerator: (req: Request) => {
       const clientIp = requestIp.getClientIp(req);
       console.log("clientIp::::::", clientIp);
-      const ip = req.ip;
       const userId = (req as any)?.user?._id?.toString(); // May be undefined
-      const key = userId ? `${userId}_${ip}` : `anon_${ip}`;
+      const key = userId ? `${userId}_${clientIp}` : `anon_${clientIp}`;
       console.log("RateLimiter key:", key);
       return key;
     },

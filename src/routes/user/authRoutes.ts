@@ -48,7 +48,7 @@ const authRoutesArray: RouteProps[] = [
     path: "/forgot-password",
     handler: authController.forgotPassword,
     validation: validation("forgotPasswordValidator"),
-    // middleware: [createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "forgot_password_", message: "Too many OTP requests. Please try again after some time." })]
+    middleware: [createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "forgot_password_", message: "Too many OTP requests. Please try again after some time." })]
   },
   {
     method: 'post',
