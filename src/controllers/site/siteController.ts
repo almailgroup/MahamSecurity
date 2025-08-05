@@ -41,9 +41,9 @@ async function createSite(req: Request, res: Response) {
             address: { fullAddress: address, city, state, country },
 
         };
-        const findCmp: any = await Company.findOne({ company: companyIdFromUser, isDeleted: 0 }).populate({path: 'company',select: "email"})
+        const findCmp: any = await Company.findOne({ company: companyIdFromUser, isDeleted: 0 }).populate({ path: 'company', select: "email" })
         await User.create(userPayload);
-        await sendEmailAndPwdUser(email, password, name, findCmp?.companyName,findCmp?.company?.email, UserType.SITES);
+        await sendEmailAndPwdUser(email, password, name, findCmp?.companyName, findCmp?.company?.email, UserType.SITES);
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
@@ -195,12 +195,14 @@ async function getSiteById(req: Request, res: Response) {
 async function updateSite(req: Request, res: Response) {
     try {
         const companyIdFromUser: any = await getCompanyId(req);
-        // const { siteId, name, email, mobile, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
         const { siteId, name, email, mobile, address, city, state, country, countryId, stateId, cityId } = req.body;
 
-        // find site
-        const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITES)
+        const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITES);
         if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+
+        // Store original email and mobile before update
+        const originalEmail = site.email;
+        const originalMobile = site.mobile;
 
         if (countryId) await countriesController.getCountryById(countryId);
         if (stateId) await countriesController.getStateById(countryId || site.countryId, stateId);
@@ -220,14 +222,16 @@ async function updateSite(req: Request, res: Response) {
             ? { address: { ...(site.address || {}), ...addressFields } }
             : {};
 
-        // Construct update object
         const updateData = Object.fromEntries(
             Object.entries({
-                // name, email, mobile, ...mergedAddress, countryId, stateId, cityId, location: { type: "Point", coordinates },
-                name, email, mobile, ...mergedAddress, countryId
-
+                name,
+                email,
+                mobile,
+                ...mergedAddress,
+                countryId,
             }).filter(([_, v]) => v !== undefined && v !== null && v !== "")
         );
+
         updateData.stateId = stateId || null;
         updateData.cityId = cityId || null;
 
@@ -235,9 +239,23 @@ async function updateSite(req: Request, res: Response) {
             await User.findByIdAndUpdate(siteId, { $set: updateData });
         }
 
+        // Check for logout condition
+        const mobileChanged = mobile && mobile !== originalMobile;
+        const emailChanged = email && email !== originalEmail;
+
+        if (mobileChanged || emailChanged) {
+            await invalidateAllUserTokens(siteId);
+            await emitForceLogout(siteId, "Your credentials were updated. Please log in again.");
+        }
+
         return prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_updated");
     } catch (error: any) {
-        return prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 }
 

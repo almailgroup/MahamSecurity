@@ -40,7 +40,7 @@
     "inactive_account": "Your account is inactive",
     "user_not_login_app": "This user has not logged in through the app",
     "user_not_login_web": "This user has not logged in through the web",
-    "account_deleted" : "Your account has been deleted"
+    "account_deleted": "Your account has been deleted"
   },
   "common": {
     "mobile": "mobile",
@@ -660,7 +660,7 @@
     "Instruction_id_required": "Instruction id is required.",
     "Instruction_already_exists": "Title already exists.",
     "Invalid_instructions": "Invalid instructions.",
-    "Instruction_belongs_to_deleted_site":"This instruction belongs to a deleted site"
+    "Instruction_belongs_to_deleted_site": "This instruction belongs to a deleted site"
   },
   "site": {
     "Site_created": "Site created successfully.",
@@ -746,7 +746,7 @@
     "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date.",
     "No_running_schedule": "No running schedule found.",
     "Running_schedule_fetched": "Running schedule fetched successfully.",
-    "Cannot_schedule_for_today":"Cannot schedule a shift that has already started.",
+    "Cannot_schedule_for_today": "Cannot schedule a shift that has already started.",
     "Cannot_delete_same_day_checkin_checkout": "Cannot delete today's scheduling if guard already checked in.",
     "Cannot_deactive_same_day_checkin_checkout": "Cannot deactive today's scheduling if guard already checked in.",
     "Cannot_update_running_scheduling": "You can change only instructions and todate because this schedule is already in progress (the guard has checked in)."
@@ -796,12 +796,12 @@
     "Cannot_apply_on_holiday": "Cannot apply leave on a holiday",
     "Cannot_apply_on_unavailable_day": "Leave can't be applied – no availability set for this day",
     "Bulk_leave_status_updated": "Leave requests processed successfully.",
-    "LeaveId_required" : "leaveId required.",
-    "Leaves_required" : "leaves are required.",
+    "LeaveId_required": "leaveId required.",
+    "Leaves_required": "leaves are required.",
     "Approve_successful": "Leave request approved successfully.",
     "Reject_successful": "Leave request rejected successfully.",
     "leave_pending_error": "There is a pending leave request for this month. Please approve or reject it before releasing salary.",
-    "No_valid_leave_days":"Leave Request includes non-working days."
+    "No_valid_leave_days": "Leave Request includes non-working days."
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",
@@ -858,7 +858,7 @@
     "Bank_details_not_updated": "Bank details not updated",
     "Dashboard_summary_fetched": "Payroll dashboard summary fetched successfully.",
     "Monthly_status_fetched": "Monthly status fetch successfully.",
-    "not_found" : "Payroll setting not found"
+    "not_found": "Payroll setting not found"
   },
   "note": {
     "title_required": "Title is required.",
@@ -881,7 +881,7 @@
     "delete_all_notification_success": "All notifications deleted successfully."
   },
   "salary": {
-    "Month_year_required" : "Month and year are required.",
+    "Month_year_required": "Month and year are required.",
     "Invalid_month_or_year": "Invalid month or year.",
     "Already_exists_for_month": "Salary already exists for this month.",
     "Released_successfully": "Salary released successfully.",
@@ -1033,7 +1033,7 @@
     "no_special_characters": "Role name cannot contain special characters.",
     "name_only_letters": "Name must only include alphabetic characters.",
     "role_already_in_use_status": "This role is currently in use and cannot be inactivated.",
-    "role_inactive" : "Your role is inactive."
+    "role_inactive": "Your role is inactive."
   },
   "dashboard": {
     "Data_fetched_successfully": "Admin Dashboard data fetched successfully",
@@ -1062,9 +1062,9 @@
     "Unauthorized_to_delete_complaint": "You are not authorized to delete this complaint.",
     "Complaint_already_deleted": "Complaint already deleted.",
     "Cannot_delete_resolved_complaint": "Cannot delete a resolved complaint.",
-    "status_required":"Status is required.",
-    "status_number":"Status must be a number.",
-    "Complaint_status_updated_successfully":"Complaint status updated successfully.",
+    "status_required": "Status is required.",
+    "status_number": "Status must be a number.",
+    "Complaint_status_updated_successfully": "Complaint status updated successfully.",
     "reply_string": "Reply must be a string.",
     "reply_min": "Reply must be at least 2 characters long.",
     "reply_max": "Reply cannot exceed 255 characters.",
@@ -1080,23 +1080,23 @@
     "add_push_token_success": "Push token added successfully.",
     "pushToken_required": "Push token is required."
   },
-  "cms":{
-    "Term_and_condition_updated":"Cms updated successfully.",
-    "Missing_required_fields":"Missing required fields.",
-    "Term_and_condition_retrieved":"Cms retrieved successfully."
+  "cms": {
+    "Term_and_condition_updated": "Cms updated successfully.",
+    "Missing_required_fields": "Missing required fields.",
+    "Term_and_condition_retrieved": "Cms retrieved successfully."
   },
-  "setting":{
-  "days_min":"Day must be at least 0",
-  "days_max":"Day cannot exceed 27",
-  "created_successfully": "Setting created successfully.",
-  "updated_successfully": "Setting updated successfully.",
-  "not_found": "Setting not found.",
-   "fetched_successfully": "Settings fetched successfully",
-   "Invalid_setting_id": "Invalid setting id.",
-   "already_deleted": "Setting already deleted.",
-   "deleted_successfully": "Setting deleted successfully."
+  "setting": {
+    "days_min": "Day must be at least 0",
+    "days_max": "Day cannot exceed 27",
+    "created_successfully": "Setting created successfully.",
+    "updated_successfully": "Setting updated successfully.",
+    "not_found": "Setting not found.",
+    "fetched_successfully": "Settings fetched successfully",
+    "Invalid_setting_id": "Invalid setting id.",
+    "already_deleted": "Setting already deleted.",
+    "deleted_successfully": "Setting deleted successfully."
   },
-   "rate_limit": {
+  "rate_limit": {
     "too_many_requests": "Too many OTP requests. Please try again after some time."
   }
 }

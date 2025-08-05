@@ -558,20 +558,26 @@ async function updateGuard(req: Request, res: Response) {
       removeDocument,
       notes,
     } = req.body;
+
     const trimmedName = name?.trim();
     const trimmedNote = notes?.trim();
+
     const guard = await User.findOne({
       _id: guardId,
       companyId: companyIdFromUser,
       userType: UserType.GUARD,
       isDeleted: 0,
-      // isActive: 1,
     });
+
     if (!guard) {
       throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
     }
 
-    // Create documents if guardDocument array exists
+    // Store original email and mobile before update
+    const originalEmail = guard.email;
+    const originalMobile = guard.mobile;
+
+    // Handle documents
     const newDocs =
       guardDocument?.length > 0
         ? await uploadHelper.createDocuments(
@@ -581,7 +587,6 @@ async function updateGuard(req: Request, res: Response) {
         )
         : [];
 
-    // Handle document removal if removeDocument array is provided
     if (
       removeDocument &&
       Array.isArray(removeDocument) &&
@@ -613,9 +618,7 @@ async function updateGuard(req: Request, res: Response) {
         ...mergedAddress,
         countryId,
         location: { coordinates },
-      }).filter(
-        ([_, value]) => value !== undefined && value !== null && value !== ""
-      )
+      }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     );
     userUpdateData.stateId = stateId || null;
     userUpdateData.cityId = cityId || null;
@@ -631,17 +634,25 @@ async function updateGuard(req: Request, res: Response) {
         guardType,
         joinDate,
         notes: trimmedNote,
-      }).filter(
-        ([_, value]) => value !== undefined && value !== null && value !== ""
-      )
+      }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     );
 
-    // Update both Guard and User in parallel
+    // Update guard and user
     await Promise.all([
       User.findByIdAndUpdate(guardId, { $set: userUpdateData }),
       Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true }),
     ]);
-    // Ensure payroll exists; create default if not
+
+    // Check for logout condition
+    const mobileChanged = mobile && mobile !== originalMobile;
+    const emailChanged = email && email !== originalEmail;
+
+    if (mobileChanged || emailChanged) {
+      await invalidateAllUserTokens(guardId);
+      await emitForceLogout(guardId, "Your credentials were updated. Please log in again.");
+    }
+
+    // Ensure payroll setting exists
     const existingPayroll = await PayrollSetting.findOne({
       guard: guardId,
       company: companyIdFromUser,
