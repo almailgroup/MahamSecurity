@@ -103,7 +103,7 @@ export default function Google2fa({ values }: Google2faProps) {
     <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card">
       <div className="lg:col-span-3 xl:col-span-2 right-part">
         <div style={{ backgroundImage: `url(${ImagePath}/auth/login-bg.webp)` }} className="bg-cover bg-center h-full px-4 sm:px-6 py-10 lg:p-10 lg:flex flex-col lg:items-start lg:justify-between">
-          <Link href={`/${lng}/dashboard`} className="lg:hidden block mb-6">
+          <Link href={`/${lng}/${webUser}`} className="lg:hidden block mb-6">
             <MainLogo className="h-10 text-primary dark:text-white" />
           </Link>
           <H2 className={"text-white !leading-normal mt-auto"}>
@@ -114,7 +114,7 @@ export default function Google2fa({ values }: Google2faProps) {
       </div>
       <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-10 xl:p-10 lg:min-h-screen">
         <div className="flex flex-col max-w-md mx-auto h-full">
-          <Link href={`/${lng}/dashboard`} className="hidden lg:block">
+          <Link href={`/${lng}/${webUser}`} className="hidden lg:block">
             <MainLogo className="h-10 text-primary dark:text-white" />
           </Link>
           <div className="lg:pt-16 xl:pt-20 ">

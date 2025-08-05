@@ -39,7 +39,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
 
   const [searchText, setSearchText] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
-  const [limit, setLimit] = useState(30)
+  const [limit, setLimit] = useState(31)
   const [total, setTotal] = useState(0)
   const [siteId, setSiteId] = useState<string>("")
   const [guardId, setGuardId] = useState<string>("")
@@ -278,7 +278,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
 
   // Pagination component
   const Pagination = () => {
-    if (filterMode === "30days" || totalPages <= 1) return null
+    if (totalPages <= 1) return null
 
     return (
       <div className="flex items-right justify-end px-4 py-3 border-t">

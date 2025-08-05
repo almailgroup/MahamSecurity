@@ -102,7 +102,7 @@ const ForgotPassword = () => {
 
             <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-14 xl:py-20 lg:min-h-screen">
                 <div className="flex flex-col max-w-md mx-auto h-full">
-                    <Link href={`/${lng}/dashboard`} className="hidden lg:block">
+                    <Link href={`/${lng}/${webUser}`} className="hidden lg:block">
                         <MainLogo className="h-16 text-primary dark:text-white mx-auto" />
                     </Link>
 

@@ -2,28 +2,13 @@
 import { Button } from "@/components/ui/button";
 
 import { Input } from "@/components/ui/input";
-import { InputPassWord } from "@/components/ui/input-password";
-import { FC, useEffect, useMemo, useState } from "react";
-import { useFormik, FormikProvider, ErrorMessage } from "formik";
-import { useQuery, useMutation, useQueryClient } from "react-query";
+import { FC, useState } from "react";
 import { toast } from "react-toastify";
-import { Calendar, ChevronRight, Loader, Mail, Plus, X } from "lucide-react";
-import { InputIcon } from "@/components/ui/input-icon";
-import { addCompanyApi, editCompanyApi, getPackageApi } from "@/actions/authAction";
-import PhoneInput from "@/components/ui/phone-input";
-import { t } from "i18next";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
-
-import { companyValidationSchema } from "@/validation/validations";
-import DatePickerRange from "@/components/ui/DatePickerRange";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-
-import { createZodValidator, handleApiError } from "@/lib/validation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { MONTHS } from "@/actions/clientCommon";
-
 
 interface HolidayModalProps {
     open: boolean;
@@ -33,7 +18,6 @@ interface HolidayModalProps {
     currentYear: number
     handleSubmitLeave: (title: string) => void;
 }
-
 
 const HolidayModal: FC<HolidayModalProps> = ({
     open,
