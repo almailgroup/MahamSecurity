@@ -12,7 +12,7 @@ import { generateOtpToken } from "../../utils/helper/otpHelper";
 import { checkAvailable, getCompanyId } from "../../utils/helper/userHelper";
 import { tokenVerificationType } from "../../utils/enum";
 import { ChangeCredentialPayload, UserPayload } from "../../utils/interface/user";
-import redisClient, { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
+import redisClient, { invalidateAllUserTokens, safeDecrement } from "../../utils/helper/redisHelper";
 import { UserType } from "../../utils/enum";
 import { Company } from "../../models/companyModel";
 import { Guard } from "../../models/guardModel";
@@ -224,6 +224,8 @@ async function sendOtpToOldCredential(req: Request, res: Response) {
             );
         }
     } catch (error: any) {
+        const redisKey = (req as any)?.rateLimitKey;
+        if (redisKey) await safeDecrement(redisKey);
         return await prepareErrorResponse(
             req,
             res,
@@ -297,6 +299,8 @@ async function changeCredential(req: Request, res: Response) {
             );
         }
     } catch (error: any) {
+        const redisKey = (req as any)?.rateLimitKey;
+        if (redisKey) await safeDecrement(redisKey);
         return await prepareErrorResponse(
             req,
             res,

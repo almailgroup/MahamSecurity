@@ -48,7 +48,7 @@ const authRoutesArray: RouteProps[] = [
     path: "/forgot-password",
     handler: authController.forgotPassword,
     validation: validation("forgotPasswordValidator"),
-    middleware: [createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "forgot_password_", message: "Too many OTP requests. Please try again after some time." })]
+    middleware: [createRateLimiter("forgotPassword")]
   },
   {
     method: 'post',
@@ -61,7 +61,7 @@ const authRoutesArray: RouteProps[] = [
     path: '/resend-otp',
     handler: authController.resendOtp,
     validation: validation('resendOtpValidator'),
-    middleware: [createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "resend_otp_", message: "Too many OTP requests. Please try again after some time." })]
+    middleware: [createRateLimiter("resendOtp")]
   },
   {
     method: "post",

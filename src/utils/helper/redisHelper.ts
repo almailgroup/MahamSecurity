@@ -31,5 +31,20 @@ export const invalidateAllUserTokens = async (userId: string) => {
   }
 };
 
+export const safeDecrement = async (key: string): Promise<number> => {
+  if (!key) return 0;
+
+  const exists = await redisClient.exists(key);
+  if (!exists) return 0;
+
+  const newValue = await redisClient.decr(key);
+
+  if (newValue < 0) {
+    await redisClient.set(key, 0);
+    return 0;
+  }
+
+  return newValue;
+};
 
 export default redisClient

@@ -21,7 +21,7 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
                 .refine((val) => /^[a-f\d]{24}$/i.test(val), {
                     message: req.t("task.guard_invalid"),
                 }),
-             title: z
+            title: z
                 .string({
                     required_error: req.t("validation.title_required"),
                     invalid_type_error: req.t("validation.title_string"),
@@ -59,7 +59,11 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
                     message: req.t("task.end_date_cannot_be_past"),
                 }
             ),
-            type: z.number().optional(),
+            type: z
+                .number({ required_error: req.t("validation.type_required") })
+                .int()
+                .min(1)
+                .max(2),
         })
         .refine(
             (data) => {

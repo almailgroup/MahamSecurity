@@ -35,7 +35,7 @@ const profileRoutesArray: RouteProps[] = [
         validation: validation("sendOtpToOldCredentialValidator"),
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]), checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] }),
-            createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "verify_old_creds_", message: "Too many OTP requests. Please try again after some time." })
+            createRateLimiter("verifyOldCreds")
         ]
     },
     {
@@ -45,7 +45,7 @@ const profileRoutesArray: RouteProps[] = [
         validation: validation("changeCredentialValidator"),
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
-            createRateLimiter({ max: 5, windowMs: 1 * 60 * 60 * 1000, keyPrefix: "verify_new_creds_", message: "Too many OTP requests. Please try again after some time." })
+            createRateLimiter("verifyNewCreds")
         ]
     },
     {

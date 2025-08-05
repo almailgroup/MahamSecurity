@@ -1,49 +1,76 @@
 {
-  "auth": {
-    "login": "{{name}} erfolgreich angemeldet.",
-    "generate_google_2fa": "Google 2FA erfolgreich generiert.",
-    "google_2fa_disable": "Google 2FA erfolgreich deaktiviert.",
-    "google_2fa_enable": "Google 2FA erfolgreich aktiviert.",
-    "2fa_enable": "Ihre 2FA ist aktiviert.",
+"auth": {
+  "login": "Erfolgreich eingeloggt.",
+  "generate_google_2fa": "Google 2FA erfolgreich generiert.",
+  "google_2fa_disable": "Google 2FA wurde erfolgreich deaktiviert.",
+  "google_2fa_enable": "Google 2FA wurde erfolgreich aktiviert.",
+  "2fa_enable": "Deine 2FA ist aktiviert.",
 
-    "email_otp_send": "OTP wurde erfolgreich an Ihre E-Mail gesendet.",
-    "mobile_otp_send": "OTP wurde erfolgreich an Ihr Mobiltelefon gesendet.",
-    "invalid_otp": "Google 2FA OTP ist ungültig.",
-    "fail_otp_verification": "Bei der OTP-Verifizierung ist ein Fehler aufgetreten.",
-    "otp_verified": "OTP erfolgreich verifiziert.",
-    "email_otp_resend": "OTP wurde erfolgreich erneut an Ihre E-Mail gesendet.",
-    "mobile_otp_resend": "OTP wurde erfolgreich erneut an Ihr Mobiltelefon gesendet.",
+  "email_otp_send": "OTP wurde erfolgreich an deine E-Mail gesendet.",
+  "mobile_otp_send": "OTP wurde erfolgreich an dein Handy gesendet.",
+  "invalid_g2a_otp": "Ungültiges Google 2FA-OTP.",
+  "fail_otp_verification": "Beim Verifizieren des OTP ist ein Fehler aufgetreten.",
+  "otp_verified": "OTP erfolgreich verifiziert.",
+  "mobile_not_verified": "Mobilnummer ist nicht verifiziert.",
+  "email_not_verified": "E-Mail ist nicht verifiziert.",
+  "otp_expired": "OTP ist abgelaufen.",
 
-    "token_not_found": "Token nicht gefunden.",
-    "generate_refresh_token": "Refresh-Token erfolgreich generiert.",
-    "refresh_token_expired": "Token abgelaufen.",
-    "token_expired": "Authentifizierungs-Token abgelaufen.",
+  "token_not_found": "Token nicht gefunden.",
+  "generate_refresh_token": "Refresh-Token erfolgreich generiert.",
+  "refresh_token_expired": "Refresh-Token ist abgelaufen.",
+  "token_expired": "Auth-Token ist abgelaufen.",
+  "invalid_token": "Ungültiger Token.",
 
-    "logout": "{{roleName}} erfolgreich abgemeldet.",
-    "invalid_type": "Ungültiger Anmeldetyp.",
+  "logout": "Erfolgreich ausgeloggt.",
+  "invalid_type": "Ungültiger Typ.",
+  "invalid_verify_type": "Ungültiger Verifizierungstyp.",
 
-    "password_updated": "Passwort erfolgreich aktualisiert."
-  },
-  "user": {
-    "invalid_user_id": "Ungültige Benutzer-ID.",
-    "user_not_found": "Benutzer nicht gefunden.",
-    "inactive_account": "Ihr Konto ist inaktiv.",
-    "profile_updated": "Profil erfolgreich aktualisiert."
-  },
-  "common": {
-    "mobile": "Mobiltelefon",
-    "email": "E-Mail",
-    "user": "Benutzer"
-  },
-  "error": {
-    "internal_server_error": "Interner Serverfehler.",
-    "invalid_base64_image_format": "Ungültiges Base64-Bildformat.",
-    "invalid_image_format": "Ungültiges Bildformat.",
-    "Unsupported_image_format": "Nicht unterstütztes Bildformat.",
-    "File_size_too_large": "Dateigröße zu groß, bitte laden Sie Dateien unter ${fileSizeInMB} MB hoch.",
-    "No_files_uploaded": "Keine Dateien hochgeladen.",
-    "File_size_exceeds_the_maximum_limit": "Dateigröße überschreitet das maximale Limit, bitte laden Sie ${isVideo ? 'Videos unter 30 MB' : 'Bilder unter 5 MB'} hoch."
-  },
+  "password_updated": "Passwort erfolgreich aktualisiert.",
+
+  "access_denied": "Zugriff verweigert. Erforderliche Rollen: [${allowed}], aber deine Rolle ist: ${currentRole}",
+  "token_expired_or_invalidated": "Token ist abgelaufen oder ungültig gemacht worden.",
+  "access_token_missing": "Zugriffstoken fehlt.",
+  "invalid_token_payload": "Ungültiger Token-Payload."
+},
+"user": {
+  "created_successfully": "Benutzer erfolgreich erstellt.",
+  "invalid_user_id": "Ungültige Benutzer-ID.",
+  "user_not_found": "Benutzer nicht gefunden.",
+  "profile_updated": "Profil erfolgreich aktualisiert.",
+  "inactive_account": "Dein Konto ist inaktiv.",
+  "user_not_login_app": "Dieser Benutzer hat sich nicht über die App angemeldet.",
+  "user_not_login_web": "Dieser Benutzer hat sich nicht über das Web angemeldet.",
+  "account_deleted": "Dein Konto wurde gelöscht."
+},
+"common": {
+  "mobile": "Handy",
+  "email": "E-Mail",
+  "user": "Benutzer",
+  "Countries_retrieved": "Länder erfolgreich abgerufen.",
+  "Country_not_found": "Länder nicht gefunden.",
+  "country_id_required": "Länder-ID erforderlich.",
+  "State_not_found": "Bundesländer nicht gefunden.",
+  "States_retrieved": "Bundesländer erfolgreich abgerufen.",
+  "state_id_required": "Bundesland-ID erforderlich.",
+  "City_not_found": "Städte nicht gefunden.",
+  "Cities_retrieved": "Städte erfolgreich abgerufen."
+},
+"error": {
+  "internal_server_error": "Interner Serverfehler.",
+  "invalid_base64_image_format": "Ungültiges Base64-Bildformat.",
+  "invalid_image_format": "Ungültiges Bildformat.",
+  "Unsupported_image_format": "Nicht unterstütztes Bildformat.",
+  "File_size_too_large": "Dateigröße zu groß, bitte lade Dateien unter ${fileSizeInMB} MB hoch.",
+  "No_files_uploaded": "Keine Dateien hochgeladen.",
+  "File_size_exceeds_the_maximum_limit": "Dateigröße überschreitet das zulässige Limit, bitte lade ${isVideo ? 'Videos unter 30 MB' : 'Bilder unter 5 MB'} hoch.",
+  "Missing_upload_type": "Fehlender Upload-Typ.",
+  "Only_image_files_allowed_for_profile": "Nur Bilddateien für Profil-Uploads erlaubt: PNG, JPG, JPEG, WEBP.",
+  "Missing_required_parameters": "Fehlende erforderliche Parameter.",
+  "package_not_found": "Paket nicht gefunden.",
+  "expiry_date_in_past": "Das Firmenpaket ist abgelaufen.",
+  "Contact_company_expire_package": "Dein Firmenpaket ist abgelaufen. Bitte kontaktiere das Unternehmen, um es zu verlängern.",
+  "expiry_date_must_be_future": "Ablaufdatum muss in der Zukunft liegen."
+},
   "validation": {
     "token_required": "Token ist erforderlich.",
     "type_required": "Typ ist erforderlich.",
@@ -233,5 +260,8 @@
     "SMTP_settings_updated": "SMTP-Einstellungen erfolgreich aktualisiert.",
     "SMTP_settings_fetched": "SMTP-Einstellungen erfolgreich abgerufen.",
     "_id_required_to_update_settings": "ID ist erforderlich, um die Einstellungen zu aktualisieren."
+  },
+   "rate_limit": {
+    "too_many_requests": "Zu viele OTP-Anfragen. Bitte versuchen Sie es später erneut."
   }
 }

@@ -3,7 +3,7 @@ import { User } from "../../models/userModel";
 import { compare } from "bcrypt";
 import DeviceDetector from "node-device-detector";
 import Os from "os";
-import redisClient, { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
+import redisClient, { invalidateAllUserTokens, safeDecrement } from "../../utils/helper/redisHelper";
 import { PushToken } from "../../models/pushTokenModel";
 import QRCode from "qrcode";
 import speakeasy from "speakeasy";
@@ -354,9 +354,6 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
 // Forgot password
 async function forgotPassword(req: Request, res: Response) {
   try {
-    const ipAdd = req.ip.split(":").pop()
-    console.log({ ipAdd });
-
     const { type, email, mobile, loginUserType } = <ForgotPasswordBodyPayload>req.body;
 
     let filter: any = { isDeleted: 0, isActive: 1 };
@@ -383,7 +380,7 @@ async function forgotPassword(req: Request, res: Response) {
 
     // check compnay package
     await checkCompanyPackageWithoutAuth(isValidUser)
-    const token = await generateOtpToken(data, type, tokenVerificationType.FORGOT_PASSWORD);
+    const token = await generateOtpToken(data, type, tokenVerificationType.FORGOT_PASSWORD, isValidUser?._id.toString());
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -393,6 +390,8 @@ async function forgotPassword(req: Request, res: Response) {
       { token, verifyType: tokenVerificationType.FORGOT_PASSWORD, type },
     );
   } catch (error: any) {
+    const redisKey = (req as any)?.rateLimitKey;
+    if (redisKey) await safeDecrement(redisKey);
     return await prepareErrorResponse(
       req,
       res,
@@ -453,6 +452,8 @@ async function resendOtp(req: Request, res: Response) {
       { token, verifyType },
     );
   } catch (error: any) {
+    const redisKey = (req as any)?.rateLimitKey;
+    if (redisKey) await safeDecrement(redisKey);
     return await prepareErrorResponse(
       req,
       res,

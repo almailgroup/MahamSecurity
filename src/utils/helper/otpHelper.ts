@@ -55,6 +55,7 @@ export async function generateOtpToken(
     if (token) {
         const timestamp = Date.now();
         let dataString = JSON.stringify({
+            userId,
             data,
             otp,
             type,
@@ -113,7 +114,7 @@ async function verifyMobileOtp(
         if (!tokenData)
             return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
 
-        const { data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType, isOldCedsVerified, timestamp } = JSON.parse(tokenData);
+        const { userId, data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType, isOldCedsVerified, timestamp } = JSON.parse(tokenData);
         if (verifyType !== 3) {
             const user = await User.findOne({ mobile: data, isDeleted: 0 });
             if (!user) {
@@ -140,6 +141,7 @@ async function verifyMobileOtp(
 
         // await smsController.verifySMSOtp(data, String(otp));
         let jsonData = {
+            userId: userId,
             type: 1,
             data,
             verifyType,
@@ -168,7 +170,7 @@ async function verifyEmailOtp(
         const tokenData = await redisClient.get(token);
         if (!tokenData)
             return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
-        const { data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType, isOldCedsVerified, timestamp } = JSON.parse(tokenData);
+        const { userId, data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType, isOldCedsVerified, timestamp } = JSON.parse(tokenData);
         if (verifyType !== 3) {
             const user = await User.findOne({ email: data, isDeleted: 0 });
             if (!user) {
@@ -194,6 +196,7 @@ async function verifyEmailOtp(
             return throwError("auth.otp_expired", StatusCodes.UNPROCESSABLE_ENTITY);
 
         let jsonData = {
+            userId: userId,
             type: 2,
             data,
             verifyType,
@@ -224,21 +227,22 @@ export async function resendOTP(
     if (!isValidToken)
         return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
 
-    const { data, type: tokenType, verifyType } = JSON.parse(isValidToken);
+    const { userId, data, type: tokenType, verifyType } = JSON.parse(isValidToken);
     console.log(JSON.parse(isValidToken));
-
-    const filter: any = { isDeleted: 0 };
-    if (tokenType === 1) filter.mobile = data; else filter.email = data;
-    const user = await User.findOne(filter);
-    if (!user) {
-        return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+    if (verifyType !== tokenVerificationType.VERIFY_NEW_CREDS) {
+        const filter: any = { isDeleted: 0 };
+        if (tokenType === 1) filter.mobile = data; else filter.email = data;
+        const user = await User.findOne(filter);
+        if (!user) {
+            return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+        }
+        checkLoginUserType(user, loginUserType);
     }
-    checkLoginUserType(user, loginUserType);
 
     if (tokenType !== type)
         return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
 
-    const token = await generateOtpToken(data, type, verifyType);
+    const token = await generateOtpToken(data, type, verifyType, userId);
     await redisClient.del(preToken);
     return { token, verifyType };
 }
