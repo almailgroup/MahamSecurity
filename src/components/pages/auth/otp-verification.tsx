@@ -124,9 +124,9 @@ const OtpVerify = () => {
                 const newSearchParams = new URLSearchParams(searchParams.toString());
                 newSearchParams.set("token", data.token);
                 router.replace(`${window.location.pathname}?${newSearchParams.toString()}`);
+                setCanResend(false);
+                setResendTimer(60);
             }
-            setCanResend(false);
-            setResendTimer(60);
         } catch (err) {
             toast.error("Failed to resend OTP");
         }
