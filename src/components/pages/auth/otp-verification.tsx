@@ -35,17 +35,17 @@ const OtpVerify = () => {
     const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
     const forgotData = Cookies.get(forgetPwdCookieName);
     const parsedForgotData = forgotData ? JSON.parse(forgotData) : {};
-    
+
     useEffect(() => {
-        if(isEmpty(token)){
+        if (isEmpty(token)) {
             router.push(`forgot-password`);
-        }else if(Object.keys(parsedForgotData)?.length == 0 && parsedForgotData?.verifyType == undefined && parsedForgotData?.verifyType == null){
+        } else if (Object.keys(parsedForgotData)?.length == 0 && parsedForgotData?.verifyType == undefined && parsedForgotData?.verifyType == null) {
             router.push(`login`);
-        }else if(parsedForgotData?.verify){
+        } else if (parsedForgotData?.verify) {
             router.push(`reset-password?token=${parsedForgotData?.token}`);
         }
-    },[parsedForgotData,token])
-    
+    }, [parsedForgotData, token])
+
     const schema = otpVerifySchema(t);
     const formik = useFormik({
         enableReinitialize: true,
@@ -60,13 +60,13 @@ const OtpVerify = () => {
         onSubmit: async (values) => {
             const payload: any = {
                 ...values,
-                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
+                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
             };
             try {
                 if (parsedForgotData?.verifyType !== undefined && parsedForgotData?.verifyType !== null) {
                     setBtnLoading(true);
                     await verifyOtpApi(payload);
-                }else{
+                } else {
                     toast.error(t("auth.invalid_user"))
                 }
             } catch (error) {
@@ -107,14 +107,14 @@ const OtpVerify = () => {
             const response = await resendOtp({
                 preToken: token ?? "",
                 type: values.type,
-                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
+                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
             });
 
-            const { message, data } = response;
+            const { message, data, error } = response;
 
             const errorStatus = data?.status;
-            if (errorStatus == 2) {
-                handleApiError(data?.error, setFieldError);
+            if (errorStatus == 2 || error) {
+                handleApiError(data?.error || error, setFieldError);
             }
 
             if (message) toast.success(message);
@@ -146,7 +146,7 @@ const OtpVerify = () => {
                     toast.success(data?.message);
                     setBtnLoading(false);
                     const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
-                    Cookies.set(forgetPwdCookieName, JSON.stringify({ verifyType: parsedForgotData.verifyType, type: parsedForgotData?.type, token:data?.data?.token, verify:true }))
+                    Cookies.set(forgetPwdCookieName, JSON.stringify({ verifyType: parsedForgotData.verifyType, type: parsedForgotData?.type, token: data?.data?.token, verify: true }))
                     router.push(`reset-password?token=${data?.data?.token}`);
                 }
                 setBtnLoading(false);

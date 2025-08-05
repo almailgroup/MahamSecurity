@@ -156,11 +156,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     async function handleSendOtpToEmail() {
         setEmailChangeLoading(true);
         try {
-            const { data, message }: DataResponse = await updateCredential({ type: 2 })
+            const { data, message, error }: DataResponse = await updateCredential({ type: 2 })
 
             const errorStatus = data?.status;
-            if (errorStatus == 2) {
-                handleApiError(data?.error, setFieldError);
+            if (errorStatus == 2 || error) {
+                handleApiError(data?.error || error, setFieldError);
             }
 
             if (message) {
@@ -179,11 +179,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     async function handleSendOtpToMobile() {
         setMobileChangeLoading(true);
         try {
-            const { data, message }: DataResponse = await updateCredential({ type: 1 })
+            const { data, message, error }: DataResponse = await updateCredential({ type: 1 })
 
             const errorStatus = data?.status;
-            if (errorStatus == 2) {
-                handleApiError(data?.error, setFieldError);
+            if (errorStatus == 2 || error) {
+                handleApiError(data?.error || error, setFieldError);
             }
 
             if (message) {

@@ -5,7 +5,7 @@ import { useFormik, FormikProvider } from "formik";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import {  resendOtp, verifyOtp } from "@/actions/authAction";
+import { resendOtp, verifyOtp } from "@/actions/authAction";
 import CustomInputOtp from "@/components/ui/custom-input-otp-forgot-password";
 import { otpVerifySchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
@@ -101,20 +101,20 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
             const response = await resendOtp({
                 preToken: userAuthData?.token,
                 type: userAuthData?.type,
-                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
+                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
             });
-            const { message, data } = response;
+            const { message, data, error } = response;
             const errorStatus = data?.status;
-            if (errorStatus == 2) {
-                handleApiError(data?.error, setFieldError);
+            if (errorStatus == 2 || error) {
+                handleApiError(data?.error || error, setFieldError);
             }
             if (message) toast.success(message);
             if (data?.token) {
                 setFieldValue("token", data.token);
                 updateUserAuthData({ ...userAuthData, token: data.token });
+                setCanResend(false);
+                setResendTimer(10);
             }
-            setCanResend(false);
-            setResendTimer(60);
         } catch (error: any) {
             if (error?.error) {
                 toast.error(error?.error)
@@ -130,7 +130,7 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
             otp: Number(values.otp),
             token: userAuthData?.token,
             type: userAuthData?.type,
-            loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
+            loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
         };
 
         try {

@@ -10,7 +10,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import i18next, { changeLanguage } from "i18next";
+import { changeLanguage } from "i18next";
 import {
     Tooltip,
     TooltipContent,
@@ -42,9 +42,7 @@ export function SwitchLanguage() {
         }
         console.log("New Path:", newPath);
         console.log(query.toString(), "query string");
-        
 
-        
         router.push(newPath);
     };
 

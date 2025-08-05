@@ -11,6 +11,7 @@ export const createAxiosPrivate = (): AxiosInstance => {
   const authCookieName = pathUser == "admin" ? "security-admin" : pathUser == "site" ? "security-site" : pathUser == "company" ? "security-cmp" : "security";
   let accessTokenData: string | undefined;
   let refreshTokenData: string | undefined;
+  const preferredLanguage = cookies().get('preferred_language')?.value || 'en';
   const isCookieExist: boolean = cookies().has(authCookieName);
   if (isCookieExist) {
     const cookiesData: RequestCookie | any = cookies().get(authCookieName);
@@ -25,7 +26,8 @@ export const createAxiosPrivate = (): AxiosInstance => {
         {
           headers: {
             Authorization: `Bearer ${refreshTokenData}`,
-            "env": "test"
+            "env": "test",
+            lang: preferredLanguage
           }
         }
       );
@@ -48,7 +50,8 @@ export const createAxiosPrivate = (): AxiosInstance => {
     baseURL: BASE_URL_NODE,
     headers: {
       "Content-Type": "application/json",
-      "env": "test"
+      "env": "test",
+      lang: preferredLanguage
     },
     withCredentials: true,
   });
