@@ -1,5 +1,6 @@
+import { StatusCodes } from "http-status-codes";
 import { ENV } from "../utils/config/envConfig";
-import { AppString } from "../utils/common/AppString";
+import { throwError } from "../utils/handler/errorHandler";
 
 // const accountSid = ENV.TWILIO_ACCOUNT_SID;
 // const authToken = ENV.TWILIO_AUTH_TOKEN;
@@ -16,7 +17,7 @@ const sendSMS = async (to: string, text: string) => {
   //   return verification.sid;
   // } catch (error: any) {
   //   console.error("Failed to Send SMS:", error.response?.data || error.message);
-  //   return throwError(AppString.something_went_wrong("Sent OTP!"), 422);
+  //   throw throwError("", StatusCodes.UNPROCESSABLE_ENTITY);
   // }
 };
 

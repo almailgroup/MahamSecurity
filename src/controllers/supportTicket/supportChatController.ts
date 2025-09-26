@@ -18,6 +18,7 @@ import moment from "moment";
 import { io } from "../../server";
 import { sendNotification } from "../notification/notificationController";
 import { isPermission } from "../../middlewares/userPermission";
+import { t } from "../../i18n/i18n";
 
 async function createTicket(req: Request, res: Response) {
     const companyId = await getCompanyId(req);
@@ -544,7 +545,7 @@ async function closeTicket(req: Request, res: Response) {
             { _id: ticketId },
             { $set: { status: SupportTicketStatus.CLOSE } }
         );
-        io.to(String(ticketId))?.emit("closeTicket", { ticketId, message: "AppString.ticket_is_closed" });
+        io.to(String(ticketId))?.emit("closeTicket", { ticketId, message: t("support.ticket_is_closed") });
         const recipients = await getSupportTicketCloseNotificationRecipients(
             userType,
             userId.toString(),

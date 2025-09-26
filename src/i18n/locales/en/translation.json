@@ -1,4 +1,20 @@
 {
+  "app": {
+    "connection_established": "BOOM..APP WORKING ON PORT: {{port}}",
+    "failure_connection": "Oops, somehow the temporary app connection stopped."
+  },
+  "redis": {
+    "connection_established": "REDIS CONNECTION ESTABLISHED SUCCESSFULLY",
+    "failure_connection": "Oops, somehow the temporary Redis connection stopped."
+  },
+  "server": {
+    "connection_established": "SERVER CONNECTION ESTABLISHED SUCCESSFULLY",
+    "failure_connection": "Oops, somehow the temporary server connection has stopped."
+  },
+  "db": {
+    "connection_established": "MONGODB CONNECTION ESTABLISHED SUCCESSFULLY",
+    "failure_connection": "Oops, somehow the temporary DB connection stopped."
+  },
   "auth": {
     "login": "login successfully.",
     "generate_google_2fa": "Generate google 2fa successfully.",
@@ -20,6 +36,8 @@
     "refresh_token_expired": "Token expired.",
     "token_expired": "Auth token expired.",
     "invalid_token": "Invalid token.",
+    "token_miss_match": "Invalid auth token.",
+    "authentication_failed": "Authentication failed: Server error.",
 
     "logout": "logout successfully.",
     "invalid_type": "Invalid type",
@@ -908,7 +926,9 @@
     "Invalid_ticket_id": "Invalid ticket id.",
     "Message_send": "Message send successfully.",
     "Ticket_closed_successfully": "Ticket closed successfully.",
-    "You_are_not_authorized_to_respond_to_this_ticket": "You are not authorized to respond to this ticket."
+    "You_are_not_authorized_to_respond_to_this_ticket": "You are not authorized to respond to this ticket.",
+    "ticket_is_closed": "This ticket is closed.",
+    "ticket_id_required": "Tocket id is required"
   },
   "taxSetting": {
     "already_exists": "Tax setting already exists for this company and country.",

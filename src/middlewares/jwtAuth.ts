@@ -1,5 +1,4 @@
 import { NextFunction, Request, Response } from "express";
-import { AppString } from "../utils/common/AppString";
 import { checkTokenInRedis } from "../utils/helper/redisHelper";
 import { UserType } from "../utils/enum";
 import { User } from "../models/userModel";
