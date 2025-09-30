@@ -20,7 +20,8 @@ const SelectTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       "flex h-10 w-full items-center justify-between rounded-md bg-background border border-border outline-0 px-3 py-2 text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
-      className
+      className,
+      "rtl:flex-row-reverse"
     )}
     {...props}
   >
@@ -119,7 +120,8 @@ const SelectItem = React.forwardRef<
     ref={ref}
     className={cn(
       "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-3 pr-2 text-sm outline-0 focus:bg-primary/20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className
+      className,
+      "rtl:flex-row-reverse"
     )}
     {...props}
   >

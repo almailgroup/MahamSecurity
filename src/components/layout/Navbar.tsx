@@ -27,7 +27,7 @@ export function Navbar({ title }: NavbarProps) {
           <SheetMenu />
           <h1 className="font-bold">{title}</h1>
         </div>
-        <div className="flex flex-1 items-center space-x-2 justify-end">
+        <div className="flex flex-1 items-center justify-end gap-3">
           <NotificationDropdown t={t} webUser={webUser} lng={lng} />
           <SwitchLanguage t={t} />
           <ModeSwitch t={t}/>

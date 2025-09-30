@@ -207,9 +207,9 @@ export function DataTable<TData, TValue>({
                                             onChange={(e) => setSearchValue(e.target.value)}
                                             type="text"
                                             value={searchValue}
-                                            className="pr-10"
+                                            className="pe-10"
                                         />
-                                        <div className="absolute right-0 top-0 h-full flex items-center">
+                                        <div className="absolute end-0 top-0 h-full flex items-center">
                                             {searchValue && (
                                                 <Button
                                                     type="button"

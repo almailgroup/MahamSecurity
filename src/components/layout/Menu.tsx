@@ -136,12 +136,12 @@ export function Menu({ isOpen }: MenuProps) {
                           <TooltipTrigger asChild>
                             <Button
                               variant={active ? "white" : "ghost"}
-                              className={cn("w-full justify-start h-10 mb-1 text-white/80 hover:text-white hover:bg-primary/50", active ? "text-white bg-primary" : "")}
+                              className={cn("w-full justify-start h-10 mb-1 text-white/80 hover:text-white hover:bg-primary/50 gap-3", active ? "text-white bg-primary" : "", lng === "ar" ? "flex-row-reverse" : "")}
                               asChild
                             >
                               <Link href={`/${lng}/${href}`}>
                                 <span
-                                  className={cn(sidebarToogleFlag === false ? "" : "me-4")}
+                                  className={cn(sidebarToogleFlag === false ? "" : "")}
                                 >
                                   {icon}
                                 </span>
@@ -178,6 +178,7 @@ export function Menu({ isOpen }: MenuProps) {
                         active={active}
                         submenus={submenus}
                         isOpen={sidebarToogleFlag}
+                        lang={lng}
                       />
                     </div>
                   )
@@ -193,9 +194,9 @@ export function Menu({ isOpen }: MenuProps) {
                     <Button
                       onClick={() => { deleteAccountConfirmation() }}
                       variant="default"
-                      className="w-full justify-center h-10 mt-5 text-white bg-white/20 hover:bg-primary"
+                      className={cn("w-full justify-center h-10 mt-5 text-white bg-white/20 hover:bg-primary gap-3", lng === "ar" ? "flex-row-reverse" : "")}
                     >
-                      <span className={cn(sidebarToogleFlag === false ? "" : "me-4")}>
+                      <span className={cn(sidebarToogleFlag === false ? "" : "")}>
                         <Trash2 size={18} />
                       </span>
                       <p

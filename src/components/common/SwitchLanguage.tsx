@@ -82,7 +82,7 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
 
             <DropdownMenuContent
                 className="w-56 border-0 shadow-100 bg-card"
-                align="end"
+                align={currentLang === "ar" ? "start" : "end"}
                 forceMount
             >
                 <DropdownMenuGroup>
