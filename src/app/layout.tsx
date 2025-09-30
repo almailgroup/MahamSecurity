@@ -14,6 +14,7 @@ import { languages } from "@/i18n/settings";
 import { Providers } from "@/providers/CookiesProvider";
 import MiddlewareProvider from "@/context/MiddlewareProvider";
 import NotificationProvider from "@/context/NotificationProvider";
+import { useTranslation } from "@/i18n";
 
 export async function generateStaticParams() {
   return languages.map((lng) => ({ lng }));
@@ -50,8 +51,12 @@ export default async function RootLayout({
   params: Promise<{ lng: string }>;
 }>) {
   const { lng } = await params;
+
+  const { i18n } = await useTranslation(lng);
+  console.log("i18n", i18n.language);
+  
   return (
-    <html lang={lng} suppressHydrationWarning>
+    <html lang={i18n.language} suppressHydrationWarning dir={i18n.language === "ar" ? "rtl" : "ltr"}>
       <body
         className={cn(
           "overflow-x-hidden font-outfit",
