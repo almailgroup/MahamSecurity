@@ -73,7 +73,7 @@ const TH = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-12 px-2.5 text-left align-middle font-semibold text-muted [&:has([role=checkbox])]:pr-0",
+      "h-12 px-2.5 text-start align-middle font-semibold text-muted [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}
