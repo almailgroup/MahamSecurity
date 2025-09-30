@@ -156,7 +156,7 @@ const UserMenu = ({ }: userMenuProps) => {
 
       <DropdownMenuContent
         className="w-56 border-0 dark:border dark:border-primary/20 shadow-md bg-card dark:bg-sidebar"
-        align="end"
+        align={lng === "ar" ? "start" : "end"}
         forceMount
       >
         <DropdownMenuLabel className="font-normal">
@@ -173,8 +173,8 @@ const UserMenu = ({ }: userMenuProps) => {
             className="hover:cursor-pointer focus:bg-primary"
             asChild
           >
-            <Link href={`/${lng}/${webUser}/dashboard`} className="flex items-center">
-              <LayoutGrid className="w-4 h-4 mr-3" />
+            <Link href={`/${lng}/${webUser}/dashboard`} className="flex items-center rtl:flex-row-reverse gap-2.5">
+              <LayoutGrid className="w-4 h-4" />
               {t("general_module.dashboard")}
             </Link>
           </DropdownMenuItem>
@@ -184,9 +184,9 @@ const UserMenu = ({ }: userMenuProps) => {
           >
             <Link
               href={`/${lng}/${webUser}/google_authenticator`}
-              className="flex items-center"
+              className="flex items-center rtl:flex-row-reverse gap-2.5"
             >
-              <User className="w-4 h-4 mr-3" />
+              <User className="w-4 h-4" />
               {t("general_module.authenticator")}
             </Link>
           </DropdownMenuItem>
@@ -195,18 +195,18 @@ const UserMenu = ({ }: userMenuProps) => {
               className="hover:cursor-pointer focus:bg-primary"
               asChild
             >
-              <Link href={`/${lng}/${webUser}/settings`} className="flex items-center">
-                <User className="w-4 h-4 mr-3" />
+              <Link href={`/${lng}/${webUser}/settings`} className="flex items-center rtl:flex-row-reverse gap-2.5">
+                <User className="w-4 h-4" />
                 {t("general_module.settings")}
               </Link>
             </DropdownMenuItem>
           )}
         </DropdownMenuGroup>
         <DropdownMenuItem
-          className="hover:cursor-pointer focus:bg-primary"
+          className="hover:cursor-pointer focus:bg-primary rtl:flex-row-reverse gap-2.5"
           onClick={LogOutUser}
         >
-          <LogOut className="w-4 h-4 mr-3" />
+          <LogOut className="w-4 h-4" />
           {t("general_module.sign_out")}
         </DropdownMenuItem>
       </DropdownMenuContent>

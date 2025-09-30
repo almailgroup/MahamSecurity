@@ -92,10 +92,10 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
                             onClick={() => handleLanguageChange(language.code)}
                             className="hover:cursor-pointer focus:bg-primary"
                         >
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center justify-between gap-3 rtl:flex-row-reverse w-full">
                                 <span>{language.title}</span>
                                 {language.code === currentLang && (
-                                    <span className="ml-auto text-primary">✓</span>
+                                    <span className="text-primary">✓</span>
                                 )}
                             </div>
                         </DropdownMenuItem>
