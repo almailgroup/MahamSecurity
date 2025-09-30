@@ -15,6 +15,7 @@ import { Providers } from "@/providers/CookiesProvider";
 import MiddlewareProvider from "@/context/MiddlewareProvider";
 import NotificationProvider from "@/context/NotificationProvider";
 import { useTranslation } from "@/i18n";
+import { cookies } from "next/headers";
 
 export async function generateStaticParams() {
   return languages.map((lng) => ({ lng }));
@@ -50,13 +51,19 @@ export default async function RootLayout({
   children: React.ReactNode;
   params: Promise<{ lng: string }>;
 }>) {
-  const { lng } = await params;
+  const language  = await cookies();
+  console.log("language from cookie:--------------", language);
+  
+  // const { lng } = await params;
 
-  const { i18n } = await useTranslation(lng);
-  console.log("i18n", i18n.language);
+
+  // const { i18n } = await useTranslation(lng);
+  // console.log("i18n", i18n.language);
+  // console.log("lng in layout:--------------", lng);
+
   
   return (
-    <html lang={i18n.language} suppressHydrationWarning dir={i18n.language === "ar" ? "rtl" : "ltr"}>
+    <html suppressHydrationWarning>
       <body
         className={cn(
           "overflow-x-hidden font-outfit",

@@ -29,7 +29,7 @@ export function Navbar({ title }: NavbarProps) {
         </div>
         <div className="flex flex-1 items-center space-x-2 justify-end">
           <NotificationDropdown t={t} webUser={webUser} lng={lng} />
-          <SwitchLanguage />
+          <SwitchLanguage t={t} />
           <ModeSwitch t={t}/>
           <UserMenu />
         </div>

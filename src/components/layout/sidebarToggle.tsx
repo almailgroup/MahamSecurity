@@ -10,7 +10,7 @@ const SidebarToggle = ({ }: sidebarToggleProps) => {
     const { state: { sidebarToogleFlag }, handleSidebarToogle } = useGlobalContext()
 
     return (
-        <div className="invisible lg:visible absolute top-[12px] -right-[16px] z-20">
+        <div className="invisible lg:visible absolute top-[12px] -end-[16px] z-20">
             <Button
                 onClick={handleSidebarToogle}
                 className="rounded-md w-8 h-8 bg-white dark:bg-secondary dark:text-white hover:bg-primary hover:text-white shadow-100"

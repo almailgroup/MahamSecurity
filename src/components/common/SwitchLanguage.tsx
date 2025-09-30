@@ -9,8 +9,8 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { usePathname, useRouter } from "next/navigation";
-import { useTranslation } from "react-i18next";
+import { useParams, usePathname, useRouter } from "next/navigation";
+import { changeLanguage } from "i18next";
 import {
     Tooltip,
     TooltipContent,
@@ -20,78 +20,45 @@ import {
 
 const languages = [
     { code: "en", title: "English", flag: "/public/assets/images/flags/en-flag.svg" },
+    // { code: "de", title: "German", flag: "/flags/de.svg" },
     { code: "ar", title: "Arabic", flag: "/flags/ar.svg" },
 ];
 
-export function SwitchLanguage() {
+export function SwitchLanguage({ t }: { t: TranslationFunction }) {
+    const params = useParams();
     const router = useRouter();
     const pathname = usePathname();
-    const { i18n, t } = useTranslation();
-    const [currentLang, setCurrentLang] = React.useState<string>(i18n.language || "en");
-
-    const handleLanguageChange = async (langCode: string) => {
-        if (langCode === currentLang) return;
-
-        try {
-            // Change language in i18next (immediate update)
-            await i18n.changeLanguage(langCode);
-            setCurrentLang(langCode);
-
-            // Update HTML attributes
-            document.documentElement.lang = langCode;
-            document.documentElement.dir = i18n.dir(langCode);
-
-            // Save preference
-            document.cookie = `i18next=${langCode}; path=/; max-age=31536000`;
-            localStorage.setItem('i18nextLng', langCode);
-
-            // Extract current language from pathname
-            const pathParts = pathname?.split('/').filter(Boolean) || [];
-            const currentLangInPath = languages.find(lang => lang.code === pathParts[0]);
-            
-            // Build new path
-            let newPath = pathname || '/';
-            if (currentLangInPath) {
-                // Replace the language in the URL
-                pathParts[0] = langCode;
-                newPath = '/' + pathParts.join('/');
-            } else {
-                // Add language to the URL
-                newPath = `/${langCode}${pathname}`;
-            }
-
-            // Preserve query parameters
-            const query = window.location.search;
-            if (query) {
-                newPath += query;
-            }
-
-            // Update URL without page refresh (soft navigation)
-            window.history.pushState({}, '', newPath);
-            
-            // Optional: Use router.replace for Next.js routing if needed
-            // router.replace(newPath, { scroll: false });
-
-        } catch (error) {
-            console.error("Language change failed:", error);
+    const [currentLang, setCurrentLang] = React.useState<string>(
+        (params?.lng as string) || "en"
+    );
+    const handleLanguageChange = (langCode: string) => {
+        setCurrentLang(langCode);
+        changeLanguage(langCode).catch((e) => console.error(e));
+        document.cookie = `preferred_language=${langCode}; path=/; max-age=31536000`; // 1 year
+        const query = new URLSearchParams(window.location.search);
+        let newPath = pathname?.replace(`/${params?.lng}`, `/${langCode}`) || `/${langCode}`;
+        if (query) {
+            // If there are query parameters, append them to the new path
+            newPath += `?${query.toString()}`;
         }
+        console.log("New Path:", newPath);
+        console.log(query.toString(), "query string");
+
+        router.push(newPath);
     };
 
-    // Sync state with i18n language changes
+    const getCurrentLanguage = () => languages.find((lang) => lang.code === currentLang) || languages[0];
     React.useEffect(() => {
-        const handleLanguageChanged = (lng: string) => {
-            setCurrentLang(lng);
-        };
+        // Get the actual language from cookie on client side
+        const preferredLang = document.cookie
+            .split('; ')
+            .find(row => row.startsWith('preferred_language='))
+            ?.split('=')[1];
 
-        i18n.on('languageChanged', handleLanguageChanged);
-        
-        return () => {
-            i18n.off('languageChanged', handleLanguageChanged);
-        };
-    }, [i18n]);
-
-    const getCurrentLanguage = () => 
-        languages.find((lang) => lang.code === currentLang) || languages[0];
+        const lang = preferredLang || currentLang;
+        document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+        document.documentElement.setAttribute('lang', lang);
+    }, [currentLang]);
 
     return (
         <DropdownMenu>
@@ -109,9 +76,7 @@ export function SwitchLanguage() {
                             </Button>
                         </DropdownMenuTrigger>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                        {t("common.switch_language")}
-                    </TooltipContent>
+                    <TooltipContent side="bottom">{t("common.switch_language")}</TooltipContent>
                 </Tooltip>
             </TooltipProvider>
 
