@@ -7,7 +7,6 @@ import { SwitchLanguage } from "../common/SwitchLanguage";
 import { useTranslation } from "@/i18n/client"
 import { useParams } from "next/navigation"
 import NotificationDropdown from "../common/NotificationDropdown";
-import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 
 interface NavbarProps {
@@ -30,8 +29,8 @@ export function Navbar({ title }: NavbarProps) {
         </div>
         <div className="flex flex-1 items-center space-x-2 justify-end">
           <NotificationDropdown t={t} webUser={webUser} lng={lng} />
-          <SwitchLanguage />
-          <ModeSwitch />
+          <SwitchLanguage t={t} />
+          <ModeSwitch t={t}/>
           <UserMenu />
         </div>
       </div>

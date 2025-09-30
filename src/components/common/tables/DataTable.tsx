@@ -200,7 +200,7 @@ export function DataTable<TData, TValue>({
                                 <div className="relative flex items-center gap-2 max-w-xs">
                                     <div className="relative flex-1">
                                         <Input
-                                            placeholder={searchPlaceholder}
+                                            placeholder={searchPlaceholder || t("common.searchPlaceholder")}
                                             onKeyDown={(ev) => {
                                                 if (ev.key === "Enter") handleSearch();
                                             }}
@@ -289,7 +289,7 @@ export function DataTable<TData, TValue>({
                                     ) : (
                                         <TR>
                                             <TD colSpan={filteredColumns.length} className="h-24 text-center">
-                                                {emptyState || "Data not found"}
+                                                {emptyState || t("common.data_not_found")}
                                             </TD>
                                         </TR>
                                     )}

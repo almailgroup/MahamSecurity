@@ -1,7 +1,7 @@
 "use client"
 import { Button } from "@/components/ui/button"
 import { Edit, Plus, Trash2 } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { getPackageList, deletePackageAPi } from "@/actions/package"
 import Loading from "../loader"
@@ -9,23 +9,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TooltipProvider } from "@/components/ui/tooltip"
 import PackageModal from "@/modals/PackageModal"
 import Swal from "sweetalert2"
-import Image from "next/image"
 import ImagePreviewModal from "../ImagePreviewModal"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
-import { useRouter } from "next/navigation"
-import GuardIcon from "../../icons/sidebar/GuardIcon";
-import SitesIcon from "../../icons/sidebar/SitesIcon";
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
 import { UserType } from "@/actions/clientCommon"
-
-
-
-
 
 type Package = {
     _id: string
@@ -46,7 +36,6 @@ const PackageList = ({ t }: { t: (key: string) => string }) => {
     const [editDeviceData, setEditDeviceData] = useState<Package | null>(null)
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
-    const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();

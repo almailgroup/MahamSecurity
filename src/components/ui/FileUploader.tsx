@@ -1,6 +1,8 @@
 import { FC, useCallback } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { IconUpload } from '../icons/Upload';
+import { useParams } from "next/navigation"
+import { useTranslation } from '@/i18n/client';
 
 interface FileUploaderProps {
     onChange: (files: File[]) => void | any;
@@ -29,6 +31,10 @@ const FileUploader: FC<FileUploaderProps> = ({
     selectedFilesText = 'files selected',
     fileTypeText = 'File supported: PNG, JPG'
 }) => {
+    const params = useParams() as { lng: string, webUser: string };
+    const { lng } = params;
+    const { t } = useTranslation(lng, "validations")
+
     const onDrop = useCallback((acceptedFiles: File[]) => {
         if (!disabled && acceptedFiles.length > 0) {
             onChange(acceptedFiles);
@@ -84,7 +90,7 @@ const FileUploader: FC<FileUploaderProps> = ({
                     <>
                         {multiple && maxFiles && (
                             <p className="text-xs text-gray-500">
-                                Max {maxFiles} file{maxFiles !== 1 ? 's' : ''}
+                                {t("file.max")} {maxFiles} {t("file.file")}{maxFiles !== 1 ? 's' : ''}
                             </p>
                         )}
                         {fileTypeText && (

@@ -26,11 +26,7 @@ import { useAuthStore } from "@/hooks/useAuthStore"
 
 export function formatTime(dateString: string) {
   const date = new Date(dateString)
-  return date.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  })
+  return moment(date).format("h:mm A")
 }
 
 const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, webUser: string, lng: string }) => {

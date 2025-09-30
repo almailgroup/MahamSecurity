@@ -5,6 +5,7 @@ import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import moment from "moment";
+import { t } from 'i18next';
 
 const chartConfig = {
     packageRevenue: {
@@ -29,7 +30,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
         <Card className={cn("w-full h-full", className)}>
             <CardHeader className="space-y-0">
                 <div className="flex justify-between items-center mb-2">
-                    <CardTitle>Package Revenue</CardTitle>
+                    <CardTitle>{t("package.package_revenue")}</CardTitle>
                     <Select
                         value={selectedYear}
                         onValueChange={onYearChange}

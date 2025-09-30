@@ -39,7 +39,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const cleanPathname = useMemo(() => {
-    const locale = ["en", "de", "fr", "hi"];
+    const locale = ["en", "de", "fr", "hi", "ar"];
     const userTypes = [WebUserType.ADMIN_USER, WebUserType.COMPANY_USER, WebUserType.SITE_USER];
     let newPath = path || "/";
     const matchedLocale = locale.find(
@@ -100,7 +100,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
             }
           }
         }
-      }else{
+      } else {
         return true;
       }
     });

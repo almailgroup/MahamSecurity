@@ -309,7 +309,7 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                                                 </Button>
                                             </TooltipTrigger>
                                             <TooltipContent>
-                                                <p>PaySlip</p>
+                                                <p>{t("salary.payslip")}</p>
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
@@ -365,7 +365,7 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                 permissions.includes("payroll_release"))) && (
                                 <Button type="button" onClick={() => router.push("run")}>
-                                    Run Payroll
+                                    {t("payroll.run_payroll")}
                                 </Button>
                             )}
                         {/* {([UserType.COMPANY].includes(adminData.userType) ||

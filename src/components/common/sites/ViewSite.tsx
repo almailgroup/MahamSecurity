@@ -322,7 +322,7 @@ const ViewSite = ({ t }: { t: (key: string) => string }) => {
                                 <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-700/50">
                                     <div className="flex items-center gap-2">
                                         <Calendar className="w-4 h-4 text-slate-500" />
-                                        <span className="text-sm font-medium">Created</span>
+                                        <span className="text-sm font-medium">{t("common.created")}</span>
                                     </div>
                                     <span className="text-sm text-slate-600 dark:text-slate-400">
                                         {new Date().toLocaleDateString()}

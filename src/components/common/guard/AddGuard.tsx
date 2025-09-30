@@ -1,29 +1,22 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FC, useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
+import { Loader, X, ArrowLeft } from "lucide-react";
 // import { roleValidationSchema } from "@/validation/validations";
 import { useRouter } from "next/navigation";
 import { InputPassWord } from "@/components/ui/input-password";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { countriesList, stateList, citiesList, addGuardApi, getGuardTypeList, AddGuardPayload } from "@/actions/authAction";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { useFieldArray, useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { LocateFixed } from "lucide-react";
-import GoogleMapModal from "@/modals/GoogleMapModal"
 import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
-import { InputIcon } from "@/components/ui/input-icon";
 import { addGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
-// import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
 
 import moment from "moment"
@@ -31,9 +24,6 @@ import FileUploader from "@/components/ui/FileUploader";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import IconPdf from "@/components/icons/IconPdf";
-
-
-
 
 export interface FileDetail {
     name: string;

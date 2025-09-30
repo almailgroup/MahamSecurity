@@ -21,9 +21,10 @@ import {
 const languages = [
     { code: "en", title: "English", flag: "/public/assets/images/flags/en-flag.svg" },
     { code: "de", title: "German", flag: "/flags/de.svg" },
+    { code: "ar", title: "Arabic", flag: "/flags/ar.svg" },
 ];
 
-export function SwitchLanguage() {
+export function SwitchLanguage({t}: { t: TranslationFunction}) {
     const params = useParams();
     const router = useRouter();
     const pathname = usePathname();
@@ -36,7 +37,7 @@ export function SwitchLanguage() {
         document.cookie = `preferred_language=${langCode}; path=/; max-age=31536000`; // 1 year
         const query = new URLSearchParams(window.location.search);
         let newPath = pathname?.replace(`/${params?.lng}`, `/${langCode}`) || `/${langCode}`;
-        if(query) {
+        if (query) {
             // If there are query parameters, append them to the new path
             newPath += `?${query.toString()}`;
         }
@@ -64,7 +65,7 @@ export function SwitchLanguage() {
                             </Button>
                         </DropdownMenuTrigger>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom">Switch Language</TooltipContent>
+                    <TooltipContent side="bottom">{t("common.switch_language")}</TooltipContent>
                 </Tooltip>
             </TooltipProvider>
 

@@ -197,7 +197,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
             const allowedExtensions = /(\.svg)$/i;
             const fileName = file?.name;
             if (!allowedExtensions.exec(fileName)) {
-                toast.error("Please select only svg file");
+                toast.error(t("error.select_only_svg_file"));
             } else {
                 setUploadedImage(file);
                 const userImgSrc = URL.createObjectURL(file); // Create a temporary URL for the file

@@ -1,0 +1,191 @@
+{
+  "auth": {
+    "email_or_mobile_required": "البريد الإلكتروني أو رقم الهاتف المحمول مطلوب",
+    "invalid_email_or_mobile": "يجب أن يكون بريدًا إلكترونيًا صالحًا أو رقم هاتف محمول مكون من 8 إلى 16 رقمًا",
+    "password_required": "كلمة المرور مطلوبة"
+  },
+  "change_password": {
+    "current_required": "يجب إدخال كلمة المرور الحالية.",
+    "new_min": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
+    "new_max": "يجب أن تكون كلمة المرور بحد أقصى 20 حرفًا",
+    "new_format": "يجب أن تحتوي كلمة المرور الجديدة على حرف كبير واحد على الأقل، وحرف صغير واحد، ورقم واحد، وحرف خاص واحد، ويجب أن يتراوح طولها بين 8 إلى 20 حرفًا.",
+    "confirm_required": "تأكيد كلمة المرور مطلوب.",
+    "mismatch": "كلمات المرور غير متطابقة.",
+    "same_as_old": "يجب أن تكون كلمة المرور الجديدة مختلفة عن كلمة المرور الحالية.",
+    "new_password_required": "يجب إدخال كلمة مرور جديدة.",
+    "password_format": "يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل، وحرف صغير واحد، ورقم واحد، وحرف خاص واحد، ويجب أن يتراوح طولها بين 8 إلى 20 حرفًا."
+  },
+  "account": {
+    "name_required": "الاسم مطلوب.",
+    "name_only_letters": "الاسم لا يمكن أن يحتوي إلا على أحرف.",
+    "name_min": "يجب أن يتكون الاسم من حرفين على الأقل.",
+    "name_max": "يجب أن يكون الاسم 50 حرفًا على الأكثر.",
+    "email_required": "البريد الإلكتروني مطلوب.",
+    "email_invalid": "يجب أن يكون البريد الإلكتروني عنوان بريد إلكتروني صالحًا.",
+    "mobile_required": "رقم الهاتف المحمول مطلوب.",
+    "mobile_min": "يجب أن يتكون رقم الهاتف المحمول من 8 أرقام على الأقل.",
+    "mobile_max": "يجب أن يتكون رقم الهاتف المحمول من 16 رقمًا على الأكثر.",
+    "otp_required": "مطلوب OTP."
+  },
+  "site": {
+    "name_required": "اسم الموقع مطلوب",
+    "name_min": "يجب أن يتكون اسم الموقع من حرفين على الأقل",
+    "name_max": "يجب أن يكون اسم الموقع 100 حرف على الأكثر",
+    "site_name_no_special_chars": "اسم الموقع مسموح فقط بالأحرف والأرقام",
+    "email_required": "البريد الإلكتروني مطلوب",
+    "email_invalid": "أدخل عنوان بريد إلكتروني صالح",
+    "mobile_required": "رقم الهاتف المحمول مطلوب",
+    "mobile_min": "يجب أن يتكون رقم الهاتف المحمول من 8 أرقام على الأقل",
+    "mobile_max": "يجب أن يكون رقم الهاتف المحمول 16 رقمًا على الأكثر",
+    "password_required": "كلمة المرور مطلوبة",
+    "password_min": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل",
+    "password_format": "يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل، وحرف صغير واحد، ورقم واحد، وحرف خاص واحد، ويجب أن يتراوح طولها بين 8 إلى 20 حرفًا.",
+    "password_max": "يجب أن تكون كلمة المرور أقل من 20 حرفًا.",
+    "address_required": "العنوان مطلوب",
+    "address_min": "يجب أن يتكون العنوان من حرفين على الأقل",
+    "address_max_length": "يجب أن يكون العنوان أقل من 255 حرفًا.",
+    "country_required": "مطلوب اختيار البلد",
+    "state_required": "مطلوب اختيار الدولة",
+    "city_required": "يجب اختيار المدينة",
+    "site_must_include_letter": "يجب أن يتضمن الموقع حرفًا واحدًا على الأقل."
+  },
+  "email_setting": {
+    "senderName_required": "اسم المرسل مطلوب.",
+    "senderName_max_length": "لا يمكن أن يتجاوز اسم المرسل 100 حرف.",
+    "senderEmail_required": "مطلوب بريد إلكتروني للمرسل.",
+    "senderEmail_invalid": "بريد المرسل الإلكتروني غير صالح.",
+    "smtpDriver_required": "يجب أن يكون برنامج تشغيل SMTP موجودًا.",
+    "smtpDriver_max_length": "لا يمكن لبرنامج تشغيل SMTP أن يتجاوز 20 حرفًا.",
+    "smtpHost_required": "يجب أن يكون مضيف SMTP.",
+    "smtpHost_max_length": "لا يمكن لمضيف SMTP أن يتجاوز 255 حرفًا.",
+    "smtpHost_invalid": "تنسيق مُضيف SMTP غير صالح. مثال: smtp.gmail.com أو mail.example.com",
+    "smtpUsername_required": "اسم مستخدم SMTP مطلوب.",
+    "smtpUsername_max_length": "لا يمكن أن يتجاوز اسم مستخدم SMTP 255 حرفًا.",
+    "smtpPassword_required": "يجب إدخال كلمة مرور SMTP.",
+    "smtpPassword_max_length": "لا يمكن أن تتجاوز كلمة مرور SMTP 128 حرفًا.",
+    "smtpEncryption_required": "يجب أن يكون تشفير SMTP مطلوبًا.",
+    "smtpEncryption_invalid": "تشفير SMTP غير صالح. مثال: (استخدم \"tls\" لـ Gmail، أو \"ssl\" للاتصالات الآمنة، أو \"none\" للاتصالات غير المشفرة).",
+    "smtpPort_required": "يجب أن يكون هناك منفذ SMTP.",
+    "smtpPort_must_be_number": "يجب أن يكون منفذ SMTP رقمًا.",
+    "smtpPort_max_value": "يجب أن يكون منفذ SMTP 65535 على الأكثر.",
+    "smtpPort_common_ports": "رقم المنفذ غير صالح. مثال: (استخدم 587 لـ TLS، أو 465 لـ SSL، أو 25 لـ SMTP القياسي، أو 2525 للبديل)"
+  },
+  "shifting": {
+    "site_required": "الموقع مطلوب",
+    "shift_name_required": "اسم الوردية مطلوب",
+    "shift_name_min": "يجب أن يتكون اسم التحول من حرفين على الأقل",
+    "shift_name_max": "لا يمكن أن يتجاوز اسم التحول 100 حرف",
+    "shift_name_no_special_chars": "مسموح فقط بالأحرف والأرقام",
+    "start_time_required": "مطلوب وقت البدء",
+    "end_time_required": "يجب تحديد وقت النهاية",
+    "start_end_time_not_same": "لا يمكن أن يكون وقت البدء ووقت الانتهاء هو نفسه.",
+    "description_min": "الوصف يجب أن يتكون من 5 أحرف على الأقل",
+    "description_max": "لا يمكن أن يتجاوز الوصف 500 حرف"
+  },
+  "company_setting": {
+    "company_name_required": "اسم الشركة مطلوب.",
+    "company_name_min_length": "يجب أن يتكون اسم الشركة من حرفين على الأقل.",
+    "company_name_max_length": "يجب أن يكون اسم الشركة أقل من 100 حرف.",
+    "zipcode_required": "الرمز البريدي مطلوب.",
+    "zipcode_min": "يجب أن يتكون الرمز البريدي من 4 أرقام على الأقل.",
+    "zipcode_max": "يجب ألا يتجاوز الرمز البريدي 10 أرقام."
+  },
+  "scheduling": {
+    "site_required": "الموقع مطلوب",
+    "shift_required": "التحول مطلوب",
+    "guard_required": "الحارس مطلوب",
+    "from_date_required": "من التاريخ المطلوب",
+    "to_date_required": "مطلوب حتى الآن"
+  },
+  "leavesetting": {
+    "annualpaidleave_required": "يشترط الحصول على إجازة سنوية مدفوعة الأجر",
+    "annualpaidleave_min": "يجب أن تكون الإجازة السنوية المدفوعة الأجر يومًا واحدًا على الأقل",
+    "annualpaidleave_max": "يجب ألا تتجاوز الإجازة السنوية المدفوعة 365 يومًا",
+    "annualpaidleave_number_required": "يجب أن تكون الإجازة السنوية المدفوعة رقمًا",
+    "annualcompoffsleave_required": "يجب الحصول على إجازة تعويضية سنوية",
+    "annualcompoffsleave_min": "يجب أن تكون الإجازة التعويضية السنوية يومًا واحدًا على الأقل",
+    "annualcompoffsleave_max": "يجب ألا تتجاوز الإجازة التعويضية السنوية 365 يومًا",
+    "annualcompoffsleave_number_required": "يجب أن يكون الإجازة التعويضية السنوية رقمًا",
+    "annualfloaterleave_required": "يجب أن تكون الإجازة السنوية مطلوبة",
+    "annualfloaterleave_min": "يجب أن تكون الإجازة السنوية لمدة يوم واحد على الأقل",
+    "annualfloaterleave_max": "يجب ألا تتجاوز الإجازة السنوية 365 يومًا",
+    "annualfloaterleave_number_required": "يجب أن تكون الإجازة السنوية العائمة رقمًا"
+  },
+  "leave": {
+    "rejectionReason_required": "السبب مطلوب",
+    "rejectionReason_min": "يجب أن يكون السبب 5 أحرف على الأقل",
+    "rejectionReason_max": "يجب أن يكون السبب 500 حرفًا على الأكثر",
+    "leave_type_required": "نوع الإجازة مطلوب",
+    "date_required": "التاريخ مطلوب",
+    "leaves_must_be_array": "يجب أن تكون الإجازة في المصفوفة.",
+    "rejectionReason_maxs": "يجب أن يكون السبب 100 حرف على الأكثر"
+  },
+  "attendance": {
+    "attendanceId_required": "مطلوب معرف الحضور",
+    "time_required": "الوقت مطلوب",
+    "schedulingId_required": "الجدول الزمني مطلوب",
+    "guardId_required": "الحارس مطلوب",
+    "checkInTime_required": "يجب تحديد وقت تسجيل الوصول",
+    "checkOutTime_required": "يجب تحديد وقت المغادرة",
+    "date_required": "التاريخ مطلوب"
+  },
+  "role": {
+    "name": {
+      "min": "يجب أن يحتوي اسم الدور على 5 أحرف على الأقل.",
+      "max": "لا يمكن أن يتجاوز اسم الدور 100 حرف.",
+      "required": "اسم الدور مطلوب.",
+      "invalid_format": "مسموح فقط بالأحرف والأرقام.",
+      "must_include_letter": "يجب أن يتضمن اسم الدور حرفًا واحدًا على الأقل."
+    },
+    "permissions": {
+      "required": "يجب تحديد إذن واحد على الأقل."
+    }
+  },
+  "ticket": {
+    "subject_min": "يجب أن يتكون الموضوع من 5 أحرف على الأقل.",
+    "subject_max": "لا يمكن أن يتجاوز الموضوع 100 حرف.",
+    "subject_required": "الموضوع مطلوب.",
+    "subject_invalid_format": "يجب أن يحتوي الموضوع فقط على أحرف وأرقام.",
+    "subject_must_include_letter": "يجب أن يتضمن الموضوع حرفًا واحدًا على الأقل.",
+    "msg_min": "يجب أن تتكون الرسالة من 5 أحرف على الأقل.",
+    "msg_max": "لا يمكن أن تتجاوز الرسالة 500 حرف.",
+    "msg_required": "الرسالة مطلوبة."
+  },
+  "subadmin": {
+    "name_min": "يجب أن يتكون الاسم من حرفين على الأقل.",
+    "name_max": "لا يجب أن يتجاوز الإسم 50 حرفًا.",
+    "name_required": "الاسم مطلوب.",
+    "role_required": "الدور مطلوب.",
+    "name_must_include_letter": "يجب أن يتضمن الاسم حرفًا واحدًا على الأقل."
+  },
+  "complain": {
+    "description_min": "الوصف يجب أن يتكون من 5 أحرف على الأقل.",
+    "description_max": "الوصف لا يجب أن يتجاوز 500 حرف.",
+    "description_required": "الوصف مطلوب.",
+    "status_required": "الحالة مطلوبة.",
+    "reply_min": "يجب أن يكون الرد 5 أحرف على الأقل.",
+    "reply_max": "يجب أن يكون طول الرد 500 حرفًا على الأكثر.",
+    "reply_required": "الرد مطلوب."
+  },
+  "bank_details": {
+    "accountHolderName_min": "يجب أن يتكون اسم صاحب الحساب من حرفين على الأقل.",
+    "accountHolderName_max": "يجب ألا يتجاوز اسم صاحب الحساب 55 حرفًا.",
+    "accountHolderName_required": "اسم صاحب الحساب مطلوب.",
+    "accountNumber_min": "يجب أن يكون رقم الحساب 16 حرفًا على الأقل.",
+    "accountNumber_max": "رقم الحساب لا يجب أن يتجاوز 30 حرفًا.",
+    "accountNumber_required": "رقم الحساب مطلوب.",
+    "bankName_min": "يجب أن يتكون اسم البنك من حرفين على الأقل.",
+    "bankName_max": "اسم البنك لا يجب أن يتجاوز 55 حرفًا.",
+    "bankName_required": "اسم البنك مطلوب.",
+    "swiftCode_min": "يجب أن يكون رمز SWIFT مكونًا من 8 أحرف على الأقل.",
+    "swiftCode_max": "لا يجب أن يتجاوز رمز SWIFT 16 حرفًا.",
+    "swiftCode_required": "يجب إدخال رمز SWIFT.",
+    "guards_must_be_array": "يجب توفير تفاصيل بنكية صالحة لحارس واحد على الأقل."
+  },
+  "common_setting": {
+    "days_required": "الأيام مطلوبة",
+    "days_min": "يجب أن تكون الأيام 0 يوم على الأقل",
+    "days_max": "يجب أن تكون الأيام 27 يومًا على الأكثر",
+    "days_number_required": "يجب أن تكون الأيام رقمًا"
+  }
+}

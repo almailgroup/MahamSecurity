@@ -1,5 +1,5 @@
 export const fallbackLng = "en";
-export const languages: string[] = [fallbackLng, "de"];
+export const languages: string[] = [fallbackLng, "de", "ar"];
 export const defaultNS = "translation";
 export const cookieName: string = "i18next"; // Example cookie name
 

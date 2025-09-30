@@ -37,21 +37,21 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
     { id: 1, name: t("month.jan") },
   ];
 
-  const [searchText, setSearchText] = useState("")
-  const [currentPage, setCurrentPage] = useState(1)
-  const [limit, setLimit] = useState(31)
-  const [total, setTotal] = useState(0)
-  const [siteId, setSiteId] = useState<string>("")
-  const [guardId, setGuardId] = useState<string>("")
+  const [searchText, setSearchText] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [limit, setLimit] = useState(31);
+  const [total, setTotal] = useState(0);
+  const [siteId, setSiteId] = useState<string>("");
+  const [guardId, setGuardId] = useState<string>("");
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const { permissions } = permissionProvider();
 
-  const [openAttendanceModal, setOpenAttendanceModal] = useState(false)
-  const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null)
+  const [openAttendanceModal, setOpenAttendanceModal] = useState(false);
+  const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null);
   const [startYear, setStartYear] = useState<number | null>(null);
   const [startMonthIndex, setStartMonthIndex] = useState(""); // createdAt month (0-indexed)
-  const currentYear = moment().year()
+  const currentYear = moment().year();
   const endYear = currentYear;
 
   const years = useMemo(() => {
@@ -60,11 +60,11 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
   }, [startYear]);
 
   // Filter states
-  const [filterMode, setFilterMode] = useState<"30days" | "monthly">("30days")
-  const [selectedMonth, setSelectedMonth] = useState<number | null>(null)
-  const [selectYear, setSelectYear] = useState(new Date().getFullYear().toString())
+  const [filterMode, setFilterMode] = useState<"30days" | "monthly">("30days");
+  const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
+  const [selectYear, setSelectYear] = useState(new Date().getFullYear().toString());
 
-  const isCurrentYear = Number.parseInt(selectYear) === currentYear
+  const isCurrentYear = Number.parseInt(selectYear) === currentYear;
 
   // Get profile
   const { data: profileData, isLoading: profileLoading } = useQuery(
@@ -100,16 +100,16 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
       // For current year, show months from current month down to created month (if created this year)
       if (createdYear === currentYear) {
         // If created this year, show from current month down to created month
-        return allMonthList.filter(month =>
-          month.id <= currentMonth && month.id >= createdMonth
+        return allMonthList.filter(
+          (month) => month.id <= currentMonth && month.id >= createdMonth
         );
       } else {
         // If not created this year, show from current month down to January
-        return allMonthList.filter(month => month.id <= currentMonth);
+        return allMonthList.filter((month) => month.id <= currentMonth);
       }
     } else if (createdDate && selectedYearNum === createdYear) {
       // For created year, show months from created month to December
-      return allMonthList.filter(month => month.id >= createdMonth);
+      return allMonthList.filter((month) => month.id >= createdMonth);
     } else if (selectedYearNum > createdYear) {
       // For years after created year, show all 12 months
       return allMonthList;
@@ -119,89 +119,92 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
     }
   };
 
-  const monthList = getMonthList()
+  const monthList = getMonthList();
 
   // Reset pagination when filters change
   useEffect(() => {
-    setCurrentPage(1)
-  }, [filterMode, selectedMonth, selectYear, siteId, guardId])
+    setCurrentPage(1);
+  }, [filterMode, selectedMonth, selectYear, siteId, guardId]);
 
   // Reset selected month when year changes if the month is not available in the new year
   useEffect(() => {
-    const availableMonths = getMonthList()
-    if (selectedMonth && !availableMonths.some(month => month.id === selectedMonth)) {
-      setSelectedMonth(null)
-      setFilterMode("30days")
+    const availableMonths = getMonthList();
+    if (
+      selectedMonth &&
+      !availableMonths.some((month) => month.id === selectedMonth)
+    ) {
+      setSelectedMonth(null);
+      setFilterMode("30days");
     }
-  }, [selectYear, selectedMonth])
+  }, [selectYear, selectedMonth]);
 
   // Reset to monthly mode when switching away from current year
   useEffect(() => {
     if (!isCurrentYear && filterMode === "30days") {
-      setFilterMode("monthly")
+      setFilterMode("monthly");
       // Set to the first available month if none selected
       if (!selectedMonth && monthList.length > 0) {
-        setSelectedMonth(monthList[0].id)
+        setSelectedMonth(monthList[0].id);
       }
     }
-  }, [isCurrentYear, filterMode, selectedMonth, monthList])
+  }, [isCurrentYear, filterMode, selectedMonth, monthList]);
 
   const { data: siteData } = useQuery(
     useMemo(() => ["siteList"], []),
     async () => {
-      const response = await sitesList({})
+      const response = await sitesList({});
       if (response?.status == 2) {
-        handleApiError(response)
+        handleApiError(response);
       }
-      return response?.data
+      return response?.data;
     },
     {
       enabled: adminData?.userType !== UserType.SITES && (
         adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")
       ),
       refetchOnWindowFocus: false,
-    },
-  )
+    }
+  );
 
   const { data: guardData } = useQuery(
     useMemo(() => ["guard-list"], []),
     async () => {
-      const response = await getGuardList({})
-      return response?.data
+      const response = await getGuardList({});
+      return response?.data;
     },
     {
       enabled: true && (
         adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")
       ),
       refetchOnWindowFocus: false,
-    },
-  )
+    }
+  );
 
   // Calculate date range based on filter mode
   const getDateRange = () => {
-    const now = new Date()
+    const now = new Date();
 
     if (filterMode === "30days" && isCurrentYear) {
-      const thirtyDaysAgo = new Date()
-      thirtyDaysAgo.setDate(now.getDate() - 30)
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(now.getDate() - 30);
       return {
         startDate: thirtyDaysAgo.toISOString().split("T")[0],
         endDate: now.toISOString().split("T")[0],
-      }
+      };
     } else if (filterMode === "monthly" && selectedMonth) {
-      const year = Number.parseInt(selectYear)
-      const startDate = new Date(year, selectedMonth - 1, 1)
-      const endDate = new Date(year, selectedMonth, 0) // Last day of the month
+      const year = Number.parseInt(selectYear);
+      const startDate = new Date(year, selectedMonth - 1, 1);
+      const endDate = new Date(year, selectedMonth, 0); // Last day of the month
       return {
         startDate: startDate,
         endDate: endDate,
-      }
+      };
     }
 
-    return { startDate: "", endDate: "" }
-  }
+    return { startDate: "", endDate: "" };
+  };
 
-  const { startDate, endDate } = getDateRange()
+  const { startDate, endDate } = getDateRange();
 
   const {
     data: attendanceList,
@@ -233,52 +236,52 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
         guardId: guardId,
         fromDate: startDate,
         toDate: endDate,
-      })
+      });
       if (response?.status == 2) {
-        handleApiError(response)
+        handleApiError(response);
       }
-      setTotal(response.meta.total)
-      return response.data
+      setTotal(response.meta.total);
+      return response.data;
     },
     {
       enabled: !!startDate && !!endDate,
       refetchOnWindowFocus: false,
-    },
-  )
+    }
+  );
 
   const handleMonthClick = (monthId: number) => {
     if (selectedMonth === monthId && filterMode === "monthly") {
       // If clicking the same month and current year, switch back to 30 days
       if (isCurrentYear) {
-        setFilterMode("30days")
-        setSelectedMonth(null)
+        setFilterMode("30days");
+        setSelectedMonth(null);
       }
     } else {
       // Switch to monthly mode and select the month
-      setFilterMode("monthly")
-      setSelectedMonth(monthId)
+      setFilterMode("monthly");
+      setSelectedMonth(monthId);
     }
-  }
+  };
 
   const handle30DaysClick = () => {
     if (isCurrentYear) {
-      setFilterMode("30days")
-      setSelectedMonth(null)
-      setSelectYear(new Date().getFullYear().toString()) // Always set to current year
+      setFilterMode("30days");
+      setSelectedMonth(null);
+      setSelectYear(new Date().getFullYear().toString()); // Always set to current year
     }
-  }
+  };
 
   const handleAttendanceModalClose = () => {
-    setOpenAttendanceModal(false)
-    setEditAttendanceData(null)
-  }
+    setOpenAttendanceModal(false);
+    setEditAttendanceData(null);
+  };
 
   // Calculate total pages
-  const totalPages = Math.ceil(total / limit)
+  const totalPages = Math.ceil(total / limit);
 
   // Pagination component
   const Pagination = () => {
-    if (totalPages <= 1) return null
+    if (totalPages <= 1) return null;
 
     return (
       <div className="flex items-right justify-end px-4 py-3 border-t">
@@ -294,15 +297,15 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
 
           <div className="flex items-center gap-1">
             {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              let pageNum
+              let pageNum;
               if (totalPages <= 5) {
-                pageNum = i + 1
+                pageNum = i + 1;
               } else if (currentPage <= 3) {
-                pageNum = i + 1
+                pageNum = i + 1;
               } else if (currentPage >= totalPages - 2) {
-                pageNum = totalPages - 4 + i
+                pageNum = totalPages - 4 + i;
               } else {
-                pageNum = currentPage - 2 + i
+                pageNum = currentPage - 2 + i;
               }
 
               return (
@@ -315,7 +318,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                 >
                   {pageNum}
                 </Button>
-              )
+              );
             })}
           </div>
 
@@ -329,8 +332,8 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
           </Button>
         </div>
       </div>
-    )
-  }
+    );
+  };
 
   return (
     <Card className="border-solid shadow-sm">
@@ -344,8 +347,8 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                   <Select
                     value={guardId}
                     onValueChange={(value: string) => {
-                      setGuardId(value === "all" ? "" : value)
-                      setCurrentPage(1)
+                      setGuardId(value === "all" ? "" : value);
+                      setCurrentPage(1);
                     }}
                   >
                     <SelectTrigger className="input-class text-muted w-[150px]">
@@ -368,8 +371,8 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                     <Select
                       value={siteId}
                       onValueChange={(value: string) => {
-                        setSiteId(value === "all" ? "" : value)
-                        setCurrentPage(1)
+                        setSiteId(value === "all" ? "" : value);
+                        setCurrentPage(1);
                       }}
                     >
                       <SelectTrigger className="input-class text-muted w-[150px]">
@@ -402,7 +405,6 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
 
                 {/* Month Buttons */}
                 <div className="flex items-center gap-1 flex-wrap xxl:justify-end">
-
                   {isCurrentYear && (
                     <Button
                       size="sm"
@@ -424,7 +426,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                         "text-primary hover:text-white shadow-none",
                         selectedMonth === month.id && filterMode === "monthly"
                           ? "bg-blue-500 text-white"
-                          : "bg-[#e3e4f5] text-primary",
+                          : "bg-[#e3e4f5] text-primary"
                       )}
                       onClick={() => handleMonthClick(month.id)}
                     >
@@ -437,7 +439,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                     <ListboxButton
                       className={clsx(
                         "relative block rounded-lg bg-white/5 border border-border text-left text-sm/6 w-[150px] p-2 py-1.5 flex-shrink-0 h-9",
-                        "focus:outline-none",
+                        "focus:outline-none"
                       )}
                     >
                       {selectYear}
@@ -450,7 +452,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                       transition
                       className={clsx(
                         "w-[150px] rounded-lg shadow-custom border space-y-1 bg-white dark:bg-secondary p-0.5",
-                        "transition duration-100 ease-in",
+                        "transition duration-100 ease-in"
                       )}
                     >
                       {years.map((year) => (
@@ -520,7 +522,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
         </CardContent>
       </div>
     </Card>
-  )
-}
+  );
+};
 
-export default AttendanceList
+export default AttendanceList;

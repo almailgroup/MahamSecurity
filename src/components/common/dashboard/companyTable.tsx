@@ -120,7 +120,7 @@ const CompanyTable = ({ t, tableClass }: CompanyTableProps) => {
                 const data: any = row.original;
                 return (
                     <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                        {data?.isActive == 1 ? "Active" : "Inactive"}
+                        {data?.isActive == 1 ? t("common.active") : t("common.inactive")}
                     </Badge>
                 );
             },

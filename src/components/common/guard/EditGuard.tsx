@@ -1,32 +1,24 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FC, useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
+import {  Loader, X, ArrowLeft } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { InputPassWord } from "@/components/ui/input-password";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { countriesList, stateList, citiesList, addGuardApi, getGuardByIdApi, editGuardApi, getGuardTypeList, UpdateGuardPayload } from "@/actions/authAction";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { countriesList, stateList, citiesList, getGuardByIdApi, editGuardApi, getGuardTypeList, UpdateGuardPayload } from "@/actions/authAction";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { useFieldArray, useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { LocateFixed } from "lucide-react";
-import GoogleMapModal from "@/modals/GoogleMapModal"
 import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
-import { useParams } from "next/navigation"
 import { updateGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 import React, { useRef } from 'react';
 import Loading from "../loader";
-import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
 import moment from "moment"
 import FileUploader from "@/components/ui/FileUploader";

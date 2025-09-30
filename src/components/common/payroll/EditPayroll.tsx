@@ -10,12 +10,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getGuardList } from "@/actions/authAction";
 import { addPayrollApi, payrollAddPayload, getOnePayroll, editPayrollApi, payrollEditPayload } from "@/actions/payrollAction"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { useFieldArray, useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { LocateFixed } from "lucide-react";
-import GoogleMapModal from "@/modals/GoogleMapModal"
 import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
