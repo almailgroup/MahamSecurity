@@ -149,7 +149,8 @@ const DropdownMenuLabel = React.forwardRef<
     className={cn(
       "px-2 py-1.5 text-sm font-semibold",
       inset && "pl-8",
-      className
+      className,
+      "rtl:text-right"
     )}
     {...props}
   />

@@ -129,7 +129,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, web
             )}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-[320px]" align="end">
+        <DropdownMenuContent className="w-[320px]" align={lng === "ar" ? "start" : "end"}>
           <DropdownMenuLabel>{t("notification.title")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {isNotificationsLoading ? (
@@ -139,7 +139,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, web
               <DropdownMenuGroup className="p-2 space-y-4 max-h-[360px] overflow-y-auto theme-scrollbar">
                 {Object.entries(groupedNotifications).map(([group, groupNotifications]) => (
                   <div key={group} className="mb-4">
-                    <h4 className="text-xs mb-3 font-medium">{group}</h4>
+                    <h4 className="text-xs mb-3 font-medium rtl:text-right">{group}</h4>
                     <ul className="space-y-2">
                       {groupNotifications.map((notification) => (
                         <li
@@ -148,7 +148,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, web
                           className="cursor-pointer"
                         >
                           <div
-                            className={`flex items-start gap-2 ${!notification.isRead ? "bg-black/5 dark:bg-white/5" : ""
+                            className={`flex items-start gap-2 rtl:flex-row-reverse ${!notification.isRead ? "bg-black/5 dark:bg-white/5" : ""
                               } p-2 rounded-lg border border-border dark:border-background/50 overflow-hidden hover:bg-muted/50 dark:hover:bg-muted/20 transition-colors`}
                           >
                             <Avatar className="w-8 h-8">
@@ -165,7 +165,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, web
                               <h5 className="text-xs mb-1 leading-[1.6] truncate">
                                 <NotificationDescription notification={notification} userType={adminData?.userType} />
                               </h5>
-                              <h6 className="text-[10px] text-muted-foreground">
+                              <h6 className="text-[10px] text-muted-foreground rtl:text-end">
                                 {formatTime(notification.createdAt)}
                               </h6>
                             </div>
