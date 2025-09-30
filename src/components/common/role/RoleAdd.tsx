@@ -167,7 +167,7 @@ const RoleAdd = ({ t }: { t: (key: string) => string }) => {
                                                         );
                                                     }}
                                                 />
-                                                <label htmlFor="permission-select-all" className="ml-2 block text-sm font-medium">
+                                                <label htmlFor="permission-select-all" className="ms-2 block text-sm font-medium">
                                                     {t("role.select_all_permission")}<span className='text-red-600'>*</span>
                                                 </label>
                                             </div>
@@ -189,7 +189,7 @@ const RoleAdd = ({ t }: { t: (key: string) => string }) => {
                                                                 )}
                                                                 onChange={(e) => handleModuleSelectChange(permissions, e.target.checked)}
                                                             />
-                                                            <h3 className="block text-sm font-bold ml-2">{moduleName}</h3>
+                                                            <h3 className="block text-sm font-bold ms-2">{moduleName}</h3>
                                                         </div>
                                                     </div>
 
@@ -198,7 +198,7 @@ const RoleAdd = ({ t }: { t: (key: string) => string }) => {
                                                     <div>
                                                         <div className="flex flex-wrap">
                                                             {permissions.map((permission, index) => (
-                                                                <div key={permission._id} className="flex items-center space-x-2 w-1/4 mb-2">
+                                                                <div key={permission._id} className="flex items-center w-1/4 mb-2">
                                                                     <Input
                                                                         type="checkbox"
                                                                         value={permission._id}
@@ -213,7 +213,7 @@ const RoleAdd = ({ t }: { t: (key: string) => string }) => {
                                                                             );
                                                                         }}
                                                                     />
-                                                                    <span className="block text-sm font-medium">{permission.showName}</span>
+                                                                    <span className="block text-sm font-medium ms-2">{permission.showName}</span>
                                                                 </div>
                                                             ))}
                                                         </div>
