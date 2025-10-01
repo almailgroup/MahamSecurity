@@ -162,7 +162,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, web
                               </AvatarFallback>
                             </Avatar>
                             <div className="overflow-hidden flex-1">
-                              <h5 className="text-xs mb-1 leading-[1.6] truncate">
+                              <h5 className="text-xs mb-1 leading-[1.6] truncate rtl:!text-right" dir={lng === "ar" ? "rtl" : "ltr"}>
                                 <NotificationDescription notification={notification} userType={adminData?.userType} />
                               </h5>
                               <h6 className="text-[10px] text-muted-foreground rtl:text-end">
