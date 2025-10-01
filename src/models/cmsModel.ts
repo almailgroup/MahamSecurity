@@ -6,6 +6,8 @@ interface cmsDoc {
     user: mongoose.Types.ObjectId;
     description: string;
     type: number;
+    en: { description: string }
+    ar: { description: string }
 }
 
 const cmsSchema = new Schema<cmsDoc>({
@@ -15,7 +17,19 @@ const cmsSchema = new Schema<cmsDoc>({
         required: true
     },
     description: { type: String },
-    type: { type: Number,enum: CmsType }
+    type: { type: Number, enum: CmsType },
+    en: {
+        description: {
+            type: mongoose.Schema.Types.String,
+            require: false,
+        }
+    },
+    ar: {
+        description: {
+            type: mongoose.Schema.Types.String,
+            require: false,
+        }
+    }
 }, { timestamps: true })
 
 export const CmsModel = model<cmsDoc>(AppStatic.modelConstants.CmsModel, cmsSchema)

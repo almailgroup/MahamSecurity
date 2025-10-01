@@ -6,6 +6,10 @@ export const cmsValidator = (req: Request) =>
         type: z.number({
             required_error: req.t("validation.type_required")
         }),
+        lang: z
+            .enum(["en", "ar"], {
+                invalid_type_error: req.t("validation.language_required"),
+            }),
         description: z.preprocess(
             val => typeof val === "string" ? val.trim() : val,
             z.string({
