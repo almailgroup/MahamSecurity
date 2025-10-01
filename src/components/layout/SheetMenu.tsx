@@ -5,12 +5,15 @@ import Link from "next/link"
 import { Menu } from "@/components/layout/Menu"
 import MainLogo from "../icons/mainLogo"
 import { useParams } from "next/navigation"
+import { useGlobalContext } from "@/providers/GlobalContextProvider"
 
 type SheetMenuProps = {}
 
 const SheetMenu = ({}: SheetMenuProps) => {
   const params = useParams() as { lng: string, webUser: string };
   const { lng, webUser } = params;
+  const { state: { sidebarToogleFlag, loading } } = useGlobalContext()
+  
   return (
     <Sheet>
       <SheetTrigger className="lg:hidden" asChild>
@@ -30,7 +33,7 @@ const SheetMenu = ({}: SheetMenuProps) => {
             </Link>
           </Button>
         </SheetHeader>
-        <Menu isOpen={true} />
+        <Menu isOpen={sidebarToogleFlag} />
       </SheetContent>
     </Sheet>
   )

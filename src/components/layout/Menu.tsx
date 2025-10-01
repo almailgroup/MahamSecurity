@@ -149,7 +149,7 @@ export function Menu({ isOpen }: MenuProps) {
                                   className={cn(
                                     "max-w-[200px] truncate",
                                     sidebarToogleFlag === false
-                                      ? "-translate-x-96 opacity-0"
+                                      ? "-translate-x-96 lg:opacity-0"
                                       : "translate-x-0 opacity-100"
                                   )}
                                 >

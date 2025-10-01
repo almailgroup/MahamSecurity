@@ -50,18 +50,39 @@ const GlobalContextProvider = ({ children }: { children: ReactNode }) => {
 
     const handleSidebarToogle = () => {
         const newToggleValue = !state.sidebarToogleFlag;
-        localStorage.setItem('sidebarToggle', String(newToggleValue));
+        // Only save to localStorage on larger screens
+        if (window.innerWidth >= 991) {
+            localStorage.setItem('sidebarToggle', String(newToggleValue));
+        }
         Dispatch({ type: GlobalActionType.TOGGLE_SIDEBAR, payload: { toogleValue: newToggleValue } });
     }
 
     useEffect(() => {
-        const sidebarToogleLocalValue = localStorage.getItem('sidebarToggle');
-        if (sidebarToogleLocalValue !== null) {
-            Dispatch({ type: GlobalActionType.TOGGLE_SIDEBAR, payload: { toogleValue: JSON.parse(sidebarToogleLocalValue) } });
-        }
+        const handleResize = () => {
+            if (window.innerWidth < 991) {
+                // Force sidebar closed on small screens
+                Dispatch({ type: GlobalActionType.TOGGLE_SIDEBAR, payload: { toogleValue: true } });
+            } else {
+                // On larger screens, use localStorage value
+                const sidebarToogleLocalValue = localStorage.getItem('sidebarToggle');
+                if (sidebarToogleLocalValue !== null) {
+                    Dispatch({ type: GlobalActionType.TOGGLE_SIDEBAR, payload: { toogleValue: JSON.parse(sidebarToogleLocalValue) } });
+                }
+            }
+        };
+
+        // Initial check
+        handleResize();
+
+        // Add resize listener
+        window.addEventListener('resize', handleResize);
+
         setTimeout(() => {
             Dispatch({ type: GlobalActionType.SET_LOADING, payload: { loading: false } });
-        }, 300)
+        }, 300);
+
+        // Cleanup
+        return () => window.removeEventListener('resize', handleResize);
     }, []);
 
     return (
