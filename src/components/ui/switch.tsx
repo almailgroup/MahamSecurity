@@ -21,7 +21,7 @@ const Switch = React.forwardRef<
     }
     : {
       root: "h-6 w-11",
-      thumb: "h-5 w-5 data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0 data-[state=checked]:bg-white",
+      thumb: "h-5 w-5 data-[state=checked]:translate-x-5 rtl:data-[state=checked]:-translate-x-5 data-[state=unchecked]:translate-x-0 data-[state=checked]:bg-white",
     };
 
   return (

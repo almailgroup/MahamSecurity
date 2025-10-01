@@ -59,7 +59,7 @@ const PhoneInput: FC<PhoneInputProps> = ({
             countrySelectorStyleProps={{
                 buttonClassName: "!border-0 !border-e !pe-1 !border-border !bg-background dark:!bg-secondary absolute !top-1/2 tranform -translate-y-1/2 !start-2 w-[50px] !h-auto !z-10",
                 dropdownStyleProps: {
-                    className: cn('!bg-card !border !border-border !outlined-none p-2 !w-[327px] sm:!w-[400px] rounded-[4px] overflow-hidden',className),
+                    className: cn('!bg-card !border !border-border !outlined-none p-2 !w-[327px] sm:!w-[400px] rounded-[4px] overflow-hidden start-0', className,),
                     listItemClassName: "!flex !items-center gap-3 text-dark dark:!text-white bg-background hover:!bg-card",
                     listItemCountryNameClassName: "text-dark dark:!text-white !flex-grow !text-xs !font-500",
                     listItemDialCodeClassName: "text-dark dark:!text-white"

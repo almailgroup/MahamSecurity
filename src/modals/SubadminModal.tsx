@@ -262,7 +262,7 @@ const SubadminModal: FC<Props> = ({
                                                             </SelectItem>
                                                         ))
                                                     ) : (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground rtl:text-end">
                                                             {t("subadmin.no_role_found")}
                                                         </div>
                                                     )}
