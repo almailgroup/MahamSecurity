@@ -17,11 +17,12 @@ export const createcms = async (req: Request, res: Response) => {
         } else {
             companyId = await getCompanyId(req);
         }
-        const { type, description } = req.body;
+        const { type, description, lang } = req.body;
+        const languageField = lang === "en" ? { en: { description } } : { ar: { description } };
 
         const cms = await CmsModel.findOneAndUpdate(
             { user: companyId, type },
-            { description },
+            { $set: { ...languageField } },
             { new: true, upsert: true }
         );
         return prepareSuccessResponse(
@@ -48,7 +49,7 @@ export const getcms = async (req: Request, res: Response) => {
         } else {
             companyId = await getCompanyId(req);
         }
-        const { type } = req.query;
+        const { type, lang } = req.query;
 
         if (!type) {
             return throwError("cms.Missing_required_fields", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -61,6 +62,16 @@ export const getcms = async (req: Request, res: Response) => {
 
         if (!cms) {
             return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Term_and_condition_retrieved", {});
+        }
+        if (lang && (lang === "en" || lang === "ar")) {
+            const langData = (cms as any)[lang] || {};
+            return prepareSuccessResponse(
+                StatusCodes.OK,
+                req,
+                res,
+                "cms.Term_and_condition_retrieved",
+                { description: langData.description || cms.description }
+            );
         }
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Term_and_condition_retrieved", cms);

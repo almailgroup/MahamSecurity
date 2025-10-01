@@ -4,7 +4,7 @@ import middleware from "i18next-http-middleware";
 import path from "path";
 
 export const fallbackLng = "en";
-export const languages = ["en", "de"];
+export const languages = ["en", "de", "ar"];
 export const cookieName = "i18next";
 export const defaultNS = "translation";
 
