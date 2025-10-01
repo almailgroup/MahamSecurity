@@ -293,11 +293,11 @@ const ComplainReplayModal: FC<Props> = ({
                         className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
                     >
                         <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                            <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
+                            <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight rtl:text-right">
                                 {t("complain.reply_complain")}
                             </DialogTitle>
 
-                            <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
+                            <Button onClick={close} variant={"outline"} className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
                                 <X className="h-3 w-3" />
                             </Button>
                         </div>

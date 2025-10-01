@@ -310,7 +310,6 @@ const PackageModal: FC<Props> = ({
                                     </form>
                                 </FormikProvider>
                             </div>
-                            <div style={{ height: "65px" }} />
                         </div>
                     </DialogPanel>
                 </div>

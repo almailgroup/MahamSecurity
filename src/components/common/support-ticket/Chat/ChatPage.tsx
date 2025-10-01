@@ -808,7 +808,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                         <div
                                                             className={cn(
                                                                 "flex gap-3 items-start",
-                                                                isUser ? "flex-row-reverse" : "flex-row"
+                                                                isUser ? "flex-row-reverse rtl:flex-row" : "flex-row rtl:flex-row-reverse"
                                                             )}
                                                         >
                                                             {/* Profile Image */}
@@ -833,7 +833,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
                                                             <div className={cn(
                                                                 "relative flex-1",
-                                                                isUser ? "text-end" : "text-start"
+                                                                isUser ? "text-end rtl:text-start" : "text-start rtl:text-end"
                                                             )}>
                                                                 {/* ===== MEDIA + TEXT SECTION ===== */}
                                                                 {newMessage?.mediaMessage.length > 0 ? (
@@ -1044,7 +1044,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                         <Button
                                                                             size={'icon-xl'}
                                                                             variant={'danger'}
-                                                                            className="absolute -top-2 -right-2 h-6 w-6"
+                                                                            className="absolute -top-2 -end-2 h-6 w-6"
                                                                             onClick={() => removeFile(index)}
                                                                         >
                                                                             <X className="h-4 w-4" />
@@ -1082,7 +1082,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                         onChange={(e) => setMessage(e.target.value)}
                                                         ref={inputRef}
                                                         className="w-full p-0 m-0"
-                                                        inputClassName="pl-2"
+                                                        inputClassName="px-2"
                                                         onKeyPress={(e) => {
                                                             if (e.key === "Enter" && !e.shiftKey) {
                                                                 e.preventDefault();
@@ -1109,7 +1109,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                         {showEmojiPicker && (
                                                             <div
                                                                 ref={emojiPickerRef}
-                                                                className="absolute bottom-full right-0 mb-2"
+                                                                className="absolute bottom-full end-0 mb-2"
                                                                 style={{ zIndex: 1000 }}
                                                             >
                                                                 <EmojiPicker

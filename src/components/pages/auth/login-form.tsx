@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
@@ -139,13 +139,24 @@ const LoginForm = () => {
     setLoginMethod(loginMethod === "email" ? "mobile" : "email");
   };
 
+  useEffect(() => {
+    const preferredLang = document.cookie
+            .split('; ')
+            .find(row => row.startsWith('preferred_language='))
+            ?.split('=')[1];
+
+        const lang: any = lng || preferredLang;
+        document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+        document.documentElement.setAttribute('lang', lang);
+  }, []);
+
   return (
     <>
       {google2fa ? (
         <Google2fa values={values} />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card">
-          <div className="lg:col-span-3 xl:col-span-2 right-part">
+        <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card rtl:flex-row-reverse">
+          <div className="lg:col-span-3 xl:col-span-2 right-part ">
             <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
               <Image
                 src={"/assets/images/auth/auth.svg"}

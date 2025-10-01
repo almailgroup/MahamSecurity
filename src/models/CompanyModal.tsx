@@ -207,14 +207,14 @@ const CompanyModal: FC<Props> = ({
             <div className="fixed inset-0 z-30 w-screen overflow-y-auto">
                 <div className="fixed inset-0 flex justify-center items-start mt-10">
                     <DialogPanel className="w-full max-w-xl max-h-[90vh] rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-card backdrop-blur-2xl flex flex-col">
-                        <div className="flex justify-between items-center px-6 py-4 border-b border-border">
-                            <DialogTitle as="h3" className="text-lg font-semibold tracking-tight">
+                        <div className="flex space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
+                            <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight rtl:text-right">
                                 {editDeviceData ? t("company_module.edit_company") : t("company_module.add_company")}
                             </DialogTitle>
                             <Button
                                 onClick={close}
-                                variant="outline"
-                                className="w-5 h-5 p-0 rounded-lg"
+                                variant={"outline"}
+                                className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
                             >
                                 <X className="h-3 w-3" />
                             </Button>

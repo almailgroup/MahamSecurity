@@ -4,7 +4,7 @@ import H1 from "@/components/ui/h1"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
 import { forgotPassword } from "@/actions/authAction";
@@ -87,9 +87,21 @@ const ForgotPassword = () => {
         formik.resetForm();
         setForgotPasswordMethod(forgotPasswordMethod === "email" ? "mobile" : "email");
     };
+
+    useEffect(() => {
+        const preferredLang = document.cookie
+                .split('; ')
+                .find(row => row.startsWith('preferred_language='))
+                ?.split('=')[1];
+    
+            const lang: any = lng || preferredLang;
+            document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+            document.documentElement.setAttribute('lang', lang);
+      }, []);
+
     return (
 
-        <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card">
+        <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card rtl:flex-row-reverse">
             <div className="lg:col-span-3 xl:col-span-2 right-part">
                 <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
                     <Image src={'/assets/images/auth/auth.svg'} className="" alt="" height={680} width={680} />

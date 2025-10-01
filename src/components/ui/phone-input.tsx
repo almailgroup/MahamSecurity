@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { useParams } from 'next/navigation';
 import { FC } from 'react';
 import { PhoneInput as PhoneInputMain } from 'react-international-phone';
 import 'react-international-phone/style.css';
@@ -16,7 +17,7 @@ interface PhoneInputProps {
         onChange?: (val: string) => void;
         onBlur?: () => void;
     };
-    className?:string;
+    className?: string;
 }
 
 const PhoneInput: FC<PhoneInputProps> = ({
@@ -29,6 +30,10 @@ const PhoneInput: FC<PhoneInputProps> = ({
     field,
     className
 }) => {
+    const params = useParams() as { lng: string };
+    const { lng } = params;
+
+
     const handleChange = (val: string, { country }: { country: any }) => {
         setIsoCode?.(country.iso2.toUpperCase());
         const fullNumber = `+${country.dialCode} ${val.replace(`+${country.dialCode}`, ' ').trim()}`;
@@ -55,7 +60,7 @@ const PhoneInput: FC<PhoneInputProps> = ({
             placeholder='Enter Phone Number'
             className='relative'
             defaultCountry='in'
-            inputClassName='text-dark dark:!text-white !font-medium !flex-grow !ps-16 !border !border-border !h-[40px] !rounded-md flex items-center relative !bg-background dark:!bg-secondary border-border'
+            inputClassName={cn("text-dark dark:!text-white !font-medium !flex-grow !border !border-border !h-[40px] !rounded-md flex items-center relative !bg-background dark:!bg-secondary border-border rtl:text-right", lng === "ar" ? "!pe-16" : "!ps-16")}
             countrySelectorStyleProps={{
                 buttonClassName: "!border-0 !border-e !pe-1 !border-border !bg-background dark:!bg-secondary absolute !top-1/2 tranform -translate-y-1/2 !start-2 w-[50px] !h-auto !z-10",
                 dropdownStyleProps: {

@@ -184,7 +184,7 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                             className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
                         >
                             <div className="flex space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                                <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
+                                <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight rtl:text-right">
                                     {t("ticket.ticket_create")}
                                 </DialogTitle>
 
