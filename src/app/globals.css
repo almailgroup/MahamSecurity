@@ -255,3 +255,17 @@ div:where(.swal2-container) div:where(.swal2-popup) {
 [data-theme="dark"] .rdp-root {
   --rdp-accent-color: yellow; /* Use yellow as the accent color in dark mode. */
 }
+
+html[dir="rtl"] .react-datepicker__close-icon {
+  right: auto;
+  left: 10px;
+}
+
+html[dir="rtl"] .ql-snow .ql-picker:not(.ql-color-picker):not(.ql-icon-picker) svg {
+  left: 0 !important;
+  right: auto !important;
+}
+
+html[dir="rtl"] .ql-editor {
+  text-align: right;
+}

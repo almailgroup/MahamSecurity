@@ -56,7 +56,7 @@ export function SearchInput({
                     onKeyDown={handleKeyDown}
                     className="pe-16"
                 />
-                <div className="absolute right-0 top-0 h-full flex items-center">
+                <div className="absolute end-0 top-0 h-full flex items-center">
                     {searchValue && (
                         <Button
                             type="button"
@@ -73,7 +73,7 @@ export function SearchInput({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-full px-3 hover:bg-transparent border-l"
+                        className="h-full px-3 hover:bg-transparent"
                         onClick={handleSearch}
                     >
                         <Search className="h-4 w-4 text-muted-foreground hover:text-foreground" />

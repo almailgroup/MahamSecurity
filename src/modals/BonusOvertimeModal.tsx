@@ -309,7 +309,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                 <Button
                                     onClick={handleClose}
                                     variant="outline"
-                                    className="absolute right-4 top-4 w-8 h-8 p-0 rounded-lg"
+                                    className="absolute end-4 top-4 w-8 h-8 p-0 rounded-lg"
                                 >
                                     <X className="h-4 w-4" />
                                 </Button>

@@ -22,9 +22,10 @@ import { UserType } from "@/actions/clientCommon";
 
 interface Props {
     t: (key: string) => string;
+    lng: string;
 }
 
-const PrivacyPolicyContainer = ({ t }: Props) => {
+const PrivacyPolicyContainer = ({ t, lng }: Props) => {
     const [btnLoading, setBtnLoading] = useState(false);
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -101,11 +102,11 @@ const PrivacyPolicyContainer = ({ t }: Props) => {
             ) : (
                 <Card className="">
                     <Tabs defaultValue="privacy-policy" className="">
-                        <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4 py-2 xl:py-4">
+                        <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4 py-2 xl:py-4 rtl:justify-end">
                             {/* <CardTitle>{title}</CardTitle> */}
                             {/* {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("cms_list"))) && ( */}
-                            <TabsList className="h-[unset] flex w-max gap-3 p-2">
+                            <TabsList className="h-[unset] flex w-max gap-3 p-2 rtl:flex-row-reverse">
                                 <TabsTrigger value="privacy-policy" className="dark:data-[state=active]:bg-primary">
                                     <span className="me-2">{t("cms.privacy_policy")}</span>
                                 </TabsTrigger>
@@ -122,7 +123,7 @@ const PrivacyPolicyContainer = ({ t }: Props) => {
                             <TabsContent value="privacy-policy">
                                 <FormikProvider value={formik}>
                                     <Form onSubmit={handleSubmit}>
-                                        <CardContent className="!p-0 mt-4">
+                                        <CardContent className="!p-0 mt-4" dir={lng === "ar" ? "rtl" : "ltr"}>
                                             <ReactQuill
                                                 className="[&_.ql-editor]:h-[517px]"
                                                 value={values.description}
@@ -165,10 +166,10 @@ const PrivacyPolicyContainer = ({ t }: Props) => {
                                 </FormikProvider>
                             </TabsContent>
                             <TabsContent value="terms-condition">
-                                <TermsAndConditionContainer t={t} title={t("cms.terms_condition")} />
+                                <TermsAndConditionContainer t={t} title={t("cms.terms_condition")} lng={lng} />
                             </TabsContent>
                             <TabsContent value="end-user-license">
-                                <EndUserLicenseContainer t={t} title={t("cms.end_user_license")} />
+                                <EndUserLicenseContainer t={t} title={t("cms.end_user_license")} lng={lng} />
                             </TabsContent>
                         </div>
                     </Tabs>

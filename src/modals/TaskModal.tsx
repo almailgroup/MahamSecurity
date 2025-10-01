@@ -395,7 +395,7 @@ const TaskModal: FC<Props> = ({
                                     {getModalTitle()}
                                 </DialogTitle>
 
-                                <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
+                                <Button onClick={close} variant={"outline"} className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
                                     <X className="h-3 w-3" />
                                 </Button>
                             </div>
@@ -517,7 +517,7 @@ const TaskModal: FC<Props> = ({
                                     // Edit/Add Mode - Display form inputs
                                     <FormikProvider value={formik}>
                                         <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                                            <div className="p-4 max-h-[500px] overflow-y-auto overflow-x-visible">
+                                            <div className="p-4 max-h-[500px] overflow-y-auto overflow-x-visible space-y-2.5">
                                                 {/* Title */}
                                                 <div>
                                                     <label htmlFor="name" className="block text-sm font-medium mb-1">
@@ -538,7 +538,7 @@ const TaskModal: FC<Props> = ({
                                                 </div>
 
                                                 {/* Guard and Type */}
-                                                <div className="grid grid-cols-2 gap-4">
+                                                <div className="grid md:grid-cols-2 grid-cols-1 gap-4">
                                                     <div>
                                                         <label htmlFor="guardId" className="block text-sm font-medium mb-1">
                                                             {t("task.guard")}<span className='text-red-600'>*</span>
@@ -597,7 +597,7 @@ const TaskModal: FC<Props> = ({
                                                 </div>
 
                                                 {/* Start Date and End Date */}
-                                                <div className="grid grid-cols-2 gap-4">
+                                                <div className="grid md:grid-cols-2 grid-cols-1 gap-4">
                                                     <div>
                                                         <label htmlFor="startDate" className="block text-sm font-medium mb-1">
                                                             {t("task.startDate")}<span className='text-red-600'>*</span>

@@ -18,9 +18,10 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 interface Props {
     t: (key: string) => string;
     title: string;
+    lng: string;
 }
 
-const UnpaidLeaveContainer = ({ t, title }: Props) => {
+const UnpaidLeaveContainer = ({ t, title, lng }: Props) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -99,7 +100,7 @@ const UnpaidLeaveContainer = ({ t, title }: Props) => {
             ) : (
                 <FormikProvider value={formik}>
                     <Form onSubmit={handleSubmit}>
-                        <CardContent className="!p-0 mt-4">
+                        <CardContent className="!p-0 mt-4" dir={lng === "ar" ? "rtl" : "ltr"}>
                             <ReactQuill
                                 className="[&_.ql-editor]:h-[517px]"
                                 value={values.description}

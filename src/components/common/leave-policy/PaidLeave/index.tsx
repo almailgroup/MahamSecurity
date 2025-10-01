@@ -22,13 +22,15 @@ import { UserType } from "@/actions/clientCommon";
 
 interface Props {
     t: (key: string) => string;
+    lng: string;
 }
 
-const PaidLeaveContainer = ({ t }: Props) => {
+const PaidLeaveContainer = ({ t, lng }: Props) => {
     const [btnLoading, setBtnLoading] = useState(false);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    
 
     const {
         data: paidLeaveData,
@@ -101,11 +103,11 @@ const PaidLeaveContainer = ({ t }: Props) => {
             ) : (
                 <Card className="">
                     <Tabs defaultValue="paid-leave" className="">
-                        <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4 py-2 xl:py-4">
+                        <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4 py-2 xl:py-4 rtl:justify-end">
                             {/* <CardTitle>{title}</CardTitle> */}
                             {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_list"))) && (
-                                    <TabsList className="h-[unset] flex w-max gap-3 p-2">
+                                    <TabsList className="h-[unset] flex w-max gap-3 p-2 rtl:flex-row-reverse">
                                         <TabsTrigger value="paid-leave" className="dark:data-[state=active]:bg-primary">
                                             <span className="me-2">{t("leavePolicy.paid_leave")}</span>
                                         </TabsTrigger>
@@ -125,9 +127,9 @@ const PaidLeaveContainer = ({ t }: Props) => {
                             <TabsContent value="paid-leave">
                                 <FormikProvider value={formik}>
                                     <Form onSubmit={handleSubmit}>
-                                        <CardContent className="!p-0 mt-4">
+                                        <CardContent className="!p-0 mt-4" dir={lng === "ar" ? "rtl" : "ltr"}>
                                             <ReactQuill
-                                                className="[&_.ql-editor]:h-[517px]"
+                                                className="[&_.ql-editor]:h-[517px] rtl:[&_.ql-editor]:text-right"
                                                 value={values.description}
                                                 onChange={(value: any) => {
                                                     setFieldValue("description", value);
@@ -167,13 +169,13 @@ const PaidLeaveContainer = ({ t }: Props) => {
                                 </FormikProvider>
                             </TabsContent>
                             <TabsContent value="unpaid-leave">
-                                <UnpaidLeaveContainer t={t} title={t("leavePolicy.unpaid_leave")} />
+                                <UnpaidLeaveContainer t={t} title={t("leavePolicy.unpaid_leave")} lng={lng} />
                             </TabsContent>
                             <TabsContent value="floater-leave">
-                                <FloaterLeaveContainer t={t} title={t("leavePolicy.floater_leave")} />
+                                <FloaterLeaveContainer t={t} title={t("leavePolicy.floater_leave")} lng={lng} />
                             </TabsContent>
                             <TabsContent value="compoff-leave">
-                                <CompOffLeaveContainer t={t} title={t("leavePolicy.compoff_leave")} />
+                                <CompOffLeaveContainer t={t} title={t("leavePolicy.compoff_leave")} lng={lng} />
                             </TabsContent>
                         </div>
                     </Tabs>

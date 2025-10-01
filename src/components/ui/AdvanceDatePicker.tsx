@@ -490,7 +490,7 @@ export function AdvanceDatePicker({
           pattern="\d{2}/\d{2}/\d{4}"
           maxLength={10}
           inputMode="numeric"
-          className="w-full rounded-md px-2 py-2 pr-10 focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full rounded-md px-2 py-2 pe-10 focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={(e) => {
             // Don't open calendar on input click, only on manual typing
             if (!isEditingInput && !disabled) {
@@ -501,7 +501,7 @@ export function AdvanceDatePicker({
         <button
           onClick={toggleCalendar}
           disabled={disabled}
-          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-teal-600 hover:text-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="absolute end-3 top-1/2 transform -translate-y-1/2 text-teal-600 hover:text-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           type="button"
           aria-label="Open calendar"
         >
@@ -566,7 +566,7 @@ export function AdvanceDatePicker({
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className="absolute right-2 top-2.5 h-4 w-4 text-gray-400 pointer-events-none" />
+                      <ChevronDown className="absolute end-2 top-2.5 h-4 w-4 text-gray-400 pointer-events-none" />
                     </div>
                   </div>
 
@@ -584,7 +584,7 @@ export function AdvanceDatePicker({
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className="absolute right-2 top-2.5 h-4 w-4 text-gray-400 pointer-events-none" />
+                      <ChevronDown className="absolute end-2 top-2.5 h-4 w-4 text-gray-400 pointer-events-none" />
                     </div>
                   </div>
                 </div>

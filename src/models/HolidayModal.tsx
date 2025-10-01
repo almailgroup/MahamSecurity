@@ -57,7 +57,7 @@ const HolidayModal: FC<HolidayModalProps> = ({
         <Dialog open={open} onOpenChange={handleClose}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>{t("holiday.add_holiday")}</DialogTitle>
+                    <DialogTitle className="rtl:text-right">{t("holiday.add_holiday")}</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4">
                     <div>
@@ -79,7 +79,7 @@ const HolidayModal: FC<HolidayModalProps> = ({
                             className="mt-1 h-11 rounded-lg border-gray-300"
                         />
                     </div>
-                    <div className="flex justify-end space-x-2">
+                    <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={handleClose}>
                             {t("button.cancel")}
                         </Button>

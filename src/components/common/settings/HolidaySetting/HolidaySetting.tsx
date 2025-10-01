@@ -364,7 +364,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                         <div className="bg-white dark:bg-opacity-10 rounded-2xl shadow-sm border border-gray-200 overflow-hidden max-w-lg">
                                             <div className="bg-gray-900 dark:bg-primary/30 text-white p-4">
                                                 <div className="flex items-center justify-between">
-                                                    <div className="flex space-x-6">
+                                                    <div className="flex gap-6">
                                                         <div>
                                                             <H4 className="text-white">
                                                                 {months[currentMonth - 1]} {currentYear}
@@ -372,11 +372,11 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                             <p className="text-gray-300 mt-1">{t("holiday.marks_holidays")}</p>
                                                         </div>
                                                         <div className="flex flex-col items-end gap-2">
-                                                            <div className="flex items-center space-x-3">
+                                                            <div className="flex items-center gap-2">
                                                                 <div className="relative">
                                                                     <Select value={currentMonth.toString()} onValueChange={handleMonthChange}>
                                                                         <SelectTrigger className="w-32 h-10 bg-white/10 backdrop-blur-sm border-white/20 text-white text-sm hover:bg-white/20 transition-all duration-200 rounded-xl shadow-lg">
-                                                                            <div className="flex items-center space-x-2">
+                                                                            <div className="flex items-center gap-2 rtl:flex-row-reverse">
                                                                                 <CalendarIcon className="h-4 w-4 text-orange-400" />
                                                                                 <SelectValue />
                                                                             </div>
@@ -417,7 +417,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                                     </Select>
                                                                 </div>
                                                             </div>
-                                                            <div className="flex items-center space-x-2">
+                                                            <div className="flex items-center gap-2">
                                                                 <Button
                                                                     variant="ghost"
                                                                     size="sm"
@@ -452,16 +452,16 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                     ))}
                                                 </div>
                                                 <div className="grid grid-cols-7 gap-2">{renderCalendar()}</div>
-                                                <div className="flex items-center justify-center space-x-6 mt-4 pt-4 border-t border-gray-200">
-                                                    <div className="flex items-center space-x-2">
+                                                <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-gray-200">
+                                                    <div className="flex items-center gap-2">
                                                         <div className="w-4 h-4 bg-teal-500 rounded"></div>
                                                         <span className="text-sm text-gray-600 dark:text-gray-300">{t("holiday.holiday_today")}</span>
                                                     </div>
-                                                    <div className="flex items-center space-x-2">
+                                                    <div className="flex items-center gap-2">
                                                         <div className="w-4 h-4 bg-primary rounded"></div>
                                                         <span className="text-sm text-gray-600 dark:text-gray-300">{t("holiday.holiday_unavailable")}</span>
                                                     </div>
-                                                    <div className="flex items-center space-x-2">
+                                                    <div className="flex items-center gap-2">
                                                         <div className="w-4 h-4 bg-white border-2 border-gray-300 rounded"></div>
                                                         <span className="text-sm text-gray-600 dark:text-gray-300">{t("holiday.holiday_available")}</span>
                                                     </div>

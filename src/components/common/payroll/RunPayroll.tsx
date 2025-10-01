@@ -395,7 +395,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                     </div>
                                     <>
                                         <div className="flex flex-col gap-4 text-sm flex-grow mt-6">
-                                            <div className="flex justify-end space-x-2 mt-2">
+                                            <div className="flex justify-end gap-2 mt-2">
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>

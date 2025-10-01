@@ -471,7 +471,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                             <Button
                                 onClick={handleClose}
                                 variant={"outline"}
-                                className="absolute right-4 top-4 mt-0 w-5 h-5 p-0 rounded-lg"
+                                className="absolute end-4 top-4 mt-0 w-5 h-5 p-0 rounded-lg"
                             >
                                 <X className="h-3 w-3" />
                             </Button>

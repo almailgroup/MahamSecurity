@@ -12,7 +12,7 @@ export default function InstructionPage() {
 
   return (
     <ContentLayout title={t("cms.cms_list")}>
-      <PrivacyPolicyContainer t={t} />
+      <PrivacyPolicyContainer t={t} lng={lng} />
     </ContentLayout>
   );
 }

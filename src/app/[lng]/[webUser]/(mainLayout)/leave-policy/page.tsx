@@ -12,7 +12,7 @@ export default function InstructionPage() {
 
   return (
     <ContentLayout title={t("leavePolicy.leave_policy_list")}>
-      <LeavePolicyList t={t} />
+      <LeavePolicyList t={t} lng={lng} />
     </ContentLayout>
   );
 }

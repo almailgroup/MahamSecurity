@@ -151,7 +151,7 @@ const GuardTypeModal: FC<Props> = ({
                         <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                             <DialogTitle
                                 as="h3"
-                                className="text-lg font-semibold leading-none tracking-tight"
+                                className="text-lg font-semibold leading-none tracking-tight rtl:text-right"
                             > {editGuardTypeData ? t("guard_type_module.edit_guard_type") : t("guard_type_module.add_guard_type")}
                             </DialogTitle>
                             <Description className="text-sm text-muted-foreground">
@@ -162,7 +162,7 @@ const GuardTypeModal: FC<Props> = ({
                             <Button
                                 onClick={close}
                                 variant="outline"
-                                className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
+                                className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
                             >
                                 <X className="h-3 w-3" />
                                 <span className="sr-only">Close</span>

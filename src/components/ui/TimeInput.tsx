@@ -164,12 +164,12 @@ const TimeInput: FC<{
                     onChange={handleTimeChange}
                     onBlur={handleBlur}
                     placeholder={placeholder}
-                    className="pr-20 cursor-pointer"
+                    className="pe-20 cursor-pointer"
                     maxLength={5}
                     readOnly
                     onClick={handleClockClick}
                 />
-                <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
+                <div className="absolute end-3 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
                     {value && (
                         <X
                             className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-red-500 transition-colors"
