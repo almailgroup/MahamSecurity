@@ -25,7 +25,8 @@ const languages = [
 ];
 
 export function SwitchLanguage({ t }: { t: TranslationFunction }) {
-    const params = useParams();
+    const params = useParams() as { lng: string; webUser: string };
+    const { lng, webUser } = params;
     const router = useRouter();
     const pathname = usePathname();
     const [currentLang, setCurrentLang] = React.useState<string>(
@@ -34,7 +35,8 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
     const handleLanguageChange = (langCode: string) => {
         setCurrentLang(langCode);
         changeLanguage(langCode).catch((e) => console.error(e));
-        document.cookie = `preferred_language=${langCode}; path=/; max-age=31536000`; // 1 year
+        // document.cookie = `preferred_language=${langCode}; path=/; max-age=31536000`; // 1 year
+        document.cookie = `${webUser}-i18next=${langCode}; path=/; max-age=31536000`; // 1 year
         const query = new URLSearchParams(window.location.search);
         let newPath = pathname?.replace(`/${params?.lng}`, `/${langCode}`) || `/${langCode}`;
         if (query) {
@@ -52,7 +54,8 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
         // Get the actual language from cookie on client side
         const preferredLang = document.cookie
             .split('; ')
-            .find(row => row.startsWith('preferred_language='))
+            // .find(row => row.startsWith('preferred_language='))
+            .find(row => row.startsWith(`${webUser}-i18next=`))
             ?.split('=')[1];
 
         const lang = preferredLang || currentLang;

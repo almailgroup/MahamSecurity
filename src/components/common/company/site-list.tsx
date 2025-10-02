@@ -17,7 +17,6 @@ import Swal from "sweetalert2";
 import { useMutation } from 'react-query';
 import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
-import { t } from "i18next";
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge, type BadgeProps } from "@/components/ui/badge";

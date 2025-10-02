@@ -91,8 +91,7 @@ const LoginForm = () => {
       headers: {
         lang: "en",
         Accept: "application/json",
-        "Content-Type": "application/json",
-        Cookie: "i18next=en",
+        "Content-Type": "application/json"
       },
       data: encryptedData,
     };
@@ -142,7 +141,8 @@ const LoginForm = () => {
   useEffect(() => {
     const preferredLang = document.cookie
             .split('; ')
-            .find(row => row.startsWith('preferred_language='))
+            // .find(row => row.startsWith('preferred_language='))
+            .find(row => row.startsWith(`${webUser}-i18next=`))
             ?.split('=')[1];
 
         const lang: any = lng || preferredLang;

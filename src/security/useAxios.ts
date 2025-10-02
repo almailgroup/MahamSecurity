@@ -11,7 +11,8 @@ export const createAxiosPrivate = (): AxiosInstance => {
   const authCookieName = pathUser == "admin" ? "security-admin" : pathUser == "site" ? "security-site" : pathUser == "company" ? "security-cmp" : "security";
   let accessTokenData: string | undefined;
   let refreshTokenData: string | undefined;
-  const preferredLanguage = cookies().get('preferred_language')?.value || 'en';
+  // const preferredLanguage = cookies().get('preferred_language')?.value || 'en';
+  const preferredLanguage = cookies().get(`${pathUser}-i18next`)?.value || 'en';
   const isCookieExist: boolean = cookies().has(authCookieName);
   if (isCookieExist) {
     const cookiesData: RequestCookie | any = cookies().get(authCookieName);

@@ -91,7 +91,8 @@ const ForgotPassword = () => {
     useEffect(() => {
         const preferredLang = document.cookie
                 .split('; ')
-                .find(row => row.startsWith('preferred_language='))
+                // .find(row => row.startsWith('preferred_language='))
+                .find(row => row.startsWith(`${webUser}-i18next=`))
                 ?.split('=')[1];
     
             const lang: any = lng || preferredLang;

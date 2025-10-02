@@ -16,7 +16,6 @@ import { ChevronRight, Loader, Mail, X } from "lucide-react";
 import { InputIcon } from "@/components/ui/input-icon";
 import { addGuardTypeApi, AddGuardTypePayload, editGuardTypeApi, EditGuardTypePayload } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
-import { t } from "i18next";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
 

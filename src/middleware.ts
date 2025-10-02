@@ -11,13 +11,14 @@ export function middleware(request: NextRequest) {
     return NextResponse.next({ headers: {} });
   }
   // Get language from cookie if exists, otherwise use default
-  const preferredLanguage = cookies.get('preferred_language')?.value || defaultLanguage;
 
   // Check if pathname already has a locale
   const matchResult = pathname.match(/^\/([a-z]{2})\/([^/]+)(\/|$)/);
   const hasLanguageAndUser = matchResult !== null;
-  const pathLanguage = hasLanguageAndUser ? matchResult[1] : preferredLanguage;
   const pathUser = hasLanguageAndUser ? matchResult[2] : null;
+  // const preferredLanguage = cookies.get('preferred_language')?.value || defaultLanguage;
+  const preferredLanguage = cookies.get(`${pathUser}-i18next`)?.value || defaultLanguage;
+  const pathLanguage = hasLanguageAndUser ? matchResult[1] : preferredLanguage;
   const isNotFoundPath = pathname === `/${pathLanguage}/not-found`;
   const authCookieName = pathUser == "admin" ? "security-admin" : pathUser == "site" ? "security-site" : pathUser == "company" ? "security-cmp" : "security";
   const cookieData: any = cookies.get(authCookieName);
