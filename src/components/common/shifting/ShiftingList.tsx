@@ -44,7 +44,7 @@ interface ShiftingData {
     description?: string;
 }
 
-const ShiftList = ({ t }: { t: TranslationFunction }) => {
+const ShiftList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -202,7 +202,7 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
                 return (
                     <div className="flex flex-col items-start gap-1">
                         <span className="text-sm">{data.site?.name || data.name}</span>
-                         {siteStatus !== 1 && siteStatus !== undefined && (
+                        {siteStatus !== 1 && siteStatus !== undefined && (
                             <Badge
                                 variant="lightDanger"
                                 className="text-xs px-1.5 py-0.5"
@@ -379,6 +379,7 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
                     close={handleModalClose}
                     editData={editData}
                     t={t}
+                    lng={lng}
                 />
             )}
         </>

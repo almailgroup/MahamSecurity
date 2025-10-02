@@ -9,6 +9,7 @@ import { useTranslation } from "@/i18n/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { MONTHS } from "@/actions/clientCommon";
+import moment from "moment";
 
 interface HolidayModalProps {
     open: boolean;
@@ -46,12 +47,17 @@ const HolidayModal: FC<HolidayModalProps> = ({
         setLeaveTitle("");
     };
 
-    const handleTitleChange = (e:any) => {
-    const value = e.target.value;
-    // Remove special characters using regex (allows letters, numbers, spaces)
-    const sanitizedValue = value.replace(/[^a-zA-Z0-9 ]/g, "");
-    setLeaveTitle(sanitizedValue);
-  };
+    const handleTitleChange = (e: any) => {
+        const value = e.target.value;
+        // Remove special characters using regex (allows letters, numbers, spaces)
+        const sanitizedValue = value.replace(/[^a-zA-Z0-9 ]/g, "");
+        setLeaveTitle(sanitizedValue);
+    };
+
+    const formattedDate = selectedDay
+        ? moment(`${currentYear}-${currentMonth}-${selectedDay}`, "YYYY-M-D")
+            .format("DD MMMM, YYYY")
+        : "";
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
@@ -63,7 +69,7 @@ const HolidayModal: FC<HolidayModalProps> = ({
                     <div>
                         <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("holiday.selected_dates")}</Label>
                         <div className="mt-1 text-lg font-semibold text-gray-900 dark:text-white/90">
-                            {selectedDay && `${MONTHS[currentMonth - 1]} ${selectedDay}, ${currentYear}`}
+                            {formattedDate}
                         </div>
                     </div>
                     <div>

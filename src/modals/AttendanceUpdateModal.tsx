@@ -18,12 +18,13 @@ interface Props {
     close: () => void;
     editData: AttendanceData | null;
     t: (key: string) => string
+    lng: string
 }
 
 const AttendanceUpdateModal: FC<Props> = ({
     open,
     close,
-    editData, t
+    editData, t, lng
 }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
@@ -111,6 +112,8 @@ const AttendanceUpdateModal: FC<Props> = ({
                                                 value={values.time}
                                                 onChange={(value) => setFieldValue('time', value)}
                                                 placeholder={t(placeholderKey)}
+                                                t={t}
+                                                lng={lng}
                                             />
                                             <ErrorMessage
                                                 name="time"

@@ -12,7 +12,6 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { sitesList } from "@/actions/siteAction";
 import 'react-time-picker/dist/TimePicker.css';
 import { Textarea } from "@/components/ui/textarea";
-import TimeInput from "@/components/ui/TimeInput";
 import { addInstructionApi, editInstructionApi } from "@/actions/instruction";
 
 import { instructionAddValidationSchema, instructionEditValidationSchema } from "@/validation/validations";

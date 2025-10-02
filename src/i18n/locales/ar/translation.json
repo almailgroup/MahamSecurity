@@ -684,7 +684,9 @@
     "map_view": "عرض الخريطة",
     "web_clock_in": "ساعة الويب في",
     "coordinates": "الإحداثيات",
-    "no_location_data": "لا تتوفر بيانات الموقع"
+    "no_location_data": "لا تتوفر بيانات الموقع",
+    "check_in": "تحقق في",
+    "check_out": "الدفع"
   },
   "month": {
     "jan": "يناير",
@@ -1442,5 +1444,10 @@
   },
   "error": {
     "select_only_svg_file": "يرجى اختيار ملفات SVG فقط"
+  },
+  "date_time_picker": {
+    "clear": "كلير",
+    "cancel": "يلغي",
+    "ok": "بلوط"
   }
 }

@@ -1,11 +1,11 @@
 "use client";
 import { Form, FormikProvider, useFormik } from "formik";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "react-query";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import { toast } from "react-toastify";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LeavePolicyValidationSchema } from "@/validation/validations";
 import Loading from "../../loader";
@@ -14,6 +14,8 @@ import { listCms, addUpdateCms } from "@/actions/cmsAction";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 interface Props {
     t: (key: string) => string;
     title: string;
@@ -26,14 +28,12 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
     const { permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
     const [termsAndConditionData, setTermsAndConditionData] = useState<any>();
+    const [language, setLanguage] = useState<"en" | "ar">("en");
 
-    const {
-        refetch,
-        isFetching: isLoadingTermAndCondition,
-    } = useQuery(
-        useMemo(() => ["get-privacy-policy", 2], []),
+    const { refetch, isFetching: isLoadingTermAndCondition } = useQuery(
+        useMemo(() => ["get-terms-condition", 2, language], [language]),
         async () => {
-            const response = await listCms(2);
+            const response = await listCms(2, language);
             setTermsAndConditionData(response?.data);
             return response?.data;
         },
@@ -45,7 +45,7 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
 
     const { mutateAsync: updateTermsAndCondition } = useMutation(
         async (data: any) => {
-            return await addUpdateCms({ ...data, type: 2 });
+            return await addUpdateCms({ ...data, type: 2, lang: language });
         },
         {
             onSuccess: (res) => {
@@ -89,7 +89,6 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
         },
     });
 
-
     const { handleSubmit, setFieldValue, touched, errors, values } = formik;
 
     return (
@@ -97,41 +96,105 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
             {isLoadingTermAndCondition ? (
                 <Loading />
             ) : (
-                <FormikProvider value={formik}>
-                    <Form onSubmit={handleSubmit}>
-                        <CardContent className="!p-0 mt-4" dir={lng === "ar" ? "rtl" : "ltr"}>
-                            <ReactQuill
-                                className="[&_.ql-editor]:h-[517px]"
-                                value={values.description}
-                                onChange={(value: any) => {
-                                    setFieldValue("description", value);
-                                }}
-                            />
-                            {touched.description && typeof errors?.description === "string" && (
-                                <span className="text-danger" style={{ bottom: "-18px", fontSize: "14px", color: "red" }}>
-                                    {errors.description}
-                                </span>
-                            )}
-                        </CardContent>
-                        {
-                            <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
-                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_cms_update")) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_cms_update"))) && (
-                                        <Button
-                                            type="submit"
-                                            color="primary"
-                                            style={{ width: "100%" }}
-                                            disabled={btnLoading}
-                                            size={"sm"}
-                                        >
-                                            {btnLoading ? <Loader /> : t("common.save") || "Save"}
-                                        </Button>
-                                    )}
-                            </div>
+                <Tabs
+                    value={language}
+                    className="mb-4"
+                    onValueChange={(val) => {
+                        const newLang = val as "en" | "ar";
+                        setLanguage(newLang);
+
+                        // Update Formik field when language changes
+                        if (termsAndConditionData) {
+                            setFieldValue(
+                                "description",
+                                termsAndConditionData[newLang]?.description || ""
+                            );
                         }
-                    </Form>
-                </FormikProvider>
+                    }}
+                >
+                    <TabsList className="w-max gap-3 p-2">
+                        <TabsTrigger value="en">
+                            {t("language.english")}
+                        </TabsTrigger>
+                        <TabsTrigger value="ar">{t("language.arabic")}</TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="en">
+                        <FormikProvider value={formik}>
+                            <Form onSubmit={handleSubmit}>
+                                <CardContent className="!p-0 mt-4" dir={lng === "ar" ? "rtl" : "ltr"}>
+                                    <ReactQuill
+                                        className="[&_.ql-editor]:h-[517px]"
+                                        value={values.description}
+                                        onChange={(value: any) =>
+                                            setFieldValue("description", value)
+                                        }
+                                    />
+                                    {touched.description &&
+                                        typeof errors?.description === "string" && (
+                                            <span
+                                                className="text-danger"
+                                                style={{ bottom: "-18px", fontSize: "14px", color: "red" }}
+                                            >
+                                                {errors.description}
+                                            </span>
+                                        )}
+                                </CardContent>
+                                <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
+                                    {([UserType.COMPANY, UserType.ADMIN].includes(
+                                        adminData.userType
+                                    ) ||
+                                        ([UserType.SUB_ADMIN].includes(
+                                            adminData.userType
+                                        ) &&
+                                            permissions.includes("admin_cms_update")) ||
+                                        ([UserType.SUPERVISOR].includes(
+                                            adminData.userType
+                                        ) &&
+                                            permissions.includes("company_cms_update"))) && (
+                                            <Button
+                                                type="submit"
+                                                color="primary"
+                                                disabled={btnLoading}
+                                                size="sm"
+                                                style={{ width: "100%" }}
+                                            >
+                                                {btnLoading ? <Loader /> : t("common.save")}
+                                            </Button>
+                                        )}
+                                </div>
+                            </Form>
+                        </FormikProvider>
+                    </TabsContent>
+
+                    <TabsContent value="ar">
+                        {/* Arabic Version */}
+                        <FormikProvider value={formik}>
+                            <Form onSubmit={handleSubmit}>
+                                <CardContent className="!p-0 mt-4">
+                                    <ReactQuill
+                                        className="[&_.ql-editor]:h-[517px]"
+                                        value={values.description}
+                                        onChange={(value: any) =>
+                                            setFieldValue("description", value)
+                                        }
+                                    />
+                                </CardContent>
+                                <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
+                                    <Button
+                                        type="submit"
+                                        color="primary"
+                                        disabled={btnLoading}
+                                        size="sm"
+                                        style={{ width: "100%" }}
+                                    >
+                                        {btnLoading ? <Loader /> : t("common.save")}
+                                    </Button>
+                                </div>
+                            </Form>
+                        </FormikProvider>
+                    </TabsContent>
+                </Tabs>
             )}
         </>
     );

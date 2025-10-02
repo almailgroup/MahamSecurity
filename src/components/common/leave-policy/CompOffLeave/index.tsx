@@ -1,19 +1,20 @@
 "use client";
 import { Form, FormikProvider, useFormik } from "formik";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "react-query";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import { toast } from "react-toastify";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LeavePolicyValidationSchema } from "@/validation/validations";
 import Loading from "../../loader";
 import { Loader } from "lucide-react";
-import { listLeavePolicy, addUpdateLeavePolicy, } from "@/actions/leavePolicy";
+import { listLeavePolicy, addUpdateLeavePolicy } from "@/actions/leavePolicy";
 import permissionProvider from "@/context/PermissionProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 interface Props {
     t: (key: string) => string;
@@ -27,26 +28,21 @@ const CompOffLeaveContainer = ({ t, title, lng }: Props) => {
     const { permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
     const [compOffLeaveDataNew, setCompOffLeaveDataNew] = useState<any>();
+    const [language, setLanguage] = useState<"en" | "ar">("en");
 
-    const {
-        refetch,
-        isFetching: isLoadingTermAndCondition,
-    } = useQuery(
-        useMemo(() => ["get-leave-policy", 3], []),
+    const { refetch, isFetching: isLoadingTermAndCondition } = useQuery(
+        useMemo(() => ["get-leave-policy", 3, language], [language]),
         async () => {
-            const response = await listLeavePolicy(3);
+            const response = await listLeavePolicy(3, language);
             setCompOffLeaveDataNew(response?.data);
             return response?.data;
         },
-        {
-            enabled: true,
-            refetchOnWindowFocus: false,
-        }
+        { enabled: true, refetchOnWindowFocus: false }
     );
 
     const { mutateAsync: updateCompOffLeave } = useMutation(
         async (data: any) => {
-            return await addUpdateLeavePolicy({ ...data, leaveType: 3 });
+            return await addUpdateLeavePolicy({ ...data, leaveType: 3, lang: language });
         },
         {
             onSuccess: (res) => {
@@ -90,7 +86,6 @@ const CompOffLeaveContainer = ({ t, title, lng }: Props) => {
         },
     });
 
-
     const { handleSubmit, setFieldValue, touched, errors, values } = formik;
 
     return (
@@ -98,40 +93,104 @@ const CompOffLeaveContainer = ({ t, title, lng }: Props) => {
             {isLoadingTermAndCondition ? (
                 <Loading />
             ) : (
-                <FormikProvider value={formik}>
-                    <Form onSubmit={handleSubmit}>
-                        <CardContent className="!p-0 mt-4" dir={lng === "ar" ? "rtl" : "ltr"}>
-                            <ReactQuill
-                                className="[&_.ql-editor]:h-[517px]"
-                                value={values.description}
-                                onChange={(value: any) => {
-                                    setFieldValue("description", value);
-                                }}
-                            />
-                            {touched.description && typeof errors?.description === "string" && (
-                                <span className="text-danger" style={{ bottom: "-18px", fontSize: "14px", color: "red" }}>
-                                    {errors.description}
-                                </span>
-                            )}
-                        </CardContent>
-                        {
-                            <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_upsert"))) && (
-                                        <Button
-                                            type="submit"
-                                            color="primary"
-                                            style={{ width: "100%" }}
-                                            disabled={btnLoading}
-                                            size={"sm"}
-                                        >
-                                            {btnLoading ? <Loader /> : t("common.save") || "Save"}
-                                        </Button>
-                                    )}
-                            </div>
+                <Tabs
+                    value={language}
+                    className="mb-4"
+                    onValueChange={(val) => {
+                        const newLang = val as "en" | "ar";
+                        setLanguage(newLang);
+
+                        if (compOffLeaveDataNew) {
+                            setFieldValue(
+                                "description",
+                                compOffLeaveDataNew[newLang]?.description || ""
+                            );
                         }
-                    </Form>
-                </FormikProvider>
+                    }}
+                >
+                    {/* Language Tabs */}
+                    <TabsList className="w-max gap-3 p-2">
+                        <TabsTrigger value="en">{t("language.english")}</TabsTrigger>
+                        <TabsTrigger value="ar">{t("language.arabic")}</TabsTrigger>
+                    </TabsList>
+
+                    {/* English */}
+                    <TabsContent value="en">
+                        <FormikProvider value={formik}>
+                            <Form onSubmit={handleSubmit}>
+                                <CardContent className="!p-0 mt-4" dir={lng === "ar" ? "rtl" : "ltr"}>
+                                    <ReactQuill
+                                        className="[&_.ql-editor]:h-[517px]"
+                                        value={values.description}
+                                        onChange={(value: any) =>
+                                            setFieldValue("description", value)
+                                        }
+                                    />
+                                    {touched.description &&
+                                        typeof errors?.description === "string" && (
+                                            <span
+                                                className="text-danger"
+                                                style={{
+                                                    bottom: "-18px",
+                                                    fontSize: "14px",
+                                                    color: "red",
+                                                }}
+                                            >
+                                                {errors.description}
+                                            </span>
+                                        )}
+                                </CardContent>
+                                <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
+                                    {([UserType.COMPANY].includes(adminData.userType) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("leave_policy_upsert"))) && (
+                                            <Button
+                                                type="submit"
+                                                color="primary"
+                                                style={{ width: "100%" }}
+                                                disabled={btnLoading}
+                                                size="sm"
+                                            >
+                                                {btnLoading ? <Loader /> : t("common.save")}
+                                            </Button>
+                                        )}
+                                </div>
+                            </Form>
+                        </FormikProvider>
+                    </TabsContent>
+
+                    {/* Arabic */}
+                    <TabsContent value="ar">
+                        <FormikProvider value={formik}>
+                            <Form onSubmit={handleSubmit}>
+                                <CardContent className="!p-0 mt-4">
+                                    <ReactQuill
+                                        className="[&_.ql-editor]:h-[517px] rtl:[&_.ql-editor]:text-right"
+                                        value={values.description}
+                                        onChange={(value: any) =>
+                                            setFieldValue("description", value)
+                                        }
+                                    />
+                                </CardContent>
+                                <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
+                                    {([UserType.COMPANY].includes(adminData.userType) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("leave_policy_upsert"))) && (
+                                            <Button
+                                                type="submit"
+                                                color="primary"
+                                                style={{ width: "100%" }}
+                                                disabled={btnLoading}
+                                                size="sm"
+                                            >
+                                                {btnLoading ? <Loader /> : t("common.save")}
+                                            </Button>
+                                        )}
+                                </div>
+                            </Form>
+                        </FormikProvider>
+                    </TabsContent>
+                </Tabs>
             )}
         </>
     );

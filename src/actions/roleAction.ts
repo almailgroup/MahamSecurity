@@ -123,9 +123,9 @@ export async function getOneRoleDetails(id: string) {
     }
 }
 
-export async function permissionList(isPermission : boolean) {
+export async function permissionList(isPermission: boolean, lang: string) {
     try {
-        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.permissionList}?isPermission=${isPermission}`);
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.permissionList}?isPermission=${isPermission}&lang=${lang}`);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {

@@ -13,7 +13,7 @@ export default function SiteListpage({ }: Props) {
 
   return (
     <ContentLayout title={t("shifting.shift_list")}>
-      <ShiftList t={t} />
+      <ShiftList t={t} lng={lng}/>
     </ContentLayout>
   )
 }

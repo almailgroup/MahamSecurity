@@ -23,7 +23,7 @@ type PermissionModule = {
     [key: string]: Permission[];
 };
 
-const RoleEdit = ({ t }: { t: (key: string) => string }) => {
+const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [btnLoading, setBtnLoading] = useState(false)
     const router = useRouter()
     const queryClient = useQueryClient();
@@ -58,7 +58,7 @@ const RoleEdit = ({ t }: { t: (key: string) => string }) => {
         useMemo(() => ["permissionList"], []),
         async () => {
             const isPermission = true
-            const response = await permissionList(isPermission)
+            const response = await permissionList(isPermission, lng)
             return response?.data
         },
         {

@@ -94,6 +94,7 @@ export interface AttendanceData {
 interface AttendanceListItemProps {
   attendanceData: AttendanceData
   t: (key: string) => string
+  lng: string
 }
 
 // Common Popover Content Component
@@ -193,7 +194,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
   )
 }
 
-const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData, t }) => {
+const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData, t, lng }) => {
   const [isMapModalOpen, setIsMapModalOpen] = useState(false)
   const [openModal, setOpenModal] = useState(false)
   const [editData, setEditData] = useState<AttendanceData | null>(null)
@@ -206,12 +207,25 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const { permissions } = permissionProvider();
 
   // Convert minutes to hours format
-  const convertMinutesToHours = (minutes: number): string => {
-    if (!minutes || minutes === 0) return "-"
-    const hours = Math.floor(minutes / 60)
-    const mins = minutes % 60
-    return `${hours.toString().padStart(2, "0")}h ${mins.toString().padStart(2, "0")}m`
-  }
+  const convertMinutesToHours = (minutes: number, locale: "en" | "ar" = "en"): string => {
+    if (!minutes || minutes === 0) return "-";
+
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+
+    // Format numbers based on locale
+    const formatter = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
+    const formattedHours = formatter.format(hours);
+    const formattedMinutes = formatter.format(mins);
+
+    // Unit labels
+    const units = {
+      en: { h: "h", m: "m" },
+      ar: { h: "س", m: "د" },
+    };
+
+    return `${formattedHours}${units[locale].h} ${formattedMinutes}${units[locale].m}`;
+  };
 
   // Get status label and color
   const getStatusInfo = (status: number) => {
@@ -232,8 +246,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   }
 
   const statusInfo = getStatusInfo(attendanceData.autoAttendanceStatus)
-  const effectiveHours = convertMinutesToHours(attendanceData.effectiveMinutes)
-  const grossHours = convertMinutesToHours(attendanceData.grossMinutes)
+  const effectiveHours = convertMinutesToHours(attendanceData.effectiveMinutes, lng as "en" | "ar" || "en")
+  const grossHours = convertMinutesToHours(attendanceData.grossMinutes, lng as "en" | "ar" || "en")
 
   const handleCheckInEditData = (data: any, attendanceData: AttendanceData) => {
     setEditData({ ...data, type: 1, date: attendanceData.date });
@@ -494,6 +508,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           close={handleModalClose}
           editData={editData}
           t={t}
+          lng={lng}
         />
       )}
 
@@ -503,6 +518,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           close={handleAttendanceModalClose}
           editData={editAttendanceData}
           t={t}
+          lng={lng}
         />
       )}
     </>

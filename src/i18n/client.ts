@@ -9,12 +9,9 @@ import { useEffect, useState } from "react";
 import { useCookies } from "react-cookie";
 import { initReactI18next, UseTranslationOptions, useTranslation as useTranslationOrg } from "react-i18next";
 // @ts-ignore
-import "moment/locale/de";
-// @ts-ignore
 import "moment/locale/ar";
 
 // client-i18n.tsx
-
 const runsOnServerSide = typeof window === "undefined";
 
 i18next

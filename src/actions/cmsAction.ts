@@ -14,9 +14,9 @@ export interface DataResponse {
 }
 
 
-export async function listCms(type: number) {
+export async function listCms(type: number, lang: string) {
     try {
-        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.listCms}?type=${type}`);
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.listCms}?type=${type}&lang=${lang}`);
 
         const responseDataObject: DataResponse = response.data
         return responseDataObject
@@ -41,7 +41,7 @@ export async function addUpdateCms(payload: addUpdateCMSPayload) {
         const responseDataObject: DataResponse = response.data;
         return responseDataObject
     } catch (error: any) {
-         return JSON.parse(JSON.stringify({
+        return JSON.parse(JSON.stringify({
             error: error.response?.data,
             status: 2,
             errorCode: error.response?.status

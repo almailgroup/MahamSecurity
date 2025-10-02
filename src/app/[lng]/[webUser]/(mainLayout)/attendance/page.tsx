@@ -13,7 +13,7 @@ export default function Attendance({ }: Props) {
 
   return (
     <ContentLayout title={t("attendance.user_attendance")}>
-      <AttendanceList t={t} />
+      <AttendanceList t={t} lng={lng}/>
     </ContentLayout>
   )
 }

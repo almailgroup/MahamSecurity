@@ -13,7 +13,7 @@ export default function RoleEditpage({ }: Props) {
 
     return (
         <ContentLayout title={t("role.edit_role")}>
-            <RoleEdit t={t} />
+            <RoleEdit t={t} lng={lng} />
         </ContentLayout>
     )
 }

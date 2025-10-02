@@ -24,9 +24,10 @@ interface Props {
     close: () => void
     editData: AttendanceData | null
     t: (key: string) => string
+    lng: string
 }
 
-const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
+const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => {
     const queryClient = useQueryClient()
     const [btnLoading, setBtnLoading] = useState(false)
     const [selectedSchedule, setSelectedSchedule] = useState<any>(null)
@@ -223,7 +224,7 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                             <label htmlFor="schedulingId" className="block text-sm font-medium mb-1">
                                                 {t("attendance.schedule")}
                                             </label>
-                                            
+
                                             <textarea
                                                 value={getFieldProps("scheduleName").value}
                                                 disabled={true}
@@ -297,6 +298,8 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 value={values.checkInTime}
                                                 onChange={(value) => setFieldValue("checkInTime", value)}
                                                 placeholder={t("attendance.select_time")}
+                                                t={t}
+                                                lng={lng}
                                             />
                                             <ErrorMessage name="checkInTime" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>
@@ -310,6 +313,8 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 value={values.checkOutTime}
                                                 onChange={(value) => setFieldValue("checkOutTime", value)}
                                                 placeholder={t("attendance.select_time")}
+                                                t={t}
+                                                lng={lng}
                                             />
                                             <ErrorMessage name="checkOutTime" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>

@@ -1,6 +1,7 @@
 "use client";
 import { Input } from "@/components/ui/input";
 import { Clock, X } from "lucide-react";
+import moment from "moment";
 import { FC, useState, useRef, useEffect } from "react";
 
 // Custom Time Input Component
@@ -9,7 +10,9 @@ const TimeInput: FC<{
     onChange: (value: string) => void;
     placeholder?: string;
     label?: string;
-}> = ({ value, onChange, placeholder = "HH:MM", label }) => {
+    t: (key: string) => string
+    lng: string
+}> = ({ value, onChange, placeholder = "HH:MM", label, t, lng }) => {
     const [showTimePicker, setShowTimePicker] = useState(false);
     const [selectedHour, setSelectedHour] = useState(12);
     const [selectedMinute, setSelectedMinute] = useState(0);
@@ -38,6 +41,15 @@ const TimeInput: FC<{
         }
 
         return `${hour12.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${period}`;
+    };
+
+    // Convert 24-hour time to 12-hour display format
+    const formatLocalizedTime = (time24: string) => {
+        if (!time24) return "";
+
+        const [hours, minutes] = time24.split(":").map(Number);
+        return moment({ hour: hours, minute: minutes })
+            .format("hh:mm A");
     };
 
     // Initialize values from prop
@@ -151,6 +163,10 @@ const TimeInput: FC<{
     const hours = Array.from({ length: 12 }, (_, i) => i + 1);
     const minutes = Array.from({ length: 60 }, (_, i) => i);
     const periods = ['AM', 'PM'];
+    // const periods =
+    //     lng === "ar"
+    //         ? [moment().locale("ar").format("A"), moment().locale("ar").add(12, "hours").format("A")]
+    //         : ["AM", "PM"];
 
     return (
         <div className="relative">
@@ -161,6 +177,7 @@ const TimeInput: FC<{
                 <Input
                     type="text"
                     value={convertTo12Hour(value)}
+                    // value={formatLocalizedTime(value)}
                     onChange={handleTimeChange}
                     onBlur={handleBlur}
                     placeholder={placeholder}
@@ -193,7 +210,8 @@ const TimeInput: FC<{
                         <div className="px-4 py-3 border-b border-gray-700">
                             {/* <h3 className="text-sm font-medium text-gray-300">Basic time picker</h3> */}
                             <div className="text-lg font-mono mt-1">
-                                {selectedHour.toString().padStart(2, '0')}:{selectedMinute.toString().padStart(2, '0')} {selectedPeriod}
+                                {/* {selectedHour.toString().padStart(2, '0')}:{selectedMinute.toString().padStart(2, '0')} {selectedPeriod} */}
+                                {formatLocalizedTime(`${selectedHour}:${selectedMinute}`)}
                             </div>
                         </div>
 
@@ -254,20 +272,20 @@ const TimeInput: FC<{
                                 onClick={handleClearTime}
                                 className="px-4 py-1 text-sm text-red-400 hover:text-red-300 transition-colors"
                             >
-                                CLEAR
+                                {t("date_time_picker.clear") || "CLEAR"}
                             </button>
                             <div className="flex gap-2">
                                 <button
                                     onClick={handleCancel}
                                     className="px-4 py-1 text-sm text-blue-400 hover:text-blue-300 transition-colors"
                                 >
-                                    CANCEL
+                                    {t("date_time_picker.cancel") || "CANCEL"}
                                 </button>
                                 <button
                                     onClick={handleOK}
                                     className="px-4 py-1 text-sm text-blue-400 hover:text-blue-300 transition-colors"
                                 >
-                                    OK
+                                    {t("date_time_picker.ok") || "OK"}
                                 </button>
                             </div>
                         </div>

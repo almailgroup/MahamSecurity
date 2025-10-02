@@ -19,7 +19,7 @@ import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
 import moment from "moment"
 
-const AttendanceList = ({ t }: { t: TranslationFunction }) => {
+const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
 
   // All months in descending order (Dec to Jan)
   const allMonthList = [
@@ -497,7 +497,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                     </div>
                   ) : attendanceList && attendanceList.length > 0 ? (
                     attendanceList.map((attendance: any) => (
-                      <AttendanceListItem key={attendance._id} attendanceData={attendance} t={t} />
+                      <AttendanceListItem key={attendance._id} attendanceData={attendance} t={t} lng={lng}/>
                     ))
                   ) : (
                     <div className="body w-full flex gap-2 text-muted border-b border-border cursor-pointer text-sm font-medium hover:bg-primary/5 relative justify-center items-center">

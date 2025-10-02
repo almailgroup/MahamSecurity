@@ -34,12 +34,13 @@ interface Props {
     close: () => void;
     editData: ShiftingData | null;
     t: (key: string) => string
+    lng: string
 }
 
 const ShiftingModal: FC<Props> = ({
     open,
     close,
-    editData, t
+    editData, t, lng
 }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
@@ -374,6 +375,8 @@ const ShiftingModal: FC<Props> = ({
                                                 value={values.startTime}
                                                 onChange={(value) => setFieldValue('startTime', value)}
                                                 placeholder={t("shifting.select_start_time")}
+                                                t={t}
+                                                lng={lng}
                                             />
                                             <ErrorMessage
                                                 name="startTime"
@@ -391,6 +394,8 @@ const ShiftingModal: FC<Props> = ({
                                                 value={values.endTime}
                                                 onChange={(value) => setFieldValue('endTime', value)}
                                                 placeholder={t("shifting.select_end_time")}
+                                                t={t}
+                                                lng={lng}
                                             />
                                             <ErrorMessage
                                                 name="endTime"

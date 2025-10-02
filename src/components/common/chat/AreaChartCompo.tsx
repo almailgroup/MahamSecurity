@@ -5,7 +5,8 @@ import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import moment from "moment";
-import { t } from 'i18next';
+import { useTranslation } from "@/i18n/client";
+import { useParams } from 'next/navigation';
 
 const chartConfig = {
     packageRevenue: {
@@ -22,6 +23,10 @@ type AreaChartCompoProps = {
 };
 
 export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYear }: AreaChartCompoProps) {
+    const params = useParams() as { lng: string, webUser: string };
+    const { lng } = params;
+    const { t } = useTranslation(lng, "validations");
+
     const years = Array.from({ length: 50 }, (_, i) =>
         (moment().year() - i).toString()
     );
@@ -47,9 +52,12 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                         </SelectContent>
                     </Select>
                 </div>
-                <CardDescription>Jan - Dec {selectedYear}</CardDescription>
+                <CardDescription>
+                    {moment().month(0).format("MMM")} -{" "}
+                    {moment().month(11).format("MMM")} {selectedYear}
+                </CardDescription>
             </CardHeader>
-            <CardContent className=''> 
+            <CardContent className=''>
                 <ChartContainer className="flex items-center justify-center h-full" config={chartConfig}>
                     <AreaChart
                         accessibilityLayer
@@ -65,7 +73,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                             tickLine={false}
                             axisLine={false}
                             tickMargin={5}
-                            tickFormatter={(value) => value.slice(0, 3)}
+                            tickFormatter={(value) => moment().month(value).format("MMM")}
                             interval={0}
                         />
                         <YAxis
@@ -76,9 +84,15 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                         />
                         <ChartTooltip
                             cursor={false}
-                            content={<ChartTooltipContent indicator="dot" valueFormatter={(value) => `$${value}`} />}
+                            content={
+                                <ChartTooltipContent
+                                    indicator="dot"
+                                    valueFormatter={(value) => `$${value}`}
+                                    labelFormatter={(value) => moment().month(value).format("MMMM") || ""} />
+                            }
                         />
                         <Area
+                            name={t("package.amount")}
                             dataKey="amount"
                             type="monotone"
                             fill="#FBBF24" // Amber (Pending)
