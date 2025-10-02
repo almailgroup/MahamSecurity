@@ -6,6 +6,10 @@ export const leavePolicyValidator = (req: Request) =>
         leaveType: z.number({
             required_error: req.t("validation.leaveType_required")
         }),
+        lang: z
+            .enum(["en", "ar"], {
+                invalid_type_error: req.t("validation.language_required"),
+            }),
         description: z.preprocess(
             val => typeof val === "string" ? val.trim() : val,
             z.string({

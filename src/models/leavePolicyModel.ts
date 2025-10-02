@@ -6,6 +6,8 @@ export interface LeavePolicy extends Document {
     user: mongoose.Types.ObjectId;
     leaveType: number;
     description: string;
+    en: { description: string }
+    ar: { description: string }
     createdAt: Date;
     updatedAt: Date;
 }
@@ -21,8 +23,18 @@ const leavePolicySchema = new Schema<LeavePolicy>(
             type: Number,
             enum: LeaveType,
         },
-        description: {
-            type: String,
+        description: { type: String },
+        en: {
+            description: {
+                type: mongoose.Schema.Types.String,
+                require: false,
+            }
+        },
+        ar: {
+            description: {
+                type: mongoose.Schema.Types.String,
+                require: false,
+            }
         }
     },
     {

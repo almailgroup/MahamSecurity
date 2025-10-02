@@ -11,11 +11,12 @@ import { throwError } from "../../utils/handler/errorHandler";
 export const createLeavePolicy = async (req: Request, res: Response) => {
     try {
         const companyId = await getCompanyId(req);
-        const { leaveType, description } = req.body;
+        const { leaveType, description, lang } = req.body;
+        const languageField = lang === "en" ? { en: { description } } : { ar: { description } };
 
         const policy = await LeavePolicy.findOneAndUpdate(
             { user: companyId, leaveType },
-            { description },
+            { $set: { ...languageField } },
             { new: true, upsert: true }
         );
         return prepareSuccessResponse(
@@ -37,7 +38,7 @@ export const createLeavePolicy = async (req: Request, res: Response) => {
 export const getLeavePolicy = async (req: Request, res: Response) => {
     try {
         const companyId = await getCompanyId(req);
-        const { leaveType } = req.query;
+        const { leaveType, lang } = req.query;
 
         if (!leaveType) {
             return throwError("leavePolicy.Missing_required_fields", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -50,6 +51,16 @@ export const getLeavePolicy = async (req: Request, res: Response) => {
 
         if (!leavePolicy) {
             return prepareSuccessResponse(StatusCodes.OK, req, res, "leavePolicy.Leave_policy_retrieved", {});
+        }
+        if (lang && (lang === "en" || lang === "ar")) {
+            const langData = (leavePolicy as any)[lang] || {};
+            return prepareSuccessResponse(
+                StatusCodes.OK,
+                req,
+                res,
+                "cms.Term_and_condition_retrieved",
+                { description: langData.description || leavePolicy.description }
+            );
         }
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "leavePolicy.Leave_policy_retrieved", leavePolicy);
