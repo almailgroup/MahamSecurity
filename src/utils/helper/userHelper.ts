@@ -161,7 +161,7 @@ export async function getCompanyIdFromUser(req: Request) {
     return user.companyId;
   }
 
-  return null; // Return null if not a SUB_ADMIN
+  return userId;
 }
 
 export async function getCompany(req: Request) {

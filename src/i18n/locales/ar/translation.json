@@ -914,9 +914,13 @@
     "description_min_length": "يجب أن يتكون الوصف من حرفين على الأقل."
   },
   "permission": {
-    "permissionName_required": "مطلوب اسم الإذن!",
-    "showName_required": "إظهار الاسم مطلوب!",
-    "moduleName_required": "اسم الوحدة مطلوب!",
+    "permissionName_required": "مطلوب باسم Paramission",
+    "showName_en_required": "اسم العرض باللغة الإنجليزية مطلوب!",
+    "showName_ar_required": "اسم العرض باللغة العربية مطلوب!",
+    "Permission_showName_en_already_exists": "الارياديا موجود باسم برنامج انجليزي!",
+    "Permission_showName_ar_already_exists": "الريادى موجود بإسم العرض العربى!",
+    "moduleName_en_required": "مطلوب وحدة اللغة الإنجليزية!",
+    "moduleName_ar_required": "الوحدة العربية مطلوبة!",
     "Id_required": "يجب إدخال الهوية.",
     "Id_invalid_type": "يجب أن يكون المعرف عبارة عن سلسلة.",
     "Id_invalid": "معرف غير صالح.",
@@ -1043,7 +1047,8 @@
   "cms": {
     "Term_and_condition_updated": "تم تحديث CMS بنجاح.",
     "Missing_required_fields": "الحقول المطلوبة مفقودة.",
-    "Term_and_condition_retrieved": "تم استرجاع CMS بنجاح."
+    "Cms_retrieved": "تم استرداد Cms بنجاح.",
+    "not_found": "لم يتم العثور على CMS."
   },
   "setting": {
     "days_min": "يجب أن يكون اليوم 0 على الأقل",

@@ -1083,7 +1083,7 @@
   "cms": {
     "Term_and_condition_updated": "CMS erfolgreich aktualisiert.",
     "Missing_required_fields": "Erforderliche Felder fehlen.",
-    "Term_and_condition_retrieved": "CMS erfolgreich abgerufen."
+    "Cms_retrieved": "CMS erfolgreich abgerufen."
   },
   "setting": {
     "days_min": "Tag muss mindestens 0 sein.",

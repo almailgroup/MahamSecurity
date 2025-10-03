@@ -21,7 +21,6 @@
     "google_2fa_disable": "Google 2fa disabled successfully.",
     "google_2fa_enable": "Google 2fa enabled successfully.",
     "2fa_enable": "Your 2fa is enabled.",
-
     "email_otp_send": "OTP sent to your email successfully.",
     "mobile_otp_send": "OTP sent to your mobile successfully.",
     "invalid_g2a_otp": "Google 2fa otp is invalid.",
@@ -30,7 +29,6 @@
     "mobile_not_verified": "Mobile is not verified.",
     "email_not_verified": "Email is not verified.",
     "otp_expired": "OTP has expired.",
-
     "token_not_found": "Token not found.",
     "generate_refresh_token": "Generatre refresh token sucessfully.",
     "refresh_token_expired": "Token expired.",
@@ -38,13 +36,10 @@
     "invalid_token": "Invalid token.",
     "token_miss_match": "Invalid auth token.",
     "authentication_failed": "Authentication failed: Server error.",
-
     "logout": "logout successfully.",
     "invalid_type": "Invalid type",
     "invalid_verify_type": "Invalid verification type",
-
     "password_updated": "Password updated successfully.",
-
     "access_denied": "Access denied. Required roles: [${allowed}], but your role is: ${currentRole}",
     "token_expired_or_invalidated": "Token expired or invalidated",
     "access_token_missing": "Access token missing.",
@@ -93,27 +88,22 @@
     "token_required": "Token is required.",
     "invalid_email_token": "Invalid email token.",
     "invalid_mobile_token": "Invalid mobile token",
-
     "type_required": "Type is required.",
     "verify_type_required": "Verify Type is required.",
     "service_type_invalid": "Invalid service type.",
     "type_invalid": "Invalid type.",
-
     "otp_required": "OTP is required!",
     "otp_invalid": "OTP must be exactly 4 digits.",
     "invalid_otp": "Invalid OTP.",
-
     "email_required": "Email is required!",
     "invalid_email": "Invalid email format!",
     "email_invalid": "Please enter a valid email address",
     "email_already_exist": "Email already exist.",
-
     "mobile_invalid": "Number doesn't match with country code .",
     "mobile_required": "Mobile number is required.",
     "mobile_min": "Mobile number must be at least 8 digits",
     "mobile_max": "Mobile number cannot exceed 20 digits",
     "mobile_already_exist": "Mobile number already exist.",
-
     "current_password_wrong": "Current password does not match.",
     "password_required": "Password is required.",
     "password_weak": "Password must meet complexity requirements",
@@ -137,14 +127,12 @@
     "password_complexity": "Password must contain at least one uppercase letter, one lowercase letter, one number, one special character, minimum 8 characters and maximum 20 characters.",
     "height_format": "Height must be a number up to 3 digits with max 2 decimals.",
     "weight_format": "Weight must be a number up to 3 digits with max 2 decimals.",
-
     "user_already_exists": "User already exists",
     "invalid_user_type": "Invalid User type",
     "user_type_required": "User type is required",
     "role_required": "Role is required for selected user type",
     "full_address_required": "Full address is required",
     "zip_required": "Zip code is required",
-
     "creds_not_verified": "First verify your old Credentials",
     "title_required": "Title is required.",
     "title_string": "Title must be a string.",
@@ -170,64 +158,51 @@
     "join_date_invalid": "Invalid date format for joinDate",
     "title_alpha_only": "Title must contain only alphabetic characters.",
     "name_no_special_characters": "Name must not contain special characters.",
-
     "language_required": "Language is required.",
     "language_string": "Language must be a string.",
     "language_min": "Language must be at least 2 characters long",
     "language_max": "Language cannot exceed 50 characters",
-
     "address_required": "Address is required.",
     "address_string": "Address must be a string.",
     "address_min": "Address must be at least 2 characters long",
     "address_max": "Address cannot exceed 255 characters",
-
     "city_required": "City is required.",
     "city_string": "City must be a string.",
     "city_min": "City must be at least 2 characters long",
     "city_max": "City cannot exceed 50 characters",
-
     "country_required": "Country is required.",
     "country_string": "Country must be a string.",
     "country_min": "Country must be at least 2 characters long",
     "country_max": "Country cannot exceed 50 characters",
-
     "state_required": "State is required.",
     "state_string": "State must be a string.",
     "state_min": "State must be at least 2 characters long",
     "state_max": "State cannot exceed 50 characters",
-
     "street_required": "Street is required",
     "street_string": "Street must be a string.",
     "street_min": "Street must be at least 2 characters long",
     "street_max": "Street cannot exceed 50 characters",
-
     "countryId_required": "Country ID is required.",
     "countryId_string": "Country ID must be a string.",
     "countryId_invalid": "Invalid Country ID.",
-
     "stateId_required": "State ID is required.",
     "stateId_string": "State ID must be a string.",
     "stateId_invalid": "Invalid State ID.",
-
     "cityId_required": "City ID is required.",
     "cityId_string": "City ID must be a string.",
     "cityId_invalid": "Invalid City ID.",
-
     "coordinates_array_invalid": "Coordinates must be an array of numbers.",
     "coordinates_length": "Coordinates must contain exactly 2 values (longitude and latitude).",
     "coordinates_required": "Coordinates are required.",
-
     "zipcode_required": "Zipcode is required",
     "zipcode_string": "Zipcode must be a string",
     "zipcode_min": "Zipcode must be at least 4 characters",
     "zipcode_max": "Zipcode must be at most 10 characters",
     "zipcode_format": "Zipcode can only contain letters, numbers, spaces, and hyphens",
-
     "notes_required": "Notes is required.",
     "notes_string": "Notes must be a string.",
     "notes_min": "Notes must be at least 2 characters long",
     "notes_max": "Notes cannot exceed 255 characters",
-
     "guard_id_invalid": "Invalid guard id.",
     "companyId_required": "Company id is required.",
     "invalid_companyId": "Invalid company id.",
@@ -253,22 +228,18 @@
     "dateOfBirth_invalid": "Date of birth must be a valid date.",
     "dateOfBirth_invalid_type": "Date of birth must be a string.",
     "dateOfBirth_must_be_past": "Date of birth cannot be a future date.",
-
     "guardId_required": "Guard ID is required.",
     "guardId_invalid_type": "Guard ID must be a string.",
     "guardId_string": "Gaurd ID must be a string.",
     "guardId_invalid": "Invalid Gaurd ID.",
     "guard_not_found": "Guard not found.",
     "guards_must_be_array": "Guards must be an array.",
-
     "userId_required": "User ID is required.",
     "userId_invalid_type": "User ID must be a string.",
-
     "guardType_required": "Guard type is required.",
     "guardType_invalid_type": "Guard type must be a string.",
     "guardType_string": "Gaurd type must be a string.",
     "guardType_invalid": "Invalid Gaurd type.",
-
     "senderName_required": "Sender name is required.",
     "senderEmail_required": "Sender email is required.",
     "senderEmail_invalid": "Sender email is invalid.",
@@ -295,7 +266,6 @@
     "smtpPort_max_value": "SMTP port must be at most 65535.",
     "companyName_min_length": "Company name must be at least 1 characters long.",
     "companyName_max_length": "Company name cannot exceed 100 characters.",
-
     "description_required": "Description is required.",
     "description_max_length": "Description cannot exceed 255 characters.",
     "description_min_length": "Description must be at least 2 characters long.",
@@ -305,7 +275,6 @@
     "vehicle_no_required": "Vehicle no is required.",
     "vehicle_no_min": "Vehicle no must be at least 2 characters long.",
     "vehicle_no_max": "Vehicle no cannot exceed 50 characters.",
-
     "is_active_required": "Active status is required.",
     "is_active_number": "Active status must be a number.",
     "invalid_status_value": "Invalid status value.",
@@ -317,7 +286,6 @@
     "site_required": "Site is required.",
     "site_not_found": "Site not found.",
     "name_format": "Name Special characters are not allowed.",
-
     "interval_required": "Interval is required.",
     "interval_invalid": "Invalid interval.",
     "amount_required": "Amount is required.",
@@ -337,7 +305,6 @@
     "packageId_required": "Package ID is required.",
     "userId_invalid": "Invalid User ID.",
     "invalid_input": "Invalid input.",
-
     "shift_not_found": "Shift not found.",
     "shift_name_required": "Shift name is required.",
     "shift_name_already_exists": "A shift with this name already exists for this site.",
@@ -347,18 +314,15 @@
     "start_must_be_less_than_end": "Start time must be less than end time.",
     "shift_site_company_mismatch": "Selected shift does not belong to the provided site or company.",
     "time_required": "Time is required.",
-
     "shiftingId_required": "Shifting ID is required.",
     "shiftingId_string": "Shift ID must be a string.",
     "shiftingId_invalid": "Invalid Shift ID.",
-
     "from_date_required": "From date is required",
     "to_date_required": "To date is required",
     "invalid_date_format": "Invalid date format",
     "from_must_be_less_than_to": "From date must be earlier than To date",
     "from_date_must_be_future": "From date must be today or a future date.",
     "to_date_must_be_future": "To date must be today or a future date.",
-
     "schedulingId_required": "Scheduling ID is required.",
     "schedulingId_invalid": "Invalid scheduling ID.",
     "schedulingId_string": "Scheduling ID must be a string.",
@@ -368,31 +332,24 @@
     "scheduling_created": "Scheduling created successfully.",
     "Conflict_guard_shift": "This guard is already assigned to another shift during this time.",
     "start_time_and_end_time_cannot_be_same": "Start time and end time cannot be same.",
-
     "leaveType_required": "Please specify a leave type.",
     "description_min": "Description must be at least 2 characters long.",
-
     "annualPaidLeave_required": "Annual Paid Leave is required.",
     "annualPaidLeave_invalid": "Annual Paid Leave must be a number.",
     "annualPaidLeave_min": "Annual Paid Leave must be at least 0.",
     "annualPaidLeave_max": "Annual Paid Leave cannot exceed 365.",
-
     "annualCompOffsLeave_required": "Annual Comp Offs Leave is required.",
     "annualCompOffsLeave_invalid": "Annual Comp Offs Leave must be a number.",
     "annualCompOffsLeave_min": "Annual Comp Offs Leave must be at least 0.",
     "annualCompOffsLeave_max": "Annual Comp Offs Leave cannot exceed 365.",
-
     "annualFloaterLeave_required": "Annual Floater Leave is required.",
     "annualFloaterLeave_invalid": "Annual Floater Leave must be a number.",
     "annualFloaterLeave_min": "Annual Floater Leave must be at least 0.",
     "annualFloaterLeave_max": "Annual Floater Leave cannot exceed 365.",
-
     "title_already_exists": "Title already exists.",
-
     "instructionId_required": "Instruction ID is required.",
     "instructionId_string": "Instruction ID must be a string.",
     "instructionId_invalid": "Invalid Instruction ID.",
-
     "leaveType_invalid": "Leave type must be a valid number.",
     "leaveType_positive": "Leave type must be greater than 0.",
     "startDate_required": "Start date is required.",
@@ -414,28 +371,23 @@
     "approvedBy_required": "Approver ID is required.",
     "approvedBy_invalid": "Approver ID must be a valid string.",
     "status_required": "Status is required.",
-
     "attendanceId_required": "Attendance ID is required.",
     "attendanceId_string": "Attendance ID must be a string.",
     "attendanceId_invalid": "Invalid Attendance ID.",
     "checkInTime_required": "Check in time is required.",
     "checkout_after_checkin": "Checkout time must be after checkin time.",
-
     "message_required": "Message is required.",
     "message_too_short": "Message must be at least 2 characters.",
-
     "rejectionReason_required": "Rejection reason is required.",
     "rejectionReason_invalid": "Rejection reason must be a string.",
     "rejectionReason_too_short": "Rejection reason must be at least 2 characters.",
     "startDate_past_not_allowed": "Start date cannot be in the past.",
     "leave_array_required": "At least one leave must be selected.",
-
     "title_invalid": "Title must be a string.",
     "date_required": "Date is required.",
     "date_invalid": "Date must be a valid date.",
     "date_past_not_allowed": "Past dates are not allowed.",
     "date_invalid_format": "Invalid date format.",
-
     "days_required": "Days are required.",
     "days_invalid": "Days must be an array of numbers.",
     "days_min": "You must select at least one day.",
@@ -443,23 +395,18 @@
     "days_invalid_range": "Each day must be between 0 (Sunday) and 6 (Saturday).",
     "days_not_unique": "Days must be unique.",
     "invalid_input_array": "Invalid input array.",
-
     "account_number_required": "Account number is required",
     "account_number_min": "Account number must be at least 9 characters",
     "account_number_max": "Account number must not exceed 18 characters",
-
     "account_holder_name_required": "Account holder name is required",
     "account_holder_name_min": "Account holder name must be at least 2 characters",
     "account_holder_name_max": "Account holder name cannot exceed 55 characters",
-
     "bank_name_required": "Bank name is required",
     "bank_name_min": "Bank name must be at least 2 characters",
     "bank_name_max": "Bank name cannot exceed 55 characters",
-
     "swift_code_required": "Swift code is required",
     "swift_code_min": "Swift code must be at least 8 characters",
     "swift_code_max": "Swift code cannot exceed 16 characters",
-
     "basic_wage_required": "Basic wage is required",
     "basic_wage_must_be_number": "Basic wage must be a number",
     "basic_wage_must_be_positive": "Basic wage must be a positive number",
@@ -487,12 +434,10 @@
     "pf_contribution_type_required": "PF contribution type is required",
     "pf_contribution_type_invalid": "PF contribution type must be either 1 (flat) or 2 (percentage)",
     "status_invalid": "Invalid status provided.",
-
     "payrollSettingId_required": "Payroll Setting ID is required.",
     "payrollSettingId_string": "Payroll Setting ID must be a string.",
     "payrollSettingId_invalid": "Invalid Payroll Setting ID.",
     "required": "Leave date(s) required",
-
     "country_invalid": "Country ID must be a valid string.",
     "tax_slabs_required": "At least one tax slab is required.",
     "slab_from_required": "Slab 'from' value is required.",
@@ -509,7 +454,6 @@
     "slab_to_required": "'To' value is required.",
     "slab_range_invalid": "'From' must be less than 'To'.",
     "slab_overlap": "Slabs must not overlap.",
-
     "msgType_required": "Message Type is required",
     "subject_required": "Subject is required",
     "ticketId_required": "Ticket Id is required",
@@ -518,14 +462,11 @@
     "message_min": "Message must be at least 5 characters",
     "message_max": "Message cannot exceed 500 characters",
     "message_only_spaces": "Message cannot be only spaces",
-
     "roleId_required": "Role id is required.",
     "roleId_string": "Role Id must be a string.",
     "roleId_invalid": "Role Id must be a valid string.",
-
     "permissionIds_invalid": "Each permission ID must be a valid MongoDB ObjectID.",
     "permissionIds_required": "Permission id is required",
-
     "month_required": "Month is required",
     "month_must_be_number": "Month must be a number",
     "month_must_be_positive": "Month must be a positive number",
@@ -535,7 +476,6 @@
     "year_must_be_positive": "Year must be a positive number",
     "cannot_release_for_current_or_future_month": "Cannot release salary for current or future month",
     "only_current_month_salary_can_be_updated": "Only current month salary can be updated",
-
     "overtime_minutes_required": "Overtime minutes is required",
     "overtime_minutes_must_be_number": "Overtime minutes must be a number",
     "overtime_minutes_must_be_positive": "Overtime minutes must be a positive number",
@@ -975,7 +915,12 @@
   },
   "permission": {
     "permissionName_required": "Permission name is required!",
-    "showName_required": "Show name is required!",
+    "showName_en_required": "English show name is required!",
+    "showName_ar_required": "Arabic show name is required!",
+    "Permission_showName_en_already_exists": "English show name already exists!",
+    "Permission_showName_ar_already_exists": "Arabic show name already exists!",
+    "moduleName_en_required": "English Module name is required!",
+    "moduleName_ar_required": "Arabic Module name is required!",
     "moduleName_required": "Module name is required!",
     "Id_required": "Id is required.",
     "Id_invalid_type": "Id must be a string.",
@@ -1103,7 +1048,8 @@
   "cms": {
     "Term_and_condition_updated": "Cms updated successfully.",
     "Missing_required_fields": "Missing required fields.",
-    "Term_and_condition_retrieved": "Cms retrieved successfully."
+    "Cms_retrieved": "Cms retrieved successfully.",
+    "not_found" : "Cms not found."
   },
   "setting": {
     "days_min": "Day must be at least 0",

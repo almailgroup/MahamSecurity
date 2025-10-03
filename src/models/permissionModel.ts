@@ -1,11 +1,13 @@
-import { model, Schema } from "mongoose";
+import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { RolePermissionType } from "../utils/enum";
 
 interface PermissionModelDoc {
   permissionName: string;
-  showName: string;
-  moduleName: string;
+  // showName: string;
+  en: { showName: string, moduleName: string }
+  ar: { showName: string, moduleName: string }
+  // moduleName: string;
   status: number;
   type: number;
   isDeleted: number;
@@ -14,8 +16,28 @@ interface PermissionModelDoc {
 const permissionModelSchema = new Schema<PermissionModelDoc>(
   {
     permissionName: { type: String, trim: true, required: true },
-    showName: { type: String, required: true },
-    moduleName: { type: String, required: true },
+    // showName: { type: String, required: true },
+    en: {
+      showName: {
+        type: mongoose.Schema.Types.String,
+        require: true,
+      },
+      moduleName: {
+        type: mongoose.Schema.Types.String,
+        require: true,
+      }
+    },
+    ar: {
+      showName: {
+        type: mongoose.Schema.Types.String,
+        require: true,
+      },
+      moduleName: {
+        type: mongoose.Schema.Types.String,
+        require: true,
+      }
+    },
+    // moduleName: { type: String, required: true },
     type: {
       type: Number,
       // required: true,
