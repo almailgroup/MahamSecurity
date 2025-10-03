@@ -89,9 +89,9 @@ const LoginForm = () => {
       maxBodyLength: Infinity,
       url: `${process.env.NEXT_PUBLIC_API_BASE_URL}/user/auth/login`,
       headers: {
-        lang: "en",
+        lang: lng,
         Accept: "application/json",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
       },
       data: encryptedData,
     };

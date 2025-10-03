@@ -192,17 +192,22 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                                         }
                                                     />
                                                 </CardContent>
-                                                <div className="flex justify-end gap-2 mt-4">
-                                                    <Button
-                                                        type="submit"
-                                                        color="primary"
-                                                        disabled={btnLoading}
-                                                        size="sm"
-                                                        style={{ width: "100%" }}
-                                                    >
-                                                        {btnLoading ? <Loader /> : t("common.save")}
-                                                    </Button>
-                                                </div>
+                                                {
+                                                    <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
+                                                        {([UserType.COMPANY].includes(adminData.userType) ||
+                                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_upsert"))) && (
+                                                                <Button
+                                                                    type="submit"
+                                                                    color="primary"
+                                                                    style={{ width: "100%" }}
+                                                                    disabled={btnLoading}
+                                                                    size={"sm"}
+                                                                >
+                                                                    {btnLoading ? <Loader /> : t("common.save") || "Save"}
+                                                                </Button>
+                                                            )}
+                                                    </div>
+                                                }
                                             </Form>
                                         </FormikProvider>
                                     </TabsContent>

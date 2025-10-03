@@ -1,6 +1,7 @@
 'use client';
 
 import { listPublicCms } from "@/actions/cmsAction";
+import Loading from "@/components/common/loader";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
@@ -13,6 +14,7 @@ const EndUserLicense = () => {
 
   const {
     data: privacyPolicyData,
+    isFetching: isLoadingCmsData,
   } = useQuery(
     useMemo(() => ["public-cms", 3, lng], [lng]),
     async () => {
@@ -33,18 +35,21 @@ const EndUserLicense = () => {
           <h1 className="text-3xl md:text-4xl font-bold mb-8 text-center bg-primary bg-clip-text text-transparent">
             {t("cms.end_user_license")}
           </h1>
-          <div
-            className="prose prose-lg max-w-none text-gray-700 break-words 
+          {isLoadingCmsData ?
+            <Loading />
+            :
+            <div
+              className="prose prose-lg max-w-none text-gray-700 break-words 
             [&_a]:text-blue-600 [&_a:hover]:text-blue-800 
             [&_strong]:text-gray-900 
             [&_p]:leading-relaxed
             [&_ul]:list-disc
             [&_li]:text-gray-700
             transition-colors"
-            dangerouslySetInnerHTML={{
-              __html: privacyPolicyData?.description || "",
-            }}
-          />
+              dangerouslySetInnerHTML={{
+                __html: privacyPolicyData?.description || "",
+              }}
+            />}
         </div>
       </div>
     </div>

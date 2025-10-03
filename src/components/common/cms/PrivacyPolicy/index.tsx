@@ -215,15 +215,27 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                                                     />
                                                 </CardContent>
                                                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                                    <Button
-                                                        type="submit"
-                                                        color="primary"
-                                                        disabled={btnLoading}
-                                                        size="sm"
-                                                        style={{ width: "100%" }}
-                                                    >
-                                                        {btnLoading ? <Loader /> : t("common.save")}
-                                                    </Button>
+                                                    {([UserType.COMPANY, UserType.ADMIN].includes(
+                                                        adminData.userType
+                                                    ) ||
+                                                        ([UserType.SUB_ADMIN].includes(
+                                                            adminData.userType
+                                                        ) &&
+                                                            permissions.includes("admin_cms_update")) ||
+                                                        ([UserType.SUPERVISOR].includes(
+                                                            adminData.userType
+                                                        ) &&
+                                                            permissions.includes("company_cms_update"))) && (
+                                                            <Button
+                                                                type="submit"
+                                                                color="primary"
+                                                                disabled={btnLoading}
+                                                                size="sm"
+                                                                style={{ width: "100%" }}
+                                                            >
+                                                                {btnLoading ? <Loader /> : t("common.save")}
+                                                            </Button>
+                                                        )}
                                                 </div>
                                             </Form>
                                         </FormikProvider>

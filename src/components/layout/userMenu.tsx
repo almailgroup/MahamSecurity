@@ -58,13 +58,13 @@ const UserMenu = ({ }: userMenuProps) => {
         // if (errorStatus == 2) {
         //   handleApiError(res?.error);
         // } else {
-          const message = res?.message;
-          removeAdminData();
-          route.push(`./auth/login`);
-          toast.success(message);
-          if (chatClient) {
-            chatClient.disconnect();
-          }
+        const message = res?.message;
+        removeAdminData();
+        route.push(`./auth/login`);
+        toast.success(message);
+        if (chatClient) {
+          chatClient.disconnect();
+        }
         // }
       },
       onError: (error: any) => { },
@@ -79,7 +79,8 @@ const UserMenu = ({ }: userMenuProps) => {
       showCancelButton: true,
       confirmButtonColor: "#3085d6",
       cancelButtonColor: "#d33",
-      confirmButtonText: "Yes",
+      confirmButtonText: t("common.yes"),
+      cancelButtonText: t("common.cancel"),
       showLoaderOnConfirm: true,
       allowOutsideClick: () => !Swal.isLoading(),
       preConfirm: async () => {

@@ -16,7 +16,6 @@ export const uploadFile = async (file: File, type: string) => {
                 headers: {
                     "Content-Type": "multipart/form-data",
                     'env': 'test',
-
                 },
             }
         );
