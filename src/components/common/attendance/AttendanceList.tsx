@@ -517,6 +517,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
               close={handleAttendanceModalClose}
               editData={editAttendanceData}
               t={t}
+              lng={lng}
             />
           )}
         </CardContent>
