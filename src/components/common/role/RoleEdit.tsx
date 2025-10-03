@@ -58,7 +58,7 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
         useMemo(() => ["permissionList"], []),
         async () => {
             const isPermission = true
-            const response = await permissionList(isPermission, lng)
+            const response = await permissionList(isPermission)
             return response?.data
         },
         {

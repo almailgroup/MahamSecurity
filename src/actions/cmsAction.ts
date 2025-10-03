@@ -2,8 +2,7 @@
 
 import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
-
-import { string } from "zod";
+import { cookies } from "next/headers";
 
 export interface DataResponse {
     data?: any
@@ -13,6 +12,21 @@ export interface DataResponse {
     status: 1
 }
 
+
+export async function listPublicCms(type: number, lng: string) {
+    try {
+        cookies().set("i18next", lng)
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.listPublicCms}?type=${type}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
 
 export async function listCms(type: number, lang: string) {
     try {

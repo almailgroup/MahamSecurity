@@ -22,6 +22,15 @@ export function middleware(request: NextRequest) {
   const isNotFoundPath = pathname === `/${pathLanguage}/not-found`;
   const authCookieName = pathUser == "admin" ? "security-admin" : pathUser == "site" ? "security-site" : pathUser == "company" ? "security-cmp" : "security";
   const cookieData: any = cookies.get(authCookieName);
+  const securityPublicPaths = [
+    `/${pathLanguage}/privacy-policy`,
+    `/${pathLanguage}/terms-conditions`,
+    `/${pathLanguage}/end-user-license`,
+  ];
+
+ if (securityPublicPaths.includes(pathname)) {
+    return NextResponse.next();
+  }
 
   const adminCookie: any = cookies.get("security-admin");
   const cmpCookie: any = cookies.get("security-cmp");

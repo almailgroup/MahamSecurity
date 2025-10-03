@@ -52,8 +52,6 @@ export default async function RootLayout({
   params: Promise<{ lng: string }>;
 }>) {
   const language  = await cookies();
-  console.log("language from cookie:--------------", language);
-  
   // const { lng } = await params;
 
 

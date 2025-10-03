@@ -222,6 +222,7 @@ const ADMIN_API_URL = {
 
   // CMS Module
   listCms: path(BASE_URL, "/cms/get-cms"),
+  listPublicCms: path(BASE_URL, "/cms/public-cms"),
   addCms: path(BASE_URL, "/cms/add-cms"),
 
   // Admin setting Module
