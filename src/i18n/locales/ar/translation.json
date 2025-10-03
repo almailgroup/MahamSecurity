@@ -1047,7 +1047,8 @@
   "cms": {
     "Term_and_condition_updated": "تم تحديث CMS بنجاح.",
     "Missing_required_fields": "الحقول المطلوبة مفقودة.",
-    "Term_and_condition_retrieved": "تم استرجاع CMS بنجاح."
+    "Cms_retrieved": "تم استرداد Cms بنجاح.",
+    "not_found": "لم يتم العثور على CMS."
   },
   "setting": {
     "days_min": "يجب أن يكون اليوم 0 على الأقل",

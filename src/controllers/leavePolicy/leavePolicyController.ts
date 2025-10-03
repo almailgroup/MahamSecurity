@@ -58,7 +58,7 @@ export const getLeavePolicy = async (req: Request, res: Response) => {
                 StatusCodes.OK,
                 req,
                 res,
-                "cms.Term_and_condition_retrieved",
+                "cms.Cms_retrieved",
                 { description: langData.description || leavePolicy.description }
             );
         }

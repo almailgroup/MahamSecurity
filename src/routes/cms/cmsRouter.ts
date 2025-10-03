@@ -27,6 +27,11 @@ const cmsRoutesArray: RouteProps[] = [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD]),
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_cms_page_view"], [UserType.SUPERVISOR]: ["company_cms_page_view"] })
         ],
+    },
+    {
+        method: "get",
+        path: "/public-cms",
+        handler: cmsController.getPublicCms,
     }
 ]
 

@@ -61,7 +61,7 @@ export const getcms = async (req: Request, res: Response) => {
         }).select("-user -_id -type -createdAt -updatedAt -__v");
 
         if (!cms) {
-            return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Term_and_condition_retrieved", {});
+            return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", {});
         }
         if (lang && (lang === "en" || lang === "ar")) {
             const langData = (cms as any)[lang] || {};
@@ -69,12 +69,80 @@ export const getcms = async (req: Request, res: Response) => {
                 StatusCodes.OK,
                 req,
                 res,
-                "cms.Term_and_condition_retrieved",
+                "cms.Cms_retrieved",
                 { description: langData.description || cms.description }
             );
         }
 
-        return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Term_and_condition_retrieved", cms);
+        return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", cms);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const getPublicCms = async (req: Request, res: Response) => {
+    try {
+        const { type } = req.query;
+        const lang: any = req.headers.lang || "ar";
+
+        if (!type) return throwError("cms.Missing_required_fields", StatusCodes.UNPROCESSABLE_ENTITY);
+
+        const [cms] = await CmsModel.aggregate([
+            {
+                $match: {
+                    type: Number(type),
+                },
+            },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "user",
+                    foreignField: "_id",
+                    as: "userData",
+                },
+            },
+            {
+                $unwind: "$userData",
+            },
+            {
+                $match: {
+                    "userData.userType": 1, // Only Super Admin
+                },
+            },
+            {
+                $project: {
+                    _id: 1,
+                    type: 1,
+                    en: 1,
+                    ar: 1,
+                    createdAt: 1,
+                    updatedAt: 1,
+                    "userData._id": 1,
+                    "userData.name": 1,
+                    "userData.email": 1,
+                    "userData.mobile": 1,
+                    "userData.userType": 1,
+                },
+            },
+        ]);
+
+        if (!cms) return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.not_found", {});
+
+        // If language is specified, return only that description
+        if (lang && (lang === "en" || lang === "ar")) {
+            return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", {
+                description: cms[lang]?.description || "",
+                type: cms.type,
+                user: cms.userData,
+            });
+        }
+
+        return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", cms);
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -87,5 +155,6 @@ export const getcms = async (req: Request, res: Response) => {
 
 export default {
     createcms,
-    getcms
+    getcms,
+    getPublicCms
 };

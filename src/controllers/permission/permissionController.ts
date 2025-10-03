@@ -67,7 +67,7 @@ async function listPermission(req: Request, res: Response) {
             type = 2;
         }
 
-        const lang = (req.query.lang as string)?.toLowerCase() || "en";
+        const lang: any = req.headers.lang || "en";
 
         // Fetch permissions
         const permissions = await Permission.find({ status: 1, type, isDeleted: 0 })
