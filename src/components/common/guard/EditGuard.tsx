@@ -5,7 +5,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import {  Loader, X, ArrowLeft } from "lucide-react";
+import { Loader, X, ArrowLeft } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { countriesList, stateList, citiesList, getGuardByIdApi, editGuardApi, getGuardTypeList, UpdateGuardPayload } from "@/actions/authAction";
@@ -149,15 +149,23 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     )
 
     const handleFromDateChange = (date: Date | undefined) => {
-        const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
-        setFieldValue("dateOfBirth", dateString)
-        setFieldError("dateOfBirth", "")
+        // Fix: Handle undefined/cleared dates properly
+        if (date) {
+            setFieldValue("dateOfBirth", date) // Store as Date object for validation
+        } else {
+            setFieldValue("dateOfBirth", null) // Store as null for validation
+        }
+        setFieldError("dateOfBirth", "") // Clear error when date is selected or cleared
     }
 
     const handleJoinDateChange = (date: Date | undefined) => {
-        const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
-        setFieldValue("joinDate", dateString)
-        setFieldError("joinDate", "")
+        // Fix: Handle undefined/cleared dates properly
+        if (date) {
+            setFieldValue("joinDate", date) // Store as Date object for validation
+        } else {
+            setFieldValue("joinDate", null) // Store as null for validation
+        }
+        setFieldError("joinDate", "") // Clear error when date is selected or cleared
     }
 
     const formik = useFormik({
@@ -169,15 +177,15 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             mobile: guardData?.mobile ?? "",
             gender: guardData?.guard?.gender ?? "",
             dateOfBirth: guardData?.guard?.dateOfBirth
-                ? guardData.guard.dateOfBirth.split("T")[0]
-                : "",
+                ? new Date(guardData.guard.dateOfBirth)
+                : null,
             height: guardData?.guard?.height ?? "",
             weight: guardData?.guard?.weight ?? "",
             guard: guardData?.guard ?? "",
             guardType: guardData?.guardType?._id ?? "",
             joinDate: guardData?.guard?.joinDate
-                ? guardData.guard.joinDate.split("T")[0]
-                : "",
+                ? new Date(guardData.guard.joinDate)
+                : null,
             city: guardData?.address?.city ?? "",
             state: guardData?.address?.state ?? "",
             country: guardData?.address?.country ?? "",
@@ -573,9 +581,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 {t("guard_module.date_of_birth")}<span className='text-red-600'>*</span>
                                             </label>
                                             <AdvanceDatePicker
-                                                date={values.dateOfBirth ? new Date(values.dateOfBirth) : undefined}
+                                                date={values.dateOfBirth || undefined}
                                                 onDateChange={handleFromDateChange}
-                                                placeholder="dd/mm/yyyy"
+                                                placeholder={t("date_time_picker.placeholder")}
                                                 // minDate={new Date(todayDate)}
                                                 disabledFuture={true}
                                             />
@@ -609,10 +617,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 onValueChange={(value) => setFieldValue("guardType", value)}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
-                                                    <SelectValue placeholder="Select Guard Type">
+                                                    <SelectValue placeholder={t("guard_module.select_guard_type")}>
                                                         {Array.isArray(guardTypeData)
                                                             ? guardTypeData.find((g: any) => g._id === values.guardType)?.title
-                                                            : "Select Guard Type"}
+                                                            : t("guard_module.select_guard_type")}
                                                     </SelectValue>
                                                 </SelectTrigger>
 
@@ -621,7 +629,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
 
                                                         {isGuardTypeLoading && (
-                                                            <SelectItem value="loading">Loading...</SelectItem>
+                                                            <SelectItem value="loading">{t("common.loading")}</SelectItem>
                                                         )}
 
                                                         {Array.isArray(guardTypeData) &&
@@ -641,9 +649,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 {t("guard_module.join_date")}
                                             </label>
                                             <AdvanceDatePicker
-                                                date={values.joinDate ? new Date(values.joinDate) : undefined}
+                                                date={values.joinDate || undefined}
                                                 onDateChange={handleJoinDateChange}
-                                                placeholder="dd/mm/yyyy"
+                                                placeholder={t("date_time_picker.placeholder")}
                                                 // disabled={shouldDisableFields}
                                                 minDate={new Date(todayDate)}
                                                 disabled={true}

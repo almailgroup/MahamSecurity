@@ -517,7 +517,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                 <label className="text-sm text-gray-500 mb-1">{t("leave.from")}<span className='text-red-600'>*</span></label>
                                                 <AdvanceDatePicker
                                                     // date={fromDate ? moment(fromDate).format("DD-MM-YYYY") : ""}
-                                                    date={fromDate ? moment(fromDate).toDate() : undefined}
+                                                    date={fromDate || undefined}
                                                     onDateChange={handleFromDateChange}
                                                     placeholder={t("leave.select_date")}
                                                     // minDate={moment().startOf("day").toDate()}
@@ -532,7 +532,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                 <label className="text-sm text-gray-500 mb-1">{t("leave.to")}<span className='text-red-600'>*</span></label>
                                                 <AdvanceDatePicker
                                                     // date={toDate ? moment(toDate).format("DD-MM-YYYY") : ""}
-                                                    date={toDate ? moment(toDate).toDate() : undefined}
+                                                    date={toDate || undefined}
                                                     onDateChange={handleToDateChange}
                                                     placeholder={t("leave.select_date")}
                                                     minDate={

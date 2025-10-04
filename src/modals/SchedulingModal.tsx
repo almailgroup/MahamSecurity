@@ -25,9 +25,20 @@ import { getInstructionList } from "@/actions/instruction"
 import { MultiSelect } from "@/components/ui/multi-select"
 import moment from "moment"
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
-import Loading2 from "@/components/common/loader2"
 
 const todayDate = new Date().toISOString().split("T")[0]
+
+// Helper function to convert Arabic numerals to Western numerals
+const convertArabicToEnglishNumbers = (str: string): string => {
+    const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    let converted = str;
+    for (let i = 0; i < arabicNumbers.length; i++) {
+        const regex = new RegExp(arabicNumbers[i], 'g');
+        converted = converted.replace(regex, englishNumbers[i]);
+    }
+    return converted;
+}
 
 interface Props {
     open: boolean
@@ -187,10 +198,11 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
             console.log("Form values:", values);
 
             // Fix: Create a copy of values and handle empty strings for dates
+            // Convert Arabic numerals to English numerals for API submission
             const submitValues = {
                 ...values,
-                fromDate: values.fromDate || "", // Keep empty string if cleared
-                toDate: values.toDate || "", // Keep empty string if cleared
+                fromDate: values.fromDate ? convertArabicToEnglishNumbers(values.fromDate) : "", // Convert Arabic numerals to English
+                toDate: values.toDate ? convertArabicToEnglishNumbers(values.toDate) : "", // Convert Arabic numerals to English
             };
 
             setBtnLoading(true)
@@ -419,7 +431,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 <SingleDatePicker
                                                     date={values.fromDate ? moment(values.fromDate).format("DD-MM-YYYY") : undefined}
                                                     onDateChange={handleFromDateChange}
-                                                    placeholder="dd/mm/yyyy"
+                                                    placeholder={t("date_time_picker.placeholder")}
                                                     disabled={shouldDisableFields}
                                                     minDate={new Date(todayDate)}
                                                 />
@@ -433,9 +445,9 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 <SingleDatePicker
                                                     date={values.toDate ? moment(values.toDate).format("DD-MM-YYYY") : undefined}
                                                     onDateChange={handleToDateChange}
-                                                    placeholder="dd/mm/yyyy"
+                                                    placeholder={t("date_time_picker.placeholder")}
                                                     // disabled={shouldDisableFields}
-                                                    minDate={values.fromDate ? new Date(values.fromDate) : new Date(todayDate)}
+                                                    minDate={values.fromDate ? new Date(convertArabicToEnglishNumbers(values.fromDate)) : new Date(todayDate)}
                                                 />
                                                 <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
                                             </div>

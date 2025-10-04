@@ -292,16 +292,22 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
     const handleFromDateChange = (date: Date | undefined) => {
         // Fix: Handle undefined/cleared dates properly
-        const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
-        setFieldValue("dateOfBirth", dateString)
+        if (date) {
+            setFieldValue("dateOfBirth", date) // Store as Date object for validation
+        } else {
+            setFieldValue("dateOfBirth", null) // Store as null for validation
+        }
         setFieldError("dateOfBirth", "") // Clear error when date is selected or cleared
     }
 
 
     const handleJoinDateChange = (date: Date | undefined) => {
         // Fix: Handle undefined/cleared dates properly
-        const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
-        setFieldValue("joinDate", dateString)
+        if (date) {
+            setFieldValue("joinDate", date) // Store as Date object for validation
+        } else {
+            setFieldValue("joinDate", null) // Store as null for validation
+        }
         setFieldError("joinDate", "") // Clear error when date is selected or cleared
     }
 
@@ -598,9 +604,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         {t("guard_module.date_of_birth")}<span className='text-red-600'>*</span>
                                     </label>
                                     <AdvanceDatePicker
-                                        date={values.dateOfBirth ? new Date(values.dateOfBirth) : undefined}
+                                        date={values.dateOfBirth || undefined}
                                         onDateChange={handleFromDateChange}
-                                        placeholder="dd/mm/yyyy"
+                                        placeholder={t("date_time_picker.placeholder")}
                                         // minDate={new Date(todayDate)}
                                         disabledFuture={true}
                                     />
@@ -643,7 +649,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         }}
                                     >
                                         <SelectTrigger className="input-class text-muted">
-                                            <SelectValue placeholder="Select Guard Type" />
+                                            <SelectValue placeholder={t("guard_module.select_guard_type")} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {/* <SelectGroup>
@@ -717,9 +723,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         {t("guard_module.join_date")}<span className='text-red-600'>*</span>
                                     </label>
                                     <AdvanceDatePicker
-                                        date={values.joinDate ? new Date(values.joinDate) : undefined}
+                                        date={values.joinDate || undefined}
                                         onDateChange={handleJoinDateChange}
-                                        placeholder="dd/mm/yyyy"
+                                        placeholder={t("date_time_picker.placeholder")}
                                         // disabled={shouldDisableFields}
                                         minDate={new Date(todayDate)}
                                     />

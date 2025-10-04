@@ -413,9 +413,9 @@ const TaskDetailsModal: FC<Props> = ({
                           ) : (
                             <>
                               <AdvanceDatePicker
-                                date={values.startDate ? new Date(values.startDate) : undefined}
+                                date={values.startDate || undefined}
                                 onDateChange={handleStartDateChange}
-                                placeholder="dd/mm/yyyy"
+                                placeholder={t("date_time_picker.placeholder")}
                                 minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
                                 disabled={isFieldDisabled("startDate")}
                               />
@@ -432,9 +432,9 @@ const TaskDetailsModal: FC<Props> = ({
                           ) : (
                             <>
                               <AdvanceDatePicker
-                                date={values.endDate ? new Date(values.endDate) : undefined}
+                                date={values.endDate || undefined}
                                 onDateChange={handleEndDateChange}
-                                placeholder="dd/mm/yyyy"
+                                placeholder={t("date_time_picker.placeholder")}
                                 minDate={
                                   values.startDate
                                     ? new Date(

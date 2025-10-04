@@ -2,7 +2,8 @@
 import { Input } from "@/components/ui/input";
 import { Clock, X } from "lucide-react";
 import moment from "moment";
-import { FC, useState, useRef, useEffect } from "react";
+import { FC, useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { convertToArabicNumerals, convertToEnglishNumerals, getLocalizedPeriods, localizePeriod } from "@/utils/numeralUtils";
 
 // Custom Time Input Component
 const TimeInput: FC<{
@@ -18,9 +19,11 @@ const TimeInput: FC<{
     const [selectedMinute, setSelectedMinute] = useState(0);
     const [selectedPeriod, setSelectedPeriod] = useState('AM');
     const timePickerRef = useRef<HTMLDivElement>(null);
+    
+    const isRTL = lng === 'ar';
 
-    // Convert 24-hour time to 12-hour display format
-    const convertTo12Hour = (time24: string) => {
+    // Convert 24-hour time to 12-hour display format with Arabic numerals
+    const convertTo12Hour = useCallback((time24: string) => {
         if (!time24) return '';
 
         const [hours, minutes] = time24.split(':').map(Number);
@@ -40,17 +43,20 @@ const TimeInput: FC<{
             period = 'AM';
         }
 
-        return `${hour12.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${period}`;
-    };
+        const localizedPeriod = localizePeriod(period, lng);
+        const timeString = `${hour12.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${localizedPeriod}`;
+        return convertToArabicNumerals(timeString, lng);
+    }, [lng]);
 
-    // Convert 24-hour time to 12-hour display format
-    const formatLocalizedTime = (time24: string) => {
+    // Convert 24-hour time to 12-hour display format with Arabic numerals
+    const formatLocalizedTime = useCallback((time24: string) => {
         if (!time24) return "";
 
         const [hours, minutes] = time24.split(":").map(Number);
-        return moment({ hour: hours, minute: minutes })
+        const formatted = moment({ hour: hours, minute: minutes })
             .format("hh:mm A");
-    };
+        return convertToArabicNumerals(formatted, lng);
+    }, [lng]);
 
     // Initialize values from prop
     useEffect(() => {
@@ -77,17 +83,21 @@ const TimeInput: FC<{
     const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         let inputValue = e.target.value;
 
+        // Convert Arabic numerals to English for processing
+        const englishValue = convertToEnglishNumerals(inputValue, lng);
+
         // Remove any non-digit characters except colon
-        inputValue = inputValue.replace(/[^\d:]/g, '');
+        const cleanedValue = englishValue.replace(/[^\d:]/g, '');
 
         // Auto-format as user types
-        if (inputValue.length === 2 && !inputValue.includes(':')) {
-            inputValue += ':';
+        let formattedValue = cleanedValue;
+        if (cleanedValue.length === 2 && !cleanedValue.includes(':')) {
+            formattedValue += ':';
         }
 
         // Limit to HH:MM format
-        if (inputValue.length <= 5) {
-            onChange(inputValue);
+        if (formattedValue.length <= 5) {
+            onChange(formattedValue);
         }
     };
 
@@ -159,10 +169,28 @@ const TimeInput: FC<{
         };
     }, [showTimePicker]);
 
-    // Generate arrays for scrollable columns
-    const hours = Array.from({ length: 12 }, (_, i) => i + 1);
-    const minutes = Array.from({ length: 60 }, (_, i) => i);
-    const periods = ['AM', 'PM'];
+    // Generate arrays for scrollable columns with Arabic numerals
+    const hours = useMemo(() => 
+        Array.from({ length: 12 }, (_, i) => ({
+            value: i + 1,
+            display: convertToArabicNumerals((i + 1).toString().padStart(2, '0'), lng)
+        })), [lng]
+    );
+    
+    const minutes = useMemo(() => 
+        Array.from({ length: 60 }, (_, i) => ({
+            value: i,
+            display: convertToArabicNumerals(i.toString().padStart(2, '0'), lng)
+        })), [lng]
+    );
+    
+    const periods = useMemo(() => {
+        const localizedPeriods = getLocalizedPeriods(lng);
+        return Object.entries(localizedPeriods).map(([key, value]) => ({
+            value: key,
+            display: value
+        }));
+    }, [lng]);
     // const periods =
     //     lng === "ar"
     //         ? [moment().locale("ar").format("A"), moment().locale("ar").add(12, "hours").format("A")]
@@ -181,12 +209,13 @@ const TimeInput: FC<{
                     onChange={handleTimeChange}
                     onBlur={handleBlur}
                     placeholder={placeholder}
-                    className="pe-20 cursor-pointer"
+                    className={`${isRTL ? 'ps-20' : 'pe-20'} cursor-pointer ${isRTL ? 'text-right' : 'text-left'}`}
                     maxLength={5}
                     readOnly
                     onClick={handleClockClick}
+                    dir={isRTL ? 'rtl' : 'ltr'}
                 />
-                <div className="absolute end-3 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
+                <div className={`absolute ${isRTL ? 'start-3' : 'end-3'} top-1/2 transform -translate-y-1/2 flex items-center gap-1`}>
                     {value && (
                         <X
                             className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-red-500 transition-colors"
@@ -216,19 +245,19 @@ const TimeInput: FC<{
                         </div>
 
                         {/* Time Picker Columns */}
-                        <div className="flex dark:bg-gray-700 bg-gray-400" style={{ height: '200px' }}>
+                        <div className={`flex dark:bg-gray-700 bg-gray-400 ${isRTL ? 'flex-row-reverse' : ''}`} style={{ height: '200px' }}>
                             {/* Hours Column */}
                             <div className="flex-1 overflow-y-auto theme-scrollbar">
                                 {hours.map((hour) => (
                                     <div
-                                        key={hour}
-                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedHour === hour
+                                        key={hour.value}
+                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedHour === hour.value
                                             ? 'bg-primary/80 text-white'
                                             : 'hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300'
                                             }`}
-                                        onClick={() => setSelectedHour(hour)}
+                                        onClick={() => setSelectedHour(hour.value)}
                                     >
-                                        {hour.toString().padStart(2, '0')}
+                                        {hour.display}
                                     </div>
                                 ))}
                             </div>
@@ -237,14 +266,14 @@ const TimeInput: FC<{
                             <div className="flex-1 overflow-y-auto theme-scrollbar border-gray-600">
                                 {minutes.map((minute) => (
                                     <div
-                                        key={minute}
-                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedMinute === minute
+                                        key={minute.value}
+                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedMinute === minute.value
                                             ? 'bg-primary/80 text-white'
                                             : 'hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300'
                                             }`}
-                                        onClick={() => setSelectedMinute(minute)}
+                                        onClick={() => setSelectedMinute(minute.value)}
                                     >
-                                        {minute.toString().padStart(2, '0')}
+                                        {minute.display}
                                     </div>
                                 ))}
                             </div>
@@ -253,28 +282,28 @@ const TimeInput: FC<{
                             <div className="flex-1 overflow-y-auto theme-scrollbar border-gray-600">
                                 {periods.map((period) => (
                                     <div
-                                        key={period}
-                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedPeriod === period
+                                        key={period.value}
+                                        className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedPeriod === period.value
                                             ? 'bg-primary/80 text-white'
                                             : 'hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300'
                                             }`}
-                                        onClick={() => setSelectedPeriod(period)}
+                                        onClick={() => setSelectedPeriod(period.value)}
                                     >
-                                        {period}
+                                        {period.display}
                                     </div>
                                 ))}
                             </div>
                         </div>
 
                         {/* Footer Buttons */}
-                        <div className="flex justify-between p-3 bg-gray-300 dark:bg-gray-800 border-t border-gray-700">
+                        <div className={`flex ${isRTL ? 'flex-row-reverse' : ''} justify-between p-3 bg-gray-300 dark:bg-gray-800 border-t border-gray-700`}>
                             <button
                                 onClick={handleClearTime}
                                 className="px-4 py-1 text-sm text-red-400 hover:text-red-300 transition-colors"
                             >
                                 {t("date_time_picker.clear") || "CLEAR"}
                             </button>
-                            <div className="flex gap-2">
+                            <div className={`flex gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                 <button
                                     onClick={handleCancel}
                                     className="px-4 py-1 text-sm text-blue-400 hover:text-blue-300 transition-colors"

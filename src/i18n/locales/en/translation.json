@@ -1377,7 +1377,8 @@
     "enter_title": "Enter a title",
     "enter_amount": "Enter a Amount",
     "enter_guard_limit": "Enter a Guard Limit",
-    "enter_site_limit": "Enter a Site Limit"
+    "enter_site_limit": "Enter a Site Limit",
+    "select_year": "Select Year"
   },
   "leave_status": {
     "pending": "Pending",
@@ -1452,6 +1453,38 @@
   "date_time_picker": {
     "clear": "CLEAR",
     "cancel": "CANCEL",
-    "ok": "OK"
+    "ok": "OK",
+    "month": "Month",
+    "year": "Year",
+    "select_date": "Select Date",
+    "today": "Today",
+    "placeholder": "DD/MM/YYYY",
+    "january": "January",
+    "february": "February",
+    "march": "March",
+    "april": "April",
+    "may": "May",
+    "june": "June",
+    "july": "July",
+    "august": "August",
+    "september": "September",
+    "october": "October",
+    "november": "November",
+    "december": "December",
+    "sunday": "Sunday",
+    "monday": "Monday",
+    "tuesday": "Tuesday",
+    "wednesday": "Wednesday",
+    "thursday": "Thursday",
+    "friday": "Friday",
+    "saturday": "Saturday",
+    "sun": "Sun",
+    "mon": "Mon",
+    "tue": "Tue",
+    "wed": "Wed",
+    "thu": "Thu",
+    "fri": "Fri",
+    "sat": "Sat",
+    "date_format_tooltip": "Date must be in format: day/month/year (e.g., 03/10/2025)"
   }
 }

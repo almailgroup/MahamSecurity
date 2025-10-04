@@ -271,7 +271,7 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
                                             <Input
                                                 type="text"
                                                 value={values.date ? moment(values.date, "YYYY-MM-DD").format("DD/MM/YYYY") : ""}
-                                                placeholder="dd/mm/yyyy"
+                                                placeholder={t("date_time_picker.placeholder")}
                                                 disabled={true}
                                                 readOnly
                                             />
@@ -281,7 +281,7 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
                                                     const formattedDate = date ? moment(date).format("YYYY-MM-DD") : ""
                                                     setFieldValue("date", formattedDate)
                                                 }}
-                                                placeholder="dd/mm/yyyy"
+                                                placeholder={t("date_time_picker.placeholder")}
                                                 minDate={selectedSchedule?.fromDate ? new Date(selectedSchedule.fromDate) : undefined}
                                                 maxDate={selectedSchedule?.toDate ? new Date(selectedSchedule.toDate) : undefined}
                                                 disabled={editData?.date ? true : false}

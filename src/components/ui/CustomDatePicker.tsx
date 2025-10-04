@@ -3,14 +3,18 @@
 import { format, parse, isValid } from "date-fns"
 import { Calendar, ChevronDown } from "lucide-react"
 import type React from "react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { DayPicker } from "react-day-picker"
 import "react-day-picker/dist/style.css"
 import classNames from "react-day-picker/style.module.css"
 import moment from "moment"
+import { enUS, ar } from "date-fns/locale"
 
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { useTranslation } from "@/i18n/client"
+import { useParams } from "next/navigation"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 type SingleDatePickerProps = {
     date: string | undefined // Changed from Date | undefined to string | undefined
@@ -31,6 +35,17 @@ export function SingleDatePicker({
     maxDate,
     disabledFuture = false,
 }: SingleDatePickerProps) {
+    const params = useParams() as { lng: string, webUser: string };
+    const { lng, webUser } = params;
+    const { t } = useTranslation(lng, "validations");
+    const isRTL = lng === 'ar'
+
+    // Get the appropriate locale for date-fns
+    const locale = useMemo(() => {
+        return lng === 'ar' ? ar : enUS
+    }, [lng])
+
+
     const [inputValue, setInputValue] = useState("")
     const [isCalendarVisible, setIsCalendarVisible] = useState(false)
     const [isEditingInput, setIsEditingInput] = useState(isCalendarVisible)
@@ -41,7 +56,9 @@ export function SingleDatePicker({
     const calendarContainerRef = useRef<HTMLDivElement>(null)
 
     // Convert formatted string to Date object for internal use
-    const dateObject = date ? moment(date, "DD-MM-YYYY").toDate() : undefined
+    const dateObject = useMemo(() => {
+        return date ? moment(date, "DD-MM-YYYY").toDate() : undefined
+    }, [date])
 
     useEffect(() => {
         if (date) {
@@ -79,7 +96,7 @@ export function SingleDatePicker({
         } else {
             setCalendarMonth(new Date())
         }
-    }, [minDate, maxDate, dateObject]) // Remove isCalendarVisible dependency
+    }, [minDate, maxDate, dateObject]) // Now safe to use dateObject since it's memoized
 
     // Calculate optimal calendar position
     const calculateCalendarPosition = () => {
@@ -211,30 +228,20 @@ export function SingleDatePicker({
     // Dynamic classes for calendar positioning
     const getCalendarClasses = () => {
         const baseClasses = "absolute z-50 bg-white rounded-lg shadow-lg border border-gray-200 w-auto dark:bg-background dark:border-gray-700 max-sm:-ms-5"
+        const rtlClasses = isRTL ? "rtl" : "ltr"
 
         if (calendarPosition === 'top') {
-            return `${baseClasses} bottom-full mb-2`
+            return `${baseClasses} ${rtlClasses} bottom-full mb-2`
         } else {
-            return `${baseClasses} top-full mt-2`
+            return `${baseClasses} ${rtlClasses} top-full mt-2`
         }
     }
 
     const getMonthOptions = () => {
-        const months = [
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December",
-        ]
-        return months.map((month, index) => ({ value: index, label: month }))
+        return Array.from({ length: 12 }, (_, i) => ({
+            value: i,
+            label: format(new Date(2000, i, 1), "LLLL", { locale }), // 👈 localized month name
+        }))
     }
 
     const getYearOptions = () => {
@@ -243,11 +250,15 @@ export function SingleDatePicker({
         const endYear = maxDate ? maxDate.getFullYear() : currentYear + 10
 
         const years = []
+        const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US")
+
         for (let year = startYear; year <= endYear; year++) {
-            years.push({ value: year, label: year.toString() })
+            years.push({ value: year, label: formatter.format(year) })
         }
+
         return years.reverse()
     }
+
 
     const handleMonthChange = (monthIndex: number) => {
         if (calendarMonth) {
@@ -263,6 +274,21 @@ export function SingleDatePicker({
         }
     }
 
+    // Memoize formatters for DayPicker
+    const formatters = useMemo(() => ({
+        formatDay: (day: Date) => {
+            const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US")
+            return formatter.format(day.getDate())
+        },
+        formatWeekdayName: (day: Date) => {
+            return format(day, "EEE", { locale })
+        },
+        formatCaption: (date: Date) => {
+            const formatted = format(date, "LLLL yyyy", { locale })
+            return convertToArabicNumerals(formatted, lng)
+        },
+    }), [lng, locale]) // Dependencies for formatters
+
     return (
         <div className="date-picker-container" ref={calendarRef}>
             <div className="relative w-full" ref={calendarContainerRef}>
@@ -275,7 +301,7 @@ export function SingleDatePicker({
                     ref={inputRef}
                     placeholder={placeholder}
                     disabled={disabled}
-                    className="w-full rounded-md px-2 py-2 pe-10 focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={`w-full rounded-md px-2 py-2 ${isRTL ? 'ps-10' : 'pe-10'} focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed`}
                     onClick={(e) => {
                         if (!isEditingInput && !disabled) {
                             toggleCalendar()
@@ -286,7 +312,7 @@ export function SingleDatePicker({
                 <button
                     onClick={toggleCalendar}
                     disabled={disabled}
-                    className="absolute end-3 top-1/2 transform -translate-y-1/2 text-teal-600 hover:text-teal-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={`absolute ${isRTL ? 'start-3' : 'end-3'} top-1/2 transform -translate-y-1/2 text-teal-600 hover:text-teal-700 disabled:opacity-50 disabled:cursor-not-allowed`}
                     type="button"
                 >
                     <Calendar size={20} />
@@ -294,7 +320,7 @@ export function SingleDatePicker({
 
                 {isCalendarVisible && !disabled && (
                     <div className={getCalendarClasses()}>
-                        <div className="flex max-h-full overflow-hidden">
+                        <div className={`flex max-h-full overflow-hidden ${isRTL ? 'flex-row-reverse' : ''}`}>
                             <div className="p-4 flex-shrink-0 custome-datepicker-calendar">
                                 <DayPicker
                                     mode="single"
@@ -314,6 +340,8 @@ export function SingleDatePicker({
                                     toDate={maxDate}
                                     showOutsideDays={false}
                                     disabled={getDisabledDates()}
+                                    locale={locale}
+                                    formatters={formatters}
                                     styles={{
                                         root: {
                                             width: "100%",
@@ -327,7 +355,8 @@ export function SingleDatePicker({
                                     }}
 
                                     classNames={classNames}
-                                    weekStartsOn={1} // Start week on Monday
+                                    weekStartsOn={isRTL ? 6 : 1} // Start week on Sunday for Arabic, Monday for others
+                                    dir={isRTL ? 'rtl' : 'ltr'}
                                     footer={
                                         (<div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
                                             <Button
@@ -337,7 +366,7 @@ export function SingleDatePicker({
                                                 onClick={handleClearDate}
                                                 className="text-primary border-gray-300 hover:border-gray-400"
                                             >
-                                                Clear
+                                                {t('date_time_picker.clear')}
                                             </Button>
                                         </div>
                                         )}
@@ -347,7 +376,7 @@ export function SingleDatePicker({
                             <div className="border-l border-gray-200 min-w-[120px] sm:min-w-[150px] dark:border-gray-600 p-4 bg-gray-50 dark:bg-gray-700">
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Month</label>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('date_time_picker.month')}</label>
                                         <div className="relative">
                                             <select
                                                 value={calendarMonth?.getMonth() || 0}
@@ -365,7 +394,7 @@ export function SingleDatePicker({
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Year</label>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('date_time_picker.year')}</label>
                                         <div className="relative">
                                             <select
                                                 value={calendarMonth?.getFullYear() || new Date().getFullYear()}

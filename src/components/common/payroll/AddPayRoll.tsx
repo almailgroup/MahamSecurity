@@ -276,12 +276,12 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 }}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
-                                                    <SelectValue placeholder="Select Guard" />
+                                                        <SelectValue placeholder={t("payroll.select_guard")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     <SelectGroup>
                                                         <SelectLabel>{t("payroll.select_guard")}</SelectLabel>
-                                                        {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                                        {isLoading && <SelectItem value="loading">{t("common.loading")}</SelectItem>}
                                                         {guardData && guardData?.length > 0 ? (
                                                             guardData?.map((pkg: any) => (
                                                                 <SelectItem key={pkg._id} value={pkg._id}>

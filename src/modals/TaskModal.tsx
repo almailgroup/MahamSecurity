@@ -602,9 +602,9 @@ const TaskModal: FC<Props> = ({
                                                             {t("task.startDate")}<span className='text-red-600'>*</span>
                                                         </label>
                                                         <AdvanceDatePicker
-                                                            date={values.startDate ? new Date(values.startDate) : undefined}
+                                                            date={values.startDate || undefined}
                                                             onDateChange={handleStartDateChange}
-                                                            placeholder="dd/mm/yyyy"
+                                                            placeholder={t("date_time_picker.placeholder")}
                                                             minDate={new Date(todayDate)}
                                                             disabled={isFieldDisabled('startDate')}
                                                         />
@@ -620,9 +620,9 @@ const TaskModal: FC<Props> = ({
                                                             {t("task.endDate")}<span className='text-red-600'>*</span>
                                                         </label>
                                                         <AdvanceDatePicker
-                                                            date={values.endDate ? new Date(values.endDate) : undefined}
+                                                            date={values.endDate || undefined}
                                                             onDateChange={handleEndDateChange}
-                                                            placeholder="dd/mm/yyyy"
+                                                            placeholder={t("date_time_picker.placeholder")}
                                                             minDate={
                                                                 values.startDate
                                                                     ? new Date(new Date(values.startDate).setDate(new Date(values.startDate).getDate()))

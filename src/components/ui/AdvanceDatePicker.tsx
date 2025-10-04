@@ -3,16 +3,20 @@
 import { format, parse, isValid } from "date-fns"
 import { Calendar, ChevronDown } from "lucide-react"
 import type React from "react"
-import { useEffect, useRef, useState, useCallback } from "react"
+import { useEffect, useRef, useState, useCallback, useMemo } from "react"
 import { DayPicker } from "react-day-picker"
 import "react-day-picker/dist/style.css"
 import classNames from "react-day-picker/style.module.css"
 
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { enUS, ar } from "date-fns/locale"
+import { useTranslation } from "@/i18n/client"
+import { useParams } from "next/navigation"
+import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils"
 
 type SingleDatePickerProps = {
-  date: Date | undefined
+  date: Date | string | undefined
   onDateChange: (date: Date | undefined) => void
   placeholder?: string
   disabled?: boolean
@@ -30,6 +34,16 @@ export function AdvanceDatePicker({
   maxDate,
   disabledFuture = false,
 }: SingleDatePickerProps) {
+  const params = useParams() as { lng: string, webUser: string };
+  const { lng, webUser } = params;
+  const { t } = useTranslation(lng, "validations");
+  const isRTL = lng === 'ar'
+
+  // Get the appropriate locale for date-fns
+  const locale = useMemo(() => {
+    return lng === 'ar' ? ar : enUS
+  }, [lng])
+
   const [inputValue, setInputValue] = useState("")
   const [isCalendarVisible, setIsCalendarVisible] = useState(false)
   const [isEditingInput, setIsEditingInput] = useState(false)
@@ -46,12 +60,15 @@ export function AdvanceDatePicker({
     (value: string): boolean => {
       if (!value || value.trim() === "") return true
 
+      // Convert Arabic numerals to English for validation
+      const englishValue = convertToEnglishNumerals(value, lng)
+
       // Must be exactly in DD/MM/YYYY format
       const exactPattern = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/
-      if (!exactPattern.test(value)) return false
+      if (!exactPattern.test(englishValue)) return false
 
       // Try to parse and validate the actual date
-      const parsedDate = parse(value, "dd/MM/yyyy", new Date())
+      const parsedDate = parse(englishValue, "dd/MM/yyyy", new Date())
       if (!isValid(parsedDate)) return false
 
       // Check constraints
@@ -65,7 +82,7 @@ export function AdvanceDatePicker({
 
       return isWithinRange
     },
-    [minDate, maxDate, disabledFuture],
+    [minDate, maxDate, disabledFuture, lng],
   )
 
   // Smart positioning calculation with container awareness
@@ -159,7 +176,8 @@ export function AdvanceDatePicker({
         setLastValidValue(domValue)
 
         if (domValue) {
-          const parsedDate = parse(domValue, "dd/MM/yyyy", new Date())
+          const englishValue = convertToEnglishNumerals(domValue, lng)
+          const parsedDate = parse(englishValue, "dd/MM/yyyy", new Date())
           if (isValid(parsedDate)) {
             onDateChange(parsedDate)
           }
@@ -168,12 +186,12 @@ export function AdvanceDatePicker({
         }
       } else {
         // Invalid - restore last valid value
-        const valueToRestore = lastValidValue || (date ? format(date, "dd/MM/yyyy") : "")
+        const valueToRestore = lastValidValue || (date ? convertToArabicNumerals(format(date, "dd/MM/yyyy", { locale }), lng) : "")
         inputElement.value = valueToRestore
         setInputValue(valueToRestore)
       }
     }
-  }, [inputValue, lastValidValue, isValidDateString, date, onDateChange])
+  }, [inputValue, lastValidValue, isValidDateString, date, onDateChange, lng, locale])
 
   // Multiple monitoring approaches
   useEffect(() => {
@@ -259,16 +277,31 @@ export function AdvanceDatePicker({
   }, [isCalendarVisible, calculateCalendarPosition])
 
   // Update input value when date prop changes
+  // Update input value when date prop changes
   useEffect(() => {
-    const newValue = date ? format(date, "dd/MM/yyyy") : ""
-    setInputValue(newValue)
-    setLastValidValue(newValue)
-
-    // Also ensure DOM is in sync
-    if (inputRef.current && inputRef.current.value !== newValue) {
-      inputRef.current.value = newValue
+    if (!date) {
+      setInputValue("")
+      setLastValidValue("")
+      if (inputRef.current) {
+        inputRef.current.value = ""
+      }
+      return
     }
-  }, [date])
+
+    try {
+      const formattedDate = format(date, "dd/MM/yyyy", { locale })
+      const localizedDate = convertToArabicNumerals(formattedDate, lng)
+      setInputValue(localizedDate)
+      setLastValidValue(localizedDate)
+
+      // Keep DOM in sync
+      if (inputRef.current && inputRef.current.value !== localizedDate) {
+        inputRef.current.value = localizedDate
+      }
+    } catch (err) {
+      console.error("Date formatting error:", err)
+    }
+  }, [date, locale, lng])
 
   // Set default calendar month
   useEffect(() => {
@@ -282,7 +315,7 @@ export function AdvanceDatePicker({
     } else if (minDate) {
       setCalendarMonth(minDate)
     } else if (date) {
-      setCalendarMonth(date)
+      setCalendarMonth(typeof date === 'string' ? new Date(date) : date)
     } else {
       setCalendarMonth(new Date())
     }
@@ -298,10 +331,13 @@ export function AdvanceDatePicker({
       return
     }
 
+    // Convert Arabic numerals to English for parsing
+    const englishValue = convertToEnglishNumerals(value, lng)
+    
     // Only update if it's a valid date
-    if (isValidDateString(value)) {
+    if (isValidDateString(englishValue)) {
       setLastValidValue(value)
-      const parsedDate = parse(value, "dd/MM/yyyy", new Date())
+      const parsedDate = parse(englishValue, "dd/MM/yyyy", new Date())
       if (isValid(parsedDate)) {
         onDateChange(parsedDate)
       }
@@ -325,7 +361,7 @@ export function AdvanceDatePicker({
 
       if (!isValidDateString(currentValue)) {
         // Restore last valid value
-        const valueToRestore = lastValidValue || (date ? format(date, "dd/MM/yyyy") : "")
+        const valueToRestore = lastValidValue || (date ? convertToArabicNumerals(format(date, "dd/MM/yyyy", { locale }), lng) : "")
         setInputValue(valueToRestore)
         if (inputRef.current) {
           inputRef.current.value = valueToRestore
@@ -376,23 +412,11 @@ export function AdvanceDatePicker({
 
     return disabledConditions
   }
-
   const getMonthOptions = () => {
-    const months = [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
-    ]
-    return months.map((month, index) => ({ value: index, label: month }))
+    return Array.from({ length: 12 }, (_, i) => ({
+      value: i,
+      label: format(new Date(2000, i, 1), "LLLL", { locale }), // 👈 localized month name
+    }))
   }
 
   const getYearOptions = () => {
@@ -401,11 +425,31 @@ export function AdvanceDatePicker({
     const endYear = maxDate ? maxDate.getFullYear() : currentYear + 10
 
     const years = []
+    const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US", {
+      useGrouping: false,
+    })
+
     for (let year = startYear; year <= endYear; year++) {
-      years.push({ value: year, label: year.toString() })
+      years.push({ value: year, label: formatter.format(year) })
     }
+
     return years.reverse()
   }
+
+  // Memoize formatters for DayPicker
+  const formatters = useMemo(() => ({
+    formatDay: (day: Date) => {
+      const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US")
+      return formatter.format(day.getDate())
+    },
+    formatWeekdayName: (day: Date) => {
+      return format(day, "EEE", { locale })
+    },
+    formatCaption: (date: Date) => {
+      const formatted = format(date, "LLLL yyyy", { locale })
+      return convertToArabicNumerals(formatted, lng)
+    },
+  }), [lng, locale]) // Dependencies for formatters
 
   const handleMonthChange = (monthIndex: number) => {
     if (calendarMonth) {
@@ -461,6 +505,7 @@ export function AdvanceDatePicker({
       document.removeEventListener("mousedown", handleClickOutside)
     }
   }, [])
+  
 
   return (
     <div className="date-picker-container" ref={calendarRef}>
@@ -486,11 +531,12 @@ export function AdvanceDatePicker({
           // Additional attributes to confuse fake fillers
           role="textbox"
           aria-label="Date input"
-          // Pattern and validation
-          pattern="\d{2}/\d{2}/\d{4}"
+          // Disable HTML5 validation to prevent "Please match the requested format" error
+          // We handle validation through our custom isValidDateString function
           maxLength={10}
           inputMode="numeric"
-          className="w-full rounded-md px-2 py-2 pe-10 focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+          title={t("date_format_tooltip")}
+          className={`w-full rounded-md px-2 py-2 ${isRTL ? 'ps-10' : 'pe-10'} focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed`}
           onClick={(e) => {
             // Don't open calendar on input click, only on manual typing
             if (!isEditingInput && !disabled) {
@@ -501,7 +547,7 @@ export function AdvanceDatePicker({
         <button
           onClick={toggleCalendar}
           disabled={disabled}
-          className="absolute end-3 top-1/2 transform -translate-y-1/2 text-teal-600 hover:text-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className={`absolute ${isRTL ? 'start-3' : 'end-3'} top-1/2 transform -translate-y-1/2 text-teal-600 hover:text-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
           type="button"
           aria-label="Open calendar"
         >
@@ -510,11 +556,11 @@ export function AdvanceDatePicker({
 
         {isCalendarVisible && !disabled && (
           <div className={getCalendarClasses()}>
-            <div className="flex flex-col sm:flex-row max-h-full overflow-hidden">
+            <div className={`flex flex-col sm:flex-row max-h-full overflow-hidden ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
               <div className="p-4 flex-shrink-0 overflow-y-auto max-h-[310px]">
                 <DayPicker
                   mode="single"
-                  selected={date}
+                  selected={typeof date === 'string' ? new Date(date) : date}
                   onSelect={(newDate) => {
                     if (newDate) {
                       const correctedDate = new Date(newDate.getFullYear(), newDate.getMonth(), newDate.getDate())
@@ -529,11 +575,14 @@ export function AdvanceDatePicker({
                   toDate={maxDate}
                   showOutsideDays={false}
                   disabled={getDisabledDates()}
+                  locale={locale}
+                  formatters={formatters}
                   styles={{
                     root: { width: "100%" },
                   }}
                   classNames={classNames}
-                  weekStartsOn={1}
+                  weekStartsOn={isRTL ? 6 : 1}
+                  dir={isRTL ? 'rtl' : 'ltr'}
                   footer={
                     <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200 dark:border-gray-600">
                       <Button
@@ -543,17 +592,17 @@ export function AdvanceDatePicker({
                         onClick={handleClearDate}
                         className="text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
                       >
-                        Clear
+                        {t('date_time_picker.clear')}
                       </Button>
                     </div>
                   }
                 />
               </div>
 
-              <div className="border-t sm:border-t-0 sm:border-l border-gray-200 min-w-[150px] dark:border-gray-600 p-4 bg-gray-50 dark:bg-gray-700 overflow-y-auto max-h-[300px]">
+              <div className={`border-t sm:border-t-0 ${isRTL ? 'sm:border-r' : 'sm:border-l'} border-gray-200 min-w-[150px] dark:border-gray-600 p-4 bg-gray-50 dark:bg-gray-700 overflow-y-auto max-h-[300px]`}>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Month</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('date_time_picker.month')}</label>
                     <div className="relative">
                       <select
                         value={calendarMonth?.getMonth() || 0}
@@ -566,12 +615,12 @@ export function AdvanceDatePicker({
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className="absolute end-2 top-2.5 h-4 w-4 text-gray-400 pointer-events-none" />
+                      <ChevronDown className={`absolute ${isRTL ? 'start-2' : 'end-2'} top-2.5 h-4 w-4 text-gray-400 pointer-events-none`} />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Year</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('date_time_picker.year')}</label>
                     <div className="relative">
                       <select
                         value={calendarMonth?.getFullYear() || new Date().getFullYear()}
@@ -584,7 +633,7 @@ export function AdvanceDatePicker({
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className="absolute end-2 top-2.5 h-4 w-4 text-gray-400 pointer-events-none" />
+                      <ChevronDown className={`absolute ${isRTL ? 'start-2' : 'end-2'} top-2.5 h-4 w-4 text-gray-400 pointer-events-none`} />
                     </div>
                   </div>
                 </div>

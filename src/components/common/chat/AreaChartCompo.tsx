@@ -41,7 +41,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                         onValueChange={onYearChange}
                     >
                         <SelectTrigger className="w-[120px]">
-                            <SelectValue placeholder="Select Year" />
+                            <SelectValue placeholder={t("package.select_year")} />
                         </SelectTrigger>
                         <SelectContent>
                             {years.map((year) => (

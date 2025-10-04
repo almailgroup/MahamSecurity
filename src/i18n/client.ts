@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useCookies } from "react-cookie";
 import { initReactI18next, UseTranslationOptions, useTranslation as useTranslationOrg } from "react-i18next";
 // @ts-ignore
-// import "moment/locale/ar";
+import "moment/locale/ar";
 
 // client-i18n.tsx
 const runsOnServerSide = typeof window === "undefined";
@@ -50,7 +50,7 @@ export function useTranslation(lng: string | string[] | undefined, ns?: string |
 
   // Ensure lng is always a string
   const resolvedLng = Array.isArray(lng) ? lng[0] : lng;
-  // moment.locale(resolvedLng);
+  moment.locale(resolvedLng);
 
   if (runsOnServerSide && resolvedLng && i18n.resolvedLanguage !== resolvedLng) {
     i18n.changeLanguage(resolvedLng).catch((e) => console.error(e));
