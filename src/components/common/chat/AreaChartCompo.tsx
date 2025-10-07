@@ -23,17 +23,11 @@ type AreaChartCompoProps = {
     selectedYear: string;
 };
 
-// Helper to localize month short/long names
-const getLocalizedMonth = (monthIndex: number, lng: string, format: "MMM" | "MMMM" = "MMM") => {
-    return moment().month(monthIndex).format(format);
-};
-
 export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYear }: AreaChartCompoProps) {
-    const params = useParams() as { lng: string; webUser: string };
+    const params = useParams() as { lng: string, webUser: string };
     const { lng } = params;
     const { t } = useTranslation(lng, "validations");
 
-    // Generate last 50 years dynamically
     const years = Array.from({ length: 50 }, (_, i) =>
         (moment().year() - i).toString()
     );
@@ -62,10 +56,9 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                         </SelectContent>
                     </Select>
                 </div>
-
                 <CardDescription>
-                    {getLocalizedMonth(0, lng)} -{" "}
-                    {getLocalizedMonth(11, lng)}{" "}
+                    {moment().month(0).format("MMM")} -{" "}
+                    {moment().month(11).format("MMM")}
                     {formatYear(+selectedYear)}
                 </CardDescription>
             </CardHeader>
@@ -85,7 +78,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                             tickLine={false}
                             axisLine={false}
                             tickMargin={5}
-                            tickFormatter={(value) => getLocalizedMonth(value, lng)}
+                            tickFormatter={(value) => moment().month(value).format("MMM")}
                             interval={0}
                         />
                         <YAxis
@@ -100,7 +93,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                                 <ChartTooltipContent
                                     indicator="dot"
                                     valueFormatter={(value) => `$${value}`}
-                                    labelFormatter={(value) => getLocalizedMonth(value, lng, "MMMM") || ""} />
+                                    labelFormatter={(value) => moment().month(value).format("MMMM") || ""} />
                             }
                         />
                         <Area
