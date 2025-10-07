@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import moment from "moment";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from 'next/navigation';
+import { formatYear } from '@/utils/numeralUtils';
 
 const chartConfig = {
     packageRevenue: {
@@ -22,11 +23,17 @@ type AreaChartCompoProps = {
     selectedYear: string;
 };
 
+// Helper to localize month short/long names
+const getLocalizedMonth = (monthIndex: number, lng: string, format: "MMM" | "MMMM" = "MMM") => {
+    return moment().month(monthIndex).format(format);
+};
+
 export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYear }: AreaChartCompoProps) {
-    const params = useParams() as { lng: string, webUser: string };
+    const params = useParams() as { lng: string; webUser: string };
     const { lng } = params;
     const { t } = useTranslation(lng, "validations");
 
+    // Generate last 50 years dynamically
     const years = Array.from({ length: 50 }, (_, i) =>
         (moment().year() - i).toString()
     );
@@ -41,23 +48,28 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                         onValueChange={onYearChange}
                     >
                         <SelectTrigger className="w-[120px]">
-                            <SelectValue placeholder={t("package.select_year")} />
+                            <SelectValue placeholder={t("package.select_year")}>
+                                {formatYear(+selectedYear)}
+                            </SelectValue>
                         </SelectTrigger>
+
                         <SelectContent>
                             {years.map((year) => (
                                 <SelectItem key={year} value={year}>
-                                    {year}
+                                    {formatYear(+year)}
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
                 </div>
+
                 <CardDescription>
-                    {moment().month(0).format("MMM")} -{" "}
-                    {moment().month(11).format("MMM")} {selectedYear}
+                    {getLocalizedMonth(0, lng)} -{" "}
+                    {getLocalizedMonth(11, lng)}{" "}
+                    {formatYear(+selectedYear)}
                 </CardDescription>
             </CardHeader>
-            <CardContent className=''>
+            <CardContent>
                 <ChartContainer className="flex items-center justify-center h-full" config={chartConfig}>
                     <AreaChart
                         accessibilityLayer
@@ -73,7 +85,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                             tickLine={false}
                             axisLine={false}
                             tickMargin={5}
-                            tickFormatter={(value) => moment().month(value).format("MMM")}
+                            tickFormatter={(value) => getLocalizedMonth(value, lng)}
                             interval={0}
                         />
                         <YAxis
@@ -88,7 +100,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                                 <ChartTooltipContent
                                     indicator="dot"
                                     valueFormatter={(value) => `$${value}`}
-                                    labelFormatter={(value) => moment().month(value).format("MMMM") || ""} />
+                                    labelFormatter={(value) => getLocalizedMonth(value, lng, "MMMM") || ""} />
                             }
                         />
                         <Area
