@@ -313,11 +313,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                         {t("general_module.name")}<span className='text-red-600'>*</span>
                                     </Label>
                                     <div className="relative">
-                                        <User className="text-primary absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
+                                        <User className="text-primary absolute start-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
                                         <Input
                                             type="text"
                                             placeholder={t("general_module.enter_name")}
-                                            className="pl-10"
+                                            className="ps-10"
                                             {...getFieldProps("name")}
                                             onChange={(e: any) => {
                                                 let value = e.target.value.replace(/[^a-zA-Z\s]/g, "");
@@ -340,11 +340,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                         {t("site.site_name")}<span className='text-red-600'>*</span>
                                     </Label>
                                     <div className="relative">
-                                        <User className="text-primary absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
+                                        <User className="text-primary absolute start-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
                                         <Input
                                             type="text"
                                             placeholder={t("site.enter_site_name")}
-                                            className="pl-10"
+                                            className="ps-10"
                                             {...getFieldProps("name")}
                                         />
                                     </div>
@@ -361,10 +361,10 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                     {t("general_module.email_address")}<span className='text-red-600'>*</span>
                                 </Label>
                                 <div className="relative">
-                                    <Mail className="text-primary absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
+                                    <Mail className="text-primary absolute start-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
                                     <Input
                                         type="email"
-                                        className="pl-10 pr-16"
+                                        className="ps-10 pe-16"
                                         {...getFieldProps("email")}
                                         disabled={true}
                                     />
@@ -375,7 +375,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                             permissions.includes("company_profile_update"))) && (
                                             <Button
                                                 variant="default"
-                                                className='absolute top-1/2 transform -translate-y-1/2 right-2 min-w-[70px] rounded-full text-xs h-7'
+                                                className='absolute top-1/2 transform -translate-y-1/2 end-2 min-w-[70px] rounded-full text-xs h-7'
                                                 type='button'
                                                 onClick={handleSendOtpToEmail}
                                                 disabled={emailChangeLoading}
@@ -416,7 +416,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                             permissions.includes("company_profile_update"))) && (
                                             <Button
                                                 variant="default"
-                                                className='absolute top-1.5 right-2 min-w-[70px] rounded-full text-xs h-7'
+                                                className='absolute top-1.5 end-2 min-w-[70px] rounded-full text-xs h-7'
                                                 type='button'
                                                 onClick={handleSendOtpToMobile}
                                                 disabled={mobileChangeLoading}
