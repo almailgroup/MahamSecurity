@@ -21,8 +21,9 @@ import VisitorModel from "@/modals/visitorModel"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
+import { convertToEnglishNumerals } from "@/utils/numeralUtils"
 
-const VisitorList = ({ t }: { t: (key: string) => string }) => {
+const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
   const [searchText, setSearchText] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
   const [limit, setLimit] = useState(10)
@@ -77,8 +78,8 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
         limit: limit,
         siteId: siteId,
         guardId: guardId,
-        fromDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
-        toDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined
+        fromDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : "", // Convert Arabic numerals to English
+        toDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : "", // Convert Arabic numerals to English
       })
       if (response?.status == 2) {
         handleApiError(response)

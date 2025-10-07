@@ -13,7 +13,7 @@ export default function HolidaySettingpage({ }: Props) {
 
   return (
     <ContentLayout title={t("general_module.holiday_setting")}>
-      <HolidaySetting t={t} />
+      <HolidaySetting t={t} lng={lng}/>
     </ContentLayout>
   )
 }

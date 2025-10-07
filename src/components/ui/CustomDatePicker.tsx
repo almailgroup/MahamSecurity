@@ -250,7 +250,9 @@ export function SingleDatePicker({
         const endYear = maxDate ? maxDate.getFullYear() : currentYear + 10
 
         const years = []
-        const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US")
+        const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US", {
+            useGrouping: false,
+        })
 
         for (let year = startYear; year <= endYear; year++) {
             years.push({ value: year, label: formatter.format(year) })
@@ -258,7 +260,6 @@ export function SingleDatePicker({
 
         return years.reverse()
     }
-
 
     const handleMonthChange = (monthIndex: number) => {
         if (calendarMonth) {

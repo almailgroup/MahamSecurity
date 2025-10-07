@@ -16,6 +16,7 @@ import Image from "next/image";
 import { toast } from 'react-toastify';
 import moment from 'moment';
 import { getGuardByIdApi } from '@/actions/authAction';
+import { formatYear } from '@/utils/numeralUtils';
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const getMonthNumber = (monthName: string): number | null => {
@@ -250,7 +251,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                         'dark:border-muted'
                       )}
                     >
-                      {t("salary.year")} {selectedYear}
+                      {t("salary.year")} {formatYear(+selectedYear)}
                       <ChevronDown className="h-4 w-4" />
                     </ListboxButton>
                     <ListboxOptions
@@ -268,7 +269,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                           value={year}
                           className="group bg-white text-dark border-b dark:border-white/20 flex cursor-pointer items-center justify-between gap-2 py-1.5 px-2 select-none hover:bg-secondary/20 dark:bg-card dark:hover:bg-secondary/40 dark:text-foreground last:border-0"
                         >
-                          <div className="text-sm font-medium">{year}</div>
+                          <div className="text-sm font-medium">{formatYear(year)}</div>
                         </ListboxOption>
                       ))}
                     </ListboxOptions>
@@ -535,7 +536,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                 selectedYear={selectedYear}
                 t={t}
               />
-            </div >
+            </div>
             : isDeletedBeforeJoined
               ?
               <Card className="md:col-span-3 flex items-center justify-center min-h-[700px] p-6">

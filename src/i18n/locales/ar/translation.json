@@ -1185,6 +1185,7 @@
     "failedToUpdate": "فشل في تحديث الحالة",
     "failedToDelete": "فشل في الحذف",
     "yes": "نعم",
+    "no": "لا",
     "cancel": "يلغي",
     "active": "نشيط",
     "inactive": "غير نشط",
@@ -1407,6 +1408,12 @@
     "comp_offs": "مسابقات المنافسة",
     "floater": "إجازة عائمة",
     "leave_details_modal": "تفاصيل الإجازة"
+  },
+  "task_status": {
+    "pending": "قيد الانتظار",
+    "in_progress": "في تَقَدم",
+    "complete": "مكتمل",
+    "canceled": "تم الإلغاء"
   },
   "bank_details": {
     "bank_details": "تفاصيل البنك",

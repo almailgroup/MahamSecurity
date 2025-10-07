@@ -1,8 +1,8 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { type FC, useEffect, useMemo, useState } from "react"
+import { type FC, useEffect, useState } from "react"
 import { useFormik, FormikProvider, ErrorMessage } from "formik"
-import { useMutation, useQuery, useQueryClient } from "react-query"
+import { useMutation, useQueryClient } from "react-query"
 import { toast } from "react-toastify"
 import { Loader, X } from "lucide-react"
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react"
@@ -11,13 +11,9 @@ import { manualCreateAttendanceValidationSchema } from "@/validation/validations
 import type { AttendanceData } from "@/components/common/attendance/AttendanceListItem"
 import { createManualAttendance, type CreateManualAttendancePayload } from "@/actions/attendanceAction"
 import TimeInput from "@/components/ui/TimeInput"
-import { getGuardList } from "@/actions/authAction"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { schedulingListApi } from "@/actions/schedulingAction"
 import moment from "moment"
-import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
-import { set } from "date-fns"
 import { Input } from "@/components/ui/input"
+import { convertToEnglishNumerals } from "@/utils/numeralUtils"
 
 interface Props {
     open: boolean
@@ -110,7 +106,7 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
         initialValues: {
             guardId: editData?.guard?._id ?? "",
             schedulingId: editData?.schedule?._id ?? "",
-            date: editData?.date ? moment(editData.date).format("YYYY-MM-DD") : "",
+            date: editData?.date ? convertToEnglishNumerals(moment(editData.date).format("YYYY-MM-DD"), lng) : "",
             checkInTime: "",
             checkOutTime: "",
         },

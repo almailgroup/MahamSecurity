@@ -21,8 +21,9 @@ import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
+import { convertToEnglishNumerals } from "@/utils/numeralUtils"
 
-const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
+const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -58,8 +59,8 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-                startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
-                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+                startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : undefined, // Convert Arabic numerals to English
+                endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : undefined, // Convert Arabic numerals to English
                 leaveType: filterLeave,
                 isPermission: true,
                 isAll: true
@@ -93,7 +94,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
             searchText,
             filterOption,
             endDate,
-            filterLeaveSite 
+            filterLeaveSite
         ], [currentPage, limit, searchText, filterOption, endDate, filterLeaveSite]),
         async () => {
             const response = await siteLeaveList({
@@ -101,8 +102,8 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-                startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
-                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+                startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : undefined, // Convert Arabic numerals to English
+                endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : undefined, // Convert Arabic numerals to English
                 leaveType: filterLeaveSite
             })
 

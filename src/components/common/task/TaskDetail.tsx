@@ -1,30 +1,18 @@
 "use client";
-import { Button } from "@/components/ui/button";
-import { Trash2, EyeIcon } from "lucide-react";
+
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { getTaskDetailList } from "@/actions/taskAction";
 import Loading from "../loader";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
-import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import moment from "moment"
-import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-import { useAuthStore } from "@/hooks/useAuthStore";
-import permissionProvider from "@/context/PermissionProvider";
-import { UserType } from "@/actions/clientCommon";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DatePickerRange from "@/components/ui/DatePicker"
-
-
-
-type Props = {};
+import { convertToEnglishNumerals } from "@/utils/numeralUtils";
 
 type task = {
     _id: string
@@ -38,7 +26,7 @@ type task = {
     };
 }
 
-const TaskDetailList = ({ t }: { t: (key: string) => string }) => {
+const TaskDetailList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -46,21 +34,12 @@ const TaskDetailList = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
-    const [listData, setListData] = useState([]);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
-    const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
-    const useStore = useAuthStore();
-    const { adminData } = useStore();
-    const { permissions } = permissionProvider();
-    const router = useRouter();
     const [filterOption, setFilterOption] = useState("");
     const [filterTask, setFilterTask] = useState("");
-    const [filterLeaveSite, setFilterLeaveSite] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
-
 
     const STATUS_LABELS: Record<number, string> = {
         1: "Pending",
@@ -79,8 +58,6 @@ const TaskDetailList = ({ t }: { t: (key: string) => string }) => {
     const {
         data: taskDetailData,
         isFetching,
-        isLoading,
-        refetch,
     } = useQuery(
         useMemo(
             () => ["taskdetail-list", searchText, currentPage, limit, filterOption, filterTask, endDate],
@@ -93,8 +70,8 @@ const TaskDetailList = ({ t }: { t: (key: string) => string }) => {
                 limit,
                 status: filterOption,
                 type: filterTask,
-                startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
-                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+                startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : "", // Convert Arabic numerals to English
+                endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : "", // Convert Arabic numerals to English
             };
             const response = await getTaskDetailList(params);
             setTotal(response.meta.total);
@@ -118,13 +95,6 @@ const TaskDetailList = ({ t }: { t: (key: string) => string }) => {
         setViewMode(false);
     };
 
-    const handleViewData = (data: any) => {
-        console.log("data", data);
-        setEditData(data);
-        setViewMode(true);
-        setTaskDetailsModal(true); // Make sure this is set after the data
-    };
-
     const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
 
     const handlePageChange = (page: number) => {
@@ -133,11 +103,6 @@ const TaskDetailList = ({ t }: { t: (key: string) => string }) => {
 
     const handleLimitChange = (limit: number) => {
         setLimit(limit);
-    };
-
-    const handleClickImage = (imageUrl: string) => {
-        setImagePreviewLink(imageUrl);
-        setImagePreviewModal(true);
     };
 
     const handleImageModalClose = () => {

@@ -55,10 +55,10 @@ const TaskDetailsList = ({ t }: { t: (key: string) => string }) => {
     const taskId: any = searchParams.get("id");
 
     const STATUS_LABELS: Record<number, string> = {
-        1: "Pending",
-        2: "In Progress",
-        3: "Completed",
-        4: "Canceled",
+        1: t("task_status.pending"),
+        2: t("task_status.in_progress"),
+        3: t("task_status.complete"),
+        4: t("task_status.canceled"),
     } as const;
 
     const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger"> = {

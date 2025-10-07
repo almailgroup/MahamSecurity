@@ -11,6 +11,7 @@ import { citiesList, countriesList, stateList } from "@/actions/authAction"
 import { getOneSite } from "@/actions/siteAction"
 import Loading from "../loader"
 import Error404Container from "@/components/Other/Error/Error404"
+import moment from "moment"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 
@@ -325,7 +326,7 @@ const ViewSite = ({ t }: { t: (key: string) => string }) => {
                                         <span className="text-sm font-medium">{t("common.created")}</span>
                                     </div>
                                     <span className="text-sm text-slate-600 dark:text-slate-400">
-                                        {new Date().toLocaleDateString()}
+                                        {moment(site.createdAt).format("DD/MM/YYYY")}
                                     </span>
                                 </div>
                             </div>

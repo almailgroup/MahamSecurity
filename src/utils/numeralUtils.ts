@@ -1,3 +1,5 @@
+import moment from "moment"
+
 /**
  * Utility functions for converting between Arabic and English numerals
  * Used across date pickers, time inputs, and other components
@@ -11,10 +13,10 @@
  */
 export const convertToArabicNumerals = (str: string, lng: string): string => {
   if (lng !== 'ar') return str
-  
+
   const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']
   const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
-  
+
   let converted = str
   for (let i = 0; i < englishNumbers.length; i++) {
     const regex = new RegExp(englishNumbers[i], 'g')
@@ -31,10 +33,10 @@ export const convertToArabicNumerals = (str: string, lng: string): string => {
  */
 export const convertToEnglishNumerals = (str: string, lng: string): string => {
   if (lng !== 'ar') return str
-  
+
   const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']
   const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
-  
+
   let converted = str
   for (let i = 0; i < arabicNumbers.length; i++) {
     const regex = new RegExp(arabicNumbers[i], 'g')
@@ -71,3 +73,7 @@ export const localizePeriod = (period: string, lng: string): string => {
   const periods = getLocalizedPeriods(lng)
   return periods[period as keyof typeof periods] || period
 }
+
+export const formatYear = (year: number) => {
+  return moment(year.toString(), "YYYY").format("YYYY");
+};

@@ -13,7 +13,7 @@ export default function Visitorpage({ }: Props) {
 
   return (
     <ContentLayout title={t("visitor.visitor_list")}>
-      <VisitorList t={t} />
+      <VisitorList t={t} lng={lng}/>
     </ContentLayout>
   )
 }

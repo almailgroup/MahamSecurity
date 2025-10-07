@@ -19,6 +19,7 @@ import { handleApiError } from "@/lib/validation"
 import { useRouter } from "next/navigation"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { formatYear } from "@/utils/numeralUtils"
 
 enum PayrollStatus {
     PENDING = "PENDING",
@@ -252,7 +253,9 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                 <Listbox value={selectedYear} onChange={setSelectedYear}>
                                     <div className="relative">
                                         <ListboxButton className="relative w-full h-9 cursor-pointer rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-secondary/80 py-2 pl-3 pr-10 text-left shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm text-gray-900 dark:text-gray-100">
-                                            <span className="block truncate">{selectedYear}</span>
+                                            <span className="block truncate">
+                                                {formatYear(+selectedYear)}
+                                            </span>
                                             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
                                                 <ChevronsUpDownIcon className="h-4 w-4 text-gray-400 dark:text-gray-500" />
                                             </span>
@@ -270,7 +273,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 >
                                                     {({ selected }) => (
                                                         <>
-                                                            <span className={`text-start ${selected ? "font-medium" : "font-normal"}`}>{year}</span>
+                                                            <span className={`text-start ${selected ? "font-medium" : "font-normal"}`}>{formatYear(year)}</span>
                                                         </>
                                                     )}
                                                 </ListboxOption>

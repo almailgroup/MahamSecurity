@@ -16,6 +16,7 @@ import { SearchInput } from '@/components/ui/search-input';
 import { downloadExcel } from '@/lib/excelUtils';
 import { handleApiError } from '@/lib/validation';
 import moment from 'moment';
+import { formatYear } from '@/utils/numeralUtils';
 
 interface ProcessPayrollModalProps {
   isOpen: boolean;
@@ -147,8 +148,8 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
         [t('payroll.month')]: moment().month(selectedMonth - 1).format("MMMM"),
         [t('payroll.year')]: selectedYear,
         [t('payroll.net_salary')]: `$${data?.payrollSummary?.netSalary.toLocaleString()}` || 0,
-        [t('payroll.payslip_release')]: data?.isSalaryGiven ? 'Yes' : 'No',
-        [t('payroll.email_sent')]: data?.isEmailSent ? 'Yes' : 'No',
+        [t('payroll.payslip_release')]: data?.isSalaryGiven ? t("common.yes") : t("common.no"),
+        [t('payroll.email_sent')]: data?.isEmailSent ? t("common.yes") : t("common.no"),
       }));
 
       // Generate filename with current date and month
@@ -363,11 +364,11 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
           <DialogPanel className="w-srceen h-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
             <Card className="mb-6 border-0">
               <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                <CardTitle>{t('payroll.guard') || 'Guards'} - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}</CardTitle>
+                <CardTitle>{t('payroll.guard') || 'Guards'} - {moment().month(selectedMonth - 1).format("MMMM")}, {formatYear(selectedYear)}</CardTitle>
                 <Button
                   onClick={handleClose}
                   variant="outline"
-                  className="absolute right-4 top-4 w-8 h-8 p-0 rounded-lg"
+                  className="absolute end-4 top-4 w-8 h-8 p-0 rounded-lg"
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -399,7 +400,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                           size="sm"
                           onClick={handleReleasePayslips}
                           variant="default"
-                          disabled={!hasUnreleasedPayslips} 
+                          disabled={!hasUnreleasedPayslips}
                         >
                           {t('payroll.release_payslips') || 'Release Payslips'}
                         </Button>
@@ -497,8 +498,8 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                                           <TD>{guard?.guard?.guardDetails?.guardType?.title || '-'}</TD>
                                           <TD>{guard?.jobTitle || 'Security Guard'}</TD>
                                           <TD>{`$${guard?.payrollSummary?.netSalary.toLocaleString()}` || 0}</TD>
-                                          <TD>{guard?.isSalaryGiven ? 'Yes' : 'No'}</TD>
-                                          <TD>{guard?.isEmailSent ? 'Yes' : 'No'}</TD>
+                                          <TD>{guard?.isSalaryGiven ? t("common.yes") : t("common.no")}</TD>
+                                          <TD>{guard?.isEmailSent ? t("common.yes") : t("common.no")}</TD>
                                         </TR>
                                       );
                                     })

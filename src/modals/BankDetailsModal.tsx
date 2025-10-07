@@ -19,6 +19,7 @@ import { Loader, X } from "lucide-react"
 import { backDetailsUpdateValidationSchema } from "@/validation/validations"
 import { SearchInput } from "@/components/ui/search-input"
 import moment from "moment"
+import { formatYear } from "@/utils/numeralUtils"
 
 interface BankDetailsModalProps {
     isOpen: boolean
@@ -350,7 +351,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                     <DialogPanel className="w-screen h-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
                         <Card className="mb-6 border-0">
                             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                                <CardTitle>{t("bank_details.bank_details")} - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}</CardTitle>
+                                <CardTitle>{t("bank_details.bank_details")} - {moment().month(selectedMonth - 1).format("MMMM")}, {formatYear(selectedYear)}</CardTitle>
                                 <Button
                                     onClick={handleClose}
                                     variant="outline"

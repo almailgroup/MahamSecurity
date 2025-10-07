@@ -26,7 +26,7 @@ interface SelectedDate {
     _id?: string
 }
 
-const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
+const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [currentMonth, setCurrentMonth] = useState(5)
     const [currentYear, setCurrentYear] = useState(2025)
     const [selectedDates, setSelectedDates] = useState<SelectedDate[]>([])
@@ -162,11 +162,16 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
         return today.getDate() === day && today.getMonth() + 1 === currentMonth && today.getFullYear() === currentYear
     }
 
+    const formatNumber = (num: number, lng: string) => {
+        return new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US", { useGrouping: false }).format(num);
+    };
+
     const renderCalendar = () => {
         const daysInMonth = getDaysInMonth(currentMonth, currentYear)
         const firstDay = getFirstDayOfMonth(currentMonth, currentYear)
         const days = []
 
+        // Previous month's trailing days
         for (let i = 0; i < firstDay; i++) {
             const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1
             const prevYear = currentMonth === 1 ? currentYear - 1 : currentYear
@@ -175,47 +180,53 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
 
             days.push(
                 <div key={`prev-${day}`} className="aspect-square flex items-center justify-center text-gray-300 text-sm">
-                    {day}
+                    {formatNumber(day, lng)}
                 </div>,
             )
         }
 
+        // Current month's days
         for (let day = 1; day <= daysInMonth; day++) {
-            const isSelected = isDateSelected(day)
+            const selected = isDateSelected(day)
             const title = getDateTitle(day)
             const todayClass = isToday(day)
+
             days.push(
                 <button
                     key={day}
                     onClick={() => handleDateClick(day)}
                     disabled={!updatePermission}
-                    className={`aspect-square p-1 rounded-lg transition-all duration-200 relative group border-2 ${isSelected
-                        ? "bg-primary text-white border-gray-200 shadow-custom-shadow"
-                        : todayClass
-                            ? "bg-teal-500 text-white border-teal-500 shadow-md"
-                            : "bg-white dark:bg-sidebar text-gray-700 dark:text-gray-400 border-gray-200 dark:border-gray-400 hover:border-primary/30 hover:bg-primary/50 dark:hover:text-white"
+                    className={`aspect-square p-1 rounded-lg transition-all duration-200 relative group border-2 ${selected
+                            ? "bg-primary text-white border-gray-200 shadow-custom-shadow"
+                            : todayClass
+                                ? "bg-teal-500 text-white border-teal-500 shadow-md"
+                                : "bg-white dark:bg-sidebar text-gray-700 dark:text-gray-400 border-gray-200 dark:border-gray-400 hover:border-primary/30 hover:bg-primary/50 dark:hover:text-white"
                         }`}
                 >
                     <div className="flex flex-col items-center justify-center h-full">
-                        <span className={`font-semibold ${title ? "text-xs" : "text-sm"}`}>{day}</span>
+                        <span className={`font-semibold ${title ? "text-xs" : "text-sm"}`}>
+                            {formatNumber(day, lng)}
+                        </span>
                         {title && <span className="text-xs opacity-90 truncate max-w-full px-1 leading-tight">{title}</span>}
                     </div>
-                    {!isSelected && !todayClass && (
+                    {!selected && !todayClass && (
                         <div className="absolute inset-0 bg-orange-500 opacity-0 group-hover:opacity-10 rounded-lg transition-opacity duration-200"></div>
                     )}
                 </button>,
             )
         }
 
+        // Next month's leading days
         const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7
         const remainingCells = totalCells - (firstDay + daysInMonth)
         for (let day = 1; day <= remainingCells; day++) {
             days.push(
                 <div key={`next-${day}`} className="aspect-square flex items-center justify-center text-gray-300 text-sm">
-                    {day}
+                    {formatNumber(day, lng)}
                 </div>,
             )
         }
+
         return days
     }
 
@@ -230,7 +241,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
         const response = getFormattedResponse()
         await companyHolidaySettingsApi({ holidays: response, removeHolidays: selecteRemoveDate })
     }
-    
+
     const handleCloseHoliday = () => {
         setIsHolidayModalOpen(false);
         setSelectedDay(null)
@@ -244,14 +255,24 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
         setCurrentYear(Number.parseInt(year))
     }
 
-    const generateYearOptions = () => {
-        const currentYear = new Date().getFullYear()
-        const years = []
-        for (let year = currentYear - 5; year <= currentYear + 10; year++) {
-            years.push(year)
+    const generateYearOptions = (lng: string) => {
+        const currentYear = new Date().getFullYear();
+        const startYear = currentYear - 5;
+        const endYear = currentYear + 10;
+
+        const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US", {
+            useGrouping: false,
+        });
+
+        const years = [];
+        for (let year = startYear; year <= endYear; year++) {
+            years.push({ value: year, label: formatter.format(year) });
         }
+
+        // reverse if you want descending order (latest first)
         return years
-    }
+    };
+
 
     // Helper function to check if there are any changes
     const hasChanges = () => {
@@ -259,12 +280,12 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
         if (selecteRemoveDate.length > 0) {
             return true;
         }
-        
+
         // Check if current selected dates differ from initial dates
         if (selectedDates.length !== initialSelectedDates.length) {
             return true;
         }
-        
+
         // Check if any date content has changed
         return selectedDates.some(date => {
             const initialDate = initialSelectedDates.find(initial => initial.date === date.date);
@@ -285,10 +306,10 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                 } else {
                     // Reset remove list
                     setSelecteRemoveDate([])
-                    
+
                     // Refetch data to get updated IDs for newly added holidays
                     refetch();
-                    
+
                     toast.success(response.message);
                 }
             },
@@ -404,13 +425,13 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                                             </div>
                                                                         </SelectTrigger>
                                                                         <SelectContent className="backdrop-blur-md rounded-xl shadow-xl">
-                                                                            {generateYearOptions().map((year) => (
+                                                                            {generateYearOptions(lng).map((year) => (
                                                                                 <SelectItem
-                                                                                    key={year}
-                                                                                    value={year.toString()}
+                                                                                    key={year.value}
+                                                                                    value={year.value.toString()}
                                                                                     className="rounded-lg mx-1 my-0.5"
                                                                                 >
-                                                                                    <span className="font-medium">{year}</span>
+                                                                                    <span className="font-medium">{year.label}</span>
                                                                                 </SelectItem>
                                                                             ))}
                                                                         </SelectContent>

@@ -1,78 +1,56 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { useState, useMemo } from "react";
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery } from "react-query";
 import { Calendar, Mail, ArrowLeft } from "lucide-react";
-// import { roleValidationSchema } from "@/validation/validations";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { getGuardByIdApi } from "@/actions/authAction";
 import Image from "next/image";
-import { updateGuardValidationSchema } from "@/validation/validations";
 import { handleApiError } from "@/lib/validation";
-const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
-import React from 'react';
+import React from "react";
 import Loading from "../loader";
 import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight, EyeIcon } from 'lucide-react';
 import ImagePreviewModal from "../ImagePreviewModal"
+import moment from "moment";
 
+const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const ViewGuard = ({ t }: { t: (key: string) => string }) => {
-    const queryClient = useQueryClient();
-    const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
 
     const [limit, setLimit] = useState(10);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
-    const updateGuardSchema = updateGuardValidationSchema(t);
-    const [isDataLoaded, setIsDataLoaded] = useState(false)
-    const [selectedImage, setSelectedImage] = useState<string | null>();
-    const [uploadedImage, setUploadedImage] = useState("");
-    const [imagePreviewModal, setImagePreviewModal] = useState(false)
-    const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+    const [imagePreviewModal, setImagePreviewModal] = useState(false);
+    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
 
-
-
-
-    type GuardDoc = {
-        name: string;
-        size: number;
-        type: string;
-        path: string;
-        thumbnail: string | null;
-    };
-
-
-    // country list
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
-        console.log("Handle:::::::::::");
-
-        setImagePreviewLink(imageUrl)
-        setImagePreviewModal(true)
-    }
+        setImagePreviewLink(imageUrl);
+        setImagePreviewModal(true);
+    };
 
     // Handle image modal close
     const handleImageModalClose = () => {
-        setImagePreviewLink("")
-        setImagePreviewModal(false)
-    }
+        setImagePreviewLink("");
+        setImagePreviewModal(false);
+    };
 
-    const { data: guardData, isLoading: isGuardDetailLoading, } = useQuery(
+    const { data: guardData, isLoading: isGuardDetailLoading } = useQuery(
         useMemo(() => ["get-guard-details", guardId], [guardId]),
         async () => {
             const response = await getGuardByIdApi(guardId);
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            return response?.data
+            return response?.data;
         },
         {
             enabled: !!guardId,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     const FormField = ({ icon: Icon, label, value, className = "" }: {
         icon?: React.ComponentType<{ className?: string }>;
@@ -139,7 +117,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="bg-gradient-to-r from-blue-600/80 to-blue-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <User className="w-5 h-5" />
-                                                        {t('guard_module.guard_personal__info')}
+                                                        {t("guard_module.guard_personal__info")}
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
@@ -167,12 +145,12 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                         <FormField
                                                             icon={Calendar}
                                                             label={t("guard_module.date_of_birth")}
-                                                            value={guardData?.guard?.dateOfBirth ? new Date(guardData.guard.dateOfBirth).toLocaleDateString('en-GB') : ''}
+                                                            value={guardData?.guard?.dateOfBirth ? moment(guardData?.guard?.dateOfBirth).format("DD/MM/YYYY") : ""}
                                                         />
                                                         <FormField
                                                             icon={Calendar}
                                                             label={t("guard_module.join_date")}
-                                                            value={guardData?.guard?.joinDate ? new Date(guardData.guard.joinDate).toLocaleDateString('en-GB') : ''}
+                                                            value={guardData?.guard?.joinDate ? moment(guardData?.guard?.joinDate).format("DD/MM/YYYY") : ""}
                                                         />
                                                     </div>
                                                 </div>
@@ -183,7 +161,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="bg-gradient-to-r from-green-600/80 to-green-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <Ruler className="w-5 h-5" />
-                                                        {t('guard_module.physical_detail')}
+                                                        {t("guard_module.physical_detail")}
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
@@ -207,7 +185,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="bg-gradient-to-r from-purple-600/80 to-purple-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <Users className="w-5 h-5" />
-                                                        {t('guard_module.guard_professional_info')}
+                                                        {t("guard_module.guard_professional_info")}
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
@@ -225,7 +203,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="bg-gradient-to-r from-orange-600/80 to-orange-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <MapPin className="w-5 h-5" />
-                                                        {t('guard_module.guard_location_info')}
+                                                        {t("guard_module.guard_location_info")}
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
@@ -243,28 +221,20 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                             <FormField
                                                                 icon={Globe}
                                                                 label={t("guard_module.country")}
-                                                                value={
-
-                                                                    guardData?.country?.name
-                                                                }
+                                                                value={guardData?.country?.name}
                                                             />
 
                                                             <FormField
                                                                 icon={MapPin}
                                                                 label={t("guard_module.state")}
-                                                                value={
-                                                                    guardData?.state?.name
-                                                                }
+                                                                value={guardData?.state?.name}
                                                             />
 
                                                             <FormField
                                                                 icon={MapPin}
                                                                 label={t("guard_module.city")}
-                                                                value={
-                                                                    guardData?.city?.name
-                                                                }
+                                                                value={guardData?.city?.name}
                                                             />
-
                                                         </div>
                                                     </div>
                                                 </div>
@@ -316,7 +286,10 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                 };
 
                                                                 return (
-                                                                    <div key={idx} className="group relative cursor-pointer">
+                                                                    <div
+                                                                        key={idx}
+                                                                        className="group relative cursor-pointer"
+                                                                    >
                                                                         <div
                                                                             className="aspect-square bg-gray-50 rounded-xl border-2 border-gray-300 hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
                                                                             onClick={handleClick}
@@ -371,9 +344,14 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                                         )}
                                                                                     </div>
                                                                                     <span className="text-sm font-semibold">
-                                                                                        {isPdfOrDoc ? "PDF Document" : "DOC File"}
+                                                                                        {isPdfOrDoc
+                                                                                            ? "PDF Document"
+                                                                                            : "DOC File"}
                                                                                     </span>
-                                                                                    <span className="text-xs text-gray-400 break-all">{file.fileName || `Document ${idx + 1}`}</span>
+                                                                                    <span className="text-xs text-gray-400 break-all">
+                                                                                        {file.fileName ||
+                                                                                            `Document ${idx + 1}`}
+                                                                                    </span>
                                                                                 </div>
                                                                             )}
 
@@ -391,7 +369,8 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                         </p>
                                                                     </div>
                                                                 );
-                                                            })}
+                                                            }
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -409,7 +388,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                             />
                         )}
                     </CardContent>
-                </Card >
+                </Card>
             )}
         </>
     );

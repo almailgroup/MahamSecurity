@@ -12,6 +12,7 @@ import { AttendanceData } from "@/components/common/attendance/AttendanceListIte
 import { updateManualAttendance, UpdateManualAttendancePayload } from "@/actions/attendanceAction";
 import TimeInput from "@/components/ui/TimeInput";
 import moment from "moment";
+import { convertToEnglishNumerals } from "@/utils/numeralUtils";
 
 interface Props {
     open: boolean;
@@ -57,7 +58,7 @@ const AttendanceUpdateModal: FC<Props> = ({
         enableReinitialize: true,
         initialValues: {
             attendanceId: editData?._id ?? "",
-            date: editData?.date ? moment(editData.date).format("YYYY-MM-DD") : "",
+            date: editData?.date ? convertToEnglishNumerals(moment(editData.date).format("YYYY-MM-DD"), lng) : "",
             type: editData?.type === 1 ? 1 : 2,  // 1 for check-in, 2 for check-out
             time: ""
         },

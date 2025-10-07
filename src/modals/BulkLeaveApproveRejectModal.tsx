@@ -25,6 +25,7 @@ import Swal from "sweetalert2"
 import LeaveRejectedModal from "./LeaveRejectModal"
 import { buckLeaveUpdateValidationSchema } from "@/validation/validations"
 import { SearchInput } from "@/components/ui/search-input"
+import { formatYear } from "@/utils/numeralUtils"
 
 interface BonusModalProps {
     isOpen: boolean
@@ -397,7 +398,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                         <Card className="mb-6 h-full border-0">
                             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                                 <CardTitle>
-                                    {t("leave_type.leave_details_modal")} - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}
+                                    {t("leave_type.leave_details_modal")} - {moment().month(selectedMonth - 1).format("MMMM")}, {formatYear(selectedYear)}
                                 </CardTitle>
                                 <Button
                                     onClick={handleClose}

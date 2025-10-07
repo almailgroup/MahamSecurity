@@ -5,6 +5,9 @@ import { Col } from "./input-group";
 import { Input } from "./input";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
+import { arSA, enUS } from "date-fns/locale";
+import { useEffect } from "react";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 interface DatePickerProps {
   className?: string;
@@ -33,19 +36,36 @@ const DatePickerRage = ({
     const [start, end] = dates;
     setStartDate(start);
     setEndDate(end);
-    // flag(0)
   };
+
   const currentDate = moment().toDate();
 
   const params = useParams() as { lng: string };
   const { lng } = params;
-  const { t } = useTranslation(lng, "validations")
+  const { t } = useTranslation(lng, "validations");
+
+  useEffect(() => {
+    if (lng === "ar") {
+      const interval = setInterval(() => {
+        document.querySelectorAll(".react-datepicker__day").forEach((el) => {
+          if (el.textContent) el.textContent = convertToArabicNumerals(el.textContent, lng);
+        });
+        document
+          .querySelectorAll(".react-datepicker__current-month, .react-datepicker__day-name")
+          .forEach((el) => {
+            if (el.textContent) el.textContent = convertToArabicNumerals(el.textContent, lng);
+          });
+      }, 50);
+      return () => clearInterval(interval);
+    }
+  }, [lng, startDate, endDate]);
 
   return (
     <Col className={`w-1/3 ${className}`}>
       <ReactDatePicker
+        locale={lng === "ar" ? arSA : enUS}
         monthsShown={monthShow ?? 1}
-        className="w-90 bg-transparent text-[#A1A1A1] placeholder-[#A1A1A1] outline-none caret-white  text-sm"
+        className="w-90 bg-transparent text-[#A1A1A1] placeholder-[#A1A1A1] outline-none caret-white text-sm"
         selected={startDate}
         onChange={onChange}
         startDate={startDate}
@@ -57,7 +77,6 @@ const DatePickerRage = ({
         customInput={<Input />} // This is the proper way to use a custom inp
         maxDate={noMaxDate ? undefined : currentDate}
       />
-
     </Col>
   );
 };

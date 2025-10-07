@@ -1185,6 +1185,7 @@
     "failedToUpdate": "Failed to update status",
     "failedToDelete": "Failed to delete",
     "yes": "Yes",
+    "no": "No",
     "cancel": "Cancel",
     "active": "active",
     "inactive": "inactive",
@@ -1408,6 +1409,12 @@
     "comp_offs": "Comp Offs",
     "floater": "Floater Leave",
     "leave_details_modal": "Leave Details"
+  },
+  "task_status": {
+    "pending": "Pending",
+    "in_progress": "In Progress",
+    "complete": "Completed",
+    "canceled": "Canceled"
   },
   "bank_details": {
     "bank_details": "Bank Details",

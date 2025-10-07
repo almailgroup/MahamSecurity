@@ -18,6 +18,7 @@ import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
 import moment from "moment"
+import { formatYear } from "@/utils/numeralUtils"
 
 const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
 
@@ -442,7 +443,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                         "focus:outline-none"
                       )}
                     >
-                      {selectYear}
+                      {formatYear(+selectYear)}
                       <span className="absolute right-3 top-1/2 -translate-y-1/2">
                         <ChevronDownIcon className="size-4" />
                       </span>
@@ -462,7 +463,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                           className="group text-dark bg-white dark:bg-card dark:hover:bg-white/20 flex cursor-pointer items-center justify-between gap-2 rounded-md py-1.5 px-2 select-none hover:bg-primary/10 data-[selected]:bg-primary/20"
                         >
                           <div className="flex items-center gap-1.5">
-                            <div className="text-xs font-medium">{year}</div>
+                            <div className="text-xs font-medium">{formatYear(year)}</div>
                           </div>
                           <CheckIcon className="invisible size-4 text-primary group-data-[selected]:visible" />
                         </ListboxOption>
@@ -497,7 +498,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                     </div>
                   ) : attendanceList && attendanceList.length > 0 ? (
                     attendanceList.map((attendance: any) => (
-                      <AttendanceListItem key={attendance._id} attendanceData={attendance} t={t} lng={lng}/>
+                      <AttendanceListItem key={attendance._id} attendanceData={attendance} t={t} lng={lng} />
                     ))
                   ) : (
                     <div className="body w-full flex gap-2 text-muted border-b border-border cursor-pointer text-sm font-medium hover:bg-primary/5 relative justify-center items-center">

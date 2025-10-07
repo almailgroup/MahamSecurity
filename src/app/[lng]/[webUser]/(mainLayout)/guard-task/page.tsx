@@ -13,7 +13,7 @@ export default function TaskDetailsListpage({ }: Props) {
 
   return (
     <ContentLayout title={t("task.task_detail")}>
-      <TaskDetailList t={t} />
+      <TaskDetailList t={t} lng={lng}/>
     </ContentLayout>
   )
 }

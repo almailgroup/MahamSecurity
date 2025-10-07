@@ -248,7 +248,7 @@ const TaskDetailsModal: FC<Props> = ({
                 <Button
                   onClick={close}
                   variant={"outline"}
-                  className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
+                  className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
                 >
                   <X className="h-3 w-3" />
                 </Button>
@@ -273,7 +273,7 @@ const TaskDetailsModal: FC<Props> = ({
                             {t("task.type")}
                           </label>
                           <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
-                            {values.type === "1" ? "DAILY" : "WEEKLY"}
+                            {values.type === "1" ? t("task.daily") : t("task.weekly")}
                           </div>
                         </div>
                       </div>
@@ -297,21 +297,21 @@ const TaskDetailsModal: FC<Props> = ({
                         </div>
                       </div>
                       {/* note */}
-                {editData?.note && (
-                  <div>
-                    <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
-                    {isViewMode ? (
-                      <div  className="p-2 bg-gray-50 dark:bg-gray-800 dark:text-gray-100 rounded-md border border-gray-300 dark:border-gray-600 text-sm min-h-[40px]">
-                        {values.note || "-"}
-                      </div>
-                    ) : (
-                      <>
-                        <Input id="note" type="text" {...getFieldProps("note")} />
-                        <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
-                      </>
-                    )}
-                  </div>
-                )}
+                      {editData?.note && (
+                        <div>
+                          <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
+                          {isViewMode ? (
+                            <div className="p-2 bg-gray-50 dark:bg-gray-800 dark:text-gray-100 rounded-md border border-gray-300 dark:border-gray-600 text-sm min-h-[40px]">
+                              {values.note || "-"}
+                            </div>
+                          ) : (
+                            <>
+                              <Input id="note" type="text" {...getFieldProps("note")} />
+                              <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
+                            </>
+                          )}
+                        </div>
+                      )}
                       {/* Images */}
                       {formik.values.scheduledTaskDocuments && formik.values.scheduledTaskDocuments.length > 0 && (
                         <div>
@@ -378,7 +378,7 @@ const TaskDetailsModal: FC<Props> = ({
                           <label className="block text-sm font-medium mb-1">{t("task.type")}</label>
                           {isViewMode ? (
                             <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                              {values.type === "1" ? "DAILY" : "WEEKLY"}
+                              {values.type === "1" ? t("task.daily") : t("task.weekly")}
                             </div>
                           ) : (
                             <>
@@ -392,8 +392,8 @@ const TaskDetailsModal: FC<Props> = ({
                                 <SelectContent>
                                   <SelectGroup>
                                     <SelectLabel>{t("task.select_type")}</SelectLabel>
-                                    <SelectItem value="1">DAILY</SelectItem>
-                                    <SelectItem value="2">WEEKLY</SelectItem>
+                                    <SelectItem value="1">{t("task.daily")}</SelectItem>
+                                    <SelectItem value="2">{t("task.weekly")}</SelectItem>
                                   </SelectGroup>
                                 </SelectContent>
                               </Select>

@@ -18,6 +18,7 @@ import { useFormik, FormikProvider } from "formik"
 import { Loader, X } from "lucide-react"
 import { SearchInput } from "@/components/ui/search-input"
 import moment from "moment"
+import { formatYear } from "@/utils/numeralUtils"
 
 interface BonusModalProps {
     isOpen: boolean
@@ -304,7 +305,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                         <Card className="mb-6 h-full border-0">
                             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                                 <CardTitle>
-                                    {t("bank_details.bonus_and_overtime_modal")} - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}
+                                    {t("bank_details.bonus_and_overtime_modal")} - {moment().month(selectedMonth - 1).format("MMMM")}, {formatYear(selectedYear)}
                                 </CardTitle>
                                 <Button
                                     onClick={handleClose}

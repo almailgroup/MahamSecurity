@@ -13,7 +13,7 @@ export default function LeaveListpage({ }: Props) {
 
   return (
     <ContentLayout title={t("leave.leave_list")}>
-      <LeaveList t={t} />
+      <LeaveList t={t} lng={lng}/>
     </ContentLayout>
   )
 }

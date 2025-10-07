@@ -10,30 +10,26 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskModal from "@/modals/TaskModal";
 import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import moment from "moment"
-import { useRouter } from "next/navigation"
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import moment from "moment";
+import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { Badge } from "@/components/ui/badge";
 
-
-
-type Props = {};
-
 type task = {
-    _id: string
-    title: string
-    isActive: boolean
-    type: number
+    _id: string;
+    title: string;
+    isActive: boolean;
+    type: number;
     startDate?: string | Date;
     endDate?: string | Date;
     guard?: {
         name: string;
     };
-}
+};
 
 const TaskList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("");
@@ -82,9 +78,9 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
     );
 
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     const handleModalClose = () => {
         setTaskModal(false);
@@ -105,7 +101,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
 
     const handleTaskDetailsData = (data: task) => {
         router.push(`task-details?id=${data?._id}`);
-    }
+    };
 
     const handleEditData = (data: any) => {
         setTaskModal(true);
@@ -139,7 +135,6 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
         setImagePreviewLink("");
         setImagePreviewModal(false);
     };
-
 
     // const handleChangeStatus = async (data: any) => {
     //     const confirmed = await Swal.fire({
@@ -198,7 +193,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                             `${data.title} Task deleted successfully`,
                             "success"
                         );
-                        return true
+                        return true;
                     }
                 } catch (error: any) {
                     Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
@@ -213,7 +208,6 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
             // No further logic needed here as it's handled in preConfirm
         }
     };
-
 
     const columns: ColumnDef<task>[] = [
         {
@@ -237,10 +231,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                         <span className="text-sm">{data.guard?.name || data.name}</span>
 
                         {guardStatus !== 1 && guardStatus !== undefined && (
-                            <Badge
-                                variant="lightDanger"
-                                className="text-xs px-1.5 py-0.5"
-                            >
+                            <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
                             </Badge>
                         )}
@@ -253,7 +244,8 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
             header: t("task.type"),
             cell: ({ row }) => {
                 const type = row.original.type;
-                const typeLabel = type === 1 ? "Daily" : type === 2 ? "Weekly" : "Unknown";
+                const typeLabel =
+                    type === 1 ? "Daily" : type === 2 ? "Weekly" : "Unknown";
                 return <div>{typeLabel}</div>;
             },
         },
@@ -289,7 +281,11 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                         <div className="flex items-center gap-2">
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightSecondary"
+                                        onClick={() => handleViewData(row.original)}
+                                    >
                                         <EyeIcon size={20} />
                                     </Button>
                                 </TooltipTrigger>
@@ -297,40 +293,55 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                                     <p>{t("task.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            {guardStatus == 1 && ([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                    permissions.includes("task_main_update"))) && (
+                            {guardStatus == 1 &&
+                                ([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("task_main_update"))) && (
                                     <>
-                                        {moment.utc(row.original.endDate).local().isSameOrAfter(moment(), "day") && (
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                                        <Edit size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("task.edit")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        )}
+                                        {moment
+                                            .utc(row.original.endDate)
+                                            .local()
+                                            .isSameOrAfter(moment(), "day") && (
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button
+                                                            size="icon-sm"
+                                                            variant="lightPrimary"
+                                                            onClick={() => handleEditData(row.original)}
+                                                        >
+                                                            <Edit size={20} />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>{t("task.edit")}</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            )}
                                     </>
                                 )}
                             {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                     permissions.includes("task_main_delete"))) && (
                                     <>
-                                        {moment.utc(row.original.startDate).local().isAfter(moment(), "day") && (
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                                        <Trash2 size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("task.delete")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        )}
+                                        {moment
+                                            .utc(row.original.startDate)
+                                            .local()
+                                            .isAfter(moment(), "day") && (
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button
+                                                            size="icon-sm"
+                                                            variant="lightDanger"
+                                                            onClick={() => handleDelete(row.original)}
+                                                        >
+                                                            <Trash2 size={20} />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>{t("task.delete")}</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            )}
                                     </>
                                 )}
                             {([UserType.COMPANY].includes(adminData.userType) ||
@@ -338,7 +349,11 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                                     permissions.includes("task_scheduled_list"))) && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightSecondary" onClick={() => handleTaskDetailsData(row.original)}>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightSecondary"
+                                                onClick={() => handleTaskDetailsData(row.original)}
+                                            >
                                                 <FileText size={20} />
                                             </Button>
                                         </TooltipTrigger>
@@ -349,10 +364,10 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                                 )}
                         </div>
                     </TooltipProvider>
-                )
+                );
             },
         },
-    ]
+    ];
 
     return (
         <>
@@ -425,7 +440,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                 />
             )}
         </>
-    )
+    );
 };
 
 export default TaskList;

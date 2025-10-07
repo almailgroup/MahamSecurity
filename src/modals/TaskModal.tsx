@@ -5,17 +5,13 @@ import { FC, useState, useMemo, useEffect, useRef } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader, X, Search, Eye } from "lucide-react";
+import { Loader, X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
-import { sitesList } from "@/actions/siteAction";
 import 'react-time-picker/dist/TimePicker.css';
-import { Textarea } from "@/components/ui/textarea";
 import { addTaskApi, editTaskApi } from "@/actions/taskAction";
-import { taskAddValidationSchema, instructionEditValidationSchema } from "@/validation/validations";
-import { AnyAaaaRecord } from "node:dns";
-import ReactQuill from 'react-quill';
+import { taskAddValidationSchema } from "@/validation/validations";
 import 'react-quill/dist/quill.snow.css';
 import { getGuardList } from "@/actions/authAction"
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
@@ -68,10 +64,8 @@ const TaskModal: FC<Props> = ({
     const [limit, setLimit] = useState(10)
     const [hasMoreData, setHasMoreData] = useState(true);
     const [listSiteData, setListSiteData] = useState<any>([]);
-    const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
-    const listInnerRef = useRef<HTMLDivElement>(null);
     const schemaAdd = taskAddValidationSchema(t);
     const schema = schemaAdd;
 
@@ -245,9 +239,12 @@ const TaskModal: FC<Props> = ({
 
     const handleStartDateChange = (date: Date | undefined) => {
         if (viewMode) return;
-        const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
-        setFieldValue("startDate", dateString)
-        setFieldError("startDate", "")
+        if (date) {
+            setFieldValue("startDate", date.toString()) // Store as Date object for validation
+        } else {
+            setFieldValue("startDate", null) // Store as null for validation
+        }
+        setFieldError("startDate", "") // Clear error when date is selected or cleared
         if (values.endDate && date && moment(date).isAfter(moment(values.endDate))) {
             setFieldValue("endDate", "");
         }
@@ -255,9 +252,12 @@ const TaskModal: FC<Props> = ({
 
     const handleEndDateChange = (date: Date | undefined) => {
         if (viewMode) return;
-        const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
-        setFieldValue("endDate", dateString)
-        setFieldError("endDate", "")
+        if (date) {
+            setFieldValue("endDate", date.toString()) // Store as Date object for validation
+        } else {
+            setFieldValue("endDate", null) // Store as null for validation
+        }
+        setFieldError("endDate", "") // Clear error when date is selected or cleared
     }
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -361,7 +361,7 @@ const TaskModal: FC<Props> = ({
 
     // Helper function to get type label
     const getTypeLabel = () => {
-        return values.type === "1" ? "DAILY" : "WEEKLY";
+        return values.type === "1" ? t("task.daily") : t("task.weekly");
     };
 
     // Helper function to format date
