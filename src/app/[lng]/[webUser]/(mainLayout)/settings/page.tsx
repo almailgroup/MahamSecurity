@@ -13,7 +13,7 @@ export default function SettingsPage({ }: Props) {
   const { t } = useTranslation(lng, "validations")
   return (
     <ContentLayout title={t("general_module.settings")}>
-      <Setting t={t} />
+      <Setting t={t} lng={lng} />
     </ContentLayout>
   )
 }

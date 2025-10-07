@@ -10,8 +10,9 @@ import { useAuthStore } from "@/hooks/useAuthStore"
 import { AuthStoreProps } from "@/context/createAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
 import { useEffect, useState } from "react"
+import { cn } from "@/lib/utils"
 
-const Setting = ({ t }: { t: (key: string) => string }) => {
+const Setting = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const useStore = useAuthStore();
     const { adminData }: AuthStoreProps = useStore();
     const { permissions } = permissionProvider();
@@ -69,7 +70,7 @@ const Setting = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <Tabs value={activeTab} onValueChange={handleTabChange}>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-y-4 lg:gap-4 xl:gap-6">
+            <div className={cn("grid grid-cols-1 lg:grid-cols-3 gap-y-4 lg:gap-4 xl:gap-6")} dir={lng === "ar" ? "rtl" : "ltr"}>
                 <Card className="col-span-1">
                     <CardContent>
                         <TabsList className="h-[unset] flex flex-col gap-1 p-2">
