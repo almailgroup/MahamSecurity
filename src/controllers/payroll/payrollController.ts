@@ -2439,8 +2439,10 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
           leaveDate: {
             $elemMatch: {
               date: {
-                $gte: salaryMonthDate.clone().startOf("month").toDate(),
-                $lte: salaryMonthDate.clone().endOf("month").toDate(),
+                $gte: moment(salaryMonthDate).startOf('month').utc().toDate(),
+                $lte: moment(salaryMonthDate).endOf('month').utc().toDate()
+                // $gte: salaryMonthDate.clone().startOf("month").toDate(),
+                // $lte: salaryMonthDate.clone().endOf("month").toDate(),
               },
             },
           },

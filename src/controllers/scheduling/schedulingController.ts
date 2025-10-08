@@ -1049,9 +1049,11 @@ async function validateInstructions(
 async function getRunningScheduleDetails(req: Request, res: Response) {
   try {
     const userId = req.user._id;
-    const now = moment().utc();
-    const startOfDay = now.clone().startOf("day").toDate();
-    const endOfDay = now.clone().endOf("day").toDate();
+    // const now = moment().utc();
+    // const startOfDay = now.clone().startOf("day").toDate();
+    // const endOfDay = now.clone().endOf("day").toDate();
+    const startOfDay = moment().startOf('day').utc().toDate();
+    const endOfDay = moment().endOf('day').utc().toDate();
 
     const pipeline: any[] = [
       {
