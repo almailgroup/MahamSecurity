@@ -19,6 +19,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import Image from "next/image";
 import { forgetPawdCookieKeyName } from "@/actions/clientCommon";
 import { isEmpty } from "lodash";
+import LanguageDropdown from "@/components/common/LanguageDropdown";
 
 const OtpVerify = () => {
     const params = useParams() as { lng: string; webUser: string };
@@ -27,6 +28,7 @@ const OtpVerify = () => {
     const [btnLoading, setBtnLoading] = useState(false);
     const [resendTimer, setResendTimer] = useState(60);
     const [canResend, setCanResend] = useState(false);
+    const [currentLang, setCurrentLang] = useState(lng || "en");
 
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const token = searchParams.get("token");
@@ -132,6 +134,15 @@ const OtpVerify = () => {
         }
     };
 
+    // Language change handler
+    const handleLanguageChange = (langCode: string) => {
+        setCurrentLang(langCode);
+        document.cookie = `${webUser}-i18next=${langCode}; path=/; max-age=31536000`;
+        document.documentElement.setAttribute('dir', langCode === 'ar' ? 'rtl' : 'ltr');
+        document.documentElement.setAttribute('lang', langCode);
+        router.push(`/${langCode}/${webUser}/auth/otp-verification?token=${token}`);
+    };
+
     const { mutateAsync: verifyOtpApi } = useMutation(
         async (data: any) => {
             const response = await verifyOtp(data);
@@ -164,7 +175,8 @@ const OtpVerify = () => {
             .find(row => row.startsWith(`${webUser}-i18next=`))
             ?.split('=')[1];
 
-        const lang: any = lng || preferredLang;
+        const lang = preferredLang || currentLang;
+        setCurrentLang(lang);
         document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
         document.documentElement.setAttribute('lang', lang);
   }, []);
@@ -181,7 +193,13 @@ const OtpVerify = () => {
                 </div>
             </div>
 
-            <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-10 xl:p-10 lg:min-h-screen">
+            <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-10 xl:p-10 lg:min-h-screen relative">
+                {/* Language dropdown at top-right */}
+                <LanguageDropdown 
+                    currentLang={currentLang} 
+                    onLanguageChange={handleLanguageChange} 
+                />
+                
                 <div className="flex flex-col max-w-md mx-auto h-full">
                     <Link href={`/${lng}/${webUser}`} className="hidden lg:block">
                         <MainLogo className="h-10 text-primary dark:text-white" />

@@ -7,6 +7,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { handleApiError } from "@/lib/validation"
+import moment from "moment"
 
 type Sites = {
     _id: string
@@ -78,12 +79,12 @@ const TaskTable = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "startDate",
             header: t("task.start_date"),
-            cell: ({ row }) => <div>{new Date(row.original.startDate).toLocaleDateString()}</div>,
+            cell: ({ row }) => <div>{moment(row.original.startDate).format("DD-MM-YYYY")}</div>,
         },
         {
             accessorKey: "endDate",
             header: t("task.end_date"),
-            cell: ({ row }) => <div>{new Date(row.original.endDate).toLocaleDateString()}</div>,
+            cell: ({ row }) => <div>{moment(row.original.endDate).format("DD-MM-YYYY")}</div>,
         },
         {
             accessorKey: "status",
@@ -91,10 +92,10 @@ const TaskTable = ({ t }: { t: (key: string) => string }) => {
             cell: ({ row }) => {
                 const status = row.original.status;
                 const statusMap: any = {
-                    1: { variant: "lightWarning", label: "Pending" },
-                    2: { variant: "lightPrimary", label: "In Progress" },
-                    3: { variant: "lightSuccess", label: "Completed" },
-                    4: { variant: "lightDanger", label: "Cancelled" },
+                    1: { variant: "lightWarning", label: t("task_status.pending") },
+                    2: { variant: "lightPrimary", label: t("task_status.in_progress") },
+                    3: { variant: "lightSuccess", label: t("task_status.complete") },
+                    4: { variant: "lightDanger", label: t("task_status.canceled") },
                 };
                 return (
                     <Badge variant={statusMap[status]?.variant || "default"}>

@@ -30,6 +30,8 @@ import { assignPermissionList } from "@/actions/roleAction";
 import permissionProvider from "@/context/PermissionProvider";
 import Google2fa from "@/app/[lng]/[webUser]/(authLayout)/auth/login/google2fa";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import LanguageDropdown from "@/components/common/LanguageDropdown";
+
 
 const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
@@ -45,6 +47,16 @@ const LoginForm = () => {
   const emailSchema = loginEmailValidationSchema(t);
   const mobileSchema = loginMobileValidationSchema(t);
   const schema = loginMethod === "email" ? emailSchema : mobileSchema;
+  const [currentLang, setCurrentLang] = useState(lng || "en");
+
+  // Language change handler
+  const handleLanguageChange = (langCode: string) => {
+    setCurrentLang(langCode);
+    document.cookie = `${webUser}-i18next=${langCode}; path=/; max-age=31536000`;
+    document.documentElement.setAttribute('dir', langCode === 'ar' ? 'rtl' : 'ltr');
+    document.documentElement.setAttribute('lang', langCode);
+    router.push(`/${langCode}/${webUser}/auth/login`);
+  };
 
   const formik = useFormik({
     enableReinitialize: true,
@@ -72,14 +84,7 @@ const LoginForm = () => {
     },
   });
 
-  const {
-    handleSubmit,
-    getFieldProps,
-    setFieldError,
-    setFieldValue,
-    setFieldTouched,
-    values,
-  } = formik;
+  const { handleSubmit, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values } = formik;
 
   // React Query login mutation
   const { mutateAsync: loginApi } = useMutation(async (data: any) => {
@@ -89,7 +94,7 @@ const LoginForm = () => {
       maxBodyLength: Infinity,
       url: `${process.env.NEXT_PUBLIC_API_BASE_URL}/user/auth/login`,
       headers: {
-        lang: lng,
+        lang: currentLang,
         Accept: "application/json",
         "Content-Type": "application/json",
       },
@@ -123,7 +128,7 @@ const LoginForm = () => {
             }
             toast.success(message);
             setBtnLoading(false);
-            router.push(`/${lng}/${webUser}/dashboard`);
+            router.push(`/${currentLang}/${webUser}/dashboard`);
           }
         }
       })
@@ -140,14 +145,14 @@ const LoginForm = () => {
 
   useEffect(() => {
     const preferredLang = document.cookie
-            .split('; ')
-            // .find(row => row.startsWith('preferred_language='))
-            .find(row => row.startsWith(`${webUser}-i18next=`))
-            ?.split('=')[1];
+      .split('; ')
+      .find(row => row.startsWith(`${webUser}-i18next=`))
+      ?.split('=')[1];
 
-        const lang: any = lng || preferredLang;
-        document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-        document.documentElement.setAttribute('lang', lang);
+    const lang = preferredLang || currentLang;
+    setCurrentLang(lang);
+    document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    document.documentElement.setAttribute('lang', lang);
   }, []);
 
   return (
@@ -156,7 +161,8 @@ const LoginForm = () => {
         <Google2fa values={values} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card rtl:flex-row-reverse">
-          <div className="lg:col-span-3 xl:col-span-2 right-part ">
+          {/* Left Panel */}
+          <div className="lg:col-span-3 xl:col-span-2 right-part">
             <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
               <Image
                 src={"/assets/images/auth/auth.svg"}
@@ -172,121 +178,72 @@ const LoginForm = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-14 xl:py-20 lg:min-h-screen">
+          {/* Right Panel */}
+          <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-14 xl:py-20 lg:min-h-screen relative">
+            {/* Language dropdown at top-right */}
+            <LanguageDropdown 
+              currentLang={currentLang} 
+              onLanguageChange={handleLanguageChange} 
+            />
+
             <div className="flex flex-col max-w-md mx-auto h-full">
-              <Link href={`/${lng}/${webUser}`} className="hidden lg:block">
+              <Link href={`/${currentLang}/${webUser}`} className="hidden lg:block">
                 <MainLogo className="h-16 text-primary dark:text-white mx-auto" />
               </Link>
 
               <div className="lg:pt-12 xl:pt-16">
-                <H1 variant="h2" className="mb-5 text-primary">
-                  {t("auth.login")}
-                </H1>
-                <H3 variant="h4" className="mb-3">
-                  {t("auth.title")}
-                </H3>
+                <H1 variant="h2" className="mb-5 text-primary">{t("auth.login")}</H1>
+                <H3 variant="h4" className="mb-3">{t("auth.title")}</H3>
                 <p className="text-muted">{t("auth.text")}</p>
 
                 <FormikProvider value={formik}>
                   <form onSubmit={handleSubmit}>
                     <div className="grid grid-cols-1 gap-5 mb-3 mt-5">
-                      {/* Email input field */}
                       {loginMethod === "email" && (
                         <div>
-                          <label
-                            htmlFor="email"
-                            className="block text-sm font-medium mb-2"
-                          >
-                            {t("auth.email")}<span className='text-red-600'>*</span>
+                          <label htmlFor="email" className="block text-sm font-medium mb-2">
+                            {t("auth.email")}<span className="text-red-600">*</span>
                           </label>
-                          <Input
-                            type="email"
-                            id="email"
-                            placeholder={t("auth.enter_email")}
-                            {...getFieldProps("email")}
-                          />
-                          <ErrorMessage
-                            name="email"
-                            component="span"
-                            className="pt-1 text-red-600 text-sm"
-                          />
+                          <Input type="email" id="email" placeholder={t("auth.enter_email")} {...getFieldProps("email")} />
+                          <ErrorMessage name="email" component="span" className="pt-1 text-red-600 text-sm" />
                         </div>
                       )}
-
-                      {/* Mobile input field */}
                       {loginMethod === "mobile" && (
                         <div>
-                          <label
-                            htmlFor="mobile"
-                            className="block text-sm font-medium mb-2"
-                          >
-                            {t("auth.mobile_no")}<span className='text-red-600'>*</span>
+                          <label htmlFor="mobile" className="block text-sm font-medium mb-2">
+                            {t("auth.mobile_no")}<span className="text-red-600">*</span>
                           </label>
                           <PhoneInput
                             className="!max-h-44"
                             field={{
                               name: "mobile",
                               value: formik.values.mobile,
-                              onChange: (value: string) =>
-                                setFieldValue("mobile", value),
+                              onChange: (value: string) => setFieldValue("mobile", value),
                               onBlur: () => setFieldTouched("mobile", true),
                             }}
                           />
-                          <ErrorMessage
-                            name="mobile"
-                            component="span"
-                            className="pt-1 text-red-600 text-sm"
-                          />
+                          <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                         </div>
                       )}
 
-                      {/* Password field */}
                       <div className="relative">
-                        <label
-                          htmlFor="password"
-                          className="block text-sm font-medium mb-2"
-                        >
-                          {t("auth.Password")}<span className='text-red-600'>*</span>
+                        <label htmlFor="password" className="block text-sm font-medium mb-2">
+                          {t("auth.Password")}<span className="text-red-600">*</span>
                         </label>
-                        <InputPassWord
-                          // labelText={t("auth.Password")}
-                          type="password"
-                          {...getFieldProps("password")}
-                          size="lg"
-                          groupClassName="md:col-span-2"
-                          placeholder={t("auth.enter_password")}
-                        />
-                        <Link
-                          href={`/${lng}/${webUser}/auth/forgot-password`}
-                          className="absolute right-1 text-xs text-primary hover:underline mb-5 mt-2"
-                        >
+                        <InputPassWord type="password" {...getFieldProps("password")} size="lg" groupClassName="md:col-span-2" placeholder={t("auth.enter_password")} />
+                        <Link href={`/${currentLang}/${webUser}/auth/forgot-password`} className="absolute right-1 text-xs text-primary hover:underline mb-5 mt-2">
                           {t("auth.forgot_password")}
                         </Link>
-                        <ErrorMessage
-                          name="password"
-                          component="span"
-                          className="pt-1 text-red-600 text-sm"
-                        />
+                        <ErrorMessage name="password" component="span" className="pt-1 text-red-600 text-sm" />
                       </div>
 
-                      <Button
-                        type="submit"
-                        disabled={btnLoading}
-                        size={"sm"}
-                        className="mt-6"
-                      >
+                      <Button type="submit" disabled={btnLoading} size="sm" className="mt-6">
                         {btnLoading ? <Loader /> : t("auth.login")}
                       </Button>
 
                       <div className="text-center">
-                        <button
-                          type="button"
-                          onClick={toggleLoginMethod}
-                          className="text-primary hover:underline text-sm"
-                        >
-                          {loginMethod === "email"
-                            ? t("auth.login_with_mobile")
-                            : t("auth.login_with_email")}
+                        <button type="button" onClick={toggleLoginMethod} className="text-primary hover:underline text-sm">
+                          {loginMethod === "email" ? t("auth.login_with_mobile") : t("auth.login_with_email")}
                         </button>
                       </div>
                     </div>

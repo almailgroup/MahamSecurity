@@ -17,12 +17,7 @@ import {
     TooltipTrigger,
     TooltipProvider,
 } from "@/components/ui/tooltip";
-
-const languages = [
-    { code: "en", title: "English", flag: "/public/assets/images/flags/en-flag.svg" },
-    // { code: "de", title: "German", flag: "/flags/de.svg" },
-    { code: "ar", title: "Arabic", flag: "/flags/ar.svg" },
-];
+import { languages } from "@/components/common/LanguageDropdown";
 
 export function SwitchLanguage({ t }: { t: TranslationFunction }) {
     const params = useParams() as { lng: string; webUser: string };

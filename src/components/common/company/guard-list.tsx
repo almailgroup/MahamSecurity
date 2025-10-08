@@ -1,31 +1,19 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { Edit, Trash2, Plus, EyeIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, EyeIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { Input } from "@/components/ui/input";
-import { SearchText } from "@/Constant";
 import { getGuardDetailsList } from "@/actions/authAction";
-import PaginationCard from "../PaginationCard";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
-import Swal from "sweetalert2";
-import { useMutation } from 'react-query';
-import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
-import { Badge, type BadgeProps } from "@/components/ui/badge";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import moment from "moment"
 import { useRouter, useSearchParams } from "next/navigation";
-import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
-
-type Props = {};
 
 type Guard = {
     _id: string
@@ -42,39 +30,20 @@ const GuardDetailsList = ({ t }: { t: (key: string) => string }) => {
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
     const [editData, setEditData] = useState(null);
     const [viewMode, setViewMode] = useState(false);
-    const [viewData, setViewData] = useState<Guard | null>(null);
 
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
-    const [listData, setListData] = useState([]);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const companyId: any = searchParams.get("id");
 
-    const STATUS_LABELS: Record<number, string> = {
-        1: "Pending",
-        2: "In Progress",
-        3: "Completed",
-        4: "Canceled",
-    } as const;
-
-    const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDestructive"> = {
-        1: "lightWarning",     // Pending
-        2: "lightPrimary",     // In Progress
-        3: "lightSuccess",     // Completed
-        4: "lightDestructive", // Canceled
-    };
-
     const {
         data: guardDetailsData,
         isFetching,
-        isLoading,
-        refetch,
     } = useQuery(
         useMemo(
             () => ["taskdetails-list", companyId, searchText, currentPage, limit, statusFilter],
@@ -118,11 +87,6 @@ const GuardDetailsList = ({ t }: { t: (key: string) => string }) => {
         setLimit(limit);
     };
 
-    const handleClickImage = (imageUrl: string) => {
-        setImagePreviewLink(imageUrl);
-        setImagePreviewModal(true);
-    };
-
     const handleImageModalClose = () => {
         setImagePreviewLink("");
         setImagePreviewModal(false);
@@ -155,20 +119,20 @@ const GuardDetailsList = ({ t }: { t: (key: string) => string }) => {
                 return value ? moment(value).format("DD-MM-YYYY") : "-";
             },
         },
-           {
-               accessorKey: "isActive",
-               header: t("guard_module.status"),
-               cell: ({ row }) => {
-                   const data: any = row.original;
-                   return (
-                       <button className="btn btn-link">
-                           <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                               {data?.isActive === 1 ? "Active" : "Inactive"}
-                           </Badge>
-                       </button>
-                   );
-               },
-           },
+        {
+            accessorKey: "isActive",
+            header: t("guard_module.status"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                return (
+                    <button className="btn btn-link">
+                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                            {data?.isActive === 1 ? "Active" : "Inactive"}
+                        </Badge>
+                    </button>
+                );
+            },
+        },
         {
             id: "actions",
             header: t("guard_module.actions"),

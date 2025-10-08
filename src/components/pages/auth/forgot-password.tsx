@@ -17,6 +17,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import Image from "next/image";
 import { forgetPawdCookieKeyName } from "@/actions/clientCommon";
 import Cookies from "js-cookie";
+import LanguageDropdown from "@/components/common/LanguageDropdown";
 
 const ForgotPassword = () => {
     const params = useParams() as { lng: string; webUser: string };
@@ -24,6 +25,7 @@ const ForgotPassword = () => {
     const { t } = useTranslation(lng, "validations");
     const [btnLoading, setBtnLoading] = useState(false);
     const [forgotPasswordMethod, setForgotPasswordMethod] = useState("email"); // "email" or "mobile"
+    const [currentLang, setCurrentLang] = useState(lng || "en");
     const router = useRouter();
     const emailSchema = forgotPasswordEmailValidationSchema(t);
     const mobileSchema = forgotPasswordMobileValidationSchema(t);
@@ -88,6 +90,15 @@ const ForgotPassword = () => {
         setForgotPasswordMethod(forgotPasswordMethod === "email" ? "mobile" : "email");
     };
 
+    // Language change handler
+    const handleLanguageChange = (langCode: string) => {
+        setCurrentLang(langCode);
+        document.cookie = `${webUser}-i18next=${langCode}; path=/; max-age=31536000`;
+        document.documentElement.setAttribute('dir', langCode === 'ar' ? 'rtl' : 'ltr');
+        document.documentElement.setAttribute('lang', langCode);
+        router.push(`/${langCode}/${webUser}/auth/forgot-password`);
+    };
+
     useEffect(() => {
         const preferredLang = document.cookie
                 .split('; ')
@@ -95,7 +106,8 @@ const ForgotPassword = () => {
                 .find(row => row.startsWith(`${webUser}-i18next=`))
                 ?.split('=')[1];
     
-            const lang: any = lng || preferredLang;
+            const lang = preferredLang || currentLang;
+            setCurrentLang(lang);
             document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
             document.documentElement.setAttribute('lang', lang);
       }, []);
@@ -113,7 +125,13 @@ const ForgotPassword = () => {
                 </div>
             </div>
 
-            <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-14 xl:py-20 lg:min-h-screen">
+            <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-14 xl:py-20 lg:min-h-screen relative">
+                {/* Language dropdown at top-right */}
+                <LanguageDropdown 
+                    currentLang={currentLang} 
+                    onLanguageChange={handleLanguageChange}
+                />
+                
                 <div className="flex flex-col max-w-md mx-auto h-full">
                     <Link href={`/${lng}/${webUser}`} className="hidden lg:block">
                         <MainLogo className="h-16 text-primary dark:text-white mx-auto" />
