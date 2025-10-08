@@ -10,7 +10,6 @@ import Swal from "sweetalert2"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
-import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SubadminModal from "@/modals/SubadminModal"
@@ -18,8 +17,9 @@ import { deleteSubadmin, subadminList, SubadminPayload, updateSubadminStatus } f
 import permissionProvider from "@/context/PermissionProvider"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import { UserType } from "@/actions/clientCommon"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
-const SupervisorList = ({ t }: { t: TranslationFunction }) => {
+const SupervisorList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -168,7 +168,7 @@ const SupervisorList = ({ t }: { t: TranslationFunction }) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "name",

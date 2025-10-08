@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
-
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 type Sites = {
     _id: string
@@ -26,7 +26,7 @@ type Sites = {
     email: string
 }
 
-const SitesList = ({ t }: { t: TranslationFunction }) => {
+const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const [searchText, setSearchText] = useState("")
@@ -188,7 +188,7 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         // {
         //     accessorKey: "profileImage",

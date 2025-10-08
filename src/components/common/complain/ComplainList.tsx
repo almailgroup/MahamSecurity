@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button"
 import { Edit, EyeIcon, Plus, Reply, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { useMutation, useQuery } from "react-query"
+import { useQuery } from "react-query"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -12,7 +12,7 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitesList } from "@/actions/siteAction"
 import { UserType } from "@/actions/clientCommon"
 import { complainListApi, ComplainPayload, deleteComplain } from "@/actions/complainAction"
@@ -20,8 +20,9 @@ import ComplainModal from "@/modals/ComplainModal"
 import ComplainReplayModal from "@/modals/ComplainReplayModal"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
-const ComplainList = ({ t }: { t: TranslationFunction }) => {
+const ComplainList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -162,7 +163,7 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         ...(adminData?.userType !== UserType.SITES ? [{
             accessorKey: "user.name",

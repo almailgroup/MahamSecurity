@@ -13,7 +13,7 @@ export default function GuardDetailsListpage({ }: Props) {
 
   return (
     <ContentLayout title={t("company_module.guard_details")}>
-      <GuardDetailsList t={t} />
+      <GuardDetailsList t={t} lng={lng}/>
     </ContentLayout>
   )
 }

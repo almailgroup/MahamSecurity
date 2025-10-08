@@ -18,6 +18,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { Badge } from "@/components/ui/badge";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type task = {
     _id: string;
@@ -31,7 +32,7 @@ type task = {
     };
 };
 
-const TaskList = ({ t }: { t: (key: string) => string }) => {
+const TaskList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [taskModal, setTaskModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -213,7 +214,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "id",
             header: t("task.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         // {
         //     accessorKey: "guard.name",

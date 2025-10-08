@@ -1,34 +1,25 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Edit, Trash2, Plus } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { Input } from "@/components/ui/input";
-import { SearchText } from "@/Constant";
 import { getGuardTypeList, deleteGuardTypeApi, updateGuardTypeStatusApi, UpdateGuardTypeStatusPayload, DeleteGuardTypePayload } from "@/actions/authAction";
-import PaginationCard from "../PaginationCard";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import GuardTypeModal from "@/models/GuardTypeModal";
 import Swal from "sweetalert2";
-import { useMutation } from 'react-query';
-import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useRouter } from "next/navigation"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
-
-type Props = {};
 
 type guardType = {
     _id: string
@@ -36,7 +27,7 @@ type guardType = {
     isActive: boolean
 }
 
-const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
+const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("");
 
     const [guardTypeModal, setGuardTypeModal] = useState(false);
@@ -44,11 +35,9 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
-    const [listData, setListData] = useState([]);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState("");
-    const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -56,7 +45,7 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
 
     // 👇 Memoize the query key
 
-    const { data: guardTypeData, isFetching, isLoading, refetch } = useQuery(
+    const { data: guardTypeData, isFetching, refetch } = useQuery(
         useMemo(
             () => ["guardTypeList", searchText, currentPage, limit, statusFilter],
             [searchText, currentPage, limit, statusFilter]
@@ -112,16 +101,10 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
         setLimit(limit);
     };
 
-    const handleClickImage = (imageUrl: string) => {
-        setImagePreviewLink(imageUrl);
-        setImagePreviewModal(true);
-    };
-
     const handleImageModalClose = () => {
         setImagePreviewLink("");
         setImagePreviewModal(false);
     };
-
 
     const handleChangeStatus = async (data: UpdateGuardTypeStatusPayload) => {
         const confirmed = await Swal.fire({
@@ -204,7 +187,7 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "id",
             header: t("guard_type_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "title",

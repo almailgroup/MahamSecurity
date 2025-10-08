@@ -13,7 +13,7 @@ export default function RoleListpage({ }: Props) {
 
   return (
     <ContentLayout title={t("role.role_list")}>
-      <RoleList t={t} />
+      <RoleList t={t} lng={lng}/>
     </ContentLayout>
   )
 }

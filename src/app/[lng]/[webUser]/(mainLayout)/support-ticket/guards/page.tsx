@@ -13,7 +13,7 @@ export default function GuardSupportpage({ }: Props) {
 
     return (
         <ContentLayout title={t("general_module.support_ticket")}>
-            <GuardSupportTicket t={t} />
+            <GuardSupportTicket t={t} lng={lng} />
         </ContentLayout>
     )
 }

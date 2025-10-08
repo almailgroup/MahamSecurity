@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 
 type Company = {
@@ -29,7 +30,7 @@ type Company = {
     email: string
 }
 
-const CompanyList = ({ t, webUser }: { t: (key: string) => string, webUser: string }) => {
+const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser: string, lng: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -223,7 +224,7 @@ const CompanyList = ({ t, webUser }: { t: (key: string) => string, webUser: stri
         {
             accessorKey: "id",
             header: t("company_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "profileImage",

@@ -13,7 +13,7 @@ export default function HolidaySettingpage({ }: Props) {
 
     return (
         <ContentLayout title={t("general_module.support_ticket")}>
-            <AdminSupportTicket t={t} />
+            <AdminSupportTicket t={t} lng={lng} />
         </ContentLayout>
     )
 }

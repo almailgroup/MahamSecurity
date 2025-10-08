@@ -7,6 +7,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { handleApiError } from "@/lib/validation"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 type Sites = {
     _id: string
@@ -19,9 +20,10 @@ type Sites = {
 type SiteTableProps = {
     t: (key: string) => string;
     tableClass?: string;
+    lng: string;
 };
 
-const SiteTable = ({ t, tableClass }: SiteTableProps) => {
+const SiteTable = ({ t, tableClass, lng }: SiteTableProps) => {
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
 
@@ -50,7 +52,7 @@ const SiteTable = ({ t, tableClass }: SiteTableProps) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "name",

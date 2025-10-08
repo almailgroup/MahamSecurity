@@ -16,6 +16,7 @@ import PaySlipIcon from "@/components/icons/PaySlipIcon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
 import { UserType } from "@/actions/clientCommon"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 type Guard = {
     _id: string
@@ -35,7 +36,7 @@ type Guard = {
     hasValidWorkPeriod: boolean
 }
 
-const PayRollList = ({ t }: { t: (key: string) => string }) => {
+const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -221,7 +222,7 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "id",
             header: t("payroll.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "guardDetails.name",

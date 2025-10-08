@@ -7,17 +7,20 @@ import {
   PaginationPrevious,
   PaginationEllipsis,
 } from "@/components/ui/pagination";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type PaginationProps = {
   totalCount: number;
   currentPage: number;
   totalPages: number;
+  lng?: string;
   onPageChange: (page: number) => void;
 };
 
 export default function PaginationCard({
   currentPage,
   totalPages,
+  lng = "en",
   onPageChange,
 }: PaginationProps) {
   const handlePageClick = (page: number) => {
@@ -34,7 +37,7 @@ export default function PaginationCard({
       pages.push(
         <PaginationItem key={1}>
           <PaginationLink onClick={() => handlePageClick(1)}>
-            {1}
+            {convertToArabicNumerals(String(1), lng)}
           </PaginationLink>
         </PaginationItem>
       );
@@ -57,7 +60,7 @@ export default function PaginationCard({
             isActive={currentPage === i}
             onClick={() => handlePageClick(i)}
           >
-            {i}
+            {convertToArabicNumerals(String(i), lng)}
           </PaginationLink>
         </PaginationItem>
       );
@@ -75,7 +78,7 @@ export default function PaginationCard({
       pages.push(
         <PaginationItem key={totalPages}>
           <PaginationLink onClick={() => handlePageClick(totalPages)}>
-            {totalPages}
+            {convertToArabicNumerals(String(totalPages), lng)}
           </PaginationLink>
         </PaginationItem>
       );
@@ -84,7 +87,7 @@ export default function PaginationCard({
       pages.push(
         <PaginationItem key={totalPages}>
           <PaginationLink onClick={() => handlePageClick(totalPages)}>
-            {totalPages}
+            {convertToArabicNumerals(String(totalPages), lng)}
           </PaginationLink>
         </PaginationItem>
       );

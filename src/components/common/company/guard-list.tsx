@@ -14,6 +14,7 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge";
 import moment from "moment"
 import { useRouter, useSearchParams } from "next/navigation";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type Guard = {
     _id: string
@@ -25,7 +26,7 @@ type Guard = {
     guardType: string
 }
 
-const GuardDetailsList = ({ t }: { t: (key: string) => string }) => {
+const GuardDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -97,7 +98,7 @@ const GuardDetailsList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "id",
             header: t("guard_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "name",

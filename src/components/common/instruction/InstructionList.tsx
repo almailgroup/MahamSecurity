@@ -17,10 +17,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import InstructionViewModel from "../../../modals/InstructionViewModel";
 import { Badge } from "@/components/ui/badge";
-
-
-
-type Props = {};
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type guardType = {
     _id: string
@@ -28,7 +25,7 @@ type guardType = {
     isActive: boolean
 }
 
-const InstructionList = ({ t }: { t: (key: string) => string }) => {
+const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [instructionModal, setInstructionModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -205,7 +202,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "id",
             header: t("instruction.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "site.name",

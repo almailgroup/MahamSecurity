@@ -8,6 +8,7 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { handleApiError } from "@/lib/validation"
 import moment from "moment"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 type Sites = {
     _id: string
@@ -39,7 +40,7 @@ type Sites = {
     }>
 }
 
-const TaskTable = ({ t }: { t: (key: string) => string }) => {
+const TaskTable = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
 
@@ -66,7 +67,7 @@ const TaskTable = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "task.title",

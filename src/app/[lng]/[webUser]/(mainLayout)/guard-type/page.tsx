@@ -11,7 +11,7 @@ export default function GuardTypePage() {
 
   return (
     <ContentLayout title={t("guard_type_module.guard_type_list")}>
-      <GuardTypeList t={t} />
+      <GuardTypeList t={t} lng={lng} />
     </ContentLayout>
   );
 }

@@ -13,7 +13,7 @@ export default function SiteDetailsListpage({ }: Props) {
 
   return (
     <ContentLayout title={t("company_module.site_details")}>
-      <SiteDetailsList t={t} />
+      <SiteDetailsList t={t} lng={lng} />
     </ContentLayout>
   )
 }

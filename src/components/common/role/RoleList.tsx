@@ -12,13 +12,14 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { deleteRole, roleList, RolePayload, updateRoleStatus } from "@/actions/roleAction"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
 import { UserType } from "@/actions/clientCommon"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
-const RoleList = ({ t }: { t: TranslationFunction }) => {
+const RoleList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -150,7 +151,7 @@ const RoleList = ({ t }: { t: TranslationFunction }) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "roleName",

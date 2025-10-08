@@ -13,7 +13,7 @@ export default function InstructionPage() {
 
   return (
     <ContentLayout title={t("instruction.instruction_list")}>
-      <InstructionList t={t} />
+      <InstructionList t={t} lng={lng} />
     </ContentLayout>
   );
 }

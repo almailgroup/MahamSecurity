@@ -13,7 +13,7 @@ export default function PackagePage() {
 
   return (
     <ContentLayout title={t("package.package")}>
-      <PackageList t={t} />
+      <PackageList t={t} lng={lng} />
     </ContentLayout>
   )
 }

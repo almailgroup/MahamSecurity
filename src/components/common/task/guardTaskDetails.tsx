@@ -19,8 +19,7 @@ import { ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
-
-type Props = {};
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type task = {
     _id: string
@@ -34,7 +33,7 @@ type task = {
     };
 }
 
-const TaskDetailsList = ({ t }: { t: (key: string) => string }) => {
+const TaskDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -42,11 +41,9 @@ const TaskDetailsList = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
-    const [listData, setListData] = useState([]);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -169,7 +166,7 @@ const TaskDetailsList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "id",
             header: t("task.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "guard.name",

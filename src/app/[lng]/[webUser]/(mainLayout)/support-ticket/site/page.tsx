@@ -13,7 +13,7 @@ export default function SiteSupportpage({ }: Props) {
 
     return (
         <ContentLayout title={t("general_module.support_ticket")}>
-            <SiteSupportTicket t={t} />
+            <SiteSupportTicket t={t} lng={lng} />
         </ContentLayout>
     )
 }

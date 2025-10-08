@@ -15,7 +15,7 @@ export default function TaskPage() {
 
   return (
     <ContentLayout title={t("task.task_list")}>
-      <TaskList t={t} />
+      <TaskList t={t} lng={lng} />
     </ContentLayout>
   );
 }

@@ -7,6 +7,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { handleApiError } from "@/lib/validation"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 type Guard = {
     _id: string
@@ -19,9 +20,10 @@ type Guard = {
 type GuardTableProps = {
     t: (key: string) => string;
     tableClass?: string;
+    lng: string;
 };
 
-const GuardTable = ({ t, tableClass }: GuardTableProps) => {
+const GuardTable = ({ t, tableClass, lng }: GuardTableProps) => {
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
     // Create query key for react-query
@@ -59,7 +61,7 @@ const GuardTable = ({ t, tableClass }: GuardTableProps) => {
         {
             accessorKey: "id",
             header: t("company_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (1 - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "name",

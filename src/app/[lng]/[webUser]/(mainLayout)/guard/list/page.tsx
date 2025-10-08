@@ -11,7 +11,7 @@ export default function GuardPage() {
 
     return (
         <ContentLayout title={t("guard_module.guard_list")}>
-            <GuardList t={t} />
+            <GuardList t={t} lng={lng}/>
         </ContentLayout>
     );
 

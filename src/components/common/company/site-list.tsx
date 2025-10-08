@@ -1,31 +1,20 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { Edit, Trash2, Plus, EyeIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { EyeIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { Input } from "@/components/ui/input";
-import { SearchText } from "@/Constant";
 import { getSiteByCompany } from "@/actions/taskAction";
-import PaginationCard from "../PaginationCard";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
-import Swal from "sweetalert2";
-import { useMutation } from 'react-query';
-import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
-import { Badge, type BadgeProps } from "@/components/ui/badge";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import moment from "moment"
+import { Badge } from "@/components/ui/badge";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
-
-type Props = {};
+import { ArrowLeft } from "lucide-react";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type Sites = {
     _id: string
@@ -34,7 +23,7 @@ type Sites = {
     email: string
 }
 
-const SiteDetailsList = ({ t }: { t: (key: string) => string }) => {
+const SiteDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -42,11 +31,9 @@ const SiteDetailsList = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
-    const [listData, setListData] = useState([]);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const companyId: any = searchParams.get("id");
@@ -133,7 +120,7 @@ const SiteDetailsList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "name",

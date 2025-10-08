@@ -18,6 +18,7 @@ import moment from "moment"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 interface Shift {
     _id: string;
@@ -189,7 +190,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         // Replace your existing site name column with this updated version
         {

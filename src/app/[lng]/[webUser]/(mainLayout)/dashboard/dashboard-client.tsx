@@ -26,5 +26,5 @@ export default function DashboardClient() {
     }
   }, [adminData, permissions]);
 
-  return <>{hideShow ? <DashboardPage t={t} /> : <></>}</>;
+  return <>{hideShow ? <DashboardPage t={t} lng={lng}/> : <></>}</>;
 }

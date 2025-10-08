@@ -13,7 +13,7 @@ export default function SupervisorListpage({ }: Props) {
 
   return (
     <ContentLayout title={t("role.supervisor_list")}>
-      <SupervisorList t={t} />
+      <SupervisorList t={t} lng={lng} />
     </ContentLayout>
   )
 }

@@ -12,7 +12,7 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment"
 import LeaveRejectModal from "@/modals/LeaveRejectModal"
 import DatePickerRange from "@/components/ui/DatePicker"
@@ -21,7 +21,7 @@ import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
-import { convertToEnglishNumerals } from "@/utils/numeralUtils"
+import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils"
 
 const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("")
@@ -221,7 +221,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         userNameColumn,
         {

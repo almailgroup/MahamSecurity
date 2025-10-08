@@ -14,13 +14,12 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import moment from "moment"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
-
-
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 type Guard = {
     _id: string
@@ -32,14 +31,11 @@ type Guard = {
     guardType: string
 }
 
-const GuardList = ({ t }: { t: (key: string) => string }) => {
+const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
     const [total, setTotal] = useState(0)
-
-    const [companyModal, setCompanyModal] = useState(false)
-    const [editDeviceData, setEditDeviceData] = useState<Guard | null>(null)
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
     const router = useRouter();
@@ -91,7 +87,6 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-
     // Handle search input
     const handleSearch = (value: string) => {
         setSearchText(value)
@@ -119,19 +114,6 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
     const handleViewData = (data: Guard) => {
         setViewData(data)
         router.push(`view?id=${data?._id}`);
-    }
-
-    // Handle modal close
-    const handleModalClose = () => {
-        setCompanyModal(false)
-        setEditDeviceData(null)
-        // refetch() // Refresh data after modal closes
-    }
-
-    // Handle image preview
-    const handleClickImage = (imageUrl: string) => {
-        setImagePreviewLink(imageUrl)
-        setImagePreviewModal(true)
     }
 
     // Handle image modal close
@@ -214,7 +196,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "id",
             header: t("guard_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         // {
         //     accessorKey: "profileImage",

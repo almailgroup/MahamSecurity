@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useParams } from "next/navigation"
 import { useTranslation } from "@/i18n/client"
 import { cn } from "@/lib/utils"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 interface DataTableProps<TData, TValue> {
     title?: string
@@ -306,12 +307,12 @@ export function DataTable<TData, TValue>({
                                     onValueChange={handlePageSizeChange}
                                 >
                                     <SelectTrigger className="w-[100px]">
-                                        <SelectValue placeholder={String(internalPageSize)} />
+                                        <SelectValue placeholder={convertToArabicNumerals(String(internalPageSize), lng)} />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {[10, 20, 30, 40, 50].map((size) => (
                                             <SelectItem key={size} value={String(size)}>
-                                                {size}
+                                                {convertToArabicNumerals(String(size), lng)}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -321,6 +322,7 @@ export function DataTable<TData, TValue>({
                                 totalCount={displayTotalCount}
                                 currentPage={displayPage}
                                 totalPages={displayTotalPages}
+                                lng={lng}
                                 onPageChange={(page) => {
                                     if (isServerPagination) {
                                         onPageChange?.(page)

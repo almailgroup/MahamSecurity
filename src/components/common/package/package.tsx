@@ -16,6 +16,7 @@ import { handleApiError } from "@/lib/validation"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
 import { UserType } from "@/actions/clientCommon"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 type Package = {
     _id: string
@@ -25,7 +26,7 @@ type Package = {
     siteLimit: string
 }
 
-const PackageList = ({ t }: { t: (key: string) => string }) => {
+const PackageList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -162,7 +163,7 @@ const PackageList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "id",
             header: t("package.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "title",

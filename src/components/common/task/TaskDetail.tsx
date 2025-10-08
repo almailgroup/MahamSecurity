@@ -12,7 +12,7 @@ import { Badge, type BadgeProps } from "@/components/ui/badge";
 import moment from "moment"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DatePickerRange from "@/components/ui/DatePicker"
-import { convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { convertToEnglishNumerals, convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type task = {
     _id: string
@@ -115,7 +115,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string, lng: string })
         {
             accessorKey: "id",
             header: t("task.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "guard.name",

@@ -13,7 +13,7 @@ export default function SubadminListpage({ }: Props) {
 
   return (
     <ContentLayout title={t("role.admin_list")}>
-      <SubadminList t={t} />
+      <SubadminList t={t} lng={lng} />
     </ContentLayout>
   )
 }

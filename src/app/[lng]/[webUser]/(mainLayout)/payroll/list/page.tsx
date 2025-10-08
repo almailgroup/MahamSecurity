@@ -12,7 +12,7 @@ export default function GuardPage() {
 
     return (
         <ContentLayout title={t("payroll.payroll_list")}>
-            <PayRollList t={t} />
+            <PayRollList t={t} lng={lng} />
         </ContentLayout>
     );
 

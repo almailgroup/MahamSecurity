@@ -23,7 +23,7 @@ import { handleApiError } from "@/lib/validation";
 import permissionProvider from "@/context/PermissionProvider";
 import GuardTable from "@/components/common/dashboard/guardTable";
 
-const DashboardPage = ({ t }: { t: (key: string) => string }) => {
+const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
   const [loading, setLoading] = useState(false);
   const [packageRevenueYear, setPackageRevenueYear] = useState(
     moment().year().toString()
@@ -221,11 +221,13 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
             <CompanyTable
               t={t}
               tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+              lng={lng}
             />
           ) : [UserType.SUB_ADMIN].includes(userType) && permissions.includes("company_list") ? (
             <CompanyTable
               t={t}
               tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+              lng={lng}
             />
           ) : [UserType.COMPANY].includes(userType) ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -233,12 +235,14 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               <SiteTable
                 t={t}
                 tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+                lng={lng}
               />
 
               {/* Guard Table - Right */}
               <GuardTable
                 t={t}
                 tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+                lng={lng}
               />
             </div>
           ) : [UserType.SUPERVISOR].includes(userType) ? (
@@ -248,6 +252,7 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
                 <SiteTable
                   t={t}
                   tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+                  lng={lng}
                 />
               )}
 
@@ -256,11 +261,12 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
                 <GuardTable
                   t={t}
                   tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+                  lng={lng}
                 />
               )}
             </div>
           ) : [UserType.SITES].includes(userType) ? (
-            <TaskTable t={t} />
+            <TaskTable t={t} lng={lng} />
           ) : null}
         </div>
       </div>

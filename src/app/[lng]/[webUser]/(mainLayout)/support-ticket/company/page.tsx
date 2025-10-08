@@ -13,7 +13,7 @@ export default function CompanySupportpage({ }: Props) {
 
     return (
         <ContentLayout title={t("general_module.support_ticket")}>
-            <CompanySupportTicket t={t} />
+            <CompanySupportTicket t={t} lng={lng} />
         </ContentLayout>
     )
 }

@@ -11,14 +11,15 @@ import { DataTable } from "../../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment"
 import { supportTicketList, TicketDetailsPayload } from "@/actions/supportTicketAction"
 import permissionProvider from "@/context/PermissionProvider"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import { UserType } from "@/actions/clientCommon"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
-const CompanySupportTicket = ({ t }: { t: (key: string) => string }) => {
+const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -78,7 +79,7 @@ const CompanySupportTicket = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
         },
         {
             accessorKey: "userData.name",

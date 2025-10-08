@@ -13,7 +13,7 @@ export default function ComplainListpage({ }: Props) {
 
   return (
     <ContentLayout title={t("complain.complain_list")}>
-      <ComplainList t={t} />
+      <ComplainList t={t} lng={lng}/>
     </ContentLayout>
   )
 }
