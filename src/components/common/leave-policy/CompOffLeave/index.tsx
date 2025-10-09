@@ -96,6 +96,7 @@ const CompOffLeaveContainer = ({ t, title, lng }: Props) => {
                 <Tabs
                     value={language}
                     className="mb-4"
+                    dir={lng === "ar" ? "rtl" : "ltr"}
                     onValueChange={(val) => {
                         const newLang = val as "en" | "ar";
                         setLanguage(newLang);
@@ -109,7 +110,7 @@ const CompOffLeaveContainer = ({ t, title, lng }: Props) => {
                     }}
                 >
                     {/* Language Tabs */}
-                    <TabsList className="w-max gap-3 p-2">
+                    <TabsList className={`w-max gap-3 p-2 ${lng === "ar" ? "flex-row-reverse" : ""}`}>
                         <TabsTrigger value="en">{t("language.english")}</TabsTrigger>
                         <TabsTrigger value="ar">{t("language.arabic")}</TabsTrigger>
                     </TabsList>

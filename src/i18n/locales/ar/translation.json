@@ -1452,6 +1452,10 @@
   "error": {
     "select_only_svg_file": "يرجى اختيار ملفات SVG فقط"
   },
+  "language": {
+    "english": "إنجليزي",
+    "arabic": "عربي"
+  },
   "date_time_picker": {
     "clear": "مسح",
     "cancel": "إلغاء",
