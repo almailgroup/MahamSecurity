@@ -7,13 +7,14 @@ import { useParams } from "next/navigation"
 type Props = {}
 
 export default function GuardAddpage({ }: Props) {
-  const params = useParams() as { lng: string };
-  const { lng } = params;
+  const params = useParams() as { lng: string, webUser: string };
+  const { lng, webUser } = params;
   const { t } = useTranslation(lng, "validations")
+  console.log();
 
   return (
     <ContentLayout title={t("guard_module.view_guard")}>
-      <ViewGuard t={t} />
+      <ViewGuard t={t} webUser={webUser} />
     </ContentLayout>
   )
 }

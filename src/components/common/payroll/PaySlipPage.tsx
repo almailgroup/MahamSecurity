@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { ChevronDown, ArrowDownToLine, ArrowLeft, Loader, AlertCircle, FileX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useQuery } from 'react-query';
 import { getMonthlySummary, downloadSalarySlip } from '@/actions/payrollAction';
 import { handleApiError } from '@/lib/validation';
@@ -17,6 +17,7 @@ import { toast } from 'react-toastify';
 import moment from 'moment';
 import { getGuardByIdApi } from '@/actions/authAction';
 import { formatYear } from '@/utils/numeralUtils';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const getMonthNumber = (monthName: string): number | null => {
@@ -29,8 +30,8 @@ const formatDate = (dateString: string): string => {
 };
 
 const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
+  const { navigateTo } = useAppNavigation();
   const [downloadFlag, setDownloadFlag] = useState(false);
-  const router = useRouter()
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [selectPayslip, setSelectPayslip] = useState<boolean>(false);
@@ -299,7 +300,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                   <Button
                     variant="lightPrimary"
                     size="sm"
-                    onClick={() => router.back()}
+                    onClick={() => navigateTo("payroll/list")}
                     className="flex items-center gap-2"
                   >
                     <ArrowLeft className="w-4 h-4" />
@@ -584,7 +585,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                     <Button
                       variant="lightPrimary"
                       size="sm"
-                      onClick={() => router.back()}
+                      onClick={() => navigateTo("payroll/list")}
                       className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-200 dark:focus:ring-blue-800 shadow-lg hover:shadow-xl"
                     >
                       <ArrowLeft className="w-4 h-4 mr-2" />
@@ -650,7 +651,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                     <Button
                       variant="lightPrimary"
                       size="sm"
-                      onClick={() => router.back()}
+                      onClick={() => navigateTo("payroll/list")}
                       className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-200 dark:focus:ring-blue-800 shadow-lg hover:shadow-xl"
                     >
                       <ArrowLeft className="w-4 h-4 mr-2" />

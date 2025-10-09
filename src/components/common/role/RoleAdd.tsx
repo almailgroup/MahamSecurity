@@ -12,6 +12,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation"
 import { addRole, AddRolePayload, permissionList } from "@/actions/roleAction"
 import { roleValidationSchema } from "@/validation/validations"
 import Loading2 from "../loader2"
+import { useAppNavigation } from "@/hooks/useAppNavigation"
 
 type Permission = {
     _id: string;
@@ -23,9 +24,9 @@ type PermissionModule = {
 };
 
 const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+    const { navigateTo } = useAppNavigation();
     const [btnLoading, setBtnLoading] = useState(false)
     const router = useRouter()
-    const queryClient = useQueryClient();
     const schema = roleValidationSchema(t);
 
     // permission list
@@ -41,7 +42,6 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
             refetchOnWindowFocus: false,
         },
     )
-
 
     const formik = useFormik({
         enableReinitialize: true,
@@ -103,7 +103,7 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                 <>
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         <div className="flex justify-end items-center gap-2">
-                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                            <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("role/list")}>
                                 <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>

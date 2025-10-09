@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useState, useMemo } from "react"
 import { useFormik, FormikProvider, ErrorMessage } from "formik"
-import { useMutation, useQuery, useQueryClient } from "react-query"
+import { useMutation, useQuery } from "react-query"
 import { toast } from "react-toastify"
 import { ArrowLeft, Loader } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -13,6 +13,7 @@ import { roleValidationSchema } from "@/validation/validations"
 import { editRole, EditRolePayload, getOneRoleDetails, permissionList } from "@/actions/roleAction"
 import Error404Container from "@/components/Other/Error/Error404"
 import Loading2 from "../loader2"
+import { useAppNavigation } from "@/hooks/useAppNavigation"
 
 type Permission = {
     _id: string;
@@ -24,9 +25,9 @@ type PermissionModule = {
 };
 
 const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+    const { navigateTo } = useAppNavigation();
     const [btnLoading, setBtnLoading] = useState(false)
     const router = useRouter()
-    const queryClient = useQueryClient();
     const schema = roleValidationSchema(t);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const roleId: any = searchParams.get("id")
@@ -133,7 +134,7 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                 <>
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         <div className="flex justify-end items-center gap-2">
-                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                            <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("role/list")}>
                                 <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>

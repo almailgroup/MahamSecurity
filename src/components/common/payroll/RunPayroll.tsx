@@ -16,10 +16,10 @@ import BulkLeaveApproveRejectModal from '@/modals/BulkLeaveApproveRejectModal'
 import Loading2 from "../loader2"
 import { getProfile } from "@/actions/authAction"
 import { handleApiError } from "@/lib/validation"
-import { useRouter } from "next/navigation"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { formatYear } from "@/utils/numeralUtils"
+import { useAppNavigation } from "@/hooks/useAppNavigation"
 
 enum PayrollStatus {
     PENDING = "PENDING",
@@ -30,6 +30,7 @@ enum PayrollStatus {
 }
 
 const RunPayroll = ({ t }: { t: (key: string) => string }) => {
+    const { navigateTo } = useAppNavigation();
     const generateMonthData = (
         year: number,
         salaryStatusByMonth: any[],
@@ -72,7 +73,6 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
         return months;
     };
-    const router = useRouter()
     const currentYear = moment().year()
     const [selectedYear, setSelectedYear] = useState(currentYear)
     const [selectedMonthIndex, setSelectedMonthIndex] = useState(
@@ -243,7 +243,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                 <Button
                                     variant="lightPrimary"
                                     size="sm"
-                                    onClick={() => router.back()}
+                                    onClick={() => navigateTo("payroll/list")}
                                     className="flex items-center gap-2"
                                 >
                                     <ArrowLeft className="w-4 h-4" />

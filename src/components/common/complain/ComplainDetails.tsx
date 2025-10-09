@@ -17,6 +17,7 @@ import IconPdf from "@/components/icons/IconPdf"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import { UserType } from "@/actions/clientCommon"
 import permissionProvider from "@/context/PermissionProvider"
+import { useAppNavigation } from "@/hooks/useAppNavigation"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL
 
 // Add these helper functions after the BASE_URL declaration
@@ -28,6 +29,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     const router = useRouter()
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { navigateTo } = useAppNavigation();
     const searchParams = useSearchParams() as { get: (key: string) => string | null }
     const complainId: any = searchParams.get("id")
     const [showError404, setShowError404] = useState(false)
@@ -121,7 +123,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                     </Button>
                                 )}
                         </div>
-                        <Button variant="lightPrimary" size="sm" onClick={() => router.back()} className="flex items-center gap-2">
+                        <Button variant="lightPrimary" size="sm" onClick={() => navigateTo("complain")} className="flex items-center gap-2">
                             <ArrowLeft className="w-4 h-4" />
                             {t("general_module.back")}
                         </Button>

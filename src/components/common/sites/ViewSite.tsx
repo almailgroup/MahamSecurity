@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { useState, useMemo, useEffect } from "react"
 import { useQuery } from "react-query"
-import { ArrowLeft, Edit3, Mail, Phone, MapPin, Globe, Building2, User, CheckCircle, Star, Calendar, Activity } from "lucide-react"
+import { ArrowLeft, Mail, Phone, MapPin, Building2, User, CheckCircle, Star, Calendar, Activity } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { handleApiError } from "@/lib/validation"
@@ -12,13 +12,16 @@ import { getOneSite } from "@/actions/siteAction"
 import Loading from "../loader"
 import Error404Container from "@/components/Other/Error/Error404"
 import moment from "moment"
+import { useAppNavigation } from "@/hooks/useAppNavigation"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 
-const ViewSite = ({ t }: { t: (key: string) => string }) => {
+const ViewSite = ({ t, webUser }: { t: (key: string) => string, webUser: string }) => {
+    const { navigateTo } = useAppNavigation();
     const router = useRouter()
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const siteId: any = searchParams.get("id")
+    const companyId = searchParams.get("companyId");
     const [countryId, setCountryId] = useState<any>()
     const [stateId, setStateId] = useState<any>()
     const [showError404, setShowError404] = useState(false)
@@ -121,14 +124,6 @@ const ViewSite = ({ t }: { t: (key: string) => string }) => {
         }
     }, [siteData])
 
-    const handleEdit = () => {
-        router.push(`/site/edit?id=${siteId}`)
-    }
-
-    const handleBack = () => {
-        router.push('/site/list')
-    }
-
     if (showError404 || (!siteId && !siteFetching)) {
         return <Error404Container />
     }
@@ -147,7 +142,7 @@ const ViewSite = ({ t }: { t: (key: string) => string }) => {
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         {/* <CardTitle>{t("site.edit_site")}</CardTitle> */}
                         <div className="flex justify-end items-center gap-2">
-                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                            <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo(`${webUser === "admin" ? `site/list?id=${companyId}` : "site/list"}`)}>
                                 <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>

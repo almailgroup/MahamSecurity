@@ -4,21 +4,16 @@ import { Input } from "@/components/ui/input";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
-import { FC, useState, useMemo, useEffect, useCallback } from "react";
+import { Loader, ArrowLeft } from "lucide-react";
+import { useState, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getGuardList } from "@/actions/authAction";
-import { addPayrollApi, payrollAddPayload, getOnePayroll, editPayrollApi, payrollEditPayload } from "@/actions/payrollAction"
-import Image from "next/image";
-import PhoneInput from "@/components/ui/phone-input";
-import { InputIcon } from "@/components/ui/input-icon";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { getOnePayroll, editPayrollApi, payrollEditPayload } from "@/actions/payrollAction"
 import { payRollValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
-import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
-import moment from "moment"
 import Loading from "../loader";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -33,27 +28,14 @@ export interface FileDetail {
     _id?: string;
 }
 
-const todayDate = new Date().toISOString().split("T")[0];
-
 const EditPayroll = ({ t }: { t: (key: string) => string }) => {
+    const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
-    const [countryId, setCountryId] = useState<any>()
-    const [stateId, setStateId] = useState<any>()
-    const [currentPage, setCurrentPage] = useState(1);
-    const [limit, setLimit] = useState(10);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const payrollSettingId: any = searchParams.get("id");
     const addPayrollSchema = payRollValidationSchema(t);
-
-    type GuardDoc = {
-        name: string;
-        size: number;
-        type: string;
-        path: string;
-        thumbnail: string | null;
-    };
 
     const { data: payrollData, isLoading, } = useQuery(
         useMemo(() => ["payrollList", payrollSettingId], [payrollSettingId]),
@@ -69,7 +51,6 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
             refetchOnWindowFocus: false,
         },
     )
-
 
     // Initialize formik with proper default values
     const formik = useFormik<payrollEditPayload>({
@@ -204,50 +185,6 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || []);
-
-        // Validate file types and sizes
-        const validFiles = files.filter(file => {
-            const isValidType = file.type.startsWith('image/') || file.type === 'application/pdf';
-            const isValidSize = file.size <= 10 * 1024 * 1024; // 10MB limit
-
-            if (!isValidType) {
-                toast.error(`${file.name} is not a valid file type. Only images and PDFs are allowed.`);
-                return false;
-            }
-
-            if (!isValidSize) {
-                toast.error(`${file.name} is too large. Maximum file size is 10MB.`);
-                return false;
-            }
-
-            return true;
-        });
-
-        if (validFiles.length === 0) return;
-
-        const uploadedDocs = validFiles.map((file: File) => {
-            const objectUrl = URL.createObjectURL(file);
-
-            return {
-                file,
-                name: file.name,
-                size: file.size,
-                type: file.type.startsWith('image/') ? 'image' : 'pdf',
-                path: objectUrl,
-                url: objectUrl,
-                thumbnail: null,
-            };
-        });
-
-        const currentAttachments = formik.values.attachments || [];
-        formik.setFieldValue('attachments', [...currentAttachments, ...uploadedDocs]);
-
-        // Clear the input value to allow uploading the same file again
-        e.target.value = '';
-    }, [formik.values.attachments, formik.setFieldValue]);
-
     const preventPlusMinus = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === "+" || e.key === "-") {
             e.preventDefault();
@@ -264,29 +201,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
-    const today = new Date();
-
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
-
-    const handleRemoveImage = useCallback((removeIndex: number) => {
-        const attachments = formik.values.attachments ?? [];
-        const removedItem = attachments[removeIndex];
-
-        // If it's an existing file with an _id, add it to removeDocument array
-        if (removedItem && removedItem._id) {
-            const updatedRemoveDocs = [...(formik.values.removeDocument || []), removedItem._id];
-            formik.setFieldValue("removeDocument", updatedRemoveDocs);
-        }
-
-        // If it has a blob URL, revoke it to prevent memory leaks
-        if (removedItem?.path && removedItem.path.startsWith('blob:')) {
-            URL.revokeObjectURL(removedItem.path);
-        }
-
-        // Remove the item from attachments
-        const updatedDocs = attachments.filter((_, i) => i !== removeIndex);
-        formik.setFieldValue("attachments", updatedDocs);
-    }, [formik.values.attachments, formik.values.removeDocument, formik.setFieldValue]);
+    const { handleSubmit, getFieldProps, setFieldValue } = formik;
 
     // Cleanup blob URLs on unmount
     useEffect(() => {
@@ -316,7 +231,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                 <Card className="mb-6">
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         <div className="flex justify-end items-center gap-2">
-                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                            <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("payroll/list")}>
                                 <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>

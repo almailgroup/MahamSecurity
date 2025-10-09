@@ -1,13 +1,12 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { useState, useMemo, useEffect, useCallback } from "react"
+import { useState, useMemo } from "react"
 import { useFormik, FormikProvider, ErrorMessage } from "formik"
-import { useMutation, useQuery, useQueryClient } from "react-query"
+import { useMutation, useQuery } from "react-query"
 import { toast } from "react-toastify"
-import { ArrowLeft, Loader, LocateFixed, Mail } from "lucide-react"
+import { ArrowLeft, Loader, Mail } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { createZodValidator, handleApiError } from "@/lib/validation"
 import { citiesList, countriesList, stateList } from "@/actions/authAction"
 import { addSite } from "@/actions/siteAction"
@@ -15,17 +14,15 @@ import { InputIcon } from "@/components/ui/input-icon"
 import { InputPassWord } from "@/components/ui/input-password"
 import PhoneInput from "@/components/ui/phone-input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-// import GoogleMapModal from "@/modals/GoogleMapModal"
 import { siteValidationSchema } from "@/validation/validations"
+import { useAppNavigation } from "@/hooks/useAppNavigation"
 
 const AddSite = ({ t }: { t: (key: string) => string }) => {
+    const { navigateTo } = useAppNavigation();
     const [btnLoading, setBtnLoading] = useState(false)
     const router = useRouter()
-    const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
-    const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true)
     const [countryId, setCountryId] = useState<any>()
     const [stateId, setStateId] = useState<any>()
-    const [allLocationData, setAllLocationData] = useState<any>()
     const schema = siteValidationSchema(t);
 
     // country list
@@ -351,7 +348,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
             <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                 {/* <CardTitle>{t("site.add_site")}</CardTitle> */}
                 <div className="flex justify-end items-center gap-2">
-                    <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                    <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("site/list")}>
                         <ArrowLeft className="me-1" /> {t("general_module.back")}
                     </Button>
                 </div>

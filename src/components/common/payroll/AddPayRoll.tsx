@@ -1,36 +1,21 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FC, useState, useMemo } from "react";
+import { useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
-// import { roleValidationSchema } from "@/validation/validations";
+import { Loader, ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { InputPassWord } from "@/components/ui/input-password";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { getGuardList } from "@/actions/authAction";
 import { addPayrollApi, payrollAddPayload } from "@/actions/payrollAction"
-
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { useFieldArray, useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { LocateFixed } from "lucide-react";
-import Image from "next/image";
-import PhoneInput from "@/components/ui/phone-input";
-import { InputIcon } from "@/components/ui/input-icon";
 import { payRollValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
-import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
-import moment from "moment"
 import Loading from "../loader";
-
-
-
-
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 export interface FileDetail {
     name: string;
     size: number;
@@ -41,34 +26,14 @@ export interface FileDetail {
     url: string;
 }
 
-const todayDate = new Date().toISOString().split("T")[0];
-
 const AddPayroll = ({ t }: { t: (key: string) => string }) => {
+    const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
-    const [countryId, setCountryId] = useState<any>()
-    const [stateId, setStateId] = useState<any>()
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const addPayrollSchema = payRollValidationSchema(t);
-
-    type GuardDoc = {
-        name: string;
-        size: number;
-        type: string;
-        path: string;
-        thumbnail: string | null;
-    };
-
-    interface FilePreview {
-        url: string
-        type: 'image' | 'pdf' | 'video'
-        file: File
-        preview?: string
-        thumbnail?: string
-    }
-
 
     const formik = useFormik<payrollAddPayload>({
         enableReinitialize: true,
@@ -179,11 +144,9 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-
-
     const { data: guardData, isFetching, isLoading, refetch, } = useQuery(
         ["guardList", currentPage, limit],
-        async () =>{
+        async () => {
             const isPermission = true
             const response = await getGuardList({
                 page: currentPage,
@@ -198,30 +161,6 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
             keepPreviousData: true,
         }
     );
-
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || []);
-
-        const uploadedDocs = files.map((file: File) => ({
-            file, // include actual File object here for uploading
-            name: file.name,
-            size: file.size,
-            type: file.type,
-            path: URL.createObjectURL(file), // only for preview
-            thumbnail: null,
-        }));
-
-        formik.setFieldValue('attachments', [
-            ...(formik.values.attachments || []),
-            ...uploadedDocs,
-        ]);
-    };
-
-    const handleRemoveImage = (index: number) => {
-        const updatedImages = [...(formik.values.attachments ?? [])];
-        updatedImages.splice(index, 1);
-        formik.setFieldValue("attachments", updatedImages);
-    };
 
     const preventPlusMinus = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === "+" || e.key === "-") {
@@ -238,10 +177,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
             }
         }
     };
-    const today = new Date();
-
-
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik;
 
     return (
         <>
@@ -252,7 +188,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         {/* <CardTitle>{t("guard_module.add_guard")}</CardTitle> */}
                         <div className="flex justify-end items-center gap-2">
-                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                            <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("payroll/list")}>
                                 <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>
@@ -276,7 +212,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 }}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
-                                                        <SelectValue placeholder={t("payroll.select_guard")} />
+                                                    <SelectValue placeholder={t("payroll.select_guard")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     <SelectGroup>
@@ -285,7 +221,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         {guardData && guardData?.length > 0 ? (
                                                             guardData?.map((pkg: any) => (
                                                                 <SelectItem key={pkg._id} value={pkg._id}>
-                                                                     {`${pkg.name} (${pkg.email})`}
+                                                                    {`${pkg.name} (${pkg.email})`}
                                                                 </SelectItem>
                                                             ))
                                                         ) : (
@@ -306,34 +242,34 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
 
                                         <div>
                                             <label htmlFor="basicWage" className="block text-md">{t("payroll.basicwage")}</label>
-                                            <Input id="basicWage" type="number" placeholder={t("payroll.enter_basicwage")} {...getFieldProps("basicWage")} onKeyDown={preventPlusMinus} onInput={limitToTwoDecimalPlaces}/>
+                                            <Input id="basicWage" type="number" placeholder={t("payroll.enter_basicwage")} {...getFieldProps("basicWage")} onKeyDown={preventPlusMinus} onInput={limitToTwoDecimalPlaces} />
                                             <ErrorMessage name="basicWage" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
 
                                         <div>
                                             <label htmlFor="grossWage" className="block text-md">{t("payroll.grosswage")}</label>
-                                            <Input id="grossWage" type="number" placeholder={t("payroll.enter_grosswage")} {...getFieldProps("grossWage")} onKeyDown={preventPlusMinus} onInput={limitToTwoDecimalPlaces}/>
+                                            <Input id="grossWage" type="number" placeholder={t("payroll.enter_grosswage")} {...getFieldProps("grossWage")} onKeyDown={preventPlusMinus} onInput={limitToTwoDecimalPlaces} />
                                             <ErrorMessage name="grossWage" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
 
                                         <div>
                                             <label htmlFor="netWage" className="block text-md">{t("payroll.netwage")}</label>
-                                            <Input id="netWage" type="number" placeholder={t("payroll.enter_netwage")} {...getFieldProps("netWage")} onKeyDown={preventPlusMinus} onInput={limitToTwoDecimalPlaces}/>
+                                            <Input id="netWage" type="number" placeholder={t("payroll.enter_netwage")} {...getFieldProps("netWage")} onKeyDown={preventPlusMinus} onInput={limitToTwoDecimalPlaces} />
                                             <ErrorMessage name="netWage" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
 
                                         <div>
                                             <label htmlFor="hourlyWage" className="block text-md">{t("payroll.hourlywage")}</label>
-                                            <Input id="hourlyWage" type="number" placeholder={t("payroll.enter_hourlywage")} {...getFieldProps("hourlyWage")} onKeyDown={preventPlusMinus} onInput={limitToTwoDecimalPlaces}/>
+                                            <Input id="hourlyWage" type="number" placeholder={t("payroll.enter_hourlywage")} {...getFieldProps("hourlyWage")} onKeyDown={preventPlusMinus} onInput={limitToTwoDecimalPlaces} />
                                             <ErrorMessage name="hourlyWage" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
                                         <div>
                                             <label htmlFor="overTimeWage" className="block text-sm">{t("payroll.overTimewage")} (HourlyWage Multiplier for overtime, e.g., 1.5 means 150%)</label>
-                                            <Input id="overTimeWage" type="number" placeholder={t("payroll.enter_overTimewage")} {...getFieldProps("overTimeWage")} onKeyDown={preventPlusMinus} onInput={limitToTwoDecimalPlaces}/>
+                                            <Input id="overTimeWage" type="number" placeholder={t("payroll.enter_overTimewage")} {...getFieldProps("overTimeWage")} onKeyDown={preventPlusMinus} onInput={limitToTwoDecimalPlaces} />
                                             <ErrorMessage name="overTimeWage" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 

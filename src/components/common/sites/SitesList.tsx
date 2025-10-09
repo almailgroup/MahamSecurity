@@ -18,6 +18,7 @@ import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
 import { convertToArabicNumerals } from "@/utils/numeralUtils"
+import { useAppNavigation } from "@/hooks/useAppNavigation"
 
 type Sites = {
     _id: string
@@ -27,6 +28,7 @@ type Sites = {
 }
 
 const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
+    const { navigateTo } = useAppNavigation();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const [searchText, setSearchText] = useState("")
@@ -89,7 +91,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
 
     const handleViewData = (data: any) => {
         setViewData(data)
-        router.push(`view?id=${data?._id}`);
+        router.push(`view?id=${data?._id}&companyId=${companyId}`);
     }
 
     // Handle image preview
@@ -380,8 +382,8 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                     </Select>
                 }
                 headerActions={
-                    ![UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType) ? (
-                        <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                    [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ? (
+                        <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("company")}>
                             <ArrowLeft className="me-1" /> {t("general_module.back")}
                         </Button>
                     ) : (

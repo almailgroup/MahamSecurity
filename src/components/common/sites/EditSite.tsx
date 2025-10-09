@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { useState, useMemo, useEffect, useCallback } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { useFormik, FormikProvider, ErrorMessage } from "formik"
 import { useMutation, useQuery, useQueryClient } from "react-query"
 import { toast } from "react-toastify"
@@ -17,8 +17,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { siteEditValidationSchema } from "@/validation/validations"
 import Loading from "../loader"
 import Error404Container from "@/components/Other/Error/Error404"
+import { useAppNavigation } from "@/hooks/useAppNavigation"
 
 const EditSite = ({ t }: { t: (key: string) => string }) => {
+    const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient()
     const [btnLoading, setBtnLoading] = useState(false)
     const router = useRouter()
@@ -28,7 +30,6 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true)
     const [countryId, setCountryId] = useState<any>()
     const [stateId, setStateId] = useState<any>()
-    const [allLocationData, setAllLocationData] = useState<any>()
     const [isDataLoaded, setIsDataLoaded] = useState(false)
     const schema = siteEditValidationSchema(t)
     const [showError404, setShowError404] = useState(false)
@@ -391,7 +392,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         {/* <CardTitle>{t("site.edit_site")}</CardTitle> */}
                         <div className="flex justify-end items-center gap-2">
-                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                            <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("site/list")}>
                                 <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>

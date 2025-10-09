@@ -7,13 +7,13 @@ import { useParams } from "next/navigation"
 type Props = {}
 
 export default function SiteViewpage({ }: Props) {
-  const params = useParams() as { lng: string };
-  const { lng } = params;
+  const params = useParams() as { lng: string, webUser: string };
+  const { lng, webUser } = params;
   const { t } = useTranslation(lng, "validations")
 
   return (
     <ContentLayout title={t("site.sites")}>
-      <ViewSite t={t} />
+      <ViewSite t={t} webUser={webUser} />
     </ContentLayout>
   )
 }

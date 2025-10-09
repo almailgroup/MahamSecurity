@@ -6,7 +6,6 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Loader, X, ArrowLeft } from "lucide-react";
-// import { roleValidationSchema } from "@/validation/validations";
 import { useRouter } from "next/navigation";
 import { InputPassWord } from "@/components/ui/input-password";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -18,12 +17,11 @@ import { addGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
-
-import moment from "moment"
 import FileUploader from "@/components/ui/FileUploader";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import IconPdf from "@/components/icons/IconPdf";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 export interface FileDetail {
     name: string;
@@ -35,58 +33,19 @@ export interface FileDetail {
     url: string;
 }
 
-type Permission = {
-    _id: string;
-    showName: string;
-};
-
-const formatDateForInput = (date: Date | null) => {
-    if (!date) return "";
-    return new Date(date).toISOString().split("T")[0];
-};
-
 const todayDate = new Date().toISOString().split("T")[0];
 
 const AddGuard = ({ t }: { t: (key: string) => string }) => {
+    const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
     const [countryId, setCountryId] = useState<any>()
     const [stateId, setStateId] = useState<any>()
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-    const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
-    const [allLocationData, setAllLocationData] = useState<any>();
-    const [selectedImages, setSelectedImages] = useState<File[]>([]);
-    const [guardDocument, setGuardDocument] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const addGuardSchema = addGuardValidationSchema(t);
-    const [imageError, setImageError] = useState("");
-
-
-    // const shouldDisableFields = useMemo(() => {
-    //     if (!editData?.fromDate) return false
-    //     const fromDate = new Date(editData.fromDate).toISOString().split("T")[0]
-    //     return fromDate < todayDate
-    // }, [editData?.fromDate])
-
-    type GuardDoc = {
-        name: string;
-        size: number;
-        type: string;
-        path: string;
-        thumbnail: string | null;
-    };
-
-    interface FilePreview {
-        url: string
-        type: 'image' | 'pdf' | 'video'
-        file: File
-        preview?: string
-        thumbnail?: string
-    }
-
-
 
     // country list
     const { data: countriesData, isFetching: countryFetching } = useQuery(
@@ -130,8 +89,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             refetchOnWindowFocus: false,
         },
     )
-
-
 
     const formik = useFormik<AddGuardPayload>({
         enableReinitialize: true,
@@ -289,7 +246,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         return city?.name || ""
     }
 
-
     const handleFromDateChange = (date: Date | undefined) => {
         // Fix: Handle undefined/cleared dates properly
         if (date) {
@@ -299,7 +255,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         }
         setFieldError("dateOfBirth", "") // Clear error when date is selected or cleared
     }
-
 
     const handleJoinDateChange = (date: Date | undefined) => {
         // Fix: Handle undefined/cleared dates properly
@@ -491,7 +446,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                 {/* <CardTitle>{t("guard_module.add_guard")}</CardTitle> */}
                 <div className="flex justify-end items-center gap-2">
-                    <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                    <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("guard/list")}>
                         <ArrowLeft className="me-1" /> {t("general_module.back")}
                     </Button>
                 </div>

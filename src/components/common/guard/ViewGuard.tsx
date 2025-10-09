@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useState, useMemo } from "react";
 import { useQuery } from "react-query";
 import { Calendar, Mail, ArrowLeft } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { getGuardByIdApi } from "@/actions/authAction";
 import Image from "next/image";
@@ -13,15 +13,15 @@ import Loading from "../loader";
 import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight, EyeIcon } from 'lucide-react';
 import ImagePreviewModal from "../ImagePreviewModal"
 import moment from "moment";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
-const ViewGuard = ({ t }: { t: (key: string) => string }) => {
-    const router = useRouter();
-
-    const [limit, setLimit] = useState(10);
+const ViewGuard = ({ t, webUser }: { t: (key: string) => string, webUser?: string }) => {
+    const { navigateTo } = useAppNavigation();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
+     const companyId = searchParams.get("companyId");
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
 
@@ -82,7 +82,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                 <Card className="mb-6">
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         <div className="flex justify-end items-center gap-2">
-                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                            <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo(`${webUser === "admin" ? `guard/list?id=${companyId}` : "guard/list"}`)}>
                                 <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>

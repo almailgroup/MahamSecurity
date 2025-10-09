@@ -2,15 +2,14 @@
 import { Button } from "@/components/ui/button"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "react-query"
-import Loading from "../loader"
 import { Badge } from "@/components/ui/badge"
 import { useRouter, useSearchParams } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
 import moment from "moment"
 import Error404Container from "@/components/Other/Error/Error404"
 import { approveRejectLeave, getLeaveDetails, LeavePayload } from "@/actions/leaveAction"
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { ArrowLeft, Calendar, Clock, User, FileText, CheckCircle, XCircle, AlertCircle } from "lucide-react"
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { ArrowLeft, Calendar, Clock, User, FileText } from "lucide-react"
 import Image from "next/image"
 import IconPdf from "@/components/icons/IconPdf"
 import ImagePreviewModal from "../ImagePreviewModal"
@@ -21,6 +20,7 @@ import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
 import permissionProvider from "@/context/PermissionProvider"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import { useAppNavigation } from "@/hooks/useAppNavigation"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Enums
@@ -45,6 +45,7 @@ export enum LeaveDurationType {
 }
 
 const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
+    const { navigateTo } = useAppNavigation();
     const router = useRouter()
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const leaveId: any = searchParams.get("id")
@@ -214,7 +215,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                         <Button
                             variant="lightPrimary"
                             size="sm"
-                            onClick={() => router.back()}
+                            onClick={() => navigateTo("leave")}
                             className="flex items-center gap-2"
                         >
                             <ArrowLeft className="w-4 h-4" />

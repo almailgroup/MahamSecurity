@@ -22,6 +22,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { handleApiError } from "@/lib/validation";
 import permissionProvider from "@/context/PermissionProvider";
 import GuardTable from "@/components/common/dashboard/guardTable";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
   const [loading, setLoading] = useState(false);
@@ -78,8 +79,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
               iconClassName={"bg-primary/20 text-primary"}
               icon={<Building2 size={28} />}
               title={t("dashboard.total_companies")}
-              count={cardData?.company?.totalCompanies ?? 0}
-              badgeCount={`${cardData?.company?.todayCompanies ?? 0} ${t(
+              count={convertToArabicNumerals(String(cardData?.company?.totalCompanies ?? 0), lng)}
+              badgeCount={`${convertToArabicNumerals(String(cardData?.company?.todayCompanies ?? 0), lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -91,8 +92,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
               iconClassName={"bg-primary/20 text-primary"}
               icon={<MapPin size={28} />}
               title={t("dashboard.total_sites")}
-              count={cardData?.sites?.totalSites ?? 0}
-              badgeCount={`${cardData?.sites?.todaySites ?? 0} ${t(
+              count={convertToArabicNumerals(String(cardData?.sites?.totalSites ?? 0), lng)}
+              badgeCount={`${convertToArabicNumerals(String(cardData?.sites?.todaySites ?? 0), lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -104,8 +105,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
               iconClassName={"bg-primary/20 text-primary"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
-              count={cardData?.guard?.totalGuards ?? 0}
-              badgeCount={`${cardData?.guard?.todayGuards ?? 0} ${t(
+              count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
+              badgeCount={`${convertToArabicNumerals(String(cardData?.guard?.todayGuards ?? 0), lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -123,8 +124,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
               iconClassName={"bg-primary/20 text-primary"}
               icon={<MapPin size={28} />}
               title={t("dashboard.total_sites")}
-              count={cardData?.sites?.totalSites ?? 0}
-              badgeCount={`${cardData?.sites?.todaySites ?? 0} ${t(
+              count={convertToArabicNumerals(String(cardData?.sites?.totalSites ?? 0), lng)}
+              badgeCount={`${convertToArabicNumerals(String(cardData?.sites?.todaySites ?? 0), lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -136,8 +137,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
               iconClassName={"bg-primary/20 text-primary"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
-              count={cardData?.guard?.totalGuards ?? 0}
-              badgeCount={`${cardData?.guard?.todayGuards ?? 0} ${t(
+              count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
+              badgeCount={`${convertToArabicNumerals(String(cardData?.guard?.todayGuards ?? 0), lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -154,8 +155,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
               iconClassName={"bg-primary/20 text-primary"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
-              count={cardData?.guard?.totalGuards ?? 0}
-              badgeCount={`${cardData?.guard?.todayGuards ?? 0} ${t(
+              count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
+              badgeCount={`${convertToArabicNumerals(String(cardData?.guard?.todayGuards ?? 0), lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -167,8 +168,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
               iconClassName={"bg-primary/20 text-primary"}
               icon={<UserRound size={28} />}
               title={t("dashboard.total_visitors")}
-              count={cardData?.visitor?.totalVisitors ?? 0}
-              badgeCount={`${cardData?.visitor?.todayVisitors ?? 0} ${t(
+              count={convertToArabicNumerals(String(cardData?.visitor?.totalVisitors ?? 0), lng)}
+              badgeCount={`${convertToArabicNumerals(String(cardData?.visitor?.todayVisitors ?? 0), lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -180,8 +181,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
               iconClassName={"bg-primary/20 text-primary"}
               icon={<ClipboardList size={28} />}
               title={t("dashboard.total_tasks")}
-              count={cardData?.task?.totalTasks ?? 0}
-              badgeCount={`${cardData?.task?.todayTasks ?? 0} ${t(
+              count={convertToArabicNumerals(String(cardData?.task?.totalTasks ?? 0), lng)}
+              badgeCount={`${convertToArabicNumerals(String(cardData?.task?.todayTasks ?? 0), lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}

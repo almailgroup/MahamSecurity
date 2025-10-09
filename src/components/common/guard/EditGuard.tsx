@@ -20,48 +20,26 @@ const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 import React, { useRef } from 'react';
 import Loading from "../loader";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
-import moment from "moment"
 import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
-
-type Permission = {
-    _id: string;
-    showName: string;
-};
-
-const formatDateForInput = (date: Date | null) => {
-    if (!date) return "";
-    return new Date(date).toISOString().split("T")[0];
-};
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 const todayDate = new Date().toISOString().split("T")[0];
 
 const EditGuard = ({ t }: { t: (key: string) => string }) => {
+    const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
     const [countryId, setCountryId] = useState<any>()
     const [stateId, setStateId] = useState<any>()
-    const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
-    const [allLocationData, setAllLocationData] = useState<any>();
-    const [guardDocument, setGuardDocument] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
     const updateGuardSchema = updateGuardValidationSchema(t);
     const [isDataLoaded, setIsDataLoaded] = useState(false)
-    const [selectedImage, setSelectedImage] = useState<string | null>();
-    const [uploadedImage, setUploadedImage] = useState("");
-
-    type GuardDoc = {
-        name: string;
-        size: number;
-        type: string;
-        path: string;
-        thumbnail: string | null;
-    };
 
     // country list
     const listCountriesQueryKey: [string] = useMemo(() => ["list-countries"], [])
@@ -336,8 +314,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         return city?.name || ""
     }
 
-
-
     // FIX 7: Enhanced useEffect to clear invalid selections
     useEffect(() => {
         if (statesData && formik.values.stateId) {
@@ -461,7 +437,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
-
     // Helper function to get file icon for non-images
     const getFileIcon = (fileType: string) => {
         if (fileType === 'application/pdf') {
@@ -498,7 +473,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         {/* <CardTitle>{t("guard_module.edit_guard")}</CardTitle> */}
                         <div className="flex justify-end items-center gap-2">
-                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                            <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("guard/list")}>
                                 <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>

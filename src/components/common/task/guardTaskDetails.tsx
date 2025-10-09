@@ -20,6 +20,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 type task = {
     _id: string
@@ -34,6 +35,7 @@ type task = {
 }
 
 const TaskDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+    const { navigateTo } = useAppNavigation();
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -267,7 +269,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerActions={
-                    <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                    <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("task")}>
                         <ArrowLeft className="me-1" /> {t("general_module.back")}
                     </Button>
                 }
