@@ -12,7 +12,6 @@ export interface DataResponse {
     status: 1
 }
 
-
 export async function listPublicCms(type: number, lng: string) {
     try {
         cookies().set("i18next", lng)

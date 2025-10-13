@@ -78,7 +78,10 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                             tickLine={false}
                             axisLine={false}
                             tickMargin={5}
-                            tickFormatter={(value) => moment().month(value).format("MMM")}
+                            tickFormatter={(value) => {
+                                const monthKey = value?.trim().toLowerCase();
+                                return t(`shortMonth.${monthKey}`) || value;
+                            }}
                             interval={0}
                         />
                         <YAxis
@@ -92,8 +95,8 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                             content={
                                 <ChartTooltipContent
                                     indicator="dot"
-                                    valueFormatter={(value) => `$${value}`}
-                                    labelFormatter={(value) => moment().month(value).format("MMMM") || ""} />
+                                    labelFormatter={(value) => t(`months.${value?.toLowerCase()}`)}
+                                />
                             }
                         />
                         <Area

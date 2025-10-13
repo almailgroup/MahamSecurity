@@ -702,6 +702,20 @@
     "nov": "نوفمبر",
     "dec": "ديسمبر"
   },
+  "shortMonth": {
+    "january": "يناير",
+    "february": "فبراير",
+    "march": "مارس",
+    "april": "أبريل",
+    "may": "يمكن",
+    "june": "يونيو",
+    "july": "يوليو",
+    "august": "أغسطس",
+    "september": "سبتمبر",
+    "october": "أكتوبر",
+    "november": "نوفمبر",
+    "december": "ديسمبر"
+  },
   "payroll": {
     "payroll": "الرواتب",
     "payroll_list": "قائمة الرواتب",
