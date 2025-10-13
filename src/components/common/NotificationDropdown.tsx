@@ -23,6 +23,7 @@ import { toast } from "react-toastify"
 import { useRouter } from "next/navigation"
 import { SocketContext } from "@/context/SocketProvider"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import { convertToArabicNumerals } from "@/utils/numeralUtils"
 
 export function formatTime(dateString: string) {
   const date = new Date(dateString)
@@ -124,7 +125,9 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, web
             <Bell className="size-[18px]" />
             {connected && notificationCount > 0 && (
               <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] size-4 font-bold rounded-full flex items-center justify-center px-0.5">
-                {notificationCount > 99 ? "99+" : notificationCount}
+                {notificationCount > 99
+                  ? `${convertToArabicNumerals("99", lng)}${lng === "ar" ? "＋" : "+"}`
+                  : convertToArabicNumerals(String(notificationCount ?? 0), lng)}
               </span>
             )}
           </Button>
