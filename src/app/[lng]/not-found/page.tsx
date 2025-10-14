@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import PageNotFound from "@/components/common/PageNotFound";
 

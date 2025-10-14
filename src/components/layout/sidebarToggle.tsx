@@ -1,13 +1,15 @@
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import { GlobalActionType, useGlobalContext } from "@/providers/GlobalContextProvider"
-import { ChevronLeft } from "lucide-react"
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useGlobalContext } from "@/providers/GlobalContextProvider";
+import { ChevronLeft } from "lucide-react";
 
-type sidebarToggleProps = {
-}
+type sidebarToggleProps = {};
 
 const SidebarToggle = ({ }: sidebarToggleProps) => {
-    const { state: { sidebarToogleFlag }, handleSidebarToogle } = useGlobalContext()
+    const {
+        state: { sidebarToogleFlag },
+        handleSidebarToogle,
+    } = useGlobalContext();
 
     return (
         <div className="invisible lg:visible absolute top-[12px] -end-[16px] z-20">
@@ -25,7 +27,7 @@ const SidebarToggle = ({ }: sidebarToggleProps) => {
                 />
             </Button>
         </div>
-    )
-}
+    );
+};
 
-export default SidebarToggle
+export default SidebarToggle;

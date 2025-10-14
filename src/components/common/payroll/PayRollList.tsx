@@ -1,53 +1,53 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Edit } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import { getPayrollList } from "@/actions/payrollAction"
-import Loading from "../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import ImagePreviewModal from "../ImagePreviewModal"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { useRouter } from "next/navigation"
-import { handleApiError } from "@/lib/validation"
-import PaySlipIcon from "@/components/icons/PaySlipIcon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import { UserType } from "@/actions/clientCommon"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Edit } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import { getPayrollList } from "@/actions/payrollAction";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import ImagePreviewModal from "../ImagePreviewModal";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { useRouter } from "next/navigation";
+import { handleApiError } from "@/lib/validation";
+import PaySlipIcon from "@/components/icons/PaySlipIcon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { UserType } from "@/actions/clientCommon";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type Guard = {
-    _id: string
-    profileImage?: string
-    name: string
-    email: string
-    isActive: boolean
-    joinDate: string
-    guardType: string
-    guard: string
-    isReleasedAllMonthSalary: boolean
+    _id: string;
+    profileImage?: string;
+    name: string;
+    email: string;
+    isActive: boolean;
+    joinDate: string;
+    guardType: string;
+    guard: string;
+    isReleasedAllMonthSalary: boolean;
     guardDetails: {
-        name: string
-        email: string
-        isDeleted: number
-    },
-    hasValidWorkPeriod: boolean
-}
+        name: string;
+        email: string;
+        isDeleted: number;
+    };
+    hasValidWorkPeriod: boolean;
+};
 
-const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
+const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const [searchText, setSearchText] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
-    const [companyModal, setCompanyModal] = useState(false)
-    const [editDeviceData, setEditDeviceData] = useState<Guard | null>(null)
-    const [imagePreviewModal, setImagePreviewModal] = useState(false)
-    const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+    const [companyModal, setCompanyModal] = useState(false);
+    const [editDeviceData, setEditDeviceData] = useState<Guard | null>(null);
+    const [imagePreviewModal, setImagePreviewModal] = useState(false);
+    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
     const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
     const [viewData, setViewData] = useState<Guard | null>(null);
@@ -55,19 +55,14 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
 
     const [statusFilter, setStatusFilter] = useState("");
 
-
     // Create query key for react-query
     const {
         data: payrollData,
         isFetching,
         refetch,
     } = useQuery(
-        useMemo(
-            () => ["payrollList", currentPage, limit, searchText],
-            [currentPage, limit, searchText]
-        ),
+        useMemo(() => ["payrollList", currentPage, limit, searchText], [currentPage, limit, searchText]),
         async () => {
-
             const params = {
                 search: searchText,
                 page: currentPage,
@@ -75,8 +70,8 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
             };
             const response = await getPayrollList(params);
             if (response?.status == 2) {
-                handleApiError(response)
-                return []
+                handleApiError(response);
+                return [];
             }
             setTotal(response.meta.total);
             return response.data;
@@ -87,65 +82,65 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
             onSuccess: (data) => {
                 // Move setTotal to onSuccess callback
                 if (data?.meta?.total !== undefined) {
-                    setTotal(data.meta.total)
+                    setTotal(data.meta.total);
                 }
-            }
+            },
         }
     );
 
     // Handle search input
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     // Handle page change
     const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
+        setCurrentPage(page);
+    };
 
     // Handle rows per page change
     const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
+        setLimit(newLimit);
+        setCurrentPage(1); // Reset to first page when changing limit
+    };
 
     // Handle edit Guard
     const handleEditData = (data: Guard) => {
-        setEditData(data)
+        setEditData(data);
         router.push(`edit?id=${data?._id}`);
-    }
+    };
 
     // Handle pay slip
     const handlePaySlip = (data: Guard) => {
-        setPaySlipData(data)
+        setPaySlipData(data);
         router.push(`payslip?id=${data?.guard}`);
-    }
+    };
 
     // Handle edit Guard
     const handleViewData = (data: Guard) => {
-        setViewData(data)
+        setViewData(data);
         router.push(`view?id=${data?._id}`);
-    }
+    };
 
     // Handle modal close
     const handleModalClose = () => {
-        setCompanyModal(false)
-        setEditDeviceData(null)
+        setCompanyModal(false);
+        setEditDeviceData(null);
         // refetch() // Refresh data after modal closes
-    }
+    };
 
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
-        setImagePreviewLink(imageUrl)
-        setImagePreviewModal(true)
-    }
+        setImagePreviewLink(imageUrl);
+        setImagePreviewModal(true);
+    };
 
     // Handle image modal close
     const handleImageModalClose = () => {
-        setImagePreviewLink("")
-        setImagePreviewModal(false)
-    }
+        setImagePreviewLink("");
+        setImagePreviewModal(false);
+    };
 
     // const handleChangeStatus = async (data: any) => {
     //     const confirmed = await Swal.fire({
@@ -222,7 +217,9 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
         {
             accessorKey: "id",
             header: t("payroll.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "guardDetails.name",
@@ -253,14 +250,11 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
             header: t("payroll.hourlywage"),
             cell: ({ getValue }) => `$${getValue() ?? 0}`,
         },
-
-
-    ]
+    ];
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
-    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-        permissions.includes("payroll_setting_update") ||
-        permissions.includes("payroll_summary")
-    );
+    const isSupervisorWithPermissions =
+        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        (permissions.includes("payroll_setting_update") || permissions.includes("payroll_summary"));
     {
         (isCompany || isSupervisorWithPermissions) &&
             columns.push({
@@ -270,20 +264,12 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {(
-                                    (
-                                        (row.original?.guardDetails?.isDeleted === 1 && !row.original?.isReleasedAllMonthSalary) ||
-                                        row.original?.guardDetails?.isDeleted !== 1
-                                    ) &&
+                                {((row.original?.guardDetails?.isDeleted === 1 && !row.original?.isReleasedAllMonthSalary) ||
+                                    row.original?.guardDetails?.isDeleted !== 1) &&
                                     row.original?.hasValidWorkPeriod &&
-                                    (
-                                        [UserType.COMPANY].includes(adminData.userType) ||
-                                        (
-                                            [UserType.SUPERVISOR].includes(adminData.userType) &&
-                                            permissions.includes("payroll_setting_update")
-                                        )
-                                    )
-                                ) && (
+                                    ([UserType.COMPANY].includes(adminData.userType) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("payroll_setting_update"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -306,7 +292,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button size="icon-sm" variant="default" onClick={() => handlePaySlip(row.original)}>
-                                                    <PaySlipIcon className={'size-5'} />
+                                                    <PaySlipIcon className={"size-5"} />
                                                 </Button>
                                             </TooltipTrigger>
                                             <TooltipContent>
@@ -316,9 +302,9 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
                                     )}
                             </div>
                         </TooltipProvider>
-                    )
+                    );
                 },
-            })
+            });
     }
 
     return (
@@ -379,7 +365,6 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
                             )} */}
                     </div>
                 }
-
             />
             {imagePreviewModal && (
                 <ImagePreviewModal
@@ -389,7 +374,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
                 />
             )}
         </>
-    )
-}
+    );
+};
 
-export default PayRollList
+export default PayRollList;

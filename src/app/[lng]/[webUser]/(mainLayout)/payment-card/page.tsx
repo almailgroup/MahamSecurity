@@ -1,11 +1,11 @@
-import COD from "@/components/common/payment-card/COD"
-import CreditCard from "@/components/common/payment-card/CreditCard"
-import DebitCard from "@/components/common/payment-card/DebitCard"
-import EMI from "@/components/common/payment-card/EMI"
-import NetBanking from "@/components/common/payment-card/NetBanking"
-import { ContentLayout } from "@/components/layout/contentLayout"
+import COD from "@/components/common/payment-card/COD";
+import CreditCard from "@/components/common/payment-card/CreditCard";
+import DebitCard from "@/components/common/payment-card/DebitCard";
+import EMI from "@/components/common/payment-card/EMI";
+import NetBanking from "@/components/common/payment-card/NetBanking";
+import { ContentLayout } from "@/components/layout/contentLayout";
 
-type Props = {}
+type Props = {};
 
 const Page = (props: Props) => {
   return (
@@ -18,7 +18,7 @@ const Page = (props: Props) => {
         <NetBanking />
       </div>
     </ContentLayout>
-  )
-}
+  );
+};
 
-export default Page
+export default Page;

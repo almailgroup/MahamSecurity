@@ -1,49 +1,56 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Edit, Plus, Trash2 } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import Loading from "../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import Swal from "sweetalert2"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { useRouter } from "next/navigation"
-import { handleApiError } from "@/lib/validation"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Edit, Plus, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import Swal from "sweetalert2";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { useRouter } from "next/navigation";
+import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { deleteRole, roleList, RolePayload, updateRoleStatus } from "@/actions/roleAction"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import { UserType } from "@/actions/clientCommon"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
+import { deleteRole, roleList, RolePayload, updateRoleStatus } from "@/actions/roleAction";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { UserType } from "@/actions/clientCommon";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
-const RoleList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
+const RoleList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
+    const [searchText, setSearchText] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
     const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
 
-    const { data: listData, isFetching, refetch } = useQuery(
-        useMemo(() => ["role-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
+    const {
+        data: listData,
+        isFetching,
+        refetch,
+    } = useQuery(
+        useMemo(
+            () => ["role-list", currentPage, limit, searchText, filterOption],
+            [currentPage, limit, searchText, filterOption]
+        ),
         async () => {
             const response = await roleList({
                 search: searchText,
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-            })
+            });
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            setTotal(response.meta.total)
-            return response.data
+            setTotal(response.meta.total);
+            return response.data;
         },
         {
             enabled: true,
@@ -53,24 +60,24 @@ const RoleList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
 
     // Handle search input
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     // Handle page change
     const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
+        setCurrentPage(page);
+    };
 
     // Handle rows per page change
     const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
+        setLimit(newLimit);
+        setCurrentPage(1); // Reset to first page when changing limit
+    };
 
     const handleEditData = (data: RolePayload) => {
         router.push(`edit?id=${data?._id}`);
-    }
+    };
 
     // update status
     const handleChangeStatus = async (data: RolePayload) => {
@@ -110,7 +117,6 @@ const RoleList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
         }
     };
 
-
     const handleDelete = async (data: RolePayload) => {
         const confirmed = await Swal.fire({
             title: t("role.deleteConfirmTitle"),
@@ -145,13 +151,14 @@ const RoleList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
         }
     };
 
-
     // Define table columns
     const columns: ColumnDef<RolePayload>[] = [
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "roleName",
@@ -165,8 +172,7 @@ const RoleList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 const canUpdateStatus =
                     [UserType.COMPANY].includes(adminData.userType) ||
                     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_update")) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                        permissions.includes("supervisor_role_update"));
+                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_role_update"));
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link" disabled={!canUpdateStatus}>
                         <Badge variant={data?.status === 1 ? "lightSuccess" : "lightDanger"}>
@@ -176,60 +182,70 @@ const RoleList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 );
             },
         },
-    ]
+    ];
 
     const isCompany = [UserType.COMPANY, UserType.ADMIN].includes(adminData.userType);
-    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-        permissions.includes("supervisor_role_delete") ||
-        permissions.includes("supervisor_role_update")
-    );
-    const isSubAdminWithPermissions = [UserType.SUB_ADMIN].includes(adminData.userType) && (
-        permissions.includes("admin_role_delete") ||
-        permissions.includes("admin_role_update")
-    );
+    const isSupervisorWithPermissions =
+        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        (permissions.includes("supervisor_role_delete") || permissions.includes("supervisor_role_update"));
+    const isSubAdminWithPermissions =
+        [UserType.SUB_ADMIN].includes(adminData.userType) &&
+        (permissions.includes("admin_role_delete") || permissions.includes("admin_role_update"));
 
     {
         (isCompany || isSupervisorWithPermissions || isSubAdminWithPermissions) &&
-            columns.push(
-                {
-                    id: "actions",
-                    header: t("general_module.action"),
-                    cell: ({ row }) => {
-                        return (
-                            <TooltipProvider>
-                                <div className="flex items-center gap-2">
-                                    {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_update")) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_role_update"))) && (
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                                        <Edit size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("general_module.edit")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        )}
-                                    {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_delete")) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_role_delete"))) && (
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                                        <Trash2 size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("general_module.delete")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        )}
-                                </div>
-                            </TooltipProvider>
-                        )
-                    },
-                }
-            )
+            columns.push({
+                id: "actions",
+                header: t("general_module.action"),
+                cell: ({ row }) => {
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("admin_role_update")) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("supervisor_role_update"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleEditData(row.original)}
+                                                >
+                                                    <Edit size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.edit")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("admin_role_delete")) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("supervisor_role_delete"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightDanger"
+                                                    onClick={() => handleDelete(row.original)}
+                                                >
+                                                    <Trash2 size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.delete")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                            </div>
+                        </TooltipProvider>
+                    );
+                },
+            });
     }
 
     return (
@@ -272,8 +288,10 @@ const RoleList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 }
                 headerActions={
                     <>
-                        {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_add")) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_role_add"))) && (
+                        {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
+                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_add")) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                permissions.includes("supervisor_role_add"))) && (
                                 <Button type="button" onClick={() => router.push("add")}>
                                     <Plus className="mr-2 h-4 w-4" />
                                     {t("role.add_role")}
@@ -283,7 +301,7 @@ const RoleList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 }
             />
         </>
-    )
-}
+    );
+};
 
-export default RoleList
+export default RoleList;

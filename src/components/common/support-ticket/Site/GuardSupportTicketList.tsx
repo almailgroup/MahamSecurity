@@ -1,45 +1,52 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { MessagesSquare } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import Loading from "../../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { useRouter } from "next/navigation"
-import { handleApiError } from "@/lib/validation"
+"use client";
+import { Button } from "@/components/ui/button";
+import { MessagesSquare } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import Loading from "../../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { useRouter } from "next/navigation";
+import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import moment from "moment"
-import { supportTicketList, TicketDetailsPayload } from "@/actions/supportTicketAction"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
+import moment from "moment";
+import { supportTicketList, TicketDetailsPayload } from "@/actions/supportTicketAction";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
-const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
-    const [openModal, setOpenModal] = useState(false)
+const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const [searchText, setSearchText] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+    const [openModal, setOpenModal] = useState(false);
     const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
 
-    const { data: listData, isFetching, refetch } = useQuery(
-        useMemo(() => ["guard-site-ticket-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
+    const {
+        data: listData,
+        isFetching,
+        refetch,
+    } = useQuery(
+        useMemo(
+            () => ["guard-site-ticket-list", currentPage, limit, searchText, filterOption],
+            [currentPage, limit, searchText, filterOption]
+        ),
         async () => {
             const response = await supportTicketList({
                 search: searchText,
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-                userType: "5" // for GUARD tickets
-            })
+                userType: "5", // for GUARD tickets
+            });
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            setTotal(response.meta.total)
-            return response.data
+            setTotal(response.meta.total);
+            return response.data;
         },
         {
             enabled: true,
@@ -49,31 +56,33 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string, lng: strin
 
     // Handle search input
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     // Handle page change
     const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
+        setCurrentPage(page);
+    };
 
     // Handle rows per page change
     const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
+        setLimit(newLimit);
+        setCurrentPage(1); // Reset to first page when changing limit
+    };
 
     const handleMessageData = (data: TicketDetailsPayload) => {
         router.push(`chat?id=${data?.ticketId}`);
-    }
+    };
 
     // Define table columns
     const columns: ColumnDef<TicketDetailsPayload>[] = [
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "userData.name",
@@ -85,12 +94,8 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string, lng: strin
             cell: ({ getValue }) => {
                 const value = getValue() as string;
                 const truncated = value.length > 30 ? value.slice(0, 30) + "..." : value;
-                return (
-                    <div title={value}>
-                        {truncated}
-                    </div>
-                );
-            }
+                return <div title={value}>{truncated}</div>;
+            },
         },
         {
             accessorKey: "ticketNo",
@@ -107,9 +112,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string, lng: strin
 
                 return (
                     <button className="btn btn-link">
-                        <Badge variant={variants[data?.status]}>
-                            {labels[data?.status] || "-"}
-                        </Badge>
+                        <Badge variant={variants[data?.status]}>{labels[data?.status] || "-"}</Badge>
                     </button>
                 );
             },
@@ -131,7 +134,11 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string, lng: strin
                         <div className="flex items-center gap-2">
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleMessageData(row.original)}>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightPrimary"
+                                        onClick={() => handleMessageData(row.original)}
+                                    >
                                         <MessagesSquare size={20} />
                                     </Button>
                                 </TooltipTrigger>
@@ -141,10 +148,10 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string, lng: strin
                             </Tooltip>
                         </div>
                     </TooltipProvider>
-                )
+                );
             },
         },
-    ]
+    ];
 
     return (
         <>
@@ -185,12 +192,11 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string, lng: strin
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
-
                     </>
                 }
             />
         </>
-    )
-}
+    );
+};
 
-export default GuardSupportTicket
+export default GuardSupportTicket;

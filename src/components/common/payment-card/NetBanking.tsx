@@ -1,17 +1,17 @@
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
-import H5 from "@/components/ui/h5"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import Image from "next/image"
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import H5 from "@/components/ui/h5";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-type Props = {
-}
+type Props = {};
 
 const NetBanking = ({ }: Props) => {
     return (
         <Card className="">
-            <CardHeader className="pb-0 xl:pb-0"><H5>Net Banking</H5></CardHeader>
+            <CardHeader className="pb-0 xl:pb-0">
+                <H5>Net Banking</H5>
+            </CardHeader>
             <CardContent>
                 <Input type="text" placeholder="AC Holder name" className="mb-3" />
                 <Input type="text" placeholder="Account number" className="mb-3" />
@@ -35,10 +35,12 @@ const NetBanking = ({ }: Props) => {
                 <Input type="text" placeholder="Other Details" className="" />
             </CardContent>
             <CardFooter className="justify-end pt-0 xl:pt-0">
-                <Button className="" size={'sm'}>Submit</Button>
+                <Button className="" size={"sm"}>
+                    Submit
+                </Button>
             </CardFooter>
         </Card>
-    )
-}
+    );
+};
 
-export default NetBanking 
+export default NetBanking;

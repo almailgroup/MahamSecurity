@@ -1,42 +1,42 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import { sitesList, updateSiteStatus, deleteSite } from "@/actions/siteAction"
-import Loading from "../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import Swal from "sweetalert2"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { useRouter, useSearchParams } from "next/navigation"
-import { handleApiError } from "@/lib/validation"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import { sitesList, updateSiteStatus, deleteSite } from "@/actions/siteAction";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import Swal from "sweetalert2";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { useRouter, useSearchParams } from "next/navigation";
+import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { UserType } from "@/actions/clientCommon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
-import { useAppNavigation } from "@/hooks/useAppNavigation"
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 type Sites = {
-    _id: string
-    profileImage?: string
-    name: string
-    email: string
-}
+    _id: string;
+    profileImage?: string;
+    name: string;
+    email: string;
+};
 
-const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
+const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const { navigateTo } = useAppNavigation();
     const useStore = useAuthStore();
     const { adminData } = useStore();
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
-    const [imagePreviewModal, setImagePreviewModal] = useState(false)
-    const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+    const [searchText, setSearchText] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+    const [imagePreviewModal, setImagePreviewModal] = useState(false);
+    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
     const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
     const [viewData, setViewData] = useState<Sites | null>(null);
@@ -44,8 +44,15 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
     const companyId: any = searchParams.get("id");
     const { permissions } = permissionProvider();
 
-    const { data: siteData, isFetching, refetch } = useQuery(
-        useMemo(() => ["SiteList", currentPage, limit, searchText, filterOption, companyId], [currentPage, limit, searchText, filterOption, companyId]),
+    const {
+        data: siteData,
+        isFetching,
+        refetch,
+    } = useQuery(
+        useMemo(
+            () => ["SiteList", currentPage, limit, searchText, filterOption, companyId],
+            [currentPage, limit, searchText, filterOption, companyId]
+        ),
         async () => {
             const response = await sitesList({
                 companyId: companyId,
@@ -53,12 +60,12 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 page: currentPage,
                 limit: limit,
                 isActive: filterOption,
-            })
+            });
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            setTotal(response.meta.total)
-            return response.data
+            setTotal(response.meta.total);
+            return response.data;
         },
         {
             enabled: true,
@@ -66,45 +73,44 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
         }
     );
 
-
     // Handle search input
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     // Handle page change
     const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
+        setCurrentPage(page);
+    };
 
     // Handle rows per page change
     const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
+        setLimit(newLimit);
+        setCurrentPage(1); // Reset to first page when changing limit
+    };
 
     // Handle edit site
     const handleEditData = (data: any) => {
         router.push(`edit?id=${data?._id}`);
-    }
+    };
 
     const handleViewData = (data: any) => {
-        setViewData(data)
+        setViewData(data);
         router.push(`view?id=${data?._id}&companyId=${companyId}`);
-    }
+    };
 
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
-        setImagePreviewLink(imageUrl)
-        setImagePreviewModal(true)
-    }
+        setImagePreviewLink(imageUrl);
+        setImagePreviewModal(true);
+    };
 
     // Handle image modal close
     const handleImageModalClose = () => {
-        setImagePreviewLink("")
-        setImagePreviewModal(false)
-    }
+        setImagePreviewLink("");
+        setImagePreviewModal(false);
+    };
 
     const handleChangeStatus = async (data: any) => {
         const action = data.isActive === 1 ? t("common.inactive") : t("common.active");
@@ -126,11 +132,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                         Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToUpdate"), "error");
                         return false;
                     } else {
-                        Swal.fire(
-                            t("common.success"),
-                            t("site.statusSuccess", { status } as any),
-                            "success"
-                        );
+                        Swal.fire(t("common.success"), t("site.statusSuccess", { status } as any), "success");
                         return true;
                     }
                 } catch (error: any) {
@@ -146,7 +148,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
         }
     };
 
-    // Handle delete 
+    // Handle delete
     const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
             title: t("site.deleteConfirmTitle"),
@@ -163,34 +165,32 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                     const response = await deleteSite(data?._id);
                     if (response.status == 2) {
                         Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
-                        return false
+                        return false;
                     } else {
-                        Swal.fire(
-                            t("common.success"),
-                            t("site.deleteSuccess"),
-                            "success"
-                        );
-                        return true
+                        Swal.fire(t("common.success"), t("site.deleteSuccess"), "success");
+                        return true;
                     }
                 } catch (error: any) {
-                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
-                    return false
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
-        })
+        });
 
         if (confirmed.isConfirmed) {
-            refetch()
+            refetch();
         }
-    }
+    };
 
     // Define table columns
     const columns: ColumnDef<Sites>[] = [
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         // {
         //     accessorKey: "profileImage",
@@ -240,8 +240,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
 
                 const canUpdateStatus =
                     [UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                        permissions.includes("site_update"));
+                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_update"));
 
                 const badgeElement = (
                     <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
@@ -265,36 +264,37 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 );
             },
         },
-    ]
+    ];
     const isAdmin = [UserType.ADMIN].includes(adminData.userType);
     const isSubAdminWithPermissions =
-        [UserType.SUB_ADMIN].includes(adminData.userType) &&
-        (permissions.includes("company_site_view"));
+        [UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_site_view");
 
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
-    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-        permissions.includes("site_view") ||
-        permissions.includes("site_update") ||
-        permissions.includes("site_delete")
-    );
+    const isSupervisorWithPermissions =
+        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        (permissions.includes("site_view") || permissions.includes("site_update") || permissions.includes("site_delete"));
     {
-        (isAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions) && columns.push(
-            {
+        (isAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions) &&
+            columns.push({
                 id: "actions",
                 header: t("company_module.actions"),
                 cell: ({ row }) => {
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {(
-                                    [UserType.ADMIN].includes(adminData.userType) ||
-                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_site_view")) ||
+                                {([UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("company_site_view")) ||
                                     [UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_view"))
-                                ) && (
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("site_view"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
-                                                <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightSecondary"
+                                                    onClick={() => handleViewData(row.original)}
+                                                >
                                                     <EyeIcon size={20} />
                                                 </Button>
                                             </TooltipTrigger>
@@ -306,10 +306,15 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                                 {!companyId && (
                                     <>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_update"))) && (
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                permissions.includes("site_update"))) && (
                                                 <Tooltip>
                                                     <TooltipTrigger asChild>
-                                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                        <Button
+                                                            size="icon-sm"
+                                                            variant="lightPrimary"
+                                                            onClick={() => handleEditData(row.original)}
+                                                        >
                                                             <Edit size={20} />
                                                         </Button>
                                                     </TooltipTrigger>
@@ -320,10 +325,15 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                                             )}
 
                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_delete"))) && (
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                permissions.includes("site_delete"))) && (
                                                 <Tooltip>
                                                     <TooltipTrigger asChild>
-                                                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                        <Button
+                                                            size="icon-sm"
+                                                            variant="lightDanger"
+                                                            onClick={() => handleDelete(row.original)}
+                                                        >
                                                             <Trash2 size={20} />
                                                         </Button>
                                                     </TooltipTrigger>
@@ -336,10 +346,9 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                                 )}
                             </div>
                         </TooltipProvider>
-                    )
+                    );
                 },
-            }
-        )
+            });
     }
 
     return (
@@ -388,8 +397,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                         </Button>
                     ) : (
                         ([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                permissions.includes("site_add"))) && (
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_add"))) && (
                             <Button type="button" onClick={() => router.push("add")}>
                                 <Plus className="mr-2 h-4 w-4" />
                                 {t("site.add_site")}
@@ -407,7 +415,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 />
             )} */}
         </>
-    )
-}
+    );
+};
 
-export default SitesList
+export default SitesList;

@@ -10,10 +10,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
 import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
-import moment from "moment"
+import moment from "moment";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -23,18 +23,18 @@ import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 type task = {
-    _id: string
-    title: string
-    isActive: boolean
-    type: number
+    _id: string;
+    title: string;
+    isActive: boolean;
+    type: number;
     startDate?: string | Date;
     endDate?: string | Date;
     guard?: {
         name: string;
     };
-}
+};
 
-const TaskDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const { navigateTo } = useAppNavigation();
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
@@ -61,9 +61,9 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
     } as const;
 
     const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger"> = {
-        1: "lightWarning",     // Pending
-        2: "lightPrimary",     // In Progress
-        3: "lightSuccess",     // Completed
+        1: "lightWarning", // Pending
+        2: "lightPrimary", // In Progress
+        3: "lightSuccess", // Completed
         4: "lightDanger", // Canceled
     };
 
@@ -90,9 +90,9 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
     );
 
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     const handleModalClose = () => {
         setTaskDetailsModal(false);
@@ -144,16 +144,12 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
                     if (response.status == 2) {
                         Swal.fire("Error", `${response.error.error}` || "Failed to delete task", "error");
                     } else {
-                        Swal.fire(
-                            "Success",
-                            `Task deleted successfully`,
-                            "success"
-                        );
-                        return true
+                        Swal.fire("Success", `Task deleted successfully`, "success");
+                        return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete task", "error")
-                    return false
+                    Swal.fire("Error", error.message || "Failed to delete task", "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
@@ -168,7 +164,9 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
         {
             accessorKey: "id",
             header: t("task.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "guard.name",
@@ -245,10 +243,10 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
                                 )}
                         </div>
                     </TooltipProvider>
-                )
+                );
             },
         },
-    ]
+    ];
 
     return (
         <>
@@ -294,7 +292,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
                 />
             )}
         </>
-    )
+    );
 };
 
 export default TaskDetailsList;

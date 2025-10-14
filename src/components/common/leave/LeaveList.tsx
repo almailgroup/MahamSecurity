@@ -1,35 +1,35 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Check, Edit, EyeIcon, X } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import Loading from "../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import Swal from "sweetalert2"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { useRouter } from "next/navigation"
-import { handleApiError } from "@/lib/validation"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Check, Edit, EyeIcon, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import Swal from "sweetalert2";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { useRouter } from "next/navigation";
+import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import moment from "moment"
-import LeaveRejectModal from "@/modals/LeaveRejectModal"
-import DatePickerRange from "@/components/ui/DatePicker"
-import { approveRejectLeave, leaveList, LeavePayload, siteLeaveList } from "@/actions/leaveAction"
-import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
-import { UserType } from "@/actions/clientCommon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils"
+import moment from "moment";
+import LeaveRejectModal from "@/modals/LeaveRejectModal";
+import DatePickerRange from "@/components/ui/DatePicker";
+import { approveRejectLeave, leaveList, LeavePayload, siteLeaveList } from "@/actions/leaveAction";
+import ApplyLeaveModal from "@/modals/ApplyLeaveModal";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
 
-const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
-    const [openModal, setOpenModal] = useState(false)
-    const [openLeaveModal, setOpenLeaveModal] = useState(false)
+const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const [searchText, setSearchText] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+    const [openModal, setOpenModal] = useState(false);
+    const [openLeaveModal, setOpenLeaveModal] = useState(false);
     const [editData, setEditData] = useState<LeavePayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(null);
@@ -43,16 +43,15 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
     const [filterLeaveSite, setFilterLeaveSite] = useState("");
 
     // Fixed regular leave list query
-    const { data: listData, isFetching, refetch } = useQuery(
-        useMemo(() => [
-            "leave-list",
-            currentPage,
-            limit,
-            searchText,
-            filterOption,
-            endDate,
-            filterLeave
-        ], [currentPage, limit, searchText, filterOption, endDate, filterLeave]),
+    const {
+        data: listData,
+        isFetching,
+        refetch,
+    } = useQuery(
+        useMemo(
+            () => ["leave-list", currentPage, limit, searchText, filterOption, endDate, filterLeave],
+            [currentPage, limit, searchText, filterOption, endDate, filterLeave]
+        ),
         async () => {
             const response = await leaveList({
                 search: searchText,
@@ -63,15 +62,15 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                 endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : undefined, // Convert Arabic numerals to English
                 leaveType: filterLeave,
                 isPermission: true,
-                isAll: true
-            })
+                isAll: true,
+            });
 
             if (response?.status == 2) {
-                handleApiError(response)
-                return [] // Return empty array on error
+                handleApiError(response);
+                return []; // Return empty array on error
             }
 
-            return response // Return the full response
+            return response; // Return the full response
         },
         {
             enabled: adminData?.userType !== UserType.SITES,
@@ -79,23 +78,18 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
             onSuccess: (data) => {
                 // Move setTotal to onSuccess callback
                 if (data?.meta?.total !== undefined) {
-                    setTotal(data.meta.total)
+                    setTotal(data.meta.total);
                 }
-            }
+            },
         }
     );
 
     // Fixed site leave list query
     const { data: listSiteData, isFetching: isFetchingSiteData } = useQuery(
-        useMemo(() => [
-            "site-leave-list",
-            currentPage,
-            limit,
-            searchText,
-            filterOption,
-            endDate,
-            filterLeaveSite
-        ], [currentPage, limit, searchText, filterOption, endDate, filterLeaveSite]),
+        useMemo(
+            () => ["site-leave-list", currentPage, limit, searchText, filterOption, endDate, filterLeaveSite],
+            [currentPage, limit, searchText, filterOption, endDate, filterLeaveSite]
+        ),
         async () => {
             const response = await siteLeaveList({
                 search: searchText,
@@ -104,15 +98,15 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                 status: filterOption,
                 startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : undefined, // Convert Arabic numerals to English
                 endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : undefined, // Convert Arabic numerals to English
-                leaveType: filterLeaveSite
-            })
+                leaveType: filterLeaveSite,
+            });
 
             if (response?.status == 2) {
-                handleApiError(response)
-                return [] // Return empty array on error
+                handleApiError(response);
+                return []; // Return empty array on error
             }
 
-            return response // Return the full response
+            return response; // Return the full response
         },
         {
             enabled: adminData?.userType === UserType.SITES,
@@ -120,51 +114,51 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
             onSuccess: (data) => {
                 // Move setTotal to onSuccess callback
                 if (data?.meta?.total !== undefined) {
-                    setTotal(data.meta.total)
+                    setTotal(data.meta.total);
                 }
-            }
+            },
         }
     );
 
     // Handle search input
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     // Handle page change
     const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
+        setCurrentPage(page);
+    };
 
     // Handle rows per page change
     const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
+        setLimit(newLimit);
+        setCurrentPage(1); // Reset to first page when changing limit
+    };
 
     const handleRejectData = (data: LeavePayload) => {
-        setEditData(data)
-        setOpenModal(true)
-    }
+        setEditData(data);
+        setOpenModal(true);
+    };
     const handleViewData = (data: LeavePayload) => {
         router.push(`leave/details?id=${data?._id}`);
-    }
+    };
     // Handle modal close
     const handleModalClose = () => {
-        setOpenModal(false)
-        setEditData(null)
-    }
+        setOpenModal(false);
+        setEditData(null);
+    };
 
     const handleLeaveApplyData = (data: LeavePayload) => {
-        setEditLeaveData(data)
-        setOpenLeaveModal(true)
-    }
+        setEditLeaveData(data);
+        setOpenLeaveModal(true);
+    };
 
     const handleLeaveApplyModalClose = () => {
-        setOpenLeaveModal(false)
-        setEditLeaveData(null)
-    }
+        setOpenLeaveModal(false);
+        setEditLeaveData(null);
+    };
 
     // approve leave
     const handleLeaveApprovedData = async (data: LeavePayload) => {
@@ -185,11 +179,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                         Swal.fire(t("common.error"), response.error?.error || t("leave.failedToApprove"), "error");
                         return false;
                     } else {
-                        Swal.fire(
-                            t("common.success"),
-                            t("leave.approveSuccess"),
-                            "success"
-                        );
+                        Swal.fire(t("common.success"), t("leave.approveSuccess"), "success");
                         return true;
                     }
                 } catch (error: any) {
@@ -204,7 +194,6 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
             refetch();
         }
     };
-
 
     const userNameColumn =
         adminData?.userType !== UserType.SITES
@@ -221,7 +210,9 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         userNameColumn,
         {
@@ -241,7 +232,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
             header: t("leave.start_date"),
             cell: ({ getValue }) => {
                 const value: any = getValue();
-                const startdate = value[0].date
+                const startdate = value[0].date;
                 return value ? moment(startdate).format("DD-MM-YYYY") : "-";
             },
         },
@@ -260,25 +251,28 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
             cell: ({ row }) => {
                 const data: any = row.original;
                 const variants: any = { 1: "lightWarning", 2: "lightSuccess", 3: "lightDanger", 4: "lightDanger" };
-                const labels: any = { 1: t("leave.pending"), 2: t("leave.approved"), 3: t("leave.rejected"), 4: t("leave.cancelled") };
+                const labels: any = {
+                    1: t("leave.pending"),
+                    2: t("leave.approved"),
+                    3: t("leave.rejected"),
+                    4: t("leave.cancelled"),
+                };
 
                 return (
                     <button className="btn btn-link">
-                        <Badge variant={variants[data?.status]}>
-                            {labels[data?.status] || "-"}
-                        </Badge>
+                        <Badge variant={variants[data?.status]}>{labels[data?.status] || "-"}</Badge>
                     </button>
                 );
             },
         },
-    ]
+    ];
     const isSite = [UserType.SITES].includes(adminData.userType);
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
-    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-        permissions.includes("leave_view") ||
-        permissions.includes("leave_update") ||
-        permissions.includes("leave_status_update")
-    );
+    const isSupervisorWithPermissions =
+        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        (permissions.includes("leave_view") ||
+            permissions.includes("leave_update") ||
+            permissions.includes("leave_status_update"));
     {
         (isSite || isCompany || isSupervisorWithPermissions) &&
             columns.push({
@@ -289,10 +283,15 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
                                 {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_view"))) && (
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("leave_view"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
-                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleViewData(row.original)}
+                                                >
                                                     <EyeIcon size={20} />
                                                 </Button>
                                             </TooltipTrigger>
@@ -304,10 +303,15 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                                 {String(row?.original?.status) === "1" && adminData?.userType !== UserType.SITES && (
                                     <>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_update"))) && (
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                permissions.includes("leave_update"))) && (
                                                 <Tooltip>
                                                     <TooltipTrigger asChild>
-                                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleLeaveApplyData(row.original)}>
+                                                        <Button
+                                                            size="icon-sm"
+                                                            variant="lightPrimary"
+                                                            onClick={() => handleLeaveApplyData(row.original)}
+                                                        >
                                                             <Edit size={20} />
                                                         </Button>
                                                     </TooltipTrigger>
@@ -317,11 +321,16 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                                                 </Tooltip>
                                             )}
                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_status_update"))) && (
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                permissions.includes("leave_status_update"))) && (
                                                 <>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button size="icon-sm" variant="lightSuccess" onClick={() => handleLeaveApprovedData(row.original)}>
+                                                            <Button
+                                                                size="icon-sm"
+                                                                variant="lightSuccess"
+                                                                onClick={() => handleLeaveApprovedData(row.original)}
+                                                            >
                                                                 <Check size={20} />
                                                             </Button>
                                                         </TooltipTrigger>
@@ -332,7 +341,11 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
 
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleRejectData(row.original)}>
+                                                            <Button
+                                                                size="icon-sm"
+                                                                variant="lightDanger"
+                                                                onClick={() => handleRejectData(row.original)}
+                                                            >
                                                                 <X size={20} />
                                                             </Button>
                                                         </TooltipTrigger>
@@ -348,12 +361,10 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                         </TooltipProvider>
                     );
                 },
-            })
+            });
     }
     const isLoading = adminData?.userType === UserType.SITES ? isFetchingSiteData : isFetching;
-    const tableData = adminData?.userType === UserType.SITES
-        ? listSiteData?.data || []
-        : listData?.data || [];
+    const tableData = adminData?.userType === UserType.SITES ? listSiteData?.data || [] : listData?.data || [];
     return (
         <>
             <DataTable
@@ -452,40 +463,24 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                                     setEndDate={setEndDate}
                                 />
                             </div>
-
                         </div>
                     </>
                 }
                 headerActions={
                     <>
                         {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                permissions.includes("leave_add"))) && (
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_add"))) && (
                                 <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
-                            )
-                        }
+                            )}
                     </>
-
                 }
             />
-            {openModal && (
-                <LeaveRejectModal
-                    open={openModal}
-                    close={handleModalClose}
-                    editData={editData}
-                    t={t}
-                />
-            )}
+            {openModal && <LeaveRejectModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
             {openLeaveModal && (
-                <ApplyLeaveModal
-                    open={openLeaveModal}
-                    close={handleLeaveApplyModalClose}
-                    editData={editLeaveData}
-                    t={t}
-                />
+                <ApplyLeaveModal open={openLeaveModal} close={handleLeaveApplyModalClose} editData={editLeaveData} t={t} />
             )}
         </>
-    )
-}
+    );
+};
 
-export default LeaveListPage
+export default LeaveListPage;

@@ -14,17 +14,20 @@ export default function DashboardClient() {
   const [hideShow, setHideShow] = useState(true);
   const params = useParams() as { lng: string };
   const { lng } = params;
-  const { t } = useTranslation(lng, "validations")
+  const { t } = useTranslation(lng, "validations");
 
   useEffect(() => {
     if ([UserType.SITES, UserType.ADMIN, UserType.COMPANY].includes(adminData.userType)) {
       setHideShow(true);
-    } else if (([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_dashboard")) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_dashboard"))) {
+    } else if (
+      ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_dashboard")) ||
+      ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_dashboard"))
+    ) {
       setHideShow(true);
     } else {
       setHideShow(false);
     }
   }, [adminData, permissions]);
 
-  return <>{hideShow ? <DashboardPage t={t} lng={lng}/> : <></>}</>;
+  return <>{hideShow ? <DashboardPage t={t} lng={lng} /> : <></>}</>;
 }

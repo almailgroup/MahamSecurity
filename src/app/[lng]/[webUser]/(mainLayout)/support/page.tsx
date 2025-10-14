@@ -1,7 +1,7 @@
 // import ChatCompo from "@/components/common/chat/ChatCompo"
 // import { ContentLayout } from "@/components/layout/contentLayout"
 
-type Props = {}
+type Props = {};
 
 const Page = (props: Props) => {
   return (
@@ -9,7 +9,7 @@ const Page = (props: Props) => {
     // <ContentLayout title="Support Ticket">
     //   <ChatCompo backArrowClass={'lg:flex'}/>
     // </ContentLayout>
-  )
-}
+  );
+};
 
-export default Page
+export default Page;

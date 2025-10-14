@@ -1,76 +1,81 @@
-"use client"
+"use client";
 
-import { Button } from "@/components/ui/button"
-import { EyeIcon, Trash2 } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import Loading from "../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import Swal from "sweetalert2"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { handleApiError } from "@/lib/validation"
-import moment from "moment"
-import { sitesList } from "@/actions/siteAction"
-import { getGuardList } from "@/actions/authAction"
-import DatePickerRange from "@/components/ui/DatePicker"
-import { deleteVisitor, listvisitor, visitor } from "@/actions/visitorAction"
+import { Button } from "@/components/ui/button";
+import { EyeIcon, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import Swal from "sweetalert2";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { handleApiError } from "@/lib/validation";
+import moment from "moment";
+import { sitesList } from "@/actions/siteAction";
+import { getGuardList } from "@/actions/authAction";
+import DatePickerRange from "@/components/ui/DatePicker";
+import { deleteVisitor, listvisitor, visitor } from "@/actions/visitorAction";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import VisitorModel from "@/modals/visitorModel"
-import { UserType } from "@/actions/clientCommon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils"
+import VisitorModel from "@/modals/visitorModel";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
 
-const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
-  const [searchText, setSearchText] = useState("")
-  const [currentPage, setCurrentPage] = useState(1)
-  const [limit, setLimit] = useState(10)
-  const [total, setTotal] = useState(0)
-  const [siteId, setSiteId] = useState<string>("")
-  const [guardId, setGuardId] = useState<string>("")
-  const [startDate, setStartDate] = useState<Date | null>(null)
-  const [endDate, setEndDate] = useState<Date | null>(null)
-  const [openModal, setOpenModal] = useState(false)
+const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+  const [searchText, setSearchText] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [siteId, setSiteId] = useState<string>("");
+  const [guardId, setGuardId] = useState<string>("");
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
+  const [openModal, setOpenModal] = useState(false);
   const [editData, setEditData] = useState<visitor | null>(null);
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const { permissions } = permissionProvider();
 
   const { data: siteData } = useQuery(
-    useMemo(() => ["siteList",], []),
+    useMemo(() => ["siteList"], []),
     async () => {
-      const response = await sitesList({})
+      const response = await sitesList({});
       if (response?.status == 2) {
-        handleApiError(response)
+        handleApiError(response);
       }
-      return response?.data
+      return response?.data;
     },
     {
-      enabled: adminData?.userType !== UserType.SITES && (
-        adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")
-      ),
+      enabled:
+        adminData?.userType !== UserType.SITES &&
+        (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
       refetchOnWindowFocus: false,
-    },
-  )
+    }
+  );
 
   const { data: guardData } = useQuery(
     useMemo(() => ["guard-list"], []),
     async () => {
-      const response = await getGuardList({})
-      return response?.data
+      const response = await getGuardList({});
+      return response?.data;
     },
     {
-      enabled: true && (
-        adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")
-      ),
+      enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")),
       refetchOnWindowFocus: false,
-    },
-  )
+    }
+  );
 
-  const { data: listData, isFetching, refetch } = useQuery(
-    useMemo(() => ["visitor-list", currentPage, limit, searchText, siteId, guardId, endDate], [currentPage, limit, searchText, siteId, guardId, endDate]),
+  const {
+    data: listData,
+    isFetching,
+    refetch,
+  } = useQuery(
+    useMemo(
+      () => ["visitor-list", currentPage, limit, searchText, siteId, guardId, endDate],
+      [currentPage, limit, searchText, siteId, guardId, endDate]
+    ),
     async () => {
       const response = await listvisitor({
         search: searchText,
@@ -80,12 +85,12 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
         guardId: guardId,
         fromDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : "", // Convert Arabic numerals to English
         toDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : "", // Convert Arabic numerals to English
-      })
+      });
       if (response?.status == 2) {
-        handleApiError(response)
+        handleApiError(response);
       }
-      setTotal(response.meta.total)
-      return response.data
+      setTotal(response.meta.total);
+      return response.data;
     },
     {
       enabled: true,
@@ -95,31 +100,31 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
 
   // Handle search input
   const handleSearch = (value: string) => {
-    setSearchText(value)
-    setCurrentPage(1) // Reset to first page when searching
-  }
+    setSearchText(value);
+    setCurrentPage(1); // Reset to first page when searching
+  };
 
   // Handle page change
   const handlePageChange = (page: number) => {
-    setCurrentPage(page)
-  }
+    setCurrentPage(page);
+  };
 
   // Handle rows per page change
   const handleLimitChange = (newLimit: number) => {
-    setLimit(newLimit)
-    setCurrentPage(1) // Reset to first page when changing limit
-  }
+    setLimit(newLimit);
+    setCurrentPage(1); // Reset to first page when changing limit
+  };
 
   const handleViewData = (data: visitor) => {
-    setEditData(data)
-    setOpenModal(true)
-  }
+    setEditData(data);
+    setOpenModal(true);
+  };
 
   // Handle modal close
   const handleModalClose = () => {
-    setOpenModal(false)
-    setEditData(null)
-  }
+    setOpenModal(false);
+    setEditData(null);
+  };
 
   const handleDelete = async (data: visitor) => {
     const confirmed = await Swal.fire({
@@ -137,33 +142,31 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
           const response = await deleteVisitor(data?._id);
           if (response.status == 2) {
             Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
-            return false
+            return false;
           } else {
-            Swal.fire(
-              t("common.success"),
-              t("visitor.deleteSuccess"),
-              "success"
-            );
-            return true
+            Swal.fire(t("common.success"), t("visitor.deleteSuccess"), "success");
+            return true;
           }
         } catch (error: any) {
-          Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
-          return false
+          Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
+          return false;
         }
       },
       allowOutsideClick: () => !Swal.isLoading(),
-    })
+    });
     if (confirmed.isConfirmed) {
-      refetch()
+      refetch();
     }
-  }
+  };
 
   // Define table columns for visitor log
   const columns: ColumnDef<any>[] = [
     {
       accessorKey: "id",
       header: t("general_module.id"),
-      cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+      cell: ({ row }) => (
+        <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+      ),
     },
     {
       accessorKey: "guard.name",
@@ -191,7 +194,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
           5: t("visitor.purpose_maintenance"),
           6: t("visitor.purpose_other"),
         };
-        return purposeMap[getValue() as number] || "-"
+        return purposeMap[getValue() as number] || "-";
       },
     },
     {
@@ -218,7 +221,6 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
           <div className="flex items-center gap-2">
             {/* View button */}
             <Tooltip>
-
               <TooltipTrigger asChild>
                 <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
                   <EyeIcon size={20} />
@@ -230,7 +232,8 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
             </Tooltip>
             {adminData?.userType !== UserType.SITES &&
               ([UserType.COMPANY].includes(adminData?.userType) ||
-                ([UserType.SUPERVISOR].includes(adminData?.userType) && permissions.includes("visitor_delete"))) && (
+                ([UserType.SUPERVISOR].includes(adminData?.userType) &&
+                  permissions.includes("visitor_delete"))) && (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
@@ -242,12 +245,11 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
                   </TooltipContent>
                 </Tooltip>
               )}
-
           </div>
         </TooltipProvider>
       ),
-    }
-  ]
+    },
+  ];
 
   return (
     <>
@@ -271,12 +273,11 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
           <>
             {adminData?.userType !== UserType.SITES &&
               (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
-
                 <Select
                   value={siteId}
                   onValueChange={(value: string) => {
-                    setSiteId(value === "all" ? "" : value)
-                    setCurrentPage(1)
+                    setSiteId(value === "all" ? "" : value);
+                    setCurrentPage(1);
                   }}
                 >
                   <SelectTrigger className="input-class text-muted w-[160px]">
@@ -298,8 +299,8 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
               <Select
                 value={guardId}
                 onValueChange={(value: string) => {
-                  setGuardId(value === "all" ? "" : value)
-                  setCurrentPage(1)
+                  setGuardId(value === "all" ? "" : value);
+                  setCurrentPage(1);
                 }}
               >
                 <SelectTrigger className="input-class text-muted w-[160px]">
@@ -329,17 +330,9 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string, lng: string }) =>
           </>
         }
       />
-      {openModal && (
-        <VisitorModel
-          open={openModal}
-          close={handleModalClose}
-          editData={editData}
-          t={t}
-        />
-      )}
+      {openModal && <VisitorModel open={openModal} close={handleModalClose} editData={editData} t={t} />}
     </>
-  )
-}
+  );
+};
 
-
-export default VisitorList
+export default VisitorList;

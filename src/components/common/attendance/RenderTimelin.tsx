@@ -1,53 +1,53 @@
-"use client"
+"use client";
 
-import React, { useState } from "react"
-import moment from "moment"
+import React, { useState } from "react";
+import moment from "moment";
 
 interface Attendance {
-  _id: string
-  checkIn: string
-  checkOut: string
-  manualCheckIn: boolean
-  manualCheckOut: boolean
+  _id: string;
+  checkIn: string;
+  checkOut: string;
+  manualCheckIn: boolean;
+  manualCheckOut: boolean;
 }
 
 interface Segment {
-  type: "work" | "break"
-  start: number
-  end: number
-  fillTime?: string
+  type: "work" | "break";
+  start: number;
+  end: number;
+  fillTime?: string;
 }
 
 interface RenderTimelinProps {
-  attendances: Attendance[]
+  attendances: Attendance[];
 }
 
 const RenderTimelin: React.FC<RenderTimelinProps> = ({ attendances }) => {
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   // Generate segments based on attendance data
   const generateSegments = (): Segment[] => {
     if (!attendances || attendances.length === 0) {
-      return []
+      return [];
     }
 
-    const segments: Segment[] = []
-    const dayStart = moment().startOf("day").hour(9) // Assuming 9 AM start
-    const dayEnd = moment().startOf("day").hour(18) // Assuming 6 PM end
-    const totalDayMinutes = dayEnd.diff(dayStart, "minutes")
+    const segments: Segment[] = [];
+    const dayStart = moment().startOf("day").hour(9); // Assuming 9 AM start
+    const dayEnd = moment().startOf("day").hour(18); // Assuming 6 PM end
+    const totalDayMinutes = dayEnd.diff(dayStart, "minutes");
 
-    let currentPosition = 0
+    let currentPosition = 0;
 
     attendances.forEach((attendance, index) => {
-      const checkIn = moment(attendance.checkIn)
-      const checkOut = attendance.checkOut ? moment(attendance.checkOut) : moment()
+      const checkIn = moment(attendance.checkIn);
+      const checkOut = attendance.checkOut ? moment(attendance.checkOut) : moment();
 
       // Calculate position as percentage of the day
-      const checkInMinutes = checkIn.diff(dayStart, "minutes")
-      const checkOutMinutes = checkOut.diff(dayStart, "minutes")
+      const checkInMinutes = checkIn.diff(dayStart, "minutes");
+      const checkOutMinutes = checkOut.diff(dayStart, "minutes");
 
-      const startPercent = Math.max(0, (checkInMinutes / totalDayMinutes) * 100)
-      const endPercent = Math.min(100, (checkOutMinutes / totalDayMinutes) * 100)
+      const startPercent = Math.max(0, (checkInMinutes / totalDayMinutes) * 100);
+      const endPercent = Math.min(100, (checkOutMinutes / totalDayMinutes) * 100);
 
       // Add break segment if there's a gap
       if (index > 0 && startPercent > currentPosition) {
@@ -55,7 +55,7 @@ const RenderTimelin: React.FC<RenderTimelinProps> = ({ attendances }) => {
           type: "break",
           start: currentPosition,
           end: startPercent,
-        })
+        });
       }
 
       // Add work segment
@@ -64,15 +64,15 @@ const RenderTimelin: React.FC<RenderTimelinProps> = ({ attendances }) => {
         start: startPercent,
         end: endPercent,
         fillTime: `${checkIn.format("hh:mm A")} - ${checkOut.format("hh:mm A")}`,
-      })
+      });
 
-      currentPosition = endPercent
-    })
+      currentPosition = endPercent;
+    });
 
-    return segments
-  }
+    return segments;
+  };
 
-  const segments = generateSegments()
+  const segments = generateSegments();
 
   if (segments.length === 0) {
     return (
@@ -81,17 +81,17 @@ const RenderTimelin: React.FC<RenderTimelinProps> = ({ attendances }) => {
           <span className="text-xs text-gray-500">No data</span>
         </div>
       </div>
-    )
+    );
   }
 
   return (
     <div className="relative w-[220px] h-4 bg-[#E5E8F2] rounded-full overflow-visible">
       {segments.map((segment, idx) => {
-        const isFirst = idx === 0
-        const isLast = idx === segments.length - 1
-        const left = `${segment.start}%`
-        const width = `${segment.end - segment.start}%`
-        const color = segment.type === "work" ? "bg-primary" : "bg-primary/30"
+        const isFirst = idx === 0;
+        const isLast = idx === segments.length - 1;
+        const left = `${segment.start}%`;
+        const width = `${segment.end - segment.start}%`;
+        const color = segment.type === "work" ? "bg-primary" : "bg-primary/30";
 
         return (
           <React.Fragment key={idx}>
@@ -124,10 +124,10 @@ const RenderTimelin: React.FC<RenderTimelinProps> = ({ attendances }) => {
               </div>
             )}
           </React.Fragment>
-        )
+        );
       })}
     </div>
-  )
-}
+  );
+};
 
-export default RenderTimelin
+export default RenderTimelin;

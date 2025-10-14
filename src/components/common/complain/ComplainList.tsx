@@ -1,62 +1,69 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Edit, EyeIcon, Plus, Reply, Trash2 } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import Loading from "../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import Swal from "sweetalert2"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { useRouter } from "next/navigation"
-import { handleApiError } from "@/lib/validation"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Edit, EyeIcon, Plus, Reply, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import Swal from "sweetalert2";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { useRouter } from "next/navigation";
+import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { sitesList } from "@/actions/siteAction"
-import { UserType } from "@/actions/clientCommon"
-import { complainListApi, ComplainPayload, deleteComplain } from "@/actions/complainAction"
-import ComplainModal from "@/modals/ComplainModal"
-import ComplainReplayModal from "@/modals/ComplainReplayModal"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
+import { sitesList } from "@/actions/siteAction";
+import { UserType } from "@/actions/clientCommon";
+import { complainListApi, ComplainPayload, deleteComplain } from "@/actions/complainAction";
+import ComplainModal from "@/modals/ComplainModal";
+import ComplainReplayModal from "@/modals/ComplainReplayModal";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
-const ComplainList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
-    const [openModal, setOpenModal] = useState(false)
+const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
+    const [searchText, setSearchText] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+    const [openModal, setOpenModal] = useState(false);
     const [editData, setEditData] = useState<ComplainPayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const [siteId, setSiteId] = useState<string>("");
     const router = useRouter();
-    const [openReplyModal, setOpenReplyModal] = useState(false)
+    const [openReplyModal, setOpenReplyModal] = useState(false);
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
 
     const { data: siteData } = useQuery(
-        useMemo(() => ["siteList",], []),
+        useMemo(() => ["siteList"], []),
         async () => {
-            const response = await sitesList({})
+            const response = await sitesList({});
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            return response?.data
+            return response?.data;
         },
         {
-            enabled: adminData?.userType !== UserType.SITES && (
-                adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")
-            ),
+            enabled:
+                adminData?.userType !== UserType.SITES &&
+                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
-    const { data: listData, isFetching, refetch } = useQuery(
-        useMemo(() => ["complain-list", currentPage, limit, searchText, filterOption, siteId], [currentPage, limit, searchText, filterOption, siteId]),
+    const {
+        data: listData,
+        isFetching,
+        refetch,
+    } = useQuery(
+        useMemo(
+            () => ["complain-list", currentPage, limit, searchText, filterOption, siteId],
+            [currentPage, limit, searchText, filterOption, siteId]
+        ),
         async () => {
             const response = await complainListApi({
                 search: searchText,
@@ -64,12 +71,12 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 limit: limit,
                 status: filterOption,
                 siteId: siteId,
-            })
+            });
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            setTotal(response.meta.total)
-            return response.data
+            setTotal(response.meta.total);
+            return response.data;
         },
         {
             enabled: true,
@@ -79,46 +86,46 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
 
     // Handle search input
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     // Handle page change
     const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
+        setCurrentPage(page);
+    };
 
     // Handle rows per page change
     const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
+        setLimit(newLimit);
+        setCurrentPage(1); // Reset to first page when changing limit
+    };
 
     const handleEditData = (data: ComplainPayload) => {
-        setEditData(data)
-        setOpenModal(true)
-    }
+        setEditData(data);
+        setOpenModal(true);
+    };
 
     // Handle modal close
     const handleModalClose = () => {
-        setOpenModal(false)
-        setEditData(null)
-    }
+        setOpenModal(false);
+        setEditData(null);
+    };
 
     const handleViewData = (data: ComplainPayload) => {
         router.push(`complain/details?id=${data?._id}`);
-    }
+    };
 
     const handleEditReplyData = (data: ComplainPayload) => {
-        setEditReplyData(data)
-        setOpenReplyModal(true)
-    }
+        setEditReplyData(data);
+        setOpenReplyModal(true);
+    };
 
     // Handle modal close
     const handleReplayModalClose = () => {
-        setOpenReplyModal(false)
-        setEditReplyData(null)
-    }
+        setOpenReplyModal(false);
+        setEditReplyData(null);
+    };
 
     const handleDelete = async (data: ComplainPayload) => {
         const confirmed = await Swal.fire({
@@ -138,11 +145,7 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                         Swal.fire(t("common.error"), response.error?.error || t("common.failedToDelete"), "error");
                         return false;
                     } else {
-                        Swal.fire(
-                            t("common.success"),
-                            t("complain.deleteSuccess"),
-                            "success"
-                        );
+                        Swal.fire(t("common.success"), t("complain.deleteSuccess"), "success");
                         return true;
                     }
                 } catch (error: any) {
@@ -163,24 +166,26 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
-        ...(adminData?.userType !== UserType.SITES ? [{
-            accessorKey: "user.name",
-            header: t("site.site_name"),
-        }] : []),
+        ...(adminData?.userType !== UserType.SITES
+            ? [
+                {
+                    accessorKey: "user.name",
+                    header: t("site.site_name"),
+                },
+            ]
+            : []),
         {
             accessorKey: "subject",
             header: t("ticket.subject"),
             cell: ({ getValue }) => {
                 const value = getValue() as string;
                 const truncated = value.length > 30 ? value.slice(0, 30) + "..." : value;
-                return (
-                    <div title={value}>
-                        {truncated}
-                    </div>
-                );
-            }
+                return <div title={value}>{truncated}</div>;
+            },
         },
         {
             accessorKey: "description",
@@ -188,12 +193,8 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
             cell: ({ getValue }) => {
                 const value = getValue() as string;
                 const truncated = value.length > 30 ? value.slice(0, 30) + "..." : value;
-                return (
-                    <div title={value}>
-                        {truncated}
-                    </div>
-                );
-            }
+                return <div title={value}>{truncated}</div>;
+            },
         },
         {
             accessorKey: "status",
@@ -214,121 +215,136 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 );
             },
         },
-
-    ]
+    ];
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
-    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-        permissions.includes("complaint_view_details") ||
-        permissions.includes("complaint_reply") ||
-        permissions.includes("complaint_delete")
-    );
+    const isSupervisorWithPermissions =
+        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        (permissions.includes("complaint_view_details") ||
+            permissions.includes("complaint_reply") ||
+            permissions.includes("complaint_delete"));
     {
         (isCompany || isSupervisorWithPermissions) &&
-            columns.push(
-                {
-                    id: "actions",
-                    header: t("general_module.action"),
-                    cell: ({ row }) => {
-                        const data = row.original
-                        return (
-                            <TooltipProvider>
-                                <div className="flex items-center gap-2">
-                                    {([UserType.COMPANY].includes(adminData.userType) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                            permissions.includes("complaint_view_details"))) && (
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
-                                                        <EyeIcon size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("general_module.view")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        )}
-                                    {([UserType.COMPANY].includes(adminData.userType) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                            permissions.includes("complaint_reply"))) && (
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditReplyData(row.original)}>
-                                                        <Reply size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("complain.reply")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        )}
-                                    {([UserType.COMPANY].includes(adminData.userType) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                            permissions.includes("complaint_delete"))) && (
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                                        <Trash2 size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("general_module.delete")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        )}
-                                </div>
-                            </TooltipProvider>
-                        )
-                    },
+            columns.push({
+                id: "actions",
+                header: t("general_module.action"),
+                cell: ({ row }) => {
+                    const data = row.original;
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("complaint_view_details"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleViewData(row.original)}
+                                                >
+                                                    <EyeIcon size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.view")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("complaint_reply"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleEditReplyData(row.original)}
+                                                >
+                                                    <Reply size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("complain.reply")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("complaint_delete"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightDanger"
+                                                    onClick={() => handleDelete(row.original)}
+                                                >
+                                                    <Trash2 size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.delete")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                            </div>
+                        </TooltipProvider>
+                    );
                 },
-            )
+            });
     }
     {
         [UserType.SITES].includes(adminData.userType) &&
-            columns.push(
-                {
-                    id: "actions",
-                    header: t("general_module.action"),
-                    cell: ({ row }) => {
-                        const data = row.original
-                        return (
-                            <TooltipProvider>
-                                <div className="flex items-center gap-2">
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
-                                                <EyeIcon size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("general_module.view")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                                <Edit size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("general_module.edit")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                                <Trash2 size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("general_module.delete")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </div>
-                            </TooltipProvider>
-                        )
-                    },
+            columns.push({
+                id: "actions",
+                header: t("general_module.action"),
+                cell: ({ row }) => {
+                    const data = row.original;
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightPrimary"
+                                            onClick={() => handleViewData(row.original)}
+                                        >
+                                            <EyeIcon size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.view")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightPrimary"
+                                            onClick={() => handleEditData(row.original)}
+                                        >
+                                            <Edit size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.edit")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                            <Trash2 size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.delete")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            </div>
+                        </TooltipProvider>
+                    );
                 },
-            )
+            });
     }
     return (
         <>
@@ -374,7 +390,6 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                         {adminData?.userType !== UserType.SITES && (
                             <>
                                 {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
-
                                     <Select
                                         value={siteId}
                                         onValueChange={(value: string) => {
@@ -411,26 +426,13 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 }
             />
 
-            {openModal && (
-                <ComplainModal
-                    open={openModal}
-                    close={handleModalClose}
-                    editData={editData}
-                    t={t}
-                />
-            )}
+            {openModal && <ComplainModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
 
             {openReplyModal && (
-                <ComplainReplayModal
-                    open={openReplyModal}
-                    close={handleReplayModalClose}
-                    editData={editReplyData}
-                    t={t}
-                />
+                <ComplainReplayModal open={openReplyModal} close={handleReplayModalClose} editData={editReplyData} t={t} />
             )}
-
         </>
-    )
-}
+    );
+};
 
-export default ComplainList
+export default ComplainList;

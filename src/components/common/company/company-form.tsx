@@ -1,45 +1,50 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Edit, Globe, List, Plus, Trash2 } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import { getCompany, deleteCompanyApi, updateCompanyStatusApi, UpdateCompanyStatusPayload, DeleteCompanyPayload } from "@/actions/authAction"
-import Loading from "../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import CompanyModal from "@/models/CompanyModal"
-import Swal from "sweetalert2"
-import Image from "next/image"
-import ImagePreviewModal from "../ImagePreviewModal"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Edit, Globe, List, Plus, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import {
+    getCompany,
+    deleteCompanyApi,
+    updateCompanyStatusApi,
+    UpdateCompanyStatusPayload,
+    DeleteCompanyPayload,
+} from "@/actions/authAction";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import CompanyModal from "@/models/CompanyModal";
+import Swal from "sweetalert2";
+import Image from "next/image";
+import ImagePreviewModal from "../ImagePreviewModal";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { handleApiError } from "@/lib/validation"
-import { useRouter } from "next/navigation"
-import { UserType } from "@/actions/clientCommon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
-
+import { handleApiError } from "@/lib/validation";
+import { useRouter } from "next/navigation";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type Company = {
-    _id: string
-    profileImage?: string
-    name: string
-    email: string
-}
+    _id: string;
+    profileImage?: string;
+    name: string;
+    email: string;
+};
 
-const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser: string, lng: string }) => {
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
+const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser: string; lng: string }) => {
+    const [searchText, setSearchText] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
     const [statusFilter, setStatusFilter] = useState<string>("");
-    const [companyModal, setCompanyModal] = useState(false)
-    const [editDeviceData, setEditDeviceData] = useState<Company | null>(null)
-    const [imagePreviewModal, setImagePreviewModal] = useState(false)
-    const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+    const [companyModal, setCompanyModal] = useState(false);
+    const [editDeviceData, setEditDeviceData] = useState<Company | null>(null);
+    const [imagePreviewModal, setImagePreviewModal] = useState(false);
+    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
     const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -69,7 +74,7 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
 
             const response = await getCompany(params);
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             setTotal(response.meta.total);
             return response.data;
@@ -85,26 +90,26 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
 
     // Handle search input
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     // Handle page change
     const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
+        setCurrentPage(page);
+    };
 
     // Handle rows per page change
     const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
+        setLimit(newLimit);
+        setCurrentPage(1); // Reset to first page when changing limit
+    };
 
     // Handle edit company
     const handleEditData = (data: Company) => {
-        setEditDeviceData(data)
-        setCompanyModal(true)
-    }
+        setEditDeviceData(data);
+        setCompanyModal(true);
+    };
 
     const handleGuardData = (data: Company) => {
         const id = data._id;
@@ -120,27 +125,28 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
 
     // Handle modal close
     const handleModalClose = () => {
-        setCompanyModal(false)
-        setEditDeviceData(null)
+        setCompanyModal(false);
+        setEditDeviceData(null);
         // refetch() // Refresh data after modal closes
-    }
+    };
 
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
-        setImagePreviewLink(imageUrl)
-        setImagePreviewModal(true)
-    }
+        setImagePreviewLink(imageUrl);
+        setImagePreviewModal(true);
+    };
 
     // Handle image modal close
     const handleImageModalClose = () => {
-        setImagePreviewLink("")
-        setImagePreviewModal(false)
-    }
+        setImagePreviewLink("");
+        setImagePreviewModal(false);
+    };
 
     const handleChangeStatus = async (data: UpdateCompanyStatusPayload) => {
         const confirmed = await Swal.fire({
             title: t("company_module.statusConfirmTitle"),
-            text: `${t("company_module.statusConfirmText")} ${data.isActive === 1 ? t("common.inactive") : t("common.active")} ${data?.name} ?`,
+            text: `${t("company_module.statusConfirmText")} ${data.isActive === 1 ? t("common.inactive") : t("common.active")
+                } ${data?.name} ?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -177,8 +183,6 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
         }
     };
 
-
-
     // Handle delete company
     const handleDelete = async (data: DeleteCompanyPayload) => {
         const confirmed = await Swal.fire({
@@ -193,38 +197,36 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    const response = await deleteCompanyApi(data)
+                    const response = await deleteCompanyApi(data);
                     if (response.status == 2) {
                         Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                         return false;
                     } else {
                         // Swal.fire("Success", `${data.name} company deleted successfully`, "success")
-                        Swal.fire(
-                            t("common.success"),
-                            t("company_module.deleteSuccess"),
-                            "success"
-                        );
-                        return true
+                        Swal.fire(t("common.success"), t("company_module.deleteSuccess"), "success");
+                        return true;
                     }
                 } catch (error: any) {
-                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
-                    return false
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
-        })
+        });
 
         if (confirmed.isConfirmed) {
-            refetch() // Refresh data after deletion
+            refetch(); // Refresh data after deletion
         }
-    }
+    };
 
     // Define table columns
     const columns: ColumnDef<Company>[] = [
         {
             accessorKey: "id",
             header: t("company_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "profileImage",
@@ -245,7 +247,7 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
                             handleClickImage(
                                 row.original.profileImage
                                     ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
-                                    : "/assets/images/user-dummy.jpg",
+                                    : "/assets/images/user-dummy.jpg"
                             )
                         }
                     />
@@ -273,8 +275,7 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
 
                 const canUpdateStatus =
                     [UserType.ADMIN].includes(adminData.userType) ||
-                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
-                        permissions.includes("company_update"));
+                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_update"));
 
                 return canUpdateStatus ? (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
@@ -288,20 +289,19 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
                     </Badge>
                 );
             },
-        }
-
-    ]
+        },
+    ];
 
     const isAdmin = [UserType.ADMIN].includes(adminData.userType);
-    const isSubAdminWithPermissions = [UserType.SUB_ADMIN].includes(adminData.userType) && (
-        permissions.includes("company_update") ||
-        permissions.includes("company_delete") ||
-        permissions.includes("company_guard_list") ||
-        permissions.includes("company_site_list")
-    );
+    const isSubAdminWithPermissions =
+        [UserType.SUB_ADMIN].includes(adminData.userType) &&
+        (permissions.includes("company_update") ||
+            permissions.includes("company_delete") ||
+            permissions.includes("company_guard_list") ||
+            permissions.includes("company_site_list"));
     {
-        (isAdmin || isSubAdminWithPermissions) && columns.push(
-            {
+        (isAdmin || isSubAdminWithPermissions) &&
+            columns.push({
                 id: "actions",
                 header: t("company_module.actions"),
                 cell: ({ row }) => {
@@ -309,10 +309,15 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
                                 {([UserType.ADMIN].includes(adminData.userType) ||
-                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_update"))) && (
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("company_update"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
-                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleEditData(row.original)}
+                                                >
                                                     <Edit size={20} />
                                                 </Button>
                                             </TooltipTrigger>
@@ -323,10 +328,15 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
                                     )}
 
                                 {([UserType.ADMIN].includes(adminData.userType) ||
-                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_delete"))) && (
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("company_delete"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
-                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete(row.original)}>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleDelete(row.original)}
+                                                >
                                                     <Trash2 size={20} />
                                                 </Button>
                                             </TooltipTrigger>
@@ -336,10 +346,15 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
                                         </Tooltip>
                                     )}
                                 {([UserType.ADMIN].includes(adminData.userType) ||
-                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_guard_list"))) && (
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("company_guard_list"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
-                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleGuardData(row.original)}>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleGuardData(row.original)}
+                                                >
                                                     <List size={20} />
                                                 </Button>
                                             </TooltipTrigger>
@@ -350,10 +365,15 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
                                     )}
 
                                 {([UserType.ADMIN].includes(adminData.userType) ||
-                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_site_list"))) && (
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("company_site_list"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
-                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleSiteData(row.original)}>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleSiteData(row.original)}
+                                                >
                                                     <Globe size={20} />
                                                 </Button>
                                             </TooltipTrigger>
@@ -362,13 +382,11 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
-
                             </div>
                         </TooltipProvider>
-                    )
+                    );
                 },
-            }
-        )
+            });
     }
 
     return (
@@ -412,24 +430,17 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
                 }
                 headerActions={
                     ([UserType.ADMIN].includes(adminData.userType) ||
-                        ([UserType.SUB_ADMIN].includes(adminData.userType) &&
-                            permissions.includes("company_add"))) && (
+                        ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_add"))) && (
                         <Button type="button" onClick={() => setCompanyModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("company_module.add_company")}
                         </Button>
                     )
                 }
-
             />
 
             {companyModal && (
-                <CompanyModal
-                    open={companyModal}
-                    close={handleModalClose}
-                    editDeviceData={editDeviceData}
-                    t={t}
-                />
+                <CompanyModal open={companyModal} close={handleModalClose} editDeviceData={editDeviceData} t={t} />
             )}
 
             {imagePreviewModal && (
@@ -440,7 +451,7 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string, webUser:
                 />
             )}
         </>
-    )
-}
+    );
+};
 
-export default CompanyList
+export default CompanyList;

@@ -9,7 +9,7 @@ import Cookies from "js-cookie";
 export default function LoginPage() {
   const useStore = useAuthStore();
   const params = useParams() as { lng: string; webUser: string };
-  const { lng, webUser } = params;
+  const { webUser } = params;
   const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
   const { removeAdminData } = useStore();
   useEffect(() => {

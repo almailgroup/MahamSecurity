@@ -1,60 +1,64 @@
-"use client"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import { getScheduledTask } from "@/actions/siteAction"
-import Loading from "../loader"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { handleApiError } from "@/lib/validation"
-import moment from "moment"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
+"use client";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import { getScheduledTask } from "@/actions/siteAction";
+import Loading from "../loader";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { handleApiError } from "@/lib/validation";
+import moment from "moment";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type Sites = {
-    _id: string
-    startDate: string
-    endDate: string
-    type: number
-    status: number
-    note: string
+    _id: string;
+    startDate: string;
+    endDate: string;
+    type: number;
+    status: number;
+    note: string;
     task: {
-        _id: string
-        title: string
-        description: string
-        startDate: string
-        endDate: string
-        type: number
-    }
+        _id: string;
+        title: string;
+        description: string;
+        startDate: string;
+        endDate: string;
+        type: number;
+    };
     guard: {
-        _id: string
-        name: string
-        email: string
-        mobile: string
-    }
+        _id: string;
+        name: string;
+        email: string;
+        mobile: string;
+    };
     scheduledTaskDocuments: Array<{
-        _id: string
-        name: string
-        fileUrl: string
-        fileType: string
-        fileSize: number
-    }>
-}
+        _id: string;
+        name: string;
+        fileUrl: string;
+        fileType: string;
+        fileSize: number;
+    }>;
+};
 
-const TaskTable = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
+const TaskTable = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
 
-    const { data: taskData, isFetching, refetch } = useQuery(
+    const {
+        data: taskData,
+        isFetching,
+        refetch,
+    } = useQuery(
         useMemo(() => ["scheduled-task", currentPage, limit], [currentPage, limit]),
         async () => {
             const response = await getScheduledTask({
                 page: currentPage,
                 limit: limit,
-            })
+            });
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            return response.data
+            return response.data;
         },
         {
             enabled: true,
@@ -67,7 +71,9 @@ const TaskTable = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "task.title",
@@ -99,13 +105,11 @@ const TaskTable = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                     4: { variant: "lightDanger", label: t("task_status.canceled") },
                 };
                 return (
-                    <Badge variant={statusMap[status]?.variant || "default"}>
-                        {statusMap[status]?.label || "Unknown"}
-                    </Badge>
+                    <Badge variant={statusMap[status]?.variant || "default"}>{statusMap[status]?.label || "Unknown"}</Badge>
                 );
             },
         },
-    ]
+    ];
 
     return (
         <>
@@ -119,7 +123,7 @@ const TaskTable = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                 loadingComponent={<Loading />}
             />
         </>
-    )
-}
+    );
+};
 
-export default TaskTable
+export default TaskTable;

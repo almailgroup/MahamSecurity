@@ -1,34 +1,33 @@
-"use client"
+"use client";
 
-import { Button } from "@/components/ui/button"
-import { useState, useMemo, useEffect } from "react"
-import { useQuery } from "react-query"
-import { ArrowLeft, Mail, Phone, MapPin, Building2, User, CheckCircle, Star, Calendar, Activity } from "lucide-react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { handleApiError } from "@/lib/validation"
-import { citiesList, countriesList, stateList } from "@/actions/authAction"
-import { getOneSite } from "@/actions/siteAction"
-import Loading from "../loader"
-import Error404Container from "@/components/Other/Error/Error404"
-import moment from "moment"
-import { useAppNavigation } from "@/hooks/useAppNavigation"
+import { Button } from "@/components/ui/button";
+import { useState, useMemo, useEffect } from "react";
+import { useQuery } from "react-query";
+import { ArrowLeft, Mail, Phone, MapPin, Building2, User, CheckCircle, Star, Calendar, Activity } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { handleApiError } from "@/lib/validation";
+import { citiesList, countriesList, stateList } from "@/actions/authAction";
+import { getOneSite } from "@/actions/siteAction";
+import Loading from "../loader";
+import Error404Container from "@/components/Other/Error/Error404";
+import moment from "moment";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
-
-const ViewSite = ({ t, webUser }: { t: (key: string) => string, webUser: string }) => {
+const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string }) => {
     const { navigateTo } = useAppNavigation();
-    const router = useRouter()
+    const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
-    const siteId: any = searchParams.get("id")
+    const siteId: any = searchParams.get("id");
     const companyId = searchParams.get("companyId");
-    const [countryId, setCountryId] = useState<any>()
-    const [stateId, setStateId] = useState<any>()
-    const [showError404, setShowError404] = useState(false)
+    const [countryId, setCountryId] = useState<any>();
+    const [stateId, setStateId] = useState<any>();
+    const [showError404, setShowError404] = useState(false);
 
     useEffect(() => {
         if (!siteId) {
-            router.push('/site/list');
+            router.push("/site/list");
         }
     }, [siteId, router]);
 
@@ -36,104 +35,104 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string, webUser: string 
     const { data: siteData, isFetching: siteFetching } = useQuery(
         useMemo(() => ["get-site-details", siteId], [siteId]),
         async () => {
-            const response = await getOneSite(siteId)
+            const response = await getOneSite(siteId);
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             if (response?.errorCode == 400 || response?.errorCode == 404) {
-                setShowError404(true)
+                setShowError404(true);
             }
-            return response?.data
+            return response?.data;
         },
         {
             enabled: !!siteId,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
-        },
-    )
+        }
+    );
 
     // country list
     const { data: countriesData } = useQuery(
         useMemo(() => ["list-countries"], []),
         async () => {
-            const response = await countriesList({ params: { isAll: 1 } })
-            return response?.data
+            const response = await countriesList({ params: { isAll: 1 } });
+            return response?.data;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     // state list
     const { data: statesData } = useQuery(
         useMemo(() => ["list-states", countryId], [countryId]),
         async () => {
             if (countryId) {
-                const response = await stateList(countryId)
-                return response?.data
+                const response = await stateList(countryId);
+                return response?.data;
             }
         },
         {
             enabled: !!countryId,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     // city list
     const { data: citiesData } = useQuery(
         useMemo(() => ["list-cities", stateId], [stateId]),
         async () => {
             if (stateId) {
-                const response = await citiesList(stateId)
-                return response?.data
+                const response = await citiesList(stateId);
+                return response?.data;
             }
-            return []
+            return [];
         },
         {
             enabled: !!stateId,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     // Helper functions to get names by ID
     const getCountryName = (countryId: string) => {
-        const country = countriesData?.find((c: any) => c._id === countryId)
-        return country?.name || ""
-    }
+        const country = countriesData?.find((c: any) => c._id === countryId);
+        return country?.name || "";
+    };
 
     const getStateName = (stateId: string) => {
-        const state = statesData?.find((s: any) => s._id === stateId)
-        return state?.name || ""
-    }
+        const state = statesData?.find((s: any) => s._id === stateId);
+        return state?.name || "";
+    };
 
     const getCityName = (cityId: string) => {
-        const city = citiesData?.find((c: any) => c._id === cityId)
-        return city?.name || ""
-    }
+        const city = citiesData?.find((c: any) => c._id === cityId);
+        return city?.name || "";
+    };
 
     // Set country and state IDs when site data loads
     useEffect(() => {
         if (siteData) {
             if (siteData.countryId) {
-                setCountryId(siteData.countryId)
+                setCountryId(siteData.countryId);
             }
             if (siteData.stateId) {
-                setStateId(siteData.stateId)
+                setStateId(siteData.stateId);
             }
         }
-    }, [siteData])
+    }, [siteData]);
 
     if (showError404 || (!siteId && !siteFetching)) {
-        return <Error404Container />
+        return <Error404Container />;
     }
 
     if (siteFetching) {
-        return <Loading />
+        return <Loading />;
     }
 
-    const site = siteData
-    const address = site?.address || {}
+    const site = siteData;
+    const address = site?.address || {};
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
@@ -142,7 +141,11 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string, webUser: string 
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         {/* <CardTitle>{t("site.edit_site")}</CardTitle> */}
                         <div className="flex justify-end items-center gap-2">
-                            <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo(`${webUser === "admin" ? `site/list?id=${companyId}` : "site/list"}`)}>
+                            <Button
+                                className={"ps-2"}
+                                size={"sm"}
+                                onClick={() => navigateTo(`${webUser === "admin" ? `site/list?id=${companyId}` : "site/list"}`)}
+                            >
                                 <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>
@@ -159,7 +162,7 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string, webUser: string 
                                 <div className="relative w-20 h-20 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center shadow-xl">
                                     {site?.profileImage ? (
                                         <img
-                                            src={`${BASE_URL || 'your-base-url'}/${site.profileImage}`}
+                                            src={`${BASE_URL || "your-base-url"}/${site.profileImage}`}
                                             alt="Site Profile"
                                             className="w-full h-full object-cover"
                                         />
@@ -403,6 +406,6 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string, webUser: string 
             </div>
         </div>
     );
-}
+};
 
-export default ViewSite
+export default ViewSite;

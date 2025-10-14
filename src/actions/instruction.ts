@@ -1,22 +1,20 @@
-"use server"
+"use server";
 
-import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
-import { string } from "zod";
 
 export interface DataResponse {
-    data?: any
-    meta?: any
-    error?: any
-    message?: string
-    status: 1
+    data?: any;
+    meta?: any;
+    error?: any;
+    message?: string;
+    status: 1;
 }
-
 
 interface instructionListPayload {
     page?: number;
     limit?: number;
-    search?: string
+    search?: string;
     isActive?: string;
     siteId?: string;
     isPermission?: boolean;
@@ -25,22 +23,24 @@ interface instructionListPayload {
 // Instruction
 export async function getInstructionList(params: instructionListPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.instructionList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.instructionList, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 interface instructionAddPayload {
     site?: string;
     title?: string;
-    description?: string
+    description?: string;
 }
 export async function addInstructionApi(payload: instructionAddPayload) {
     try {
@@ -59,22 +59,23 @@ export async function addInstructionApi(payload: instructionAddPayload) {
 interface instructionEditPayload {
     site?: string;
     title?: string;
-    description?: string
+    description?: string;
 }
 export async function editInstructionApi(payload: instructionEditPayload) {
     try {
-        const response = await createAxiosPrivate().put(ADMIN_API_URL.editInstruction,payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.editInstruction, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
-
 
 export async function deleteInstructionApi(instructionId: string) {
     try {
@@ -94,18 +95,15 @@ export async function deleteInstructionApi(instructionId: string) {
     }
 }
 
-
 export async function updateInstructionStatusApi(instructionId: string) {
     try {
-        const response = await createAxiosPrivate().patch(
-            `${ADMIN_API_URL.updateInstructionStatus}?instructionId=${instructionId}`
-        );
+        const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateInstructionStatus}?instructionId=${instructionId}`);
         return response.data;
     } catch (error: any) {
         return {
             error: error.response?.data || "Unknown error",
             status: 2,
-            errorCode: error.response?.status
+            errorCode: error.response?.status,
         };
     }
 }

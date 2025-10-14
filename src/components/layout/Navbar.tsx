@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
 import { ModeSwitch } from "@/components/common/moodSwitch";
 import UserMenu from "@/components/layout/userMenu";
 import SheetMenu from "@/components/layout/SheetMenu";
 import { SwitchLanguage } from "../common/SwitchLanguage";
-import { useTranslation } from "@/i18n/client"
-import { useParams } from "next/navigation"
+import { useTranslation } from "@/i18n/client";
+import { useParams } from "next/navigation";
 import NotificationDropdown from "../common/NotificationDropdown";
 import { useAuthStore } from "@/hooks/useAuthStore";
 
@@ -14,9 +14,9 @@ interface NavbarProps {
 }
 
 export function Navbar({ title }: NavbarProps) {
-  const params = useParams() as { lng: string, webUser: string };
+  const params = useParams() as { lng: string; webUser: string };
   const { lng, webUser } = params;
-  const { t } = useTranslation(lng, "validations")
+  const { t } = useTranslation(lng, "validations");
   const useStore = useAuthStore();
   const { adminData } = useStore();
 
@@ -30,7 +30,7 @@ export function Navbar({ title }: NavbarProps) {
         <div className="flex flex-1 items-center justify-end gap-3">
           <NotificationDropdown t={t} webUser={webUser} lng={lng} />
           <SwitchLanguage t={t} />
-          <ModeSwitch t={t}/>
+          <ModeSwitch t={t} />
           <UserMenu />
         </div>
       </div>

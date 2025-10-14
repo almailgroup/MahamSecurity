@@ -1,4 +1,4 @@
-"use server"
+"use server";
 
 import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
@@ -6,86 +6,94 @@ import { cookies } from "next/headers";
 import { deleteCookies } from "./common";
 
 export interface DataResponse {
-    data?: any
-    meta?: any
-    error?: any
-    message?: string
-    status: 1
+    data?: any;
+    meta?: any;
+    error?: any;
+    message?: string;
+    status: 1;
 }
 
 interface LoginPayload {
-    email: string,
-    password: string,
-    type: number,
+    email: string;
+    password: string;
+    type: number;
 }
 
 export async function login(payload: LoginPayload) {
     try {
-        const response = await createAxiosPrivate().post(AUTH_API_URL.login, payload)
-        const responseDataObject: DataResponse = response.data
-        cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
-        return responseDataObject
+        const response = await createAxiosPrivate().post(AUTH_API_URL.login, payload);
+        const responseDataObject: DataResponse = response.data;
+        cookies().set("security", JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }));
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
-export async function logout(deviceId: string,webUser:string) {
+export async function logout(deviceId: string, webUser: string) {
     try {
-        const response = await createAxiosPrivate().patch(`${AUTH_API_URL.logout}?deviceId=${deviceId}`)
-        const responseDataObject: DataResponse = response.data
-        deleteCookies(webUser ?? "")
-        return responseDataObject
+        const response = await createAxiosPrivate().patch(`${AUTH_API_URL.logout}?deviceId=${deviceId}`);
+        const responseDataObject: DataResponse = response.data;
+        deleteCookies(webUser ?? "");
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 interface ChangePasswordPayload {
-    currentPassword: string,
-    newPassword: string,
-    confirmPassword: string,
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
 }
 
 export async function changePassword(payload: ChangePasswordPayload) {
     try {
-        const response = await createAxiosPrivate().post(AUTH_API_URL.changePassword, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(AUTH_API_URL.changePassword, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 interface UpdateProfilePayload {
-    email: string,
-    mobile: number,
-    name: string,
+    email: string;
+    mobile: number;
+    name: string;
 }
 
 export async function updateProfile(payload: UpdateProfilePayload) {
     try {
-        const response = await createAxiosPrivate().put(AUTH_API_URL.updateProfile, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().put(AUTH_API_URL.updateProfile, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -95,211 +103,231 @@ interface getProfilePayload {
 
 export async function getProfile(params?: getProfilePayload) {
     try {
-        const response = await createAxiosPrivate().get(AUTH_API_URL.profile,{ params: params })
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(AUTH_API_URL.profile, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 interface Google2faCheckLoginPayload {
-    email?: string,
-    otp: string,
-    mobile?: string,
-    type: number
+    email?: string;
+    otp: string;
+    mobile?: string;
+    type: number;
 }
-
 
 export async function google2faCheckLogin(payload: Google2faCheckLoginPayload) {
     try {
         const response = await createAxiosPrivate().post(AUTH_API_URL.google2faCheckLoginTime, payload);
-        const responseDataObject: DataResponse = response.data
+        const responseDataObject: DataResponse = response.data;
         // cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken }))
-        return responseDataObject
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 interface generateGoogle2faLoginPayload {
-    email: string,
+    email: string;
 }
 
 export async function generateGoogle2faLogin(payload: generateGoogle2faLoginPayload) {
     try {
         const response = await createAxiosPrivate().put(AUTH_API_URL.generateGoogle2faLogin, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 interface google2faCheckPayload {
-    email: string,
-    otp: string,
+    email: string;
+    otp: string;
 }
 
 export async function google2faCheck(payload: google2faCheckPayload) {
     try {
         const response = await createAxiosPrivate().put(AUTH_API_URL.google2faCheck, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 interface forgotPasswordPayload {
-    email?: string,
-    mobile?: string,
+    email?: string;
+    mobile?: string;
 }
 
 export async function forgotPassword(payload: forgotPasswordPayload) {
     try {
-        const response = await createAxiosPrivate().post(AUTH_API_URL.forgotPassword, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(AUTH_API_URL.forgotPassword, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 interface verifyOtpPayload {
-    otp: string,
-    token: string,
-    verifyType: number
-    type: number
+    otp: string;
+    token: string;
+    verifyType: number;
+    type: number;
 }
 
 export async function verifyOtp(payload: verifyOtpPayload) {
     try {
-        const response = await createAxiosPrivate().post(AUTH_API_URL.verifyOtp, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(AUTH_API_URL.verifyOtp, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 interface resetPasswordPayload {
-    password: string,
-    confirmPassword: string,
-    token: string
-    type: number
+    password: string;
+    confirmPassword: string;
+    token: string;
+    type: number;
 }
 
 export async function resetPassword(payload: resetPasswordPayload) {
     try {
-        const response = await createAxiosPrivate().post(AUTH_API_URL.resetPassword, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(AUTH_API_URL.resetPassword, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 interface resendOtpPayload {
-    preToken: string,
-    type: number,
-    loginUserType?:number,
+    preToken: string;
+    type: number;
+    loginUserType?: number;
 }
 
 export async function resendOtp(payload: resendOtpPayload) {
     try {
-        const response = await createAxiosPrivate().post(AUTH_API_URL.resendOtp, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(AUTH_API_URL.resendOtp, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export const updateCredential = async ({ type }: { type: Number }) => {
     try {
         const response = await createAxiosPrivate().post(AUTH_API_URL.sendOtpForOldCredential, {
-            type
-        })
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+            type,
+        });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
-}
+};
 
 interface changeCredentialPayload {
-    email?: string,
-    mobile?: string,
-    token: string,
-    type: number
+    email?: string;
+    mobile?: string;
+    token: string;
+    type: number;
 }
 
 export async function changeCredential(payload: changeCredentialPayload) {
     try {
-        const response = await createAxiosPrivate().post(AUTH_API_URL.changeCredential, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(AUTH_API_URL.changeCredential, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 // company module
 export async function getCompany(params: any) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.companyList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.companyList, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
-
 
 export interface AddCompanyPayload {
     userId?: string; // Optional, if it's an edit operation
@@ -315,14 +343,16 @@ export interface AddCompanyPayload {
 export async function addCompanyApi(payload: AddCompanyPayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.addCompany, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -339,14 +369,16 @@ export interface editCompanyPayload {
 export async function editCompanyApi(payload: editCompanyPayload) {
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editCompany, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -357,17 +389,17 @@ export interface DeleteCompanyPayload {
 
 export async function deleteCompanyApi(payload: DeleteCompanyPayload) {
     try {
-        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteCompany}?userId=${payload._id}`,
-            {}
-        );
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteCompany}?userId=${payload._id}`, {});
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -385,42 +417,47 @@ export async function updateCompanyStatusApi(payload: any) {
         );
         return response.data;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
-
 
 //Packages
 export async function getPackageApi(isPermission?: boolean) {
     try {
         const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getPackage}?isPermission=${isPermission}`);
-        const responseDataObject: DataResponse = response.data
+        const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 // Guard Type
 export async function getGuardTypeList(params: any) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardTypeList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardTypeList, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -431,14 +468,16 @@ export interface AddGuardTypePayload {
 export async function addGuardTypeApi(payload: AddGuardTypePayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.addGuardType, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -450,14 +489,16 @@ export interface EditGuardTypePayload {
 export async function editGuardTypeApi(payload: EditGuardTypePayload) {
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editGuardType, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -469,16 +510,18 @@ export interface DeleteGuardTypePayload {
 export async function deleteGuardTypeApi(payload: DeleteGuardTypePayload) {
     try {
         const response = await createAxiosPrivate().delete(ADMIN_API_URL.deleteGuardType, {
-            data: { _id: payload._id } // This sends body with DELETE
+            data: { _id: payload._id }, // This sends body with DELETE
         });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -490,20 +533,19 @@ export interface UpdateGuardTypeStatusPayload {
 
 export async function updateGuardTypeStatusApi(payload: UpdateGuardTypeStatusPayload) {
     try {
-        const response = await createAxiosPrivate().patch(
-            `${ADMIN_API_URL.updateGuardTypeStatus}?guardTypeId=${payload._id}`
-        );
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateGuardTypeStatus}?guardTypeId=${payload._id}`);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
-
 
 // Guard Module
 
@@ -511,24 +553,25 @@ interface guardListPayload {
     companyId?: string;
     page?: number;
     limit?: number;
-    search?: string
+    search?: string;
     isActive?: string;
     isPermission?: boolean;
 }
 export async function getGuardList(params: guardListPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardList, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
-
 
 export interface AddGuardPayload {
     name: string;
@@ -563,14 +606,16 @@ export interface AddGuardPayload {
 export async function addGuardApi(payload: AddGuardPayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.addGuard, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -606,62 +651,60 @@ export interface UpdateGuardPayload {
 export async function editGuardApi(payload: UpdateGuardPayload) {
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editGuard, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function deleteGuardApi(guardId: string) {
     try {
         const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteGuard}?guardId=${guardId}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function updateGuardStatusApi(guardId: string) {
     try {
-        const response = await createAxiosPrivate().patch(
-            `${ADMIN_API_URL.updateGuardStatus}?guardId=${guardId}`
-        );
+        const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateGuardStatus}?guardId=${guardId}`);
         return response.data;
     } catch (error: any) {
         return {
             error: error.response?.data || "Unknown error",
             status: 2,
-            errorCode: error.response?.status
+            errorCode: error.response?.status,
         };
     }
 }
 
-
-export async function getGuardByIdApi(guardId: string,isPermission?: boolean) {
+export async function getGuardByIdApi(guardId: string, isPermission?: boolean) {
     try {
-        const response = await createAxiosPrivate().get(
-            `${ADMIN_API_URL.guardByIdApi}?guardId=${guardId}&isPermission=${isPermission}`
-        );
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.guardByIdApi}?guardId=${guardId}&isPermission=${isPermission}`);
         return response.data;
     } catch (error: any) {
         return {
             error: error.response?.data || "Unknown error",
             status: 2,
-            errorCode: error.response?.status
+            errorCode: error.response?.status,
         };
     }
 }
-
 
 export async function getGuardDetailsList(companyId: string) {
     try {
@@ -671,26 +714,30 @@ export async function getGuardDetailsList(companyId: string) {
         );
         return response.data;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 // country
 export async function countriesList(params: any) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.countriesList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.countriesList, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -698,14 +745,16 @@ export async function countriesList(params: any) {
 export async function stateList(id: any) {
     try {
         const response = await createAxiosPrivate().get(`${ADMIN_API_URL.stateList}?country_id=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -713,14 +762,16 @@ export async function stateList(id: any) {
 export async function citiesList(id: any) {
     try {
         const response = await createAxiosPrivate().get(`${ADMIN_API_URL.citiesList}?state_id=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -731,11 +782,13 @@ export const dashboardCards = async () => {
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 };
 
@@ -749,11 +802,13 @@ export const packageRevenue = async (params: PackageRevenueParams) => {
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 };
 
@@ -763,10 +818,12 @@ export const deleteAccount = async () => {
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 };

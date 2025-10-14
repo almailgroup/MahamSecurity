@@ -12,7 +12,7 @@ import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
 import Loading2 from "../loader2";
 import { citiesList, countriesList, stateList } from "@/actions/authAction";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { uploadFile } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
@@ -23,8 +23,8 @@ import { UserType } from "@/actions/clientCommon";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const EmailSettings = ({ t }: { t: (key: string) => string }) => {
-    const [countryId, setCountryId] = useState<any>()
-    const [stateId, setStateId] = useState<any>()
+    const [countryId, setCountryId] = useState<any>();
+    const [stateId, setStateId] = useState<any>();
     const [selectedImage, setSelectedImage] = useState<string | null>();
     const [uploadedImage, setUploadedImage] = useState("");
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
@@ -38,7 +38,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
         async () => {
             const response = await getCompanySettings();
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             return response?.data;
         },
@@ -52,45 +52,45 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
     const { data: countriesData, isFetching: countryFetching } = useQuery(
         useMemo(() => ["list-countries"], []),
         async () => {
-            const response = await countriesList({ params: { isAll: 1 } })
-            return response?.data
+            const response = await countriesList({ params: { isAll: 1 } });
+            return response?.data;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     // state list
     const { data: statesData, isFetching: stateFetching } = useQuery(
         useMemo(() => ["list-states", countryId], [countryId]),
         async () => {
             if (countryId) {
-                const response = await stateList(countryId)
-                return response?.data
+                const response = await stateList(countryId);
+                return response?.data;
             }
         },
         {
             enabled: !!countryId,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     // city list
     const { data: citiesData, isFetching: cityFetching } = useQuery(
         useMemo(() => ["list-cities", stateId], [stateId]),
         async () => {
             if (stateId) {
-                const response = await citiesList(stateId)
-                return response?.data
+                const response = await citiesList(stateId);
+                return response?.data;
             }
-            return []
+            return [];
         },
         {
             enabled: !!stateId,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     const schema = changeCompanySettingValidationSchema(t);
     const { mutateAsync: createCompanySettingsApi, isLoading: btnLoading } = useMutation(
@@ -110,8 +110,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
             onError: (error: any) => {
                 console.log(error);
             },
-            onSettled: () => {
-            },
+            onSettled: () => { },
         }
     );
 
@@ -127,7 +126,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
             stateId: companySettingData?.stateId ?? "",
             cityId: companySettingData?.cityId ?? "",
             logo: companySettingData?.logo ?? "",
-            zipcode: companySettingData?.address?.zipCode ?? ""
+            zipcode: companySettingData?.address?.zipCode ?? "",
         },
         // validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -156,40 +155,38 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
     );
 
     const getCountryName = (countryId: string) => {
-        const country = countriesData?.find((c: any) => c._id === countryId)
-        return country?.name || ""
-    }
+        const country = countriesData?.find((c: any) => c._id === countryId);
+        return country?.name || "";
+    };
 
     // Helper function to find state name by ID
     const getStateName = (stateId: string) => {
-        const state = statesData?.find((s: any) => s._id === stateId)
-        return state?.name || ""
-    }
+        const state = statesData?.find((s: any) => s._id === stateId);
+        return state?.name || "";
+    };
 
     // Helper function to find city name by ID
     const getCityName = (cityId: string) => {
-        const city = citiesData?.find((c: any) => c._id === cityId)
-        return city?.name || ""
-    }
+        const city = citiesData?.find((c: any) => c._id === cityId);
+        return city?.name || "";
+    };
 
     useEffect(() => {
         if (companySettingData) {
-
             // Set dropdown IDs
             if (companySettingData.countryId) {
-                setFieldValue("countryId", companySettingData.countryId)
-                setCountryId(companySettingData.countryId)
+                setFieldValue("countryId", companySettingData.countryId);
+                setCountryId(companySettingData.countryId);
             }
             if (companySettingData.stateId) {
-                setFieldValue("stateId", companySettingData.stateId)
-                setStateId(companySettingData.stateId)
+                setFieldValue("stateId", companySettingData.stateId);
+                setStateId(companySettingData.stateId);
             }
             if (companySettingData.cityId) {
-                setFieldValue("cityId", companySettingData.cityId)
+                setFieldValue("cityId", companySettingData.cityId);
             }
-
         }
-    }, [companySettingData])
+    }, [companySettingData]);
 
     const handleImageChange = async (event: any) => {
         const file: any = event.target.files?.[0];
@@ -226,35 +223,24 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
         }
     }, [companySettingData]);
 
-    const {
-        handleSubmit,
-        getFieldProps,
-        setFieldError,
-        setFieldValue,
-        setFieldTouched,
-        values
-    } = formik;
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values } = formik;
 
     return (
         <>
             <Card>
-                {isFetching || countryFetching ?
+                {isFetching || countryFetching ? (
                     <Loading2 />
-                    :
+                ) : (
                     <>
-                        <CardHeader className="pb-0 xl:pb-0">
-                        </CardHeader>
+                        <CardHeader className="pb-0 xl:pb-0"></CardHeader>
                         <CardContent>
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="space-y-6 px-6 py-4">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 xl:gap-6 mb-4 xl:mb-6">
-
                                         <div>
-                                            <label
-                                                htmlFor="companyName"
-                                                className="block text-md font-medium mb-2"
-                                            >
-                                                {t("general_module.company_name")}<span className='text-red-600'>*</span>
+                                            <label htmlFor="companyName" className="block text-md font-medium mb-2">
+                                                {t("general_module.company_name")}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 type="text"
@@ -269,39 +255,36 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label
-                                                htmlFor="address"
-                                                className="block text-md font-medium mb-2"
-                                            >
-                                                {t("general_module.address")}<span className='text-red-600'>*</span>
+                                            <label htmlFor="address" className="block text-md font-medium mb-2">
+                                                {t("general_module.address")}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <InputIcon
                                                 type="text"
                                                 placeholder={t("general_module.enter_address")}
                                                 {...getFieldProps("address")}
                                             />
-                                            <ErrorMessage
-                                                name="address"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
+                                            <ErrorMessage name="address" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>
 
                                         {/* Country */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">{t("site.country")}<span className='text-red-600'>*</span></label>
+                                            <label className="block text-md font-medium mb-2">
+                                                {t("site.country")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
                                             <Select
                                                 value={values.countryId || ""}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("countryId", value)
+                                                    setFieldValue("countryId", value);
                                                     setFieldTouched("countryId", false);
-                                                    setFieldValue("country", getCountryName(value)) // Set country name
-                                                    setCountryId(value)
-                                                    setFieldValue("stateId", "")
-                                                    setFieldValue("state", "") // Clear state name
-                                                    setFieldValue("cityId", "")
-                                                    setFieldValue("city", "") // Clear city name
-                                                    setStateId(undefined)
+                                                    setFieldValue("country", getCountryName(value)); // Set country name
+                                                    setCountryId(value);
+                                                    setFieldValue("stateId", "");
+                                                    setFieldValue("state", ""); // Clear state name
+                                                    setFieldValue("cityId", "");
+                                                    setFieldValue("city", ""); // Clear city name
+                                                    setStateId(undefined);
                                                 }}
                                                 disabled={countryFetching}
                                             >
@@ -316,7 +299,11 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                     ))}
                                                 </SelectContent>
                                             </Select>
-                                            <ErrorMessage name="countryId" component="span" className="pt-1 text-red-600 text-sm" />
+                                            <ErrorMessage
+                                                name="countryId"
+                                                component="span"
+                                                className="pt-1 text-red-600 text-sm"
+                                            />
                                         </div>
 
                                         {/* State */}
@@ -325,11 +312,11 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             <Select
                                                 value={values.stateId || ""}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("stateId", value)
-                                                    setFieldValue("state", getStateName(value)) // Set state name
-                                                    setStateId(value)
-                                                    setFieldValue("cityId", "")
-                                                    setFieldValue("city", "") // Clear city name
+                                                    setFieldValue("stateId", value);
+                                                    setFieldValue("state", getStateName(value)); // Set state name
+                                                    setStateId(value);
+                                                    setFieldValue("cityId", "");
+                                                    setFieldValue("city", ""); // Clear city name
                                                 }}
                                                 disabled={!countryId}
                                             >
@@ -341,18 +328,19 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
                                                             {t("site.this_country_has_not_state")}
                                                         </div>
-                                                    ) :
-                                                        (!countryId ? (
-                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                {t("site.select_country_first")}
-                                                            </div>
-                                                        ) : statesData && statesData?.length > 0 ? (
-                                                            statesData?.map((state: any) => (
-                                                                <SelectItem key={state._id} value={state._id} className="text-md">
-                                                                    {state.name}
-                                                                </SelectItem>
-                                                            ))
-                                                        ) : (""))}
+                                                    ) : !countryId ? (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("site.select_country_first")}
+                                                        </div>
+                                                    ) : statesData && statesData?.length > 0 ? (
+                                                        statesData?.map((state: any) => (
+                                                            <SelectItem key={state._id} value={state._id} className="text-md">
+                                                                {state.name}
+                                                            </SelectItem>
+                                                        ))
+                                                    ) : (
+                                                        ""
+                                                    )}
                                                 </SelectContent>
                                             </Select>
                                             <ErrorMessage name="stateId" component="span" className="pt-1 text-red-600 text-sm" />
@@ -364,8 +352,8 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             <Select
                                                 value={values.cityId || ""}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("cityId", value)
-                                                    setFieldValue("city", getCityName(value)) // Set city name
+                                                    setFieldValue("cityId", value);
+                                                    setFieldValue("city", getCityName(value)); // Set city name
                                                 }}
                                                 disabled={!countryId}
                                             >
@@ -373,69 +361,54 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                     <SelectValue placeholder={t("site.select_city")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {
-                                                        stateFetching ? (
+                                                    {stateFetching ? (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("common.loading")}
+                                                        </div>
+                                                    ) : statesData?.length == 0 ? (
+                                                        cityFetching ? (
                                                             <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                {t("common.loading")}
+                                                                {t("common.loading_cities")}
                                                             </div>
-                                                        ) : (statesData?.length == 0 ? (
-                                                            cityFetching ? (
-                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                    {t("common.loading_cities")}
-                                                                </div>
-                                                            ) : (
-                                                                citiesData && citiesData.length > 0 ? (
-                                                                    citiesData?.map((city: any) => (
-                                                                        <SelectItem key={city._id} value={city._id} className="text-md">
-                                                                            {city.name}
-                                                                        </SelectItem>
-                                                                    ))
-                                                                ) : (
-                                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                        {t("site.this_country_has_not_city")}
-                                                                    </div>
-                                                                )
-                                                            )
+                                                        ) : citiesData && citiesData.length > 0 ? (
+                                                            citiesData?.map((city: any) => (
+                                                                <SelectItem key={city._id} value={city._id} className="text-md">
+                                                                    {city.name}
+                                                                </SelectItem>
+                                                            ))
                                                         ) : (
-
-                                                            !stateId ? (
-                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                    {t("site.select_state_first")}
-                                                                </div>
-                                                            ) : (
-                                                                cityFetching ? (
-                                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                        {t("common.loading_cities")}
-                                                                    </div>
-                                                                ) : (
-                                                                    citiesData && citiesData.length > 0 ? (
-                                                                        citiesData?.map((city: any) => (
-                                                                            <SelectItem key={city._id} value={city._id} className="text-md">
-                                                                                {city.name}
-                                                                            </SelectItem>
-                                                                        ))
-                                                                    ) : (
-                                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                            {t("site.this_state_has_not_city")}
-                                                                        </div>
-                                                                    )
-                                                                )
-                                                            )
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("site.this_country_has_not_city")}
+                                                            </div>
                                                         )
-                                                        )
-                                                    }
-
+                                                    ) : !stateId ? (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("site.select_state_first")}
+                                                        </div>
+                                                    ) : cityFetching ? (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("common.loading_cities")}
+                                                        </div>
+                                                    ) : citiesData && citiesData.length > 0 ? (
+                                                        citiesData?.map((city: any) => (
+                                                            <SelectItem key={city._id} value={city._id} className="text-md">
+                                                                {city.name}
+                                                            </SelectItem>
+                                                        ))
+                                                    ) : (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("site.this_state_has_not_city")}
+                                                        </div>
+                                                    )}
                                                 </SelectContent>
                                             </Select>
                                             <ErrorMessage name="cityId" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>
 
                                         <div>
-                                            <label
-                                                htmlFor="code"
-                                                className="block text-md font-medium mb-2"
-                                            >
-                                                {t("general_module.zipcode")}<span className='text-red-600'>*</span>
+                                            <label htmlFor="code" className="block text-md font-medium mb-2">
+                                                {t("general_module.zipcode")}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 id="zipcode"
@@ -453,39 +426,36 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 }}
                                             />
 
-                                            <ErrorMessage
-                                                name="zipcode"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
+                                            <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>
 
                                         <div>
-                                            <label
-                                                htmlFor="logo"
-                                                className="block text-md font-medium mb-2"
-                                            >
+                                            <label htmlFor="logo" className="block text-md font-medium mb-2">
                                                 {t("general_module.logo")}
                                             </label>
                                             {([UserType.COMPANY].includes(adminData.userType) ||
                                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                                     permissions.includes("company_setting_update"))) && (
-                                                    <input
-                                                        type="file"
-                                                        id="upload-file"
-                                                        accept="image/*"
-                                                        onChange={handleImageChange}
-                                                    />
+                                                    <input type="file" id="upload-file" accept="image/*" onChange={handleImageChange} />
                                                 )}
-                                            {selectedImage && <div className="mt-4">
-                                                <div className="profile-preview-wrapper w-[120px] h-[120px] border-border relative rounded-md border flex items-center justify-center p-2">
-                                                    <span className="absolute -top-0 -right-0 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"><X className="w-3 h-3 text:red" onClick={() => removeImage()} /></span>
-                                                    <Image onClick={() => handleClickImage(`${BASE_URL}/${companySettingData?.logo}`)} src={selectedImage} alt="Preview" height={120} width={120} className="object-contain w-full h-full object-center" />
+                                            {selectedImage && (
+                                                <div className="mt-4">
+                                                    <div className="profile-preview-wrapper w-[120px] h-[120px] border-border relative rounded-md border flex items-center justify-center p-2">
+                                                        <span className="absolute -top-0 -right-0 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors">
+                                                            <X className="w-3 h-3 text:red" onClick={() => removeImage()} />
+                                                        </span>
+                                                        <Image
+                                                            onClick={() => handleClickImage(`${BASE_URL}/${companySettingData?.logo}`)}
+                                                            src={selectedImage}
+                                                            alt="Preview"
+                                                            height={120}
+                                                            width={120}
+                                                            className="object-contain w-full h-full object-center"
+                                                        />
+                                                    </div>
                                                 </div>
-                                            </div>}
-
+                                            )}
                                         </div>
-
                                     </div>
                                     {([UserType.COMPANY].includes(adminData.userType) ||
                                         ([UserType.SUPERVISOR].includes(adminData.userType) &&
@@ -499,19 +469,18 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                 </form>
                             </FormikProvider>
                         </CardContent>
-                    </>}
-            </Card >
-            {
-                imagePreviewModal && (
-                    <ImagePreviewModal
-                        modalOpen={imagePreviewModal}
-                        modelClose={handleImageModalClose}
-                        imagePreview={imagePreviewLink}
-                    />
-                )
-            }
+                    </>
+                )}
+            </Card>
+            {imagePreviewModal && (
+                <ImagePreviewModal
+                    modalOpen={imagePreviewModal}
+                    modelClose={handleImageModalClose}
+                    imagePreview={imagePreviewLink}
+                />
+            )}
         </>
     );
-}
+};
 
 export default EmailSettings;

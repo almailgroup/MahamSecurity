@@ -1,19 +1,19 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { useState, useMemo } from "react"
-import { useFormik, FormikProvider, ErrorMessage } from "formik"
-import { useMutation, useQuery } from "react-query"
-import { toast } from "react-toastify"
-import { ArrowLeft, Loader } from "lucide-react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { createZodValidator, handleApiError } from "@/lib/validation"
-import { roleValidationSchema } from "@/validation/validations"
-import { editRole, EditRolePayload, getOneRoleDetails, permissionList } from "@/actions/roleAction"
-import Error404Container from "@/components/Other/Error/Error404"
-import Loading2 from "../loader2"
-import { useAppNavigation } from "@/hooks/useAppNavigation"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useState, useMemo } from "react";
+import { useFormik, FormikProvider, ErrorMessage } from "formik";
+import { useMutation, useQuery } from "react-query";
+import { toast } from "react-toastify";
+import { ArrowLeft, Loader } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { createZodValidator, handleApiError } from "@/lib/validation";
+import { roleValidationSchema } from "@/validation/validations";
+import { editRole, EditRolePayload, getOneRoleDetails, permissionList } from "@/actions/roleAction";
+import Error404Container from "@/components/Other/Error/Error404";
+import Loading2 from "../loader2";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 type Permission = {
     _id: string;
@@ -24,50 +24,49 @@ type PermissionModule = {
     [key: string]: Permission[];
 };
 
-const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+const RoleEdit = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const { navigateTo } = useAppNavigation();
-    const [btnLoading, setBtnLoading] = useState(false)
-    const router = useRouter()
+    const [btnLoading, setBtnLoading] = useState(false);
+    const router = useRouter();
     const schema = roleValidationSchema(t);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
-    const roleId: any = searchParams.get("id")
-    const [showError404, setShowError404] = useState(false)
+    const roleId: any = searchParams.get("id");
+    const [showError404, setShowError404] = useState(false);
 
     // Get role details
     const { data: roleData, isFetching: roleFetching } = useQuery(
         useMemo(() => ["get-role-details"], []),
         async () => {
-            const response = await getOneRoleDetails(roleId)
+            const response = await getOneRoleDetails(roleId);
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             if (response?.errorCode == 400 || response?.errorCode == 404) {
-                setShowError404(true)
+                setShowError404(true);
             }
 
-            return response?.data
+            return response?.data;
         },
         {
             enabled: !!roleId,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
-        },
-    )
+        }
+    );
 
     // country list
     const { data: permissionData, isFetching: isLoading } = useQuery<PermissionModule>(
         useMemo(() => ["permissionList"], []),
         async () => {
-            const isPermission = true
-            const response = await permissionList(isPermission)
-            return response?.data
+            const isPermission = true;
+            const response = await permissionList(isPermission);
+            return response?.data;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
-        },
-    )
-
+        }
+    );
 
     const formik = useFormik({
         enableReinitialize: true,
@@ -81,36 +80,36 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
-                await editRoleApi(values)
+                await editRoleApi(values);
             } catch (error) {
                 setBtnLoading(false);
             }
         },
-    })
+    });
 
     // Add role
     const { mutateAsync: editRoleApi } = useMutation(
         async (data: EditRolePayload) => {
-            return await editRole(data)
+            return await editRole(data);
         },
         {
             onSuccess: async (data) => {
-                const errorStatus = data?.status
+                const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError)
+                    handleApiError(data?.error, setFieldError);
                 } else {
-                    toast.success(data.message)
-                    router.push(`list`)
+                    toast.success(data.message);
+                    router.push(`list`);
                 }
-                setBtnLoading(false)
+                setBtnLoading(false);
             },
             onError: (error) => {
-                setBtnLoading(false)
+                setBtnLoading(false);
             },
-        },
-    )
+        }
+    );
 
-    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik;
 
     const handleModuleSelectChange = (permissions: Permission[], isChecked: boolean) => {
         const permissionIds = permissions.map((perm) => perm._id);
@@ -123,14 +122,14 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     };
 
     if (showError404 || (!roleId && !roleFetching)) {
-        return <Error404Container />
+        return <Error404Container />;
     }
 
     return (
         <Card className="mb-6">
-            {isLoading ?
+            {isLoading ? (
                 <Loading2 />
-                :
+            ) : (
                 <>
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         <div className="flex justify-end items-center gap-2">
@@ -143,7 +142,10 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                         <div className="dialog-body">
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="space-y-6 px-6 py-4">
-                                    <label className="block text-sm font-medium">{t("role.role_name")}<span className='text-red-600'>*</span></label>
+                                    <label className="block text-sm font-medium">
+                                        {t("role.role_name")}
+                                        <span className="text-red-600">*</span>
+                                    </label>
                                     <div>
                                         <Input
                                             id="name"
@@ -161,11 +163,7 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                                 }
                                             }}
                                         />
-                                        <ErrorMessage
-                                            name="roleName"
-                                            component="span"
-                                            className="pt-1 text-red-600 text-sm"
-                                        />
+                                        <ErrorMessage name="roleName" component="span" className="pt-1 text-red-600 text-sm" />
                                     </div>
 
                                     <div>
@@ -174,9 +172,9 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                             <div className="flex items-center">
                                                 <Input
                                                     type="checkbox"
-                                                    checked={Object.values(permissionData || {}).flat().every((perm) =>
-                                                        values.permissionIds.includes(perm._id)
-                                                    )}
+                                                    checked={Object.values(permissionData || {})
+                                                        .flat()
+                                                        .every((perm) => values.permissionIds.includes(perm._id))}
                                                     onChange={(e) => {
                                                         const isChecked = e.target.checked;
                                                         const allPermissions = Object.values(permissionData || {}).flatMap(
@@ -191,14 +189,13 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                                                         (id) => !values.permissionIds.includes(id)
                                                                     ),
                                                                 ]
-                                                                : values.permissionIds.filter(
-                                                                    (id: any) => !allPermissions.includes(id)
-                                                                )
+                                                                : values.permissionIds.filter((id: any) => !allPermissions.includes(id))
                                                         );
                                                     }}
                                                 />
                                                 <label htmlFor="permission-select-all" className="ml-2 block text-sm font-medium">
-                                                    {t("role.select_all_permission")}<span className='text-red-600'>*</span>
+                                                    {t("role.select_all_permission")}
+                                                    <span className="text-red-600">*</span>
                                                 </label>
                                             </div>
                                         </div>
@@ -216,18 +213,22 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                                                 checked={permissions.every((perm) =>
                                                                     values.permissionIds.includes(perm._id)
                                                                 )}
-                                                                onChange={(e) => handleModuleSelectChange(permissions, e.target.checked)}
+                                                                onChange={(e) =>
+                                                                    handleModuleSelectChange(permissions, e.target.checked)
+                                                                }
                                                             />
                                                             <h3 className="block text-sm font-bold ml-2">{moduleName}</h3>
                                                         </div>
                                                     </div>
 
-
                                                     {/* Permissions List */}
                                                     <div>
                                                         <div className="flex flex-wrap">
                                                             {permissions.map((permission, index) => (
-                                                                <div key={permission._id} className="flex items-center space-x-2 w-1/4 mb-2">
+                                                                <div
+                                                                    key={permission._id}
+                                                                    className="flex items-center space-x-2 w-1/4 mb-2"
+                                                                >
                                                                     <Input
                                                                         type="checkbox"
                                                                         value={permission._id}
@@ -238,16 +239,19 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                                                                 "permissionIds",
                                                                                 isChecked
                                                                                     ? [...values.permissionIds, permission._id]
-                                                                                    : values.permissionIds.filter((id: any) => id !== permission._id)
+                                                                                    : values.permissionIds.filter(
+                                                                                        (id: any) => id !== permission._id
+                                                                                    )
                                                                             );
                                                                         }}
                                                                     />
-                                                                    <span className="block text-sm font-medium">{permission.showName}</span>
+                                                                    <span className="block text-sm font-medium">
+                                                                        {permission.showName}
+                                                                    </span>
                                                                 </div>
                                                             ))}
                                                         </div>
                                                     </div>
-
                                                 </div>
                                             )
                                         )}
@@ -267,11 +271,11 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                 </form>
                             </FormikProvider>
                         </div>
-
                     </CardContent>
-                </>}
+                </>
+            )}
         </Card>
-    )
-}
+    );
+};
 
-export default RoleEdit
+export default RoleEdit;

@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import PermissionDenied from "@/components/common/PermissionDenied";
 import React from "react";

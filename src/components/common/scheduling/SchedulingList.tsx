@@ -1,78 +1,91 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Edit, EyeIcon, Plus, Trash2 } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import Loading from "../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import Swal from "sweetalert2"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { handleApiError } from "@/lib/validation"
-import SchedulingModal from "@/modals/SchedulingModal"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cancelScheduling, deleteScheduling, schedulingListApi, SchedulingPayload, siteSchedulingList } from "@/actions/schedulingAction"
-import moment from "moment"
-import { sitesList } from "@/actions/siteAction"
-import { getGuardList } from "@/actions/authAction"
-import DatePickerRange from "@/components/ui/DatePicker"
-import SchedulingViewModal from "@/modals/SchedulingViewModal"
-import { UserType } from "@/actions/clientCommon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Edit, EyeIcon, Plus, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import Swal from "sweetalert2";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { handleApiError } from "@/lib/validation";
+import SchedulingModal from "@/modals/SchedulingModal";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+    cancelScheduling,
+    deleteScheduling,
+    schedulingListApi,
+    SchedulingPayload,
+    siteSchedulingList,
+} from "@/actions/schedulingAction";
+import moment from "moment";
+import { sitesList } from "@/actions/siteAction";
+import { getGuardList } from "@/actions/authAction";
+import DatePickerRange from "@/components/ui/DatePicker";
+import SchedulingViewModal from "@/modals/SchedulingViewModal";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
 
-const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
-    const [openModal, setOpenModal] = useState(false)
+const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
+    const [searchText, setSearchText] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+    const [openModal, setOpenModal] = useState(false);
     const [editData, setEditData] = useState<SchedulingPayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const [siteId, setSiteId] = useState<string>("");
     const [guardId, setGuardId] = useState<string>("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
-    const [openViewModal, setViewOpenModal] = useState(false)
+    const [openViewModal, setViewOpenModal] = useState(false);
     const [viewData, setViewData] = useState<SchedulingPayload | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
 
     const { data: siteData } = useQuery(
-        useMemo(() => ["siteList",], []),
+        useMemo(() => ["siteList"], []),
         async () => {
-            const response = await sitesList({})
+            const response = await sitesList({});
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            return response?.data
+            return response?.data;
         },
         {
-            enabled: adminData?.userType !== UserType.SITES && (
-                adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")
-            ),
+            enabled:
+                adminData?.userType !== UserType.SITES &&
+                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     const { data: guardData } = useQuery(
         useMemo(() => ["guard-list"], []),
         async () => {
-            const response = await getGuardList({})
-            return response?.data
+            const response = await getGuardList({});
+            return response?.data;
         },
         {
             enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")),
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
-    const { data: listData, isFetching, refetch } = useQuery(
-        useMemo(() => ["scheduling-list", currentPage, limit, searchText, filterOption, siteId, guardId, endDate], [currentPage, limit, searchText, filterOption, siteId, guardId, endDate]),
+    const {
+        data: listData,
+        isFetching,
+        refetch,
+    } = useQuery(
+        useMemo(
+            () => ["scheduling-list", currentPage, limit, searchText, filterOption, siteId, guardId, endDate],
+            [currentPage, limit, searchText, filterOption, siteId, guardId, endDate]
+        ),
         async () => {
             const response = await schedulingListApi({
                 search: searchText,
@@ -83,12 +96,12 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                 guardId: guardId,
                 fromDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : "", // Convert Arabic numerals to English
                 toDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : "", // Convert Arabic numerals to English
-            })
+            });
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            setTotal(response.meta.total)
-            return response.data
+            setTotal(response.meta.total);
+            return response.data;
         },
         {
             enabled: adminData?.userType !== UserType.SITES,
@@ -97,7 +110,10 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
     );
 
     const { data: listSchedulingData, isFetching: isFetchingSiteData } = useQuery(
-        useMemo(() => ["site-scheduling-list", currentPage, limit, searchText, endDate], [currentPage, limit, searchText, endDate]),
+        useMemo(
+            () => ["site-scheduling-list", currentPage, limit, searchText, endDate],
+            [currentPage, limit, searchText, endDate]
+        ),
         async () => {
             const response = await siteSchedulingList({
                 search: searchText,
@@ -107,13 +123,13 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                 // siteId: siteId,
                 // guardId: guardId,
                 fromDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
-                toDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined
-            })
+                toDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+            });
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            setTotal(response.meta.total)
-            return response.data
+            setTotal(response.meta.total);
+            return response.data;
         },
         {
             enabled: adminData?.userType === UserType.SITES,
@@ -123,41 +139,41 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
 
     // Handle search input
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     // Handle page change
     const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
+        setCurrentPage(page);
+    };
 
     // Handle rows per page change
     const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
+        setLimit(newLimit);
+        setCurrentPage(1); // Reset to first page when changing limit
+    };
 
     const handleEditData = (data: SchedulingPayload) => {
-        setEditData(data)
-        setOpenModal(true)
-    }
+        setEditData(data);
+        setOpenModal(true);
+    };
 
     // Handle modal close
     const handleModalClose = () => {
-        setOpenModal(false)
-        setEditData(null)
-    }
+        setOpenModal(false);
+        setEditData(null);
+    };
 
     const handleViewData = (data: SchedulingPayload) => {
-        setViewData(data)
-        setViewOpenModal(true)
-    }
+        setViewData(data);
+        setViewOpenModal(true);
+    };
 
     const handleViewModalClose = () => {
-        setViewOpenModal(false)
-        setViewData(null)
-    }
+        setViewOpenModal(false);
+        setViewData(null);
+    };
 
     // update status
     const handleChangeStatus = async (data: SchedulingPayload) => {
@@ -181,11 +197,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                         Swal.fire(t("common.error"), response.error?.error || t("common.failedToUpdate"), "error");
                         return false;
                     } else {
-                        Swal.fire(
-                            t("common.success"),
-                            t("scheduling.statusSuccess", { status }),
-                            "success"
-                        );
+                        Swal.fire(t("common.success"), t("scheduling.statusSuccess", { status }), "success");
                         return true;
                     }
                 } catch (error: any) {
@@ -219,11 +231,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                         Swal.fire(t("common.error"), response.error?.error || t("common.failedToDelete"), "error");
                         return false;
                     } else {
-                        Swal.fire(
-                            t("common.success"),
-                            t("scheduling.deleteSuccess"),
-                            "success"
-                        );
+                        Swal.fire(t("common.success"), t("scheduling.deleteSuccess"), "success");
                         return true;
                     }
                 } catch (error: any) {
@@ -244,7 +252,9 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         // {
         //     accessorKey: "guard.name",
@@ -261,10 +271,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                     <div className="flex flex-col items-start gap-1">
                         <span className="text-sm">{data.guard?.name || data.name}</span>
                         {guardStatus !== 1 && guardStatus !== undefined && (
-                            <Badge
-                                variant="lightDanger"
-                                className="text-xs px-1.5 py-0.5"
-                            >
+                            <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
                             </Badge>
                         )}
@@ -287,10 +294,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                     <div className="flex flex-col items-start gap-1">
                         <span className="text-sm">{data.site?.name || data.name}</span>
                         {siteStatus !== 1 && siteStatus !== undefined && (
-                            <Badge
-                                variant="lightDanger"
-                                className="text-xs px-1.5 py-0.5"
-                            >
+                            <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
                             </Badge>
                         )}
@@ -313,10 +317,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                     <div className="flex flex-col items-start gap-1">
                         <span className="text-sm">{data.shift?.shiftName || data.name}</span>
                         {shiftStatus !== 1 && shiftStatus !== undefined && (
-                            <Badge
-                                variant="lightDanger"
-                                className="text-xs px-1.5 py-0.5"
-                            >
+                            <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
                             </Badge>
                         )}
@@ -380,7 +381,11 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                 // COMPANY/SUPERVISOR with permission: interactive badge
                 return (
                     <div>
-                        {data?.guard?.isDeleted === 0 && data?.shift?.isDeleted === 0 && data?.site?.isDeleted === 0 && canChangeStatus && canUpdate ? (
+                        {data?.guard?.isDeleted === 0 &&
+                            data?.shift?.isDeleted === 0 &&
+                            data?.site?.isDeleted === 0 &&
+                            canChangeStatus &&
+                            canUpdate ? (
                             <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                                 <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
                                     {data?.isCancel === 1 ? t("common.actived") : t("scheduling.cancelled")}
@@ -430,18 +435,29 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                             </Tooltip>
 
                             {/* Edit permission check */}
-                            {siteStatus == 1 && shiftStatus == 1 && guardStatus == 1 && data?.guard?.isDeleted === 0 && data?.shift?.isDeleted === 0 && data?.site?.isDeleted === 0 && canEdit && canUpdate && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                            <Edit size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("general_module.edit")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
+                            {siteStatus == 1 &&
+                                shiftStatus == 1 &&
+                                guardStatus == 1 &&
+                                data?.guard?.isDeleted === 0 &&
+                                data?.shift?.isDeleted === 0 &&
+                                data?.site?.isDeleted === 0 &&
+                                canEdit &&
+                                canUpdate && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightPrimary"
+                                                onClick={() => handleEditData(row.original)}
+                                            >
+                                                <Edit size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.edit")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
 
                             {/* Delete permission check */}
                             {canDelete && (
@@ -460,8 +476,8 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                     </TooltipProvider>
                 );
             },
-        }
-    ]
+        },
+    ];
 
     const isLoading = adminData?.userType === UserType.SITES ? isFetchingSiteData : isFetching;
 
@@ -570,40 +586,23 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                 }
                 headerActions={
                     adminData?.userType !== UserType.SITES &&
-                        (
-                            [UserType.COMPANY].includes(adminData.userType) ||
-                            (
-                                adminData.userType === UserType.SUPERVISOR && permissions.includes("scheduling_add")
-                            )
-                        ) ?
-                        (
-                            <Button type="button" onClick={() => setOpenModal(true)}>
-                                <Plus className="mr-2 h-4 w-4" />
-                                {t("scheduling.add_scheduling")}
-                            </Button>
-                        ) : null
+                        ([UserType.COMPANY].includes(adminData.userType) ||
+                            (adminData.userType === UserType.SUPERVISOR && permissions.includes("scheduling_add"))) ? (
+                        <Button type="button" onClick={() => setOpenModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("scheduling.add_scheduling")}
+                        </Button>
+                    ) : null
                 }
             />
 
-            {openModal && (
-                <SchedulingModal
-                    open={openModal}
-                    close={handleModalClose}
-                    editData={editData}
-                    t={t}
-                />
-            )}
+            {openModal && <SchedulingModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
 
             {openViewModal && (
-                <SchedulingViewModal
-                    open={openViewModal}
-                    close={handleViewModalClose}
-                    editData={viewData}
-                    t={t}
-                />
+                <SchedulingViewModal open={openViewModal} close={handleViewModalClose} editData={viewData} t={t} />
             )}
         </>
-    )
-}
+    );
+};
 
-export default SchedulingList
+export default SchedulingList;

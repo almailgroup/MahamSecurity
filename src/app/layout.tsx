@@ -51,25 +51,16 @@ export default async function RootLayout({
   children: React.ReactNode;
   params: Promise<{ lng: string }>;
 }>) {
-  const language  = await cookies();
+  const language = await cookies();
   // const { lng } = await params;
-
 
   // const { i18n } = await useTranslation(lng);
   // console.log("i18n", i18n.language);
   // console.log("lng in layout:--------------", lng);
 
-  
   return (
     <html suppressHydrationWarning>
-      <body
-        className={cn(
-          "overflow-x-hidden font-outfit",
-          roboto.variable,
-          opensans.variable,
-          poppins.variable
-        )}
-      >
+      <body className={cn("overflow-x-hidden font-outfit", roboto.variable, opensans.variable, poppins.variable)}>
         <NoSsr>
           <ClientProvider>
             <ThemeProvider attribute="class" defaultTheme="system" enableSystem>

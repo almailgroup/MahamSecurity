@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -6,8 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import moment from "moment";
 import { useTranslation } from "@/i18n/client";
-import { useParams } from 'next/navigation';
-import { formatYear } from '@/utils/numeralUtils';
+import { useParams } from "next/navigation";
+import { formatYear } from "@/utils/numeralUtils";
 
 const chartConfig = {
     packageRevenue: {
@@ -24,27 +24,20 @@ type AreaChartCompoProps = {
 };
 
 export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYear }: AreaChartCompoProps) {
-    const params = useParams() as { lng: string, webUser: string };
+    const params = useParams() as { lng: string; webUser: string };
     const { lng } = params;
     const { t } = useTranslation(lng, "validations");
 
-    const years = Array.from({ length: 50 }, (_, i) =>
-        (moment().year() - i).toString()
-    );
+    const years = Array.from({ length: 50 }, (_, i) => (moment().year() - i).toString());
 
     return (
         <Card className={cn("w-full h-full", className)}>
             <CardHeader className="space-y-0">
                 <div className="flex justify-between items-center mb-2">
                     <CardTitle>{t("package.package_revenue")}</CardTitle>
-                    <Select
-                        value={selectedYear}
-                        onValueChange={onYearChange}
-                    >
+                    <Select value={selectedYear} onValueChange={onYearChange}>
                         <SelectTrigger className="w-[120px]">
-                            <SelectValue placeholder={t("package.select_year")}>
-                                {formatYear(+selectedYear)}
-                            </SelectValue>
+                            <SelectValue placeholder={t("package.select_year")}>{formatYear(+selectedYear)}</SelectValue>
                         </SelectTrigger>
 
                         <SelectContent>
@@ -57,8 +50,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                     </Select>
                 </div>
                 <CardDescription>
-                    {moment().month(0).format("MMM")} -{" "}
-                    {moment().month(11).format("MMM")}
+                    {moment().month(0).format("MMM")} - {moment().month(11).format("MMM")}
                     {formatYear(+selectedYear)}
                 </CardDescription>
             </CardHeader>
@@ -84,12 +76,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                             }}
                             interval={0}
                         />
-                        <YAxis
-                            tickLine={false}
-                            axisLine={false}
-                            tickMargin={5}
-                            tickFormatter={(value) => `$${value}`}
-                        />
+                        <YAxis tickLine={false} axisLine={false} tickMargin={5} tickFormatter={(value) => `$${value}`} />
                         <ChartTooltip
                             cursor={false}
                             content={

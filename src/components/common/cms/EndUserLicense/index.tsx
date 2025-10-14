@@ -101,10 +101,7 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                         const newLang = val as "en" | "ar";
                         setLanguage(newLang);
                         if (endUserLicenseData) {
-                            setFieldValue(
-                                "description",
-                                endUserLicenseData[newLang]?.description || ""
-                            );
+                            setFieldValue("description", endUserLicenseData[newLang]?.description || "");
                         }
                     }}
                 >
@@ -123,10 +120,7 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                                         onChange={(value: any) => setFieldValue("description", value)}
                                     />
                                     {touched.description && typeof errors?.description === "string" && (
-                                        <span
-                                            className="text-danger"
-                                            style={{ bottom: "-18px", fontSize: "14px", color: "red" }}
-                                        >
+                                        <span className="text-danger" style={{ bottom: "-18px", fontSize: "14px", color: "red" }}>
                                             {errors.description}
                                         </span>
                                     )}

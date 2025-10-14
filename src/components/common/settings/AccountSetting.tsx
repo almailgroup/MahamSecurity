@@ -3,7 +3,7 @@ import { FormikProvider, useFormik, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Camera, Loader, Mail, User } from "lucide-react";
-import { Label } from "@/components/ui/label"
+import { Label } from "@/components/ui/label";
 import { DataResponse, getProfile, updateCredential, updateProfile } from "@/actions/authAction";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -22,7 +22,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 type AccountSettingProps = {
-    t: (key: string) => string
+    t: (key: string) => string;
 };
 
 const AccountSetting = ({ t }: AccountSettingProps) => {
@@ -31,24 +31,24 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const { permissions } = permissionProvider();
-    const [updateEmailModalOpen, setUpdateEmailModalOpen] = useState<boolean>(false)
-    const [updateMobileModalOpen, setUpdateMobileModalOpen] = useState<boolean>(false)
-    const [verifyOtpModalOpen, setVerifyOtpModalOpen] = useState(false)
+    const [updateEmailModalOpen, setUpdateEmailModalOpen] = useState<boolean>(false);
+    const [updateMobileModalOpen, setUpdateMobileModalOpen] = useState<boolean>(false);
+    const [verifyOtpModalOpen, setVerifyOtpModalOpen] = useState(false);
     const [selectedImage, setSelectedImage] = useState<string | null>();
     const [uploadedImage, setUploadedImage] = useState("");
-    const [isLoading, setIsLoading] = useState<boolean>(true)
+    const [isLoading, setIsLoading] = useState<boolean>(true);
     const [emailChangeLoading, setEmailChangeLoading] = useState(false);
     const [mobileChangeLoading, setMobileChangeLoading] = useState(false);
     const generalSchema = getAccountSchema(t);
     const siteSchema = getSiteAccountSchema(t);
-    const schema = adminData?.userType === UserType.SITES ? siteSchema : generalSchema
+    const schema = adminData?.userType === UserType.SITES ? siteSchema : generalSchema;
 
     const { data: profileData, isFetching: profileLoading } = useQuery(
         useMemo(() => ["adminProfile"], []),
         async () => {
             const response = await getProfile();
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             updateAdminData(response?.data);
             return response?.data;
@@ -61,8 +61,8 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
     const [userCredData, setUserCredData] = useState({
         email: profileData?.email,
-        mobile: profileData?.mobile
-    })
+        mobile: profileData?.mobile,
+    });
 
     const formik = useFormik({
         enableReinitialize: true,
@@ -70,7 +70,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             name: profileData?.name || "",
             email: profileData?.email || "",
             mobile: profileData?.mobile || "",
-            profileImage: profileData?.profileImage || ""
+            profileImage: profileData?.profileImage || "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -117,10 +117,10 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                     queryClient.invalidateQueries(["adminProfile"]);
                     updateUserAuthData({});
                 }
-                setBtnLoading(false)
+                setBtnLoading(false);
             },
             onError: (error: any) => {
-                setBtnLoading(false)
+                setBtnLoading(false);
             },
             onSettled: () => setBtnLoading(false),
         }
@@ -156,7 +156,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     async function handleSendOtpToEmail() {
         setEmailChangeLoading(true);
         try {
-            const { data, message, error }: DataResponse = await updateCredential({ type: 2 })
+            const { data, message, error }: DataResponse = await updateCredential({ type: 2 });
 
             const errorStatus = data?.status;
             if (errorStatus == 2 || error) {
@@ -164,9 +164,15 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             }
 
             if (message) {
-                toast.success(message)
-                updateUserAuthData({ ...userAuthData, token: data?.token, verifyType: data?.verifyType, type: 2, isFirstTimeForEmail: true })
-                setVerifyOtpModalOpen(true)
+                toast.success(message);
+                updateUserAuthData({
+                    ...userAuthData,
+                    token: data?.token,
+                    verifyType: data?.verifyType,
+                    type: 2,
+                    isFirstTimeForEmail: true,
+                });
+                setVerifyOtpModalOpen(true);
             }
         } catch (error) {
             console.error("Error sending OTP to email:", error);
@@ -179,7 +185,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     async function handleSendOtpToMobile() {
         setMobileChangeLoading(true);
         try {
-            const { data, message, error }: DataResponse = await updateCredential({ type: 1 })
+            const { data, message, error }: DataResponse = await updateCredential({ type: 1 });
 
             const errorStatus = data?.status;
             if (errorStatus == 2 || error) {
@@ -187,9 +193,15 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             }
 
             if (message) {
-                toast.success(message)
-                updateUserAuthData({ ...userAuthData, token: data?.token, type: 1, verifyType: data?.verifyType, isFirstTimeForMobile: true })
-                setVerifyOtpModalOpen(true)
+                toast.success(message);
+                updateUserAuthData({
+                    ...userAuthData,
+                    token: data?.token,
+                    type: 1,
+                    verifyType: data?.verifyType,
+                    isFirstTimeForMobile: true,
+                });
+                setVerifyOtpModalOpen(true);
             }
         } catch (error) {
             console.error("Error sending OTP to mobile:", error);
@@ -202,17 +214,17 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
         if (profileData) {
             // First set the userCredData from profileData
             setUserCredData({
-                email: profileData?.email ?? '',
-                mobile: profileData?.mobile ?? ''
+                email: profileData?.email ?? "",
+                mobile: profileData?.mobile ?? "",
             });
 
             // Then update formik values if needed
             if (profileData?.email && profileData.email !== values.email) {
-                setFieldValue('email', profileData.email);
+                setFieldValue("email", profileData.email);
             }
 
             if (profileData?.mobile && profileData.mobile !== values.mobile) {
-                setFieldValue('mobile', profileData.mobile);
+                setFieldValue("mobile", profileData.mobile);
             }
 
             setIsLoading(false);
@@ -222,11 +234,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     // Add another effect to handle when userCredData changes (e.g. after OTP verification)
     useEffect(() => {
         if (userCredData?.email && userCredData.email !== values.email) {
-            setFieldValue('email', userCredData.email);
+            setFieldValue("email", userCredData.email);
         }
 
         if (userCredData?.mobile && userCredData.mobile !== values.mobile) {
-            setFieldValue('mobile', userCredData.mobile);
+            setFieldValue("mobile", userCredData.mobile);
         }
     }, [userCredData]);
 
@@ -252,15 +264,13 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
     return (
         <Card>
-            <CardHeader className="pb-0 xl:pb-0">
-                {/* <H5>{t("general_module.account_setting")}</H5> */}
-            </CardHeader>
+            <CardHeader className="pb-0 xl:pb-0">{/* <H5>{t("general_module.account_setting")}</H5> */}</CardHeader>
             <CardContent>
                 <FormikProvider value={formik}>
                     <form onSubmit={handleSubmit}>
                         <div className="grid grid-cols-1 gap-4 mb-4 xl:mb-6">
                             <div className="flex items-center justify-center">
-                                <div className='w-32 h-32 mx-auto relative'>
+                                <div className="w-32 h-32 mx-auto relative">
                                     <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
                                         {selectedImage ? (
                                             <Image
@@ -276,10 +286,10 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                                 style={{
                                                     backgroundColor: "#ff4d94",
                                                     color: "#ccffff",
-                                                    fontSize: "35px"
+                                                    fontSize: "35px",
                                                 }}
                                             >
-                                                {`${adminData?.name?.charAt(0)?.toUpperCase() || ''}`}
+                                                {`${adminData?.name?.charAt(0)?.toUpperCase() || ""}`}
                                             </div>
                                         )}
                                     </div>
@@ -310,7 +320,8 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                             {adminData?.userType !== UserType.SITES && (
                                 <div>
                                     <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
-                                        {t("general_module.name")}<span className='text-red-600'>*</span>
+                                        {t("general_module.name")}
+                                        <span className="text-red-600">*</span>
                                     </Label>
                                     <div className="relative">
                                         <User className="text-primary absolute start-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
@@ -326,18 +337,15 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                             }}
                                         />
                                     </div>
-                                    <ErrorMessage
-                                        name="name"
-                                        component="span"
-                                        className="pt-1 text-red-600 text-sm"
-                                    />
+                                    <ErrorMessage name="name" component="span" className="pt-1 text-red-600 text-sm" />
                                 </div>
                             )}
 
                             {adminData?.userType === UserType.SITES && (
                                 <div>
                                     <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
-                                        {t("site.site_name")}<span className='text-red-600'>*</span>
+                                        {t("site.site_name")}
+                                        <span className="text-red-600">*</span>
                                     </Label>
                                     <div className="relative">
                                         <User className="text-primary absolute start-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
@@ -348,26 +356,18 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                             {...getFieldProps("name")}
                                         />
                                     </div>
-                                    <ErrorMessage
-                                        name="name"
-                                        component="span"
-                                        className="pt-1 text-red-600 text-sm"
-                                    />
+                                    <ErrorMessage name="name" component="span" className="pt-1 text-red-600 text-sm" />
                                 </div>
                             )}
 
                             <div>
                                 <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
-                                    {t("general_module.email_address")}<span className='text-red-600'>*</span>
+                                    {t("general_module.email_address")}
+                                    <span className="text-red-600">*</span>
                                 </Label>
                                 <div className="relative">
                                     <Mail className="text-primary absolute start-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
-                                    <Input
-                                        type="email"
-                                        className="ps-10 pe-16"
-                                        {...getFieldProps("email")}
-                                        disabled={true}
-                                    />
+                                    <Input type="email" className="ps-10 pe-16" {...getFieldProps("email")} disabled={true} />
                                     {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_profile_update")) ||
@@ -375,29 +375,22 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                             permissions.includes("company_profile_update"))) && (
                                             <Button
                                                 variant="default"
-                                                className='absolute top-1/2 transform -translate-y-1/2 end-2 min-w-[70px] rounded-full text-xs h-7'
-                                                type='button'
+                                                className="absolute top-1/2 transform -translate-y-1/2 end-2 min-w-[70px] rounded-full text-xs h-7"
+                                                type="button"
                                                 onClick={handleSendOtpToEmail}
                                                 disabled={emailChangeLoading}
                                             >
-                                                {emailChangeLoading ? (
-                                                    <Loader />
-                                                ) : (
-                                                    t("general_module.change")
-                                                )}
+                                                {emailChangeLoading ? <Loader /> : t("general_module.change")}
                                             </Button>
                                         )}
                                 </div>
-                                <ErrorMessage
-                                    name="email"
-                                    component="span"
-                                    className="pt-1 text-red-600 text-sm"
-                                />
+                                <ErrorMessage name="email" component="span" className="pt-1 text-red-600 text-sm" />
                             </div>
 
                             <div>
                                 <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
-                                    {t("general_module.contact_number")}<span className='text-red-600'>*</span>
+                                    {t("general_module.contact_number")}
+                                    <span className="text-red-600">*</span>
                                 </Label>
                                 <div className="relative">
                                     <PhoneInput
@@ -416,24 +409,16 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                             permissions.includes("company_profile_update"))) && (
                                             <Button
                                                 variant="default"
-                                                className='absolute top-1.5 end-2 min-w-[70px] rounded-full text-xs h-7'
-                                                type='button'
+                                                className="absolute top-1.5 end-2 min-w-[70px] rounded-full text-xs h-7"
+                                                type="button"
                                                 onClick={handleSendOtpToMobile}
                                                 disabled={mobileChangeLoading}
                                             >
-                                                {mobileChangeLoading ? (
-                                                    <Loader />
-                                                ) : (
-                                                    t("general_module.change")
-                                                )}
+                                                {mobileChangeLoading ? <Loader /> : t("general_module.change")}
                                             </Button>
                                         )}
                                 </div>
-                                <ErrorMessage
-                                    name="mobile"
-                                    component="span"
-                                    className="pt-1 text-red-600 text-sm"
-                                />
+                                <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                             </div>
                         </div>
                         {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
@@ -474,6 +459,6 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             </CardContent>
         </Card>
     );
-}
+};
 
 export default AccountSetting;

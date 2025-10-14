@@ -12,139 +12,137 @@ import permissionProvider from "./PermissionProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
 
 interface SocketContextProps {
-    chatClient: any;
-    connected: boolean;
-    notificationCount: number;
-    setNotificationCount: (data: any) => void;
-    notificationData: any;
+   chatClient: any;
+   connected: boolean;
+   notificationCount: number;
+   setNotificationCount: (data: any) => void;
+   notificationData: any;
 }
 export const SocketContext = createContext<SocketContextProps>({
-    chatClient: null,
-    connected: false,
-    notificationCount: 0,
-    setNotificationCount: () => { },
-    notificationData: {}
+   chatClient: null,
+   connected: false,
+   notificationCount: 0,
+   setNotificationCount: () => {},
+   notificationData: {},
 });
 
 const SocketContextProvider = ({ children }: any) => {
-    const params = useParams() as { lng: string; webUser: string };
-    const { lng, webUser } = params;
-    const useStore = useAuthStore();
-    const { removeAdminData, adminData, isAuthenticated } = useStore();
-    const SocketURL: any = process.env.NEXT_PUBLIC_SOCKET_URL;
-    const [connected, setConnected] = useState<boolean>(false);
-    const [chatClient, setChatClient] = useState<any>(null);
-    const [notificationCount, setNotificationCount] = useState(0);
-    const [notificationData, setNotificationData] = useState({});
-    const hasEffectRun = useRef(false);
-    const queryClient = useQueryClient();
-    const cookieName = cookieKeyName(webUser);
-    const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
-    const tokenCookie = Cookies.get(cookieName);
-    const accessToken = tokenCookie ? JSON.parse(tokenCookie)?.accessToken : null;
-    const router = useRouter();
-    const { setPermissions } = permissionProvider();
+   const params = useParams() as { lng: string; webUser: string };
+   const { lng, webUser } = params;
+   const useStore = useAuthStore();
+   const { removeAdminData, adminData, isAuthenticated } = useStore();
+   const SocketURL: any = process.env.NEXT_PUBLIC_SOCKET_URL;
+   const [connected, setConnected] = useState<boolean>(false);
+   const [chatClient, setChatClient] = useState<any>(null);
+   const [notificationCount, setNotificationCount] = useState(0);
+   const [notificationData, setNotificationData] = useState({});
+   const hasEffectRun = useRef(false);
+   const queryClient = useQueryClient();
+   const cookieName = cookieKeyName(webUser);
+   const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
+   const tokenCookie = Cookies.get(cookieName);
+   const accessToken = tokenCookie ? JSON.parse(tokenCookie)?.accessToken : null;
+   const router = useRouter();
+   const { setPermissions } = permissionProvider();
 
-    useEffect(() => {
-        if (accessToken && !hasEffectRun.current) {
-            hasEffectRun.current = true;
-            const client: any = socketio(SocketURL, {
-                auth: { token: accessToken },
-                transports: ["websocket"],
-                upgrade: true,
-                reconnection: true,
-                autoConnect: true,
-                forceNew: true,
-                reconnectionAttempts: 25,
-                reconnectionDelay: 2000,
-                reconnectionDelayMax: 5000,
-            });
-            setChatClient(client);
-            client.on("connect", function () {
-                console.log("socket connected successfully!!!!!!!!!")
-                setConnected(true);
-            });
-            client.on("disconnect", function (reason: any) {
-                setConnected(false);
-                hasEffectRun.current = false;
-                console.log("socket disconnected successfully!!!!!!!!!")
-                if (reason === "io server disconnect") {
-                    client.connect();
-                }
-            });
-            client.connect();
-            return () => {
-                if (chatClient) {
-                    chatClient.off("connect");
-                    chatClient.off("disconnect");
-                }
-            };
-        }
-    }, [accessToken]);
-
-    useEffect(() => {
-        if (isEmpty(accessToken) && chatClient) {
-            chatClient.disconnect();
-            setChatClient(null);
+   useEffect(() => {
+      if (accessToken && !hasEffectRun.current) {
+         hasEffectRun.current = true;
+         const client: any = socketio(SocketURL, {
+            auth: { token: accessToken },
+            transports: ["websocket"],
+            upgrade: true,
+            reconnection: true,
+            autoConnect: true,
+            forceNew: true,
+            reconnectionAttempts: 25,
+            reconnectionDelay: 2000,
+            reconnectionDelayMax: 5000,
+         });
+         setChatClient(client);
+         client.on("connect", function () {
+            console.log("socket connected successfully!!!!!!!!!");
+            setConnected(true);
+         });
+         client.on("disconnect", function (reason: any) {
             setConnected(false);
-        }
-    }, [accessToken, chatClient])
+            hasEffectRun.current = false;
+            console.log("socket disconnected successfully!!!!!!!!!");
+            if (reason === "io server disconnect") {
+               client.connect();
+            }
+         });
+         client.connect();
+         return () => {
+            if (chatClient) {
+               chatClient.off("connect");
+               chatClient.off("disconnect");
+            }
+         };
+      }
+   }, [accessToken]);
 
+   useEffect(() => {
+      if (isEmpty(accessToken) && chatClient) {
+         chatClient.disconnect();
+         setChatClient(null);
+         setConnected(false);
+      }
+   }, [accessToken, chatClient]);
 
-    useEffect(() => {
-        if (connected) {
-            chatClient.on("notificationCount", function (notificationCount: any) {
-                if (notificationCount) setNotificationCount(notificationCount.count);
-            });
+   useEffect(() => {
+      if (connected) {
+         chatClient.on("notificationCount", function (notificationCount: any) {
+            if (notificationCount) setNotificationCount(notificationCount.count);
+         });
 
-            chatClient.on("notification", function (data: any) {
-                setNotificationData(data)
-                // queryClient.invalidateQueries(["notifications"]);
-            });
+         chatClient.on("notification", function (data: any) {
+            setNotificationData(data);
+            // queryClient.invalidateQueries(["notifications"]);
+         });
 
-            chatClient.on("roleUpdated", function () {
-                if (isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType)) {
-                    (async () => {
-                        const response = await assignPermissionList();
-                        if (response?.data && response?.data?.length != 0) {
-                            setPermissions(response?.data);
-                        }
-                    })();
-                }
-            });
+         chatClient.on("roleUpdated", function () {
+            if (isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType)) {
+               (async () => {
+                  const response = await assignPermissionList();
+                  if (response?.data && response?.data?.length != 0) {
+                     setPermissions(response?.data);
+                  }
+               })();
+            }
+         });
 
-            chatClient.on("forceLogout", async function (message: any) {
-                Cookies.remove(forgetPwdCookieName)
-                Cookies.remove(cookieName)
-                removeAdminData();
-                router.push(`./auth/login`);
-                toast.success(message);
-                chatClient.disconnect();
-            });
+         chatClient.on("forceLogout", async function (message: any) {
+            Cookies.remove(forgetPwdCookieName);
+            Cookies.remove(cookieName);
+            removeAdminData();
+            router.push(`./auth/login`);
+            toast.success(message);
+            chatClient.disconnect();
+         });
 
-            chatClient.on("createTicket", (data: any) => {
-                queryClient.invalidateQueries(["company-ticket-list"])
-                queryClient.invalidateQueries(["guard-ticket-list"])
-                queryClient.invalidateQueries(["site-ticket-list"])
-                queryClient.invalidateQueries(["guard-site-ticket-list"])
+         chatClient.on("createTicket", (data: any) => {
+            queryClient.invalidateQueries(["company-ticket-list"]);
+            queryClient.invalidateQueries(["guard-ticket-list"]);
+            queryClient.invalidateQueries(["site-ticket-list"]);
+            queryClient.invalidateQueries(["guard-site-ticket-list"]);
+         });
+      }
+   }, [connected]);
 
-            })
-        }
-    }, [connected]);
-
-    return (
-        <SocketContext.Provider
-            value={{
-                chatClient,
-                connected,
-                notificationCount,
-                setNotificationCount,
-                notificationData
-            }}
-        >
-            {children}
-        </SocketContext.Provider>
-    );
+   return (
+      <SocketContext.Provider
+         value={{
+            chatClient,
+            connected,
+            notificationCount,
+            setNotificationCount,
+            notificationData,
+         }}
+      >
+         {children}
+      </SocketContext.Provider>
+   );
 };
 
 export default SocketContextProvider;

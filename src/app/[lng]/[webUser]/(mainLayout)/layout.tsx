@@ -4,21 +4,21 @@ import Sidebar from "@/components/layout/Sidebar";
 import { ReactNode } from "react";
 
 type layoutProps = {
-    children : ReactNode
-}
+    children: ReactNode;
+};
 
-function Layout({children}: layoutProps) {
+function Layout({ children }: layoutProps) {
     return (
         <>
-        <div className="main-wrapper">
-            <div className="main-layout-wrapper">
-                <Sidebar />
-                <Main>{children}</Main>
-                <Footer />
+            <div className="main-wrapper">
+                <div className="main-layout-wrapper">
+                    <Sidebar />
+                    <Main>{children}</Main>
+                    <Footer />
+                </div>
             </div>
-        </div>
         </>
-    )
+    );
 }
 
-export default Layout
+export default Layout;

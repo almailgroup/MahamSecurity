@@ -1,30 +1,36 @@
-'use client'
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
-import H6 from "@/components/ui/h6"
-import { InputIcon } from "@/components/ui/input-icon"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { cn } from "@/lib/utils"
-import { ArrowLeft, Loader, PlusIcon, Send, Smile, X } from "lucide-react"
-import Image from "next/image"
-import { useMemo, useState, useRef, useEffect, useContext, useCallback } from "react"
-import { useMutation, useQuery, useQueryClient } from "react-query"
-import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import H6 from "@/components/ui/h6";
+import { InputIcon } from "@/components/ui/input-icon";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+import { ArrowLeft, Loader, PlusIcon, Send, Smile, X } from "lucide-react";
+import Image from "next/image";
+import { useMemo, useState, useRef, useEffect, useContext, useCallback } from "react";
+import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import Swal from "sweetalert2";
 import moment from "moment";
-import IconPdf from "@/components/icons/IconPdf"
-import { SocketContext } from "@/context/SocketProvider"
-import EmojiPicker from 'emoji-picker-react'
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import permissionProvider from "@/context/PermissionProvider"
-import { toast } from "react-toastify"
+import IconPdf from "@/components/icons/IconPdf";
+import { SocketContext } from "@/context/SocketProvider";
+import EmojiPicker from "emoji-picker-react";
+import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import permissionProvider from "@/context/PermissionProvider";
+import { toast } from "react-toastify";
 import SwiperSupportImagePreviewModal from "../../SwiperImagePreviewModal";
-import { closeTicketApi, sendMessage, supportChatList, ticketDetails, TicketDetailsPayload } from "@/actions/supportTicketAction"
-import { handleApiError } from "@/lib/validation"
-import Loading2 from "../../loader2"
-import { useTranslation } from "@/i18n/client"
-import { useAuthStore } from "@/hooks/useAuthStore"
+import {
+    closeTicketApi,
+    sendMessage,
+    supportChatList,
+    ticketDetails,
+    TicketDetailsPayload,
+} from "@/actions/supportTicketAction";
+import { handleApiError } from "@/lib/validation";
+import Loading2 from "../../loader2";
+import { useTranslation } from "@/i18n/client";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 interface SendMessagePayload {
@@ -59,93 +65,93 @@ type ChatCompoProps = {
     toggle?: any;
     setToggle?: any;
     backArrowClass?: string;
-}
+};
 interface FilePreview {
-    url: string
-    type: 'image' | 'pdf' | 'video'
-    file: File
-    preview?: string
-    thumbnail?: string
+    url: string;
+    type: "image" | "pdf" | "video";
+    file: File;
+    preview?: string;
+    thumbnail?: string;
 }
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024  // 5MB for images
-const MAX_VIDEO_SIZE = 30 * 1024 * 1024 // 30MB for videos
-const MAX_PDF_SIZE = 30 * 1024 * 1024
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB for images
+const MAX_VIDEO_SIZE = 30 * 1024 * 1024; // 30MB for videos
+const MAX_PDF_SIZE = 30 * 1024 * 1024;
 
 const generateVideoThumbnail = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
         // Create video and canvas elements
-        const video = document.createElement('video')
-        const canvas = document.createElement('canvas')
-        const ctx = canvas.getContext('2d')
+        const video = document.createElement("video");
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
         // Handle video metadata load
         video.onloadedmetadata = () => {
             // Set canvas size based on video dimensions
             // Maintain aspect ratio but limit max dimensions
-            const maxDimension = 400
-            let width = video.videoWidth
-            let height = video.videoHeight
+            const maxDimension = 400;
+            let width = video.videoWidth;
+            let height = video.videoHeight;
 
             if (width > height) {
                 if (width > maxDimension) {
-                    height = height * (maxDimension / width)
-                    width = maxDimension
+                    height = height * (maxDimension / width);
+                    width = maxDimension;
                 }
             } else {
                 if (height > maxDimension) {
-                    width = width * (maxDimension / height)
-                    height = maxDimension
+                    width = width * (maxDimension / height);
+                    height = maxDimension;
                 }
             }
-            canvas.width = width
-            canvas.height = height
+            canvas.width = width;
+            canvas.height = height;
             // Seek to 1 second or 25% of duration, whichever is less
-            const seekTime = Math.min(1, video.duration * 0.25)
-            video.currentTime = seekTime
-        }
+            const seekTime = Math.min(1, video.duration * 0.25);
+            video.currentTime = seekTime;
+        };
         // Handle when frame is ready
         video.onseeked = () => {
             // Draw the video frame
-            ctx?.drawImage(video, 0, 0, canvas.width, canvas.height)
+            ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
 
             try {
                 // Convert to JPEG with quality 0.8
-                const thumbnail = canvas.toDataURL('image/jpeg', 0.8)
-                URL.revokeObjectURL(video.src)
-                resolve(thumbnail)
+                const thumbnail = canvas.toDataURL("image/jpeg", 0.8);
+                URL.revokeObjectURL(video.src);
+                resolve(thumbnail);
             } catch (error) {
-                reject(new Error('Failed to generate thumbnail'))
+                reject(new Error("Failed to generate thumbnail"));
             }
-        }
+        };
         // Handle errors
         video.onerror = () => {
-            URL.revokeObjectURL(video.src)
-            reject(new Error('Error loading video'))
-        }
+            URL.revokeObjectURL(video.src);
+            reject(new Error("Error loading video"));
+        };
         // Load the video
-        video.src = URL.createObjectURL(file)
-        video.load()
-    })
-}
+        video.src = URL.createObjectURL(file);
+        video.load();
+    });
+};
 
 export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCompoProps) {
     const params = useParams() as { lng: string };
     const { lng } = params;
-    const { t } = useTranslation(lng, "validations")
+    const { t } = useTranslation(lng, "validations");
     const route = useRouter();
     const pathname: any = usePathname();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
-    const ticketId: any = searchParams.get("id")
+    const ticketId: any = searchParams.get("id");
     const [loading, setLoading] = useState(false);
     const queryClient = useQueryClient();
     const [message, setMessage] = useState("");
     const [mediaFiles, setMediaFiles] = useState<string[]>([]);
-    const [isVideoLoaded, setIsVideoLoaded] = useState(false)
+    const [isVideoLoaded, setIsVideoLoaded] = useState(false);
     const { connected, chatClient } = useContext(SocketContext);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const emojiPickerRef = useRef<HTMLDivElement | null>(null);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-    const [selectedFiles, setSelectedFiles] = useState<FilePreview[]>([])
+    const [selectedFiles, setSelectedFiles] = useState<FilePreview[]>([]);
     const [previewUrls, setPreviewUrls] = useState<string[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const useStore = useAuthStore();
@@ -156,38 +162,38 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const prevScrollHeightRef = useRef<number>(0);
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const isInitialLoad = useRef(true);
-    const [messages, setMessages] = useState<Message[]>([])
+    const [messages, setMessages] = useState<Message[]>([]);
     const { permissions } = permissionProvider();
 
     const showError = (message: string) => {
         if (fileInputRef.current) {
-            fileInputRef.current.value = ""
+            fileInputRef.current.value = "";
         }
-        toast.error(message)
-    }
+        toast.error(message);
+    };
 
     const validateFileSize = (file: File): { valid: boolean; message: string } => {
         const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
 
-        if (file.type.startsWith('video/')) {
+        if (file.type.startsWith("video/")) {
             if (file.size > MAX_VIDEO_SIZE) {
                 return {
                     valid: false,
-                    message: t("file.video_size_exceeded", { size: sizeInMB })
+                    message: t("file.video_size_exceeded", { size: sizeInMB }),
                 };
             }
-        } else if (file.type.startsWith('image/')) {
+        } else if (file.type.startsWith("image/")) {
             if (file.size > MAX_IMAGE_SIZE) {
                 return {
                     valid: false,
-                    message: t("file.image_size_exceeded", { size: sizeInMB })
+                    message: t("file.image_size_exceeded", { size: sizeInMB }),
                 };
             }
-        } else if (file.type === 'application/pdf') {
+        } else if (file.type === "application/pdf") {
             if (file.size > MAX_PDF_SIZE) {
                 return {
                     valid: false,
-                    message: t("file.pdf_size_exceeded", { size: sizeInMB })
+                    message: t("file.pdf_size_exceeded", { size: sizeInMB }),
                 };
             }
         }
@@ -195,10 +201,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         return { valid: true, message: "" };
     };
 
-
-
     const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(event.target.files || [])
+        const files = Array.from(event.target.files || []);
         const allowedTypes = [
             "application/pdf",
             "image/jpeg",
@@ -209,84 +213,80 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             "video/avi",
             "video/quicktime", // .mov
             "video/x-matroska", // .mkv
-        ]
+        ];
 
         if (files.length + selectedFiles.length > 5) {
             showError(t("file.max_files"));
             return;
         }
 
-        const hasInvalidType = files.some(file => !allowedTypes.includes(file.type));
+        const hasInvalidType = files.some((file) => !allowedTypes.includes(file.type));
         if (hasInvalidType) {
             showError(t("file.invalid_type"));
             return;
         }
 
-
         // Validate file sizes
         for (const file of files) {
-            const sizeValidation = validateFileSize(file)
+            const sizeValidation = validateFileSize(file);
             if (!sizeValidation.valid) {
-                showError(sizeValidation.message)
-                return
+                showError(sizeValidation.message);
+                return;
             }
         }
 
         // Process valid files
         try {
-            setLoading(true)
+            setLoading(true);
 
             const newFilePreviews: FilePreview[] = await Promise.all(
-                files.map(async file => {
+                files.map(async (file) => {
                     const filePreview: FilePreview = {
                         url: URL.createObjectURL(file),
-                        type: file.type.startsWith('video/') ? 'video' :
-                            file.type === 'application/pdf' ? 'pdf' : 'image',
-                        file: file
-                    }
+                        type: file.type.startsWith("video/") ? "video" : file.type === "application/pdf" ? "pdf" : "image",
+                        file: file,
+                    };
 
-                    if (file.type.startsWith('image/')) {
+                    if (file.type.startsWith("image/")) {
                         filePreview.preview = await new Promise((resolve) => {
-                            const reader = new FileReader()
-                            reader.onload = () => resolve(reader.result as string)
-                            reader.readAsDataURL(file)
-                        })
-                    } else if (file.type.startsWith('video/')) {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result as string);
+                            reader.readAsDataURL(file);
+                        });
+                    } else if (file.type.startsWith("video/")) {
                         try {
-                            filePreview.thumbnail = await generateVideoThumbnail(file)
+                            filePreview.thumbnail = await generateVideoThumbnail(file);
                         } catch (error) {
-                            filePreview.thumbnail = '/default-video-thumbnail.jpg'
+                            filePreview.thumbnail = "/default-video-thumbnail.jpg";
                         }
                     }
 
-                    return filePreview
+                    return filePreview;
                 })
-            )
+            );
 
-            setSelectedFiles(prev => [...prev, ...newFilePreviews])
-
+            setSelectedFiles((prev) => [...prev, ...newFilePreviews]);
         } catch (error) {
             showError(t("file.processing_error"));
-        }
-        finally {
-            setLoading(false)
+        } finally {
+            setLoading(false);
             if (fileInputRef.current) {
-                fileInputRef.current.value = ""
+                fileInputRef.current.value = "";
             }
             if (inputRef.current) {
-                inputRef.current.focus()
+                inputRef.current.focus();
             }
         }
-    }
+    };
 
     const removeFile = (index: number) => {
-        setSelectedFiles(prev => {
-            const newFiles = [...prev]
-            URL.revokeObjectURL(newFiles[index].url)
-            newFiles.splice(index, 1)
-            return newFiles
-        })
-    }
+        setSelectedFiles((prev) => {
+            const newFiles = [...prev];
+            URL.revokeObjectURL(newFiles[index].url);
+            newFiles.splice(index, 1);
+            return newFiles;
+        });
+    };
 
     useEffect(() => {
         if (inputRef.current) {
@@ -296,12 +296,12 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
     const scrollToBottom = useCallback(() => {
         if (scrollAreaRef.current) {
-            const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]")
+            const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]");
             if (scrollElement) {
-                scrollElement.scrollTop = scrollElement.scrollHeight
+                scrollElement.scrollTop = scrollElement.scrollHeight;
             }
         }
-    }, [])
+    }, []);
 
     const onEmojiClick = (emojiData: any) => {
         if (inputRef.current) {
@@ -322,21 +322,20 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         }
     };
 
-
     const { data: userData } = useQuery(
         useMemo(() => ["ticketDetails", ticketId], [ticketId]),
         async () => {
             const response = await ticketDetails(ticketId);
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            return response?.data
+            return response?.data;
         },
         {
             enabled: !!ticketId,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     // Join support chat
     useEffect(() => {
@@ -350,60 +349,60 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         return () => {
             // Cleanup function - runs when component unmounts or dependencies change
             if (connected && chatClient && userData?.ticketId) {
-                chatClient.emit("leaveSupportChat", { ticketId: userData.ticketId })
+                chatClient.emit("leaveSupportChat", { ticketId: userData.ticketId });
             }
-        }
-    }, [connected, chatClient, userData?.ticketId])
+        };
+    }, [connected, chatClient, userData?.ticketId]);
 
-    // Add this useEffect to handle incoming messages 
+    // Add this useEffect to handle incoming messages
     useEffect(() => {
         if (connected && chatClient) {
             const handleNewMessage = (value: any) => {
-                const newMessage = value?.ticketObj
+                const newMessage = value?.ticketObj;
                 if (String(newMessage?.ticketId) === String(userData?.ticketId)) {
                     // Add new message to state immediately for instant UI update
                     setMessages((prevMessages) => {
-                        const messageExists = prevMessages.some((msg) => msg._id === newMessage._id)
+                        const messageExists = prevMessages.some((msg) => msg._id === newMessage._id);
                         if (!messageExists) {
                             const updatedMessages = [...prevMessages, newMessage].sort(
-                                (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-                            )
+                                (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                            );
                             // Scroll to bottom for new messages
-                            setTimeout(scrollToBottom, 100)
-                            return updatedMessages
+                            setTimeout(scrollToBottom, 100);
+                            return updatedMessages;
                         }
-                        return prevMessages
-                    })
-                    setMessage("")
-                    setMediaFiles([])
-                    setLoading(false)
-                    setSelectedFiles([])
+                        return prevMessages;
+                    });
+                    setMessage("");
+                    setMediaFiles([]);
+                    setLoading(false);
+                    setSelectedFiles([]);
                     // Also invalidate the query to ensure consistency with server
                     // queryClient.invalidateQueries(["getMessageList", ticketId])
                 }
-            }
-            chatClient.on("supportSendMessage", handleNewMessage)
+            };
+            chatClient.on("supportSendMessage", handleNewMessage);
             return () => {
-                chatClient.off("supportSendMessage", handleNewMessage)
-            }
+                chatClient.off("supportSendMessage", handleNewMessage);
+            };
         }
-    }, [connected, chatClient, userData?.ticketId, ticketId, queryClient])
+    }, [connected, chatClient, userData?.ticketId, ticketId, queryClient]);
 
     useEffect(() => {
         if (connected && chatClient) {
             const handleTicketClose = (data: any) => {
                 if (data.ticketId === ticketId) {
-                    queryClient.invalidateQueries(["ticketDetails", ticketId])
+                    queryClient.invalidateQueries(["ticketDetails", ticketId]);
                 }
-            }
-            chatClient.on("closeTicket", handleTicketClose)
-            chatClient.on("closeToPending", handleTicketClose)
+            };
+            chatClient.on("closeTicket", handleTicketClose);
+            chatClient.on("closeToPending", handleTicketClose);
             return () => {
-                chatClient.off("closeTicket", handleTicketClose)
-                chatClient.off("closeToPending", handleTicketClose)
-            }
+                chatClient.off("closeTicket", handleTicketClose);
+                chatClient.off("closeToPending", handleTicketClose);
+            };
         }
-    }, [connected, chatClient, ticketId])
+    }, [connected, chatClient, ticketId]);
 
     const handleChangeStatus = async (data: string) => {
         const confirmed = await Swal.fire({
@@ -439,8 +438,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         }
     };
 
-
-
     const queryKeyMsg = useMemo(() => ["getMessageList", ticketId, page], [ticketId, page]);
     const { isLoading } = useQuery(
         queryKeyMsg,
@@ -448,11 +445,11 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             const response = await supportChatList({
                 ticketId: ticketId,
                 page: page,
-                limit: 50
+                limit: 50,
             });
 
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
 
             // Update hasMore based on response
@@ -460,15 +457,15 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 setHasMore(false);
             }
             setMessages((prev: any) => {
-                const newMessages = [...prev]
+                const newMessages = [...prev];
                 response?.data?.forEach((message: any) => {
                     if (!newMessages.some((m) => m._id == message._id)) {
-                        newMessages.push(message)
+                        newMessages.push(message);
                     }
-                })
+                });
                 // Sort by timestamp to ensure correct order
-                return newMessages.sort((a, b) => b.createdAt - a.createdAt)
-            })
+                return newMessages.sort((a, b) => b.createdAt - a.createdAt);
+            });
 
             return response?.data;
         },
@@ -487,61 +484,61 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 setLoadingMore(false);
 
                 setHasMore(false);
-            }
+            },
         }
     );
     useEffect(() => {
         if (page == 1) {
-            scrollToBottom()
+            scrollToBottom();
         }
-    }, [messages, page])
+    }, [messages, page]);
 
     useEffect(() => {
         if (scrollAreaRef.current && !isInitialLoad.current) {
-            const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]")
+            const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]");
             if (scrollElement) {
-                const newScrollHeight = scrollElement.scrollHeight
-                const scrollDiff = newScrollHeight - prevScrollHeightRef.current
+                const newScrollHeight = scrollElement.scrollHeight;
+                const scrollDiff = newScrollHeight - prevScrollHeightRef.current;
                 const isScrolledToBottom =
-                    scrollElement.scrollTop + scrollElement.clientHeight >= prevScrollHeightRef.current - 20 // 20px threshold
+                    scrollElement.scrollTop + scrollElement.clientHeight >= prevScrollHeightRef.current - 20; // 20px threshold
 
                 if (isScrolledToBottom) {
-                    scrollToBottom()
+                    scrollToBottom();
                 } else {
-                    scrollElement.scrollTop += scrollDiff
+                    scrollElement.scrollTop += scrollDiff;
                 }
-                prevScrollHeightRef.current = newScrollHeight
+                prevScrollHeightRef.current = newScrollHeight;
             }
         } else if (isInitialLoad.current && messages.length > 0) {
-            scrollToBottom()
-            isInitialLoad.current = false
+            scrollToBottom();
+            isInitialLoad.current = false;
         }
-    }, [messages, scrollToBottom])
+    }, [messages, scrollToBottom]);
 
     // Improved scroll handler with debounce
     const handleScroll = useCallback(() => {
-        if (!scrollAreaRef.current || loadingMore || !hasMore || isLoading) return
+        if (!scrollAreaRef.current || loadingMore || !hasMore || isLoading) return;
 
-        const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]")
-        if (!scrollElement) return
+        const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]");
+        if (!scrollElement) return;
 
-        const { scrollTop, scrollHeight, clientHeight } = scrollElement
+        const { scrollTop, scrollHeight, clientHeight } = scrollElement;
 
         // Load more when user scrolls to the top (within 200px)
         if (scrollTop < 200) {
-            setLoadingMore(true)
-            setPage((prev) => prev + 1)
+            setLoadingMore(true);
+            setPage((prev) => prev + 1);
         }
-    }, [loadingMore, hasMore, isLoading])
+    }, [loadingMore, hasMore, isLoading]);
 
     useEffect(() => {
         if (scrollAreaRef.current) {
-            const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]")
+            const scrollElement = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]");
             if (scrollElement) {
-                prevScrollHeightRef.current = scrollElement.scrollHeight
+                prevScrollHeightRef.current = scrollElement.scrollHeight;
             }
         }
-    }, [])
+    }, []);
 
     const { mutateAsync: sendMessageMutation } = useMutation(
         async (payload: SendMessagePayload) => {
@@ -556,103 +553,95 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             },
             onError: (error: any) => {
                 Swal.fire("Error", error.message || "Failed to send message", "error");
-            }
+            },
         }
     );
 
     // Send Messages
     const handleSendMessage = async () => {
-        if (!message.trim() && selectedFiles.length === 0) return
+        if (!message.trim() && selectedFiles.length === 0) return;
         if (message.length > 500) {
-            toast.error('Your message is too long! Please keep it under 500 characters.');
+            toast.error("Your message is too long! Please keep it under 500 characters.");
             return;
         }
         try {
-            setLoading(true)
-            let uploadedFileNames: string[] = []
+            setLoading(true);
+            let uploadedFileNames: string[] = [];
 
             if (selectedFiles.length > 0) {
-                const filesToUpload = selectedFiles.map(fp => fp.file)
+                const filesToUpload = selectedFiles.map((fp) => fp.file);
                 try {
-                    const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'support')
-                    uploadedFileNames = uploadedFiles.map((uploaded: any) => uploaded.path)
+                    const uploadedFiles = await uploadMultipleFiles(filesToUpload, "support");
+                    uploadedFileNames = uploadedFiles.map((uploaded: any) => uploaded.path);
 
                     if (!uploadedFileNames || uploadedFileNames.length === 0) {
-                        throw new Error('Failed to upload files')
+                        throw new Error("Failed to upload files");
                     }
                 } catch (error: any) {
-                    Swal.fire('Error', `Failed to upload files: ${error.message}`, 'error')
-                    return
+                    Swal.fire("Error", `Failed to upload files: ${error.message}`, "error");
+                    return;
                 }
             }
 
             // Determine message type based on files
-            let msgType = 1 // Default to text
+            let msgType = 1; // Default to text
             if (selectedFiles.length > 0) {
-                const firstFile = selectedFiles[0]
-                msgType = firstFile.type === 'video' ? 3 :
-                    firstFile.type === 'pdf' ? 4 : 2
+                const firstFile = selectedFiles[0];
+                msgType = firstFile.type === "video" ? 3 : firstFile.type === "pdf" ? 4 : 2;
             }
 
             const payload: SendMessagePayload = {
                 ticketId,
                 mediaMessage: [...mediaFiles, ...uploadedFileNames],
                 message: message.trim(),
-                msgType
-            }
+                msgType,
+            };
 
-            await sendMessageMutation(payload)
+            await sendMessageMutation(payload);
             // Clean up
-            selectedFiles.forEach(file => URL.revokeObjectURL(file.url))
+            selectedFiles.forEach((file) => URL.revokeObjectURL(file.url));
             // setMessage("")
             // setMediaFiles([])
             // setLoading(false)
             // setSelectedFiles([])
-            setShowEmojiPicker(false)
-
+            setShowEmojiPicker(false);
         } catch (error: any) {
-            Swal.fire('Error', error.message || 'Failed to send message', 'error')
+            Swal.fire("Error", error.message || "Failed to send message", "error");
         } finally {
             // setLoading(false)
         }
-    }
+    };
 
     useEffect(() => {
         return () => {
-            previewUrls.forEach(url => URL.revokeObjectURL(url));
+            previewUrls.forEach((url) => URL.revokeObjectURL(url));
         };
     }, []);
 
     // Add this useEffect to handle outside click for emoji picker
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            if (
-                showEmojiPicker &&
-                emojiPickerRef.current &&
-                !emojiPickerRef.current.contains(event.target as Node)
-            ) {
+            if (showEmojiPicker && emojiPickerRef.current && !emojiPickerRef.current.contains(event.target as Node)) {
                 setShowEmojiPicker(false);
             }
         };
-        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener("mousedown", handleClickOutside);
         return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener("mousedown", handleClickOutside);
         };
     }, [showEmojiPicker]);
-
 
     const handleIconClick = (pdf: any) => {
         window.open(pdf, "_blank");
     };
     const handleBack = () => {
         if (toggle === false) {
-            setToggle?.(true)
+            setToggle?.(true);
         }
-        if (pathname.includes('support')) {
-            route.back()
+        if (pathname.includes("support")) {
+            route.back();
         }
-    }
-
+    };
 
     type MediaItem = string; // or a more specific type if you have more structure
 
@@ -682,9 +671,9 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
     return (
         <Card>
-            {isLoading ?
+            {isLoading ? (
                 <Loading2 />
-                :
+            ) : (
                 <>
                     <CardHeader className="flex-row justify-between items-center border-b p-2 xl:p-4">
                         <div className="flex gap-3">
@@ -707,56 +696,46 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                             </div>
                             <div className="flex flex-col">
                                 <H6>{userData?.userData?.name ?? "-"}</H6>
-                                <p className="text-primary text-sm">{t("ticket.subject")} : {userData?.subject ?? "-"}</p>
+                                <p className="text-primary text-sm">
+                                    {t("ticket.subject")} : {userData?.subject ?? "-"}
+                                </p>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-3">
-                            {(
-                                userData?.status !== 0 &&
-                                (
-                                    userData?.userId !== adminData?.id &&
-                                    userData?.userType !== UserType.SUPERVISOR &&
-                                    !(
-                                        adminData?.userType === UserType.SITES &&
-                                        userData?.userType === UserType.GUARD
-                                    )
-                                ) ||
-                                (
-                                    [1, 2].includes(adminData?.userType) &&
-                                    userData?.userType === 4
-                                )
-                            ) && (
-                                    (
-                                        [UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType) ||
-                                        (
-                                            adminData?.userType === UserType.SUB_ADMIN &&
-                                            permissions.includes("admin_support_ticket_close")
-                                        ) ||
-                                        (
-                                            adminData?.userType === UserType.SUPERVISOR &&
-                                            permissions.includes("supervisor_support_ticket_close")
-                                        )
-                                    ) && (
-                                        <Button
-                                            size="sm"
-                                            onClick={() => handleChangeStatus(userData?.ticketId)}
-                                            className="justify-content-end"
-                                            variant="danger"
-                                        >
-                                            {t("ticket.close_ticket")}
-                                        </Button>
-                                    )
+                            {((userData?.status !== 0 &&
+                                userData?.userId !== adminData?.id &&
+                                userData?.userType !== UserType.SUPERVISOR &&
+                                !(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD)) ||
+                                ([1, 2].includes(adminData?.userType) && userData?.userType === 4)) &&
+                                ([UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType) ||
+                                    (adminData?.userType === UserType.SUB_ADMIN &&
+                                        permissions.includes("admin_support_ticket_close")) ||
+                                    (adminData?.userType === UserType.SUPERVISOR &&
+                                        permissions.includes("supervisor_support_ticket_close"))) && (
+                                    <Button
+                                        size="sm"
+                                        onClick={() => handleChangeStatus(userData?.ticketId)}
+                                        className="justify-content-end"
+                                        variant="danger"
+                                    >
+                                        {t("ticket.close_ticket")}
+                                    </Button>
                                 )}
 
-                            <Button size={'sm'} onClick={handleBack}>
+                            <Button size={"sm"} onClick={handleBack}>
                                 <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>
                     </CardHeader>
 
                     <CardContent className="p-0 xl:p-0">
-                        <ScrollArea className="[&>div>div[style]]:!block" ref={scrollAreaRef} onScroll={handleScroll} type="hover">
+                        <ScrollArea
+                            className="[&>div>div[style]]:!block"
+                            ref={scrollAreaRef}
+                            onScroll={handleScroll}
+                            type="hover"
+                        >
                             <div className="px-4 rounded-lg p-3 xl:p-6 h-[calc(100vh-280px)] xl:h-[calc(100vh-312px)] xxl:h-[calc(100vh-328px)] max-h-full">
                                 {loadingMore && hasMore && (
                                     <div className="sticky top-0 flex justify-center p-4">
@@ -790,11 +769,16 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
                                             // const isUser = newMessage?.userData?.userType === adminData?.userType
 
-                                            const isUser = newMessage?.userData?.userType === adminData?.userType ||
-                                                (newMessage?.userData?.userType === UserType.SUB_ADMIN && adminData?.userType === UserType.ADMIN) ||
-                                                (newMessage?.userData?.userType === UserType.ADMIN && adminData?.userType === UserType.SUB_ADMIN) ||
-                                                (newMessage?.userData?.userType === UserType.COMPANY && adminData?.userType === UserType.SUPERVISOR) ||
-                                                (newMessage?.userData?.userType === UserType.SUPERVISOR && adminData?.userType === UserType.COMPANY)
+                                            const isUser =
+                                                newMessage?.userData?.userType === adminData?.userType ||
+                                                (newMessage?.userData?.userType === UserType.SUB_ADMIN &&
+                                                    adminData?.userType === UserType.ADMIN) ||
+                                                (newMessage?.userData?.userType === UserType.ADMIN &&
+                                                    adminData?.userType === UserType.SUB_ADMIN) ||
+                                                (newMessage?.userData?.userType === UserType.COMPANY &&
+                                                    adminData?.userType === UserType.SUPERVISOR) ||
+                                                (newMessage?.userData?.userType === UserType.SUPERVISOR &&
+                                                    adminData?.userType === UserType.COMPANY);
 
                                             return (
                                                 <div key={index}>
@@ -804,17 +788,19 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                         </div>
                                                     )}
                                                     <li>
-
                                                         <div
                                                             className={cn(
                                                                 "flex gap-3 items-start",
-                                                                isUser ? "flex-row-reverse rtl:flex-row" : "flex-row rtl:flex-row-reverse"
+                                                                isUser
+                                                                    ? "flex-row-reverse rtl:flex-row"
+                                                                    : "flex-row rtl:flex-row-reverse"
                                                             )}
                                                         >
                                                             {/* Profile Image */}
                                                             <div className="flex-shrink-0">
                                                                 <Avatar className="w-8 h-8">
-                                                                    {newMessage?.userData?.profileImage && newMessage?.userData?.profileImage !== "null" ? (
+                                                                    {newMessage?.userData?.profileImage &&
+                                                                        newMessage?.userData?.profileImage !== "null" ? (
                                                                         <Image
                                                                             src={`${BASE_PATH}/${newMessage?.userData?.profileImage}`}
                                                                             alt="Profile"
@@ -824,17 +810,19 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                         />
                                                                     ) : (
                                                                         <AvatarFallback className="bg-primary text-white text-xs">
-                                                                            {`${newMessage?.userData?.name?.charAt(0) ?? "U"}`.toUpperCase()}
+                                                                            {`${newMessage?.userData?.name?.charAt(0) ?? "U"
+                                                                                }`.toUpperCase()}
                                                                         </AvatarFallback>
                                                                     )}
                                                                 </Avatar>
                                                             </div>
 
-
-                                                            <div className={cn(
-                                                                "relative flex-1",
-                                                                isUser ? "text-end rtl:text-start" : "text-start rtl:text-end"
-                                                            )}>
+                                                            <div
+                                                                className={cn(
+                                                                    "relative flex-1",
+                                                                    isUser ? "text-end rtl:text-start" : "text-start rtl:text-end"
+                                                                )}
+                                                            >
                                                                 {/* ===== MEDIA + TEXT SECTION ===== */}
                                                                 {newMessage?.mediaMessage.length > 0 ? (
                                                                     <div
@@ -846,54 +834,76 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                     >
                                                                         {/* MULTIPLE MEDIA (more than 1) */}
                                                                         {newMessage?.mediaMessage?.length > 1 ? (
-
                                                                             <>
                                                                                 <div className="grid grid-cols-2 gap-2">
-                                                                                    {newMessage?.mediaMessage.slice(0, 4).map((media: any, idx: number) => (
-                                                                                        <div
-                                                                                            key={idx}
-                                                                                            className="relative aspect-square w-full rounded-md overflow-hidden bg-gray-100"
-                                                                                        >
-                                                                                            {isImage(media) ? (
+                                                                                    {newMessage?.mediaMessage
+                                                                                        .slice(0, 4)
+                                                                                        .map((media: any, idx: number) => (
+                                                                                            <div
+                                                                                                key={idx}
+                                                                                                className="relative aspect-square w-full rounded-md overflow-hidden bg-gray-100"
+                                                                                            >
+                                                                                                {isImage(media) ? (
+                                                                                                    <Image
+                                                                                                        onClick={() =>
+                                                                                                            handleMediaClick(
+                                                                                                                newMessage.mediaMessage,
+                                                                                                                idx
+                                                                                                            )
+                                                                                                        }
+                                                                                                        src={`${BASE_PATH}/${media}`}
+                                                                                                        alt="media"
+                                                                                                        height={180}
+                                                                                                        width={200}
+                                                                                                        className="object-cover cursor-pointer"
+                                                                                                    />
+                                                                                                ) : isVideo(media) ? (
+                                                                                                    <video
+                                                                                                        onClick={() =>
+                                                                                                            handleMediaClick(
+                                                                                                                newMessage.mediaMessage,
+                                                                                                                idx
+                                                                                                            )
+                                                                                                        }
+                                                                                                        onLoadedData={() =>
+                                                                                                            setIsVideoLoaded(true)
+                                                                                                        }
+                                                                                                        className="object-cover w-full h-full rounded-md cursor-pointer"
+                                                                                                        controls
+                                                                                                    >
+                                                                                                        <source src={`${BASE_PATH}/${media}`} />
+                                                                                                    </video>
+                                                                                                ) : (
+                                                                                                    <div
+                                                                                                        className="flex items-center justify-center w-full h-full cursor-pointer"
+                                                                                                        // onClick={() => handleMediaClick(newMessage.mediaMessage, idx)}
+                                                                                                        onClick={() =>
+                                                                                                            handleIconClick(
+                                                                                                                `${BASE_PATH}/${media}`
+                                                                                                            )
+                                                                                                        }
+                                                                                                    >
+                                                                                                        <IconPdf className="w-[60%]" />
+                                                                                                    </div>
+                                                                                                )}
 
-                                                                                                <Image
-                                                                                                    onClick={() => handleMediaClick(newMessage.mediaMessage, idx)}
-                                                                                                    src={`${BASE_PATH}/${media}`}
-                                                                                                    alt="media"
-                                                                                                    height={180}
-                                                                                                    width={200}
-                                                                                                    className="object-cover cursor-pointer"
-                                                                                                />
-                                                                                            ) : isVideo(media) ? (
-                                                                                                <video
-                                                                                                    onClick={() => handleMediaClick(newMessage.mediaMessage, idx)}
-                                                                                                    onLoadedData={() => setIsVideoLoaded(true)}
-                                                                                                    className="object-cover w-full h-full rounded-md cursor-pointer"
-                                                                                                    controls
-                                                                                                >
-                                                                                                    <source src={`${BASE_PATH}/${media}`} />
-                                                                                                </video>
-                                                                                            ) : (
-                                                                                                <div
-                                                                                                    className="flex items-center justify-center w-full h-full cursor-pointer"
-                                                                                                    // onClick={() => handleMediaClick(newMessage.mediaMessage, idx)}
-                                                                                                    onClick={() => handleIconClick(`${BASE_PATH}/${media}`)}
-                                                                                                >
-                                                                                                    <IconPdf className="w-[60%]" />
-                                                                                                </div>
-                                                                                            )}
-
-                                                                                            {/* +More media overlay */}
-                                                                                            {idx === 3 && newMessage?.mediaMessage.length > 4 && (
-                                                                                                <div
-                                                                                                    className="absolute inset-0 bg-black/60 flex items-center justify-center text-white font-bold text-xl cursor-pointer"
-                                                                                                    onClick={() => handleMediaClick(newMessage.mediaMessage, 3)}
-                                                                                                >
-                                                                                                    +{newMessage.mediaMessage.length - 4}
-                                                                                                </div>
-                                                                                            )}
-                                                                                        </div>
-                                                                                    ))}
+                                                                                                {/* +More media overlay */}
+                                                                                                {idx === 3 &&
+                                                                                                    newMessage?.mediaMessage.length > 4 && (
+                                                                                                        <div
+                                                                                                            className="absolute inset-0 bg-black/60 flex items-center justify-center text-white font-bold text-xl cursor-pointer"
+                                                                                                            onClick={() =>
+                                                                                                                handleMediaClick(
+                                                                                                                    newMessage.mediaMessage,
+                                                                                                                    3
+                                                                                                                )
+                                                                                                            }
+                                                                                                        >
+                                                                                                            +{newMessage.mediaMessage.length - 4}
+                                                                                                        </div>
+                                                                                                    )}
+                                                                                            </div>
+                                                                                        ))}
                                                                                 </div>
 
                                                                                 {/* TEXT BELOW MULTIPLE MEDIA */}
@@ -914,7 +924,12 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                         <div className="w-full max-w-[200px] rounded-md overflow-hidden mb-2 bg-gray-100">
                                                                                             {isImage(media) ? (
                                                                                                 <Image
-                                                                                                    onClick={() => handleMediaClick(newMessage.mediaMessage, 0)}
+                                                                                                    onClick={() =>
+                                                                                                        handleMediaClick(
+                                                                                                            newMessage.mediaMessage,
+                                                                                                            0
+                                                                                                        )
+                                                                                                    }
                                                                                                     src={`${BASE_PATH}/${media}`}
                                                                                                     alt="media"
                                                                                                     height={180}
@@ -923,7 +938,12 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                                 />
                                                                                             ) : isVideo(media) ? (
                                                                                                 <video
-                                                                                                    onClick={() => handleMediaClick(newMessage.mediaMessage, 0)}
+                                                                                                    onClick={() =>
+                                                                                                        handleMediaClick(
+                                                                                                            newMessage.mediaMessage,
+                                                                                                            0
+                                                                                                        )
+                                                                                                    }
                                                                                                     className="object-cover w-full rounded-md cursor-pointer"
                                                                                                     controls
                                                                                                     style={{ height: "180px", width: "200px" }}
@@ -933,7 +953,9 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                             ) : (
                                                                                                 <div
                                                                                                     className="flex items-center justify-center w-full h-[180px] cursor-pointer"
-                                                                                                    onClick={() => handleIconClick(`${BASE_PATH}/${media}`)}
+                                                                                                    onClick={() =>
+                                                                                                        handleIconClick(`${BASE_PATH}/${media}`)
+                                                                                                    }
                                                                                                 >
                                                                                                     <IconPdf className="w-[60%]" />
                                                                                                 </div>
@@ -970,11 +992,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                     {moment(newMessage?.createdAt).format("LT")}
                                                                 </div>
                                                             </div>
-
                                                         </div>
-
                                                     </li>
-
                                                 </div>
                                             );
                                         })}
@@ -1004,8 +1023,11 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                     <div className="absolute bottom-full left-0 w-full pb-2 sm:pb-3 pt-3 sm:pt-5 px-3 bg-background text-white">
                                                         <div className="grid grid-cols-5 xxl:grid-cols-6 gap-2 p-2 bg-muted/20 rounded-lg">
                                                             {selectedFiles.map((file, index) => (
-                                                                <div key={index} className="relative file-preview p-1 bg-card border border-border rounded-md aspect-[8/5] select-none">
-                                                                    {file.type === 'image' ? (
+                                                                <div
+                                                                    key={index}
+                                                                    className="relative file-preview p-1 bg-card border border-border rounded-md aspect-[8/5] select-none"
+                                                                >
+                                                                    {file.type === "image" ? (
                                                                         <Image
                                                                             src={file.preview || file.url}
                                                                             alt={`Preview ${index + 1}`}
@@ -1013,7 +1035,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                             height={250}
                                                                             className="w-full h-full object-contain object-center"
                                                                         />
-                                                                    ) : file.type === 'video' ? (
+                                                                    ) : file.type === "video" ? (
                                                                         <div className="relative w-full h-full bg-black rounded-lg overflow-hidden">
                                                                             {file.thumbnail ? (
                                                                                 <Image
@@ -1042,8 +1064,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                     )}
                                                                     {!loading && (
                                                                         <Button
-                                                                            size={'icon-xl'}
-                                                                            variant={'danger'}
+                                                                            size={"icon-xl"}
+                                                                            variant={"danger"}
                                                                             className="absolute -top-2 -end-2 h-6 w-6"
                                                                             onClick={() => removeFile(index)}
                                                                         >
@@ -1064,9 +1086,9 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                     onChange={handleFileSelect}
                                                 />
                                                 <Button
-                                                    size={'icon-lg'}
+                                                    size={"icon-lg"}
                                                     className="min-w-10"
-                                                    variant={'lightPrimary'}
+                                                    variant={"lightPrimary"}
                                                     disabled={loading}
                                                     onClick={() => fileInputRef.current?.click()}
                                                 >
@@ -1099,8 +1121,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                 <div className="flex gap-2">
                                                     <div className="relative">
                                                         <Button
-                                                            size={'icon-lg'}
-                                                            variant={'lightPrimary'}
+                                                            size={"icon-lg"}
+                                                            variant={"lightPrimary"}
                                                             disabled={loading}
                                                             onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                                                         >
@@ -1129,11 +1151,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                         onClick={handleSendMessage}
                                                         disabled={loading}
                                                     >
-                                                        {loading ? (
-                                                            <Loader className="w-4 h-4 animate-spin" />
-                                                        ) : (
-                                                            <Send />
-                                                        )}
+                                                        {loading ? <Loader className="w-4 h-4 animate-spin" /> : <Send />}
                                                     </Button>
                                                 </div>
                                             </CardFooter>
@@ -1143,14 +1161,14 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         </>
                     )}
 
-
                     <SwiperSupportImagePreviewModal
                         modalOpen={previewModalOpen}
                         modelClose={handleImageModalClose}
                         mediaItems={mediaItems}
                         initialIndex={initialIndex}
                     />
-                </>}
+                </>
+            )}
         </Card>
-    )
+    );
 }

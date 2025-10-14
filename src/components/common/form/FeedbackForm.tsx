@@ -1,9 +1,17 @@
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
-type FeedbackFormProps = {}
+type FeedbackFormProps = {};
 
 const FeedbackForm = ({ }: FeedbackFormProps) => {
     return (
@@ -41,11 +49,13 @@ const FeedbackForm = ({ }: FeedbackFormProps) => {
                 <Textarea />
             </div>
             <div className="flex items-center gap-3">
-                <Checkbox className='h-4 w-4' />
-                <label htmlFor="" className="text-sm">Agree to terms and conditions</label>
+                <Checkbox className="h-4 w-4" />
+                <label htmlFor="" className="text-sm">
+                    Agree to terms and conditions
+                </label>
             </div>
         </form>
-    )
-}
+    );
+};
 
-export default FeedbackForm
+export default FeedbackForm;

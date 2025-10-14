@@ -1,21 +1,21 @@
-"use client"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import { getGuardList } from "@/actions/authAction"
-import Loading from "../loader"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { handleApiError } from "@/lib/validation"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
+"use client";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import { getGuardList } from "@/actions/authAction";
+import Loading from "../loader";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { handleApiError } from "@/lib/validation";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type Guard = {
-    _id: string
-    profileImage?: string
-    name: string
-    email: string
-    tableClass?: any
-}
+    _id: string;
+    profileImage?: string;
+    name: string;
+    email: string;
+    tableClass?: any;
+};
 
 type GuardTableProps = {
     t: (key: string) => string;
@@ -24,19 +24,13 @@ type GuardTableProps = {
 };
 
 const GuardTable = ({ t, tableClass, lng }: GuardTableProps) => {
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
     // Create query key for react-query
-    const {
-        data: guardData,
-        isFetching,
-    } = useQuery(
-        useMemo(
-            () => ["guardListList", currentPage, limit],
-            [currentPage, limit]
-        ),
+    const { data: guardData, isFetching } = useQuery(
+        useMemo(() => ["guardListList", currentPage, limit], [currentPage, limit]),
         async () => {
-            const isPermission = true
+            const isPermission = true;
             const params: any = {
                 page: currentPage,
                 limit: limit,
@@ -45,7 +39,7 @@ const GuardTable = ({ t, tableClass, lng }: GuardTableProps) => {
 
             const response = await getGuardList(params);
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             return response.data;
         },
@@ -61,7 +55,9 @@ const GuardTable = ({ t, tableClass, lng }: GuardTableProps) => {
         {
             accessorKey: "id",
             header: t("company_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "name",
@@ -84,11 +80,10 @@ const GuardTable = ({ t, tableClass, lng }: GuardTableProps) => {
                     <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
                         {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
                     </Badge>
-
                 );
             },
         },
-    ]
+    ];
 
     return (
         <>
@@ -103,7 +98,7 @@ const GuardTable = ({ t, tableClass, lng }: GuardTableProps) => {
                 loadingComponent={<Loading />}
             />
         </>
-    )
-}
+    );
+};
 
-export default GuardTable
+export default GuardTable;

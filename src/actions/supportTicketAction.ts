@@ -1,14 +1,14 @@
-"use server"
+"use server";
 
-import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 
 export interface DataResponse {
-    data?: any
-    meta?: any
-    error?: any
-    message?: string
-    status: 1
+    data?: any;
+    meta?: any;
+    error?: any;
+    message?: string;
+    status: 1;
 }
 
 export interface UserData {
@@ -24,7 +24,7 @@ export interface TicketDetailsPayload {
     userType: number;
     subject: string;
     message: string;
-    mediaMessage: string[]; 
+    mediaMessage: string[];
     status: number;
     ticketNo: string;
     msgType: number;
@@ -43,14 +43,16 @@ export interface CreateTicketPayload {
 export async function createSupportTicket(payload: CreateTicketPayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.createSupportTicket, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -64,29 +66,32 @@ export interface sendMessagePayload {
 export async function sendMessage(payload: sendMessagePayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.sendMessage, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
-
 
 export async function ticketDetails(id: string) {
     try {
         const response = await createAxiosPrivate().get(`${ADMIN_API_URL.ticketDetails}?id=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -100,48 +105,54 @@ interface TicketListPayload {
 
 export async function supportTicketList(params: TicketListPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.supportTicketList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.supportTicketList, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 interface ChatListPayload {
     page?: number;
     limit?: number;
-    ticketId?: string
+    ticketId?: string;
 }
 
 export async function supportChatList(params: ChatListPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.supportChatList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.supportChatList, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function closeTicketApi(id: string) {
     try {
         const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.closeTicket}?ticketId=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }

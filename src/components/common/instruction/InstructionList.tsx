@@ -10,8 +10,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import InstructionModal from "@/modals/InstructionModal";
 import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -20,12 +20,12 @@ import { Badge } from "@/components/ui/badge";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type guardType = {
-    _id: string
-    title: string
-    isActive: boolean
-}
+    _id: string;
+    title: string;
+    isActive: boolean;
+};
 
-const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [instructionModal, setInstructionModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -60,7 +60,6 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }
                 page: currentPage,
                 limit,
                 isActive: statusFilter,
-
             };
 
             const response = await getInstructionList(params);
@@ -74,16 +73,15 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }
         }
     );
 
-
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     const handleModalClose = () => {
         setInstructionModal(false);
         setEditData(null);
-        setViewMode(false)
+        setViewMode(false);
     };
 
     const handleEditData = (data: any) => {
@@ -118,12 +116,10 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }
         setImagePreviewModal(false);
     };
 
-
     const handleChangeStatus = async (data: any) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
-            text: `Are you sure, you want to ${data.isActive == 1 ? "Inactive" : "Active"
-                } ${data.title} ?`,
+            text: `Are you sure, you want to ${data.isActive == 1 ? "Inactive" : "Active"} ${data.title} ?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -139,15 +135,14 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }
                     } else {
                         Swal.fire(
                             "Success",
-                            `${data.title} ${data.isActive == 1 ? "inactive" : "active"
-                            } successfully`,
+                            `${data.title} ${data.isActive == 1 ? "inactive" : "active"} successfully`,
                             "success"
                         );
                         refetch();
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
-                    return false
+                    Swal.fire("Error", error.message || "Failed to delete guard", "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
@@ -176,16 +171,12 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }
                         //     `${data.title} Instruction deleted successfully`,
                         //     "success"
                         // );
-                        Swal.fire(
-                            t("common.success"),
-                            t("instruction.deleteSuccess"),
-                            "success"
-                        );
-                        return true
+                        Swal.fire(t("common.success"), t("instruction.deleteSuccess"), "success");
+                        return true;
                     }
                 } catch (error: any) {
-                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
-                    return false
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
@@ -202,7 +193,9 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }
         {
             accessorKey: "id",
             header: t("instruction.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "site.name",
@@ -215,10 +208,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }
                     <div className="flex flex-col items-start gap-1">
                         <span className="text-sm">{data.site?.name || data.name}</span>
                         {siteStatus !== 1 && siteStatus !== undefined && (
-                            <Badge
-                                variant="lightDanger"
-                                className="text-xs px-1.5 py-0.5"
-                            >
+                            <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
                             </Badge>
                         )}
@@ -237,72 +227,89 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }
     ];
 
     const isCompany = [UserType.COMPANY, UserType.SITES].includes(adminData.userType);
-    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-        permissions.includes("instruction_update") ||
-        permissions.includes("instruction_delete")
-    );
+    const isSupervisorWithPermissions =
+        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        (permissions.includes("instruction_update") || permissions.includes("instruction_delete"));
 
     {
-        (isCompany || isSupervisorWithPermissions) && columns.push({
-            id: "actions",
-            header: t("instruction.actions"),
-            cell: ({ row }) => {
-                const data: any = row.original;
-                const siteStatus = data.site?.isActive;
-                // Show only View button for UserType.SITES
-                if (adminData.userType === UserType.SITES) {
+        (isCompany || isSupervisorWithPermissions) &&
+            columns.push({
+                id: "actions",
+                header: t("instruction.actions"),
+                cell: ({ row }) => {
+                    const data: any = row.original;
+                    const siteStatus = data.site?.isActive;
+                    // Show only View button for UserType.SITES
+                    if (adminData.userType === UserType.SITES) {
+                        return (
+                            <TooltipProvider>
+                                <div className="flex items-center gap-2">
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightPrimary"
+                                                onClick={() => handleViewData(row.original)}
+                                            >
+                                                <EyeIcon size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("task.view")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </div>
+                            </TooltipProvider>
+                        );
+                    }
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
-                                            <EyeIcon size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("task.view")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
+                                {siteStatus == 1 &&
+                                    ([UserType.COMPANY].includes(adminData.userType) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("instruction_update"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleEditData(row.original)}
+                                                >
+                                                    <Edit size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("instruction.edit")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("instruction_delete"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightDanger"
+                                                    onClick={() =>
+                                                        handleDelete({ _id: String(row.original._id), title: row.original.title })
+                                                    }
+                                                >
+                                                    <Trash2 size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("instruction.delete")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
                             </div>
                         </TooltipProvider>
                     );
-                }
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            {siteStatus == 1 && ([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_update"))) && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                                <Edit size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("instruction.edit")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
-
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_delete"))) && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
-                                                <Trash2 size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("instruction.delete")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        })
+                },
+            });
     }
 
     return (
@@ -347,37 +354,22 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }
 
                 headerActions={
                     adminData?.userType !== UserType.SITES &&
-                        (
-                            [UserType.COMPANY].includes(adminData.userType) ||
-                            (
-                                adminData.userType === UserType.SUPERVISOR && permissions.includes("instruction_add")
-                            )
-                        ) ?
-                        (
-                            <Button type="button" onClick={() => setInstructionModal(true)}>
-                                <Plus className="mr-2 h-4 w-4" />
-                                {t("instruction.add_instruction")}
-                            </Button>
-                        ) : null
+                        ([UserType.COMPANY].includes(adminData.userType) ||
+                            (adminData.userType === UserType.SUPERVISOR && permissions.includes("instruction_add"))) ? (
+                        <Button type="button" onClick={() => setInstructionModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("instruction.add_instruction")}
+                        </Button>
+                    ) : null
                 }
             />
 
             {instructionModal && !viewMode && (
-                <InstructionModal
-                    open={instructionModal}
-                    close={handleModalClose}
-                    editData={editData}
-                    t={t}
-                />
+                <InstructionModal open={instructionModal} close={handleModalClose} editData={editData} t={t} />
             )}
 
             {instructionModal && viewMode && (
-                <InstructionViewModel
-                    open={instructionModal}
-                    close={handleModalClose}
-                    editData={editData}
-                    t={t}
-                />
+                <InstructionViewModel open={instructionModal} close={handleModalClose} editData={editData} t={t} />
             )}
 
             {imagePreviewModal && (
@@ -388,7 +380,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string, lng: string }
                 />
             )}
         </>
-    )
+    );
 };
 
 export default InstructionList;

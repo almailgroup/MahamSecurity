@@ -10,119 +10,127 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 // import { getRole } from "@/actions/authAction";
 
 const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
-  const path = usePathname();
-  const route = useRouter();
-  const params = useParams() as { lng: string; webUser: string };
-  const { lng, webUser } = params;
-  const useStore = useAuthStore();
-  const { isAuthenticated, adminData } = useStore();
-  const { permissions, setPermissions } = permissionProvider();
-  const [permissionReady, setPermissionReady] = useState(false);
+   const path = usePathname();
+   const route = useRouter();
+   const params = useParams() as { lng: string; webUser: string };
+   const { lng, webUser } = params;
+   const useStore = useAuthStore();
+   const { isAuthenticated, adminData } = useStore();
+   const { permissions, setPermissions } = permissionProvider();
+   const [permissionReady, setPermissionReady] = useState(false);
 
-  const queryKey: [string] = useMemo(() => ["assignPermissionApi"], []);
-  const { data: roleData, isFetching } = useQuery(
-    queryKey,
-    async () => {
-      const response = await assignPermissionList();
-      if (response?.data && response?.data?.length != 0) {
-        setPermissions(response?.data);
+   const queryKey: [string] = useMemo(() => ["assignPermissionApi"], []);
+   const { data: roleData, isFetching } = useQuery(
+      queryKey,
+      async () => {
+         const response = await assignPermissionList();
+         if (response?.data && response?.data?.length != 0) {
+            setPermissions(response?.data);
+         }
+         return response?.data;
+      },
+      {
+         enabled: !!isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType),
+         refetchOnWindowFocus: false,
+         onSuccess: () => setPermissionReady(true),
       }
-      return response?.data;
-    },
-    {
-      enabled:
-        !!isAuthenticated &&
-        [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType),
-      refetchOnWindowFocus: false,
-      onSuccess: () => setPermissionReady(true)
-    }
-  );
+   );
 
-  const cleanPathname = useMemo(() => {
-    const locale = ["en", "de", "fr", "hi", "ar"];
-    const userTypes = [WebUserType.ADMIN_USER, WebUserType.COMPANY_USER, WebUserType.SITE_USER];
-    let newPath = path || "/";
-    const matchedLocale = locale.find(
-      (lng) => newPath.startsWith(`/${lng}/`) || newPath === `/${lng}`
-    );
-    if (matchedLocale) {
-      newPath = newPath.replace(`/${matchedLocale}`, "") || "/";
-    }
-    const matchedUser = userTypes.find(
-      (user) => newPath.startsWith(`/${user}/`) || newPath === `/${user}`
-    );
-    if (matchedUser) {
-      newPath = newPath.replace(`/${matchedUser}`, "") || "/";
-    }
-    return newPath;
-  }, [path]);
-
-  const handleRoutePermissions = () => {
-    if (!path) return;
-    const pathSegments = path.split("/");
-
-    if (!pathSegments.includes("auth") && !isAuthenticated) {
-      route.push(`./auth/login`);
-      return;
-    }
-
-    if (pathSegments.includes("auth") && isAuthenticated) {
-      route.push(`/${lng}/${webUser}/dashboard`);
-      return;
-    }
-    const permissionGranted = routeArray.some((route: any) => {
-      const isMatchingRoute = route?.routeName === cleanPathname;
-      if (!isMatchingRoute) {
-        return false;
+   const cleanPathname = useMemo(() => {
+      const locale = ["en", "de", "fr", "hi", "ar"];
+      const userTypes = [WebUserType.ADMIN_USER, WebUserType.COMPANY_USER, WebUserType.SITE_USER];
+      let newPath = path || "/";
+      const matchedLocale = locale.find((lng) => newPath.startsWith(`/${lng}/`) || newPath === `/${lng}`);
+      if (matchedLocale) {
+         newPath = newPath.replace(`/${matchedLocale}`, "") || "/";
       }
-      const isAdminUser = [UserType.SITES, UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType);
-      if (isAdminUser) {
-        return route?.userType.includes(adminData?.userType);
+      const matchedUser = userTypes.find((user) => newPath.startsWith(`/${user}/`) || newPath === `/${user}`);
+      if (matchedUser) {
+         newPath = newPath.replace(`/${matchedUser}`, "") || "/";
       }
-      if (route?.permissionName?.length) {
-        if ([UserType.SUB_ADMIN].includes(adminData?.userType)) {
-          const adminPermissions = route?.permissionName?.find((item: any) => item.hasOwnProperty("admin"))?.admin || [];
-          if (adminPermissions?.length) {
-            if (route?.differentMatch) {
-              return adminPermissions?.some((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
-            } else {
-              return adminPermissions?.every((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
+      return newPath;
+   }, [path]);
+
+   const handleRoutePermissions = () => {
+      if (!path) return;
+      const pathSegments = path.split("/");
+
+      if (!pathSegments.includes("auth") && !isAuthenticated) {
+         route.push(`./auth/login`);
+         return;
+      }
+
+      if (pathSegments.includes("auth") && isAuthenticated) {
+         route.push(`/${lng}/${webUser}/dashboard`);
+         return;
+      }
+      const permissionGranted = routeArray.some((route: any) => {
+         const isMatchingRoute = route?.routeName === cleanPathname;
+         if (!isMatchingRoute) {
+            return false;
+         }
+         const isAdminUser = [UserType.SITES, UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType);
+         if (isAdminUser) {
+            return route?.userType.includes(adminData?.userType);
+         }
+         if (route?.permissionName?.length) {
+            if ([UserType.SUB_ADMIN].includes(adminData?.userType)) {
+               const adminPermissions =
+                  route?.permissionName?.find((item: any) => item.hasOwnProperty("admin"))?.admin || [];
+               if (adminPermissions?.length) {
+                  if (route?.differentMatch) {
+                     return (
+                        adminPermissions?.some((pem: string) => permissions.includes(pem)) &&
+                        route?.userType.includes(adminData?.userType)
+                     );
+                  } else {
+                     return (
+                        adminPermissions?.every((pem: string) => permissions.includes(pem)) &&
+                        route?.userType.includes(adminData?.userType)
+                     );
+                  }
+               }
             }
-          }
-        }
-        if ([UserType.SUPERVISOR].includes(adminData?.userType)) {
-          const companyPermissions = route?.permissionName?.find((item: any) => item.hasOwnProperty("company"))?.company || [];
-          if (companyPermissions?.length) {
-            if (route?.differentMatch) {
-              return companyPermissions?.some((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
-            } else {
-              return companyPermissions?.every((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
+            if ([UserType.SUPERVISOR].includes(adminData?.userType)) {
+               const companyPermissions =
+                  route?.permissionName?.find((item: any) => item.hasOwnProperty("company"))?.company || [];
+               if (companyPermissions?.length) {
+                  if (route?.differentMatch) {
+                     return (
+                        companyPermissions?.some((pem: string) => permissions.includes(pem)) &&
+                        route?.userType.includes(adminData?.userType)
+                     );
+                  } else {
+                     return (
+                        companyPermissions?.every((pem: string) => permissions.includes(pem)) &&
+                        route?.userType.includes(adminData?.userType)
+                     );
+                  }
+               }
             }
-          }
-        }
-      } else {
-        return true;
-      }
-    });
+         } else {
+            return true;
+         }
+      });
 
-    if (isAuthenticated) {
-      if (cleanPathname == "/google_authenticator") {
-        return;
-      } else if (permissionGranted || cleanPathname == `/dashboard`) {
-        return;
-      } else {
-        route.push(`/${lng}/${webUser}/permission_denied`);
-        return;
+      if (isAuthenticated) {
+         if (cleanPathname == "/google_authenticator") {
+            return;
+         } else if (permissionGranted || cleanPathname == `/dashboard`) {
+            return;
+         } else {
+            route.push(`/${lng}/${webUser}/permission_denied`);
+            return;
+         }
       }
-    }
-  };
-  useEffect(() => {
-    if (isAuthenticated && permissionReady) {
-      handleRoutePermissions();
-    }
-  }, [isAuthenticated, path, route, permissionReady, adminData, permissions, webUser]);
+   };
+   useEffect(() => {
+      if (isAuthenticated && permissionReady) {
+         handleRoutePermissions();
+      }
+   }, [isAuthenticated, path, route, permissionReady, adminData, permissions, webUser]);
 
-  return <>{children}</>;
+   return <>{children}</>;
 };
 
 export default MiddlewareProvider;

@@ -2,16 +2,13 @@ import { google2faCheck } from "@/actions/authAction";
 import { Button } from "@/components/ui/button";
 import CustomInputOtp from "@/components/ui/custom-input-otp";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { useTranslation } from "@/i18n/client";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { twoFaValidationSchema } from "@/validation/validations";
-import { FormikProvider, useFormik, ErrorMessage } from "formik";
+import { FormikProvider, useFormik } from "formik";
 import { Loader, X } from "lucide-react";
-import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-
 
 type GoogleAuthenticatorModalProps = {
     isOpen: boolean;
@@ -20,9 +17,16 @@ type GoogleAuthenticatorModalProps = {
     close: () => void;
     messageStatus: number;
     t: (key: string) => string;
-}
+};
 
-export function GoogleAuthenticatorModal({ isOpen, setIsOpen, close, adminData, messageStatus, t }: GoogleAuthenticatorModalProps) {
+export function GoogleAuthenticatorModal({
+    isOpen,
+    setIsOpen,
+    close,
+    adminData,
+    messageStatus,
+    t,
+}: GoogleAuthenticatorModalProps) {
     const schema = twoFaValidationSchema(t);
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
@@ -88,7 +92,11 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, close, adminData, 
                                         ? t("authenticator.disable")
                                         : t("authenticator.enter_code")}
                             </DialogTitle>
-                            <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
+                            <Button
+                                onClick={close}
+                                variant={"outline"}
+                                className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
+                            >
                                 <X className="h-3 w-3" />
                             </Button>
                         </div>
@@ -97,7 +105,12 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, close, adminData, 
                                 <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
                                     <div className="grid grid-cols-1 gap-5 mb-3 mt-5">
                                         <div className="">
-                                            <CustomInputOtp errorClassName="w-full flex items-center justify-center pt-4" className="" formik={formik} handleSubmit={handleSubmit} />
+                                            <CustomInputOtp
+                                                errorClassName="w-full flex items-center justify-center pt-4"
+                                                className=""
+                                                formik={formik}
+                                                handleSubmit={handleSubmit}
+                                            />
                                         </div>
                                         <Button type="submit" disabled={true} size="sm">
                                             {btnLoading ? <Loader /> : t("auth.verify")}
@@ -111,6 +124,4 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, close, adminData, 
             </div>
         </Dialog>
     );
-
-
 }

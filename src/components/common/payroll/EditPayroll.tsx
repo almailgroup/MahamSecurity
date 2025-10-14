@@ -8,7 +8,7 @@ import { Loader, ArrowLeft } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { getOnePayroll, editPayrollApi, payrollEditPayload } from "@/actions/payrollAction"
+import { getOnePayroll, editPayrollApi, payrollEditPayload } from "@/actions/payrollAction";
 import { payRollValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
@@ -37,20 +37,20 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
     const payrollSettingId: any = searchParams.get("id");
     const addPayrollSchema = payRollValidationSchema(t);
 
-    const { data: payrollData, isLoading, } = useQuery(
+    const { data: payrollData, isLoading } = useQuery(
         useMemo(() => ["payrollList", payrollSettingId], [payrollSettingId]),
         async () => {
             const response = await getOnePayroll(payrollSettingId);
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            return response?.data
+            return response?.data;
         },
         {
             enabled: !!payrollSettingId,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     // Initialize formik with proper default values
     const formik = useFormik<payrollEditPayload>({
@@ -89,16 +89,16 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
 
                 if (filesToUpload.length > 0) {
                     try {
-                        const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'document');
+                        const uploadedFiles = await uploadMultipleFiles(filesToUpload, "document");
                         uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
                             name: filesToUpload[index].name,
                             fileSize: filesToUpload[index].size,
                             type: filesToUpload[index].type,
                             path: uploaded.path,
-                            thumbnail: null
+                            thumbnail: null,
                         }));
                     } catch (uploadError: any) {
-                        toast.error(uploadError.message || 'Failed to upload files.');
+                        toast.error(uploadError.message || "Failed to upload files.");
                         setBtnLoading(false);
                         return;
                     }
@@ -106,38 +106,41 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
 
                 const payload = {
                     ...values,
-                    attachments: uploadedFileObjects
+                    attachments: uploadedFileObjects,
                 };
 
                 await editPayroll(payload);
-            }
-            catch {
+            } catch {
                 setBtnLoading(false);
             }
-        }
+        },
     });
 
     // Properly set attachments when payrollData is loaded
     useEffect(() => {
         if (payrollData?.attachments && Array.isArray(payrollData.attachments) && payrollData.attachments.length > 0) {
-            const formattedImages = payrollData.attachments.map((doc: any) => {
-                // Ensure we have a valid path
-                const imagePath = doc.fileUrl
-                    ? `${BASE_URL}/${doc.fileUrl}`
-                    : doc.path
-                        ? (doc.path.startsWith('http') ? doc.path : `${BASE_URL}/${doc.path}`)
-                        : '';
+            const formattedImages = payrollData.attachments
+                .map((doc: any) => {
+                    // Ensure we have a valid path
+                    const imagePath = doc.fileUrl
+                        ? `${BASE_URL}/${doc.fileUrl}`
+                        : doc.path
+                            ? doc.path.startsWith("http")
+                                ? doc.path
+                                : `${BASE_URL}/${doc.path}`
+                            : "";
 
-                return {
-                    path: imagePath,
-                    name: doc.name || 'Unknown',
-                    _id: doc._id,
-                    size: doc.size || doc.fileSize || 0,
-                    type: doc.type || 'image',
-                    url: imagePath,
-                    thumbnail: doc.thumbnail || null
-                };
-            }).filter((img: FileDetail) => img.path); // Filter out items without valid paths
+                    return {
+                        path: imagePath,
+                        name: doc.name || "Unknown",
+                        _id: doc._id,
+                        size: doc.size || doc.fileSize || 0,
+                        type: doc.type || "image",
+                        url: imagePath,
+                        thumbnail: doc.thumbnail || null,
+                    };
+                })
+                .filter((img: FileDetail) => img.path); // Filter out items without valid paths
 
             // Only update if the attachments are different
             if (JSON.stringify(formattedImages) !== JSON.stringify(formik.values.attachments)) {
@@ -148,25 +151,25 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
 
     const { mutateAsync: editPayroll } = useMutation(
         async (data: payrollEditPayload) => {
-            return await editPayrollApi(data)
+            return await editPayrollApi(data);
         },
         {
             onSuccess: async (data: any) => {
-                const errorStatus = data?.status
+                const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, formik.setFieldError)
+                    handleApiError(data?.error, formik.setFieldError);
                 } else {
-                    toast.success("Payroll updated successfully.")
-                    router.push(`list`)
-                    queryClient.invalidateQueries(["payrollList"])
+                    toast.success("Payroll updated successfully.");
+                    router.push(`list`);
+                    queryClient.invalidateQueries(["payrollList"]);
                 }
-                setBtnLoading(false)
+                setBtnLoading(false);
             },
             onError: (error) => {
-                setBtnLoading(false)
+                setBtnLoading(false);
             },
-        },
-    )
+        }
+    );
 
     const { mutateAsync: uploadProfile } = useMutation(
         async (data: any) => {
@@ -193,8 +196,8 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
 
     const limitToTwoDecimalPlaces = (event: React.ChangeEvent<HTMLInputElement>) => {
         const value = event.target.value;
-        if (value.includes('.')) {
-            const [integerPart, decimalPart] = value.split('.');
+        if (value.includes(".")) {
+            const [integerPart, decimalPart] = value.split(".");
             if (decimalPart.length > 2) {
                 event.target.value = `${integerPart}.${decimalPart.slice(0, 2)}`;
             }
@@ -207,8 +210,8 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
     useEffect(() => {
         return () => {
             const attachments = formik.values.attachments || [];
-            attachments.forEach(attachment => {
-                if (attachment.path && attachment.path.startsWith('blob:')) {
+            attachments.forEach((attachment) => {
+                if (attachment.path && attachment.path.startsWith("blob:")) {
                     URL.revokeObjectURL(attachment.path);
                 }
             });
@@ -221,7 +224,6 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
             setFieldValue("guardName", nameWithEmail);
         }
     }, [payrollData, setFieldValue]);
-
 
     return (
         <>
@@ -243,22 +245,17 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
                                             <label htmlFor="guard" className="block text-md">
-                                                {t("payroll.select_guard")}<span className='text-red-600'>*</span>
+                                                {t("payroll.select_guard")}
+                                                <span className="text-red-600">*</span>
                                             </label>
-                                            <Input
-                                                type="text"
-                                                value={getFieldProps("guardName").value}
-                                                disabled={true}
-                                            />
-                                            <ErrorMessage
-                                                name="guardId"
-                                                component="span"
-                                                className="text-red-600 text-sm"
-                                            />
+                                            <Input type="text" value={getFieldProps("guardName").value} disabled={true} />
+                                            <ErrorMessage name="guardId" component="span" className="text-red-600 text-sm" />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="basicWage" className="block text-md">{t("payroll.basicwage")}</label>
+                                            <label htmlFor="basicWage" className="block text-md">
+                                                {t("payroll.basicwage")}
+                                            </label>
                                             <Input
                                                 id="basicWage"
                                                 type="number"
@@ -267,11 +264,17 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 onInput={limitToTwoDecimalPlaces}
                                                 {...getFieldProps("basicWage")}
                                             />
-                                            <ErrorMessage name="basicWage" component="span" className="pt-1 text-red-500 text-sm" />
+                                            <ErrorMessage
+                                                name="basicWage"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-sm"
+                                            />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="grossWage" className="block text-md">{t("payroll.grosswage")}</label>
+                                            <label htmlFor="grossWage" className="block text-md">
+                                                {t("payroll.grosswage")}
+                                            </label>
                                             <Input
                                                 id="grossWage"
                                                 type="number"
@@ -280,11 +283,17 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 onInput={limitToTwoDecimalPlaces}
                                                 {...getFieldProps("grossWage")}
                                             />
-                                            <ErrorMessage name="grossWage" component="span" className="pt-1 text-red-500 text-sm" />
+                                            <ErrorMessage
+                                                name="grossWage"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-sm"
+                                            />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="netWage" className="block text-md">{t("payroll.netwage")}</label>
+                                            <label htmlFor="netWage" className="block text-md">
+                                                {t("payroll.netwage")}
+                                            </label>
                                             <Input
                                                 id="netWage"
                                                 type="number"
@@ -297,7 +306,9 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="hourlyWage" className="block text-md">{t("payroll.hourlywage")}</label>
+                                            <label htmlFor="hourlyWage" className="block text-md">
+                                                {t("payroll.hourlywage")}
+                                            </label>
                                             <Input
                                                 id="hourlyWage"
                                                 type="number"
@@ -306,11 +317,18 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 onInput={limitToTwoDecimalPlaces}
                                                 {...getFieldProps("hourlyWage")}
                                             />
-                                            <ErrorMessage name="hourlyWage" component="span" className="pt-1 text-red-500 text-sm" />
+                                            <ErrorMessage
+                                                name="hourlyWage"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-sm"
+                                            />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="overTimeWage" className="block text-sm">{t("payroll.overTimewage")} (HourlyWage Multiplier for overtime, e.g., 1.5 means 150%)</label>
+                                            <label htmlFor="overTimeWage" className="block text-sm">
+                                                {t("payroll.overTimewage")} (HourlyWage Multiplier for overtime, e.g., 1.5 means
+                                                150%)
+                                            </label>
                                             <Input
                                                 id="overTimeWage"
                                                 type="number"
@@ -319,31 +337,79 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 onInput={limitToTwoDecimalPlaces}
                                                 {...getFieldProps("overTimeWage")}
                                             />
-                                            <ErrorMessage name="overTimeWage" component="span" className="pt-1 text-red-500 text-sm" />
+                                            <ErrorMessage
+                                                name="overTimeWage"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-sm"
+                                            />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="accountNumber" className="block text-sm">{t("payroll.accountNumber")}<span className='text-red-600'>*</span></label>
-                                            <Input id="accountNumber" type="text" placeholder={t("payroll.enter_accountNumber")} {...getFieldProps("accountNumber")} />
-                                            <ErrorMessage name="accountNumber" component="span" className="pt-1 text-red-500 text-sm" />
+                                            <label htmlFor="accountNumber" className="block text-sm">
+                                                {t("payroll.accountNumber")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <Input
+                                                id="accountNumber"
+                                                type="text"
+                                                placeholder={t("payroll.enter_accountNumber")}
+                                                {...getFieldProps("accountNumber")}
+                                            />
+                                            <ErrorMessage
+                                                name="accountNumber"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-sm"
+                                            />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="accountHolderName" className="block text-sm">{t("payroll.accountHolderName")}<span className='text-red-600'>*</span></label>
-                                            <Input id="accountHolderName" type="text" placeholder={t("payroll.enter_accountHolderName")} {...getFieldProps("accountHolderName")} />
-                                            <ErrorMessage name="accountHolderName" component="span" className="pt-1 text-red-500 text-sm" />
+                                            <label htmlFor="accountHolderName" className="block text-sm">
+                                                {t("payroll.accountHolderName")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <Input
+                                                id="accountHolderName"
+                                                type="text"
+                                                placeholder={t("payroll.enter_accountHolderName")}
+                                                {...getFieldProps("accountHolderName")}
+                                            />
+                                            <ErrorMessage
+                                                name="accountHolderName"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-sm"
+                                            />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="bankName" className="block text-sm">{t("payroll.bankName")}<span className='text-red-600'>*</span></label>
-                                            <Input id="bankName" type="text" placeholder={t("payroll.enter_bankName")} {...getFieldProps("bankName")} />
+                                            <label htmlFor="bankName" className="block text-sm">
+                                                {t("payroll.bankName")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <Input
+                                                id="bankName"
+                                                type="text"
+                                                placeholder={t("payroll.enter_bankName")}
+                                                {...getFieldProps("bankName")}
+                                            />
                                             <ErrorMessage name="bankName" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="swiftCode" className="block text-sm">{t("payroll.swiftCode")}<span className='text-red-600'>*</span></label>
-                                            <Input id="swiftCode" type="text" placeholder={t("payroll.enter_swiftCode")} {...getFieldProps("swiftCode")} />
-                                            <ErrorMessage name="swiftCode" component="span" className="pt-1 text-red-500 text-sm" />
+                                            <label htmlFor="swiftCode" className="block text-sm">
+                                                {t("payroll.swiftCode")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <Input
+                                                id="swiftCode"
+                                                type="text"
+                                                placeholder={t("payroll.enter_swiftCode")}
+                                                {...getFieldProps("swiftCode")}
+                                            />
+                                            <ErrorMessage
+                                                name="swiftCode"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-sm"
+                                            />
                                         </div>
                                     </div>
 

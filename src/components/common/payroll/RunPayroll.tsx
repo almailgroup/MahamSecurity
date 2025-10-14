@@ -1,25 +1,25 @@
-"use client"
+"use client";
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react"
-import { ArrowLeft, Briefcase, ChevronsUpDownIcon, CircleCheck, List, UserPlus } from "lucide-react"
-import moment from "moment"
-import { useEffect, useMemo, useRef, useState } from "react"
-import ProcessPayrollModal from '@/modals/ProcessPayrollModal'
-import BankDetailsModal from '@/modals/BankDetailsModal'
-import { useQuery } from "react-query"
-import { dashboardSummuryPayload, monthlyPayrollStatus } from "@/actions/payrollAction"
-import BonusOvertimeModal from '@/modals/BonusOvertimeModal'
-import ReviewAllGuardModal from '@/modals/ReviewAllGuardModal'
-import BulkLeaveApproveRejectModal from '@/modals/BulkLeaveApproveRejectModal'
-import Loading2 from "../loader2"
-import { getProfile } from "@/actions/authAction"
-import { handleApiError } from "@/lib/validation"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import { formatYear } from "@/utils/numeralUtils"
-import { useAppNavigation } from "@/hooks/useAppNavigation"
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react";
+import { ArrowLeft, Briefcase, ChevronsUpDownIcon, CircleCheck, List, UserPlus } from "lucide-react";
+import moment from "moment";
+import { useEffect, useMemo, useRef, useState } from "react";
+import ProcessPayrollModal from "@/modals/ProcessPayrollModal";
+import BankDetailsModal from "@/modals/BankDetailsModal";
+import { useQuery } from "react-query";
+import { dashboardSummuryPayload, monthlyPayrollStatus } from "@/actions/payrollAction";
+import BonusOvertimeModal from "@/modals/BonusOvertimeModal";
+import ReviewAllGuardModal from "@/modals/ReviewAllGuardModal";
+import BulkLeaveApproveRejectModal from "@/modals/BulkLeaveApproveRejectModal";
+import Loading2 from "../loader2";
+import { getProfile } from "@/actions/authAction";
+import { handleApiError } from "@/lib/validation";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { formatYear } from "@/utils/numeralUtils";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 enum PayrollStatus {
     PENDING = "PENDING",
@@ -31,12 +31,7 @@ enum PayrollStatus {
 
 const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
-    const generateMonthData = (
-        year: number,
-        salaryStatusByMonth: any[],
-        startYear: number,
-        startMonthIndex: number
-    ) => {
+    const generateMonthData = (year: number, salaryStatusByMonth: any[], startYear: number, startMonthIndex: number) => {
         const today = moment();
         const months = [];
 
@@ -73,8 +68,8 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
         return months;
     };
-    const currentYear = moment().year()
-    const [selectedYear, setSelectedYear] = useState(currentYear)
+    const currentYear = moment().year();
+    const [selectedYear, setSelectedYear] = useState(currentYear);
     const [selectedMonthIndex, setSelectedMonthIndex] = useState(
         moment().year() === selectedYear ? moment().month() : 0
     );
@@ -87,34 +82,34 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
         return Array.from({ length: endYear - startYear + 1 }, (_, i) => startYear + i);
     }, [startYear]);
 
-    const [salaryStatusByMonth, setSalaryStatusByMonth] = useState([])
+    const [salaryStatusByMonth, setSalaryStatusByMonth] = useState([]);
     const months = useMemo(() => {
         if (!salaryStatusByMonth.length || !startYear) return [];
         return generateMonthData(selectedYear, salaryStatusByMonth, startYear, startMonthIndex);
     }, [selectedYear, salaryStatusByMonth, startYear, startMonthIndex]);
 
-    const [processPayrollModalOpen, setProcessPayrollModalOpen] = useState(false)
-    const [bankDetailsModalOpen, setBankDetailsModalOpen] = useState(false)
-    const [dashboardSummuryData, setdDshboardSummuryData] = useState<any>({})
-    const [bonusModalOpen, setBonusModalOpen] = useState(false)
-    const [reviewAllGuardModalOpen, setReviewAllGuardModalOpen] = useState(false)
+    const [processPayrollModalOpen, setProcessPayrollModalOpen] = useState(false);
+    const [bankDetailsModalOpen, setBankDetailsModalOpen] = useState(false);
+    const [dashboardSummuryData, setdDshboardSummuryData] = useState<any>({});
+    const [bonusModalOpen, setBonusModalOpen] = useState(false);
+    const [reviewAllGuardModalOpen, setReviewAllGuardModalOpen] = useState(false);
     const currentMonthData = months[selectedMonthIndex];
-    const [leaveModalOpen, setLeaveModalOpen] = useState(false)
-    const [salaryUpdateAt, setSalaryUpdateAt] = useState("")
-    const currentMonthIndex = currentMonthData?.month + 1
-    const prevSelectedMonth = useRef<{ month: number, year: number } | null>(null);
+    const [leaveModalOpen, setLeaveModalOpen] = useState(false);
+    const [salaryUpdateAt, setSalaryUpdateAt] = useState("");
+    const currentMonthIndex = currentMonthData?.month + 1;
+    const prevSelectedMonth = useRef<{ month: number; year: number } | null>(null);
 
     const handleProcessPayroll = () => {
-        setProcessPayrollModalOpen(true)
-    }
+        setProcessPayrollModalOpen(true);
+    };
 
     const handlReviewAllGuard = () => {
-        setReviewAllGuardModalOpen(true)
-    }
+        setReviewAllGuardModalOpen(true);
+    };
 
     const handleBankDetails = () => {
-        setBankDetailsModalOpen(true)
-    }
+        setBankDetailsModalOpen(true);
+    };
 
     // Get profile
     const { data: profileData } = useQuery(
@@ -124,7 +119,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             if (response?.status === 2) {
                 handleApiError(response);
             }
-            setSalaryUpdateAt(response?.data?.companyDetails?.salaryUpdateAt)
+            setSalaryUpdateAt(response?.data?.companyDetails?.salaryUpdateAt);
             const createdAt = response?.data?.startDate || response?.data?.createdAt;
             if (createdAt) {
                 const createdMoment = moment(createdAt);
@@ -150,12 +145,12 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     );
 
     const handleLeaveDetails = () => {
-        setLeaveModalOpen(true)
-    }
+        setLeaveModalOpen(true);
+    };
 
     // Fetch guard list
     const queryKey = useMemo(
-        () => ['payroll-dashboard-summury', selectedMonthIndex, selectedYear],
+        () => ["payroll-dashboard-summury", selectedMonthIndex, selectedYear],
         [selectedMonthIndex, selectedYear]
     );
 
@@ -167,7 +162,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 year: selectedYear,
             };
             const response = await dashboardSummuryPayload(params);
-            setdDshboardSummuryData(response?.data)
+            setdDshboardSummuryData(response?.data);
             return response.data || [];
         },
         {
@@ -178,30 +173,27 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     );
 
     // Payroll monthly status
-    const {
-        isFetching: isMonthlyStatusFetching,
-    } = useQuery(
+    const { isFetching: isMonthlyStatusFetching } = useQuery(
         ["payroll-monthly-status", selectedYear],
         async () => {
-            const response = await monthlyPayrollStatus({ year: selectedYear })
-            setSalaryStatusByMonth(response?.data || [])
-            return response?.data || []
+            const response = await monthlyPayrollStatus({ year: selectedYear });
+            setSalaryStatusByMonth(response?.data || []);
+            return response?.data || [];
         },
         {
             enabled: !!selectedYear,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
         }
-    )
+    );
 
     useEffect(() => {
         fetchDashboardSummury();
     }, [currentMonthIndex, selectedYear]);
 
-
     const handleBonusOvertime = () => {
-        setBonusModalOpen(true)
-    }
+        setBonusModalOpen(true);
+    };
 
     useEffect(() => {
         // Store the previous selected month before months change
@@ -219,13 +211,13 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             // Try to find the previously selected month
             if (prevSelectedMonth.current) {
                 idx = months.findIndex(
-                    m => m.month === prevSelectedMonth.current?.month
+                    (m) => m.month === prevSelectedMonth.current?.month
                     // If you have year in month object, compare year too
                 );
             }
             // If not found, use your default logic
             if (idx === -1) {
-                const currentMonthIdx = months.findIndex(m => m.status === PayrollStatus.CURRENT);
+                const currentMonthIdx = months.findIndex((m) => m.status === PayrollStatus.CURRENT);
                 idx = currentMonthIdx !== -1 ? currentMonthIdx : months.length - 1;
             }
             setSelectedMonthIndex(idx);
@@ -235,9 +227,10 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     return (
         <>
             <Card className="">
-                {isMonthlyStatusFetching || isFetching ?
+                {isMonthlyStatusFetching || isFetching ? (
                     <Loading2 />
-                    : <CardContent className="dark:bg-card rounded-lg">
+                ) : (
+                    <CardContent className="dark:bg-card rounded-lg">
                         <div className="space-y-4">
                             <div className="w-full flex items-center justify-end gap-2">
                                 <Button
@@ -253,9 +246,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                 <Listbox value={selectedYear} onChange={setSelectedYear}>
                                     <div className="relative">
                                         <ListboxButton className="relative w-full h-9 cursor-pointer rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-secondary/80 py-2 pl-3 pr-10 text-left shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm text-gray-900 dark:text-gray-100">
-                                            <span className="block truncate">
-                                                {formatYear(+selectedYear)}
-                                            </span>
+                                            <span className="block truncate">{formatYear(+selectedYear)}</span>
                                             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
                                                 <ChevronsUpDownIcon className="h-4 w-4 text-gray-400 dark:text-gray-500" />
                                             </span>
@@ -273,7 +264,9 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 >
                                                     {({ selected }) => (
                                                         <>
-                                                            <span className={`text-start ${selected ? "font-medium" : "font-normal"}`}>{formatYear(year)}</span>
+                                                            <span className={`text-start ${selected ? "font-medium" : "font-normal"}`}>
+                                                                {formatYear(year)}
+                                                            </span>
                                                         </>
                                                     )}
                                                 </ListboxOption>
@@ -292,12 +285,21 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                         <div
                                             key={idx}
                                             onClick={() => !isDisabled && setSelectedMonthIndex(idx)}
-                                            className={`border dark:border-gray-600 rounded-lg ${isDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} 
-                                                ${isSelected ? "bg-primary/10" : "bg-white dark:bg-card text-gray-700 dark:text-gray-200"}`}
+                                            className={`border dark:border-gray-600 rounded-lg ${isDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
+                                                } 
+                                                ${isSelected
+                                                    ? "bg-primary/10"
+                                                    : "bg-white dark:bg-card text-gray-700 dark:text-gray-200"
+                                                }`}
                                         >
-                                            <button className="px-4 py-2 text-sm text-center whitespace-nowrap transition-all duration-200" disabled={isDisabled}>
+                                            <button
+                                                className="px-4 py-2 text-sm text-center whitespace-nowrap transition-all duration-200"
+                                                disabled={isDisabled}
+                                            >
                                                 <div>{m.label}</div>
-                                                <div className="text-xs">{m.start} - {m.end}</div>
+                                                <div className="text-xs">
+                                                    {m.start} - {m.end}
+                                                </div>
                                             </button>
 
                                             <div
@@ -308,19 +310,18 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                             ? "bg-[#8dca50] text-white"
                                                             : m.status === PayrollStatus.PARTIAL
                                                                 ? "bg-yellow-200 text-black"
-                                                                : "bg-gray-100 dark:bg-background/80 text-gray-700 dark:text-gray-200"}`}
+                                                                : "bg-gray-100 dark:bg-background/80 text-gray-700 dark:text-gray-200"
+                                                    }`}
                                             >
                                                 <div className="flex gap-0.5 text-xs">
-                                                    {(m.status === PayrollStatus.COMPLETED || m.status === PayrollStatus.CURRENT) && (
-                                                        <CircleCheck className="h-4 w-4" />
-                                                    )}
+                                                    {(m.status === PayrollStatus.COMPLETED ||
+                                                        m.status === PayrollStatus.CURRENT) && <CircleCheck className="h-4 w-4" />}
                                                     {m.statusLabel}
                                                 </div>
                                             </div>
                                         </div>
                                     );
                                 })}
-
                             </div>
 
                             {/* <div className="border border-gray-200 dark:border-gray-600 rounded-xl p-2.5 bg-white dark:bg-secondary/80">
@@ -406,22 +407,26 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                                 <Button
                                                                     size="sm"
                                                                     onClick={handleProcessPayroll}
-                                                                    disabled={[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
+                                                                    disabled={[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(
+                                                                        currentMonthData?.status || ""
+                                                                    )}
                                                                 >
                                                                     {t("payroll.process_payroll")}
                                                                 </Button>
                                                             </span>
                                                         </TooltipTrigger>
 
-                                                        {[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status) && (
-                                                            <TooltipContent>
-                                                                <p>{t("payroll.current_month_disabled_tooltip")}</p>
-                                                            </TooltipContent>
-                                                        )}
+                                                        {[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(
+                                                            currentMonthData?.status
+                                                        ) && (
+                                                                <TooltipContent>
+                                                                    <p>{t("payroll.current_month_disabled_tooltip")}</p>
+                                                                </TooltipContent>
+                                                            )}
                                                     </Tooltip>
                                                 </TooltipProvider>
                                                 <Button
-                                                    size={'sm'}
+                                                    size={"sm"}
                                                     disabled={[PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
                                                     onClick={handlReviewAllGuard}
                                                 >
@@ -439,35 +444,50 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                             bg: "bg-teal-100 dark:bg-teal-900/70",
                                                             title: t("payroll.leaves_summary"),
                                                             onClick: handleLeaveDetails,
-                                                            disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
+                                                            disabled: [PayrollStatus.UPCOMING].includes(
+                                                                currentMonthData?.status || ""
+                                                            ),
                                                         },
                                                         {
                                                             icon: <UserPlus className="w-4 h-4 text-pink-700" />,
                                                             bg: "bg-pink-200 dark:bg-pink-900/50",
                                                             title: t("payroll.bank_details"),
                                                             onClick: handleBankDetails,
-                                                            disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
+                                                            disabled: [PayrollStatus.UPCOMING].includes(
+                                                                currentMonthData?.status || ""
+                                                            ),
                                                         },
                                                         {
                                                             icon: <Briefcase className="w-4 h-4 text-indigo-600" />,
                                                             bg: "bg-indigo-200 dark:bg-indigo-900/50",
                                                             title: t("payroll.bonus_overtime"),
                                                             onClick: handleBonusOvertime,
-                                                            disabled: [PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
+                                                            disabled: [PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(
+                                                                currentMonthData?.status || ""
+                                                            ),
                                                         },
                                                     ].map((item: any, index) => {
                                                         const card = (
                                                             <div
                                                                 className={`border dark:border-gray-600 rounded-lg py-3 px-4 flex gap-4 items-center bg-white dark:bg-card
-                                                                ${item.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50"}`}
+                                                                ${item.disabled
+                                                                        ? "cursor-not-allowed opacity-50"
+                                                                        : "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                                                                    }`}
                                                                 onClick={() => !item.disabled && item.onClick?.()}
                                                             >
                                                                 <div className={`${item.bg} p-2 rounded-full`}>{item.icon}</div>
                                                                 <div className="flex flex-col">
-                                                                    <p className="font-medium text-gray-900 dark:text-gray-100">{item.title}</p>
-                                                                    {[PayrollStatus.COMPLETED, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "") && (
-                                                                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t("payroll.no_action_taken")}</p>
-                                                                    )}
+                                                                    <p className="font-medium text-gray-900 dark:text-gray-100">
+                                                                        {item.title}
+                                                                    </p>
+                                                                    {[PayrollStatus.COMPLETED, PayrollStatus.UPCOMING].includes(
+                                                                        currentMonthData?.status || ""
+                                                                    ) && (
+                                                                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                                                                {t("payroll.no_action_taken")}
+                                                                            </p>
+                                                                        )}
                                                                 </div>
                                                             </div>
                                                         );
@@ -548,19 +568,33 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
                                     {/* <div className="border dark:border-gray-600 rounded-lg p-4 mb-6 pt-2 bg-gray-50 dark:bg-card"> */}
                                     <div>
-                                        <h3 className="text-base font-medium mb-2 text-gray-900 dark:text-gray-100">{t("payroll.guards_payables")}</h3>
+                                        <h3 className="text-base font-medium mb-2 text-gray-900 dark:text-gray-100">
+                                            {t("payroll.guards_payables")}
+                                        </h3>
                                         <div className="grid grid-cols-5 gap-4 items-center">
                                             <div>
-                                                <p className="text-sm text-gray-500 dark:text-gray-400">{t("payroll.total_guard")}</p>
-                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.totalGuards || 0}</p>
+                                                <p className="text-sm text-gray-500 dark:text-gray-400">
+                                                    {t("payroll.total_guard")}
+                                                </p>
+                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">
+                                                    {dashboardSummuryData?.totalGuards || 0}
+                                                </p>
                                             </div>
                                             <div>
-                                                <p className="text-sm text-gray-500 dark:text-gray-400">{t("payroll.guard_to_be_paid")}</p>
-                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.guardToBePaid || 0}</p>
+                                                <p className="text-sm text-gray-500 dark:text-gray-400">
+                                                    {t("payroll.guard_to_be_paid")}
+                                                </p>
+                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">
+                                                    {dashboardSummuryData?.guardToBePaid || 0}
+                                                </p>
                                             </div>
                                             <div>
-                                                <p className="text-sm text-gray-500 dark:text-gray-400">{t("payroll.bank_transfer")}</p>
-                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">${dashboardSummuryData?.totalBankTransfer || 0}</p>
+                                                <p className="text-sm text-gray-500 dark:text-gray-400">
+                                                    {t("payroll.bank_transfer")}
+                                                </p>
+                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">
+                                                    ${dashboardSummuryData?.totalBankTransfer || 0}
+                                                </p>
                                             </div>
                                             {/* <div>
                                             <p className="text-sm text-gray-500 dark:text-gray-400">Cheques</p>
@@ -601,9 +635,9 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                 </div>
                             </div>
                         </div>
-                    </CardContent>}
-
-            </Card >
+                    </CardContent>
+                )}
+            </Card>
             <ProcessPayrollModal
                 isOpen={processPayrollModalOpen}
                 onClose={() => setProcessPayrollModalOpen(false)}
@@ -644,7 +678,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 t={t}
             />
         </>
-    )
-}
+    );
+};
 
-export default RunPayroll
+export default RunPayroll;

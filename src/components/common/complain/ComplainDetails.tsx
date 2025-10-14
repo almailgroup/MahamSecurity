@@ -1,50 +1,50 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { useEffect, useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import { Badge } from "@/components/ui/badge"
-import { useRouter, useSearchParams } from "next/navigation"
-import { handleApiError } from "@/lib/validation"
-import Error404Container from "@/components/Other/Error/Error404"
-import { Card, CardContent } from "@/components/ui/card"
-import { ArrowLeft } from "lucide-react"
-import Image from "next/image"
+"use client";
+import { Button } from "@/components/ui/button";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import { Badge } from "@/components/ui/badge";
+import { useRouter, useSearchParams } from "next/navigation";
+import { handleApiError } from "@/lib/validation";
+import Error404Container from "@/components/Other/Error/Error404";
+import { Card, CardContent } from "@/components/ui/card";
+import { ArrowLeft } from "lucide-react";
+import Image from "next/image";
 import SwiperSupportImagePreviewModal from "../SwiperImagePreviewModal";
-import Loading2 from "../loader2"
-import { complainDetails, type ComplainPayload } from "@/actions/complainAction"
-import ComplainReplayModal from "@/modals/ComplainReplayModal"
-import IconPdf from "@/components/icons/IconPdf"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import { UserType } from "@/actions/clientCommon"
-import permissionProvider from "@/context/PermissionProvider"
-import { useAppNavigation } from "@/hooks/useAppNavigation"
-const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL
+import Loading2 from "../loader2";
+import { complainDetails, type ComplainPayload } from "@/actions/complainAction";
+import ComplainReplayModal from "@/modals/ComplainReplayModal";
+import IconPdf from "@/components/icons/IconPdf";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType } from "@/actions/clientCommon";
+import permissionProvider from "@/context/PermissionProvider";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
+const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Add these helper functions after the BASE_URL declaration
-const isImage = (filePath: string) => /\.(jpg|jpeg|png|gif|webp)$/i.test(filePath)
-const isVideo = (filePath: string) => /\.(mp4|webm|ogg)$/i.test(filePath)
-const isPdf = (filePath: string) => /\.(pdf)$/i.test(filePath)
+const isImage = (filePath: string) => /\.(jpg|jpeg|png|gif|webp)$/i.test(filePath);
+const isVideo = (filePath: string) => /\.(mp4|webm|ogg)$/i.test(filePath);
+const isPdf = (filePath: string) => /\.(pdf)$/i.test(filePath);
 
 const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
-    const router = useRouter()
+    const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { navigateTo } = useAppNavigation();
-    const searchParams = useSearchParams() as { get: (key: string) => string | null }
-    const complainId: any = searchParams.get("id")
-    const [showError404, setShowError404] = useState(false)
-    const [mediaPreviewModal, setMediaPreviewModal] = useState(false)
-    const [mediaItems, setMediaItems] = useState<string[]>([])
-    const [initialMediaIndex, setInitialMediaIndex] = useState(0)
-    const [openReplyModal, setOpenReplyModal] = useState(false)
-    const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null)
+    const searchParams = useSearchParams() as { get: (key: string) => string | null };
+    const complainId: any = searchParams.get("id");
+    const [showError404, setShowError404] = useState(false);
+    const [mediaPreviewModal, setMediaPreviewModal] = useState(false);
+    const [mediaItems, setMediaItems] = useState<string[]>([]);
+    const [initialMediaIndex, setInitialMediaIndex] = useState(0);
+    const [openReplyModal, setOpenReplyModal] = useState(false);
+    const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
     const { permissions } = permissionProvider();
 
     useEffect(() => {
         if (!complainId) {
-            router.push("/complain")
+            router.push("/complain");
         }
-    }, [complainId, router])
+    }, [complainId, router]);
 
     // Get complain details
     const {
@@ -54,50 +54,50 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     } = useQuery(
         useMemo(() => ["get-complain-details", complainId], [complainId]),
         async () => {
-            const response = await complainDetails(complainId)
-            console.log(response, "response")
+            const response = await complainDetails(complainId);
+            console.log(response, "response");
 
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             if (response?.errorCode == 400 || response?.errorCode == 404 || response?.errorCode == 500) {
-                setShowError404(true)
+                setShowError404(true);
             }
 
-            return response?.data
+            return response?.data;
         },
         {
             enabled: !!complainId,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
-        },
-    )
+        }
+    );
 
     const handleMediaClick = (mediaArray: any[], clickedIndex: number) => {
-        const mediaUrls = mediaArray.map((item) => item.fileUrl)
-        setMediaItems(mediaUrls)
-        setInitialMediaIndex(clickedIndex)
-        setMediaPreviewModal(true)
-    }
+        const mediaUrls = mediaArray.map((item) => item.fileUrl);
+        setMediaItems(mediaUrls);
+        setInitialMediaIndex(clickedIndex);
+        setMediaPreviewModal(true);
+    };
 
     const handleMediaModalClose = () => {
-        setMediaItems([])
-        setInitialMediaIndex(0)
-        setMediaPreviewModal(false)
-    }
+        setMediaItems([]);
+        setInitialMediaIndex(0);
+        setMediaPreviewModal(false);
+    };
 
     const handleEditReplyData = (data: ComplainPayload) => {
-        setEditReplyData(data)
-        setOpenReplyModal(true)
-    }
+        setEditReplyData(data);
+        setOpenReplyModal(true);
+    };
 
     const handleReplayModalClose = () => {
-        setOpenReplyModal(false)
-        setEditReplyData(null)
-    }
+        setOpenReplyModal(false);
+        setEditReplyData(null);
+    };
 
     if (showError404 || (!complainId && !complainFetching)) {
-        return <Error404Container />
+        return <Error404Container />;
     }
 
     const statusMap: Record<number, { label: string; variant: any }> = {
@@ -105,7 +105,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
         2: { label: t("complain.in_progress"), variant: "lightPrimary" },
         3: { label: t("complain.resolved"), variant: "lightSuccess" },
         4: { label: t("complain.closed"), variant: "lightDanger" },
-    }
+    };
 
     return complainFetching ? (
         <Loading2 />
@@ -123,7 +123,12 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                     </Button>
                                 )}
                         </div>
-                        <Button variant="lightPrimary" size="sm" onClick={() => navigateTo("complain")} className="flex items-center gap-2">
+                        <Button
+                            variant="lightPrimary"
+                            size="sm"
+                            onClick={() => navigateTo("complain")}
+                            className="flex items-center gap-2"
+                        >
                             <ArrowLeft className="w-4 h-4" />
                             {t("general_module.back")}
                         </Button>
@@ -162,7 +167,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                         <p className="text-primary font-medium whitespace-nowrap">{t("complain.document")} :</p>
                                         <div className="grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 xxl:grid-cols-6 gap-2">
                                             {complainData?.documents.map((attachment: any, idx: number) => {
-                                                const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+                                                const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
                                                 const videoTypes = [
                                                     "video/mp4",
                                                     "video/mov",
@@ -171,9 +176,9 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                                     "video/webm",
                                                     "video/quicktime",
                                                     "video/x-msvideo",
-                                                ]
-                                                const isImageFile = imageTypes.includes(attachment.fileType)
-                                                const isVideoFile = videoTypes.includes(attachment.fileType)
+                                                ];
+                                                const isImageFile = imageTypes.includes(attachment.fileType);
+                                                const isVideoFile = videoTypes.includes(attachment.fileType);
 
                                                 return (
                                                     <div
@@ -206,7 +211,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                                             </div>
                                                         )}
                                                     </div>
-                                                )
+                                                );
                                             })}
                                         </div>
                                     </div>
@@ -214,10 +219,12 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
 
                                 {complainData?.replyDocuments?.length > 0 && (
                                     <div className="flex flex-col xl:flex-row items-center gap-4 border border-border p-4 rounded-sm col-span-full">
-                                        <p className="text-primary font-medium whitespace-nowrap">{t("complain.reply_document")} :</p>
+                                        <p className="text-primary font-medium whitespace-nowrap">
+                                            {t("complain.reply_document")} :
+                                        </p>
                                         <div className="grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 xxl:grid-cols-6 gap-2">
                                             {complainData?.replyDocuments.map((attachment: any, idx: number) => {
-                                                const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+                                                const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
                                                 const videoTypes = [
                                                     "video/mp4",
                                                     "video/mov",
@@ -226,9 +233,9 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                                     "video/webm",
                                                     "video/quicktime",
                                                     "video/x-msvideo",
-                                                ]
-                                                const isImageFile = imageTypes.includes(attachment.fileType)
-                                                const isVideoFile = videoTypes.includes(attachment.fileType)
+                                                ];
+                                                const isImageFile = imageTypes.includes(attachment.fileType);
+                                                const isVideoFile = videoTypes.includes(attachment.fileType);
 
                                                 return (
                                                     <div
@@ -263,7 +270,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                                             </div>
                                                         )}
                                                     </div>
-                                                )
+                                                );
                                             })}
                                         </div>
                                     </div>
@@ -281,11 +288,16 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                     />
                 )}
                 {openReplyModal && (
-                    <ComplainReplayModal open={openReplyModal} close={handleReplayModalClose} editData={editReplyData} t={t} />
+                    <ComplainReplayModal
+                        open={openReplyModal}
+                        close={handleReplayModalClose}
+                        editData={editReplyData}
+                        t={t}
+                    />
                 )}
             </div>
         </>
-    )
-}
+    );
+};
 
-export default ComplainDetails
+export default ComplainDetails;

@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import { useContext, useEffect, useMemo, useState } from "react"
-import { Bell } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { useContext, useEffect, useMemo, useState } from "react";
+import { Bell } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,39 +10,39 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { NotificationSkeleton } from "./NotificationDropdownSkeleton"
-import { useQuery, useQueryClient } from "react-query"
-import { notificationList, readNotification } from "@/actions/notificationAction"
-import { handleApiError } from "@/lib/validation"
-import moment from "moment"
-import NotificationDescription from "./NotificationDescription"
-import NotificationViewModal from "@/modals/notificationViewModal"
-import { toast } from "react-toastify"
-import { useRouter } from "next/navigation"
-import { SocketContext } from "@/context/SocketProvider"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { NotificationSkeleton } from "./NotificationDropdownSkeleton";
+import { useQuery, useQueryClient } from "react-query";
+import { notificationList, readNotification } from "@/actions/notificationAction";
+import { handleApiError } from "@/lib/validation";
+import moment from "moment";
+import NotificationDescription from "./NotificationDescription";
+import NotificationViewModal from "@/modals/notificationViewModal";
+import { toast } from "react-toastify";
+import { useRouter } from "next/navigation";
+import { SocketContext } from "@/context/SocketProvider";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 export function formatTime(dateString: string) {
-  const date = new Date(dateString)
-  return moment(date).format("h:mm A")
+  const date = new Date(dateString);
+  return moment(date).format("h:mm A");
 }
 
-const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, webUser: string, lng: string }) => {
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
-  const [openViewModal, setOpenViewModal] = useState(false)
-  const [selectedNotification, setSelectedNotification] = useState<any | null>({})
-  const [currentPage, setCurrentPage] = useState(1)
-  const [limit, setLimit] = useState(10)
-  const [total, setTotal] = useState(0)
+const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; webUser: string; lng: string }) => {
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [openViewModal, setOpenViewModal] = useState(false);
+  const [selectedNotification, setSelectedNotification] = useState<any | null>({});
+  const [currentPage, setCurrentPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [total, setTotal] = useState(0);
   const useStore = useAuthStore();
-  const { adminData } = useStore()
+  const { adminData } = useStore();
 
-  const { notificationCount, connected } = useContext(SocketContext)
-  const queryClient = useQueryClient()
-  const router = useRouter()
+  const { notificationCount, connected } = useContext(SocketContext);
+  const queryClient = useQueryClient();
+  const router = useRouter();
 
   const {
     data: notifications,
@@ -51,30 +51,30 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, web
   } = useQuery(
     ["notifications", currentPage, limit, isDropdownOpen],
     async () => {
-      const response = await notificationList({ page: currentPage, limit })
+      const response = await notificationList({ page: currentPage, limit });
       if (response?.status === 2) {
-        handleApiError(response)
+        handleApiError(response);
       }
-      setTotal(response.meta.total)
-      return response.data || []
+      setTotal(response.meta.total);
+      return response.data || [];
     },
     {
       enabled: isDropdownOpen,
       refetchOnWindowFocus: false,
     }
-  )
+  );
 
   const markNotificationAsRead = async (notificationId: string) => {
     try {
-      await readNotification(notificationId)
+      await readNotification(notificationId);
       // queryClient.invalidateQueries(["notifications"])
     } catch (error) {
-      toast.error(t("notification.mark_read_failed"))
+      toast.error(t("notification.mark_read_failed"));
     }
-  }
+  };
 
   const groupedNotifications = useMemo(() => {
-    const groups: Record<string, any[]> = {}
+    const groups: Record<string, any[]> = {};
     notifications?.forEach((notification: any) => {
       const groupKey = moment(notification.createdAt).calendar(null, {
         sameDay: `[${t("notification.group.today")}]`,
@@ -82,46 +82,43 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, web
         lastDay: `[${t("notification.group.yesterday")}]`,
         lastWeek: `[${t("notification.group.last_week")}]`,
         sameElse: "MMMM D, YYYY",
-      })
+      });
       if (!groups[groupKey]) {
-        groups[groupKey] = []
+        groups[groupKey] = [];
       }
-      groups[groupKey].push(notification)
-    })
-    return groups
-  }, [notifications, t])
+      groups[groupKey].push(notification);
+    });
+    return groups;
+  }, [notifications, t]);
 
   const handleNotificationClick = (notification: (typeof notifications)[0]) => {
-    setIsDropdownOpen(false)
-    setOpenViewModal(true)
-    setSelectedNotification(notification)
-    markNotificationAsRead(notification?._id)
-  }
+    setIsDropdownOpen(false);
+    setOpenViewModal(true);
+    setSelectedNotification(notification);
+    markNotificationAsRead(notification?._id);
+  };
 
   const handleViewAll = () => {
-    setIsDropdownOpen(false)
-    router.push(`/${lng}/${webUser}/notification`)
-  }
+    setIsDropdownOpen(false);
+    router.push(`/${lng}/${webUser}/notification`);
+  };
 
   const handleViewModalClose = () => {
-    setOpenViewModal(false)
-    setSelectedNotification(null)
-  }
+    setOpenViewModal(false);
+    setSelectedNotification(null);
+  };
 
   useEffect(() => {
     if (isDropdownOpen && connected) {
-      refetch()
+      refetch();
     }
-  }, [isDropdownOpen, notificationCount, connected])
+  }, [isDropdownOpen, notificationCount, connected]);
 
   return (
     <>
       <DropdownMenu open={isDropdownOpen} onOpenChange={setIsDropdownOpen}>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            className="relative flex-shrink-0 size-8 border-border rounded-full p-0"
-          >
+          <Button variant="outline" className="relative flex-shrink-0 size-8 border-border rounded-full p-0">
             <Bell className="size-[18px]" />
             {connected && notificationCount > 0 && (
               <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] size-4 font-bold rounded-full flex items-center justify-center px-0.5">
@@ -165,8 +162,14 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, web
                               </AvatarFallback>
                             </Avatar>
                             <div className="overflow-hidden flex-1">
-                              <h5 className="text-xs mb-1 leading-[1.6] truncate rtl:!text-right" dir={lng === "ar" ? "rtl" : "ltr"}>
-                                <NotificationDescription notification={notification} userType={adminData?.userType} />
+                              <h5
+                                className="text-xs mb-1 leading-[1.6] truncate rtl:!text-right"
+                                dir={lng === "ar" ? "rtl" : "ltr"}
+                              >
+                                <NotificationDescription
+                                  notification={notification}
+                                  userType={adminData?.userType}
+                                />
                               </h5>
                               <h6 className="text-[10px] text-muted-foreground rtl:text-end">
                                 {formatTime(notification.createdAt)}
@@ -207,7 +210,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, web
         t={t}
       />
     </>
-  )
-}
+  );
+};
 
-export default NotificationDropdown
+export default NotificationDropdown;

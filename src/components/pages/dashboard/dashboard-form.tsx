@@ -1,13 +1,7 @@
 "use client";
 import ProjectInfoCard from "@/components/common/dashboard/ProjectInfoCard";
 import { ContentLayout } from "@/components/layout/contentLayout";
-import {
-  Building2,
-  Users,
-  MapPin,
-  ClipboardList,
-  UserRound,
-} from "lucide-react";
+import { Building2, Users, MapPin, ClipboardList, UserRound } from "lucide-react";
 import { useQuery } from "react-query";
 import { useMemo, useState } from "react";
 import { dashboardCards, packageRevenue } from "@/actions/authAction";
@@ -24,11 +18,9 @@ import permissionProvider from "@/context/PermissionProvider";
 import GuardTable from "@/components/common/dashboard/guardTable";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
-const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
   const [loading, setLoading] = useState(false);
-  const [packageRevenueYear, setPackageRevenueYear] = useState(
-    moment().year().toString()
-  );
+  const [packageRevenueYear, setPackageRevenueYear] = useState(moment().year().toString());
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const userType = adminData?.userType;
@@ -203,10 +195,12 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
       <div
         className={cn(
           "",
-          [UserType.ADMIN].includes(userType) ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xxl:grid-cols-2 gap-6" : [UserType.SUB_ADMIN].includes(userType) && permissions.includes("company_list") &&
+          [UserType.ADMIN].includes(userType)
+            ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xxl:grid-cols-2 gap-6"
+            : [UserType.SUB_ADMIN].includes(userType) &&
+            permissions.includes("company_list") &&
             "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xxl:grid-cols-2 gap-6"
         )}
-
       >
         <div className="mb-6">
           {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? (
@@ -219,51 +213,27 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string, lng: string }) 
         </div>
         <div>
           {[UserType.ADMIN].includes(userType) ? (
-            <CompanyTable
-              t={t}
-              tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
-              lng={lng}
-            />
+            <CompanyTable t={t} tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto" lng={lng} />
           ) : [UserType.SUB_ADMIN].includes(userType) && permissions.includes("company_list") ? (
-            <CompanyTable
-              t={t}
-              tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
-              lng={lng}
-            />
+            <CompanyTable t={t} tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto" lng={lng} />
           ) : [UserType.COMPANY].includes(userType) ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Site Table - Left */}
-              <SiteTable
-                t={t}
-                tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
-                lng={lng}
-              />
+              <SiteTable t={t} tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto" lng={lng} />
 
               {/* Guard Table - Right */}
-              <GuardTable
-                t={t}
-                tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
-                lng={lng}
-              />
+              <GuardTable t={t} tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto" lng={lng} />
             </div>
           ) : [UserType.SUPERVISOR].includes(userType) ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Show Site Table if permission */}
               {permissions.includes("site_list") && (
-                <SiteTable
-                  t={t}
-                  tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
-                  lng={lng}
-                />
+                <SiteTable t={t} tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto" lng={lng} />
               )}
 
               {/* Show Guard Table if permission */}
               {permissions.includes("guard_list") && (
-                <GuardTable
-                  t={t}
-                  tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
-                  lng={lng}
-                />
+                <GuardTable t={t} tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto" lng={lng} />
               )}
             </div>
           ) : [UserType.SITES].includes(userType) ? (

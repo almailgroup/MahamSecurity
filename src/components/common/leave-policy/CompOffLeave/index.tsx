@@ -102,10 +102,7 @@ const CompOffLeaveContainer = ({ t, title, lng }: Props) => {
                         setLanguage(newLang);
 
                         if (compOffLeaveDataNew) {
-                            setFieldValue(
-                                "description",
-                                compOffLeaveDataNew[newLang]?.description || ""
-                            );
+                            setFieldValue("description", compOffLeaveDataNew[newLang]?.description || "");
                         }
                     }}
                 >
@@ -123,23 +120,20 @@ const CompOffLeaveContainer = ({ t, title, lng }: Props) => {
                                     <ReactQuill
                                         className="[&_.ql-editor]:h-[517px]"
                                         value={values.description}
-                                        onChange={(value: any) =>
-                                            setFieldValue("description", value)
-                                        }
+                                        onChange={(value: any) => setFieldValue("description", value)}
                                     />
-                                    {touched.description &&
-                                        typeof errors?.description === "string" && (
-                                            <span
-                                                className="text-danger"
-                                                style={{
-                                                    bottom: "-18px",
-                                                    fontSize: "14px",
-                                                    color: "red",
-                                                }}
-                                            >
-                                                {errors.description}
-                                            </span>
-                                        )}
+                                    {touched.description && typeof errors?.description === "string" && (
+                                        <span
+                                            className="text-danger"
+                                            style={{
+                                                bottom: "-18px",
+                                                fontSize: "14px",
+                                                color: "red",
+                                            }}
+                                        >
+                                            {errors.description}
+                                        </span>
+                                    )}
                                 </CardContent>
                                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                                     {([UserType.COMPANY].includes(adminData.userType) ||
@@ -168,9 +162,7 @@ const CompOffLeaveContainer = ({ t, title, lng }: Props) => {
                                     <ReactQuill
                                         className="[&_.ql-editor]:h-[517px] rtl:[&_.ql-editor]:text-right"
                                         value={values.description}
-                                        onChange={(value: any) =>
-                                            setFieldValue("description", value)
-                                        }
+                                        onChange={(value: any) => setFieldValue("description", value)}
                                     />
                                 </CardContent>
                                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">

@@ -1,23 +1,21 @@
-"use server"
+"use server";
 
-import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
-import { string } from "zod";
 
 export interface DataResponse {
-    data?: any
-    meta?: any
-    error?: any
-    message?: string
-    status: 1
+    data?: any;
+    meta?: any;
+    error?: any;
+    message?: string;
+    status: 1;
 }
-
 
 interface sitesListPayload {
     companyId?: string;
     page?: number;
     limit?: number;
-    search?: string
+    search?: string;
     isActive?: string;
     isPermission?: boolean;
 }
@@ -25,42 +23,48 @@ interface sitesListPayload {
 export async function sitesList(params: sitesListPayload) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.sitesList, { params: params });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function updateSiteStatus(id: string) {
     try {
         const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateSiteStatus}?siteId=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function deleteSite(id: string) {
     try {
         const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteSite}?siteId=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -84,14 +88,16 @@ interface addSitePayload {
 export async function addSite(payload: addSitePayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.addSite, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -116,28 +122,32 @@ interface editSitePayload {
 export async function editSite(payload: editSitePayload) {
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editSite, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function getOneSite(id: string, isPermission?: boolean) {
     try {
         const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getSiteDetails}?siteId=${id}&isPermission=${isPermission}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -149,14 +159,16 @@ interface getScheduledTaskPayload {
 
 export async function getScheduledTask(params: getScheduledTaskPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getScheduledTask, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getScheduledTask, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }

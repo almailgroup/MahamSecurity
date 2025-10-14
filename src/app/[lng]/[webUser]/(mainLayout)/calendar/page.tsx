@@ -1,13 +1,13 @@
-'use client'
+"use client";
 import { ContentLayout } from "@/components/layout/contentLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
-import FullCalendar from '@fullcalendar/react';
+import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import { useState } from "react";
 
-type Props = {}
+type Props = {};
 
 const CalenderInitialData = {
     calendarEvents: [
@@ -46,9 +46,8 @@ const CalenderInitialData = {
     ],
 };
 
-
 function Page({ }: Props) {
-    const [state, setstate] = useState(CalenderInitialData)
+    const [state, setstate] = useState(CalenderInitialData);
     return (
         <ContentLayout title="Calendar">
             <Card className="[&_.fc-toolbar]:flex-col-reverse sm:[&_.fc-toolbar]:flex-row">
@@ -71,8 +70,7 @@ function Page({ }: Props) {
                 </CardContent>
             </Card>
         </ContentLayout>
-    )
+    );
 }
 
-export default Page
-
+export default Page;

@@ -1,8 +1,7 @@
 import { DataTable } from "@/components/common/tables/DataTable";
 import { ColumnDef } from "@tanstack/react-table";
 
-type Props = {
-};
+type Props = {};
 
 // Define your data type
 type DataType = {
@@ -29,13 +28,8 @@ const data: DataType[] = [
   { id: 2, name: "Item 2" },
 ];
 
-const Page = ({}: Props) => {
-  return (
-    <DataTable 
-      columns={columns}
-      data={data}
-    />
-  )
-}
+const Page = ({ }: Props) => {
+  return <DataTable columns={columns} data={data} />;
+};
 
-export default Page
+export default Page;

@@ -9,24 +9,24 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
 import ImagePreviewModal from "../ImagePreviewModal";
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
-import moment from "moment"
+import moment from "moment";
 import { useRouter, useSearchParams } from "next/navigation";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type Guard = {
-    _id: string
-    profileImage?: string
-    name: string
-    email: string
-    isActive: boolean
-    joinDate: string
-    guardType: string
-}
+    _id: string;
+    profileImage?: string;
+    name: string;
+    email: string;
+    isActive: boolean;
+    joinDate: string;
+    guardType: string;
+};
 
-const GuardDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+const GuardDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -42,10 +42,7 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string 
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const companyId: any = searchParams.get("id");
 
-    const {
-        data: guardDetailsData,
-        isFetching,
-    } = useQuery(
+    const { data: guardDetailsData, isFetching } = useQuery(
         useMemo(
             () => ["taskdetails-list", companyId, searchText, currentPage, limit, statusFilter],
             [companyId, searchText, currentPage, limit, statusFilter]
@@ -63,9 +60,9 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string 
     );
 
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     const handleModalClose = () => {
         setTaskDetailsModal(false);
@@ -76,7 +73,7 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string 
     const handleViewData = (data: Guard) => {
         // setViewData(data)
         router.push(`guard/view?id=${data?._id}`);
-    }
+    };
 
     const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
 
@@ -93,12 +90,13 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string 
         setImagePreviewModal(false);
     };
 
-
     const columns: ColumnDef<Guard>[] = [
         {
             accessorKey: "id",
             header: t("guard_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "name",
@@ -153,10 +151,10 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string 
                             </Tooltip>
                         </div>
                     </TooltipProvider>
-                )
+                );
             },
         },
-    ]
+    ];
 
     return (
         <>
@@ -202,7 +200,7 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string 
                 />
             )}
         </>
-    )
+    );
 };
 
 export default GuardDetailsList;

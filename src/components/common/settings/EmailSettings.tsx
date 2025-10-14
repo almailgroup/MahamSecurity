@@ -24,7 +24,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
         async () => {
             const response = await getEmailSettings();
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             return response?.data;
         },
@@ -54,8 +54,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
             onError: (error: any) => {
                 console.log(error);
             },
-            onSettled: () => {
-            },
+            onSettled: () => { },
         }
     );
 
@@ -78,31 +77,23 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
         },
     });
 
-    const {
-        handleSubmit,
-        getFieldProps,
-        setFieldError,
-    } = formik;
+    const { handleSubmit, getFieldProps, setFieldError } = formik;
 
     return (
         <Card>
-            {isFetching ?
+            {isFetching ? (
                 <Loading2 />
-                :
+            ) : (
                 <>
-                    <CardHeader className="pb-0 xl:pb-0">
-                    </CardHeader>
+                    <CardHeader className="pb-0 xl:pb-0"></CardHeader>
                     <CardContent>
                         <FormikProvider value={formik}>
                             <form onSubmit={handleSubmit} className="">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 xl:gap-6 mb-4 xl:mb-6">
-
                                     <div>
-                                        <label
-                                            htmlFor="senderName"
-                                            className="block text-sm font-medium"
-                                        >
-                                            {t("general_module.sender_name")}<span className='text-red-600'>*</span>
+                                        <label htmlFor="senderName" className="block text-sm font-medium">
+                                            {t("general_module.sender_name")}
+                                            <span className="text-red-600">*</span>
                                         </label>
                                         <Input
                                             id="senderName"
@@ -110,19 +101,13 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             placeholder={t("general_module.enter_sender_name")}
                                             {...getFieldProps("senderName")}
                                         />
-                                        <ErrorMessage
-                                            name="senderName"
-                                            component="span"
-                                            className="pt-1 text-red-600 text-sm"
-                                        />
+                                        <ErrorMessage name="senderName" component="span" className="pt-1 text-red-600 text-sm" />
                                     </div>
 
                                     <div>
-                                        <label
-                                            htmlFor="senderEmail"
-                                            className="block text-sm font-medium"
-                                        >
-                                            {t("general_module.sender_email")}<span className='text-red-600'>*</span>
+                                        <label htmlFor="senderEmail" className="block text-sm font-medium">
+                                            {t("general_module.sender_email")}
+                                            <span className="text-red-600">*</span>
                                         </label>
                                         <Input
                                             id="senderEmail"
@@ -130,19 +115,13 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             placeholder={t("general_module.enter_sender_email")}
                                             {...getFieldProps("senderEmail")}
                                         />
-                                        <ErrorMessage
-                                            name="senderEmail"
-                                            component="span"
-                                            className="pt-1 text-red-600 text-sm"
-                                        />
+                                        <ErrorMessage name="senderEmail" component="span" className="pt-1 text-red-600 text-sm" />
                                     </div>
 
                                     <div>
-                                        <label
-                                            htmlFor="title"
-                                            className="block text-sm font-medium"
-                                        >
-                                            {t("general_module.smtp_driver")}<span className='text-red-600'>*</span>
+                                        <label htmlFor="title" className="block text-sm font-medium">
+                                            {t("general_module.smtp_driver")}
+                                            <span className="text-red-600">*</span>
                                         </label>
                                         <Input
                                             id="title"
@@ -150,19 +129,13 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             placeholder={t("general_module.enter_smtp_driver")}
                                             {...getFieldProps("smtpDriver")}
                                         />
-                                        <ErrorMessage
-                                            name="smtpDriver"
-                                            component="span"
-                                            className="pt-1 text-red-600 text-sm"
-                                        />
+                                        <ErrorMessage name="smtpDriver" component="span" className="pt-1 text-red-600 text-sm" />
                                     </div>
 
                                     <div>
-                                        <label
-                                            htmlFor="title"
-                                            className="block text-sm font-medium"
-                                        >
-                                            {t("general_module.smtp_host")}<span className='text-red-600'>*</span>
+                                        <label htmlFor="title" className="block text-sm font-medium">
+                                            {t("general_module.smtp_host")}
+                                            <span className="text-red-600">*</span>
                                         </label>
                                         <Input
                                             id="title"
@@ -170,19 +143,13 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             placeholder={t("general_module.enter_smtp_host")}
                                             {...getFieldProps("smtpHost")}
                                         />
-                                        <ErrorMessage
-                                            name="smtpHost"
-                                            component="span"
-                                            className="pt-1 text-red-600 text-sm"
-                                        />
+                                        <ErrorMessage name="smtpHost" component="span" className="pt-1 text-red-600 text-sm" />
                                     </div>
 
                                     <div>
-                                        <label
-                                            htmlFor="title"
-                                            className="block text-sm font-medium"
-                                        >
-                                            {t("general_module.smtp_username")}<span className='text-red-600'>*</span>
+                                        <label htmlFor="title" className="block text-sm font-medium">
+                                            {t("general_module.smtp_username")}
+                                            <span className="text-red-600">*</span>
                                         </label>
                                         <Input
                                             id="title"
@@ -198,11 +165,9 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                     </div>
 
                                     <div>
-                                        <label
-                                            htmlFor="title"
-                                            className="block text-sm font-medium"
-                                        >
-                                            {t("general_module.smtp_password")}<span className='text-red-600'>*</span>
+                                        <label htmlFor="title" className="block text-sm font-medium">
+                                            {t("general_module.smtp_password")}
+                                            <span className="text-red-600">*</span>
                                         </label>
                                         <Input
                                             id="title"
@@ -218,11 +183,9 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                     </div>
 
                                     <div>
-                                        <label
-                                            htmlFor="title"
-                                            className="block text-sm font-medium"
-                                        >
-                                            {t("general_module.smtp_encryption")}<span className='text-red-600'>*</span>
+                                        <label htmlFor="title" className="block text-sm font-medium">
+                                            {t("general_module.smtp_encryption")}
+                                            <span className="text-red-600">*</span>
                                         </label>
                                         <Input
                                             id="title"
@@ -238,11 +201,9 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                     </div>
 
                                     <div>
-                                        <label
-                                            htmlFor="title"
-                                            className="block text-sm font-medium"
-                                        >
-                                            {t("general_module.smtp_port")}<span className='text-red-600'>*</span>
+                                        <label htmlFor="title" className="block text-sm font-medium">
+                                            {t("general_module.smtp_port")}
+                                            <span className="text-red-600">*</span>
                                         </label>
                                         <Input
                                             id="title"
@@ -250,13 +211,8 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             placeholder={t("general_module.enter_smtp_port")}
                                             {...getFieldProps("smtpPort")}
                                         />
-                                        <ErrorMessage
-                                            name="smtpPort"
-                                            component="span"
-                                            className="pt-1 text-red-600 text-sm"
-                                        />
+                                        <ErrorMessage name="smtpPort" component="span" className="pt-1 text-red-600 text-sm" />
                                     </div>
-
                                 </div>
                                 {([UserType.ADMIN].includes(adminData.userType) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
@@ -270,9 +226,10 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                             </form>
                         </FormikProvider>
                     </CardContent>
-                </>}
+                </>
+            )}
         </Card>
     );
-}
+};
 
 export default EmailSettings;

@@ -1,21 +1,19 @@
 "use client";
 import AttendanceList from "@/components/common/attendance/AttendanceList";
-import { ContentLayout } from "@/components/layout/contentLayout"
-import { useTranslation } from "@/i18n/client"
-import { useParams } from "next/navigation"
+import { ContentLayout } from "@/components/layout/contentLayout";
+import { useTranslation } from "@/i18n/client";
+import { useParams } from "next/navigation";
 
-type Props = {}
+type Props = {};
 
 export default function Attendance({ }: Props) {
   const params = useParams() as { lng: string };
   const { lng } = params;
-  const { t } = useTranslation(lng, "validations")
+  const { t } = useTranslation(lng, "validations");
 
   return (
     <ContentLayout title={t("attendance.user_attendance")}>
-      <AttendanceList t={t} lng={lng}/>
+      <AttendanceList t={t} lng={lng} />
     </ContentLayout>
-  )
+  );
 }
-
-

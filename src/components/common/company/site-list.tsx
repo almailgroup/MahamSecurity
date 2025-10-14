@@ -9,21 +9,21 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
 import ImagePreviewModal from "../ImagePreviewModal";
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type Sites = {
-    _id: string
-    profileImage?: string
-    name: string
-    email: string
-}
+    _id: string;
+    profileImage?: string;
+    name: string;
+    email: string;
+};
 
-const SiteDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+const SiteDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -39,7 +39,6 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
     const companyId: any = searchParams.get("id");
     const [viewData, setViewData] = useState<Sites | null>(null);
 
-
     const STATUS_LABELS: Record<number, string> = {
         1: "Pending",
         2: "In Progress",
@@ -47,10 +46,11 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
         4: "Canceled",
     } as const;
 
-    const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDestructive"> = {
-        1: "lightWarning",     // Pending
-        2: "lightPrimary",     // In Progress
-        3: "lightSuccess",     // Completed
+    const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDestructive"> =
+    {
+        1: "lightWarning", // Pending
+        2: "lightPrimary", // In Progress
+        3: "lightSuccess", // Completed
         4: "lightDestructive", // Canceled
     };
 
@@ -80,9 +80,9 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
     );
 
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     const handleModalClose = () => {
         setTaskDetailsModal(false);
@@ -91,9 +91,9 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
     };
 
     const handleViewData = (data: any) => {
-        setViewData(data)
+        setViewData(data);
         router.push(`site/view?id=${data?._id}`);
-    }
+    };
     const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
 
     const handlePageChange = (page: number) => {
@@ -114,13 +114,13 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
         setImagePreviewModal(false);
     };
 
-
-
     const columns: ColumnDef<Sites>[] = [
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "name",
@@ -167,10 +167,10 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
                             </Tooltip>
                         </div>
                     </TooltipProvider>
-                )
+                );
             },
         },
-    ]
+    ];
 
     return (
         <>
@@ -216,7 +216,7 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string, lng: string }
                 />
             )}
         </>
-    )
+    );
 };
 
 export default SiteDetailsList;

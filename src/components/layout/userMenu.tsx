@@ -4,12 +4,7 @@ import { LayoutGrid, LogOut, User } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  TooltipProvider,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,14 +21,12 @@ import permissionProvider from "@/context/PermissionProvider";
 import Swal from "sweetalert2";
 import { useTranslation } from "@/i18n/client";
 import Image from "next/image";
-import { handleApiError } from "@/lib/validation";
 import { useContext } from "react";
 import { SocketContext } from "@/context/SocketProvider";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 
-const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 type userMenuProps = {};
 
 const UserMenu = ({ }: userMenuProps) => {
@@ -87,9 +80,7 @@ const UserMenu = ({ }: userMenuProps) => {
         try {
           await logoutApi();
         } catch (error: any) {
-          Swal.showValidationMessage(
-            error?.message || "Logout failed. Please try again."
-          );
+          Swal.showValidationMessage(error?.message || "Logout failed. Please try again.");
         }
       },
     });
@@ -97,18 +88,17 @@ const UserMenu = ({ }: userMenuProps) => {
 
   const isSite = [UserType.SITES].includes(adminData.userType);
   const isCompany = [UserType.COMPANY].includes(adminData.userType);
-  const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-    permissions.includes("company_profile_view") ||
-    permissions.includes("company_changes_password") ||
-    permissions.includes("company_setting_view")
-  );
+  const isSupervisorWithPermissions =
+    [UserType.SUPERVISOR].includes(adminData.userType) &&
+    (permissions.includes("company_profile_view") ||
+      permissions.includes("company_changes_password") ||
+      permissions.includes("company_setting_view"));
   const isAdmin = [UserType.ADMIN].includes(adminData.userType);
-  const isSubAdminWithPermissions = [UserType.SUB_ADMIN].includes(adminData.userType) && (
-    permissions.includes("admin_profile_view") ||
-    permissions.includes("admin_changes_password") ||
-    permissions.includes("smtp_view")
-  );
-
+  const isSubAdminWithPermissions =
+    [UserType.SUB_ADMIN].includes(adminData.userType) &&
+    (permissions.includes("admin_profile_view") ||
+      permissions.includes("admin_changes_password") ||
+      permissions.includes("smtp_view"));
 
   return (
     <DropdownMenu>
@@ -116,14 +106,8 @@ const UserMenu = ({ }: userMenuProps) => {
         <Tooltip delayDuration={100}>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="lightSecondary"
-                className="relative h-8 w-8 rounded-full"
-              >
-                <Button
-                  variant="lightSecondary"
-                  className="relative h-8 w-8 rounded-full"
-                >
+              <Button variant="lightSecondary" className="relative h-8 w-8 rounded-full">
+                <Button variant="lightSecondary" className="relative h-8 w-8 rounded-full">
                   <Avatar className="h-8 w-8 rounded-full overflow-hidden">
                     {adminData?.profileImage ? (
                       <Image
@@ -149,9 +133,7 @@ const UserMenu = ({ }: userMenuProps) => {
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
-          <TooltipContent side="bottom">
-            {t("general_module.profile")}
-          </TooltipContent>
+          <TooltipContent side="bottom">{t("general_module.profile")}</TooltipContent>
         </Tooltip>
       </TooltipProvider>
 
@@ -162,27 +144,22 @@ const UserMenu = ({ }: userMenuProps) => {
       >
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-semibold leading-none">
-              {adminData?.name}
-            </p>
+            <p className="text-sm font-semibold leading-none">{adminData?.name}</p>
             <p className="text-xs leading-none ">{adminData?.email}</p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem
-            className="hover:cursor-pointer focus:bg-primary"
-            asChild
-          >
-            <Link href={`/${lng}/${webUser}/dashboard`} className="flex items-center rtl:flex-row-reverse gap-2.5">
+          <DropdownMenuItem className="hover:cursor-pointer focus:bg-primary" asChild>
+            <Link
+              href={`/${lng}/${webUser}/dashboard`}
+              className="flex items-center rtl:flex-row-reverse gap-2.5"
+            >
               <LayoutGrid className="w-4 h-4" />
               {t("general_module.dashboard")}
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem
-            className="hover:cursor-pointer focus:bg-primary"
-            asChild
-          >
+          <DropdownMenuItem className="hover:cursor-pointer focus:bg-primary" asChild>
             <Link
               href={`/${lng}/${webUser}/google_authenticator`}
               className="flex items-center rtl:flex-row-reverse gap-2.5"
@@ -192,11 +169,11 @@ const UserMenu = ({ }: userMenuProps) => {
             </Link>
           </DropdownMenuItem>
           {(isSite || isCompany || isAdmin || isSupervisorWithPermissions || isSubAdminWithPermissions) && (
-            <DropdownMenuItem
-              className="hover:cursor-pointer focus:bg-primary"
-              asChild
-            >
-              <Link href={`/${lng}/${webUser}/settings`} className="flex items-center rtl:flex-row-reverse gap-2.5">
+            <DropdownMenuItem className="hover:cursor-pointer focus:bg-primary" asChild>
+              <Link
+                href={`/${lng}/${webUser}/settings`}
+                className="flex items-center rtl:flex-row-reverse gap-2.5"
+              >
                 <User className="w-4 h-4" />
                 {t("general_module.settings")}
               </Link>

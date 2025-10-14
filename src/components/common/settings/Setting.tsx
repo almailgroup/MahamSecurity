@@ -1,18 +1,18 @@
-'use client'
-import { Card, CardContent } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import AccountSetting from "./AccountSetting"
-import ChangePassword from "./ChangePassword"
-import EmailSettings from "./EmailSettings"
-import CompanySetting from "./CompanySetting"
-import { UserType } from "@/actions/clientCommon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import { AuthStoreProps } from "@/context/createAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import { useEffect, useState } from "react"
-import { cn } from "@/lib/utils"
+"use client";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AccountSetting from "./AccountSetting";
+import ChangePassword from "./ChangePassword";
+import EmailSettings from "./EmailSettings";
+import CompanySetting from "./CompanySetting";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { AuthStoreProps } from "@/context/createAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
-const Setting = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const useStore = useAuthStore();
     const { adminData }: AuthStoreProps = useStore();
     const { permissions } = permissionProvider();
@@ -21,10 +21,8 @@ const Setting = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
         setActiveTab(val);
     };
 
-
     useEffect(() => {
         if ([UserType.SUB_ADMIN].includes(adminData.userType)) {
-
             const profileAllowed = permissions.includes("admin_profile_view");
             const passwordAllowed = permissions.includes("admin_changes_password");
             const emailAllowed = permissions.includes("smtp_view");
@@ -45,7 +43,6 @@ const Setting = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
             }
         }
         if ([UserType.SUPERVISOR].includes(adminData.userType)) {
-
             const profileAllowed = permissions.includes("company_profile_view");
             const passwordAllowed = permissions.includes("company_changes_password");
             const cmpAllowed = permissions.includes("company_setting_view");
@@ -67,10 +64,12 @@ const Setting = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
         }
     }, [permissions, adminData.userType, activeTab]);
 
-
     return (
         <Tabs value={activeTab} onValueChange={handleTabChange}>
-            <div className={cn("grid grid-cols-1 lg:grid-cols-3 gap-y-4 lg:gap-4 xl:gap-6")} dir={lng === "ar" ? "rtl" : "ltr"}>
+            <div
+                className={cn("grid grid-cols-1 lg:grid-cols-3 gap-y-4 lg:gap-4 xl:gap-6")}
+                dir={lng === "ar" ? "rtl" : "ltr"}
+            >
                 <Card className="col-span-1">
                     <CardContent>
                         <TabsList className="h-[unset] flex flex-col gap-1 p-2">
@@ -93,16 +92,21 @@ const Setting = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                     </TabsTrigger>
                                 )}
                             {([UserType.ADMIN].includes(adminData.userType) ||
-                                ([UserType.SUB_ADMIN].includes(adminData.userType) &&
-                                    permissions.includes("smtp_view"))) && (
-                                    <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="emailSetting">
+                                ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("smtp_view"))) && (
+                                    <TabsTrigger
+                                        className="w-full justify-center lg:justify-start px-0 sm:px-2"
+                                        value="emailSetting"
+                                    >
                                         <span className="me-2">{t("general_module.email_setting")}</span>
                                     </TabsTrigger>
                                 )}
                             {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                     permissions.includes("company_setting_view"))) && (
-                                    <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="companySetting">
+                                    <TabsTrigger
+                                        className="w-full justify-center lg:justify-start px-0 sm:px-2"
+                                        value="companySetting"
+                                    >
                                         <span className="me-2">{t("general_module.company_setting")}</span>
                                     </TabsTrigger>
                                 )}
@@ -126,6 +130,6 @@ const Setting = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
             </div>
         </Tabs>
     );
-}
+};
 
 export default Setting;

@@ -1,27 +1,26 @@
-"use client"
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react"
-import clsx from "clsx"
-import { CheckIcon, ChevronDownIcon } from "lucide-react"
-import { useMemo, useState, useEffect } from "react"
-import AttendanceListItem, { AttendanceData } from "./AttendanceListItem"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { useQuery } from "react-query"
-import { handleApiError } from "@/lib/validation"
-import { attendanceListApi } from "@/actions/attendanceAction"
-import Loading2 from "../loader2"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { sitesList } from "@/actions/siteAction"
-import { getGuardList, getProfile } from "@/actions/authAction"
-import AttendanceCreateModal from "@/modals/AttendanceCreateModal"
-import { UserType } from "@/actions/clientCommon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import moment from "moment"
-import { formatYear } from "@/utils/numeralUtils"
+"use client";
+import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react";
+import clsx from "clsx";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { useMemo, useState, useEffect } from "react";
+import AttendanceListItem, { AttendanceData } from "./AttendanceListItem";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { useQuery } from "react-query";
+import { handleApiError } from "@/lib/validation";
+import { attendanceListApi } from "@/actions/attendanceAction";
+import Loading2 from "../loader2";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { sitesList } from "@/actions/siteAction";
+import { getGuardList, getProfile } from "@/actions/authAction";
+import AttendanceCreateModal from "@/modals/AttendanceCreateModal";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import moment from "moment";
+import { formatYear } from "@/utils/numeralUtils";
 
-const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
-
+const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
   // All months in descending order (Dec to Jan)
   const allMonthList = [
     { id: 12, name: t("month.dec") },
@@ -101,9 +100,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
       // For current year, show months from current month down to created month (if created this year)
       if (createdYear === currentYear) {
         // If created this year, show from current month down to created month
-        return allMonthList.filter(
-          (month) => month.id <= currentMonth && month.id >= createdMonth
-        );
+        return allMonthList.filter((month) => month.id <= currentMonth && month.id >= createdMonth);
       } else {
         // If not created this year, show from current month down to January
         return allMonthList.filter((month) => month.id <= currentMonth);
@@ -130,10 +127,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
   // Reset selected month when year changes if the month is not available in the new year
   useEffect(() => {
     const availableMonths = getMonthList();
-    if (
-      selectedMonth &&
-      !availableMonths.some((month) => month.id === selectedMonth)
-    ) {
+    if (selectedMonth && !availableMonths.some((month) => month.id === selectedMonth)) {
       setSelectedMonth(null);
       setFilterMode("30days");
     }
@@ -160,9 +154,9 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
       return response?.data;
     },
     {
-      enabled: adminData?.userType !== UserType.SITES && (
-        adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")
-      ),
+      enabled:
+        adminData?.userType !== UserType.SITES &&
+        (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
       refetchOnWindowFocus: false,
     }
   );
@@ -174,9 +168,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
       return response?.data;
     },
     {
-      enabled: true && (
-        adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")
-      ),
+      enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")),
       refetchOnWindowFocus: false,
     }
   );
@@ -226,7 +218,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
         startDate,
         endDate,
       ],
-      [currentPage, limit, searchText, siteId, guardId, filterMode, selectedMonth, selectYear, startDate, endDate],
+      [currentPage, limit, searchText, siteId, guardId, filterMode, selectedMonth, selectYear, startDate, endDate]
     ),
     async () => {
       const response = await attendanceListApi({
@@ -411,7 +403,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                       size="sm"
                       className={clsx(
                         "text-primary hover:text-white shadow-none",
-                        filterMode === "30days" ? "bg-blue-500 text-white" : "bg-[#e3e4f5] text-primary",
+                        filterMode === "30days" ? "bg-blue-500 text-white" : "bg-[#e3e4f5] text-primary"
                       )}
                       onClick={handle30DaysClick}
                     >
@@ -489,7 +481,6 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                   <div className="w-[10%] text-center">{t("attendance.log")}</div>
                 </div>
 
-
                 {/* Table Body */}
                 <div className="flex-grow">
                   {isFetching ? (
@@ -502,7 +493,9 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction, lng: string }) => 
                     ))
                   ) : (
                     <div className="body w-full flex gap-2 text-muted border-b border-border cursor-pointer text-sm font-medium hover:bg-primary/5 relative justify-center items-center">
-                      <p className="text-xl font-bold text-gray-400 text-center mt-10 mb-10">{t("attendance.no_attendance_found")}</p>
+                      <p className="text-xl font-bold text-gray-400 text-center mt-10 mb-10">
+                        {t("attendance.no_attendance_found")}
+                      </p>
                     </div>
                   )}
                 </div>

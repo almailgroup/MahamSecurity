@@ -1,5 +1,5 @@
-import { Skeleton } from "@/components/ui/skeleton"
-import { Card, CardContent } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardContent } from "@/components/ui/card";
 import Image from "next/image";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -8,10 +8,19 @@ export function PayslipSkeleton({ paySlipData }: { paySlipData: any }) {
         <Card className="col-span-3 relative">
             <CardContent className="relative z-10">
                 <div className="w-full relative p-6 rounded-lg space-y-6">
-                    <div className='absolute -rotate-45 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20'>
-                        {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={500} width={500} className='h-32' onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                        }} />}
+                    <div className="absolute -rotate-45 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20">
+                        {paySlipData?.company?.companyDetails?.logo && (
+                            <Image
+                                src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`}
+                                alt="Preview"
+                                height={500}
+                                width={500}
+                                className="h-32"
+                                onError={(e) => {
+                                    e.currentTarget.style.display = "none";
+                                }}
+                            />
+                        )}
                     </div>
                     <div className="flex justify-between items-start">
                         <div className="w-[60%] space-y-2">
@@ -74,6 +83,5 @@ export function PayslipSkeleton({ paySlipData }: { paySlipData: any }) {
                 </div>
             </CardContent>
         </Card>
-
-    )
+    );
 }

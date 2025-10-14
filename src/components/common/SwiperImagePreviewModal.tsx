@@ -100,12 +100,12 @@ const MediaPreviewModal: React.FC<CommonModalTypeProps> = ({
                     )}
 
                     {isPdf(media) && (
-                      <div className="object-contain max-w-full rounded max-h-[90vh]"
+                      <div
+                        className="object-contain max-w-full rounded max-h-[90vh]"
                         onClick={() => handleIconClick(`${BASE_PATH}/${media}`)}
                       >
                         <IconPdf className="w-[90%]" />
                       </div>
-
                     )}
 
                     {isVideo(media) && (

@@ -13,7 +13,7 @@ export default function DashboardPage() {
 
   return (
     <ContentLayout title={t("company_module.company_list")}>
-      <CompanyList t={t} webUser={webUser} lng={lng}/>
+      <CompanyList t={t} webUser={webUser} lng={lng} />
     </ContentLayout>
   );
 }

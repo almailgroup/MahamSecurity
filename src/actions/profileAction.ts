@@ -1,9 +1,8 @@
-"use server"
+"use server";
 
 import { createAxiosPrivate } from "@/security/useAxios";
 import { DataResponse } from "./authAction";
 import { ADMIN_API_URL } from "@/security/axios";
-import { redirect } from "next/navigation";
 
 export interface CreateEmailSettingsPayload {
     senderName: string;
@@ -18,43 +17,49 @@ export interface CreateEmailSettingsPayload {
 
 export async function createEmailSettings(payload: CreateEmailSettingsPayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.emailSettings, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.emailSettings, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function getEmailSettings() {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getSettings)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getSettings);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function getCompanySettings() {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getCompanySettings)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getCompanySettings);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -74,15 +79,17 @@ export interface CreateCompanySettingsPayload {
 
 export async function createCompanySettings(payload: CreateCompanySettingsPayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.companySettings, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.companySettings, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -93,30 +100,33 @@ export interface HolidaySettingsPayload {
 
 export async function companyHolidaySettings(payload: HolidaySettingsPayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.holidaySetting, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.holidaySetting, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
-
 export async function getCompanyHolidaySettings() {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getHolidaySetting)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getHolidaySetting);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -126,29 +136,33 @@ export interface AvailabilitySettingsPayload {
 
 export async function companyAvailabilitySettings(payload: AvailabilitySettingsPayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.availabilitySetting, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.availabilitySetting, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function getAvailabilitySetting() {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getAvailabilitySetting)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getAvailabilitySetting);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -159,18 +173,19 @@ export interface leaveSettingPayload {
 
 export async function getLeaveSetting(payload: leaveSettingPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.leaveSetting, { params: payload })
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.leaveSetting, { params: payload });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
-
 
 export interface CreateLeaveSettingsPayload {
     annualPaidLeave: number;
@@ -180,29 +195,33 @@ export interface CreateLeaveSettingsPayload {
 
 export async function createLeaveSettings(payload: CreateLeaveSettingsPayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.createLeaveSetting, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.createLeaveSetting, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function getAttandanceSetting() {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getAttandanceSettingList)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getAttandanceSettingList);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -213,15 +232,16 @@ export interface CreateAttendanceSettingsPayload {
 
 export async function createAttendanceSettings(payload: CreateAttendanceSettingsPayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.addUpdateAttandanceSetting, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addUpdateAttandanceSetting, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
-

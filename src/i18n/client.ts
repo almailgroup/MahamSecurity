@@ -13,69 +13,68 @@ import "moment/locale/ar";
 
 // client-i18n.tsx
 const runsOnServerSide = typeof window === "undefined";
-const userType = typeof window !== 'undefined' ? window.location.pathname.split("/")[2] : undefined;
+const userType = typeof window !== "undefined" ? window.location.pathname.split("/")[2] : undefined;
 const cookieName = userType ? `${userType}-i18next` : "i18next";
 
 i18next
-  .use(initReactI18next)
-  .use(LanguageDetector)
-  .use(
-    resourcesToBackend((language: string, namespace: string) =>
-      import(`./locales/${language}/${namespace}.json`)
-    )
-  )
-  .init({
-    ...getOptions(),
-    lng: undefined,
-    detection: {
-      order: ['cookie', 'htmlTag', 'navigator'],
-      caches: [],
-      lookupCookie: cookieName, // <- use user-specific cookie
-      // cookieOptions: { path: '/' },
-      excludeCacheFor: ['cookie', 'localStorage'],
-    },
-    preload: runsOnServerSide ? languages : [],
-  });
+   .use(initReactI18next)
+   .use(LanguageDetector)
+   .use(resourcesToBackend((language: string, namespace: string) => import(`./locales/${language}/${namespace}.json`)))
+   .init({
+      ...getOptions(),
+      lng: undefined,
+      detection: {
+         order: ["cookie", "htmlTag", "navigator"],
+         caches: [],
+         lookupCookie: cookieName, // <- use user-specific cookie
+         // cookieOptions: { path: '/' },
+         excludeCacheFor: ["cookie", "localStorage"],
+      },
+      preload: runsOnServerSide ? languages : [],
+   });
 
+export function useTranslation(
+   lng: string | string[] | undefined,
+   ns?: string | string[],
+   options?: UseTranslationOptions<string>
+) {
+   // const cookieName = "i18next";
+   // Get user type from URL
+   const userType = typeof window !== "undefined" ? window.location.pathname.split("/")[2] : undefined;
+   // Make cookie per user
+   const cookieName = userType ? `${userType}-i18next` : "i18next";
+   const [cookies, setCookie] = useCookies([cookieName]);
+   const ret = useTranslationOrg(ns, options);
+   const { i18n } = ret;
 
-export function useTranslation(lng: string | string[] | undefined, ns?: string | string[], options?: UseTranslationOptions<string>) {
-  // const cookieName = "i18next";
-  // Get user type from URL
-  const userType = typeof window !== 'undefined' ? window.location.pathname.split("/")[2] : undefined;
-  // Make cookie per user
-  const cookieName = userType ? `${userType}-i18next` : "i18next";
-  const [cookies, setCookie] = useCookies([cookieName]);
-  const ret = useTranslationOrg(ns, options);
-  const { i18n } = ret;
+   // Ensure lng is always a string
+   const resolvedLng = Array.isArray(lng) ? lng[0] : lng;
+   moment.locale(resolvedLng);
 
-  // Ensure lng is always a string
-  const resolvedLng = Array.isArray(lng) ? lng[0] : lng;
-  moment.locale(resolvedLng);
-
-  if (runsOnServerSide && resolvedLng && i18n.resolvedLanguage !== resolvedLng) {
-    i18n.changeLanguage(resolvedLng).catch((e) => console.error(e));
-  } else {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    const [activeLng, setActiveLng] = useState(i18n.resolvedLanguage);
-
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useEffect(() => {
-      if (activeLng === i18n.resolvedLanguage) return;
-      setActiveLng(i18n.resolvedLanguage);
-    }, [activeLng, i18n.resolvedLanguage]);
-
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useEffect(() => {
-      if (!resolvedLng || i18n.resolvedLanguage === resolvedLng) return;
+   if (runsOnServerSide && resolvedLng && i18n.resolvedLanguage !== resolvedLng) {
       i18n.changeLanguage(resolvedLng).catch((e) => console.error(e));
-    }, [resolvedLng, i18n]);
+   } else {
+      // eslint-disable-next-line react-hooks/rules-of-hooks
+      const [activeLng, setActiveLng] = useState(i18n.resolvedLanguage);
 
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useEffect(() => {
-      if (cookies[cookieName] !== resolvedLng) {
-        setCookie(cookieName, resolvedLng, { path: "/" });
-      }
-    }, [resolvedLng, cookies[cookieName], setCookie]);
-  }
-  return ret;
+      // eslint-disable-next-line react-hooks/rules-of-hooks
+      useEffect(() => {
+         if (activeLng === i18n.resolvedLanguage) return;
+         setActiveLng(i18n.resolvedLanguage);
+      }, [activeLng, i18n.resolvedLanguage]);
+
+      // eslint-disable-next-line react-hooks/rules-of-hooks
+      useEffect(() => {
+         if (!resolvedLng || i18n.resolvedLanguage === resolvedLng) return;
+         i18n.changeLanguage(resolvedLng).catch((e) => console.error(e));
+      }, [resolvedLng, i18n]);
+
+      // eslint-disable-next-line react-hooks/rules-of-hooks
+      useEffect(() => {
+         if (cookies[cookieName] !== resolvedLng) {
+            setCookie(cookieName, resolvedLng, { path: "/" });
+         }
+      }, [resolvedLng, cookies[cookieName], setCookie]);
+   }
+   return ret;
 }

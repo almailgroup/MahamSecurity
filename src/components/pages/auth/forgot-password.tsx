@@ -1,9 +1,9 @@
-import MainLogo from "@/components/icons/mainLogo"
+import MainLogo from "@/components/icons/mainLogo";
 import { FormikProvider, useFormik, ErrorMessage } from "formik";
-import H1 from "@/components/ui/h1"
-import { Input } from "@/components/ui/input"
-import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
+import H1 from "@/components/ui/h1";
+import { Input } from "@/components/ui/input";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
@@ -44,10 +44,8 @@ const ForgotPassword = () => {
             try {
                 const payload: any = {
                     type: forgotPasswordMethod === "email" ? 2 : 1,
-                    ...(forgotPasswordMethod === "email"
-                        ? { email: values.email }
-                        : { mobile: values.mobile }),
-                    loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
+                    ...(forgotPasswordMethod === "email" ? { email: values.email } : { mobile: values.mobile }),
+                    loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
                 };
                 await forgotPasswordApi(payload);
             } catch (error) {
@@ -71,7 +69,10 @@ const ForgotPassword = () => {
                     handleApiError(data?.error, setFieldError);
                 } else {
                     const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
-                    Cookies.set(forgetPwdCookieName, JSON.stringify({ verifyType: data?.data?.verifyType, type: data?.data?.type }))
+                    Cookies.set(
+                        forgetPwdCookieName,
+                        JSON.stringify({ verifyType: data?.data?.verifyType, type: data?.data?.type })
+                    );
                     const message = data?.message;
                     toast.success(message);
                     setBtnLoading(false);
@@ -94,30 +95,29 @@ const ForgotPassword = () => {
     const handleLanguageChange = (langCode: string) => {
         setCurrentLang(langCode);
         document.cookie = `${webUser}-i18next=${langCode}; path=/; max-age=31536000`;
-        document.documentElement.setAttribute('dir', langCode === 'ar' ? 'rtl' : 'ltr');
-        document.documentElement.setAttribute('lang', langCode);
+        document.documentElement.setAttribute("dir", langCode === "ar" ? "rtl" : "ltr");
+        document.documentElement.setAttribute("lang", langCode);
         router.push(`/${langCode}/${webUser}/auth/forgot-password`);
     };
 
     useEffect(() => {
         const preferredLang = document.cookie
-                .split('; ')
-                // .find(row => row.startsWith('preferred_language='))
-                .find(row => row.startsWith(`${webUser}-i18next=`))
-                ?.split('=')[1];
-    
-            const lang = preferredLang || currentLang;
-            setCurrentLang(lang);
-            document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-            document.documentElement.setAttribute('lang', lang);
-      }, []);
+            .split("; ")
+            // .find(row => row.startsWith('preferred_language='))
+            .find((row) => row.startsWith(`${webUser}-i18next=`))
+            ?.split("=")[1];
+
+        const lang = preferredLang || currentLang;
+        setCurrentLang(lang);
+        document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+        document.documentElement.setAttribute("lang", lang);
+    }, []);
 
     return (
-
         <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card rtl:flex-row-reverse">
             <div className="lg:col-span-3 xl:col-span-2 right-part">
                 <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
-                    <Image src={'/assets/images/auth/auth.svg'} className="" alt="" height={680} width={680} />
+                    <Image src={"/assets/images/auth/auth.svg"} className="" alt="" height={680} width={680} />
                     {/* <H2 className={"text-white !leading-normal mt-auto"}>
                         {t("auth.login_description")} <br />
                         {t("auth.login_description1")}
@@ -127,11 +127,8 @@ const ForgotPassword = () => {
 
             <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-14 xl:py-20 lg:min-h-screen relative">
                 {/* Language dropdown at top-right */}
-                <LanguageDropdown 
-                    currentLang={currentLang} 
-                    onLanguageChange={handleLanguageChange}
-                />
-                
+                <LanguageDropdown currentLang={currentLang} onLanguageChange={handleLanguageChange} />
+
                 <div className="flex flex-col max-w-md mx-auto h-full">
                     <Link href={`/${lng}/${webUser}`} className="hidden lg:block">
                         <MainLogo className="h-16 text-primary dark:text-white mx-auto" />
@@ -154,7 +151,8 @@ const ForgotPassword = () => {
                                     {forgotPasswordMethod === "email" && (
                                         <div>
                                             <label htmlFor="email" className="block text-sm font-medium mb-2">
-                                                {t("auth.email")}<span className='text-red-600'>*</span>
+                                                {t("auth.email")}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 type="email"
@@ -162,11 +160,7 @@ const ForgotPassword = () => {
                                                 placeholder={t("auth.enter_email")}
                                                 {...getFieldProps("email")}
                                             />
-                                            <ErrorMessage
-                                                name="email"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
+                                            <ErrorMessage name="email" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>
                                     )}
 
@@ -174,7 +168,8 @@ const ForgotPassword = () => {
                                     {forgotPasswordMethod === "mobile" && (
                                         <div>
                                             <label htmlFor="mobile" className="block text-sm font-medium mb-2">
-                                                {t("auth.mobile_no")}<span className='text-red-600'>*</span>
+                                                {t("auth.mobile_no")}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <PhoneInput
                                                 field={{
@@ -184,11 +179,7 @@ const ForgotPassword = () => {
                                                     onBlur: () => setFieldTouched("mobile", true),
                                                 }}
                                             />
-                                            <ErrorMessage
-                                                name="mobile"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
+                                            <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>
                                     )}
 
@@ -214,7 +205,7 @@ const ForgotPassword = () => {
                 </div>
             </div>
         </div>
-    )
-}
+    );
+};
 
 export default ForgotPassword;

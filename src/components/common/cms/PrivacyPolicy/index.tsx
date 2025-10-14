@@ -103,22 +103,13 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                         {/* {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("cms_list"))) && ( */}
                         <TabsList className="h-[unset] flex w-max gap-3 p-2 rtl:flex-row-reverse">
-                            <TabsTrigger
-                                value="privacy-policy"
-                                className="dark:data-[state=active]:bg-primary"
-                            >
+                            <TabsTrigger value="privacy-policy" className="dark:data-[state=active]:bg-primary">
                                 <span className="me-2">{t("cms.privacy_policy")}</span>
                             </TabsTrigger>
-                            <TabsTrigger
-                                value="terms-condition"
-                                className="dark:data-[state=active]:bg-primary"
-                            >
+                            <TabsTrigger value="terms-condition" className="dark:data-[state=active]:bg-primary">
                                 <span className="me-2">{t("cms.terms_condition")}</span>
                             </TabsTrigger>
-                            <TabsTrigger
-                                value="end-user-license"
-                                className="dark:data-[state=active]:bg-primary"
-                            >
+                            <TabsTrigger value="end-user-license" className="dark:data-[state=active]:bg-primary">
                                 <span className="me-2">{t("cms.end_user_license")}</span>
                             </TabsTrigger>
                         </TabsList>
@@ -140,17 +131,12 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
 
                                         // Update Formik field when language changes
                                         if (privacyPolicyData) {
-                                            setFieldValue(
-                                                "description",
-                                                privacyPolicyData[newLang]?.description || ""
-                                            );
+                                            setFieldValue("description", privacyPolicyData[newLang]?.description || "");
                                         }
                                     }}
                                 >
                                     <TabsList className={`w-max gap-3 p-2 ${lng === "ar" ? "flex-row-reverse" : ""}`}>
-                                        <TabsTrigger value="en">
-                                            {t("language.english")}
-                                        </TabsTrigger>
+                                        <TabsTrigger value="en">{t("language.english")}</TabsTrigger>
                                         <TabsTrigger value="ar">{t("language.arabic")}</TabsTrigger>
                                     </TabsList>
 
@@ -161,31 +147,19 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                                                     <ReactQuill
                                                         className="[&_.ql-editor]:h-[517px]"
                                                         value={values.description}
-                                                        onChange={(value: any) =>
-                                                            setFieldValue("description", value)
-                                                        }
+                                                        onChange={(value: any) => setFieldValue("description", value)}
                                                     />
-                                                    {touched.description &&
-                                                        typeof errors?.description === "string" && (
-                                                            <span
-                                                                className="text-danger"
-                                                                style={{ fontSize: "14px", color: "red" }}
-                                                            >
-                                                                {errors.description}
-                                                            </span>
-                                                        )}
+                                                    {touched.description && typeof errors?.description === "string" && (
+                                                        <span className="text-danger" style={{ fontSize: "14px", color: "red" }}>
+                                                            {errors.description}
+                                                        </span>
+                                                    )}
                                                 </CardContent>
                                                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                                    {([UserType.COMPANY, UserType.ADMIN].includes(
-                                                        adminData.userType
-                                                    ) ||
-                                                        ([UserType.SUB_ADMIN].includes(
-                                                            adminData.userType
-                                                        ) &&
+                                                    {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
+                                                        ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                                             permissions.includes("admin_cms_update")) ||
-                                                        ([UserType.SUPERVISOR].includes(
-                                                            adminData.userType
-                                                        ) &&
+                                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                                             permissions.includes("company_cms_update"))) && (
                                                             <Button
                                                                 type="submit"
@@ -210,22 +184,14 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                                                     <ReactQuill
                                                         className="[&_.ql-editor]:h-[517px]"
                                                         value={values.description} // For English
-                                                        onChange={(value: any) =>
-                                                            setFieldValue("description", value)
-                                                        }
+                                                        onChange={(value: any) => setFieldValue("description", value)}
                                                     />
                                                 </CardContent>
                                                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                                    {([UserType.COMPANY, UserType.ADMIN].includes(
-                                                        adminData.userType
-                                                    ) ||
-                                                        ([UserType.SUB_ADMIN].includes(
-                                                            adminData.userType
-                                                        ) &&
+                                                    {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
+                                                        ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                                             permissions.includes("admin_cms_update")) ||
-                                                        ([UserType.SUPERVISOR].includes(
-                                                            adminData.userType
-                                                        ) &&
+                                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                                             permissions.includes("company_cms_update"))) && (
                                                             <Button
                                                                 type="submit"
@@ -246,18 +212,10 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                         )}
 
                         <TabsContent value="terms-condition">
-                            <TermsAndConditionContainer
-                                t={t}
-                                title={t("cms.terms_condition")}
-                                lng={lng}
-                            />
+                            <TermsAndConditionContainer t={t} title={t("cms.terms_condition")} lng={lng} />
                         </TabsContent>
                         <TabsContent value="end-user-license">
-                            <EndUserLicenseContainer
-                                t={t}
-                                title={t("cms.end_user_license")}
-                                lng={lng}
-                            />
+                            <EndUserLicenseContainer t={t} title={t("cms.end_user_license")} lng={lng} />
                         </TabsContent>
                     </div>
                 </Tabs>

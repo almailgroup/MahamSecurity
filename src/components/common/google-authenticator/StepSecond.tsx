@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
-import CopyInput from '@/components/ui/CopyInput';
-import { Google2faDataprops } from './GoogleAuthentication';
+import CopyInput from "@/components/ui/CopyInput";
+import { Google2faDataprops } from "./GoogleAuthentication";
 import { Loader } from "lucide-react";
-import Image from "next/image"
+import Image from "next/image";
 
 interface StepSecondProps {
   google2faData: Google2faDataprops;
@@ -44,9 +44,7 @@ const StepSecond = ({ google2faData, t }: StepSecondProps) => {
 
   return (
     <div className="flex flex-col items-center gap-4 max-w-[320px] mx-auto text-center px-4">
-      <p className="md:text-base text-sm font-400 text-muted">
-        {t("authenticator.scan_instruction")}
-      </p>
+      <p className="md:text-base text-sm font-400 text-muted">{t("authenticator.scan_instruction")}</p>
 
       <div className="relative md:max-w-[280px] max-w-[200px] aspect-square flex justify-center items-center">
         {/* Loader */}
@@ -67,9 +65,7 @@ const StepSecond = ({ google2faData, t }: StepSecondProps) => {
         />
       </div>
 
-      <p className="md:text-base text-sm font-400 text-muted pb-5">
-        {t("authenticator.manual_entry_instruction")}
-      </p>
+      <p className="md:text-base text-sm font-400 text-muted pb-5">{t("authenticator.manual_entry_instruction")}</p>
       <CopyInput t={t} google2faData={google2faData} />
     </div>
   );

@@ -6,27 +6,27 @@ import { getTaskDetailList } from "@/actions/taskAction";
 import Loading from "../loader";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
 import ImagePreviewModal from "../ImagePreviewModal";
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
-import moment from "moment"
+import moment from "moment";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import DatePickerRange from "@/components/ui/DatePicker"
+import DatePickerRange from "@/components/ui/DatePicker";
 import { convertToEnglishNumerals, convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type task = {
-    _id: string
-    title: string
-    isActive: boolean
-    type: number
+    _id: string;
+    title: string;
+    isActive: boolean;
+    type: number;
     startDate?: string | Date;
     endDate?: string | Date;
     guard?: {
         name: string;
     };
-}
+};
 
-const TaskDetailList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -49,16 +49,13 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string, lng: string })
     } as const;
 
     const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger"> = {
-        1: "lightWarning",     // Pending
-        2: "lightPrimary",     // In Progress
-        3: "lightSuccess",     // Completed
+        1: "lightWarning", // Pending
+        2: "lightPrimary", // In Progress
+        3: "lightSuccess", // Completed
         4: "lightDanger", // Canceled
     };
 
-    const {
-        data: taskDetailData,
-        isFetching,
-    } = useQuery(
+    const { data: taskDetailData, isFetching } = useQuery(
         useMemo(
             () => ["taskdetail-list", searchText, currentPage, limit, filterOption, filterTask, endDate],
             [searchText, currentPage, limit, filterOption, filterTask, endDate]
@@ -85,9 +82,9 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string, lng: string })
     );
 
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     const handleModalClose = () => {
         setTaskDetailsModal(false);
@@ -110,12 +107,13 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string, lng: string })
         setImagePreviewModal(false);
     };
 
-
     const columns: ColumnDef<task>[] = [
         {
             accessorKey: "id",
             header: t("task.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "guard.name",
@@ -159,7 +157,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string, lng: string })
                 );
             },
         },
-    ]
+    ];
 
     return (
         <>
@@ -253,7 +251,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string, lng: string })
                 />
             )}
         </>
-    )
+    );
 };
 
 export default TaskDetailList;

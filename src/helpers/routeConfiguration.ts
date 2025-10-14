@@ -1,260 +1,278 @@
 import { UserType } from "@/actions/clientCommon";
 
 export const routeArray = [
-    {
-        routeName: "/",
-        permissionName: [],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/dashboard",
-        permissionName: [],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/google_authenticator",
-        permissionName: [],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/notification",
-        permissionName: [],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/settings",
-        permissionName: [{ admin: ["admin_profile_view", "admin_changes_password", "smtp_view"] }, { company: ["company_setting_view", "company_profile_view", "company_changes_password"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
-        differentMatch: true
-    },
-    {
-        routeName: "/company",
-        permissionName: [{ admin: ["company_list"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN]
-    },
-    {
-        routeName: "/guard/list",
-        permissionName: [{ admin: ["company_list", "company_guard_list"] }, { company: ["guard_list"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/guard/view",
-        permissionName: [{ admin: ["company_list", "company_guard_view", "company_guard_list"] }, { company: ["guard_list", "guard_view"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/site/list",
-        permissionName: [{ admin: ["company_list", "company_site_list"] }, { company: ["site_list"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/site/view",
-        permissionName: [{ admin: ["company_list", "company_site_view", "company_site_list"] }, { company: ["site_list", "site_view"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/package",
-        permissionName: [{ admin: ["package_list"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN]
-    },
-    {
-        routeName: "/subadmin/list",
-        permissionName: [{ admin: ["sub_admin_list"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN]
-    },
-    {
-        routeName: "/role/list",
-        permissionName: [{ admin: ["admin_role_list"] }, { company: ["supervisor_role_list"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/role/add",
-        permissionName: [{ admin: ["admin_role_list", "admin_role_add"] }, { company: ["supervisor_role_list", "supervisor_role_add"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/role/edit",
-        permissionName: [{ admin: ["admin_role_list", "admin_role_update"] }, { company: ["supervisor_role_list", "supervisor_role_update"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/support-ticket",
-        permissionName: [{ admin: ["admin_support_ticket_list"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN]
-    },
-    {
-        routeName: "/support-ticket/chat",
-        permissionName: [{ admin: ["admin_support_ticket_list", "admin_support_ticket_view_chat"] }, { company: ["supervisor_support_ticket_list", "supervisor_support_ticket_view_chat"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/cms",
-        permissionName: [{ admin: ["admin_cms_page_view"] }, { company: ["company_cms_page_view"] }],
-        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/guard-type",
-        permissionName: [{ company: ["guard_type_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/guard/add",
-        permissionName: [{ company: ["guard_list", "guard_add"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/guard/edit",
-        permissionName: [{ company: ["guard_list", "guard_update"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/site/add",
-        permissionName: [{ company: ["site_add", "site_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/site/edit",
-        permissionName: [{ company: ["site_update", "site_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/shifting",
-        permissionName: [{ company: ["shifting_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/instruction",
-        permissionName: [{ company: ["instruction_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/scheduling",
-        permissionName: [{ company: ["scheduling_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/leave-policy",
-        permissionName: [{ company: ["leave_policy_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/leave",
-        permissionName: [{ company: ["leave_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/leave/details",
-        permissionName: [{ company: ["leave_list", "leave_view"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/payroll/list",
-        permissionName: [{ company: ["payroll_setting_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/payroll/add",
-        permissionName: [{ company: ["payroll_setting_list", "payroll_setting_add"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/payroll/edit",
-        permissionName: [{ company: ["payroll_setting_list", "payroll_setting_update"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/payroll/payslip",
-        permissionName: [{ company: ["payroll_setting_list", "payroll_summary"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/payroll/run",
-        permissionName: [{ company: ["payroll_setting_list", "payroll_release"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/task",
-        permissionName: [{ company: ["task_main_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/task-details",
-        permissionName: [{ company: ["task_main_list", "task_scheduled_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/settings/availability-setting",
-        permissionName: [{ company: ["availability_setting_view"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/settings/holiday-setting",
-        permissionName: [{ company: ["holiday_setting_view"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/settings/leave-setting",
-        permissionName: [{ company: ["leave_setting_view"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/visitor",
-        permissionName: [{ company: ["visitor_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/attendance",
-        permissionName: [{ company: ["attendance_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/complain",
-        permissionName: [{ company: ["complaint_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/complain/details",
-        permissionName: [{ company: ["complaint_list", "complaint_view_details"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
-    },
-    {
-        routeName: "/supervisor/list",
-        permissionName: [{ company: ["supervisor_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/support-ticket/admin",
-        permissionName: [{ company: ["supervisor_support_ticket_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/support-ticket/guard",
-        permissionName: [{ company: ["supervisor_support_ticket_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/support-ticket/site",
-        permissionName: [{ company: ["supervisor_support_ticket_list"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
-    {
-        routeName: "/support-ticket/guards",
-        permissionName: [],
-        userType: [UserType.SITES]
-    },
-    {
-        routeName: "/support-ticket/company",
-        permissionName: [],
-        userType: [UserType.SITES]
-    },
-    {
-        routeName: "/guard-task",
-        permissionName: [],
-        userType: [UserType.SITES]
-    },
-    {
-        routeName: "/settings/common-setting",
-        permissionName: [{ company: ["common_setting_view"] }],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
-    },
+   {
+      routeName: "/",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/dashboard",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/google_authenticator",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/notification",
+      permissionName: [],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/settings",
+      permissionName: [
+         { admin: ["admin_profile_view", "admin_changes_password", "smtp_view"] },
+         { company: ["company_setting_view", "company_profile_view", "company_changes_password"] },
+      ],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      differentMatch: true,
+   },
+   {
+      routeName: "/company",
+      permissionName: [{ admin: ["company_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
+      routeName: "/guard/list",
+      permissionName: [{ admin: ["company_list", "company_guard_list"] }, { company: ["guard_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/guard/view",
+      permissionName: [
+         { admin: ["company_list", "company_guard_view", "company_guard_list"] },
+         { company: ["guard_list", "guard_view"] },
+      ],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/site/list",
+      permissionName: [{ admin: ["company_list", "company_site_list"] }, { company: ["site_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/site/view",
+      permissionName: [
+         { admin: ["company_list", "company_site_view", "company_site_list"] },
+         { company: ["site_list", "site_view"] },
+      ],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/package",
+      permissionName: [{ admin: ["package_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
+      routeName: "/subadmin/list",
+      permissionName: [{ admin: ["sub_admin_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
+      routeName: "/role/list",
+      permissionName: [{ admin: ["admin_role_list"] }, { company: ["supervisor_role_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/role/add",
+      permissionName: [
+         { admin: ["admin_role_list", "admin_role_add"] },
+         { company: ["supervisor_role_list", "supervisor_role_add"] },
+      ],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/role/edit",
+      permissionName: [
+         { admin: ["admin_role_list", "admin_role_update"] },
+         { company: ["supervisor_role_list", "supervisor_role_update"] },
+      ],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/support-ticket",
+      permissionName: [{ admin: ["admin_support_ticket_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
+      routeName: "/support-ticket/chat",
+      permissionName: [
+         { admin: ["admin_support_ticket_list", "admin_support_ticket_view_chat"] },
+         { company: ["supervisor_support_ticket_list", "supervisor_support_ticket_view_chat"] },
+      ],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/cms",
+      permissionName: [{ admin: ["admin_cms_page_view"] }, { company: ["company_cms_page_view"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/guard-type",
+      permissionName: [{ company: ["guard_type_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/guard/add",
+      permissionName: [{ company: ["guard_list", "guard_add"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/guard/edit",
+      permissionName: [{ company: ["guard_list", "guard_update"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/site/add",
+      permissionName: [{ company: ["site_add", "site_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/site/edit",
+      permissionName: [{ company: ["site_update", "site_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/shifting",
+      permissionName: [{ company: ["shifting_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/instruction",
+      permissionName: [{ company: ["instruction_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/scheduling",
+      permissionName: [{ company: ["scheduling_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/leave-policy",
+      permissionName: [{ company: ["leave_policy_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/leave",
+      permissionName: [{ company: ["leave_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/leave/details",
+      permissionName: [{ company: ["leave_list", "leave_view"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/payroll/list",
+      permissionName: [{ company: ["payroll_setting_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/payroll/add",
+      permissionName: [{ company: ["payroll_setting_list", "payroll_setting_add"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/payroll/edit",
+      permissionName: [{ company: ["payroll_setting_list", "payroll_setting_update"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/payroll/payslip",
+      permissionName: [{ company: ["payroll_setting_list", "payroll_summary"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/payroll/run",
+      permissionName: [{ company: ["payroll_setting_list", "payroll_release"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/task",
+      permissionName: [{ company: ["task_main_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/task-details",
+      permissionName: [{ company: ["task_main_list", "task_scheduled_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/settings/availability-setting",
+      permissionName: [{ company: ["availability_setting_view"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/settings/holiday-setting",
+      permissionName: [{ company: ["holiday_setting_view"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/settings/leave-setting",
+      permissionName: [{ company: ["leave_setting_view"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/visitor",
+      permissionName: [{ company: ["visitor_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/attendance",
+      permissionName: [{ company: ["attendance_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/complain",
+      permissionName: [{ company: ["complaint_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/complain/details",
+      permissionName: [{ company: ["complaint_list", "complaint_view_details"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/supervisor/list",
+      permissionName: [{ company: ["supervisor_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/support-ticket/admin",
+      permissionName: [{ company: ["supervisor_support_ticket_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/support-ticket/guard",
+      permissionName: [{ company: ["supervisor_support_ticket_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/support-ticket/site",
+      permissionName: [{ company: ["supervisor_support_ticket_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/support-ticket/guards",
+      permissionName: [],
+      userType: [UserType.SITES],
+   },
+   {
+      routeName: "/support-ticket/company",
+      permissionName: [],
+      userType: [UserType.SITES],
+   },
+   {
+      routeName: "/guard-task",
+      permissionName: [],
+      userType: [UserType.SITES],
+   },
+   {
+      routeName: "/settings/common-setting",
+      permissionName: [{ company: ["common_setting_view"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
 ];

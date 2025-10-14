@@ -1,6 +1,10 @@
-"use client"
+"use client";
 
-import { createAttendanceSettings, CreateAttendanceSettingsPayload, getAttandanceSetting } from "@/actions/profileAction";
+import {
+    createAttendanceSettings,
+    CreateAttendanceSettingsPayload,
+    getAttandanceSetting,
+} from "@/actions/profileAction";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -28,7 +32,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
         async () => {
             const response = await getAttandanceSetting();
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             return response?.data;
         },
@@ -53,7 +57,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                     toast.success(response.message);
                     // Reset form dirty state after successful save
                     formik.resetForm({
-                        values: formik.values
+                        values: formik.values,
                     });
                     // Optionally refetch the data to get updated values from server
                     queryClient.invalidateQueries(["getAttendanceSettingData"]);
@@ -85,19 +89,17 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             } catch (error) {
                 setBtnLoading(false);
             }
-
         },
     });
 
-    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik;
 
     return (
         <div className="flex justify-start">
-
             <Card className="w-full max-w-md">
-                {isFetching || isLeaveSettingLoading ?
+                {isFetching || isLeaveSettingLoading ? (
                     <Loading2 />
-                    :
+                ) : (
                     <>
                         <CardContent>
                             <FormikProvider value={formik}>
@@ -125,7 +127,8 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="days" component="span" className="text-red-600 text-sim" />
                                         </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("common_setting_update"))) && (
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                permissions.includes("common_setting_update"))) && (
                                                 <Button type="submit" disabled={btnLoading || !formik.dirty} className="w-full">
                                                     {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("auth.save")}
                                                 </Button>
@@ -134,10 +137,11 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                 </form>
                             </FormikProvider>
                         </CardContent>
-                    </>}
+                    </>
+                )}
             </Card>
         </div>
-    )
-}
+    );
+};
 
-export default CommonSetting
+export default CommonSetting;

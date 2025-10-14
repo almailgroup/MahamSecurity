@@ -17,12 +17,7 @@ type PaginationProps = {
   onPageChange: (page: number) => void;
 };
 
-export default function PaginationCard({
-  currentPage,
-  totalPages,
-  lng = "en",
-  onPageChange,
-}: PaginationProps) {
+export default function PaginationCard({ currentPage, totalPages, lng = "en", onPageChange }: PaginationProps) {
   const handlePageClick = (page: number) => {
     if (page >= 1 && page <= totalPages) {
       onPageChange(page);
@@ -56,10 +51,7 @@ export default function PaginationCard({
     for (let i = Math.max(currentPage - 1, 1); i <= Math.min(currentPage + 1, totalPages); i++) {
       pages.push(
         <PaginationItem key={i}>
-          <PaginationLink
-            isActive={currentPage === i}
-            onClick={() => handlePageClick(i)}
-          >
+          <PaginationLink isActive={currentPage === i} onClick={() => handlePageClick(i)}>
             {convertToArabicNumerals(String(i), lng)}
           </PaginationLink>
         </PaginationItem>

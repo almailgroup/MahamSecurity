@@ -1,23 +1,23 @@
-"use client"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import { getCompany } from "@/actions/authAction"
-import Loading from "../loader"
-import Image from "next/image"
-import ImagePreviewModal from "../ImagePreviewModal"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { handleApiError } from "@/lib/validation"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
+"use client";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import { getCompany } from "@/actions/authAction";
+import Loading from "../loader";
+import Image from "next/image";
+import ImagePreviewModal from "../ImagePreviewModal";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { handleApiError } from "@/lib/validation";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type Company = {
-    _id: string
-    profileImage?: string
-    name: string
-    email: string
-    tableClass?: any
-}
+    _id: string;
+    profileImage?: string;
+    name: string;
+    email: string;
+    tableClass?: any;
+};
 
 type CompanyTableProps = {
     t: (key: string) => string;
@@ -26,22 +26,16 @@ type CompanyTableProps = {
 };
 
 const CompanyTable = ({ t, tableClass, lng }: CompanyTableProps) => {
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [imagePreviewModal, setImagePreviewModal] = useState(false)
-    const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [imagePreviewModal, setImagePreviewModal] = useState(false);
+    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
 
     // Create query key for react-query
-    const {
-        data: companyData,
-        isFetching,
-    } = useQuery(
-        useMemo(
-            () => ["companyList", currentPage, limit],
-            [currentPage, limit]
-        ),
+    const { data: companyData, isFetching } = useQuery(
+        useMemo(() => ["companyList", currentPage, limit], [currentPage, limit]),
         async () => {
-            const isPermission = true
+            const isPermission = true;
             const params: any = {
                 page: currentPage,
                 limit: limit,
@@ -50,7 +44,7 @@ const CompanyTable = ({ t, tableClass, lng }: CompanyTableProps) => {
 
             const response = await getCompany(params);
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             return response.data;
         },
@@ -63,22 +57,24 @@ const CompanyTable = ({ t, tableClass, lng }: CompanyTableProps) => {
 
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
-        setImagePreviewLink(imageUrl)
-        setImagePreviewModal(true)
-    }
+        setImagePreviewLink(imageUrl);
+        setImagePreviewModal(true);
+    };
 
     // Handle image modal close
     const handleImageModalClose = () => {
-        setImagePreviewLink("")
-        setImagePreviewModal(false)
-    }
+        setImagePreviewLink("");
+        setImagePreviewModal(false);
+    };
 
     // Define table columns
     const columns: ColumnDef<Company>[] = [
         {
             accessorKey: "id",
             header: t("company_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "profileImage",
@@ -99,7 +95,7 @@ const CompanyTable = ({ t, tableClass, lng }: CompanyTableProps) => {
                             handleClickImage(
                                 row.original.profileImage
                                     ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
-                                    : "/assets/images/user-dummy.jpg",
+                                    : "/assets/images/user-dummy.jpg"
                             )
                         }
                     />
@@ -126,7 +122,7 @@ const CompanyTable = ({ t, tableClass, lng }: CompanyTableProps) => {
                 );
             },
         },
-    ]
+    ];
 
     return (
         <>
@@ -149,7 +145,7 @@ const CompanyTable = ({ t, tableClass, lng }: CompanyTableProps) => {
                 />
             )}
         </>
-    )
-}
+    );
+};
 
-export default CompanyTable
+export default CompanyTable;

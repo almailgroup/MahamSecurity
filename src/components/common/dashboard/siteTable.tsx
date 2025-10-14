@@ -1,21 +1,21 @@
-"use client"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import { sitesList } from "@/actions/siteAction"
-import Loading from "../loader"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { handleApiError } from "@/lib/validation"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
+"use client";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import { sitesList } from "@/actions/siteAction";
+import Loading from "../loader";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { handleApiError } from "@/lib/validation";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type Sites = {
-    _id: string
-    profileImage?: string
-    name: string
-    email: string
-    tableClass?: any
-}
+    _id: string;
+    profileImage?: string;
+    name: string;
+    email: string;
+    tableClass?: any;
+};
 
 type SiteTableProps = {
     t: (key: string) => string;
@@ -24,22 +24,22 @@ type SiteTableProps = {
 };
 
 const SiteTable = ({ t, tableClass, lng }: SiteTableProps) => {
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
 
     const { data: siteData, isFetching } = useQuery(
         useMemo(() => ["SiteList", currentPage, limit], [currentPage, limit]),
         async () => {
-            const isPermission = true
+            const isPermission = true;
             const response = await sitesList({
                 page: currentPage,
                 limit: limit,
                 isPermission: isPermission,
-            })
+            });
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            return response.data
+            return response.data;
         },
         {
             enabled: true,
@@ -52,7 +52,9 @@ const SiteTable = ({ t, tableClass, lng }: SiteTableProps) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "name",
@@ -78,7 +80,7 @@ const SiteTable = ({ t, tableClass, lng }: SiteTableProps) => {
                 );
             },
         },
-    ]
+    ];
 
     return (
         <>
@@ -93,7 +95,7 @@ const SiteTable = ({ t, tableClass, lng }: SiteTableProps) => {
                 loadingComponent={<Loading />}
             />
         </>
-    )
-}
+    );
+};
 
-export default SiteTable
+export default SiteTable;

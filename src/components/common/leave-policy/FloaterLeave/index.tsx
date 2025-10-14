@@ -106,10 +106,7 @@ const FloaterLeaveContainer = ({ t, title, lng }: Props) => {
             setLanguage(newLang);
 
             if (floaterLeaveDataNew) {
-              setFieldValue(
-                "description",
-                floaterLeaveDataNew[newLang]?.description || ""
-              );
+              setFieldValue("description", floaterLeaveDataNew[newLang]?.description || "");
             }
           }}
         >
@@ -131,19 +128,18 @@ const FloaterLeaveContainer = ({ t, title, lng }: Props) => {
                       setFieldValue("description", value);
                     }}
                   />
-                  {touched.description &&
-                    typeof errors?.description === "string" && (
-                      <span
-                        className="text-danger"
-                        style={{
-                          bottom: "-18px",
-                          fontSize: "14px",
-                          color: "red",
-                        }}
-                      >
-                        {errors.description}
-                      </span>
-                    )}
+                  {touched.description && typeof errors?.description === "string" && (
+                    <span
+                      className="text-danger"
+                      style={{
+                        bottom: "-18px",
+                        fontSize: "14px",
+                        color: "red",
+                      }}
+                    >
+                      {errors.description}
+                    </span>
+                  )}
                 </CardContent>
                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                   {([UserType.COMPANY].includes(adminData.userType) ||

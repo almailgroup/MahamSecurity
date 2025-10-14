@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { listPublicCms } from "@/actions/cmsAction";
 import Loading from "@/components/common/loader";
@@ -10,12 +10,9 @@ import { useQuery } from "react-query";
 const PrivacyPolicy = () => {
   const params = useParams() as { lng: string; webUser: string };
   const { lng, webUser } = params;
-  const { t } = useTranslation(lng, "validations")
+  const { t } = useTranslation(lng, "validations");
 
-  const {
-    data: privacyPolicyData,
-    isFetching: isLoadingCmsData,
-  } = useQuery(
+  const { data: privacyPolicyData, isFetching: isLoadingCmsData } = useQuery(
     useMemo(() => ["public-cms", 2, lng], [lng]),
     async () => {
       const response = await listPublicCms(2, lng);
@@ -30,26 +27,24 @@ const PrivacyPolicy = () => {
 
   useEffect(() => {
     const preferredLang = document.cookie
-      .split('; ')
+      .split("; ")
       // .find(row => row.startsWith('preferred_language='))
-      .find(row => row.startsWith(`${webUser}-i18next=`))
-      ?.split('=')[1];
+      .find((row) => row.startsWith(`${webUser}-i18next=`))
+      ?.split("=")[1];
 
     const lang: any = lng || preferredLang;
-    document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-    document.documentElement.setAttribute('lang', lang);
+    document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    document.documentElement.setAttribute("lang", lang);
   }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
       <div className="lg:container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div className="mx-auto lg:bg-white lg:rounded-2xl lg:shadow-xl p-4 md:p-10">
-          <h1 className="text-3xl md:text-4xl font-bold mb-8 bg-primary bg-clip-text text-transparent border-b pb-4">
-            {t("cms.terms_condition")}
-          </h1>
-          {isLoadingCmsData ?
+          <h1 className="text-3xl md:text-4xl font-bold mb-8 bg-primary bg-clip-text text-transparent border-b pb-4">{t("cms.terms_condition")}</h1>
+          {isLoadingCmsData ? (
             <Loading />
-            :
+          ) : (
             <div
               className="prose prose-lg max-w-none text-gray-700 break-words 
                               [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:text-gray-900 [&_h1]:mb-6 [&_h1]:mt-8 [&_h1]:border-b [&_h1]:border-gray-200 [&_h1]:pb-3
@@ -121,11 +116,11 @@ const PrivacyPolicy = () => {
                 __html: privacyPolicyData?.description || "",
               }}
             />
-          }
+          )}
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default PrivacyPolicy
+export default PrivacyPolicy;

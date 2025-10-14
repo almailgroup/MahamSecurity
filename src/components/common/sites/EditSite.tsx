@@ -1,42 +1,42 @@
-"use client"
+"use client";
 
-import { Button } from "@/components/ui/button"
-import { useState, useMemo, useEffect } from "react"
-import { useFormik, FormikProvider, ErrorMessage } from "formik"
-import { useMutation, useQuery, useQueryClient } from "react-query"
-import { toast } from "react-toastify"
-import { ArrowLeft, Loader, Mail } from "lucide-react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
-import { createZodValidator, handleApiError } from "@/lib/validation"
-import { citiesList, countriesList, stateList } from "@/actions/authAction"
-import { editSite, getOneSite } from "@/actions/siteAction"
-import { InputIcon } from "@/components/ui/input-icon"
-import PhoneInput from "@/components/ui/phone-input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { siteEditValidationSchema } from "@/validation/validations"
-import Loading from "../loader"
-import Error404Container from "@/components/Other/Error/Error404"
-import { useAppNavigation } from "@/hooks/useAppNavigation"
+import { Button } from "@/components/ui/button";
+import { useState, useMemo, useEffect } from "react";
+import { useFormik, FormikProvider, ErrorMessage } from "formik";
+import { useMutation, useQuery, useQueryClient } from "react-query";
+import { toast } from "react-toastify";
+import { ArrowLeft, Loader, Mail } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { createZodValidator, handleApiError } from "@/lib/validation";
+import { citiesList, countriesList, stateList } from "@/actions/authAction";
+import { editSite, getOneSite } from "@/actions/siteAction";
+import { InputIcon } from "@/components/ui/input-icon";
+import PhoneInput from "@/components/ui/phone-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { siteEditValidationSchema } from "@/validation/validations";
+import Loading from "../loader";
+import Error404Container from "@/components/Other/Error/Error404";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 const EditSite = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
-    const queryClient = useQueryClient()
-    const [btnLoading, setBtnLoading] = useState(false)
-    const router = useRouter()
+    const queryClient = useQueryClient();
+    const [btnLoading, setBtnLoading] = useState(false);
+    const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
-    const siteId: any = searchParams.get("id")
-    const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
-    const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true)
-    const [countryId, setCountryId] = useState<any>()
-    const [stateId, setStateId] = useState<any>()
-    const [isDataLoaded, setIsDataLoaded] = useState(false)
-    const schema = siteEditValidationSchema(t)
-    const [showError404, setShowError404] = useState(false)
+    const siteId: any = searchParams.get("id");
+    const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+    const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
+    const [countryId, setCountryId] = useState<any>();
+    const [stateId, setStateId] = useState<any>();
+    const [isDataLoaded, setIsDataLoaded] = useState(false);
+    const schema = siteEditValidationSchema(t);
+    const [showError404, setShowError404] = useState(false);
 
     useEffect(() => {
         if (!siteId) {
-            router.push('list');
+            router.push("list");
         }
     }, [siteId, router]);
 
@@ -44,67 +44,67 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     const { data: siteData, isFetching: siteFetching } = useQuery(
         useMemo(() => ["get-site-details", siteId], [siteId]),
         async () => {
-            const isPermission = true
-            const response = await getOneSite(siteId, isPermission)
+            const isPermission = true;
+            const response = await getOneSite(siteId, isPermission);
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             if (response?.errorCode == 400 || response?.errorCode == 404) {
-                setShowError404(true)
+                setShowError404(true);
             }
 
-            return response?.data
+            return response?.data;
         },
         {
             enabled: !!siteId,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
-        },
-    )
+        }
+    );
 
     // country list
     const { data: countriesData, isFetching: countryFetching } = useQuery(
         useMemo(() => ["list-countries"], []),
         async () => {
-            const response = await countriesList({ params: { isAll: 1 } })
-            return response?.data
+            const response = await countriesList({ params: { isAll: 1 } });
+            return response?.data;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     // state list
     const { data: statesData, isFetching: stateFetching } = useQuery(
         useMemo(() => ["list-states", countryId], [countryId]),
         async () => {
             if (countryId) {
-                const response = await stateList(countryId)
-                return response?.data
+                const response = await stateList(countryId);
+                return response?.data;
             }
         },
         {
             enabled: !!countryId,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     // city list
     const { data: citiesData, isFetching: cityFetching } = useQuery(
         useMemo(() => ["list-cities", stateId], [stateId]),
         async () => {
             if (stateId) {
-                const response = await citiesList(stateId)
-                return response?.data
+                const response = await citiesList(stateId);
+                return response?.data;
             }
-            return []
+            return [];
         },
         {
             enabled: !!stateId,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     const formik = useFormik({
         enableReinitialize: true,
@@ -126,80 +126,79 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
-            setBtnLoading(true)
+            setBtnLoading(true);
             try {
                 const dataToSubmit = {
                     ...values,
                     siteId: siteId,
-                }
-                await editSiteApi(dataToSubmit)
-                setBtnLoading(false)
-
+                };
+                await editSiteApi(dataToSubmit);
+                setBtnLoading(false);
             } catch (error) {
-                setBtnLoading(false)
-                toast.error("Failed to update site. Please try again.")
+                setBtnLoading(false);
+                toast.error("Failed to update site. Please try again.");
             }
         },
-    })
+    });
 
-    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik;
 
     // Edit Site mutation with improved error handling
     const { mutateAsync: editSiteApi } = useMutation(
         async (data: any) => {
-            return await editSite(data)
+            return await editSite(data);
         },
         {
             onSuccess: async (data: any) => {
-                const errorStatus = data?.status
+                const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError)
+                    handleApiError(data?.error, setFieldError);
                 } else {
-                    toast.success(data.message)
-                    setBtnLoading(false)
+                    toast.success(data.message);
+                    setBtnLoading(false);
                     queryClient.invalidateQueries(["SiteList"]);
-                    router.push(`list`)
+                    router.push(`list`);
                 }
             },
             onError: (error: any) => {
-                setBtnLoading(false)
+                setBtnLoading(false);
             },
-        },
-    )
+        }
+    );
     const getCountryName = (countryId: string) => {
-        const country = countriesData?.find((c: any) => c._id === countryId)
-        return country?.name || ""
-    }
+        const country = countriesData?.find((c: any) => c._id === countryId);
+        return country?.name || "";
+    };
 
     // Helper function to find state name by ID
     const getStateName = (stateId: string) => {
-        const state = statesData?.find((s: any) => s._id === stateId)
-        return state?.name || ""
-    }
+        const state = statesData?.find((s: any) => s._id === stateId);
+        return state?.name || "";
+    };
 
     // Helper function to find city name by ID
     const getCityName = (cityId: string) => {
-        const city = citiesData?.find((c: any) => c._id === cityId)
-        return city?.name || ""
-    }
+        const city = citiesData?.find((c: any) => c._id === cityId);
+        return city?.name || "";
+    };
 
     // Populate form with existing site data
     useEffect(() => {
         if (siteData) {
-            const site = siteData
+            const site = siteData;
 
             // Set form values based on API response structure
-            setFieldValue("name", site.name || "")
-            setFieldValue("email", site.email || "")
-            setFieldValue("mobile", site.mobile || "")
+            setFieldValue("name", site.name || "");
+            setFieldValue("email", site.email || "");
+            setFieldValue("mobile", site.mobile || "");
 
             // Handle address data structure
-            const address = site.address || {}
-            setFieldValue("address", address.fullAddress || "")
+            const address = site.address || {};
+            setFieldValue("address", address.fullAddress || "");
             // setFieldValue("street", address.street || "")
-            setFieldValue("city", address.city || "")
-            setFieldValue("state", address.state || "")
-            setFieldValue("country", address.country || "")
+            setFieldValue("city", address.city || "");
+            setFieldValue("state", address.state || "");
+            setFieldValue("country", address.country || "");
             // setFieldValue("zipcode", address.zipCode || "")
 
             // Set coordinates if available
@@ -226,25 +225,25 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
             // Set dropdown IDs
             if (site.countryId) {
-                setFieldValue("countryId", site.countryId)
-                setCountryId(site.countryId)
+                setFieldValue("countryId", site.countryId);
+                setCountryId(site.countryId);
             }
             if (siteData.stateId) {
-                setFieldValue("stateId", siteData.stateId)
-                setStateId(siteData.stateId)
+                setFieldValue("stateId", siteData.stateId);
+                setStateId(siteData.stateId);
             }
             if (siteData.cityId) {
-                setFieldValue("cityId", siteData.cityId)
+                setFieldValue("cityId", siteData.cityId);
             }
 
             // Enable location field if address exists
             if (address.fullAddress) {
-                setLocationFiledDisable(false)
+                setLocationFiledDisable(false);
             }
 
-            setIsDataLoaded(true)
+            setIsDataLoaded(true);
         }
-    }, [siteData])
+    }, [siteData]);
 
     // Separate effect for setting state when statesData loads
     // useEffect(() => {
@@ -265,7 +264,6 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
     // Helper function to find country name by ID
 
-
     // Clear state and city data when country changes
     // useEffect(() => {
     //     if (isDataLoaded && countryId && values.countryId !== countryId) {
@@ -284,7 +282,6 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     //         setFieldValue("city", "")
     //     }
     // }, [stateId])
-
 
     // const handleClickLocationData = (data: any) => {
     //     if (data) {
@@ -376,11 +373,11 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     // }
 
     const handleFindLocation = () => {
-        setIsModalOpen(true)
-    }
+        setIsModalOpen(true);
+    };
 
     if (showError404 || (!siteId && !siteFetching)) {
-        return <Error404Container />
+        return <Error404Container />;
     }
 
     return (
@@ -405,8 +402,15 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                         {/* Name */}
                                         <div>
-                                            <label htmlFor="name" className="block text-md font-medium mb-2">{t("site.site_name")}<span className='text-red-600'>*</span></label>
-                                            <InputIcon id="name" type="text" placeholder={t("site.enter_site_name")} {...getFieldProps("name")}
+                                            <label htmlFor="name" className="block text-md font-medium mb-2">
+                                                {t("site.site_name")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <InputIcon
+                                                id="name"
+                                                type="text"
+                                                placeholder={t("site.enter_site_name")}
+                                                {...getFieldProps("name")}
                                                 onKeyDown={(e) => {
                                                     const allowedRegex = /^[a-zA-Z0-9 ]$/;
                                                     if (
@@ -423,7 +427,10 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Email */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">{t("site.email")}<span className='text-red-600'>*</span></label>
+                                            <label className="block text-md font-medium mb-2">
+                                                {t("site.email")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
                                             <InputIcon
                                                 type="email"
                                                 prefixIcon={<Mail className="text-primary" />}
@@ -435,7 +442,10 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Mobile */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">{t("site.mobile")}<span className='text-red-600'>*</span></label>
+                                            <label className="block text-md font-medium mb-2">
+                                                {t("site.mobile")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
                                             <PhoneInput
                                                 field={{
                                                     name: "mobile",
@@ -449,7 +459,10 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Location */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">{t("site.location")}<span className='text-red-600'>*</span></label>
+                                            <label className="block text-md font-medium mb-2">
+                                                {t("site.location")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
                                             <div className="relative">
                                                 <InputIcon
                                                     id="address"
@@ -471,18 +484,21 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                         {/* Country */}
                                         <div>
                                             {/* {CountrySelect} */}
-                                            <label className="block text-md font-medium mb-2">{t("site.country")}<span className='text-red-600'>*</span></label>
+                                            <label className="block text-md font-medium mb-2">
+                                                {t("site.country")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
                                             <Select
                                                 value={getFieldProps("countryId").value}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("countryId", value)
-                                                    setFieldValue("country", getCountryName(value)) // Set country name
-                                                    setCountryId(value)
-                                                    setFieldValue("stateId", "")
-                                                    setFieldValue("state", "") // Clear state name
-                                                    setFieldValue("cityId", "")
-                                                    setFieldValue("city", "") // Clear city name
-                                                    setStateId(undefined)
+                                                    setFieldValue("countryId", value);
+                                                    setFieldValue("country", getCountryName(value)); // Set country name
+                                                    setCountryId(value);
+                                                    setFieldValue("stateId", "");
+                                                    setFieldValue("state", ""); // Clear state name
+                                                    setFieldValue("cityId", "");
+                                                    setFieldValue("city", ""); // Clear city name
+                                                    setStateId(undefined);
                                                 }}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-md">
@@ -506,11 +522,11 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                             <Select
                                                 value={getFieldProps("stateId").value}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("stateId", value)
-                                                    setFieldValue("state", getStateName(value)) // Set state name
-                                                    setStateId(value)
-                                                    setFieldValue("cityId", "")
-                                                    setFieldValue("city", "") // Clear city name
+                                                    setFieldValue("stateId", value);
+                                                    setFieldValue("state", getStateName(value)); // Set state name
+                                                    setStateId(value);
+                                                    setFieldValue("cityId", "");
+                                                    setFieldValue("city", ""); // Clear city name
                                                 }}
                                                 disabled={!countryId}
                                             >
@@ -518,24 +534,23 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                     <SelectValue placeholder={t("site.select_state")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
-
                                                     {statesData?.length == 0 ? (
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
                                                             {t("site.this_country_has_not_state")}
                                                         </div>
-                                                    ) :
-                                                        (!countryId ? (
-                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                {t("site.select_country_first")}
-                                                            </div>
-                                                        ) : statesData && statesData?.length > 0 ? (
-                                                            statesData?.map((state: any) => (
-                                                                <SelectItem key={state._id} value={state._id} className="text-md">
-                                                                    {state.name}
-                                                                </SelectItem>
-                                                            ))
-                                                        ) : (""))}
-
+                                                    ) : !countryId ? (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("site.select_country_first")}
+                                                        </div>
+                                                    ) : statesData && statesData?.length > 0 ? (
+                                                        statesData?.map((state: any) => (
+                                                            <SelectItem key={state._id} value={state._id} className="text-md">
+                                                                {state.name}
+                                                            </SelectItem>
+                                                        ))
+                                                    ) : (
+                                                        ""
+                                                    )}
                                                 </SelectContent>
                                             </Select>
                                             <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
@@ -548,8 +563,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                             <Select
                                                 value={getFieldProps("cityId").value}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("cityId", value)
-                                                    setFieldValue("city", getCityName(value)) // Set city name
+                                                    setFieldValue("cityId", value);
+                                                    setFieldValue("city", getCityName(value)); // Set city name
                                                 }}
                                                 disabled={!countryId}
                                             >
@@ -557,66 +572,49 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                     <SelectValue placeholder={t("site.select_city")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
-
-                                                    {
-                                                        stateFetching ? (
+                                                    {stateFetching ? (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("common.loading")}
+                                                        </div>
+                                                    ) : statesData?.length == 0 ? (
+                                                        cityFetching ? (
                                                             <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                {t("common.loading")}
+                                                                {t("common.loading_cities")}
                                                             </div>
-                                                        ) : (statesData?.length == 0 ? (
-                                                            cityFetching ? (
-                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                    {t("common.loading_cities")}
-                                                                </div>
-                                                            ) : (
-                                                                citiesData && citiesData.length > 0 ? (
-                                                                    citiesData?.map((city: any) => (
-                                                                        <SelectItem key={city._id} value={city._id} className="text-md">
-                                                                            {city.name}
-                                                                        </SelectItem>
-                                                                    ))
-                                                                ) : (
-                                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                        {t("site.this_country_has_not_city")}
-                                                                    </div>
-                                                                )
-                                                            )
+                                                        ) : citiesData && citiesData.length > 0 ? (
+                                                            citiesData?.map((city: any) => (
+                                                                <SelectItem key={city._id} value={city._id} className="text-md">
+                                                                    {city.name}
+                                                                </SelectItem>
+                                                            ))
                                                         ) : (
-
-                                                            !stateId ? (
-                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                    {t("site.select_state_first")}
-                                                                </div>
-                                                            ) : (
-                                                                cityFetching ? (
-                                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                        {t("common.loading_cities")}
-                                                                    </div>
-                                                                ) : (
-                                                                    citiesData && citiesData.length > 0 ? (
-                                                                        citiesData?.map((city: any) => (
-                                                                            <SelectItem key={city._id} value={city._id} className="text-md">
-                                                                                {city.name}
-                                                                            </SelectItem>
-                                                                        ))
-                                                                    ) : (
-                                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                            {t("site.this_state_has_not_city")}
-                                                                        </div>
-                                                                    )
-                                                                )
-                                                            )
-
-
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("site.this_country_has_not_city")}
+                                                            </div>
                                                         )
-                                                        )
-                                                    }
-
+                                                    ) : !stateId ? (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("site.select_state_first")}
+                                                        </div>
+                                                    ) : cityFetching ? (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("common.loading_cities")}
+                                                        </div>
+                                                    ) : citiesData && citiesData.length > 0 ? (
+                                                        citiesData?.map((city: any) => (
+                                                            <SelectItem key={city._id} value={city._id} className="text-md">
+                                                                {city.name}
+                                                            </SelectItem>
+                                                        ))
+                                                    ) : (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("site.this_state_has_not_city")}
+                                                        </div>
+                                                    )}
                                                 </SelectContent>
                                             </Select>
                                             <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
-
                                     </div>
 
                                     {/* Submit Button */}
@@ -640,10 +638,9 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                         /> */}
                     </CardContent>
                 </Card>
-
             )}
         </>
     );
-}
+};
 
-export default EditSite
+export default EditSite;

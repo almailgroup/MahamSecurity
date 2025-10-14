@@ -106,17 +106,12 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
 
                         // Update Formik field when language changes
                         if (termsAndConditionData) {
-                            setFieldValue(
-                                "description",
-                                termsAndConditionData[newLang]?.description || ""
-                            );
+                            setFieldValue("description", termsAndConditionData[newLang]?.description || "");
                         }
                     }}
                 >
                     <TabsList className={`w-max gap-3 p-2 ${lng === "ar" ? "flex-row-reverse" : ""}`}>
-                        <TabsTrigger value="en">
-                            {t("language.english")}
-                        </TabsTrigger>
+                        <TabsTrigger value="en">{t("language.english")}</TabsTrigger>
                         <TabsTrigger value="ar">{t("language.arabic")}</TabsTrigger>
                     </TabsList>
 
@@ -127,31 +122,19 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
                                     <ReactQuill
                                         className="[&_.ql-editor]:h-[517px]"
                                         value={values.description}
-                                        onChange={(value: any) =>
-                                            setFieldValue("description", value)
-                                        }
+                                        onChange={(value: any) => setFieldValue("description", value)}
                                     />
-                                    {touched.description &&
-                                        typeof errors?.description === "string" && (
-                                            <span
-                                                className="text-danger"
-                                                style={{ bottom: "-18px", fontSize: "14px", color: "red" }}
-                                            >
-                                                {errors.description}
-                                            </span>
-                                        )}
+                                    {touched.description && typeof errors?.description === "string" && (
+                                        <span className="text-danger" style={{ bottom: "-18px", fontSize: "14px", color: "red" }}>
+                                            {errors.description}
+                                        </span>
+                                    )}
                                 </CardContent>
                                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                    {([UserType.COMPANY, UserType.ADMIN].includes(
-                                        adminData.userType
-                                    ) ||
-                                        ([UserType.SUB_ADMIN].includes(
-                                            adminData.userType
-                                        ) &&
+                                    {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
+                                        ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_cms_update")) ||
-                                        ([UserType.SUPERVISOR].includes(
-                                            adminData.userType
-                                        ) &&
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                             permissions.includes("company_cms_update"))) && (
                                             <Button
                                                 type="submit"
@@ -176,22 +159,14 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
                                     <ReactQuill
                                         className="[&_.ql-editor]:h-[517px]"
                                         value={values.description}
-                                        onChange={(value: any) =>
-                                            setFieldValue("description", value)
-                                        }
+                                        onChange={(value: any) => setFieldValue("description", value)}
                                     />
                                 </CardContent>
                                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                    {([UserType.COMPANY, UserType.ADMIN].includes(
-                                        adminData.userType
-                                    ) ||
-                                        ([UserType.SUB_ADMIN].includes(
-                                            adminData.userType
-                                        ) &&
+                                    {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
+                                        ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_cms_update")) ||
-                                        ([UserType.SUPERVISOR].includes(
-                                            adminData.userType
-                                        ) &&
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                             permissions.includes("company_cms_update"))) && (
                                             <Button
                                                 type="submit"

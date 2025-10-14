@@ -1,17 +1,17 @@
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
-import H5 from "@/components/ui/h5"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import Image from "next/image"
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import H5 from "@/components/ui/h5";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-type Props = {
-}
+type Props = {};
 
 const DebitCard = ({ }: Props) => {
     return (
         <Card className="">
-            <CardHeader className="pb-0 xl:pb-0"><H5>Debit card</H5></CardHeader>
+            <CardHeader className="pb-0 xl:pb-0">
+                <H5>Debit card</H5>
+            </CardHeader>
             <CardContent>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Input type="text" placeholder="Full Name here" className="" />
@@ -20,7 +20,9 @@ const DebitCard = ({ }: Props) => {
                     <Input type="text" placeholder="CVC" className="" />
                 </div>
                 <div className="">
-                    <label htmlFor="" className="my-3 block">Expiration Date</label>
+                    <label htmlFor="" className="my-3 block">
+                        Expiration Date
+                    </label>
                     <Select>
                         <SelectTrigger className="my-3">
                             <SelectValue placeholder="Select Month" />
@@ -59,10 +61,12 @@ const DebitCard = ({ }: Props) => {
                 </div>
             </CardContent>
             <CardFooter className="justify-end pt-0 xl:pt-0">
-                <Button className="" size={'sm'}>Submit</Button>
+                <Button className="" size={"sm"}>
+                    Submit
+                </Button>
             </CardFooter>
         </Card>
-    )
-}
+    );
+};
 
-export default DebitCard
+export default DebitCard;

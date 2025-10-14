@@ -1,14 +1,14 @@
-"use server"
+"use server";
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 
 export interface DataResponse {
-  data?: any
-  meta?: any
-  error?: any
-  message?: string
-  status: 1
+  data?: any;
+  meta?: any;
+  error?: any;
+  message?: string;
+  status: 1;
 }
 
 export interface NotificationPayload {
@@ -33,14 +33,16 @@ export interface PushNotification {
 export async function subscribeToken(payload: PushNotification) {
   try {
     const response = await createAxiosPrivate().post(ADMIN_API_URL.notificationPushToken, payload);
-    const responseDataObject: DataResponse = response.data
-    return responseDataObject
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 
@@ -59,11 +61,13 @@ export async function notificationList(payload: NotificationListPayload) {
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 
@@ -73,11 +77,13 @@ export async function readNotification(notificationId: string) {
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 
@@ -87,11 +93,13 @@ export async function readAllNotification() {
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 
@@ -101,11 +109,13 @@ export async function deleteNotification(notificationId: string) {
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 
@@ -115,10 +125,12 @@ export async function deleteAllNotification() {
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }

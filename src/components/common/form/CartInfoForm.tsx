@@ -1,7 +1,7 @@
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 
-type CartInfoFormProps = {}
+type CartInfoFormProps = {};
 
 const CartInfoForm = ({ }: CartInfoFormProps) => {
     return (
@@ -26,14 +26,19 @@ const CartInfoForm = ({ }: CartInfoFormProps) => {
             </div>
             <div className="mb-3">
                 <label className="text-sm mb-1 inline-block">Upload Documentation</label>
-                <Input type="file" className="block w-full px-2 text-sm text-secondary file:mt-1 file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-medium file:bg-primary/30 file:text-primary hover:file:bg-primary/80 hover:file:text-white"/>
+                <Input
+                    type="file"
+                    className="block w-full px-2 text-sm text-secondary file:mt-1 file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-medium file:bg-primary/30 file:text-primary hover:file:bg-primary/80 hover:file:text-white"
+                />
             </div>
             <div className="flex items-center gap-3">
-                <Checkbox className='h-4 w-4' id="check" />
-                <label htmlFor="check" className="text-sm">All the above information is correct</label>
+                <Checkbox className="h-4 w-4" id="check" />
+                <label htmlFor="check" className="text-sm">
+                    All the above information is correct
+                </label>
             </div>
         </form>
-    )
-}
+    );
+};
 
-export default CartInfoForm
+export default CartInfoForm;

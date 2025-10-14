@@ -1,45 +1,45 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import { getGuardList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction"
-import Loading from "../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import Swal from "sweetalert2"
-import ImagePreviewModal from "../ImagePreviewModal"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import moment from "moment"
-import { useRouter, useSearchParams } from "next/navigation"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import { getGuardList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import Swal from "sweetalert2";
+import ImagePreviewModal from "../ImagePreviewModal";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import moment from "moment";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { handleApiError } from "@/lib/validation"
-import { UserType } from "@/actions/clientCommon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
-import { useAppNavigation } from "@/hooks/useAppNavigation"
+import { handleApiError } from "@/lib/validation";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 type Guard = {
-    _id: string
-    profileImage?: string
-    name: string
-    email: string
-    isActive: boolean
-    joinDate: string
-    guardType: string
-}
+    _id: string;
+    profileImage?: string;
+    name: string;
+    email: string;
+    isActive: boolean;
+    joinDate: string;
+    guardType: string;
+};
 
-const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const { navigateTo } = useAppNavigation();
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
-    const [imagePreviewModal, setImagePreviewModal] = useState(false)
-    const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+    const [searchText, setSearchText] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+    const [imagePreviewModal, setImagePreviewModal] = useState(false);
+    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
     const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
     const [viewData, setViewData] = useState<Guard | null>(null);
@@ -50,7 +50,6 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
     const { permissions } = permissionProvider();
 
     const [statusFilter, setStatusFilter] = useState("");
-
 
     // Create query key for react-query
     const {
@@ -63,7 +62,6 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
             [currentPage, limit, searchText, statusFilter, companyId]
         ),
         async () => {
-
             let isActive;
             if (statusFilter === "active") isActive = 1;
             else if (statusFilter === "inactive") isActive = 2;
@@ -77,7 +75,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
             };
             const response = await getGuardList(params);
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             setTotal(response.meta.total);
             return response.data;
@@ -91,26 +89,26 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
 
     // Handle search input
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     // Handle page change
     const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
+        setCurrentPage(page);
+    };
 
     // Handle rows per page change
     const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
+        setLimit(newLimit);
+        setCurrentPage(1); // Reset to first page when changing limit
+    };
 
     // Handle edit Guard
     const handleEditData = (data: Guard) => {
-        setEditData(data)
+        setEditData(data);
         router.push(`edit?id=${data?._id}`);
-    }
+    };
 
     // Handle edit Guard
     const handleViewData = (data: Guard) => {
@@ -121,14 +119,15 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
 
     // Handle image modal close
     const handleImageModalClose = () => {
-        setImagePreviewLink("")
-        setImagePreviewModal(false)
-    }
+        setImagePreviewLink("");
+        setImagePreviewModal(false);
+    };
 
     const handleChangeStatus = async (data: any) => {
         const confirmed = await Swal.fire({
             title: t("guard_module.statusConfirmTitle"),
-            text: `${t("guard_module.statusConfirmText")} ${data.isActive === 1 ? t("common.inactive") : t("common.active")} ${data?.name} ?`,
+            text: `${t("guard_module.statusConfirmText")} ${data.isActive === 1 ? t("common.inactive") : t("common.active")
+                } ${data?.name} ?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -144,15 +143,14 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                     } else {
                         Swal.fire(
                             "Success",
-                            `${data.name} ${data.isActive == 1 ? "inactive" : "active"
-                            } successfully`,
+                            `${data.name} ${data.isActive == 1 ? "inactive" : "active"} successfully`,
                             "success"
                         );
                         refetch();
                     }
                 } catch (error: any) {
                     Swal.fire(t("common.error"), error.message || t("common.failedToUpdate"), "error");
-                    return false
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
@@ -173,33 +171,35 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    const response = await deleteGuardApi(data._id)
+                    const response = await deleteGuardApi(data._id);
                     if (response.status == 2) {
                         Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                         return false;
                     } else {
-                        Swal.fire("Success", `${data.name} guard deleted successfully`, "success")
-                        return true
+                        Swal.fire("Success", `${data.name} guard deleted successfully`, "success");
+                        return true;
                     }
                 } catch (error: any) {
-                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
-                    return false
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
-        })
+        });
 
         if (confirmed.isConfirmed) {
-            refetch() // Refresh data after deletion
+            refetch(); // Refresh data after deletion
         }
-    }
+    };
 
     // Define table columns
     const columns: ColumnDef<Guard>[] = [
         {
             accessorKey: "id",
             header: t("guard_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         // {
         //     accessorKey: "profileImage",
@@ -257,8 +257,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
 
                 const canUpdateStatus =
                     [UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                        permissions.includes("guard_update"));
+                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_update"));
 
                 // Create the badge element that's used in both cases
                 const badgeElement = (
@@ -288,36 +287,34 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                 );
             },
         },
-    ]
+    ];
 
     const isSite = [UserType.SITES].includes(adminData.userType);
     const isAdmin = [UserType.ADMIN].includes(adminData.userType);
     const isSubAdminWithPermissions =
-        [UserType.SUB_ADMIN].includes(adminData.userType) &&
-        (permissions.includes("company_guard_view"));
+        [UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_guard_view");
 
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
-    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-        permissions.includes("guard_view") ||
-        permissions.includes("guard_update") ||
-        permissions.includes("guard_delete")
-    );
+    const isSupervisorWithPermissions =
+        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        (permissions.includes("guard_view") ||
+            permissions.includes("guard_update") ||
+            permissions.includes("guard_delete"));
     {
-        (isSite || isAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions) && columns.push(
-            {
+        (isSite || isAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions) &&
+            columns.push({
                 id: "actions",
                 header: t("company_module.actions"),
                 cell: ({ row }) => {
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {(
-                                    [UserType.ADMIN].includes(adminData.userType) ||
-                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_guard_view")) ||
+                                {([UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("company_guard_view")) ||
                                     [UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_view")) ||
-                                    adminData.userType === UserType.SITES
-                                ) && (
+                                    adminData.userType === UserType.SITES) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -339,7 +336,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                         {!companyId && (
                                             <>
                                                 {([UserType.COMPANY].includes(adminData.userType) ||
-                                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_update"))) && (
+                                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                        permissions.includes("guard_update"))) && (
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
                                                                 <Button
@@ -357,7 +355,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                                     )}
 
                                                 {([UserType.COMPANY].includes(adminData.userType) ||
-                                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_delete"))) && (
+                                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                        permissions.includes("guard_delete"))) && (
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
                                                                 <Button
@@ -379,10 +378,9 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                 )}
                             </div>
                         </TooltipProvider>
-                    )
+                    );
                 },
-            }
-        )
+            });
     }
 
     return (
@@ -429,17 +427,15 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                         <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("company")}>
                             <ArrowLeft className="me-1" /> {t("general_module.back")}
                         </Button>
-                    ) :
-                        (
-                            ([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                    permissions.includes("guard_add"))) && (
-                                <Button type="button" onClick={() => router.push("add")}>
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    {t("guard_module.add_guard")}
-                                </Button>
-                            )
+                    ) : (
+                        ([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_add"))) && (
+                            <Button type="button" onClick={() => router.push("add")}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t("guard_module.add_guard")}
+                            </Button>
                         )
+                    )
                 }
             />
             {imagePreviewModal && (
@@ -450,7 +446,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                 />
             )}
         </>
-    )
-}
+    );
+};
 
-export default GuardList
+export default GuardList;

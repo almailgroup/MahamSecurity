@@ -1,9 +1,6 @@
 "use client";
 import Image from "next/image";
-import {
-  Dialog,
-  DialogContent
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 export interface CommonModalTypeProps {
   modalOpen: boolean;
@@ -12,23 +9,24 @@ export interface CommonModalTypeProps {
   imageDescription?: any;
 }
 
-const ImagePreviewModal: React.FC<CommonModalTypeProps> = ({
-  modalOpen,
-  modelClose,
-  imagePreview,
-}) => {
+const ImagePreviewModal: React.FC<CommonModalTypeProps> = ({ modalOpen, modelClose, imagePreview }) => {
   const handleClose = () => {
     modelClose();
   };
   return (
     <Dialog open={modalOpen} onOpenChange={handleClose}>
       <DialogContent className="flex items-center justify-center border-input border shadow-none py-10">
-      {
-        imagePreview &&
+        {imagePreview && (
           <div className="w-full">
-            <Image src={imagePreview} alt="Selected" className="w-full h-full object-contain max-h-[400px]" height={300} width={353} />
+            <Image
+              src={imagePreview}
+              alt="Selected"
+              className="w-full h-full object-contain max-h-[400px]"
+              height={300}
+              width={353}
+            />
           </div>
-        }
+        )}
       </DialogContent>
     </Dialog>
   );

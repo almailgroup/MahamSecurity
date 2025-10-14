@@ -1,13 +1,13 @@
-import TableDemo from "@/components/common/tables/TableDemo"
+import TableDemo from "@/components/common/tables/TableDemo";
 
-type Props = {}
+type Props = {};
 
-function Page({}: Props) {
+function Page({ }: Props) {
   return (
     <div>
-        <TableDemo />
+      <TableDemo />
     </div>
-  )
+  );
 }
 
-export default Page
+export default Page;

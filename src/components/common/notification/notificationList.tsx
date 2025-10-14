@@ -21,7 +21,7 @@ import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import NotificationListSkeleton from "./NotificationListSkeleton";
 import { SocketContext } from "@/context/SocketProvider";
-import { useAuthStore } from "@/hooks/useAuthStore"
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 const NotificationList = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
@@ -33,7 +33,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
     const [notificationAllData, setNotificationAllData] = useState<any[]>([]);
     const useStore = useAuthStore();
     const { adminData } = useStore();
-    const { setNotificationCount, notificationData, connected } = useContext(SocketContext)
+    const { setNotificationCount, notificationData, connected } = useContext(SocketContext);
 
     useEffect(() => {
         if (!connected) return;
@@ -77,7 +77,6 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
     };
 
     const handleNotificationClick = (notification: (typeof notifications)[0]) => {
-
         setOpenViewModal(true);
         setSelectedNotification(notification);
         !notification.isRead && markNotificationAsRead(notification?._id);
@@ -86,9 +85,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
     const markNotificationAsRead = async (notificationId: string) => {
         try {
             await readNotification(notificationId);
-            setNotificationAllData((prev) =>
-                prev.map((n) => (n._id === notificationId ? { ...n, isRead: true } : n))
-            );
+            setNotificationAllData((prev) => prev.map((n) => (n._id === notificationId ? { ...n, isRead: true } : n)));
 
             if (!connected) setNotificationCount((count: number) => Math.max(0, count - 1));
         } catch (error) {
@@ -96,10 +93,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
-    const {
-        data: notifications,
-        isFetching: isNotificationsLoading,
-    } = useQuery(
+    const { data: notifications, isFetching: isNotificationsLoading } = useQuery(
         ["notification-list", currentPage, limit],
         async () => {
             const response = await notificationList({ page: currentPage, limit });
@@ -119,7 +113,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
     );
 
     const groupedNotifications = useMemo(() => {
-        const groups: Record<string, any[]> = {}
+        const groups: Record<string, any[]> = {};
         notificationAllData?.forEach((notification: any) => {
             const groupKey = moment(notification.createdAt).calendar(null, {
                 sameDay: `[${t("notification.group.today")}]`,
@@ -127,14 +121,14 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                 lastDay: `[${t("notification.group.yesterday")}]`,
                 lastWeek: `[${t("notification.group.last_week")}]`,
                 sameElse: "MMMM D, YYYY",
-            })
+            });
             if (!groups[groupKey]) {
-                groups[groupKey] = []
+                groups[groupKey] = [];
             }
-            groups[groupKey].push(notification)
-        })
-        return groups
-    }, [notificationAllData, t])
+            groups[groupKey].push(notification);
+        });
+        return groups;
+    }, [notificationAllData, t]);
 
     const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
@@ -165,14 +159,14 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
         });
 
         if (confirmed.isConfirmed) {
-            setNotificationAllData((prev) => prev.filter((n) => {
-
-                if (n._id === data._id && !n.isRead) {
-                    if (!connected) setNotificationCount((count: number) => Math.max(0, count - 1));
-                }
-                return n._id !== data._id
-            }
-            ));
+            setNotificationAllData((prev) =>
+                prev.filter((n) => {
+                    if (n._id === data._id && !n.isRead) {
+                        if (!connected) setNotificationCount((count: number) => Math.max(0, count - 1));
+                    }
+                    return n._id !== data._id;
+                })
+            );
             setTotalNotifications((prev) => prev - 1);
         }
     };
@@ -241,9 +235,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
         });
 
         if (confirmed.isConfirmed) {
-            setNotificationAllData((prev) =>
-                prev.map((n) => ({ ...n, isRead: true }))
-            );
+            setNotificationAllData((prev) => prev.map((n) => ({ ...n, isRead: true })));
             if (!connected) setNotificationCount(0);
         }
     };
@@ -253,25 +245,27 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
         setCurrentPage(currentPage + 1);
     };
 
-
-
     return (
         <>
             <Card>
-                {notificationAllData?.length > 0 && <CardHeader className="flex-row items-center justify-end pb-2 xl:pb-2 gap-3">
-                    <Button size="sm" variant="lightPrimary" onClick={handleReadAll}>
-                        {t("notification.read_all")}
-                    </Button>
-                    <Button size="sm" variant="lightDanger" onClick={handleDeleteAll}>
-                        {t("notification.delete_all")}
-                    </Button>
-                </CardHeader>}
-                {notificationAllData.length === 0 && !isNotificationsLoading ? <div className="h-[calc(85vh-50px)] flex items-center justify-center p-4">
-                    <div className="flex items-center justify-center flex-col gap-4">
-                        <BellOff className="w-10 h-10 text-gray-500 mb-4" />
-                        <h3 className="text-xl font-semibold">{t("notification.no_notifications")}</h3>
+                {notificationAllData?.length > 0 && (
+                    <CardHeader className="flex-row items-center justify-end pb-2 xl:pb-2 gap-3">
+                        <Button size="sm" variant="lightPrimary" onClick={handleReadAll}>
+                            {t("notification.read_all")}
+                        </Button>
+                        <Button size="sm" variant="lightDanger" onClick={handleDeleteAll}>
+                            {t("notification.delete_all")}
+                        </Button>
+                    </CardHeader>
+                )}
+                {notificationAllData.length === 0 && !isNotificationsLoading ? (
+                    <div className="h-[calc(85vh-50px)] flex items-center justify-center p-4">
+                        <div className="flex items-center justify-center flex-col gap-4">
+                            <BellOff className="w-10 h-10 text-gray-500 mb-4" />
+                            <h3 className="text-xl font-semibold">{t("notification.no_notifications")}</h3>
+                        </div>
                     </div>
-                </div> :
+                ) : (
                     <CardContent className="grid grid-cols-1 gap-x-6 gap-y-4">
                         {Object.entries(groupedNotifications).map(([groupLabel, notifications]) => (
                             <div key={groupLabel} className="space-y-2">
@@ -280,7 +274,8 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                     {notifications.map((notification: any, index: number) => (
                                         <Card
                                             key={index}
-                                            className={`${!notification.isRead ? "bg-primary/10" : ""} dark:border-white/10 p-3 cursor-pointer`}
+                                            className={`${!notification.isRead ? "bg-primary/10" : ""
+                                                } dark:border-white/10 p-3 cursor-pointer`}
                                             onClick={() => handleNotificationClick(notification)}
                                         >
                                             <CardContent className="p-0 xl:p-0">
@@ -299,7 +294,10 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                                         <div className="flex flex-col gap-1.5">
                                                             <p className="font-medium text-base">{notification.sender.name}</p>
                                                             <p className="line-clamp-1 text-secondary/80 dark:text-white/70">
-                                                                <NotificationDescription notification={notification} userType={adminData?.userType} />
+                                                                <NotificationDescription
+                                                                    notification={notification}
+                                                                    userType={adminData?.userType}
+                                                                />
                                                             </p>
                                                             <p className="text-sm flex items-center gap-2">
                                                                 <Clock size={17} className="text-secondary/50 dark:text-primary/50" />
@@ -314,7 +312,10 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                                         <Button
                                                             className="p-0 size-8 hover:bg-red-600/90 hover:text-white"
                                                             variant="lightDanger"
-                                                            onClick={(e) => { e.stopPropagation(); handleDelete(notification) }}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleDelete(notification);
+                                                            }}
                                                         >
                                                             <Trash2 size={20} />
                                                         </Button>
@@ -326,8 +327,9 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                 </div>
                             </div>
                         ))}
-                    </CardContent>}
-                {isNotificationsLoading && clickNextPage ?
+                    </CardContent>
+                )}
+                {isNotificationsLoading && clickNextPage ? (
                     <>
                         <NotificationListSkeleton />
                         <NotificationListSkeleton />
@@ -335,20 +337,16 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                         <NotificationListSkeleton />
                         <NotificationListSkeleton />
                     </>
-                    : notificationAllData?.length > 0 &&
+                ) : (
+                    notificationAllData?.length > 0 &&
                     notificationAllData?.length < totalNotifications && (
                         <div className="flex items-center justify-end space-x-2 py-4">
-                            <Button
-                                size="sm"
-                                variant="link"
-                                className="flex mx-auto mt-1 mb-2 text-xs"
-                                onClick={handleNext}
-                            >
+                            <Button size="sm" variant="link" className="flex mx-auto mt-1 mb-2 text-xs" onClick={handleNext}>
                                 {t("common.view_more")}
                             </Button>
                         </div>
                     )
-                }
+                )}
             </Card>
             <NotificationViewModal
                 open={openViewModal}

@@ -1,13 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, Dot, LucideIcon } from "lucide-react";
+import { ChevronDown, Dot } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
-import { DropdownMenu, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { DropdownMenuArrow } from "@radix-ui/react-dropdown-menu";
 
 type Submenu = {
@@ -42,7 +49,7 @@ export function CollapseMenuButton({
   activeInnerCollapseValue,
   setActiveInnerCollaseValue,
   isNestedMenu,
-  lang
+  lang,
 }: CollapseMenuButtonProps) {
   const handleInnerCollapse = (value: string) => {
     if (value !== activeInnerCollapseValue) {
@@ -52,15 +59,37 @@ export function CollapseMenuButton({
     }
   };
   return isOpen ? (
-    <Collapsible open={label === activeCollapseValue} onOpenChange={() => handleCollapse(label)} className={`w-full ${isNestedMenu ? "ps-4" : ""}`}>
+    <Collapsible
+      open={label === activeCollapseValue}
+      onOpenChange={() => handleCollapse(label)}
+      className={`w-full ${isNestedMenu ? "ps-4" : ""}`}
+    >
       <CollapsibleTrigger className="[&[data-state=open]>div>div>svg]:rotate-180 mb-1" asChild>
-        <Button variant={active ? "white" : "ghost"} className={cn("w-full justify-start h-10 text-white/80 hover:text-white bg-opacity-30 hover:bg-primary/30", active ? "text-white bg-primary" : "")}>
+        <Button
+          variant={active ? "white" : "ghost"}
+          className={cn(
+            "w-full justify-start h-10 text-white/80 hover:text-white bg-opacity-30 hover:bg-primary/30",
+            active ? "text-white bg-primary" : ""
+          )}
+        >
           <div className={cn("w-full items-center flex justify-between", lang === "ar" ? "flex-row-reverse" : "")}>
             <div className={cn("flex items-center gap-3", lang === "ar" ? "flex-row-reverse" : "")}>
               {icon && <span className="">{icon}</span>}
-              <p className={cn("max-w-[150px] truncate", isOpen ? "translate-x-0 opacity-100" : "-translate-x-96 opacity-0")}>{label}</p>
+              <p
+                className={cn(
+                  "max-w-[150px] truncate",
+                  isOpen ? "translate-x-0 opacity-100" : "-translate-x-96 opacity-0"
+                )}
+              >
+                {label}
+              </p>
             </div>
-            <div className={cn("whitespace-nowrap", isOpen ? "translate-x-0 opacity-100" : "-translate-x-96 opacity-0")}>
+            <div
+              className={cn(
+                "whitespace-nowrap",
+                isOpen ? "translate-x-0 opacity-100" : "-translate-x-96 opacity-0"
+              )}
+            >
               <ChevronDown size={18} className="transition-transform duration-200" />
             </div>
           </div>
@@ -69,16 +98,31 @@ export function CollapseMenuButton({
       <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
         {submenus.map(({ href, label, active, nestedSubMenu }, index) => (
           <div key={index}>
-            {
-              !nestedSubMenu && (
-                <Button variant={active ? "white" : "ghost"} className={cn("w-full justify-start h-10 mb-1 text-white/80 hover:text-white bg-opacity-30 hover:bg-primary/30", active ? "text-white" : "", lang === "ar" ? "flex-row-reverse" : "")} asChild>
-                  <Link href={href} className="w-full flex items-center gap-3">
-                    <span className=""><Dot size={18} /></span>
-                    <p className={cn("max-w-[170px] truncate", isOpen ? "translate-x-0 opacity-100" : "-translate-x-96 opacity-0")}>{label}</p>
-                  </Link>
-                </Button>
-              )
-            }
+            {!nestedSubMenu && (
+              <Button
+                variant={active ? "white" : "ghost"}
+                className={cn(
+                  "w-full justify-start h-10 mb-1 text-white/80 hover:text-white bg-opacity-30 hover:bg-primary/30",
+                  active ? "text-white" : "",
+                  lang === "ar" ? "flex-row-reverse" : ""
+                )}
+                asChild
+              >
+                <Link href={href} className="w-full flex items-center gap-3">
+                  <span className="">
+                    <Dot size={18} />
+                  </span>
+                  <p
+                    className={cn(
+                      "max-w-[170px] truncate",
+                      isOpen ? "translate-x-0 opacity-100" : "-translate-x-96 opacity-0"
+                    )}
+                  >
+                    {label}
+                  </p>
+                </Link>
+              </Button>
+            )}
             {nestedSubMenu && nestedSubMenu.length > 0 && (
               <CollapseMenuButton
                 label={label}
@@ -94,7 +138,7 @@ export function CollapseMenuButton({
           </div>
         ))}
       </CollapsibleContent>
-    </Collapsible >
+    </Collapsible>
   ) : (
     <DropdownMenu>
       <TooltipProvider disableHoverableContent>
@@ -103,13 +147,14 @@ export function CollapseMenuButton({
             <DropdownMenuTrigger asChild>
               <Button
                 variant={active ? "white" : "ghost"}
-                className={cn("w-full justify-start h-10 mb-1 text-white hover:text-white bg-opacity-20 hover:bg-white/20", active ? "dark:bg-primary" : "")}
+                className={cn(
+                  "w-full justify-start h-10 mb-1 text-white hover:text-white bg-opacity-20 hover:bg-white/20",
+                  active ? "dark:bg-primary" : ""
+                )}
               >
                 <div className="w-full items-center flex justify-between">
                   <div className="flex items-center">
-                    <span className={cn(isOpen === false ? "" : "me-4")}>
-                      {icon}
-                    </span>
+                    <span className={cn(isOpen === false ? "" : "me-4")}>{icon}</span>
                     <p
                       className={cn(
                         "max-w-[200px] truncate",

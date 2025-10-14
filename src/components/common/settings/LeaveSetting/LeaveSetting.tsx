@@ -1,15 +1,15 @@
-"use client"
+"use client";
 
 import { createLeaveSettings, CreateLeaveSettingsPayload, getLeaveSetting } from "@/actions/profileAction";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { leaveSettingValidationSchema } from "@/validation/validations";
 // import { leaveSettingsValidationSchema } from "@/validation/validations";
 import { ErrorMessage, FormikProvider, useFormik } from "formik";
 import { Loader } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import Loading2 from "../../loader2";
@@ -29,7 +29,7 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
         async () => {
             const response = await getLeaveSetting({});
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             return response?.data;
         },
@@ -54,7 +54,7 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
                     toast.success(response.message);
                     // Reset form dirty state after successful save
                     formik.resetForm({
-                        values: formik.values
+                        values: formik.values,
                     });
                     // Optionally refetch the data to get updated values from server
                     queryClient.invalidateQueries(["getLeaveSettingData"]);
@@ -87,19 +87,17 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
             } catch (error) {
                 setBtnLoading(false);
             }
-
         },
     });
 
-    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik;
 
     return (
         <div className="flex justify-start">
-
             <Card className="w-full max-w-md">
-                {isFetching || isLeaveSettingLoading ?
+                {isFetching || isLeaveSettingLoading ? (
                     <Loading2 />
-                    :
+                ) : (
                     <>
                         <CardContent>
                             <FormikProvider value={formik}>
@@ -124,7 +122,11 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <ErrorMessage name="annualPaidLeave" component="span" className="text-red-600 text-sm" />
+                                            <ErrorMessage
+                                                name="annualPaidLeave"
+                                                component="span"
+                                                className="text-red-600 text-sm"
+                                            />
                                         </div>
 
                                         <div>
@@ -146,7 +148,11 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <ErrorMessage name="annualCompOffsLeave" component="span" className="text-red-600 text-sm" />
+                                            <ErrorMessage
+                                                name="annualCompOffsLeave"
+                                                component="span"
+                                                className="text-red-600 text-sm"
+                                            />
                                         </div>
 
                                         <div>
@@ -168,23 +174,28 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <ErrorMessage name="annualFloaterLeave" component="span" className="text-red-600 text-sim" />
+                                            <ErrorMessage
+                                                name="annualFloaterLeave"
+                                                component="span"
+                                                className="text-red-600 text-sim"
+                                            />
                                         </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_setting_update"))) && (
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                permissions.includes("leave_setting_update"))) && (
                                                 <Button type="submit" disabled={btnLoading || !formik.dirty} className="w-full">
                                                     {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("auth.save")}
                                                 </Button>
                                             )}
-
                                     </div>
                                 </form>
                             </FormikProvider>
                         </CardContent>
-                    </>}
+                    </>
+                )}
             </Card>
         </div>
-    )
-}
+    );
+};
 
-export default LeaveSettings
+export default LeaveSettings;

@@ -1,30 +1,30 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Edit, Plus, Trash2 } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import Loading from "../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import Swal from "sweetalert2"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { handleApiError } from "@/lib/validation"
-import { deleteShifting, shiftingList, updateShiftingStatus } from "@/actions/shiftingAction"
-import ShiftingModal from "@/modals/ShiftingModal"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Edit, Plus, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import Swal from "sweetalert2";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { handleApiError } from "@/lib/validation";
+import { deleteShifting, shiftingList, updateShiftingStatus } from "@/actions/shiftingAction";
+import ShiftingModal from "@/modals/ShiftingModal";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import moment from "moment"
-import { UserType } from "@/actions/clientCommon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
+import moment from "moment";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 interface Shift {
     _id: string;
     site?: {
         name: string;
-        isDeleted: number
+        isDeleted: number;
     };
     shiftName: string;
     startTime: string;
@@ -45,32 +45,39 @@ interface ShiftingData {
     description?: string;
 }
 
-const ShiftList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
-    const [openModal, setOpenModal] = useState(false)
+const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
+    const [searchText, setSearchText] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+    const [openModal, setOpenModal] = useState(false);
     const [editData, setEditData] = useState<ShiftingData | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
 
-    const { data: listData, isFetching, refetch } = useQuery(
-        useMemo(() => ["shift-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
+    const {
+        data: listData,
+        isFetching,
+        refetch,
+    } = useQuery(
+        useMemo(
+            () => ["shift-list", currentPage, limit, searchText, filterOption],
+            [currentPage, limit, searchText, filterOption]
+        ),
         async () => {
             const response = await shiftingList({
                 search: searchText,
                 page: currentPage,
                 limit: limit,
                 isActive: filterOption,
-            })
+            });
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
-            setTotal(response.meta.total)
-            return response.data
+            setTotal(response.meta.total);
+            return response.data;
         },
         {
             enabled: true,
@@ -80,31 +87,31 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
 
     // Handle search input
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     // Handle page change
     const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
+        setCurrentPage(page);
+    };
 
     // Handle rows per page change
     const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
+        setLimit(newLimit);
+        setCurrentPage(1); // Reset to first page when changing limit
+    };
 
     const handleEditData = (data: any) => {
-        setEditData(data)
-        setOpenModal(true)
-    }
+        setEditData(data);
+        setOpenModal(true);
+    };
 
     // Handle modal close
     const handleModalClose = () => {
-        setOpenModal(false)
-        setEditData(null)
-    }
+        setOpenModal(false);
+        setEditData(null);
+    };
 
     const handleChangeStatus = async (data: Shift) => {
         const action = data.isActive === 1 ? t("common.inactive") : t("common.active");
@@ -127,11 +134,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                         Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToUpdate"), "error");
                         return false;
                     } else {
-                        Swal.fire(
-                            t("common.success"),
-                            t("shifting.statusSuccess", { status }),
-                            "success"
-                        );
+                        Swal.fire(t("common.success"), t("shifting.statusSuccess", { status }), "success");
                         return true;
                     }
                 } catch (error: any) {
@@ -165,11 +168,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                         Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                         return false;
                     } else {
-                        Swal.fire(
-                            t("common.success"),
-                            t("shifting.deleteSuccess", { shiftName: data.shiftName }),
-                            "success"
-                        );
+                        Swal.fire(t("common.success"), t("shifting.deleteSuccess", { shiftName: data.shiftName }), "success");
                         refetch();
                         return true;
                     }
@@ -190,7 +189,9 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         // Replace your existing site name column with this updated version
         {
@@ -204,10 +205,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                     <div className="flex flex-col items-start gap-1">
                         <span className="text-sm">{data.site?.name || data.name}</span>
                         {siteStatus !== 1 && siteStatus !== undefined && (
-                            <Badge
-                                variant="lightDanger"
-                                className="text-xs px-1.5 py-0.5"
-                            >
+                            <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
                             </Badge>
                         )}
@@ -244,11 +242,8 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 const isSiteUser = adminData?.userType === UserType.SITES;
 
                 const canUpdateStatus =
-                    row?.original?.site?.isDeleted === 0 && [UserType.COMPANY].includes(adminData.userType) ||
-                    (
-                        adminData.userType === UserType.SUPERVISOR &&
-                        permissions.includes("shifting_update")
-                    );
+                    (row?.original?.site?.isDeleted === 0 && [UserType.COMPANY].includes(adminData.userType)) ||
+                    (adminData.userType === UserType.SUPERVISOR && permissions.includes("shifting_update"));
 
                 const statusBadge = (
                     <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
@@ -266,57 +261,67 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                     </button>
                 );
             },
-        }
-
+        },
     ];
     // Actions column
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
-    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-        permissions.includes("shifting_update") ||
-        permissions.includes("shifting_delete")
-    );
+    const isSupervisorWithPermissions =
+        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        (permissions.includes("shifting_update") || permissions.includes("shifting_delete"));
     {
-        (isCompany || isSupervisorWithPermissions) && columns.push({
-            id: "actions",
-            header: t("general_module.action"),
-            cell: ({ row }) => {
-                const data: any = row.original;
-                const siteStatus = data.site?.isActive;
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            {siteStatus == 1 && (row?.original?.site?.isDeleted === 0 && [UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_update"))) && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                                <Edit size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("general_module.edit")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
+        (isCompany || isSupervisorWithPermissions) &&
+            columns.push({
+                id: "actions",
+                header: t("general_module.action"),
+                cell: ({ row }) => {
+                    const data: any = row.original;
+                    const siteStatus = data.site?.isActive;
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                {siteStatus == 1 &&
+                                    ((row?.original?.site?.isDeleted === 0 && [UserType.COMPANY].includes(adminData.userType)) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("shifting_update"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleEditData(row.original)}
+                                                >
+                                                    <Edit size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.edit")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
 
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_delete"))) && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                                <Trash2 size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("general_module.delete")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        })
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("shifting_delete"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightDanger"
+                                                    onClick={() => handleDelete(row.original)}
+                                                >
+                                                    <Trash2 size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.delete")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                            </div>
+                        </TooltipProvider>
+                    );
+                },
+            });
     }
 
     return (
@@ -359,32 +364,19 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction, lng: string }) => {
                 }
                 headerActions={
                     adminData?.userType !== UserType.SITES &&
-                        (
-                            [UserType.COMPANY].includes(adminData.userType) ||
-                            (
-                                adminData.userType === UserType.SUPERVISOR && permissions.includes("shifting_add")
-                            )
-                        ) ?
-                        (
-                            <Button type="button" onClick={() => setOpenModal(true)}>
-                                <Plus className="mr-2 h-4 w-4" />
-                                {t("shifting.add_shift")}
-                            </Button>
-                        ) : null
+                        ([UserType.COMPANY].includes(adminData.userType) ||
+                            (adminData.userType === UserType.SUPERVISOR && permissions.includes("shifting_add"))) ? (
+                        <Button type="button" onClick={() => setOpenModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("shifting.add_shift")}
+                        </Button>
+                    ) : null
                 }
             />
 
-            {openModal && (
-                <ShiftingModal
-                    open={openModal}
-                    close={handleModalClose}
-                    editData={editData}
-                    t={t}
-                    lng={lng}
-                />
-            )}
+            {openModal && <ShiftingModal open={openModal} close={handleModalClose} editData={editData} t={t} lng={lng} />}
         </>
-    )
-}
+    );
+};
 
-export default ShiftList
+export default ShiftList;

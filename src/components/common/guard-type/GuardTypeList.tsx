@@ -3,31 +3,36 @@ import { Button } from "@/components/ui/button";
 import { Edit, Trash2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { getGuardTypeList, deleteGuardTypeApi, updateGuardTypeStatusApi, UpdateGuardTypeStatusPayload, DeleteGuardTypePayload } from "@/actions/authAction";
+import {
+    getGuardTypeList,
+    deleteGuardTypeApi,
+    updateGuardTypeStatusApi,
+    UpdateGuardTypeStatusPayload,
+    DeleteGuardTypePayload,
+} from "@/actions/authAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import GuardTypeModal from "@/models/GuardTypeModal";
 import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { handleApiError } from "@/lib/validation"
+import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
-
 type guardType = {
-    _id: string
-    title: string
-    isActive: boolean
-}
+    _id: string;
+    title: string;
+    isActive: boolean;
+};
 
-const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+const GuardTypeList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
 
     const [guardTypeModal, setGuardTypeModal] = useState(false);
@@ -42,10 +47,13 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) 
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
 
-
     // 👇 Memoize the query key
 
-    const { data: guardTypeData, isFetching, refetch } = useQuery(
+    const {
+        data: guardTypeData,
+        isFetching,
+        refetch,
+    } = useQuery(
         useMemo(
             () => ["guardTypeList", searchText, currentPage, limit, statusFilter],
             [searchText, currentPage, limit, statusFilter]
@@ -64,7 +72,7 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) 
 
             const response = await getGuardTypeList(params);
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             setTotal(response.meta.total);
             return response;
@@ -77,9 +85,9 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) 
     );
 
     const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
+        setSearchText(value);
+        setCurrentPage(1); // Reset to first page when searching
+    };
 
     const handleModalClose = () => {
         setGuardTypeModal(false);
@@ -109,7 +117,8 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) 
     const handleChangeStatus = async (data: UpdateGuardTypeStatusPayload) => {
         const confirmed = await Swal.fire({
             title: t("guard_type_module.statusConfirmTitle"),
-            text: `${t("guard_type_module.statusConfirmText")} ${data.isActive === 1 ? t("common.inactive") : t("common.active")} ${data?.title} ?`,
+            text: `${t("guard_type_module.statusConfirmText")} ${data.isActive === 1 ? t("common.inactive") : t("common.active")
+                } ${data?.title} ?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -119,22 +128,25 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) 
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    const response = await updateGuardTypeStatusApi({ _id: data._id, title: data.title, isActive: data.isActive });
+                    const response = await updateGuardTypeStatusApi({
+                        _id: data._id,
+                        title: data.title,
+                        isActive: data.isActive,
+                    });
                     if (response.status == 2) {
                         Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToUpdate"), "error");
                         return false;
                     } else {
                         Swal.fire(
                             "Success",
-                            `${data.title} ${data.isActive == 1 ? "inactive" : "active"
-                            } successfully`,
+                            `${data.title} ${data.isActive == 1 ? "inactive" : "active"} successfully`,
                             "success"
                         );
                         return true;
                     }
                 } catch (error: any) {
                     Swal.fire(t("common.error"), error.message || t("common.failedToUpdate"), "error");
-                    return false
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
@@ -160,18 +172,14 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                     const response = await deleteGuardTypeApi(data);
                     if (response.status == 2) {
                         Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
-                        return false
+                        return false;
                     } else {
-                        Swal.fire(
-                            "Success",
-                            `${data.title} Guard type deleted successfully`,
-                            "success"
-                        );
-                        return true
+                        Swal.fire("Success", `${data.title} Guard type deleted successfully`, "success");
+                        return true;
                     }
                 } catch (error: any) {
-                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
-                    return false
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
@@ -182,12 +190,13 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) 
         }
     };
 
-
     const columns: ColumnDef<guardType>[] = [
         {
             accessorKey: "id",
             header: t("guard_type_module.id"),
-            cell: ({ row }) => <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>,
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
         },
         {
             accessorKey: "title",
@@ -200,8 +209,7 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                 const data: any = row.original;
                 const canUpdateStatus =
                     [UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                        permissions.includes("guard_type_update"));
+                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_update"));
 
                 return canUpdateStatus ? (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
@@ -216,52 +224,69 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                 );
             },
         },
-    ]
+    ];
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
-    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-        permissions.includes("guard_type_update") ||
-        permissions.includes("guard_type_delete")
-    );
+    const isSupervisorWithPermissions =
+        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        (permissions.includes("guard_type_update") || permissions.includes("guard_type_delete"));
     {
-        (isCompany || isSupervisorWithPermissions) && columns.push({
-            id: "actions",
-            header: t("company_module.actions"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_update"))) && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData({ guardTypeId: String(row.original._id), title: row.original.title, isActive: row.original.isActive })}>
-                                                <Edit size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("guard_type_module.edit")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_delete"))) && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
-                                                <Trash2 size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("guard_type_module.delete")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
-
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        })
+        (isCompany || isSupervisorWithPermissions) &&
+            columns.push({
+                id: "actions",
+                header: t("company_module.actions"),
+                cell: ({ row }) => {
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("guard_type_update"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() =>
+                                                        handleEditData({
+                                                            guardTypeId: String(row.original._id),
+                                                            title: row.original.title,
+                                                            isActive: row.original.isActive,
+                                                        })
+                                                    }
+                                                >
+                                                    <Edit size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("guard_type_module.edit")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("guard_type_delete"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightDanger"
+                                                    onClick={() =>
+                                                        handleDelete({ _id: String(row.original._id), title: row.original.title })
+                                                    }
+                                                >
+                                                    <Trash2 size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("guard_type_module.delete")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                            </div>
+                        </TooltipProvider>
+                    );
+                },
+            });
     }
 
     return (
@@ -305,8 +330,7 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                 }
                 headerActions={
                     ([UserType.COMPANY].includes(adminData.userType) ||
-                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                            permissions.includes("guard_type_add"))) && (
+                        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_add"))) && (
                         <Button type="button" onClick={() => setGuardTypeModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("guard_type_module.add_guard_type")}
@@ -332,7 +356,7 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string, lng: string }) 
                 />
             )}
         </>
-    )
+    );
 };
 
 export default GuardTypeList;

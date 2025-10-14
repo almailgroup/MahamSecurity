@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import type React from "react"
-import { useState, useEffect } from "react"
+import type React from "react";
+import { useState, useEffect } from "react";
 import {
     type ColumnDef,
     type ColumnFiltersState,
@@ -13,42 +13,42 @@ import {
     getPaginationRowModel,
     getSortedRowModel,
     useReactTable,
-} from "@tanstack/react-table"
+} from "@tanstack/react-table";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table"
-import PaginationCard from "../PaginationCard"
-import { Button } from "@/components/ui/button"
-import { Search, X } from "lucide-react"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useParams } from "next/navigation"
-import { useTranslation } from "@/i18n/client"
-import { cn } from "@/lib/utils"
-import { convertToArabicNumerals } from "@/utils/numeralUtils"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import PaginationCard from "../PaginationCard";
+import { Button } from "@/components/ui/button";
+import { Search, X } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useParams } from "next/navigation";
+import { useTranslation } from "@/i18n/client";
+import { cn } from "@/lib/utils";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 interface DataTableProps<TData, TValue> {
-    title?: string
-    columns: ColumnDef<TData, TValue>[]
-    data: TData[]
-    searchKey?: string
-    searchPlaceholder?: string
-    onSearch?: (value: string) => void
-    totalCount?: number
-    currentPage?: number
-    limit?: number
-    totalPages?: number
-    onPageChange?: (page: number) => void
-    handleLimitChange?: (limit: number) => void
-    showCheckbox?: boolean
-    showPagination?: boolean
-    headerActions?: React.ReactNode
-    headerFilters?: React.ReactNode // New prop for filters
-    isLoading?: boolean
-    loadingComponent?: React.ReactNode
-    emptyState?: React.ReactNode
-    className?: string
-    tableClass?: string
+    title?: string;
+    columns: ColumnDef<TData, TValue>[];
+    data: TData[];
+    searchKey?: string;
+    searchPlaceholder?: string;
+    onSearch?: (value: string) => void;
+    totalCount?: number;
+    currentPage?: number;
+    limit?: number;
+    totalPages?: number;
+    onPageChange?: (page: number) => void;
+    handleLimitChange?: (limit: number) => void;
+    showCheckbox?: boolean;
+    showPagination?: boolean;
+    headerActions?: React.ReactNode;
+    headerFilters?: React.ReactNode; // New prop for filters
+    isLoading?: boolean;
+    loadingComponent?: React.ReactNode;
+    emptyState?: React.ReactNode;
+    className?: string;
+    tableClass?: string;
 }
 
 export function DataTable<TData, TValue>({
@@ -74,19 +74,19 @@ export function DataTable<TData, TValue>({
     className,
     tableClass,
 }: DataTableProps<TData, TValue>) {
-    const [sorting, setSorting] = useState<SortingState>([])
-    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
-    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
-    const [rowSelection, setRowSelection] = useState({})
-    const [searchValue, setSearchValue] = useState("")
-    const [internalPageSize, setInternalPageSize] = useState(limit)
+    const [sorting, setSorting] = useState<SortingState>([]);
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+    const [rowSelection, setRowSelection] = useState({});
+    const [searchValue, setSearchValue] = useState("");
+    const [internalPageSize, setInternalPageSize] = useState(limit);
 
     const params = useParams() as { lng: string };
     const { lng } = params;
-    const { t } = useTranslation(lng, "validations")
+    const { t } = useTranslation(lng, "validations");
 
-    const isServerPagination = !!onPageChange
-    const filteredColumns = showCheckbox ? columns : columns.filter((column) => column.id !== "select")
+    const isServerPagination = !!onPageChange;
+    const filteredColumns = showCheckbox ? columns : columns.filter((column) => column.id !== "select");
 
     const table = useReactTable({
         data,
@@ -108,62 +108,62 @@ export function DataTable<TData, TValue>({
         manualPagination: isServerPagination,
         pageCount: isServerPagination ? totalPages : undefined,
         autoResetPageIndex: false,
-    })
+    });
 
     // Sync internal page size with external changes
     useEffect(() => {
-        setInternalPageSize(limit)
-    }, [limit])
+        setInternalPageSize(limit);
+    }, [limit]);
 
     // Handle client-side pagination when not using server pagination
     useEffect(() => {
         if (!isServerPagination) {
-            table.setPageSize(internalPageSize)
+            table.setPageSize(internalPageSize);
         }
-    }, [internalPageSize, isServerPagination, table])
+    }, [internalPageSize, isServerPagination, table]);
 
     const handleSearch = () => {
         if (onSearch) {
-            onSearch(searchValue)
+            onSearch(searchValue);
         } else if (searchKey) {
-            table.getColumn(searchKey)?.setFilterValue(searchValue)
+            table.getColumn(searchKey)?.setFilterValue(searchValue);
         }
         // Reset to first page when searching
         if (isServerPagination) {
-            onPageChange?.(1)
+            onPageChange?.(1);
         } else {
-            table.setPageIndex(0)
+            table.setPageIndex(0);
         }
-    }
+    };
 
     const handleClearSearch = () => {
-        setSearchValue("")
+        setSearchValue("");
         if (onSearch) {
-            onSearch("")
+            onSearch("");
         } else if (searchKey) {
-            table.getColumn(searchKey)?.setFilterValue("")
+            table.getColumn(searchKey)?.setFilterValue("");
         }
         // Reset to first page when clearing search
         if (isServerPagination) {
-            onPageChange?.(1)
+            onPageChange?.(1);
         } else {
-            table.setPageIndex(0)
+            table.setPageIndex(0);
         }
-    }
+    };
 
     const handlePageSizeChange = (value: string) => {
-        const newSize = Number(value)
-        setInternalPageSize(newSize)
+        const newSize = Number(value);
+        setInternalPageSize(newSize);
         if (handleLimitChange) {
-            handleLimitChange(newSize)
+            handleLimitChange(newSize);
         }
         // Reset to first page when changing page size
         if (isServerPagination) {
-            onPageChange?.(1)
+            onPageChange?.(1);
         } else {
-            table.setPageIndex(0)
+            table.setPageIndex(0);
         }
-    }
+    };
 
     const getPaginationState = () => {
         if (isServerPagination) {
@@ -171,16 +171,20 @@ export function DataTable<TData, TValue>({
                 currentPage,
                 totalPages,
                 totalCount,
-            }
+            };
         }
         return {
             currentPage: table.getState().pagination.pageIndex + 1,
             totalPages: table.getPageCount(),
             totalCount: data.length,
-        }
-    }
+        };
+    };
 
-    const { currentPage: displayPage, totalPages: displayTotalPages, totalCount: displayTotalCount } = getPaginationState()
+    const {
+        currentPage: displayPage,
+        totalPages: displayTotalPages,
+        totalCount: displayTotalCount,
+    } = getPaginationState();
 
     return (
         <Card className={`mb-6 ${className}`}>
@@ -239,19 +243,11 @@ export function DataTable<TData, TValue>({
                             )}
 
                             {/* Filters */}
-                            {headerFilters && (
-                                <div className="flex items-center gap-2">
-                                    {headerFilters}
-                                </div>
-                            )}
+                            {headerFilters && <div className="flex items-center gap-2">{headerFilters}</div>}
                         </div>
 
                         {/* Right side: Action buttons */}
-                        {headerActions && (
-                            <div className="flex items-center gap-2">
-                                {headerActions}
-                            </div>
-                        )}
+                        {headerActions && <div className="flex items-center gap-2">{headerActions}</div>}
                     </div>
                 </CardHeader>
             )}
@@ -279,9 +275,16 @@ export function DataTable<TData, TValue>({
                                 <TBody className="[&_tr:last-child]:border-b">
                                     {table.getRowModel().rows?.length ? (
                                         table.getRowModel().rows.map((row) => (
-                                            <TR key={row.id} className="whitespace-nowrap" data-state={row.getIsSelected() && "selected"}>
+                                            <TR
+                                                key={row.id}
+                                                className="whitespace-nowrap"
+                                                data-state={row.getIsSelected() && "selected"}
+                                            >
                                                 {row.getVisibleCells().map((cell) => (
-                                                    <TD key={cell.id} className={cell.id.includes("_actions") ? "text-end" : "text-start"}>
+                                                    <TD
+                                                        key={cell.id}
+                                                        className={cell.id.includes("_actions") ? "text-end" : "text-start"}
+                                                    >
                                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                                     </TD>
                                                 ))}
@@ -302,10 +305,7 @@ export function DataTable<TData, TValue>({
                         <div className="flex items-center justify-between px-4 py-2 border-t">
                             <div className="flex w-full gap-5 items-center">
                                 <span className="text-sm text-gray-600">{t("common.rows_per_page")}</span>
-                                <Select
-                                    value={String(internalPageSize)}
-                                    onValueChange={handlePageSizeChange}
-                                >
+                                <Select value={String(internalPageSize)} onValueChange={handlePageSizeChange}>
                                     <SelectTrigger className="w-[100px]">
                                         <SelectValue placeholder={convertToArabicNumerals(String(internalPageSize), lng)} />
                                     </SelectTrigger>
@@ -325,9 +325,9 @@ export function DataTable<TData, TValue>({
                                 lng={lng}
                                 onPageChange={(page) => {
                                     if (isServerPagination) {
-                                        onPageChange?.(page)
+                                        onPageChange?.(page);
                                     } else {
-                                        table.setPageIndex(page - 1)
+                                        table.setPageIndex(page - 1);
                                     }
                                 }}
                             />
@@ -336,5 +336,5 @@ export function DataTable<TData, TValue>({
                 </div>
             </CardContent>
         </Card>
-    )
+    );
 }

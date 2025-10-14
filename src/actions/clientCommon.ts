@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 export enum UserType {
     ADMIN = 1,
@@ -24,7 +24,7 @@ export enum NotificationType {
     SUPPORT_TICKET_CREATED = 10,
     SUPPORT_TICKET_REPLY = 11,
     SUPPORT_TICKET_CLOSED = 12,
-    LEAVE_APPLIED_ON_BEHALF = 13
+    LEAVE_APPLIED_ON_BEHALF = 13,
 }
 
 export enum WebUserType {
@@ -33,22 +33,9 @@ export enum WebUserType {
     SITE_USER = "site",
 }
 
-export const MONTHS = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-]
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export const storageKeyName = (key: string) => {
     switch (key) {
@@ -65,7 +52,7 @@ export const storageKeyName = (key: string) => {
             return "storage";
             break;
     }
-}
+};
 
 export const cookieKeyName = (key: string) => {
     switch (key) {
@@ -82,7 +69,7 @@ export const cookieKeyName = (key: string) => {
             return "security";
             break;
     }
-}
+};
 
 export const forgetPawdCookieKeyName = (key: string) => {
     switch (key) {
@@ -99,4 +86,4 @@ export const forgetPawdCookieKeyName = (key: string) => {
             return "forgot-data";
             break;
     }
-}
+};

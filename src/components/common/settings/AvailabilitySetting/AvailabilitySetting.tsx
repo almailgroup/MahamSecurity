@@ -1,54 +1,60 @@
-"use client"
+"use client";
 
-import { useMemo, useState } from "react"
-import { Switch } from "@/components/ui/switch"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Calendar, Clock, CheckCircle2, XCircle, Loader } from "lucide-react"
-import { useMutation, useQuery } from "react-query"
-import { AvailabilitySettingsPayload, companyAvailabilitySettings, getAvailabilitySetting } from "@/actions/profileAction"
-import { handleApiError } from "@/lib/validation"
-import Loading2 from "../../loader2"
-import { toast } from "react-toastify"
-import H2 from "@/components/ui/h2"
-import { UserType } from "@/actions/clientCommon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
-import moment from "moment"
+import { useMemo, useState } from "react";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Calendar, Clock, CheckCircle2, XCircle, Loader } from "lucide-react";
+import { useMutation, useQuery } from "react-query";
+import {
+    AvailabilitySettingsPayload,
+    companyAvailabilitySettings,
+    getAvailabilitySetting,
+} from "@/actions/profileAction";
+import { handleApiError } from "@/lib/validation";
+import Loading2 from "../../loader2";
+import { toast } from "react-toastify";
+import H2 from "@/components/ui/h2";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import moment from "moment";
 
 const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
-    const [availability, setAvailability] = useState<number[]>([])
-    const updatePermission = ([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("availability_setting_update")))
+    const [availability, setAvailability] = useState<number[]>([]);
+    const updatePermission =
+        [UserType.COMPANY].includes(adminData.userType) ||
+        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("availability_setting_update"));
     const days = moment.weekdaysShort();
 
     const DAY_COLORS = [
-        "from-red-400 to-pink-500",      // Sunday
-        "from-blue-400 to-cyan-500",     // Monday
+        "from-red-400 to-pink-500", // Sunday
+        "from-blue-400 to-cyan-500", // Monday
         "from-green-400 to-emerald-500", // Tuesday
         "from-yellow-400 to-orange-500", // Wednesday
         "from-purple-400 to-violet-500", // Thursday
-        "from-indigo-400 to-blue-500",   // Friday
-        "from-pink-400 to-rose-500",     // Saturday
+        "from-indigo-400 to-blue-500", // Friday
+        "from-pink-400 to-rose-500", // Saturday
     ];
 
     const handleDayToggle = (dayId: number, enabled: boolean) => {
         setAvailability((prev) => {
             if (enabled) {
-                return prev.includes(dayId) ? prev : [...prev, dayId]
+                return prev.includes(dayId) ? prev : [...prev, dayId];
             } else {
-                return prev.filter((id) => id !== dayId)
+                return prev.filter((id) => id !== dayId);
             }
-        })
-    }
+        });
+    };
 
     const handleSave = async () => {
-        await companyAvailabilitySettingsApi({ days: availability })
-    }
-    const availableDays = availability.length
+        await companyAvailabilitySettingsApi({ days: availability });
+    };
+    const availableDays = availability.length;
 
     const { mutateAsync: companyAvailabilitySettingsApi, isLoading: btnLoading } = useMutation(
         async (data: AvailabilitySettingsPayload) => {
@@ -64,10 +70,8 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                     toast.success(response.message);
                 }
             },
-            onError: (error: any) => {
-            },
-            onSettled: () => {
-            },
+            onError: (error: any) => { },
+            onSettled: () => { },
         }
     );
 
@@ -76,10 +80,10 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
         async () => {
             const response = await getAvailabilitySetting();
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             if (response?.data?.days && response?.data?.days != 0) {
-                setAvailability(response?.data?.days)
+                setAvailability(response?.data?.days);
             }
             return response?.data;
         },
@@ -92,7 +96,9 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
     return (
         <>
             <Card>
-                {isFetching ? <Loading2 /> :
+                {isFetching ? (
+                    <Loading2 />
+                ) : (
                     <CardContent>
                         <div className="max-w-lg mx-auto">
                             <div className="mb-4 text-center">
@@ -123,7 +129,9 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                         {days.map((day, index) => (
                                             <div
                                                 key={index}
-                                                className={`group rounded-lg my-1 relative overflow-hidden transition-all duration-300 hover:bg-gradient-to-r hover:from-secondary/5 dark:from-sidebar hover:to-secondary/15 dark:to-sidebar/20 ${availability.includes(index) ? "bg-gradient-to-r from-primary/30 to-primary/10" : ""
+                                                className={`group rounded-lg my-1 relative overflow-hidden transition-all duration-300 hover:bg-gradient-to-r hover:from-secondary/5 dark:from-sidebar hover:to-secondary/15 dark:to-sidebar/20 ${availability.includes(index)
+                                                        ? "bg-gradient-to-r from-primary/30 to-primary/10"
+                                                        : ""
                                                     }`}
                                                 style={{
                                                     animationDelay: `${index * 100}ms`,
@@ -137,11 +145,15 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                             {day}
                                                         </div>
                                                         <div>
-                                                            <h3 className="font-semibold text-gray-900 dark:text-white text-lg">{day}</h3>
+                                                            <h3 className="font-semibold text-gray-900 dark:text-white text-lg">
+                                                                {day}
+                                                            </h3>
                                                             <div className="flex items-center gap-2 mt-1">
                                                                 <Clock className="w-4 h-4 text-gray-400" />
                                                                 <span className="text-sm text-gray-500 dark:text-gray-300">
-                                                                    {availability.includes(index) ? t("availability.available") : t("availability.not_available")}
+                                                                    {availability.includes(index)
+                                                                        ? t("availability.available")
+                                                                        : t("availability.not_available")}
                                                                 </span>
                                                             </div>
                                                         </div>
@@ -149,7 +161,10 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
 
                                                     <div className="flex items-center gap-4">
                                                         <div
-                                                            className={`transition-all duration-300 ${availability.includes(index) ? "scale-100 opacity-100" : "scale-75 opacity-50"}`}
+                                                            className={`transition-all duration-300 ${availability.includes(index)
+                                                                    ? "scale-100 opacity-100"
+                                                                    : "scale-75 opacity-50"
+                                                                }`}
                                                         >
                                                             {availability.includes(index) ? (
                                                                 <CheckCircle2 className="w-5 h-5 text-primary" />
@@ -176,15 +191,21 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                     <div className="p-4 bg-primary-foreground/15 rounded-lg">
                                         <div className="flex items-center justify-between mb-4">
                                             <div className="text-sm text-gray-600 dark:text-gray-300">
-                                                <span className="font-medium">{availableDays} {t("availability.days_selected")}</span>
+                                                <span className="font-medium">
+                                                    {availableDays} {t("availability.days_selected")}
+                                                </span>
                                                 <span className="mx-2">•</span>
-                                                <span>{7 - availableDays} {t("availability.days_off")}</span>
+                                                <span>
+                                                    {7 - availableDays} {t("availability.days_off")}
+                                                </span>
                                             </div>
                                             <div className="flex gap-1">
                                                 {days.map((day, index) => (
                                                     <div
                                                         key={index}
-                                                        className={`w-2 h-2 rounded-full transition-all duration-300 ${availability.includes(index) ? "bg-primary scale-125" : "bg-primary-foreground/50"
+                                                        className={`w-2 h-2 rounded-full transition-all duration-300 ${availability.includes(index)
+                                                                ? "bg-primary scale-125"
+                                                                : "bg-primary-foreground/50"
                                                             }`}
                                                     />
                                                 ))}
@@ -204,10 +225,10 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                             </Card>
                         </div>
                     </CardContent>
-                }
+                )}
             </Card>
         </>
-    )
-}
+    );
+};
 
-export default AvailabilitySetting
+export default AvailabilitySetting;

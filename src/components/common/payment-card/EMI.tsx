@@ -1,18 +1,19 @@
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
-import H5 from "@/components/ui/h5"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ImagePath } from "@/Constant"
-import Image from "next/image"
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import H5 from "@/components/ui/h5";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ImagePath } from "@/Constant";
+import Image from "next/image";
 
-type Props = {
-}
+type Props = {};
 
 const EMI = ({ }: Props) => {
     return (
         <Card className="">
-            <CardHeader className="pb-0 xl:pb-0"><H5>EMI</H5></CardHeader>
+            <CardHeader className="pb-0 xl:pb-0">
+                <H5>EMI</H5>
+            </CardHeader>
             <CardContent>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Input type="text" placeholder="First Name" className="" />
@@ -67,10 +68,12 @@ const EMI = ({ }: Props) => {
                 </div>
             </CardContent>
             <CardFooter className="justify-end pt-0 xl:pt-0">
-                <Button className="" size={'sm'}>Submit</Button>
+                <Button className="" size={"sm"}>
+                    Submit
+                </Button>
             </CardFooter>
         </Card>
-    )
-}
+    );
+};
 
-export default EMI
+export default EMI;

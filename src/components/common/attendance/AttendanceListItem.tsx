@@ -1,112 +1,112 @@
-"use client"
+"use client";
 
-import { ArrowDownLeft, ArrowUpRight, Edit, Eye, MapPin, Plus, Trash2 } from 'lucide-react'
-import type React from "react"
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import moment from "moment"
-import MapViewModal from "@/modals/LeaveMapViewModal"
-import AttendanceUpdateModal from "@/modals/AttendanceUpdateModal"
-import AttendanceCreateModal from "@/modals/AttendanceCreateModal"
-import Swal from "sweetalert2"
-import { deleteAttendance } from "@/actions/attendanceAction"
-import { useQueryClient } from "react-query"
-import { UserType } from "@/actions/clientCommon"
-import { useAuthStore } from "@/hooks/useAuthStore"
-import permissionProvider from "@/context/PermissionProvider"
+import { ArrowDownLeft, ArrowUpRight, Edit, Eye, MapPin, Plus, Trash2 } from "lucide-react";
+import type React from "react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import moment from "moment";
+import MapViewModal from "@/modals/LeaveMapViewModal";
+import AttendanceUpdateModal from "@/modals/AttendanceUpdateModal";
+import AttendanceCreateModal from "@/modals/AttendanceCreateModal";
+import Swal from "sweetalert2";
+import { deleteAttendance } from "@/actions/attendanceAction";
+import { useQueryClient } from "react-query";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
 
 export interface AttendanceData {
-  _id: string
-  date: string
-  status: number
-  autoAttendanceStatus: number
-  effectiveMinutes: number
-  grossMinutes: number
+  _id: string;
+  date: string;
+  status: number;
+  autoAttendanceStatus: number;
+  effectiveMinutes: number;
+  grossMinutes: number;
   guard: {
-    _id: string
-    name: string
-    email: string
-    mobile: string
-    profileImage: string | null
-  }
+    _id: string;
+    name: string;
+    email: string;
+    mobile: string;
+    profileImage: string | null;
+  };
   attendances: Array<{
-    _id: string
-    checkIn: string
-    checkOut: string
-    autoCheckedOut: boolean
-    manualCheckIn: boolean
-    manualCheckOut: boolean
+    _id: string;
+    checkIn: string;
+    checkOut: string;
+    autoCheckedOut: boolean;
+    manualCheckIn: boolean;
+    manualCheckOut: boolean;
     checkInLocation: {
       address: {
-        fullAddress: string
-        country: string
-        state: string
-        city: string
-        street: string
-        zipCode: string
-      }
-      countryId: string | null
-      stateId: string | null
-      cityId: string | null
+        fullAddress: string;
+        country: string;
+        state: string;
+        city: string;
+        street: string;
+        zipCode: string;
+      };
+      countryId: string | null;
+      stateId: string | null;
+      cityId: string | null;
       location: {
-        type: string
-        coordinates: number[]
-      }
-    }
+        type: string;
+        coordinates: number[];
+      };
+    };
     checkOutLocation: {
       address: {
-        fullAddress: string
-        country: string
-        state: string
-        city: string
-        street: string
-        zipCode: string
-      }
-      countryId: string | null
-      stateId: string | null
-      cityId: string | null
+        fullAddress: string;
+        country: string;
+        state: string;
+        city: string;
+        street: string;
+        zipCode: string;
+      };
+      countryId: string | null;
+      stateId: string | null;
+      cityId: string | null;
       location: {
-        type: string
-        coordinates: number[]
-      }
-    }
-  }>
+        type: string;
+        coordinates: number[];
+      };
+    };
+  }>;
   schedule: {
-    _id: string
-    siteId: string
-    fromDate: string
-    toDate: string
-  }
+    _id: string;
+    siteId: string;
+    fromDate: string;
+    toDate: string;
+  };
   site: {
-    _id: string
-    name: string
-    address: any
-  },
+    _id: string;
+    name: string;
+    address: any;
+  };
   shifting: {
-    shiftName: string
-    startTime: string
-    endTime: string
-  }
-  type?: number // 1 for check-in, 2 for check-out
+    shiftName: string;
+    startTime: string;
+    endTime: string;
+  };
+  type?: number; // 1 for check-in, 2 for check-out
 }
 
 interface AttendanceListItemProps {
-  attendanceData: AttendanceData
-  t: (key: string) => string
-  lng: string
+  attendanceData: AttendanceData;
+  t: (key: string) => string;
+  lng: string;
 }
 
 // Common Popover Content Component
 interface AttendancePopoverContentProps {
-  attendanceData: AttendanceData
-  t: (key: string) => string
-  onCheckInEdit: (data: any, attendanceData: AttendanceData) => void
-  onCheckOutEdit: (data: any, attendanceData: AttendanceData) => void
-  onCreateAttendance: (data: AttendanceData) => void
-  onDelete: (data: any) => void
-  adminData: any
-  permissions: string[]
+  attendanceData: AttendanceData;
+  t: (key: string) => string;
+  onCheckInEdit: (data: any, attendanceData: AttendanceData) => void;
+  onCheckOutEdit: (data: any, attendanceData: AttendanceData) => void;
+  onCreateAttendance: (data: AttendanceData) => void;
+  onDelete: (data: any) => void;
+  adminData: any;
+  permissions: string[];
 }
 
 const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
@@ -117,7 +117,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
   onCreateAttendance,
   onDelete,
   adminData,
-  permissions
+  permissions,
 }) => {
   return (
     <div className="w-auto bg-white dark:bg-background p-0 rounded-lg">
@@ -126,11 +126,19 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
           <p className="text-sm font-semibold">{attendanceData?.site?.name}</p>
           <p className="text-sm">{attendanceData?.guard?.name}</p>
         </div>
-        {([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_upsert_manual"))) && attendanceData?.schedule && (
-          <Button size="sm" variant="lightPrimary" className='size-8 px-2' onClick={() => onCreateAttendance(attendanceData)}>
-            <Plus size={16} />
-          </Button>
-        )}
+        {([UserType.COMPANY].includes(adminData.userType) ||
+          ([UserType.SUPERVISOR].includes(adminData.userType) &&
+            permissions.includes("attendance_upsert_manual"))) &&
+          attendanceData?.schedule && (
+            <Button
+              size="sm"
+              variant="lightPrimary"
+              className="size-8 px-2"
+              onClick={() => onCreateAttendance(attendanceData)}
+            >
+              <Plus size={16} />
+            </Button>
+          )}
       </div>
       <div className="border-b border-gray-300 dark:border-gray-600 mb-2"></div>
       {attendanceData?.attendances && attendanceData.attendances.length > 0 ? (
@@ -140,12 +148,21 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
               <div className="flex flex-col xsm:flex-row items-center justify-between gap-1 sm:gap-2 max-xsm:border max-xsm:rounded-lg max-xsm:p-2 w-full">
                 <span className="flex items-center gap-1 w-full">
                   <ArrowDownLeft className="text-green-400 h-4 w-4" />
-                  <span className="text-sm flex-grow">{moment(attendance.checkIn).format("DD/MM/YYYY hh:mm A")}</span>
-                  {([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_upsert_manual"))) && (
-                    <Button size="sm" variant="lightPrimary" className='size-8 px-2' onClick={() => onCheckInEdit(attendance, attendanceData)}>
-                      <Edit size={16} />
-                    </Button>
-                  )}
+                  <span className="text-sm flex-grow">
+                    {moment(attendance.checkIn).format("DD/MM/YYYY hh:mm A")}
+                  </span>
+                  {([UserType.COMPANY].includes(adminData.userType) ||
+                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                      permissions.includes("attendance_upsert_manual"))) && (
+                      <Button
+                        size="sm"
+                        variant="lightPrimary"
+                        className="size-8 px-2"
+                        onClick={() => onCheckInEdit(attendance, attendanceData)}
+                      >
+                        <Edit size={16} />
+                      </Button>
+                    )}
                 </span>
                 <span className="flex items-center gap-1 w-full">
                   <ArrowUpRight className="text-red-400 h-4 w-4" />
@@ -156,51 +173,59 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                   ) : (
                     <>
                       <span className="text-sm flex-grow whitespace-nowrap">
-                        {attendance.checkOut ? moment(attendance.checkOut).format("DD/MM/YYYY hh:mm A") : "--"}
+                        {attendance.checkOut
+                          ? moment(attendance.checkOut).format("DD/MM/YYYY hh:mm A")
+                          : "--"}
                       </span>
                     </>
                   )}
-                  {([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_upsert_manual"))) && (
-                    <Button
-                      size="sm"
-                      variant="lightPrimary"
-                      className='size-8 px-2'
-                      onClick={() => onCheckOutEdit(attendance, attendanceData)}
-                    >
-                      <Edit size={16} />
-                    </Button>
-                  )}
+                  {([UserType.COMPANY].includes(adminData.userType) ||
+                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                      permissions.includes("attendance_upsert_manual"))) && (
+                      <Button
+                        size="sm"
+                        variant="lightPrimary"
+                        className="size-8 px-2"
+                        onClick={() => onCheckOutEdit(attendance, attendanceData)}
+                      >
+                        <Edit size={16} />
+                      </Button>
+                    )}
                 </span>
               </div>
               <div>
-                {([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_delete"))) && (
-                  <Button size="sm" variant="lightDanger" className='size-8 px-2' onClick={() => onDelete(attendance)}>
-                    <Trash2 size={16} />
-                  </Button>
-                )}
+                {([UserType.COMPANY].includes(adminData.userType) ||
+                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                    permissions.includes("attendance_delete"))) && (
+                    <Button
+                      size="sm"
+                      variant="lightDanger"
+                      className="size-8 px-2"
+                      onClick={() => onDelete(attendance)}
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  )}
               </div>
             </li>
           ))}
         </ul>
       ) : (
         <div className="text-center text-gray-500 text-sm py-4 px-2">
-          {!attendanceData?.schedule ?
-            t("attendance.schedule_not_found") :
-            t("attendance.no_attendance_records")
-          }
+          {!attendanceData?.schedule ? t("attendance.schedule_not_found") : t("attendance.no_attendance_records")}
         </div>
       )}
     </div>
-  )
-}
+  );
+};
 
 const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData, t, lng }) => {
-  const [isMapModalOpen, setIsMapModalOpen] = useState(false)
-  const [openModal, setOpenModal] = useState(false)
-  const [editData, setEditData] = useState<AttendanceData | null>(null)
-  const [openAttendanceModal, setOpenAttendanceModal] = useState(false)
-  const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null)
-  const [isPopoverOpen, setIsPopoverOpen] = useState(false)
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false);
+  const [openModal, setOpenModal] = useState(false);
+  const [editData, setEditData] = useState<AttendanceData | null>(null);
+  const [openAttendanceModal, setOpenAttendanceModal] = useState(false);
+  const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null);
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const queryClient = useQueryClient();
   const useStore = useAuthStore();
   const { adminData } = useStore();
@@ -242,43 +267,43 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         label: "UNKNOWN",
         color: "bg-gray-100 text-gray-800 border-gray-200",
       }
-    )
-  }
+    );
+  };
 
-  const statusInfo = getStatusInfo(attendanceData.autoAttendanceStatus)
-  const effectiveHours = convertMinutesToHours(attendanceData.effectiveMinutes, lng as "en" | "ar" || "en")
-  const grossHours = convertMinutesToHours(attendanceData.grossMinutes, lng as "en" | "ar" || "en")
+  const statusInfo = getStatusInfo(attendanceData.autoAttendanceStatus);
+  const effectiveHours = convertMinutesToHours(attendanceData.effectiveMinutes, (lng as "en" | "ar") || "en");
+  const grossHours = convertMinutesToHours(attendanceData.grossMinutes, (lng as "en" | "ar") || "en");
 
   const handleCheckInEditData = (data: any, attendanceData: AttendanceData) => {
     setEditData({ ...data, type: 1, date: attendanceData.date });
-    setOpenModal(true)
-    setIsPopoverOpen(false)
-  }
+    setOpenModal(true);
+    setIsPopoverOpen(false);
+  };
 
   const handleCheckOutEditData = (data: any, attendanceData: AttendanceData) => {
     setEditData({ ...data, type: 2, date: attendanceData.date });
-    setOpenModal(true)
-    setIsPopoverOpen(false)
-  }
+    setOpenModal(true);
+    setIsPopoverOpen(false);
+  };
 
   const handleModalClose = () => {
-    setOpenModal(false)
-    setEditData(null)
-  }
+    setOpenModal(false);
+    setEditData(null);
+  };
 
   const handleCreateAttendanceData = (data: AttendanceData) => {
     setEditAttendanceData(data);
-    setOpenAttendanceModal(true)
-    setIsPopoverOpen(false)
-  }
+    setOpenAttendanceModal(true);
+    setIsPopoverOpen(false);
+  };
 
   const handleAttendanceModalClose = () => {
-    setOpenAttendanceModal(false)
-    setEditAttendanceData(null)
-  }
+    setOpenAttendanceModal(false);
+    setEditAttendanceData(null);
+  };
 
   const handleDelete = async (data: any) => {
-    setIsPopoverOpen(false)
+    setIsPopoverOpen(false);
     const confirmed = await Swal.fire({
       title: t("attendance.delete_confirm_title"), // "Are you sure?"
       text: t("attendance.delete_confirm_text"),
@@ -294,26 +319,22 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           const response = await deleteAttendance(data?._id);
           if (response.status == 2) {
             Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
-            return false
+            return false;
           } else {
-            Swal.fire(
-              t("common.success"),
-              t("attendance.delete_success"),
-              "success"
-            );
-            return true
+            Swal.fire(t("common.success"), t("attendance.delete_success"), "success");
+            return true;
           }
         } catch (error: any) {
-          Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
-          return false
+          Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
+          return false;
         }
       },
       allowOutsideClick: () => !Swal.isLoading(),
-    })
+    });
     if (confirmed.isConfirmed) {
-      queryClient.invalidateQueries(['attendance-list']);
+      queryClient.invalidateQueries(["attendance-list"]);
     }
-  }
+  };
 
   return (
     <>
@@ -324,9 +345,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         {/* Date */}
         <div className="max-w-[24%] min-w-[20%] px-4 py-3 flex items-center justify-start">
           <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium">
-              {moment(attendanceData.date).format("MMM DD, ddd")}
-            </span>
+            <span className="text-[13px] font-medium">{moment(attendanceData.date).format("MMM DD, ddd")}</span>
             {[2, 3, 4, 5].includes(attendanceData?.autoAttendanceStatus) && (
               <span className={`px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
                 {statusInfo.label}
@@ -380,9 +399,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               <div className="w-[8%] py-3 flex items-center justify-center">
                 <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
                   <PopoverTrigger asChild>
-                    <Button
-                      className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group"
-                    >
+                    <Button className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group">
                       <Eye className="h-4 w-4 text-primary group-hover:text-white" />
                     </Button>
                   </PopoverTrigger>
@@ -412,9 +429,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               <div className="w-[8%] py-3 flex items-center justify-center">
                 <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
                   <PopoverTrigger asChild>
-                    <Button
-                      className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group"
-                    >
+                    <Button className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group">
                       <Eye className="h-4 w-4 text-primary group-hover:text-white" />
                     </Button>
                   </PopoverTrigger>
@@ -467,9 +482,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             <div className="w-[8%] py-3 flex items-center justify-center">
               <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
                 <PopoverTrigger asChild>
-                  <Button
-                    className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group"
-                  >
+                  <Button className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group">
                     <Eye className="h-4 w-4 text-primary group-hover:text-white" />
                   </Button>
                 </PopoverTrigger>
@@ -503,13 +516,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
       )}
 
       {openModal && (
-        <AttendanceUpdateModal
-          open={openModal}
-          close={handleModalClose}
-          editData={editData}
-          t={t}
-          lng={lng}
-        />
+        <AttendanceUpdateModal open={openModal} close={handleModalClose} editData={editData} t={t} lng={lng} />
       )}
 
       {openAttendanceModal && (
@@ -522,7 +529,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         />
       )}
     </>
-  )
-}
+  );
+};
 
-export default AttendanceListItem
+export default AttendanceListItem;

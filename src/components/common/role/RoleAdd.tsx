@@ -1,18 +1,18 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { useState, useMemo, useEffect, useCallback } from "react"
-import { useFormik, FormikProvider, ErrorMessage } from "formik"
-import { useMutation, useQuery, useQueryClient } from "react-query"
-import { toast } from "react-toastify"
-import { ArrowLeft, Loader } from "lucide-react"
-import { useRouter } from "next/navigation"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { createZodValidator, handleApiError } from "@/lib/validation"
-import { addRole, AddRolePayload, permissionList } from "@/actions/roleAction"
-import { roleValidationSchema } from "@/validation/validations"
-import Loading2 from "../loader2"
-import { useAppNavigation } from "@/hooks/useAppNavigation"
+"use client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useState, useMemo } from "react";
+import { useFormik, FormikProvider, ErrorMessage } from "formik";
+import { useMutation, useQuery } from "react-query";
+import { toast } from "react-toastify";
+import { ArrowLeft, Loader } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { createZodValidator, handleApiError } from "@/lib/validation";
+import { addRole, AddRolePayload, permissionList } from "@/actions/roleAction";
+import { roleValidationSchema } from "@/validation/validations";
+import Loading2 from "../loader2";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 type Permission = {
     _id: string;
@@ -23,25 +23,25 @@ type PermissionModule = {
     [key: string]: Permission[];
 };
 
-const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
+const RoleAdd = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const { navigateTo } = useAppNavigation();
-    const [btnLoading, setBtnLoading] = useState(false)
-    const router = useRouter()
+    const [btnLoading, setBtnLoading] = useState(false);
+    const router = useRouter();
     const schema = roleValidationSchema(t);
 
     // permission list
     const { data: permissionData, isFetching: isLoading } = useQuery<PermissionModule>(
         useMemo(() => ["permissionList"], []),
         async () => {
-            const isPermission = true
-            const response = await permissionList(isPermission)
-            return response?.data
+            const isPermission = true;
+            const response = await permissionList(isPermission);
+            return response?.data;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
-        },
-    )
+        }
+    );
 
     const formik = useFormik({
         enableReinitialize: true,
@@ -54,36 +54,36 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
-                await addRoleApi(values)
+                await addRoleApi(values);
             } catch (error) {
                 setBtnLoading(false);
             }
         },
-    })
+    });
 
     // Add role
     const { mutateAsync: addRoleApi } = useMutation(
         async (data: AddRolePayload) => {
-            return await addRole(data)
+            return await addRole(data);
         },
         {
             onSuccess: async (data) => {
-                const errorStatus = data?.status
+                const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError)
+                    handleApiError(data?.error, setFieldError);
                 } else {
-                    toast.success(data.message)
-                    router.push(`list`)
+                    toast.success(data.message);
+                    router.push(`list`);
                 }
-                setBtnLoading(false)
+                setBtnLoading(false);
             },
             onError: (error) => {
-                setBtnLoading(false)
+                setBtnLoading(false);
             },
-        },
-    )
+        }
+    );
 
-    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik;
 
     const handleModuleSelectChange = (permissions: Permission[], isChecked: boolean) => {
         const permissionIds = permissions.map((perm) => perm._id);
@@ -97,9 +97,9 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
 
     return (
         <Card className="mb-6">
-            {isLoading ?
+            {isLoading ? (
                 <Loading2 />
-                :
+            ) : (
                 <>
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         <div className="flex justify-end items-center gap-2">
@@ -112,7 +112,10 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                         <div className="dialog-body">
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="space-y-6 px-6 py-4">
-                                    <label className="block text-sm font-medium">{t("role.role_name")}<span className='text-red-600'>*</span></label>
+                                    <label className="block text-sm font-medium">
+                                        {t("role.role_name")}
+                                        <span className="text-red-600">*</span>
+                                    </label>
                                     <div>
                                         <Input
                                             id="name"
@@ -130,11 +133,7 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                                 }
                                             }}
                                         />
-                                        <ErrorMessage
-                                            name="roleName"
-                                            component="span"
-                                            className="pt-1 text-red-600 text-sm"
-                                        />
+                                        <ErrorMessage name="roleName" component="span" className="pt-1 text-red-600 text-sm" />
                                     </div>
 
                                     <div>
@@ -144,9 +143,9 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                                 <Input
                                                     type="checkbox"
                                                     id="permission-select-all"
-                                                    checked={Object.values(permissionData || {}).flat().every((perm) =>
-                                                        values.permissionIds.includes(perm._id)
-                                                    )}
+                                                    checked={Object.values(permissionData || {})
+                                                        .flat()
+                                                        .every((perm) => values.permissionIds.includes(perm._id))}
                                                     onChange={(e) => {
                                                         const isChecked = e.target.checked;
                                                         const allPermissions = Object.values(permissionData || {}).flatMap(
@@ -161,18 +160,16 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                                                         (id) => !values.permissionIds.includes(id)
                                                                     ),
                                                                 ]
-                                                                : values.permissionIds.filter(
-                                                                    (id) => !allPermissions.includes(id)
-                                                                )
+                                                                : values.permissionIds.filter((id) => !allPermissions.includes(id))
                                                         );
                                                     }}
                                                 />
                                                 <label htmlFor="permission-select-all" className="ms-2 block text-sm font-medium">
-                                                    {t("role.select_all_permission")}<span className='text-red-600'>*</span>
+                                                    {t("role.select_all_permission")}
+                                                    <span className="text-red-600">*</span>
                                                 </label>
                                             </div>
                                         </div>
-
 
                                         {/* Module Permissions */}
                                         {Object.entries(permissionData || {}).map(
@@ -187,12 +184,13 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                                                 checked={permissions.every((perm) =>
                                                                     values.permissionIds.includes(perm._id)
                                                                 )}
-                                                                onChange={(e) => handleModuleSelectChange(permissions, e.target.checked)}
+                                                                onChange={(e) =>
+                                                                    handleModuleSelectChange(permissions, e.target.checked)
+                                                                }
                                                             />
                                                             <h3 className="block text-sm font-bold ms-2">{moduleName}</h3>
                                                         </div>
                                                     </div>
-
 
                                                     {/* Permissions List */}
                                                     <div>
@@ -209,16 +207,19 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                                                                 "permissionIds",
                                                                                 isChecked
                                                                                     ? [...values.permissionIds, permission._id]
-                                                                                    : values.permissionIds.filter((id) => id !== permission._id)
+                                                                                    : values.permissionIds.filter(
+                                                                                        (id) => id !== permission._id
+                                                                                    )
                                                                             );
                                                                         }}
                                                                     />
-                                                                    <span className="block text-sm font-medium ms-2">{permission.showName}</span>
+                                                                    <span className="block text-sm font-medium ms-2">
+                                                                        {permission.showName}
+                                                                    </span>
                                                                 </div>
                                                             ))}
                                                         </div>
                                                     </div>
-
                                                 </div>
                                             )
                                         )}
@@ -238,11 +239,11 @@ const RoleAdd = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
                                 </form>
                             </FormikProvider>
                         </div>
-
                     </CardContent>
-                </>}
+                </>
+            )}
         </Card>
-    )
-}
+    );
+};
 
-export default RoleAdd
+export default RoleAdd;

@@ -3,8 +3,8 @@
 import { NotificationType, UserType } from "@/actions/clientCommon";
 import moment from "moment";
 import { FC } from "react";
-import { useParams } from "next/navigation"
-import { useTranslation } from "@/i18n/client"
+import { useParams } from "next/navigation";
+import { useTranslation } from "@/i18n/client";
 
 const taskStatusMap: Record<number, string> = {
   1: "Pending",
@@ -25,13 +25,10 @@ interface NotificationDescriptionProps {
   userType: UserType;
 }
 
-const NotificationDescription: FC<NotificationDescriptionProps> = ({
-  notification,
-  userType,
-}) => {
+const NotificationDescription: FC<NotificationDescriptionProps> = ({ notification, userType }) => {
   const params = useParams() as { lng: string };
   const { lng } = params;
-  const { t } = useTranslation(lng, "validations")
+  const { t } = useTranslation(lng, "validations");
 
   const getDescription = () => {
     if (!notification) return "";
@@ -49,7 +46,7 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
       }
 
       case NotificationType.TASK_SCHEDULED: {
-        const schedulingDate = moment(notification?.scheduledTask?.startDate).format('DD-MM-YYYY');
+        const schedulingDate = moment(notification?.scheduledTask?.startDate).format("DD-MM-YYYY");
         return t("notification.taskScheduled", {
           sender: senderName,
           title: taskTitle,
@@ -133,7 +130,9 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
         const appliedForName = notification?.leaves?.guard?.name || "a user";
         const isSiteUser = userType === UserType.SITES;
 
-        const titleKey = isSiteUser ? "notification.leaveOnBehalf.title.site" : "notification.leaveOnBehalf.title.guard";
+        const titleKey = isSiteUser
+          ? "notification.leaveOnBehalf.title.site"
+          : "notification.leaveOnBehalf.title.guard";
         const bodyKey = isSiteUser ? "notification.leaveOnBehalf.site" : "notification.leaveOnBehalf.guard";
 
         return `${t(titleKey)}: ${t(bodyKey, {

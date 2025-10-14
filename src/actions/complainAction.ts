@@ -1,14 +1,14 @@
-"use server"
+"use server";
 
-import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 
 export interface DataResponse {
-    data?: any
-    meta?: any
-    error?: any
-    message?: string
-    status: 1
+    data?: any;
+    meta?: any;
+    error?: any;
+    message?: string;
+    status: 1;
 }
 
 export interface User {
@@ -43,40 +43,43 @@ export interface ComplainPayload {
     replyDocuments: Document[];
 }
 
-
 interface ComplainListPayload {
     page?: number;
     limit?: number;
-    search?: string
+    search?: string;
     status?: string;
     siteId?: string;
 }
 
 export async function complainListApi(params: ComplainListPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.complainList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.complainList, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function deleteComplain(id: string) {
     try {
         const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.complainDelete}?complainId=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -97,14 +100,16 @@ export interface AddComplainPayload {
 export async function addComplain(payload: AddComplainPayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.complainAdd, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -119,14 +124,16 @@ export interface EditComplainPayload {
 export async function editComplain(payload: EditComplainPayload) {
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.complainEdit, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -141,27 +148,31 @@ export interface ReplyComplainPayload {
 export async function replyComplainStatus(payload: ReplyComplainPayload) {
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.complainUpdateStatus, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function complainDetails(id: string) {
     try {
         const response = await createAxiosPrivate().get(`${ADMIN_API_URL.complainDetails}?complainId=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }

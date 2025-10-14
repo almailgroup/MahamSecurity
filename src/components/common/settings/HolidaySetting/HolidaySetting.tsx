@@ -18,53 +18,55 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 
 interface SelectedDate {
-    date: string
-    title: string
-    day: number
-    month: number
-    year: number
-    _id?: string
+    date: string;
+    title: string;
+    day: number;
+    month: number;
+    year: number;
+    _id?: string;
 }
 
-const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string }) => {
-    const [currentMonth, setCurrentMonth] = useState(5)
-    const [currentYear, setCurrentYear] = useState(2025)
-    const [selectedDates, setSelectedDates] = useState<SelectedDate[]>([])
-    const [selecteRemoveDate, setSelecteRemoveDate] = useState<Array<any>>([])
-    const [isHolidayModalOpen, setIsHolidayModalOpen] = useState(false)
-    const [selectedDay, setSelectedDay] = useState<number | null>(null)
-    const [initialSelectedDates, setInitialSelectedDates] = useState<SelectedDate[]>([])
+const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const [currentMonth, setCurrentMonth] = useState(5);
+    const [currentYear, setCurrentYear] = useState(2025);
+    const [selectedDates, setSelectedDates] = useState<SelectedDate[]>([]);
+    const [selecteRemoveDate, setSelecteRemoveDate] = useState<Array<any>>([]);
+    const [isHolidayModalOpen, setIsHolidayModalOpen] = useState(false);
+    const [selectedDay, setSelectedDay] = useState<number | null>(null);
+    const [initialSelectedDates, setInitialSelectedDates] = useState<SelectedDate[]>([]);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
-    const updatePermission = ([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("holiday_setting_update")))
+    const updatePermission =
+        [UserType.COMPANY].includes(adminData.userType) ||
+        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("holiday_setting_update"));
     const months = moment.months();
     const days = moment.weekdaysShort();
     const getDaysInMonth = (month: number, year: number) => {
-        return new Date(year, month, 0).getDate()
-    }
+        return new Date(year, month, 0).getDate();
+    };
 
     const getFirstDayOfMonth = (month: number, year: number) => {
-        const firstDay = new Date(year, month - 1, 1).getDay()
-        return firstDay === 0 ? 6 : firstDay - 1
-    }
+        const firstDay = new Date(year, month - 1, 1).getDay();
+        return firstDay === 0 ? 6 : firstDay - 1;
+    };
 
     const handleDateClick = (day: number) => {
-        const dateKey = `${currentYear}-${currentMonth}-${day}`
-        const today = new Date().toISOString().split('T')[0];
-        const dayKeyFormate = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`
-        const existingDate = selectedDates.find((d) => d.date === dateKey)
+        const dateKey = `${currentYear}-${currentMonth}-${day}`;
+        const today = new Date().toISOString().split("T")[0];
+        const dayKeyFormate = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const existingDate = selectedDates.find((d) => d.date === dateKey);
         if (existingDate) {
             handleDeleteHoliday(existingDate, existingDate?._id);
         } else {
             if (dayKeyFormate <= today) {
                 toast.error(t("holiday.past_day_error"));
             } else {
-                setSelectedDay(day)
-                setIsHolidayModalOpen(true)
+                setSelectedDay(day);
+                setIsHolidayModalOpen(true);
             }
         }
-    }
+    };
 
     const handleDeleteHoliday = async (existingDate: SelectedDate, existingId: any) => {
         const confirmed = await Swal.fire({
@@ -91,105 +93,105 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
         // Only update state if user confirmed
         if (confirmed.isConfirmed) {
             if (existingId) {
-                setSelecteRemoveDate(prev => [...prev, existingId])
+                setSelecteRemoveDate((prev) => [...prev, existingId]);
             }
-            const updatedDates = selectedDates.filter((d) => d.date !== existingDate.date)
-            setSelectedDates(updatedDates)
+            const updatedDates = selectedDates.filter((d) => d.date !== existingDate.date);
+            setSelectedDates(updatedDates);
         }
     };
 
     const handleSubmitLeave = (title: string) => {
         if (selectedDay && title.trim()) {
-            const dateKey = `${currentYear}-${currentMonth}-${selectedDay}`
+            const dateKey = `${currentYear}-${currentMonth}-${selectedDay}`;
             const newDate: SelectedDate = {
                 date: dateKey,
                 title: title.trim(),
                 day: selectedDay,
                 month: currentMonth,
                 year: currentYear,
-            }
-            const updatedDates = [...selectedDates, newDate]
-            setSelectedDates(updatedDates)
-            setIsHolidayModalOpen(false)
-            setSelectedDay(null)
+            };
+            const updatedDates = [...selectedDates, newDate];
+            setSelectedDates(updatedDates);
+            setIsHolidayModalOpen(false);
+            setSelectedDay(null);
         }
-    }
+    };
 
     const removeSelectedDate = (dateToRemove: string) => {
-        const existingDate = selectedDates.find((d) => d.date === dateToRemove)
+        const existingDate = selectedDates.find((d) => d.date === dateToRemove);
         if (existingDate?._id) {
-            setSelecteRemoveDate(prev => [...prev, existingDate._id])
+            setSelecteRemoveDate((prev) => [...prev, existingDate._id]);
         }
-        const updatedDates = selectedDates.filter((d) => d.date !== dateToRemove)
-        setSelectedDates(updatedDates)
-    }
+        const updatedDates = selectedDates.filter((d) => d.date !== dateToRemove);
+        setSelectedDates(updatedDates);
+    };
 
     const isDateSelected = (day: number) => {
-        const dateKey = `${currentYear}-${currentMonth}-${day}`
-        return selectedDates.some((d) => d.date === dateKey)
-    }
+        const dateKey = `${currentYear}-${currentMonth}-${day}`;
+        return selectedDates.some((d) => d.date === dateKey);
+    };
 
     const getDateTitle = (day: number) => {
-        const dateKey = `${currentYear}-${currentMonth}-${day}`
-        const selectedDate = selectedDates.find((d) => d.date === dateKey)
-        return selectedDate?.title || ""
-    }
+        const dateKey = `${currentYear}-${currentMonth}-${day}`;
+        const selectedDate = selectedDates.find((d) => d.date === dateKey);
+        return selectedDate?.title || "";
+    };
 
     const navigateMonth = (direction: "prev" | "next") => {
         if (direction === "prev") {
             if (currentMonth === 1) {
-                setCurrentMonth(12)
-                setCurrentYear((prev) => prev - 1)
+                setCurrentMonth(12);
+                setCurrentYear((prev) => prev - 1);
             } else {
-                setCurrentMonth((prev) => prev - 1)
+                setCurrentMonth((prev) => prev - 1);
             }
         } else {
             if (currentMonth === 12) {
-                setCurrentMonth(1)
-                setCurrentYear((prev) => prev + 1)
+                setCurrentMonth(1);
+                setCurrentYear((prev) => prev + 1);
             } else {
-                setCurrentMonth((prev) => prev + 1)
+                setCurrentMonth((prev) => prev + 1);
             }
         }
-    }
+    };
 
     const formatSelectedDate = (selectedDate: SelectedDate) => {
-        return moment(selectedDate.date).format("ddd, MMM YYYY")
-    }
+        return moment(selectedDate.date).format("ddd, MMM YYYY");
+    };
 
     const isToday = (day: number) => {
-        const today = new Date()
-        return today.getDate() === day && today.getMonth() + 1 === currentMonth && today.getFullYear() === currentYear
-    }
+        const today = new Date();
+        return today.getDate() === day && today.getMonth() + 1 === currentMonth && today.getFullYear() === currentYear;
+    };
 
     const formatNumber = (num: number, lng: string) => {
         return new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US", { useGrouping: false }).format(num);
     };
 
     const renderCalendar = () => {
-        const daysInMonth = getDaysInMonth(currentMonth, currentYear)
-        const firstDay = getFirstDayOfMonth(currentMonth, currentYear)
-        const days = []
+        const daysInMonth = getDaysInMonth(currentMonth, currentYear);
+        const firstDay = getFirstDayOfMonth(currentMonth, currentYear);
+        const days = [];
 
         // Previous month's trailing days
         for (let i = 0; i < firstDay; i++) {
-            const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1
-            const prevYear = currentMonth === 1 ? currentYear - 1 : currentYear
-            const prevMonthDays = getDaysInMonth(prevMonth, prevYear)
-            const day = prevMonthDays - firstDay + i + 1
+            const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1;
+            const prevYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+            const prevMonthDays = getDaysInMonth(prevMonth, prevYear);
+            const day = prevMonthDays - firstDay + i + 1;
 
             days.push(
                 <div key={`prev-${day}`} className="aspect-square flex items-center justify-center text-gray-300 text-sm">
                     {formatNumber(day, lng)}
-                </div>,
-            )
+                </div>
+            );
         }
 
         // Current month's days
         for (let day = 1; day <= daysInMonth; day++) {
-            const selected = isDateSelected(day)
-            const title = getDateTitle(day)
-            const todayClass = isToday(day)
+            const selected = isDateSelected(day);
+            const title = getDateTitle(day);
+            const todayClass = isToday(day);
 
             days.push(
                 <button
@@ -204,56 +206,54 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
                         }`}
                 >
                     <div className="flex flex-col items-center justify-center h-full">
-                        <span className={`font-semibold ${title ? "text-xs" : "text-sm"}`}>
-                            {formatNumber(day, lng)}
-                        </span>
+                        <span className={`font-semibold ${title ? "text-xs" : "text-sm"}`}>{formatNumber(day, lng)}</span>
                         {title && <span className="text-xs opacity-90 truncate max-w-full px-1 leading-tight">{title}</span>}
                     </div>
                     {!selected && !todayClass && (
                         <div className="absolute inset-0 bg-orange-500 opacity-0 group-hover:opacity-10 rounded-lg transition-opacity duration-200"></div>
                     )}
-                </button>,
-            )
+                </button>
+            );
         }
 
         // Next month's leading days
-        const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7
-        const remainingCells = totalCells - (firstDay + daysInMonth)
+        const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+        const remainingCells = totalCells - (firstDay + daysInMonth);
         for (let day = 1; day <= remainingCells; day++) {
             days.push(
                 <div key={`next-${day}`} className="aspect-square flex items-center justify-center text-gray-300 text-sm">
                     {formatNumber(day, lng)}
-                </div>,
-            )
+                </div>
+            );
         }
 
-        return days
-    }
+        return days;
+    };
 
     const getFormattedResponse = () => {
         return selectedDates.map((date) => ({
             title: date.title,
             date: `${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`,
-        }))
-    }
+        }));
+    };
 
     const handleSaveChanges = async () => {
-        const response = getFormattedResponse()
-        await companyHolidaySettingsApi({ holidays: response, removeHolidays: selecteRemoveDate })
-    }
+        const response = getFormattedResponse();
+        await companyHolidaySettingsApi({ holidays: response, removeHolidays: selecteRemoveDate });
+    };
 
     const handleCloseHoliday = () => {
         setIsHolidayModalOpen(false);
-        setSelectedDay(null)
-    }
+        setSelectedDay(null);
+    };
 
     const handleMonthChange = (month: string) => {
-        setCurrentMonth(Number.parseInt(month))
-    }
+        setCurrentMonth(Number.parseInt(month));
+    };
 
     const handleYearChange = (year: string) => {
-        setCurrentYear(Number.parseInt(year))
-    }
+        setCurrentYear(Number.parseInt(year));
+    };
 
     const generateYearOptions = (lng: string) => {
         const currentYear = new Date().getFullYear();
@@ -270,9 +270,8 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
         }
 
         // reverse if you want descending order (latest first)
-        return years
+        return years;
     };
-
 
     // Helper function to check if there are any changes
     const hasChanges = () => {
@@ -287,11 +286,11 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
         }
 
         // Check if any date content has changed
-        return selectedDates.some(date => {
-            const initialDate = initialSelectedDates.find(initial => initial.date === date.date);
+        return selectedDates.some((date) => {
+            const initialDate = initialSelectedDates.find((initial) => initial.date === date.date);
             return !initialDate || initialDate.title !== date.title;
         });
-    }
+    };
 
     const { mutateAsync: companyHolidaySettingsApi, isLoading: btnLoading } = useMutation(
         async (data: HolidaySettingsPayload) => {
@@ -305,7 +304,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
                     handleApiError(response?.error);
                 } else {
                     // Reset remove list
-                    setSelecteRemoveDate([])
+                    setSelecteRemoveDate([]);
 
                     // Refetch data to get updated IDs for newly added holidays
                     refetch();
@@ -316,17 +315,20 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
             onError: (error: any) => {
                 console.error("Save error:", error);
             },
-            onSettled: () => {
-            },
+            onSettled: () => { },
         }
     );
 
-    const { data: companyHolidaySettingsData, isFetching, refetch } = useQuery(
+    const {
+        data: companyHolidaySettingsData,
+        isFetching,
+        refetch,
+    } = useQuery(
         useMemo(() => ["getCompanyHolidaySettingsApi"], []),
         async () => {
             const response = await getCompanyHolidaySettings();
             if (response?.status == 2) {
-                handleApiError(response)
+                handleApiError(response);
             }
             if (response?.data?.length != 0) {
                 const transformedObject = response?.data.map((item: any) => {
@@ -341,17 +343,17 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
                         day: day,
                         month: month,
                         year: year,
-                        _id: item?._id
+                        _id: item?._id,
                     };
                 });
                 if (transformedObject && transformedObject?.length != 0) {
-                    setSelectedDates(transformedObject)
-                    setInitialSelectedDates(transformedObject)
+                    setSelectedDates(transformedObject);
+                    setInitialSelectedDates(transformedObject);
                 }
             } else {
                 // If no data, reset states
-                setSelectedDates([])
-                setInitialSelectedDates([])
+                setSelectedDates([]);
+                setInitialSelectedDates([]);
             }
             return response?.data;
         },
@@ -362,16 +364,18 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
     );
 
     useEffect(() => {
-        const currentMonth = new Date().getMonth() + 1
-        const currentYear = new Date().getFullYear()
-        setCurrentMonth(currentMonth)
-        setCurrentYear(currentYear)
-    }, [])
+        const currentMonth = new Date().getMonth() + 1;
+        const currentYear = new Date().getFullYear();
+        setCurrentMonth(currentMonth);
+        setCurrentYear(currentYear);
+    }, []);
 
     return (
         <>
             <Card>
-                {isFetching ? <Loading2 /> :
+                {isFetching ? (
+                    <Loading2 />
+                ) : (
                     <CardContent>
                         <div className="">
                             <div className="max-w-6xl mx-auto">
@@ -395,7 +399,10 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
                                                         <div className="flex flex-col items-end gap-2">
                                                             <div className="flex items-center gap-2">
                                                                 <div className="relative">
-                                                                    <Select value={currentMonth.toString()} onValueChange={handleMonthChange}>
+                                                                    <Select
+                                                                        value={currentMonth.toString()}
+                                                                        onValueChange={handleMonthChange}
+                                                                    >
                                                                         <SelectTrigger className="w-32 h-10 bg-white/10 backdrop-blur-sm border-white/20 text-white text-sm hover:bg-white/20 transition-all duration-200 rounded-xl shadow-lg">
                                                                             <div className="flex items-center gap-2 rtl:flex-row-reverse">
                                                                                 <CalendarIcon className="h-4 w-4 text-orange-400" />
@@ -418,7 +425,10 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
                                                                     </Select>
                                                                 </div>
                                                                 <div className="relative">
-                                                                    <Select value={currentYear.toString()} onValueChange={handleYearChange}>
+                                                                    <Select
+                                                                        value={currentYear.toString()}
+                                                                        onValueChange={handleYearChange}
+                                                                    >
                                                                         <SelectTrigger className="w-24 h-10 bg-white/10 backdrop-blur-sm border-white/20 text-white text-sm hover:bg-white/20 transition-all duration-200 rounded-xl shadow-lg">
                                                                             <div className="flex items-center justify-center">
                                                                                 <SelectValue />
@@ -476,15 +486,21 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
                                                 <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-gray-200">
                                                     <div className="flex items-center gap-2">
                                                         <div className="w-4 h-4 bg-teal-500 rounded"></div>
-                                                        <span className="text-sm text-gray-600 dark:text-gray-300">{t("holiday.holiday_today")}</span>
+                                                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                                                            {t("holiday.holiday_today")}
+                                                        </span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
                                                         <div className="w-4 h-4 bg-primary rounded"></div>
-                                                        <span className="text-sm text-gray-600 dark:text-gray-300">{t("holiday.holiday_unavailable")}</span>
+                                                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                                                            {t("holiday.holiday_unavailable")}
+                                                        </span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
                                                         <div className="w-4 h-4 bg-white border-2 border-gray-300 rounded"></div>
-                                                        <span className="text-sm text-gray-600 dark:text-gray-300">{t("holiday.holiday_available")}</span>
+                                                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                                                            {t("holiday.holiday_available")}
+                                                        </span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -495,7 +511,9 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
                                         <div className="bg-white dark:bg-white/5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-500">
                                             <div className="p-4 border-b border-gray-200">
                                                 <div className="flex items-center justify-between">
-                                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white/80">{t("holiday.selected_dates")}</h3>
+                                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white/80">
+                                                        {t("holiday.selected_dates")}
+                                                    </h3>
                                                     <span className="bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-1 rounded-full">
                                                         {selectedDates.length}
                                                     </span>
@@ -517,10 +535,14 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
                                                                 className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors"
                                                             >
                                                                 <div className="flex-1 min-w-0">
-                                                                    <div className="font-medium text-gray-900 text-sm">{formatSelectedDate(selectedDate)}</div>
-                                                                    <div className="text-gray-600 text-xs mt-1 truncate">{selectedDate.title}</div>
+                                                                    <div className="font-medium text-gray-900 text-sm">
+                                                                        {formatSelectedDate(selectedDate)}
+                                                                    </div>
+                                                                    <div className="text-gray-600 text-xs mt-1 truncate">
+                                                                        {selectedDate.title}
+                                                                    </div>
                                                                 </div>
-                                                                {updatePermission &&
+                                                                {updatePermission && (
                                                                     <Button
                                                                         variant="ghost"
                                                                         size="sm"
@@ -529,7 +551,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
                                                                     >
                                                                         <Trash2 className="h-4 w-4" />
                                                                     </Button>
-                                                                }
+                                                                )}
                                                             </div>
                                                         ))}
                                                     </div>
@@ -550,7 +572,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
                             </div>
                         </div>
                     </CardContent>
-                }
+                )}
             </Card>
             <HolidayModal
                 open={isHolidayModalOpen}
@@ -562,6 +584,6 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string, lng: string })
             />
         </>
     );
-}
+};
 
 export default HolidaySetting;

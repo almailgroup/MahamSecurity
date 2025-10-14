@@ -5,12 +5,12 @@ import { useMutation, useQuery } from "react-query";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import { toast } from "react-toastify";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LeavePolicyValidationSchema } from "@/validation/validations";
 import Loading from "../../loader";
 import { Loader } from "lucide-react";
-import { listLeavePolicy, addUpdateLeavePolicy, } from "@/actions/leavePolicy";
+import { listLeavePolicy, addUpdateLeavePolicy } from "@/actions/leavePolicy";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import UnpaidLeaveContainer from "../../leave-policy/UnpaidLeave";
 import FloaterLeaveContainer from "../../leave-policy/FloaterLeave";
@@ -137,10 +137,7 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
 
                                         // update formik values based on language
                                         if (paidLeaveData) {
-                                            setFieldValue(
-                                                "description",
-                                                paidLeaveData[newLang]?.description || ""
-                                            );
+                                            setFieldValue("description", paidLeaveData[newLang]?.description || "");
                                         }
                                     }}
                                 >
@@ -153,16 +150,11 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                     <TabsContent value="en">
                                         <FormikProvider value={formik}>
                                             <Form onSubmit={handleSubmit}>
-                                                <CardContent
-                                                    className="!p-0 mt-4"
-                                                    dir={lng === "ar" ? "rtl" : "ltr"}
-                                                >
+                                                <CardContent className="!p-0 mt-4" dir={lng === "ar" ? "rtl" : "ltr"}>
                                                     <ReactQuill
                                                         className="[&_.ql-editor]:h-[517px]"
                                                         value={values.description}
-                                                        onChange={(value: any) =>
-                                                            setFieldValue("description", value)
-                                                        }
+                                                        onChange={(value: any) => setFieldValue("description", value)}
                                                     />
                                                 </CardContent>
                                                 <div className="flex justify-end gap-2 mt-4">
@@ -188,15 +180,14 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                                     <ReactQuill
                                                         className="[&_.ql-editor]:h-[517px] rtl:[&_.ql-editor]:text-right"
                                                         value={values.description}
-                                                        onChange={(value: any) =>
-                                                            setFieldValue("description", value)
-                                                        }
+                                                        onChange={(value: any) => setFieldValue("description", value)}
                                                     />
                                                 </CardContent>
                                                 {
                                                     <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                                                         {([UserType.COMPANY].includes(adminData.userType) ||
-                                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_upsert"))) && (
+                                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                                permissions.includes("leave_policy_upsert"))) && (
                                                                 <Button
                                                                     type="submit"
                                                                     color="primary"

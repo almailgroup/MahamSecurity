@@ -11,12 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { changeLanguage } from "i18next";
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-    TooltipProvider,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { languages } from "@/components/common/LanguageDropdown";
 
 export function SwitchLanguage({ t }: { t: TranslationFunction }) {
@@ -24,9 +19,7 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
     const { lng, webUser } = params;
     const router = useRouter();
     const pathname = usePathname();
-    const [currentLang, setCurrentLang] = React.useState<string>(
-        (params?.lng as string) || "en"
-    );
+    const [currentLang, setCurrentLang] = React.useState<string>((params?.lng as string) || "en");
     const handleLanguageChange = (langCode: string) => {
         setCurrentLang(langCode);
         changeLanguage(langCode).catch((e) => console.error(e));
@@ -48,14 +41,14 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
     React.useEffect(() => {
         // Get the actual language from cookie on client side
         const preferredLang = document.cookie
-            .split('; ')
+            .split("; ")
             // .find(row => row.startsWith('preferred_language='))
-            .find(row => row.startsWith(`${webUser}-i18next=`))
-            ?.split('=')[1];
+            .find((row) => row.startsWith(`${webUser}-i18next=`))
+            ?.split("=")[1];
 
         const lang = preferredLang || currentLang;
-        document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-        document.documentElement.setAttribute('lang', lang);
+        document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+        document.documentElement.setAttribute("lang", lang);
     }, [currentLang]);
 
     return (
@@ -64,10 +57,7 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
                 <Tooltip delayDuration={100}>
                     <TooltipTrigger asChild>
                         <DropdownMenuTrigger asChild>
-                            <Button
-                                variant="lightSecondary"
-                                className="relative h-8 w-8 rounded-full"
-                            >
+                            <Button variant="lightSecondary" className="relative h-8 w-8 rounded-full">
                                 <span className="text-sm font-semibold text-primary">
                                     {getCurrentLanguage().code.toUpperCase()}
                                 </span>
@@ -92,9 +82,7 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
                         >
                             <div className="flex items-center justify-between gap-3 rtl:flex-row-reverse w-full">
                                 <span>{language.title}</span>
-                                {language.code === currentLang && (
-                                    <span className="text-primary">✓</span>
-                                )}
+                                {language.code === currentLang && <span className="text-primary">✓</span>}
                             </div>
                         </DropdownMenuItem>
                     ))}

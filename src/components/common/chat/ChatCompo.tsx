@@ -411,7 +411,6 @@
 //         }
 //     }, [userData, connected])
 
-
 //     const queryKeyMsg = useMemo(() => ["getMessageList", ticketId, page], [ticketId, page]);
 //     const { isLoading } = useQuery(
 //         queryKeyMsg,
@@ -633,7 +632,6 @@
 //         }
 //     }
 
-
 //     type MediaItem = string; // or a more specific type if you have more structure
 
 //     const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
@@ -782,7 +780,7 @@
 //                                                                                     className="relative aspect-square w-full rounded-md overflow-hidden bg-gray-100"
 //                                                                                 >
 //                                                                                     {isImage(media) ? (
-                                                                                     
+
 //                                                                                         <Image
 //                                                                                             onClick={() => handleMediaClick(newMessage.mediaMessage, idx)}
 //                                                                                             src={`${BASE_PATH}/${media}`}

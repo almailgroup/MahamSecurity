@@ -1,10 +1,8 @@
-"use client"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+"use client";
 
-import { Input } from "@/components/ui/input"
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table"
-import { cn } from "@/lib/utils"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -15,21 +13,15 @@ import {
   getSortedRowModel,
   SortingState,
   useReactTable,
-  VisibilityState
-} from "@tanstack/react-table"
-import { ArrowUpDown, ChevronDown, MoreHorizontal } from "lucide-react"
-import { useState } from "react"
-import { Checkbox } from "@/components/ui/checkbox"
-import PaginationCard from "../PaginationCard"
-import DropdownMenuCard from "../DropdownMenuCard"
-import { Badge } from "@/components/ui/badge"
-
-
+  VisibilityState,
+} from "@tanstack/react-table";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
 
 type tableProps = {
-  className?: string,
-  paymentHistory?: any
-}
+  className?: string;
+  paymentHistory?: any;
+};
 // const data: Payment[] = [
 //   {
 //     id: "m5gr84i9",
@@ -76,12 +68,12 @@ type tableProps = {
 // ]
 
 export type Payment = {
-  id: string
-  amount: number
-  status: "pending" | "processing" | "success" | "failed"
-  userName: string,
-  userEmail: string,
-}
+  id: string;
+  amount: number;
+  status: "pending" | "processing" | "success" | "failed";
+  userName: string;
+  userEmail: string;
+};
 
 export const columns: ColumnDef<Payment>[] = [
   // {
@@ -146,22 +138,24 @@ export const columns: ColumnDef<Payment>[] = [
     accessorKey: "amount",
     header: () => <div className="">Amount</div>,
     cell: ({ row }) => {
-      const amount = parseFloat(row.getValue("amount"))
+      const amount = parseFloat(row.getValue("amount"));
 
       // Format the amount as a dollar amount
       const formatted = new Intl.NumberFormat("en-US", {
         style: "currency",
         currency: "USD",
-      }).format(amount)
+      }).format(amount);
 
-      return <div className="font-medium">{formatted ?? "-"}</div>
+      return <div className="font-medium">{formatted ?? "-"}</div>;
     },
   },
   {
     accessorKey: "status",
     header: "Status",
     cell: ({ row }) => (
-      <Badge className="min-w-[100px] justify-center capitalize" variant={"lightSuccess"}>Completed</Badge>
+      <Badge className="min-w-[100px] justify-center capitalize" variant={"lightSuccess"}>
+        Completed
+      </Badge>
       // row.getValue("status") === "success" ?
       //   : row.getValue("status") === "pending" ?
       //     <Badge className="min-w-[100px] justify-center capitalize" variant={"lightDanger"}>{row.getValue("status")}</Badge>
@@ -176,21 +170,21 @@ export const columns: ColumnDef<Payment>[] = [
     id: "actions",
     enableHiding: false,
     cell: ({ row }) => {
-      const payment = row.original
+      const payment = row.original;
       return (
         <></>
         // <DropdownMenuCard />
-      )
+      );
     },
   },
-]
+];
 
 const OrdersTable = ({ className, paymentHistory }: tableProps) => {
   const data: Payment[] = paymentHistory ?? [];
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
-  const [rowSelection, setRowSelection] = useState({})
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [rowSelection, setRowSelection] = useState({});
   const table = useReactTable({
     data,
     columns,
@@ -208,7 +202,7 @@ const OrdersTable = ({ className, paymentHistory }: tableProps) => {
       columnVisibility,
       rowSelection,
     },
-  })
+  });
 
   return (
     <Card className={cn(className)}>
@@ -233,15 +227,15 @@ const OrdersTable = ({ className, paymentHistory }: tableProps) => {
                   <TR key={headerGroup.id}>
                     {headerGroup.headers.map((header) => {
                       return (
-                        <TH key={header.id} className={header.id.includes('status') ? "text-center" : "text-start"}>
+                        <TH
+                          key={header.id}
+                          className={header.id.includes("status") ? "text-center" : "text-start"}
+                        >
                           {header.isPlaceholder
                             ? null
-                            : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
+                            : flexRender(header.column.columnDef.header, header.getContext())}
                         </TH>
-                      )
+                      );
                     })}
                   </TR>
                 ))}
@@ -249,17 +243,20 @@ const OrdersTable = ({ className, paymentHistory }: tableProps) => {
               <TBody className="[&_tr:last-child]:border-b">
                 {table?.getRowModel()?.rows?.length ? (
                   table?.getRowModel()?.rows?.map((row) => (
-                    <TR
-                      key={row.id}
-                      data-state={row.getIsSelected() && "selected"}
-                    >
+                    <TR key={row.id} data-state={row.getIsSelected() && "selected"}>
                       {row?.getVisibleCells()?.map((cell) => {
                         return (
-                          <TD key={cell.id} className={cell.id.includes('_actions') ? "text-end" : cell.id.includes('_status') ? "text-center" : "text-start"}>
-                            {flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext()
-                            )}
+                          <TD
+                            key={cell.id}
+                            className={
+                              cell.id.includes("_actions")
+                                ? "text-end"
+                                : cell.id.includes("_status")
+                                  ? "text-center"
+                                  : "text-start"
+                            }
+                          >
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </TD>
                         );
                       })}
@@ -267,10 +264,7 @@ const OrdersTable = ({ className, paymentHistory }: tableProps) => {
                   ))
                 ) : (
                   <TR>
-                    <TD
-                      colSpan={columns.length}
-                      className="h-24 text-center"
-                    >
+                    <TD colSpan={columns.length} className="h-24 text-center">
                       No results.
                     </TD>
                   </TR>
@@ -281,7 +275,7 @@ const OrdersTable = ({ className, paymentHistory }: tableProps) => {
 
           <div className="flex justify-end mt-8">
             <a
-              href="/secureAdmin/finance/doctor/transaction-list" 
+              href="/secureAdmin/finance/doctor/transaction-list"
               className="text-md text-primary hover:underline font-bold"
             >
               View All
@@ -316,8 +310,7 @@ const OrdersTable = ({ className, paymentHistory }: tableProps) => {
         </div>
       </CardContent>
     </Card>
+  );
+};
 
-  )
-}
-
-export default OrdersTable
+export default OrdersTable;

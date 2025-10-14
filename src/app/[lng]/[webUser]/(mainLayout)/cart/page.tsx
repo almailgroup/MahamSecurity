@@ -1,7 +1,7 @@
-import UserInfoCart from "@/components/common/cart/UserInfoCart"
-import { ContentLayout } from "@/components/layout/contentLayout"
+import UserInfoCart from "@/components/common/cart/UserInfoCart";
+import { ContentLayout } from "@/components/layout/contentLayout";
 
-type Props = {}
+type Props = {};
 
 // export const data = [
 //     {
@@ -29,7 +29,7 @@ const Page = (props: Props) => {
                 <UserInfoCart />
             </div>
         </ContentLayout>
-    )
-}
+    );
+};
 
-export default Page
+export default Page;

@@ -1,37 +1,37 @@
-"use server"
+"use server";
 
-import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
-import { string } from "zod";
 
 export interface DataResponse {
-  data?: any
-  meta?: any
-  error?: any
-  message?: string
-  status: 1
+  data?: any;
+  meta?: any;
+  error?: any;
+  message?: string;
+  status: 1;
 }
-
 
 interface payrollListPayload {
   page?: number;
   limit?: number;
-  search?: string
+  search?: string;
   isActive?: string;
   guardId?: string;
 }
 
 export async function getPayrollList(params: payrollListPayload) {
   try {
-    const response = await createAxiosPrivate().get(ADMIN_API_URL.payrollList, { params: params, });
-    const responseDataObject: DataResponse = response.data
-    return responseDataObject
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.payrollList, { params: params });
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 export interface Attachment {
@@ -41,9 +41,7 @@ export interface Attachment {
   fileSize: number;
   thumbnail: string | null;
   _id?: string;
-
 }
-
 
 export interface payrollAddPayload {
   guardId: string;
@@ -87,7 +85,6 @@ interface AttachmentEdit {
   fileSize: number;
   thumbnail: string | null;
   _id?: string;
-
 }
 
 export interface payrollEditPayload {
@@ -118,29 +115,32 @@ export interface payrollEditPayload {
 export async function editPayrollApi(payload: payrollEditPayload) {
   try {
     const response = await createAxiosPrivate().put(ADMIN_API_URL.editPayroll, payload);
-    const responseDataObject: DataResponse = response.data
-    return responseDataObject
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
-
 
 export async function getOnePayroll(id: string) {
   try {
     const response = await createAxiosPrivate().get(`${ADMIN_API_URL.payrollByIdApi}?payrollSettingId=${id}`);
-    const responseDataObject: DataResponse = response.data
-    return responseDataObject
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 
@@ -156,11 +156,13 @@ export async function getMonthlySummary(params: MonthlySummaryPayload) {
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 
@@ -170,11 +172,13 @@ export const releaseSalary = async (payload: any) => {
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 };
 
@@ -182,15 +186,17 @@ export const downloadSalarySlip = async (params: { guardId: string; month: numbe
   try {
     const response = await createAxiosPrivate().get(ADMIN_API_URL.downloadSalarySlip, {
       params,
-      responseType: 'arraybuffer'
+      responseType: "arraybuffer",
     });
     return response.data;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 };
 
@@ -211,14 +217,16 @@ export interface UpdateMultipleBankDetailsPayload {
 export async function updateMultipleBankDetails(payload: UpdateMultipleBankDetailsPayload) {
   try {
     const response = await createAxiosPrivate().put(ADMIN_API_URL.updateMultipleBankDetails, payload);
-    const responseDataObject: DataResponse = response.data
-    return responseDataObject
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 interface DashboardSummuryPayload {
@@ -228,15 +236,17 @@ interface DashboardSummuryPayload {
 
 export async function dashboardSummuryPayload(params: DashboardSummuryPayload) {
   try {
-    const response = await createAxiosPrivate().get(ADMIN_API_URL.dashboardSummury, { params: params, });
-    const responseDataObject: DataResponse = response.data
-    return responseDataObject
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.dashboardSummury, { params: params });
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 
@@ -246,23 +256,24 @@ interface MonthlyPayrollStatusPayload {
 
 export async function monthlyPayrollStatus(params: MonthlyPayrollStatusPayload) {
   try {
-    const response = await createAxiosPrivate().get(ADMIN_API_URL.monthlyPayrollStatus, { params: params, });
-    const responseDataObject: DataResponse = response.data
-    return responseDataObject
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.monthlyPayrollStatus, { params: params });
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
-
 
 interface payrollGuardListPayload {
   page?: number;
   limit?: number;
-  search?: string
+  search?: string;
   month?: number;
   year?: number;
 }
@@ -270,20 +281,22 @@ interface payrollGuardListPayload {
 // Instruction
 export async function payrollGuardList(params: payrollGuardListPayload) {
   try {
-    const response = await createAxiosPrivate().get(ADMIN_API_URL.payrollGuardList, { params: params, });
-    const responseDataObject: DataResponse = response.data
-    return responseDataObject
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.payrollGuardList, { params: params });
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 
 interface ReleaseSalaryPayload {
-  guardIds: string[]
+  guardIds: string[];
   month: number;
   year: number;
 }
@@ -294,11 +307,13 @@ export const releaseSalaryInBulk = async (payload: ReleaseSalaryPayload) => {
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 };
 
@@ -308,14 +323,15 @@ export const sendPayslipByEmail = async (payload: ReleaseSalaryPayload) => {
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 };
-
 
 export interface GuardPaymentItem {
   id: string;
@@ -331,14 +347,16 @@ export interface updateBonusOvertimePayload {
 export async function updateBonusOvertime(payload: updateBonusOvertimePayload) {
   try {
     const response = await createAxiosPrivate().post(ADMIN_API_URL.updateBonusOvertime, payload);
-    const responseDataObject: DataResponse = response.data
-    return responseDataObject
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 
@@ -350,14 +368,16 @@ export interface updateSalaryPayload {
 export async function updateSalary(payload: updateSalaryPayload) {
   try {
     const response = await createAxiosPrivate().post(ADMIN_API_URL.updateSalary, payload);
-    const responseDataObject: DataResponse = response.data
-    return responseDataObject
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }
 
@@ -374,10 +394,12 @@ export async function bulkMonthlySummary(params: BulkMonthlySummaryPayload) {
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
   }
 }

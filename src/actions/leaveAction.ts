@@ -1,14 +1,14 @@
-"use server"
+"use server";
 
-import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 
 export interface DataResponse {
-    data?: any
-    meta?: any
-    error?: any
-    message?: string
-    status: 1
+    data?: any;
+    meta?: any;
+    error?: any;
+    message?: string;
+    status: 1;
 }
 
 export interface User {
@@ -49,20 +49,22 @@ export interface leaveListPayload {
     endDate?: Date | string;
     leaveType?: string;
     isPermission?: boolean;
-    isAll?: boolean
+    isAll?: boolean;
 }
 
 export async function leaveList(params: leaveListPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.leaveList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.leaveList, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -78,15 +80,17 @@ export interface siteLeaveListPayload {
 
 export async function siteLeaveList(params: siteLeaveListPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.siteLeaveList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.siteLeaveList, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -99,28 +103,32 @@ export interface approveRejectLeavePayload {
 export async function approveRejectLeave(payload: approveRejectLeavePayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.approvedRejectLeave, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export async function getLeaveDetails(id: string) {
     try {
         const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getLeaveById}/${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
@@ -150,20 +158,22 @@ export interface ApplyLeavePayload {
 export async function applyLeave(payload: ApplyLeavePayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.applyLeave, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
 
 export interface LeaveEntry {
     leaveId: string;
-    status?: number
+    status?: number;
     rejectionReason?: string;
 }
 export interface bulkApprovedRejectLeavePayload {
@@ -173,13 +183,15 @@ export interface bulkApprovedRejectLeavePayload {
 export async function bulkApprovedRejectLeave(payload: bulkApprovedRejectLeavePayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.bulkApprovedRejectLeave, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
     }
 }
