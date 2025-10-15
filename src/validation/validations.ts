@@ -1,2048 +1,2090 @@
 import { z } from "zod";
-import DOMPurify from "dompurify"
+import DOMPurify from "dompurify";
 
 export const loginEmailValidationSchema = (t: any) =>
-  z.object({
-    email: z
-      .string()
-      .trim()
-      .email({ message: t("account.email_invalid") })
-      .nonempty({ message: t("account.email_required") }),
+   z.object({
+      email: z
+         .string()
+         .trim()
+         .email({ message: t("account.email_invalid") })
+         .nonempty({ message: t("account.email_required") }),
 
-    password: z
-      .string()
-      .trim()
-      .min(1, { message: t("auth.password_required") }),
-    mobile: z.string().optional()
-  });
+      password: z
+         .string()
+         .trim()
+         .min(1, { message: t("auth.password_required") }),
+      mobile: z.string().optional(),
+   });
 
 export const loginMobileValidationSchema = (t: any) =>
-  z.object({
-    mobile: z.string().nonempty({ message: t("account.mobile_required") }).min(8, t("account.mobile_min"))
-      .max(16, t("account.mobile_max")),
-    password: z
-      .string()
-      .trim()
-      .min(1, { message: t("auth.password_required") }),
-    email: z.string().optional()
-  });
+   z.object({
+      mobile: z
+         .string()
+         .nonempty({ message: t("account.mobile_required") })
+         .min(8, t("account.mobile_min"))
+         .max(16, t("account.mobile_max")),
+      password: z
+         .string()
+         .trim()
+         .min(1, { message: t("auth.password_required") }),
+      email: z.string().optional(),
+   });
 
 export const forgotPasswordEmailValidationSchema = (t: any) =>
-  z.object({
-    email: z
-      .string()
-      .trim()
-      .email({ message: t("account.email_invalid") })
-      .nonempty({ message: t("account.email_required") }),
-    mobile: z.string().optional()
-  });
+   z.object({
+      email: z
+         .string()
+         .trim()
+         .email({ message: t("account.email_invalid") })
+         .nonempty({ message: t("account.email_required") }),
+      mobile: z.string().optional(),
+   });
 
 export const forgotPasswordMobileValidationSchema = (t: any) =>
-  z.object({
-    mobile: z.string().nonempty({ message: t("account.mobile_required") }).min(8, t("account.mobile_min"))
-      .max(16, t("account.mobile_max")),
-    email: z.string().optional()
-  });
+   z.object({
+      mobile: z
+         .string()
+         .nonempty({ message: t("account.mobile_required") })
+         .min(8, t("account.mobile_min"))
+         .max(16, t("account.mobile_max")),
+      email: z.string().optional(),
+   });
 
-export const twoFaValidationSchema = (t: any) => z.object({
-  otp: z
-    .string()
-    .trim()
-    .nonempty({ message: t("account.otp_required") }),
-});
+export const twoFaValidationSchema = (t: any) =>
+   z.object({
+      otp: z
+         .string()
+         .trim()
+         .nonempty({ message: t("account.otp_required") }),
+   });
 
-export const otpVerifySchema = (t: any) => z.object({
-  otp: z
-    .string()
-    .trim()
-    .nonempty({ message: t("account.otp_required") }),
-});
+export const otpVerifySchema = (t: any) =>
+   z.object({
+      otp: z
+         .string()
+         .trim()
+         .nonempty({ message: t("account.otp_required") }),
+   });
 
 export const resetPasswordSchema = (t: any) => {
-  return z.object({
-    password: z
-      .string()
-      .trim()
-      .min(1, { message: t("auth.password_required") })
-      .min(8, { message: t("change_password.new_min") })
-      .max(20, { message: t("change_password.new_max") })
-      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/,
-        { message: t("change_password.password_format") }
-      )
-      .refine((val) => val !== "", {
-        message: t("auth.password_required"),
-      }),
+   return z
+      .object({
+         password: z
+            .string()
+            .trim()
+            .min(1, { message: t("auth.password_required") })
+            .min(8, { message: t("change_password.new_min") })
+            .max(20, { message: t("change_password.new_max") })
+            .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/, {
+               message: t("change_password.password_format"),
+            })
+            .refine((val) => val !== "", {
+               message: t("auth.password_required"),
+            }),
 
-    confirmPassword: z
-      .string()
-      .min(1, { message: t("change_password.confirm_required") })
-  })
-    .refine((data) => data.password === data.confirmPassword, {
-      message: t("change_password.mismatch"),
-      path: ["confirmPassword"],
-    })
+         confirmPassword: z.string().min(1, { message: t("change_password.confirm_required") }),
+      })
+      .refine((data) => data.password === data.confirmPassword, {
+         message: t("change_password.mismatch"),
+         path: ["confirmPassword"],
+      });
 };
 
-export const getAccountSchema = (t: any) => z.object({
-  name: z
-    .string()
-    .regex(/^[A-Za-z\s]+$/, { message: t("account.name_only_letters") })
-    .min(2, { message: t("account.name_min") })
-    .max(50, { message: t("account.name_max") })
-    .refine((val) => val !== "", {
-      message: t("account.name_required"),
-    }),
-  email: z
-    .string()
-    .nonempty({ message: t("account.email_required") })
-    .email({ message: t("account.email_invalid") }),
-  mobile: z
-    .string()
-    .nonempty({ message: t("account.mobile_required") })
-    .min(8, { message: t("account.mobile_min") })
-    .max(16, { message: t("account.mobile_max") }),
-});
+export const getAccountSchema = (t: any) =>
+   z.object({
+      name: z
+         .string()
+         .regex(/^[A-Za-z\s]+$/, { message: t("account.name_only_letters") })
+         .min(2, { message: t("account.name_min") })
+         .max(50, { message: t("account.name_max") })
+         .refine((val) => val !== "", {
+            message: t("account.name_required"),
+         }),
+      email: z
+         .string()
+         .nonempty({ message: t("account.email_required") })
+         .email({ message: t("account.email_invalid") }),
+      mobile: z
+         .string()
+         .nonempty({ message: t("account.mobile_required") })
+         .min(8, { message: t("account.mobile_min") })
+         .max(16, { message: t("account.mobile_max") }),
+   });
 
-export const getSiteAccountSchema = (t: any) => z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, { message: t("site.name_min") })
-    .max(100, { message: t("site.name_max") })
-    .regex(/^[a-zA-Z0-9\s]+$/, {
-      message: t("site.site_name_no_special_chars"),
-    })
-    .refine((val) => val !== "", {
-      message: t("site.name_required"),
-    }),
-  email: z
-    .string()
-    .nonempty({ message: t("account.email_required") })
-    .email({ message: t("account.email_invalid") }),
-  mobile: z
-    .string()
-    .nonempty({ message: t("account.mobile_required") })
-    .min(8, { message: t("account.mobile_min") })
-    .max(16, { message: t("account.mobile_max") }),
-});
+export const getSiteAccountSchema = (t: any) =>
+   z.object({
+      name: z
+         .string()
+         .trim()
+         .min(2, { message: t("site.name_min") })
+         .max(100, { message: t("site.name_max") })
+         .regex(/^[a-zA-Z0-9\s]+$/, {
+            message: t("site.site_name_no_special_chars"),
+         })
+         .refine((val) => val !== "", {
+            message: t("site.name_required"),
+         }),
+      email: z
+         .string()
+         .nonempty({ message: t("account.email_required") })
+         .email({ message: t("account.email_invalid") }),
+      mobile: z
+         .string()
+         .nonempty({ message: t("account.mobile_required") })
+         .min(8, { message: t("account.mobile_min") })
+         .max(16, { message: t("account.mobile_max") }),
+   });
 
-export const getNewEmailSchema = (t: any) => z.object({
-  email: z
-    .string()
-    .trim()
-    .email({ message: t("account.email_invalid") })
-    .min(1, { message: t("account.email_required") })
-});
+export const getNewEmailSchema = (t: any) =>
+   z.object({
+      email: z
+         .string()
+         .trim()
+         .email({ message: t("account.email_invalid") })
+         .min(1, { message: t("account.email_required") }),
+   });
 
-export const getNewMobileSchema = (t: any) => z.object({
-  mobile: z
-    .string()
-    .nonempty({ message: t("account.mobile_required") })
-    .min(8, { message: t("account.mobile_min") })
-    .max(16, { message: t("account.mobile_max") }),
-});
+export const getNewMobileSchema = (t: any) =>
+   z.object({
+      mobile: z
+         .string()
+         .nonempty({ message: t("account.mobile_required") })
+         .min(8, { message: t("account.mobile_min") })
+         .max(16, { message: t("account.mobile_max") }),
+   });
 
 export const getChangePasswordSchema = (t: any) => {
-  return z.object({
-    currentPassword: z
-      .string()
-      .nonempty({ message: t("change_password.current_required") }),
-    newPassword: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("change_password.new_password_required"),
+   return z
+      .object({
+         currentPassword: z.string().nonempty({ message: t("change_password.current_required") }),
+         newPassword: z.preprocess(
+            (val) => (val === "" ? undefined : val),
+            z
+               .string({
+                  required_error: t("change_password.new_password_required"),
+               })
+               // z.string()
+               .min(1, { message: t("change_password.new_password_required") })
+               .min(8, { message: t("change_password.new_min") })
+               .max(20, { message: t("change_password.new_max") })
+               .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/, {
+                  message: t("change_password.new_format"),
+               })
+         ),
+         confirmPassword: z.string().nonempty({ message: t("change_password.confirm_required") }),
       })
-        // z.string()
-        .min(1, { message: t("change_password.new_password_required") })
-        .min(8, { message: t("change_password.new_min") })
-        .max(20, { message: t("change_password.new_max") })
-        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/, {
-          message: t("change_password.new_format"),
-        }),
-    ),
-    confirmPassword: z
-      .string()
-      .nonempty({ message: t("change_password.confirm_required") }),
-  })
-    .refine(
-      (data) =>
-        // Only check mismatch *if* confirmPassword is not empty
-        !data.confirmPassword || data.newPassword === data.confirmPassword,
-      {
-        message: t("change_password.mismatch"),
-        path: ["confirmPassword"],
-      }
-    )
-    .refine(
-      (data) => data.newPassword !== data.currentPassword, {
-      message: t("change_password.same_as_old"),
-      path: ["newPassword"],
-    });
+      .refine(
+         (data) =>
+            // Only check mismatch *if* confirmPassword is not empty
+            !data.confirmPassword || data.newPassword === data.confirmPassword,
+         {
+            message: t("change_password.mismatch"),
+            path: ["confirmPassword"],
+         }
+      )
+      .refine((data) => data.newPassword !== data.currentPassword, {
+         message: t("change_password.same_as_old"),
+         path: ["newPassword"],
+      });
 };
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/;
 
 export const companyValidationSchema = (t: any, isEdit = false) =>
-  z.object({
-    name: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("company_module.name_required"),
-      })
-        .min(2, { message: t("company_module.name_min") })
-        .max(100, { message: t("company_module.name_max") })
-        .regex(/^[a-zA-Z\s]+$/, {
-          message: t("company_module.name_invalid"),
-        })
-    ),
-    cmpName: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("company_module.cmp_name_required"),
-      })
-        .min(2, { message: t("company_module.cmp_name_min") })
-        .max(100, { message: t("company_module.cmp_name_max") })
-    ),
+   z.object({
+      name: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("company_module.name_required"),
+            })
+            .min(2, { message: t("company_module.name_min") })
+            .max(100, { message: t("company_module.name_max") })
+            .regex(/^[a-zA-Z\s]+$/, {
+               message: t("company_module.name_invalid"),
+            })
+      ),
+      cmpName: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("company_module.cmp_name_required"),
+            })
+            .min(2, { message: t("company_module.cmp_name_min") })
+            .max(100, { message: t("company_module.cmp_name_max") })
+      ),
 
-    email: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("company_module.email_required"),
-      })
-        .email({ message: t("company_module.email_invalid") })
-    ),
+      email: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("company_module.email_required"),
+            })
+            .email({ message: t("company_module.email_invalid") })
+      ),
 
+      password: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         isEdit
+            ? z
+               .string()
+               .max(200, { message: t("company_module.password_max") })
+               .optional()
+            : z
+               .string({
+                  required_error: t("company_module.password_required"),
+                  invalid_type_error: t("company_module.password_string"),
+               })
+               .min(8, { message: t("company_module.password_min") })
+               .max(20, { message: t("company_module.password_max") })
+               .regex(passwordRegex, { message: t("company_module.password_complexity") })
+      ),
 
-    password: z.preprocess(
-      (val) => (val === "" ? undefined : val),
-      isEdit
-        ? z.string()
-          .max(200, { message: t("company_module.password_max") })
-          .optional()
-        : z
-          .string({
-            required_error: t("company_module.password_required"),
-            invalid_type_error: t("company_module.password_string"),
-          })
-          .min(8, { message: t("company_module.password_min") })
-          .max(20, { message: t("company_module.password_max") })
-          .regex(passwordRegex, { message: t("company_module.password_complexity") })
-    ),
+      mobile: z.preprocess(
+         (value) => {
+            if (typeof value === "string") {
+               const cleaned = value.replace(/[\s+]/g, "");
+               return cleaned === "" ? undefined : cleaned;
+            }
+            return value;
+         },
+         z
+            .string({
+               required_error: t("company_module.mobile_required"),
+            })
+            .min(8, { message: t("company_module.mobile_min") })
+            .max(16, { message: t("company_module.mobile_max") })
+      ),
 
-    mobile: z.preprocess(
-      (value) => {
-        if (typeof value === "string") {
-          const cleaned = value.replace(/[\s+]/g, "");
-          return cleaned === "" ? undefined : cleaned;
-        }
-        return value;
-      },
-      z.string({
-        required_error: t("company_module.mobile_required"),
-      })
-        .min(8, { message: t("company_module.mobile_min") })
-        .max(16, { message: t("company_module.mobile_max") })
-    ),
+      packageId: z
+         .string({
+            required_error: t("company_module.package_required"),
+         })
+         .refine((val) => val && val !== "loading" && val !== "error", {
+            message: t("company_module.package_required"),
+         }),
 
-    packageId: z.string({
-      required_error: t("company_module.package_required"),
-    }).refine(val => val && val !== "loading" && val !== "error", {
-      message: t("company_module.package_required"),
-    }),
-
-
-    expiryDate: z.preprocess(
-      (val) => val instanceof Date && !isNaN(val.getTime()) ? val : undefined,
-      z.date({
-        required_error: t("company_module.expiry_date_required"),
-        invalid_type_error: t("company_module.expiry_date_invalid"),
-      }).refine(date => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // ignore time
-        return date >= today;
-      }, {
-        message: t("company_module.expiry_date_future"),
-      })
-    ),
-  });
-
+      expiryDate: z.preprocess(
+         (val) => (val instanceof Date && !isNaN(val.getTime()) ? val : undefined),
+         z
+            .date({
+               required_error: t("company_module.expiry_date_required"),
+               invalid_type_error: t("company_module.expiry_date_invalid"),
+            })
+            .refine(
+               (date) => {
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0); // ignore time
+                  return date >= today;
+               },
+               {
+                  message: t("company_module.expiry_date_future"),
+               }
+            )
+      ),
+   });
 
 export const guardTypeValidationSchema = (t: any, isEdit = false) =>
-  z.object({
-    title: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_type_module.name_required"),
-      })
-        .min(2, { message: t("guard_type_module.name_min") })
-        .max(100, { message: t("guard_type_module.name_max") })
-        .regex(/^[A-Za-z\s]+$/, {
-          message: t("guard_type_module.name_alpha_only")
-        })
-    ),
-  });
-
+   z.object({
+      title: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_type_module.name_required"),
+            })
+            .min(2, { message: t("guard_type_module.name_min") })
+            .max(100, { message: t("guard_type_module.name_max") })
+            .regex(/^[A-Za-z\s]+$/, {
+               message: t("guard_type_module.name_alpha_only"),
+            })
+      ),
+   });
 
 export const addGuardValidationSchema = (t: any) =>
-  z.object({
+   z.object({
+      name: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_module.name_required"),
+            })
+            .trim()
+            .min(2, { message: t("guard_module.name_min") })
+            .max(50, { message: t("guard_module.name_max") })
+            .regex(/^[a-zA-Z\s]+$/, {
+               message: t("guard_module.name_invalid"),
+            })
+      ),
 
-    name: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.name_required"),
-      })
-        .trim()
-        .min(2, { message: t("guard_module.name_min") })
-        .max(50, { message: t("guard_module.name_max") })
-        .regex(/^[a-zA-Z\s]+$/, {
-          message: t("guard_module.name_invalid"),
-        })
-    ),
+      email: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_module.email_required"),
+            })
+            .trim()
+            .email({ message: t("guard_module.email_invalid") })
+      ),
 
-    email: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.email_required"),
-      })
-        .trim()
-        .email({ message: t("guard_module.email_invalid") }),
-    ),
+      mobile: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_module.phone_required"),
+            })
+            .trim()
+            .min(5, { message: t("guard_module.phone_min") })
+            .max(20, { message: t("guard_module.phone_max") })
+      ),
 
-    mobile: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.phone_required"),
-      })
-        .trim()
-        .min(5, { message: t("guard_module.phone_min") })
-        .max(20, { message: t("guard_module.phone_max") })
-    ),
+      password: z
+         .preprocess(
+            (val) => (val === "" ? undefined : val),
+            z
+               .string({
+                  required_error: t("guard_module.password_required"),
+               })
+               .trim()
+               .min(8, { message: t("guard_module.password_min") })
+               .max(20, { message: t("guard_module.password_max") })
+         )
+         .refine(
+            (val) => {
+               if (!val || val.length < 8) return true; // ✅ Skip refine if value is empty or too short to meet `.min()` → allow `.min()` error to show
+               return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/.test(val);
+            },
+            {
+               message: t("guard_module.password_format"),
+            }
+         ),
 
-    password: z.preprocess(
-      (val) => (val === "" ? undefined : val),
-      z.string({
-        required_error: t("guard_module.password_required"),
-      })
-        .trim()
-        .min(8, { message: t("guard_module.password_min") })
-        .max(20, { message: t("guard_module.password_max") })
-    ).refine(
-      (val) => {
-        if (!val || val.length < 8) return true; // ✅ Skip refine if value is empty or too short to meet `.min()` → allow `.min()` error to show
-        return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/.test(val);
-      },
-      {
-        message: t("guard_module.password_format"),
-      }
-    ),
+      gender: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.enum(["male", "female", "other"], {
+            required_error: t("guard_module.gender_required"),
+            invalid_type_error: t("guard_module.gender_enum"),
+         })
+      ),
 
+      dateOfBirth: z.preprocess(
+         (val) => {
+            // If val is empty string, treat it as undefined
+            if (val === "") return undefined;
 
-    gender: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.enum(["male", "female", "other"], {
-        required_error: t("guard_module.gender_required"),
-        invalid_type_error: t("guard_module.gender_enum"),
-      })
-    ),
+            // If it's already a Date object, return it
+            if (val instanceof Date) return val;
 
+            // If it's a string, try to parse it
+            const parsed = Date.parse(val as string);
+            return isNaN(parsed) ? undefined : new Date(parsed);
+         },
+         z
+            .date({
+               required_error: t("guard_module.dateOfBirth_required"),
+               invalid_type_error: t("guard_module.dateOfBirth_invalid"),
+            })
+            .refine((val) => val < new Date(), {
+               message: t("guard_module.dateOfBirth_must_be_past"),
+            })
+         // .refine((val) => {
+         //   const now = new Date();
+         //   const age = now.getFullYear() - val.getFullYear();
+         //   return age >= 18;
+         // }, {
+         //   message: t("guard_module.dateOfBirth_must_be_18"),
+         // })
+      ),
 
-    dateOfBirth: z.preprocess(
-      (val) => {
-        // If val is empty string, treat it as undefined
-        if (val === "") return undefined;
+      address: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_module.address_required"),
+            })
+            .trim()
+            .min(2, { message: t("guard_module.address_min") })
+            .max(255, { message: t("guard_module.address_max") })
+      ),
 
-        // If it's already a Date object, return it
-        if (val instanceof Date) return val;
+      countryId: z.string().nonempty({ message: t("guard_module.country_required") }),
 
-        // If it's a string, try to parse it
-        const parsed = Date.parse(val as string);
-        return isNaN(parsed) ? undefined : new Date(parsed);
-      },
-      z.date({
-        required_error: t("guard_module.dateOfBirth_required"),
-        invalid_type_error: t("guard_module.dateOfBirth_invalid"),
-      }).refine((val) => val < new Date(), {
-        message: t("guard_module.dateOfBirth_must_be_past"),
-      })
-      // .refine((val) => {
-      //   const now = new Date();
-      //   const age = now.getFullYear() - val.getFullYear();
-      //   return age >= 18;
-      // }, {
-      //   message: t("guard_module.dateOfBirth_must_be_18"),
-      // })
-    ),
+      // stateId: z
+      //   .string()
+      //   .nonempty({ message: t("guard_module.state_required") }),
 
+      // cityId: z
+      //   .string()
+      //   .nonempty({ message: t("guard_module.city_required") }),
 
+      // street: z.preprocess(
+      //   (val) => val === "" ? undefined : val,
+      //   z.string({
+      //     required_error: t("guard_module.street_required"),
+      //   })
+      //     .trim()
+      //     .min(2, { message: t("guard_module.street_min") })
+      //     .max(50, { message: t("guard_module.street_max") })
+      // ),
 
-    address: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.address_required"),
-      })
-        .trim()
-        .min(2, { message: t("guard_module.address_min") })
-        .max(255, { message: t("guard_module.address_max") })
-    ),
+      // zipcode: z.preprocess(
+      //   (val) => val === "" ? undefined : val,
+      //   z.string({
+      //     required_error: t("guard_module.zipcode_required"),
+      //   })
+      //     .trim()
+      //     .min(4, { message: t("guard_module.zipcode_min") })
+      //     .max(10, { message: t("guard_module.zipcode_max") })
+      //     .regex(/^[0-9A-Za-z\s-]+$/, {
+      //       message: t("guard_module.zipcode_format"),
+      //     })
+      // ),
 
+      // language: z.preprocess(
+      //   (val) => val === "" ? undefined : val,
+      //   z.string({
+      //     required_error: t("guard_module.language_required"),
+      //   })
+      //     .min(2, { message: t("guard_module.language_min") })
+      //     .max(50, { message: t("guard_module.language_max") })
+      // ),
 
-    countryId: z
-      .string()
-      .nonempty({ message: t("guard_module.country_required") }),
+      guardType: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string({
+            required_error: t("guard_module.GuardType_not_found"),
+         })
+      ),
 
-    // stateId: z
-    //   .string()
-    //   .nonempty({ message: t("guard_module.state_required") }),
+      joinDate: z.preprocess(
+         (val) => {
+            if (val === "") return undefined;
+            if (val instanceof Date) return val;
 
-    // cityId: z
-    //   .string()
-    //   .nonempty({ message: t("guard_module.city_required") }),
+            const parsed = Date.parse(val as string);
+            return isNaN(parsed) ? undefined : new Date(parsed);
+         },
+         z
+            .date({
+               required_error: t("guard_module.join_date_required"),
+               invalid_type_error: t("guard_module.join_date_invalid"),
+            })
+            .refine(
+               (val) => {
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  return val >= today;
+               },
+               {
+                  message: t("guard_module.join_date_must_be_future"),
+               }
+            )
+      ),
 
-    // street: z.preprocess(
-    //   (val) => val === "" ? undefined : val,
-    //   z.string({
-    //     required_error: t("guard_module.street_required"),
-    //   })
-    //     .trim()
-    //     .min(2, { message: t("guard_module.street_min") })
-    //     .max(50, { message: t("guard_module.street_max") })
-    // ),
+      notes: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_module.notes_required"),
+            })
+            .trim()
+            .min(2, { message: t("guard_module.notes_min") })
+            .max(255, { message: t("guard_module.notes_max") })
+      ),
 
+      // coordinates: z
+      //   .array(z.number())
+      //   .length(2, { message: t("guard_module.coordinates_length") }),
 
-    // zipcode: z.preprocess(
-    //   (val) => val === "" ? undefined : val,
-    //   z.string({
-    //     required_error: t("guard_module.zipcode_required"),
-    //   })
-    //     .trim()
-    //     .min(4, { message: t("guard_module.zipcode_min") })
-    //     .max(10, { message: t("guard_module.zipcode_max") })
-    //     .regex(/^[0-9A-Za-z\s-]+$/, {
-    //       message: t("guard_module.zipcode_format"),
-    //     })
-    // ),
+      height: z
+         .string()
+         .optional()
+         .refine(
+            (val) => {
+               if (!val) return true;
+               return /^\d{1,3}(\.\d{1,2})?$/.test(val);
+            },
+            {
+               message: t("guard_module.height_invalid"),
+            }
+         ),
 
+      weight: z
+         .string()
+         .optional()
+         .refine(
+            (val) => {
+               if (!val) return true;
+               return /^\d{1,3}(\.\d{1,2})?$/.test(val);
+            },
+            {
+               message: t("guard_module.weight_invalid"),
+            }
+         ),
+      guardDocument: z
+         .array(
+            z.any().refine(
+               (file) => {
+                  // If no file is provided, it's valid (since it's optional)
+                  if (!file) return true;
 
-    // language: z.preprocess(
-    //   (val) => val === "" ? undefined : val,
-    //   z.string({
-    //     required_error: t("guard_module.language_required"),
-    //   })
-    //     .min(2, { message: t("guard_module.language_min") })
-    //     .max(50, { message: t("guard_module.language_max") })
-    // ),
+                  // For browser File objects
+                  if (file instanceof File) {
+                     return file.size <= 5 * 1024 * 1024; // 5MB in bytes
+                  }
 
+                  // For other file representations (e.g., from Node.js)
+                  if (file.size) {
+                     return file.size <= 5 * 1024 * 1024;
+                  }
 
-    guardType: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.GuardType_not_found"),
-      })
-    ),
+                  // If we can't determine size, assume invalid
+                  return false;
+               },
+               {
+                  message: t("guard_module.document_size_exceeded", { size: "5MB" }),
+               }
+            )
+         )
+         .max(5, { message: t("guard_module.max_5_images") })
+         .optional()
+         .refine(
+            (files) => {
+               // Optional: Add validation for total size if multiple files are allowed
+               if (!files) return true;
+               const totalSize = files.reduce((sum, file) => {
+                  if (file instanceof File) return sum + file.size;
+                  if (file.size) return sum + file.size;
+                  return sum;
+               }, 0);
+               return totalSize <= 5 * 1024 * 1024;
+            },
+            {
+               message: t("guard_module.total_documents_size_exceeded", { size: "5MB" }),
+            }
+         ),
 
-    joinDate: z.preprocess(
-      (val) => {
-        if (val === "") return undefined;
-        if (val instanceof Date) return val;
-
-        const parsed = Date.parse(val as string);
-        return isNaN(parsed) ? undefined : new Date(parsed);
-      },
-      z.date({
-        required_error: t("guard_module.join_date_required"),
-        invalid_type_error: t("guard_module.join_date_invalid"),
-      }).refine((val) => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        return val >= today;
-      }, {
-        message: t("guard_module.join_date_must_be_future"),
-      })
-    ),
-
-
-    notes: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.notes_required"),
-      })
-        .trim()
-        .min(2, { message: t("guard_module.notes_min") })
-        .max(255, { message: t("guard_module.notes_max") })
-    ),
-
-    // coordinates: z
-    //   .array(z.number())
-    //   .length(2, { message: t("guard_module.coordinates_length") }),
-
-    height: z
-      .string()
-      .optional()
-      .refine((val) => {
-        if (!val) return true;
-        return /^\d{1,3}(\.\d{1,2})?$/.test(val);
-      }, {
-        message: t("guard_module.height_invalid"),
-      }),
-
-    weight: z
-      .string()
-      .optional()
-      .refine((val) => {
-        if (!val) return true;
-        return /^\d{1,3}(\.\d{1,2})?$/.test(val);
-      }, {
-        message: t("guard_module.weight_invalid"),
-      }),
-    guardDocument: z.array(
-      z.any().refine((file) => {
-        // If no file is provided, it's valid (since it's optional)
-        if (!file) return true;
-
-        // For browser File objects
-        if (file instanceof File) {
-          return file.size <= 5 * 1024 * 1024; // 5MB in bytes
-        }
-
-        // For other file representations (e.g., from Node.js)
-        if (file.size) {
-          return file.size <= 5 * 1024 * 1024;
-        }
-
-        // If we can't determine size, assume invalid
-        return false;
-      }, {
-        message: t("guard_module.document_size_exceeded", { size: "5MB" })
-      })
-    ).max(5, { message: t("guard_module.max_5_images") })
-      .optional()
-      .refine((files) => {
-        // Optional: Add validation for total size if multiple files are allowed
-        if (!files) return true;
-        const totalSize = files.reduce((sum, file) => {
-          if (file instanceof File) return sum + file.size;
-          if (file.size) return sum + file.size;
-          return sum;
-        }, 0);
-        return totalSize <= 5 * 1024 * 1024;
-      }, {
-        message: t("guard_module.total_documents_size_exceeded", { size: "5MB" })
-      }),
-
-    // guardDocument: z.array(
-    //   z.object({
-    //     name: z.string(),
-    //     size: z.number(),
-    //     type: z.string(),
-    //     path: z.string(),
-    //     thumbnail: z.string().nullable(),
-    //   })
-    // ).max(10, { message: t("guard_module.max_10_images") })
-    //   .optional(),
-  });
-
+      // guardDocument: z.array(
+      //   z.object({
+      //     name: z.string(),
+      //     size: z.number(),
+      //     type: z.string(),
+      //     path: z.string(),
+      //     thumbnail: z.string().nullable(),
+      //   })
+      // ).max(10, { message: t("guard_module.max_10_images") })
+      //   .optional(),
+   });
 
 export const updateGuardValidationSchema = (t: any) =>
-  z.object({
+   z.object({
+      name: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_module.name_required"),
+            })
+            .min(2, { message: t("guard_module.name_min") })
+            .max(50, { message: t("guard_module.name_max") })
+            .regex(/^[a-zA-Z\s]+$/, {
+               message: t("guard_module.name_invalid"),
+            })
+      ),
 
-    name: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.name_required"),
-      })
-        .min(2, { message: t("guard_module.name_min") })
-        .max(50, { message: t("guard_module.name_max") })
-        .regex(/^[a-zA-Z\s]+$/, {
-          message: t("guard_module.name_invalid"),
-        })
-    ),
+      email: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_module.email_required"),
+            })
+            .trim()
+            .email({ message: t("guard_module.email_invalid") })
+      ),
 
-    email: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.email_required"),
-      })
-        .trim()
-        .email({ message: t("guard_module.email_invalid") }),
-    ),
+      mobile: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_module.phone_required"),
+            })
+            .trim()
+            .min(5, { message: t("guard_module.phone_min") })
+            .max(20, { message: t("guard_module.phone_max") })
+      ),
 
-    mobile: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.phone_required"),
-      })
-        .trim()
-        .min(5, { message: t("guard_module.phone_min") })
-        .max(20, { message: t("guard_module.phone_max") })
-    ),
+      gender: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.enum(["male", "female", "other"], {
+            required_error: t("guard_module.gender_required"),
+            invalid_type_error: t("guard_module.gender_enum"),
+         })
+      ),
 
-    gender: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.enum(["male", "female", "other"], {
-        required_error: t("guard_module.gender_required"),
-        invalid_type_error: t("guard_module.gender_enum"),
-      })
-    ),
+      dateOfBirth: z.preprocess(
+         (val) => {
+            // If val is empty string, treat it as undefined
+            if (val === "") return undefined;
 
-    dateOfBirth: z.preprocess(
-      (val) => {
-        // If val is empty string, treat it as undefined
-        if (val === "") return undefined;
+            // If it's already a Date object, return it
+            if (val instanceof Date) return val;
 
-        // If it's already a Date object, return it
-        if (val instanceof Date) return val;
+            // If it's a string, try to parse it
+            const parsed = Date.parse(val as string);
+            return isNaN(parsed) ? undefined : new Date(parsed);
+         },
+         z
+            .date({
+               required_error: t("guard_module.dateOfBirth_required"),
+               invalid_type_error: t("guard_module.dateOfBirth_invalid"),
+            })
+            .refine((val) => val < new Date(), {
+               message: t("guard_module.dateOfBirth_must_be_past"),
+            })
+         // .refine((val) => {
+         //   const now = new Date();
+         //   const age = now.getFullYear() - val.getFullYear();
+         //   return age >= 18;
+         // }, {
+         //   message: t("guard_module.dateOfBirth_must_be_18"),
+         // })
+      ),
 
-        // If it's a string, try to parse it
-        const parsed = Date.parse(val as string);
-        return isNaN(parsed) ? undefined : new Date(parsed);
-      },
-      z.date({
-        required_error: t("guard_module.dateOfBirth_required"),
-        invalid_type_error: t("guard_module.dateOfBirth_invalid"),
-      }).refine((val) => val < new Date(), {
-        message: t("guard_module.dateOfBirth_must_be_past"),
-      })
-      // .refine((val) => {
-      //   const now = new Date();
-      //   const age = now.getFullYear() - val.getFullYear();
-      //   return age >= 18;
-      // }, {
-      //   message: t("guard_module.dateOfBirth_must_be_18"),
-      // })
-    ),
+      address: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_module.address_required"),
+            })
+            .trim()
+            .min(2, { message: t("guard_module.address_min") })
+            .max(255, { message: t("guard_module.address_max") })
+      ),
 
-    address: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.address_required"),
-      })
-        .trim()
-        .min(2, { message: t("guard_module.address_min") })
-        .max(255, { message: t("guard_module.address_max") })
-    ),
+      countryId: z.string().nonempty({ message: t("guard_module.country_required") }),
 
-    countryId: z
-      .string()
-      .nonempty({ message: t("guard_module.country_required") }),
+      // stateId: z
+      //   .string()
+      //   .nonempty({ message: t("guard_module.state_required") }),
 
-    // stateId: z
-    //   .string()
-    //   .nonempty({ message: t("guard_module.state_required") }),
+      // cityId: z
+      //   .string()
+      //   .nonempty({ message: t("guard_module.city_required") }),
 
-    // cityId: z
-    //   .string()
-    //   .nonempty({ message: t("guard_module.city_required") }),
+      // street: z.preprocess(
+      //   (val) => val === "" ? undefined : val,
+      //   z.string({
+      //     required_error: t("guard_module.street_required"),
+      //   })
+      //     .trim()
+      //     .min(2, { message: t("guard_module.street_min") })
+      //     .max(50, { message: t("guard_module.street_max") })
+      // ),
 
-    // street: z.preprocess(
-    //   (val) => val === "" ? undefined : val,
-    //   z.string({
-    //     required_error: t("guard_module.street_required"),
-    //   })
-    //     .trim()
-    //     .min(2, { message: t("guard_module.street_min") })
-    //     .max(50, { message: t("guard_module.street_max") })
-    // ),
+      // zipcode: z.preprocess(
+      //   (val) => val === "" ? undefined : val,
+      //   z.string({
+      //     required_error: t("guard_module.zipcode_required"),
+      //   })
+      //     .trim()
+      //     .min(4, { message: t("guard_module.zipcode_min") })
+      //     .max(10, { message: t("guard_module.zipcode_max") })
+      //     .regex(/^[0-9A-Za-z\s-]+$/, {
+      //       message: t("guard_module.zipcode_format"),
+      //     })
+      // ),
 
+      // language: z.preprocess(
+      //   (val) => val === "" ? undefined : val,
+      //   z.string({
+      //     required_error: t("guard_module.language_required"),
+      //   })
+      //     .min(2, { message: t("guard_module.language_min") })
+      //     .max(50, { message: t("guard_module.language_max") })
+      // ),
 
-    // zipcode: z.preprocess(
-    //   (val) => val === "" ? undefined : val,
-    //   z.string({
-    //     required_error: t("guard_module.zipcode_required"),
-    //   })
-    //     .trim()
-    //     .min(4, { message: t("guard_module.zipcode_min") })
-    //     .max(10, { message: t("guard_module.zipcode_max") })
-    //     .regex(/^[0-9A-Za-z\s-]+$/, {
-    //       message: t("guard_module.zipcode_format"),
-    //     })
-    // ),
+      guardType: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string({
+            required_error: t("guard_module.GuardType_not_found"),
+         })
+      ),
 
+      joinDate: z.preprocess(
+         (val) => {
+            if (val === "") return undefined;
+            if (val instanceof Date) return val;
 
-    // language: z.preprocess(
-    //   (val) => val === "" ? undefined : val,
-    //   z.string({
-    //     required_error: t("guard_module.language_required"),
-    //   })
-    //     .min(2, { message: t("guard_module.language_min") })
-    //     .max(50, { message: t("guard_module.language_max") })
-    // ),
+            const parsed = Date.parse(val as string);
+            return isNaN(parsed) ? undefined : new Date(parsed);
+         },
+         z.date({
+            required_error: t("guard_module.join_date_required"),
+            invalid_type_error: t("guard_module.join_date_invalid"),
+         })
+         // .refine((val) => {
+         //   const today = new Date();
+         //   today.setHours(0, 0, 0, 0);
+         //   return val >= today;
+         // }, {
+         //   message: t("guard_module.join_date_must_be_future"),
+         // })
+      ),
 
-    guardType: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.GuardType_not_found"),
-      })
-    ),
+      notes: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_module.notes_required"),
+            })
+            .min(2, { message: t("guard_module.notes_min") })
+            .max(255, { message: t("guard_module.notes_max") })
+      ),
 
-    joinDate: z.preprocess(
-      (val) => {
-        if (val === "") return undefined;
-        if (val instanceof Date) return val;
+      // coordinates: z
+      //   .array(z.number())
+      //   .length(2, { message: t("guard_module.coordinates_length") }),
 
-        const parsed = Date.parse(val as string);
-        return isNaN(parsed) ? undefined : new Date(parsed);
-      },
-      z.date({
-        required_error: t("guard_module.join_date_required"),
-        invalid_type_error: t("guard_module.join_date_invalid"),
-      })
-      // .refine((val) => {
-      //   const today = new Date();
-      //   today.setHours(0, 0, 0, 0);
-      //   return val >= today;
-      // }, {
-      //   message: t("guard_module.join_date_must_be_future"),
-      // })
-    ),
+      height: z
+         .string()
+         .optional()
+         .refine(
+            (val) => {
+               if (!val) return true;
+               return /^\d{1,3}(\.\d{1,2})?$/.test(val);
+            },
+            {
+               message: t("guard_module.height_invalid"),
+            }
+         ),
 
-    notes: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.notes_required"),
-      })
-        .min(2, { message: t("guard_module.notes_min") })
-        .max(255, { message: t("guard_module.notes_max") })
-    ),
+      weight: z
+         .string()
+         .optional()
+         .refine(
+            (val) => {
+               if (!val) return true;
+               return /^\d{1,3}(\.\d{1,2})?$/.test(val);
+            },
+            {
+               message: t("guard_module.weight_invalid"),
+            }
+         ),
 
-    // coordinates: z
-    //   .array(z.number())
-    //   .length(2, { message: t("guard_module.coordinates_length") }),
+      guardDocument: z
+         .array(
+            z.any().refine(
+               (file) => {
+                  if (!file) return true;
 
-    height: z
-      .string()
-      .optional()
-      .refine((val) => {
-        if (!val) return true;
-        return /^\d{1,3}(\.\d{1,2})?$/.test(val);
-      }, {
-        message: t("guard_module.height_invalid"),
-      }),
+                  // If file has a size (newly uploaded), validate its size
+                  if (typeof file.size !== "undefined" && file.size !== null) {
+                     return file.size <= 5 * 1024 * 1024; // 5MB limit
+                  }
 
-    weight: z
-      .string()
-      .optional()
-      .refine((val) => {
-        if (!val) return true;
-        return /^\d{1,3}(\.\d{1,2})?$/.test(val);
-      }, {
-        message: t("guard_module.weight_invalid"),
-      }),
+                  // If file.size is undefined/null, assume it's an existing file — skip validation
+                  return true;
+               },
+               {
+                  message: t("guard_module.document_size_exceeded", { size: "5MB" }),
+               }
+            )
+         )
+         .max(5, { message: t("guard_module.max_5_images") })
+         .optional()
+         .refine(
+            (files) => {
+               if (!files) return true;
 
+               // Calculate total size **only for files that have a size defined**
+               const totalSize = files.reduce((sum, file) => {
+                  if (typeof file.size !== "undefined" && file.size !== null) {
+                     return sum + file.size;
+                  }
+                  return sum;
+               }, 0);
 
-    guardDocument: z
-      .array(
-        z.any().refine((file) => {
-          if (!file) return true;
+               return totalSize <= 5 * 1024 * 1024; // Total size limit (optional as per your use-case)
+            },
+            {
+               message: t("guard_module.total_documents_size_exceeded", { size: "5MB" }),
+            }
+         ),
 
-          // If file has a size (newly uploaded), validate its size
-          if (typeof file.size !== "undefined" && file.size !== null) {
-            return file.size <= 5 * 1024 * 1024; // 5MB limit
-          }
-
-          // If file.size is undefined/null, assume it's an existing file — skip validation
-          return true;
-        }, {
-          message: t("guard_module.document_size_exceeded", { size: "5MB" }),
-        })
-      )
-      .max(5, { message: t("guard_module.max_5_images") })
-      .optional()
-      .refine((files) => {
-        if (!files) return true;
-
-        // Calculate total size **only for files that have a size defined**
-        const totalSize = files.reduce((sum, file) => {
-          if (typeof file.size !== "undefined" && file.size !== null) {
-            return sum + file.size;
-          }
-          return sum;
-        }, 0);
-
-        return totalSize <= 5 * 1024 * 1024; // Total size limit (optional as per your use-case)
-      }, {
-        message: t("guard_module.total_documents_size_exceeded", { size: "5MB" }),
-      }),
-
-    // guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
-  });
-
+      // guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
+   });
 
 export const changeEmailSettingValidationSchema = (t: any) => {
-  return z.object({
-    senderName: z
-      .string()
-      .trim()
-      .nonempty({ message: t("email_setting.senderName_required") })
-      .max(100, { message: t("email_setting.senderName_max_length") }),
-    senderEmail: z
-      .string()
-      .trim()
-      .superRefine((val, ctx) => {
-        if (!val || val.trim().length === 0) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("email_setting.senderEmail_required"),
-          });
-          return;
-        }
-        const emailValidation = z.string().email();
-        if (!emailValidation.safeParse(val).success) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("email_setting.senderEmail_invalid"),
-          });
-        }
-      }),
-    smtpDriver: z
-      .string()
-      .trim()
-      .nonempty({ message: t("email_setting.smtpDriver_required") })
-      .max(20, { message: t("email_setting.smtpDriver_max_length") }),
-    smtpHost: z
-      .string()
-      .trim()
-      .max(255, { message: t("email_setting.smtpHost_max_length") })
-      .superRefine((val, ctx) => {
-        if (!val || val.trim().length === 0) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("email_setting.smtpHost_required"),
-          });
-          return;
-        }
-        const hostRegex = /^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$/;
-        if (!hostRegex.test(val)) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("email_setting.smtpHost_invalid"),
-          });
-        }
-      }),
-    smtpUsername: z
-      .string()
-      .trim()
-      .nonempty({ message: t("email_setting.smtpUsername_required") })
-      .max(255, { message: t("email_setting.smtpUsername_max_length") }),
-    smtpPassword: z
-      .string()
-      .trim()
-      .nonempty({ message: t("email_setting.smtpPassword_required") })
-      .max(128, { message: t("email_setting.smtpPassword_max_length") }),
-    smtpEncryption: z
-      .string()
-      .trim()
-      .superRefine((val, ctx) => {
-        if (!val || val.trim().length === 0) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("email_setting.smtpEncryption_required"),
-          });
-          return;
-        }
-        if (!["tls", "ssl", "none"].includes(val.toLowerCase())) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("email_setting.smtpEncryption_invalid"),
-          });
-        }
-      }),
-    smtpPort: z
-      .string()
-      .trim()
-      .superRefine((val, ctx) => {
-        if (!val || val.trim().length === 0) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("email_setting.smtpPort_required"),
-          });
-          return;
-        }
+   return z.object({
+      senderName: z
+         .string()
+         .trim()
+         .nonempty({ message: t("email_setting.senderName_required") })
+         .max(100, { message: t("email_setting.senderName_max_length") }),
+      senderEmail: z
+         .string()
+         .trim()
+         .superRefine((val, ctx) => {
+            if (!val || val.trim().length === 0) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("email_setting.senderEmail_required"),
+               });
+               return;
+            }
+            const emailValidation = z.string().email();
+            if (!emailValidation.safeParse(val).success) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("email_setting.senderEmail_invalid"),
+               });
+            }
+         }),
+      smtpDriver: z
+         .string()
+         .trim()
+         .nonempty({ message: t("email_setting.smtpDriver_required") })
+         .max(20, { message: t("email_setting.smtpDriver_max_length") }),
+      smtpHost: z
+         .string()
+         .trim()
+         .max(255, { message: t("email_setting.smtpHost_max_length") })
+         .superRefine((val, ctx) => {
+            if (!val || val.trim().length === 0) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("email_setting.smtpHost_required"),
+               });
+               return;
+            }
+            const hostRegex =
+               /^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$/;
+            if (!hostRegex.test(val)) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("email_setting.smtpHost_invalid"),
+               });
+            }
+         }),
+      smtpUsername: z
+         .string()
+         .trim()
+         .nonempty({ message: t("email_setting.smtpUsername_required") })
+         .max(255, { message: t("email_setting.smtpUsername_max_length") }),
+      smtpPassword: z
+         .string()
+         .trim()
+         .nonempty({ message: t("email_setting.smtpPassword_required") })
+         .max(128, { message: t("email_setting.smtpPassword_max_length") }),
+      smtpEncryption: z
+         .string()
+         .trim()
+         .superRefine((val, ctx) => {
+            if (!val || val.trim().length === 0) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("email_setting.smtpEncryption_required"),
+               });
+               return;
+            }
+            if (!["tls", "ssl", "none"].includes(val.toLowerCase())) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("email_setting.smtpEncryption_invalid"),
+               });
+            }
+         }),
+      smtpPort: z
+         .string()
+         .trim()
+         .superRefine((val, ctx) => {
+            if (!val || val.trim().length === 0) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("email_setting.smtpPort_required"),
+               });
+               return;
+            }
 
-        if (!/^\d+$/.test(val)) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("email_setting.smtpPort_must_be_number"),
-          });
-          return;
-        }
+            if (!/^\d+$/.test(val)) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("email_setting.smtpPort_must_be_number"),
+               });
+               return;
+            }
 
-        const portNum = Number(val);
-        if (portNum > 65535) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("email_setting.smtpPort_max_value"),
-          });
-          return;
-        }
-        if (![25, 465, 587, 2525].includes(portNum)) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("email_setting.smtpPort_common_ports"),
-          });
-        }
-      }),
-  });
+            const portNum = Number(val);
+            if (portNum > 65535) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("email_setting.smtpPort_max_value"),
+               });
+               return;
+            }
+            if (![25, 465, 587, 2525].includes(portNum)) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("email_setting.smtpPort_common_ports"),
+               });
+            }
+         }),
+   });
 };
 
-
 export const siteValidationSchema = (t: any) =>
-  z.object({
-    name: z
-      .string()
-      .trim()
-      .min(2, { message: t("site.name_min") })
-      .max(100, { message: t("site.name_max") })
-      // .regex(/^[a-zA-Z0-9\s]+$/, {
-      //   message: t("site.site_name_no_special_chars"),
-      // })
-      .refine((value) => /[a-zA-Z]/.test(value), {
-        message: t("site.site_must_include_letter"),
-      })
-      .refine((val) => val !== "", {
-        message: t("site.name_required"),
-      }),
+   z.object({
+      name: z
+         .string()
+         .trim()
+         .min(2, { message: t("site.name_min") })
+         .max(100, { message: t("site.name_max") })
+         // .regex(/^[a-zA-Z0-9\s]+$/, {
+         //   message: t("site.site_name_no_special_chars"),
+         // })
+         .refine((value) => /[a-zA-Z]/.test(value), {
+            message: t("site.site_must_include_letter"),
+         })
+         .refine((val) => val !== "", {
+            message: t("site.name_required"),
+         }),
 
-    email: z
-      .string()
-      .trim()
-      .email({ message: t("site.email_invalid") })
-      .refine((val) => val !== "", {
-        message: t("site.email_required"),
-      }),
+      email: z
+         .string()
+         .trim()
+         .email({ message: t("site.email_invalid") })
+         .refine((val) => val !== "", {
+            message: t("site.email_required"),
+         }),
 
-    mobile: z
-      .string()
-      .trim()
-      .min(8, { message: t("site.mobile_min") })
-      .max(16, { message: t("site.mobile_max") })
-      .refine((val) => val !== "", {
-        message: t("site.mobile_required"),
-      }),
+      mobile: z
+         .string()
+         .trim()
+         .min(8, { message: t("site.mobile_min") })
+         .max(16, { message: t("site.mobile_max") })
+         .refine((val) => val !== "", {
+            message: t("site.mobile_required"),
+         }),
 
-    // password: z
-    //   .string()
-    //   .trim()
-    //   .min(8, { message: t("site.password_min") })
-    //   .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
-    //     message: t("site.password_format")
-    //   })
-    //   .refine((val) => val !== "", {
-    //     message: t("site.password_required"),
-    //   }),
-    password: z.preprocess(
-      (val) => (val === "" ? undefined : val),
-      z.string({
-        required_error: t("site.password_required"),
-      })
-        .trim()
-        .min(8, { message: t("site.password_min") })
-        .max(20, { message: t("site.password_max") })
-        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/, {
-          message: t("site.password_format"),
-        }),
-    ),
+      // password: z
+      //   .string()
+      //   .trim()
+      //   .min(8, { message: t("site.password_min") })
+      //   .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+      //     message: t("site.password_format")
+      //   })
+      //   .refine((val) => val !== "", {
+      //     message: t("site.password_required"),
+      //   }),
+      password: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("site.password_required"),
+            })
+            .trim()
+            .min(8, { message: t("site.password_min") })
+            .max(20, { message: t("site.password_max") })
+            .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/, {
+               message: t("site.password_format"),
+            })
+      ),
 
+      address: z
+         .string()
+         .trim()
+         .min(2, { message: t("site.address_min") })
+         .max(255, { message: t("site.address_max_length") })
+         .refine((val) => val !== "", {
+            message: t("site.address_required"),
+         }),
 
-    address: z
-      .string()
-      .trim()
-      .min(2, { message: t("site.address_min") })
-      .max(255, { message: t("site.address_max_length") })
-      .refine((val) => val !== "", {
-        message: t("site.address_required"),
-      }),
+      countryId: z.string().nonempty({ message: t("site.country_required") }),
 
-    countryId: z
-      .string()
-      .nonempty({ message: t("site.country_required") }),
+      // stateId: z
+      //   .string()
+      //   .nonempty({ message: t("site.state_required") }),
 
-    // stateId: z
-    //   .string()
-    //   .nonempty({ message: t("site.state_required") }),
-
-    // cityId: z
-    //   .string()
-    //   .nonempty({ message: t("site.city_required") }),
-  });
+      // cityId: z
+      //   .string()
+      //   .nonempty({ message: t("site.city_required") }),
+   });
 
 export const siteEditValidationSchema = (t: any) =>
-  z.object({
-    name: z
-      .string()
-      .trim()
-      .min(2, { message: t("site.name_min") })
-      .max(100, { message: t("site.name_max") })
-      .regex(/^[a-zA-Z0-9\s]+$/, {
-        message: t("site.site_name_no_special_chars"),
-      })
-      .refine((value) => /[a-zA-Z]/.test(value), {
-        message: t("site.site_must_include_letter"),
-      })
-      .refine((val) => val !== "", {
-        message: t("site.name_required"),
-      }),
+   z.object({
+      name: z
+         .string()
+         .trim()
+         .min(2, { message: t("site.name_min") })
+         .max(100, { message: t("site.name_max") })
+         .regex(/^[a-zA-Z0-9\s]+$/, {
+            message: t("site.site_name_no_special_chars"),
+         })
+         .refine((value) => /[a-zA-Z]/.test(value), {
+            message: t("site.site_must_include_letter"),
+         })
+         .refine((val) => val !== "", {
+            message: t("site.name_required"),
+         }),
 
-    email: z
-      .string()
-      .trim()
-      .email({ message: t("site.email_invalid") })
-      .refine((val) => val !== "", {
-        message: t("site.email_required"),
-      }),
+      email: z
+         .string()
+         .trim()
+         .email({ message: t("site.email_invalid") })
+         .refine((val) => val !== "", {
+            message: t("site.email_required"),
+         }),
 
-    mobile: z
-      .string()
-      .trim()
-      .min(8, { message: t("site.mobile_min") })
-      .max(16, { message: t("site.mobile_max") })
-      .refine((val) => val !== "", {
-        message: t("site.mobile_required"),
-      }),
+      mobile: z
+         .string()
+         .trim()
+         .min(8, { message: t("site.mobile_min") })
+         .max(16, { message: t("site.mobile_max") })
+         .refine((val) => val !== "", {
+            message: t("site.mobile_required"),
+         }),
 
-    address: z
-      .string()
-      .trim()
-      .min(2, { message: t("site.address_min") })
-      .max(255, { message: t("site.address_max_length") })
-      .refine((val) => val !== "", {
-        message: t("site.address_required"),
-      }),
+      address: z
+         .string()
+         .trim()
+         .min(2, { message: t("site.address_min") })
+         .max(255, { message: t("site.address_max_length") })
+         .refine((val) => val !== "", {
+            message: t("site.address_required"),
+         }),
 
-    countryId: z
-      .string()
-      .nonempty({ message: t("site.country_required") }),
+      countryId: z.string().nonempty({ message: t("site.country_required") }),
 
-    // stateId: z
-    //   .string()
-    //   .nonempty({ message: t("site.state_required") }),
+      // stateId: z
+      //   .string()
+      //   .nonempty({ message: t("site.state_required") }),
 
-    // cityId: z
-    //   .string()
-    //   .nonempty({ message: t("site.city_required") }),
-  });
+      // cityId: z
+      //   .string()
+      //   .nonempty({ message: t("site.city_required") }),
+   });
 
 export const shiftingAddValidationSchema = (t: any) =>
-  z.object({
-    siteId: z
-      .string()
-      .nonempty({ message: t("shifting.site_required") }),
-    shiftName: z
-      .string()
-      .trim()
-      .min(2, { message: t("shifting.shift_name_min") })
-      .max(100, { message: t("shifting.shift_name_max") })
-      .regex(/^[a-zA-Z0-9\s]+$/, {
-        message: t("shifting.shift_name_no_special_chars"),
+   z
+      .object({
+         siteId: z.string().nonempty({ message: t("shifting.site_required") }),
+         shiftName: z
+            .string()
+            .trim()
+            .min(2, { message: t("shifting.shift_name_min") })
+            .max(100, { message: t("shifting.shift_name_max") })
+            .regex(/^[a-zA-Z0-9\s]+$/, {
+               message: t("shifting.shift_name_no_special_chars"),
+            })
+            .refine((val) => val.trim() !== "", {
+               message: t("shifting.shift_name_required"),
+            }),
+         startTime: z.string().nonempty({ message: t("shifting.start_time_required") }),
+         endTime: z.string().nonempty({ message: t("shifting.end_time_required") }),
+         // description: z
+         //   .string()
+         //   .trim()
+         //   .max(500, { message: t("shifting.description_max") })
+         //   .optional()
       })
-      .refine(val => val.trim() !== "", {
-        message: t("shifting.shift_name_required"),
-      }),
-    startTime: z
-      .string()
-      .nonempty({ message: t("shifting.start_time_required") }),
-    endTime: z
-      .string()
-      .nonempty({ message: t("shifting.end_time_required") }),
-    // description: z
-    //   .string()
-    //   .trim()
-    //   .max(500, { message: t("shifting.description_max") })
-    //   .optional()
-  })
-    .refine((data) => data.startTime !== data.endTime, {
-      message: t("shifting.start_end_time_not_same"),
-      path: ["endTime"],
-    })
+      .refine((data) => data.startTime !== data.endTime, {
+         message: t("shifting.start_end_time_not_same"),
+         path: ["endTime"],
+      });
 // });
 
 export const shiftingEditValidationSchema = (t: any) =>
-  z.object({
-    shiftName: z
-      .string()
-      .trim()
-      .min(2, { message: t("shifting.shift_name_min") })
-      .max(100, { message: t("shifting.shift_name_max") })
-      .regex(/^[a-zA-Z0-9\s]+$/, {
-        message: t("shifting.shift_name_no_special_chars"),
-      })
-      .refine(val => val.trim() !== "", {
-        message: t("shifting.shift_name_required"),
-      }),
-    startTime: z
-      .string()
-      .nonempty({ message: t("shifting.start_time_required") }),
-    endTime: z
-      .string()
-      .nonempty({ message: t("shifting.end_time_required") }),
-    // description: z
-    //   .string()
-    //   .trim()
-    //   .max(500, { message: t("shifting.description_max") })
-    //   .optional()
-  });
+   z.object({
+      shiftName: z
+         .string()
+         .trim()
+         .min(2, { message: t("shifting.shift_name_min") })
+         .max(100, { message: t("shifting.shift_name_max") })
+         .regex(/^[a-zA-Z0-9\s]+$/, {
+            message: t("shifting.shift_name_no_special_chars"),
+         })
+         .refine((val) => val.trim() !== "", {
+            message: t("shifting.shift_name_required"),
+         }),
+      startTime: z.string().nonempty({ message: t("shifting.start_time_required") }),
+      endTime: z.string().nonempty({ message: t("shifting.end_time_required") }),
+      // description: z
+      //   .string()
+      //   .trim()
+      //   .max(500, { message: t("shifting.description_max") })
+      //   .optional()
+   });
 
 export const changeCompanySettingValidationSchema = (t: any) =>
-  z.object({
-    companyName: z
-      .string()
-      .trim()
-      .min(2, { message: t("company_setting.company_name_min_length") })
-      .max(100, { message: t("company_setting.company_name_max_length") })
-      .refine((val) => val !== "", {
-        message: t("company_setting.company_name_required"),
-      }),
+   z.object({
+      companyName: z
+         .string()
+         .trim()
+         .min(2, { message: t("company_setting.company_name_min_length") })
+         .max(100, { message: t("company_setting.company_name_max_length") })
+         .refine((val) => val !== "", {
+            message: t("company_setting.company_name_required"),
+         }),
 
-    address: z
-      .string()
-      .trim()
-      .min(2, { message: t("site.address_min") })
-      .max(255, { message: t("site.address_max_length") })
-      .refine((val) => val !== "", {
-        message: t("site.address_required"),
-      }),
+      address: z
+         .string()
+         .trim()
+         .min(2, { message: t("site.address_min") })
+         .max(255, { message: t("site.address_max_length") })
+         .refine((val) => val !== "", {
+            message: t("site.address_required"),
+         }),
 
-    countryId: z
-      .string()
-      .trim()
-      .nonempty({ message: t("site.country_required") }),
+      countryId: z
+         .string()
+         .trim()
+         .nonempty({ message: t("site.country_required") }),
 
-    zipcode: z
-      .string()
-      .trim()
-      .min(4, { message: t("company_setting.zipcode_min") })
-      .max(10, { message: t("company_setting.zipcode_max") })
-      .refine((val) => val !== "", {
-        message: t("company_setting.zipcode_required"),
-      }),
-  });
-
-
-
+      zipcode: z
+         .string()
+         .trim()
+         .min(4, { message: t("company_setting.zipcode_min") })
+         .max(10, { message: t("company_setting.zipcode_max") })
+         .refine((val) => val !== "", {
+            message: t("company_setting.zipcode_required"),
+         }),
+   });
 
 export const instructionAddValidationSchema = (t: any) =>
-  z.object({
-    site: z
-      .string()
-      .nonempty({ message: t("instruction.instruction_site_required") }),
-    title: z
-      .string()
-      .trim()
-      .min(2, { message: t("instruction.instruction_name_min") })
-      .max(100, { message: t("instruction.instruction_name_max") })
-      .refine((val) => val !== "", {
-        message: t("instruction.instruction_name_required"),
-      }),
-    description: z
-      .string()
-      .trim()
-      .max(500, { message: t("instruction.description_max") }) // optional: keep max
-      .superRefine((val, ctx) => {
-        const clean = DOMPurify.sanitize(val, { ALLOWED_TAGS: [] }).trim();
+   z.object({
+      site: z.string().nonempty({ message: t("instruction.instruction_site_required") }),
+      title: z
+         .string()
+         .trim()
+         .min(2, { message: t("instruction.instruction_name_min") })
+         .max(100, { message: t("instruction.instruction_name_max") })
+         .refine((val) => val !== "", {
+            message: t("instruction.instruction_name_required"),
+         }),
+      description: z
+         .string()
+         .trim()
+         .max(500, { message: t("instruction.description_max") }) // optional: keep max
+         .superRefine((val, ctx) => {
+            const clean = DOMPurify.sanitize(val, { ALLOWED_TAGS: [] }).trim();
 
-        if (clean.length === 0) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("instruction.description_required"),
-          });
-        } else if (clean.length < 2) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.too_small,
-            type: "string",
-            minimum: 2,
-            inclusive: true,
-            message: t("instruction.description_min"),
-          });
-        }
-      }),
-  });
+            if (clean.length === 0) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("instruction.description_required"),
+               });
+            } else if (clean.length < 2) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.too_small,
+                  type: "string",
+                  minimum: 2,
+                  inclusive: true,
+                  message: t("instruction.description_min"),
+               });
+            }
+         }),
+   });
 
 export const instructionEditValidationSchema = (t: any) =>
-  z.object({
-    title: z
-      .string()
-      .trim()
-      .min(2, { message: t("instruction.instruction_name_min") })
-      .max(100, { message: t("instruction.instruction_name_max") })
-      .refine((val) => val !== "", {
-        message: t("instruction.instruction_name_required"),
-      }),
-    description: z
-      .string()
-      .trim()
-      .max(500, { message: t("instruction.description_max") }) // optional: keep max
-      .superRefine((val, ctx) => {
-        const clean = DOMPurify.sanitize(val, { ALLOWED_TAGS: [] }).trim();
+   z.object({
+      title: z
+         .string()
+         .trim()
+         .min(2, { message: t("instruction.instruction_name_min") })
+         .max(100, { message: t("instruction.instruction_name_max") })
+         .refine((val) => val !== "", {
+            message: t("instruction.instruction_name_required"),
+         }),
+      description: z
+         .string()
+         .trim()
+         .max(500, { message: t("instruction.description_max") }) // optional: keep max
+         .superRefine((val, ctx) => {
+            const clean = DOMPurify.sanitize(val, { ALLOWED_TAGS: [] }).trim();
 
-        if (clean.length === 0) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t("instruction.description_required"),
-          });
-        } else if (clean.length < 2) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.too_small,
-            type: "string",
-            minimum: 2,
-            inclusive: true,
-            message: t("instruction.description_min"),
-          });
-        }
-      }),
-  });
+            if (clean.length === 0) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("instruction.description_required"),
+               });
+            } else if (clean.length < 2) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.too_small,
+                  type: "string",
+                  minimum: 2,
+                  inclusive: true,
+                  message: t("instruction.description_min"),
+               });
+            }
+         }),
+   });
 
 export const schedulingValidationSchema = (t: any) =>
-  z.object({
-    guardId: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.guard_required") }),
-    siteId: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.site_required") }),
-    shiftId: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.shift_required") }),
-    fromDate: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.from_date_required") }),
-    toDate: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.to_date_required") }),
-    instructions: z
-      .array(z.string().trim())
-      .optional()
-    // .min(1, { message: t("scheduling.instruction_required") })
-  });
+   z.object({
+      guardId: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.guard_required") }),
+      siteId: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.site_required") }),
+      shiftId: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.shift_required") }),
+      fromDate: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.from_date_required") }),
+      toDate: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.to_date_required") }),
+      instructions: z.array(z.string().trim()).optional(),
+      // .min(1, { message: t("scheduling.instruction_required") })
+   });
 
 export const schedulingEditValidationSchema = (t: any) =>
-  z.object({
-    schedulingId: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.scheduling_id_required") }),
-    guardId: z
-      .string()
-      .trim()
-      .optional(),
-    siteId: z
-      .string()
-      .trim()
-      .optional(),
-    shiftId: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.shift_required") }),
-    fromDate: z
-      .string()
-      .trim()
-      .optional(),
-    toDate: z
-      .string()
-      .trim()
-      .optional(),
-    instructions: z
-      .array(z.string().trim())
-      .optional()
-  });
+   z.object({
+      schedulingId: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.scheduling_id_required") }),
+      guardId: z.string().trim().optional(),
+      siteId: z.string().trim().optional(),
+      shiftId: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.shift_required") }),
+      fromDate: z.string().trim().optional(),
+      toDate: z.string().trim().optional(),
+      instructions: z.array(z.string().trim()).optional(),
+   });
 
 export const leaveSettingValidationSchema = (t: any) =>
-  z.object({
-    annualPaidLeave: z
-      .number({
-        required_error: t("leavesetting.annualpaidleave_required"),
-        invalid_type_error: t("leavesetting.annualpaidleave_required"),
-      })
-      .min(0, { message: t("leavesetting.annualpaidleave_min") })
-      .max(365, { message: t("leavesetting.annualpaidleave_max") }),
-    annualCompOffsLeave: z
-      .number({
-        required_error: t("leavesetting.annualcompoffsleave_required"),
-        invalid_type_error: t("leavesetting.annualcompoffsleave_required"),
-      })
-      .min(0, { message: t("leavesetting.annualcompoffsleave_min") })
-      .max(365, { message: t("leavesetting.annualcompoffsleave_max") }),
-    annualFloaterLeave: z
-      .number({
-        required_error: t("leavesetting.annualfloaterleave_required"),
-        invalid_type_error: t("leavesetting.annualfloaterleave_required"),
-      })
-      .min(0, { message: t("leavesetting.annualfloaterleave_min") })
-      .max(365, { message: t("leavesetting.annualfloaterleave_max") })
-  });
-
+   z.object({
+      annualPaidLeave: z
+         .number({
+            required_error: t("leavesetting.annualpaidleave_required"),
+            invalid_type_error: t("leavesetting.annualpaidleave_required"),
+         })
+         .min(0, { message: t("leavesetting.annualpaidleave_min") })
+         .max(365, { message: t("leavesetting.annualpaidleave_max") }),
+      annualCompOffsLeave: z
+         .number({
+            required_error: t("leavesetting.annualcompoffsleave_required"),
+            invalid_type_error: t("leavesetting.annualcompoffsleave_required"),
+         })
+         .min(0, { message: t("leavesetting.annualcompoffsleave_min") })
+         .max(365, { message: t("leavesetting.annualcompoffsleave_max") }),
+      annualFloaterLeave: z
+         .number({
+            required_error: t("leavesetting.annualfloaterleave_required"),
+            invalid_type_error: t("leavesetting.annualfloaterleave_required"),
+         })
+         .min(0, { message: t("leavesetting.annualfloaterleave_min") })
+         .max(365, { message: t("leavesetting.annualfloaterleave_max") }),
+   });
 
 export const LeavePolicyValidationSchema = z.object({
-  description: z
-    .string()
-    .nonempty({ message: "Description is required." })
-    .refine(
-      (value) => {
-        const cleanValue = DOMPurify.sanitize(value, { ALLOWED_TAGS: [] }).trim();
-        return cleanValue.length > 0;
-      },
-      { message: "Description is required." }
-    ),
+   description: z
+      .string()
+      .nonempty({ message: "Description is required." })
+      .refine(
+         (value) => {
+            const cleanValue = DOMPurify.sanitize(value, { ALLOWED_TAGS: [] }).trim();
+            return cleanValue.length > 0;
+         },
+         { message: "Description is required." }
+      ),
 });
 
 export const leaveRejectValidationSchema = (t: any) => {
-  return z.object({
-    rejectionReason: z
-      .string()
-      .trim()
-      .min(5, { message: t("leave.rejectionReason_min") })
-      .max(500, { message: t("leave.rejectionReason_max") })
-      .refine((val) => val !== "", {
-        message: t("leave.rejectionReason_required"),
-      }),
-  });
+   return z.object({
+      rejectionReason: z
+         .string()
+         .trim()
+         .min(5, { message: t("leave.rejectionReason_min") })
+         .max(500, { message: t("leave.rejectionReason_max") })
+         .refine((val) => val !== "", {
+            message: t("leave.rejectionReason_required"),
+         }),
+   });
 };
 
 export const manualClockInUpdateValidationSchema = (t: any) => {
-  return z.object({
-    attendanceId: z
-      .string()
-      .trim()
-      .refine((val) => val !== "", {
-        message: t("attendance.attendanceId_required"),
-      }),
-    time: z
-      .string()
-      .trim()
-      .min(1, { message: t("attendance.time_required") })
-  });
+   return z.object({
+      attendanceId: z
+         .string()
+         .trim()
+         .refine((val) => val !== "", {
+            message: t("attendance.attendanceId_required"),
+         }),
+      time: z
+         .string()
+         .trim()
+         .min(1, { message: t("attendance.time_required") }),
+   });
 };
 
 export const manualCreateAttendanceValidationSchema = (t: any) => {
-  return z.object({
-    schedulingId: z
-      .string()
-      .trim()
-      .refine((val) => val !== "", {
-        message: t("attendance.schedulingId_required"),
-      }),
-    guardId: z
-      .string()
-      .trim()
-      .refine((val) => val !== "", {
-        message: t("attendance.guardId_required"),
-      }),
-    date: z
-      .string()
-      .trim()
-      .min(1, { message: t("attendance.date_required") }),
-    checkInTime: z
-      .string()
-      .trim()
-      .min(5, { message: t("attendance.checkInTime_required") }),
-    checkOutTime: z
-      .string()
-      .trim()
-      .min(5, { message: t("attendance.checkOutTime_required") }),
-  })
-}
+   return z.object({
+      schedulingId: z
+         .string()
+         .trim()
+         .refine((val) => val !== "", {
+            message: t("attendance.schedulingId_required"),
+         }),
+      guardId: z
+         .string()
+         .trim()
+         .refine((val) => val !== "", {
+            message: t("attendance.guardId_required"),
+         }),
+      date: z
+         .string()
+         .trim()
+         .min(1, { message: t("attendance.date_required") }),
+      checkInTime: z
+         .string()
+         .trim()
+         .min(5, { message: t("attendance.checkInTime_required") }),
+      checkOutTime: z
+         .string()
+         .trim()
+         .min(5, { message: t("attendance.checkOutTime_required") }),
+   });
+};
 
 export const payRollValidationSchema = (t: any) => {
-  return z.object({
-    guardId: z
-      .string({
-        required_error: t("payroll.guard_required"),
-      })
-      .trim()
-      .refine(val => val !== "", {
-        message: t("payroll.guard_required"),
-      }),
+   return z.object({
+      guardId: z
+         .string({
+            required_error: t("payroll.guard_required"),
+         })
+         .trim()
+         .refine((val) => val !== "", {
+            message: t("payroll.guard_required"),
+         }),
 
-    basicWage: z
-      .union([
-        z.string().trim().refine(val => val !== "", {
-          message: t("payroll.basic_wage_required"),
-        }),
-        z.number({
-          invalid_type_error: t("payroll.basic_wage_must_be_number"),
-        }),
-      ])
-      .transform(val => Number(val))
-      .refine(val => !isNaN(val) && val >= 0, {
-        message: t("payroll.basic_wage_must_be_positive"),
-      }),
+      basicWage: z
+         .union([
+            z
+               .string()
+               .trim()
+               .refine((val) => val !== "", {
+                  message: t("payroll.basic_wage_required"),
+               }),
+            z.number({
+               invalid_type_error: t("payroll.basic_wage_must_be_number"),
+            }),
+         ])
+         .transform((val) => Number(val))
+         .refine((val) => !isNaN(val) && val >= 0, {
+            message: t("payroll.basic_wage_must_be_positive"),
+         }),
 
-    grossWage: z
-      .union([
-        z.string().trim().refine(val => val !== "", {
-          message: t("payroll.gross_wage_required"),
-        }),
-        z.number({
-          invalid_type_error: t("payroll.gross_wage_must_be_number"),
-        }),
-      ])
-      .transform(val => Number(val))
-      .refine(val => !isNaN(val) && val >= 0, {
-        message: t("payroll.gross_wage_must_be_positive"),
-      }),
+      grossWage: z
+         .union([
+            z
+               .string()
+               .trim()
+               .refine((val) => val !== "", {
+                  message: t("payroll.gross_wage_required"),
+               }),
+            z.number({
+               invalid_type_error: t("payroll.gross_wage_must_be_number"),
+            }),
+         ])
+         .transform((val) => Number(val))
+         .refine((val) => !isNaN(val) && val >= 0, {
+            message: t("payroll.gross_wage_must_be_positive"),
+         }),
 
-    netWage: z
-      .union([
-        z.string().trim().refine(val => val !== "", {
-          message: t("payroll.net_wage_required"),
-        }),
-        z.number({
-          invalid_type_error: t("payroll.net_wage_must_be_number"),
-        }),
-      ])
-      .transform(val => Number(val))
-      .refine(val => !isNaN(val) && val >= 0, {
-        message: t("payroll.net_wage_must_be_positive"),
-      }),
+      netWage: z
+         .union([
+            z
+               .string()
+               .trim()
+               .refine((val) => val !== "", {
+                  message: t("payroll.net_wage_required"),
+               }),
+            z.number({
+               invalid_type_error: t("payroll.net_wage_must_be_number"),
+            }),
+         ])
+         .transform((val) => Number(val))
+         .refine((val) => !isNaN(val) && val >= 0, {
+            message: t("payroll.net_wage_must_be_positive"),
+         }),
 
+      hourlyWage: z
+         .union([
+            z
+               .string()
+               .trim()
+               .refine((val) => val !== "", {
+                  message: t("payroll.hourly_wage_required"),
+               }),
+            z.number({
+               invalid_type_error: t("payroll.hourly_wage_must_be_number"),
+            }),
+         ])
+         .transform((val) => Number(val))
+         .refine((val) => !isNaN(val) && val >= 0, {
+            message: t("payroll.hourly_wage_must_be_positive"),
+         }),
 
-    hourlyWage: z
-      .union([
-        z.string().trim().refine(val => val !== "", {
-          message: t("payroll.hourly_wage_required"),
-        }),
-        z.number({
-          invalid_type_error: t("payroll.hourly_wage_must_be_number"),
-        }),
-      ])
-      .transform(val => Number(val))
-      .refine(val => !isNaN(val) && val >= 0, {
-        message: t("payroll.hourly_wage_must_be_positive"),
-      }),
+      overTimeWage: z
+         .union([
+            z
+               .string()
+               .trim()
+               .refine((val) => val !== "", {
+                  message: t("payroll.overtime_wage_required"),
+               }),
+            z.number({
+               invalid_type_error: t("payroll.overtime_wage_must_be_number"),
+            }),
+         ])
+         .transform((val) => Number(val))
+         .refine((val) => !isNaN(val) && val >= 1, {
+            message: t("payroll.overtime_wage_must_be_at_least_one"),
+         }),
 
-    overTimeWage: z
-      .union([
-        z.string().trim().refine(val => val !== "", {
-          message: t("payroll.overtime_wage_required"),
-        }),
-        z.number({
-          invalid_type_error: t("payroll.overtime_wage_must_be_number"),
-        }),
-      ])
-      .transform(val => Number(val))
-      .refine(val => !isNaN(val) && val >= 1, {
-        message: t("payroll.overtime_wage_must_be_at_least_one"),
-      }),
+      taxDeductions: z
+         .number({
+            invalid_type_error: t("payroll.tax_deductions_must_be_number"),
+         })
+         .min(0, t("payroll.tax_deductions_must_be_positive"))
+         .optional(),
 
-    taxDeductions: z
-      .number({
-        invalid_type_error: t("payroll.tax_deductions_must_be_number"),
-      })
-      .min(0, t("payroll.tax_deductions_must_be_positive"))
-      .optional(),
+      taxDeductionsType: z.number().int().min(1).max(2).optional(),
 
-    taxDeductionsType: z
-      .number()
-      .int()
-      .min(1)
-      .max(2)
-      .optional(),
+      pfContribution: z
+         .number({
+            invalid_type_error: t("payroll.pf_contribution_must_be_number"),
+         })
+         .min(0, t("payroll.pf_contribution_must_be_positive"))
+         .optional(),
 
-    pfContribution: z
-      .number({
-        invalid_type_error: t("payroll.pf_contribution_must_be_number"),
-      })
-      .min(0, t("payroll.pf_contribution_must_be_positive"))
-      .optional(),
+      pfContributionType: z.number().int().min(1).max(2).optional(),
 
-    pfContributionType: z
-      .number()
-      .int()
-      .min(1)
-      .max(2)
-      .optional(),
+      accountNumber: z
+         .string({
+            required_error: t("payroll.account_number_required"),
+         })
+         .trim()
+         .min(9, t("payroll.account_number_min"))
+         .max(18, t("payroll.account_number_max"))
+         .regex(/^[A-Za-z0-9]+$/, {
+            message: t("payroll.account_number_numeric"),
+         })
+         .refine((val) => val !== "", {
+            message: t("payroll.account_number_required"),
+         }),
 
-    accountNumber: z.string({
-      required_error: t("payroll.account_number_required"),
-    })
-      .trim()
-      .min(9, t("payroll.account_number_min"))
-      .max(18, t("payroll.account_number_max"))
-      .regex(/^[A-Za-z0-9]+$/, {
-        message: t("payroll.account_number_numeric"),
-      })
-      .refine(val => val !== '', {
-        message: t("payroll.account_number_required"),
-      }),
+      accountHolderName: z
+         .string({
+            required_error: t("payroll.account_holder_name_required"),
+         })
+         .trim()
+         .min(2, t("payroll.account_holder_name_min"))
+         .max(55, t("payroll.account_holder_name_max"))
+         .regex(/^[A-Za-z\s]+$/, {
+            message: t("payroll.account_holder_name_alpha_only"),
+         })
+         .refine((val) => val !== "", {
+            message: t("payroll.account_holder_name_required"),
+         }),
 
+      bankName: z
+         .string({
+            required_error: t("payroll.bank_name_required"),
+         })
+         .trim()
+         .min(2, t("payroll.bank_name_min"))
+         .max(55, t("payroll.bank_name_max"))
+         .regex(/^[A-Za-z0-9\s]+$/, {
+            message: t("payroll.bank_name_alpha_only"),
+         })
+         .refine((val) => val !== "", {
+            message: t("payroll.bank_name_required"),
+         }),
 
-    accountHolderName: z.string({
-      required_error: t("payroll.account_holder_name_required"),
-    })
-      .trim()
-      .min(2, t("payroll.account_holder_name_min"))
-      .max(55, t("payroll.account_holder_name_max"))
-      .regex(/^[A-Za-z\s]+$/, {
-        message: t("payroll.account_holder_name_alpha_only"),
-      })
-      .refine(val => val !== '', {
-        message: t("payroll.account_holder_name_required"),
-      }),
-
-    bankName: z.string({
-      required_error: t("payroll.bank_name_required"),
-    })
-      .trim()
-      .min(2, t("payroll.bank_name_min"))
-      .max(55, t("payroll.bank_name_max"))
-      .regex(/^[A-Za-z0-9\s]+$/, {
-        message: t("payroll.bank_name_alpha_only"),
-      })
-      .refine(val => val !== '', {
-        message: t("payroll.bank_name_required"),
-      }),
-
-    swiftCode: z.string({
-      required_error: t("payroll.swift_code_required"),
-    })
-      .trim()
-      .min(8, t("payroll.swift_code_min"))
-      .max(16, t("payroll.swift_code_max"))
-      .regex(/^[A-Za-z0-9]+$/, {
-        message: t("payroll.swift_code_alpha_numeric_only"),
-      })
-      .refine(val => val !== '', {
-        message: t("payroll.swift_code_required"),
-      }),
-    notes: z.string().optional(),
-  });
-}
+      swiftCode: z
+         .string({
+            required_error: t("payroll.swift_code_required"),
+         })
+         .trim()
+         .min(8, t("payroll.swift_code_min"))
+         .max(16, t("payroll.swift_code_max"))
+         .regex(/^[A-Za-z0-9]+$/, {
+            message: t("payroll.swift_code_alpha_numeric_only"),
+         })
+         .refine((val) => val !== "", {
+            message: t("payroll.swift_code_required"),
+         }),
+      notes: z.string().optional(),
+   });
+};
 
 export const releaseSalaryValidationSchema = (t: any) => {
-  return z.object({
-    overtimeMinutes: z
-      .number({ required_error: t("salary.overtime_minutes_required") })
-      .min(0, t("salary.overtime_minutes_min"))
-      .max(99999, t("salary.overtime_minutes_max")),
+   return z.object({
+      overtimeMinutes: z
+         .number({ required_error: t("salary.overtime_minutes_required") })
+         .min(0, t("salary.overtime_minutes_min"))
+         .max(99999, t("salary.overtime_minutes_max")),
 
-    bonus: z.number().optional(),
-    accountNumber: z.string({
-      required_error: t("payroll.account_number_required"),
-    })
-      .trim()
-      .min(9, t("payroll.account_number_min"))
-      .max(18, t("payroll.account_number_max"))
-      .regex(/^[A-Za-z0-9]+$/, {
-        message: t("payroll.account_number_numeric"),
-      })
-      .refine(val => val !== '', {
-        message: t("payroll.account_number_required"),
-      }),
+      bonus: z.number().optional(),
+      accountNumber: z
+         .string({
+            required_error: t("payroll.account_number_required"),
+         })
+         .trim()
+         .min(9, t("payroll.account_number_min"))
+         .max(18, t("payroll.account_number_max"))
+         .regex(/^[A-Za-z0-9]+$/, {
+            message: t("payroll.account_number_numeric"),
+         })
+         .refine((val) => val !== "", {
+            message: t("payroll.account_number_required"),
+         }),
 
+      accountHolderName: z
+         .string({
+            required_error: t("payroll.account_holder_name_required"),
+         })
+         .trim()
+         .min(2, t("payroll.account_holder_name_min"))
+         .max(55, t("payroll.account_holder_name_max"))
+         .refine((val) => val !== "", {
+            message: t("payroll.account_holder_name_required"),
+         })
+         .optional(),
 
-    accountHolderName: z.string({
-      required_error: t("payroll.account_holder_name_required"),
-    })
-      .trim()
-      .min(2, t("payroll.account_holder_name_min"))
-      .max(55, t("payroll.account_holder_name_max"))
-      .refine(val => val !== '', {
-        message: t("payroll.account_holder_name_required"),
-      })
-      .optional(),
+      bankName: z
+         .string({
+            required_error: t("payroll.bank_name_required"),
+         })
+         .trim()
+         .min(2, t("payroll.bank_name_min"))
+         .max(55, t("payroll.bank_name_max"))
+         .regex(/^[A-Za-z0-9\s]+$/, {
+            message: t("payroll.bank_name_alpha_only"),
+         })
+         .refine((val) => val !== "", {
+            message: t("payroll.bank_name_required"),
+         }),
 
-    bankName: z.string({
-      required_error: t("payroll.bank_name_required"),
-    })
-      .trim()
-      .min(2, t("payroll.bank_name_min"))
-      .max(55, t("payroll.bank_name_max"))
-      .regex(/^[A-Za-z0-9\s]+$/, {
-        message: t("payroll.bank_name_alpha_only"),
-      })
-      .refine(val => val !== '', {
-        message: t("payroll.bank_name_required"),
-      }),
-
-    swiftCode: z.string({
-      required_error: t("payroll.swift_code_required"),
-    })
-      .trim()
-      .min(8, t("payroll.swift_code_min"))
-      .max(16, t("payroll.swift_code_max"))
-      .regex(/^[A-Za-z0-9]+$/, {
-        message: t("payroll.swift_code_alpha_numeric_only"),
-      })
-      .refine(val => val !== '', {
-        message: t("payroll.swift_code_required"),
-      }),
-  });
-}
+      swiftCode: z
+         .string({
+            required_error: t("payroll.swift_code_required"),
+         })
+         .trim()
+         .min(8, t("payroll.swift_code_min"))
+         .max(16, t("payroll.swift_code_max"))
+         .regex(/^[A-Za-z0-9]+$/, {
+            message: t("payroll.swift_code_alpha_numeric_only"),
+         })
+         .refine((val) => val !== "", {
+            message: t("payroll.swift_code_required"),
+         }),
+   });
+};
 
 export const applyLeaveValidationSchema = (t: any) =>
-  z.object({
-    guardId: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.guard_required") }),
-    leaveType: z
-      .string()
-      .trim()
-      .min(1, { message: t("leave.leave_type_required") }),
-    reason: z
-      .string()
-      .trim()
-      .min(5, { message: t("leave.rejectionReason_min") })
-      .max(500, { message: t("leave.rejectionReason_max") })
-      .refine((val) => val !== "", {
-        message: t("leave.rejectionReason_required"),
-      }),
-    fromDate: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.from_date_required") }),
-    toDate: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.to_date_required") }),
-  });
-
+   z.object({
+      guardId: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.guard_required") }),
+      leaveType: z
+         .string()
+         .trim()
+         .min(1, { message: t("leave.leave_type_required") }),
+      reason: z
+         .string()
+         .trim()
+         .min(5, { message: t("leave.rejectionReason_min") })
+         .max(500, { message: t("leave.rejectionReason_max") })
+         .refine((val) => val !== "", {
+            message: t("leave.rejectionReason_required"),
+         }),
+      fromDate: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.from_date_required") }),
+      toDate: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.to_date_required") }),
+   });
 
 export const taskAddValidationSchema = (t: any) =>
-  z.object({
-    guardId: z
-      .string()
-      .trim()
-      .min(1, { message: t("task.guard_required") }),
-    // guardId: z
-    //   .string({
-    //     required_error: t("task.guard_required"),
-    //   })
-    //   .min(1, t("task.guard_required"))
-    //   .refine((val) => /^[a-f\d]{24}$/i.test(val), {
-    //     message: t("task.guard_invalid"),
-    //   }),
+   z
+      .object({
+         guardId: z
+            .string()
+            .trim()
+            .min(1, { message: t("task.guard_required") }),
+         // guardId: z
+         //   .string({
+         //     required_error: t("task.guard_required"),
+         //   })
+         //   .min(1, t("task.guard_required"))
+         //   .refine((val) => /^[a-f\d]{24}$/i.test(val), {
+         //     message: t("task.guard_invalid"),
+         //   }),
 
-    title: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("task.title_required"),
+         title: z.preprocess(
+            (val) => (val === "" ? undefined : val),
+            z
+               .string({
+                  required_error: t("task.title_required"),
+               })
+               .min(2, { message: t("task.title_min") })
+               .max(55, { message: t("task.title_max") })
+         ),
+         startDate: z.string().min(1, t("task.start_date_required")),
+         // .refine((dateString) => {
+         //   if (!dateString) return true;
+         //   const date = new Date(dateString);
+         //   const today = new Date();
+         //   today.setHours(0, 0, 0, 0); // start of today
+         //   return date >= today;
+         // }, {
+         //   message: t("task.start_date_cannot_be_past"),
+         // }),
+
+         endDate: z
+            .string()
+            .min(1, t("task.end_date_required"))
+            .refine(
+               (dateString) => {
+                  if (!dateString) return true;
+                  const date = new Date(dateString);
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  return date >= today;
+               },
+               {
+                  message: t("task.end_date_cannot_be_past"),
+               }
+            ),
+         // type: z.number().optional(),
+         // type: z.string().nonempty("Type is required"),
+
+         // description: z.string().optional(),
+         description: z
+            .string({
+               required_error: t("task.description_required"),
+            })
+            .trim()
+            .min(1, t("task.description_required")),
+
+         // taskDocument: z.array(z.any()).optional(),
+         //   taskDocument: z.array(
+         //     z.any().refine((file) => {
+         //       // If no file is provided, it's valid (since it's optional)
+         //       if (!file) return true;
+
+         //       // For browser File objects
+         //       if (file instanceof File) {
+         //         return file.size <= 5 * 1024 * 1024; // 5MB in bytes
+         //       }
+
+         //       // For other file representations (e.g., from Node.js)
+         //       if (file.size) {
+         //         return file.size <= 5 * 1024 * 1024;
+         //       }
+
+         //       // If we can't determine size, assume invalid
+         //       return false;
+         //     }, {
+         //       message: t("task.document_size_exceeded", { size: "5MB" })
+         //     })
+         //   )
+         //     .optional()
+         //     .refine((files) => {
+         //       // Optional: Add validation for total size if multiple files are allowed
+         //       if (!files) return true;
+         //       const totalSize = files.reduce((sum, file) => {
+         //         if (file instanceof File) return sum + file.size;
+         //         if (file.size) return sum + file.size;
+         //         return sum;
+         //       }, 0);
+         //       return totalSize <= 5 * 1024 * 1024;
+         //     }, {
+         //       message: t("task.total_documents_size_exceeded", { size: "5MB" })
+         //     }),
+         // }).refine((data) => {
+         //   if (data.startDate && data.endDate) {
+         //     const startDate = new Date(data.startDate);
+         //     const endDate = new Date(data.endDate);
+         //     return endDate > startDate;
+         //   }
+         //   return true;
+         // }, {
+         //   message: t("task.end_date_must_be_after_start_date"),
+         //   path: ["endDate"],
+
+         taskDocument: z
+            .array(
+               z.any().refine(
+                  (file) => {
+                     if (!file) return true;
+
+                     // If file has a size (newly uploaded), validate its size
+                     if (typeof file.size !== "undefined" && file.size !== null) {
+                        return file.size <= 5 * 1024 * 1024; // 5MB limit
+                     }
+
+                     // If file.size is undefined/null, assume it's an existing file — skip validation
+                     return true;
+                  },
+                  {
+                     message: t("task.document_size_exceeded", { size: "5MB" }),
+                  }
+               )
+            )
+            .max(5, { message: t("task.max_5_images") })
+            .optional()
+            .refine(
+               (files) => {
+                  if (!files) return true;
+
+                  // Calculate total size **only for files that have a size defined**
+                  const totalSize = files.reduce((sum, file) => {
+                     if (typeof file.size !== "undefined" && file.size !== null) {
+                        return sum + file.size;
+                     }
+                     return sum;
+                  }, 0);
+
+                  return totalSize <= 5 * 1024 * 1024; // Total size of all files
+               },
+               {
+                  message: t("task.total_documents_size_exceeded", { size: "5MB" }),
+               }
+            ),
       })
-        .min(2, { message: t("task.title_min") })
-        .max(55, { message: t("task.title_max") })
-    ),
-    startDate: z
-      .string()
-      .min(1, t("task.start_date_required")),
-    // .refine((dateString) => {
-    //   if (!dateString) return true;
-    //   const date = new Date(dateString);
-    //   const today = new Date();
-    //   today.setHours(0, 0, 0, 0); // start of today
-    //   return date >= today;
-    // }, {
-    //   message: t("task.start_date_cannot_be_past"),
-    // }),
-
-    endDate: z
-      .string()
-      .min(1, t("task.end_date_required"))
-      .refine((dateString) => {
-        if (!dateString) return true;
-        const date = new Date(dateString);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        return date >= today;
-      }, {
-        message: t("task.end_date_cannot_be_past"),
-      }),
-    // type: z.number().optional(),
-    // type: z.string().nonempty("Type is required"),
-
-    // description: z.string().optional(),
-    description: z.string({
-      required_error: t("task.description_required"),
-    })
-      .trim()
-      .min(1, t("task.description_required")),
-
-    // taskDocument: z.array(z.any()).optional(),
-    //   taskDocument: z.array(
-    //     z.any().refine((file) => {
-    //       // If no file is provided, it's valid (since it's optional)
-    //       if (!file) return true;
-
-    //       // For browser File objects
-    //       if (file instanceof File) {
-    //         return file.size <= 5 * 1024 * 1024; // 5MB in bytes
-    //       }
-
-    //       // For other file representations (e.g., from Node.js)
-    //       if (file.size) {
-    //         return file.size <= 5 * 1024 * 1024;
-    //       }
-
-    //       // If we can't determine size, assume invalid
-    //       return false;
-    //     }, {
-    //       message: t("task.document_size_exceeded", { size: "5MB" })
-    //     })
-    //   )
-    //     .optional()
-    //     .refine((files) => {
-    //       // Optional: Add validation for total size if multiple files are allowed
-    //       if (!files) return true;
-    //       const totalSize = files.reduce((sum, file) => {
-    //         if (file instanceof File) return sum + file.size;
-    //         if (file.size) return sum + file.size;
-    //         return sum;
-    //       }, 0);
-    //       return totalSize <= 5 * 1024 * 1024;
-    //     }, {
-    //       message: t("task.total_documents_size_exceeded", { size: "5MB" })
-    //     }),
-    // }).refine((data) => {
-    //   if (data.startDate && data.endDate) {
-    //     const startDate = new Date(data.startDate);
-    //     const endDate = new Date(data.endDate);
-    //     return endDate > startDate;
-    //   }
-    //   return true;
-    // }, {
-    //   message: t("task.end_date_must_be_after_start_date"),
-    //   path: ["endDate"],
-
-
-    taskDocument: z
-      .array(
-        z.any().refine((file) => {
-          if (!file) return true;
-
-          // If file has a size (newly uploaded), validate its size
-          if (typeof file.size !== "undefined" && file.size !== null) {
-            return file.size <= 5 * 1024 * 1024; // 5MB limit
-          }
-
-          // If file.size is undefined/null, assume it's an existing file — skip validation
-          return true;
-        }, {
-          message: t("task.document_size_exceeded", { size: "5MB" }),
-        })
-      )
-      .max(5, { message: t("task.max_5_images") })
-      .optional()
-      .refine((files) => {
-        if (!files) return true;
-
-        // Calculate total size **only for files that have a size defined**
-        const totalSize = files.reduce((sum, file) => {
-          if (typeof file.size !== "undefined" && file.size !== null) {
-            return sum + file.size;
-          }
-          return sum;
-        }, 0);
-
-        return totalSize <= 5 * 1024 * 1024; // Total size of all files
-      }, {
-        message: t("task.total_documents_size_exceeded", { size: "5MB" }),
-      }),
-  })
-    .refine((data) => {
-      if (data.startDate && data.endDate) {
-        return data.endDate >= data.startDate;
-      }
-      return true;
-    }, {
-      message: t("task.end_date_must_be_after_start_date"),
-      path: ["endDate"],
-    });
+      .refine(
+         (data) => {
+            if (data.startDate && data.endDate) {
+               return data.endDate >= data.startDate;
+            }
+            return true;
+         },
+         {
+            message: t("task.end_date_must_be_after_start_date"),
+            path: ["endDate"],
+         }
+      );
 
 export const roleValidationSchema = (t: any) =>
-  z.object({
-    roleName: z.string().trim()
-      .min(5, { message: t("role.name.min") })
-      .max(100, { message: t("role.name.max") })
-      .regex(/^[a-zA-Z0-9 ]+$/, {
-        message: t("role.name.invalid_format"), // Only letters, numbers, and spaces allowed
-      })
-      .refine((value) => /[a-zA-Z]/.test(value), {
-        message: t("role.name.must_include_letter"), // Must include at least one letter
-      })
-      .refine((value) => value.trim().length > 0, {
-        message: t("role.name.required"),
-      }),
-    permissionIds: z
-      .array(z.string())
-      .min(1, { message: t("role.permissions.required") })
-      .nonempty({ message: t("role.permissions.required") }),
-  });
+   z.object({
+      roleName: z
+         .string()
+         .trim()
+         .min(5, { message: t("role.name.min") })
+         .max(100, { message: t("role.name.max") })
+         .regex(/^[a-zA-Z0-9 ]+$/, {
+            message: t("role.name.invalid_format"), // Only letters, numbers, and spaces allowed
+         })
+         .refine((value) => /[a-zA-Z]/.test(value), {
+            message: t("role.name.must_include_letter"), // Must include at least one letter
+         })
+         .refine((value) => value.trim().length > 0, {
+            message: t("role.name.required"),
+         }),
+      permissionIds: z
+         .array(z.string())
+         .min(1, { message: t("role.permissions.required") })
+         .nonempty({ message: t("role.permissions.required") }),
+   });
 
 export const CreateTicketValidationSchema = (t: any) =>
-  z.object({
-    subject: z.string()
-      .min(5, { message: t("ticket.subject_min") })
-      .max(100, { message: t("ticket.subject_max") })
-      .regex(/^[a-zA-Z0-9 ]+$/, {
-        message: t("ticket.subject_invalid_format"),
-      })
-      .refine((value) => /[a-zA-Z]/.test(value), {
-        message: t("ticket.subject_must_include_letter"),
-      })
-      .refine((value) => value.trim().length > 0, {
-        message: t("ticket.subject_required"),
-      }),
-    message: z.string()
-      .min(5, { message: t("ticket.msg_min") })
-      .max(500, { message: t("ticket.msg_max") })
-      .refine((value) => value.trim().length > 0, {
-        message: t("ticket.msg_required"),
-      }),
-    // mediaMessage: z.array(z.string()).optional(),
-  });
+   z.object({
+      subject: z
+         .string()
+         .min(5, { message: t("ticket.subject_min") })
+         .max(100, { message: t("ticket.subject_max") })
+         .regex(/^[a-zA-Z0-9 ]+$/, {
+            message: t("ticket.subject_invalid_format"),
+         })
+         .refine((value) => /[a-zA-Z]/.test(value), {
+            message: t("ticket.subject_must_include_letter"),
+         })
+         .refine((value) => value.trim().length > 0, {
+            message: t("ticket.subject_required"),
+         }),
+      message: z
+         .string()
+         .min(5, { message: t("ticket.msg_min") })
+         .max(500, { message: t("ticket.msg_max") })
+         .refine((value) => value.trim().length > 0, {
+            message: t("ticket.msg_required"),
+         }),
+      // mediaMessage: z.array(z.string()).optional(),
+   });
 
 export const subadminAddValidationSchema = (t: any) =>
-  z.object({
-    name: z
-      .string()
-      .trim()
-      .min(2, { message: t("subadmin.name_min") })
-      .max(50, { message: t("subadmin.name_max") })
-      .refine((val) => /[a-zA-Z]/.test(val), {
-        message: t("subadmin.name_must_include_letter"), // Must include at least one letter
-      })
-      .refine((val) => val !== "", {
-        message: t("subadmin.name_required"),
-      }),
-    email: z
-      .string()
-      .trim()
-      .email({ message: t("account.email_invalid") })
-      .min(1, { message: t("account.email_required") }),
-    mobile: z
-      .string()
-      .trim()
-      .min(8, { message: t("account.mobile_min") })
-      .max(16, { message: t("account.mobile_max") })
-      .refine((val) => val !== "", {
-        message: t("account.mobile_required"),
-      }),
-    password: z
-      .string()
-      .trim()
-      .min(6, { message: t("change_password.new_min") })
-      .max(20, { message: t("change_password.new_max") })
-      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/,
-        { message: t("change_password.password_format") }
-      )
-      .refine((val) => val !== "", {
-        message: t("auth.password_required"),
-      }),
-    roleId: z
-      .string()
-      .nonempty({ message: t("subadmin.role_required") }),
-  });
+   z.object({
+      name: z
+         .string()
+         .trim()
+         .min(2, { message: t("subadmin.name_min") })
+         .max(50, { message: t("subadmin.name_max") })
+         .refine((val) => /[a-zA-Z]/.test(val), {
+            message: t("subadmin.name_must_include_letter"), // Must include at least one letter
+         })
+         .refine((val) => val !== "", {
+            message: t("subadmin.name_required"),
+         }),
+      email: z
+         .string()
+         .trim()
+         .email({ message: t("account.email_invalid") })
+         .min(1, { message: t("account.email_required") }),
+      mobile: z
+         .string()
+         .trim()
+         .min(8, { message: t("account.mobile_min") })
+         .max(16, { message: t("account.mobile_max") })
+         .refine((val) => val !== "", {
+            message: t("account.mobile_required"),
+         }),
+      password: z
+         .string()
+         .trim()
+         .min(6, { message: t("change_password.new_min") })
+         .max(20, { message: t("change_password.new_max") })
+         .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/, {
+            message: t("change_password.password_format"),
+         })
+         .refine((val) => val !== "", {
+            message: t("auth.password_required"),
+         }),
+      roleId: z.string().nonempty({ message: t("subadmin.role_required") }),
+   });
 
 export const subadminEditValidationSchema = (t: any) =>
-  z.object({
-    name: z
-      .string()
-      .trim()
-      .min(2, { message: t("subadmin.name_min") })
-      .max(50, { message: t("subadmin.name_max") })
-      .refine((val) => /[a-zA-Z]/.test(val), {
-        message: t("subadmin.name_must_include_letter"), // Must include at least one letter
-      })
-      .refine((val) => val !== "", {
-        message: t("subadmin.name_required"),
-      }),
-    email: z
-      .string()
-      .trim()
-      .email({ message: t("account.email_invalid") })
-      .min(1, { message: t("account.email_required") }),
-    mobile: z
-      .string()
-      .trim()
-      .min(8, { message: t("account.mobile_min") })
-      .max(16, { message: t("account.mobile_max") })
-      .refine((val) => val !== "", {
-        message: t("account.mobile_required"),
-      }),
-    roleId: z
-      .string()
-      .nonempty({ message: t("subadmin.role_required") }),
-  });
+   z.object({
+      name: z
+         .string()
+         .trim()
+         .min(2, { message: t("subadmin.name_min") })
+         .max(50, { message: t("subadmin.name_max") })
+         .refine((val) => /[a-zA-Z]/.test(val), {
+            message: t("subadmin.name_must_include_letter"), // Must include at least one letter
+         })
+         .refine((val) => val !== "", {
+            message: t("subadmin.name_required"),
+         }),
+      email: z
+         .string()
+         .trim()
+         .email({ message: t("account.email_invalid") })
+         .min(1, { message: t("account.email_required") }),
+      mobile: z
+         .string()
+         .trim()
+         .min(8, { message: t("account.mobile_min") })
+         .max(16, { message: t("account.mobile_max") })
+         .refine((val) => val !== "", {
+            message: t("account.mobile_required"),
+         }),
+      roleId: z.string().nonempty({ message: t("subadmin.role_required") }),
+   });
 
 export const ComplainValidationSchema = (t: any) =>
-  z.object({
-    subject: z.string()
-      .min(5, { message: t("ticket.subject_min") })
-      .max(100, { message: t("ticket.subject_max") })
-      .regex(/^[a-zA-Z0-9 ]+$/, {
-        message: t("ticket.subject_invalid_format"),
-      })
-      .refine((value) => /[a-zA-Z]/.test(value), {
-        message: t("ticket.subject_must_include_letter"),
-      })
-      .refine((value) => value.trim().length > 0, {
-        message: t("ticket.subject_required"),
-      }),
-    description: z
-      .string()
-      .trim()
-      .min(5, { message: t("complain.description_min") })
-      .max(500, { message: t("complain.description_max") })
-      .refine((value) => value.trim().length > 0, {
-        message: t("complain.description_required"),
-      }),
-  });
-
+   z.object({
+      subject: z
+         .string()
+         .min(5, { message: t("ticket.subject_min") })
+         .max(100, { message: t("ticket.subject_max") })
+         .regex(/^[a-zA-Z0-9 ]+$/, {
+            message: t("ticket.subject_invalid_format"),
+         })
+         .refine((value) => /[a-zA-Z]/.test(value), {
+            message: t("ticket.subject_must_include_letter"),
+         })
+         .refine((value) => value.trim().length > 0, {
+            message: t("ticket.subject_required"),
+         }),
+      description: z
+         .string()
+         .trim()
+         .min(5, { message: t("complain.description_min") })
+         .max(500, { message: t("complain.description_max") })
+         .refine((value) => value.trim().length > 0, {
+            message: t("complain.description_required"),
+         }),
+   });
 
 export const packageValidationSchema = (t: any) => {
-  return z.object({
-    title: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("package.title_required"),
-      })
-        // title: z
-        //   .string({
-        //     required_error: t("package.title_required"),
-        //   })
-        .trim()
-        .min(2, { message: t("package.title_min") }) // min length = 1
-        .max(55, { message: t("package.title_max") }), // max length = 2
-    ),
+   return z.object({
+      title: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("package.title_required"),
+            })
+            // title: z
+            //   .string({
+            //     required_error: t("package.title_required"),
+            //   })
+            .trim()
+            .min(2, { message: t("package.title_min") }) // min length = 1
+            .max(55, { message: t("package.title_max") }) // max length = 2
+      ),
 
+      amount: z
+         .union([
+            z
+               .string()
+               .trim()
+               .refine((val) => val !== "", {
+                  message: t("package.amount_required"),
+               }),
+            z.number({
+               invalid_type_error: t("package.amount_must_be_number"),
+            }),
+         ])
+         .transform((val) => Number(val))
+         .refine((val) => !isNaN(val), {
+            message: t("package.amount_must_be_number"),
+         }),
 
-    amount: z
-      .union([
-        z.string().trim().refine(val => val !== "", {
-          message: t("package.amount_required"),
-        }),
-        z.number({
-          invalid_type_error: t("package.amount_must_be_number"),
-        }),
-      ])
-      .transform(val => Number(val))
-      .refine(val => !isNaN(val), {
-        message: t("package.amount_must_be_number"),
-      }),
+      guardLimit: z
+         .union([
+            z
+               .string()
+               .trim()
+               .refine((val) => val !== "", {
+                  message: t("package.guard_limit_required"),
+               }),
+            z.number({
+               invalid_type_error: t("package.guard_limit_must_be_number"),
+            }),
+         ])
+         .transform((val) => Number(val))
+         .refine((val) => !isNaN(val), {
+            message: t("package.guard_limit_must_be_number"),
+         }),
 
-    guardLimit: z
-      .union([
-        z.string().trim().refine(val => val !== "", {
-          message: t("package.guard_limit_required"),
-        }),
-        z.number({
-          invalid_type_error: t("package.guard_limit_must_be_number"),
-        }),
-      ])
-      .transform(val => Number(val))
-      .refine(val => !isNaN(val), {
-        message: t("package.guard_limit_must_be_number"),
-      }),
+      siteLimit: z
+         .union([
+            z
+               .string()
+               .trim()
+               .refine((val) => val !== "", {
+                  message: t("package.site_limit_required"),
+               }),
+            z.number({
+               invalid_type_error: t("package.site_limit_must_be_number"),
+            }),
+         ])
+         .transform((val) => Number(val))
+         .refine((val) => !isNaN(val), {
+            message: t("package.site_limit_must_be_number"),
+         }),
 
-    siteLimit: z
-      .union([
-        z.string().trim().refine(val => val !== "", {
-          message: t("package.site_limit_required"),
-        }),
-        z.number({
-          invalid_type_error: t("package.site_limit_must_be_number"),
-        }),
-      ])
-      .transform(val => Number(val))
-      .refine(val => !isNaN(val), {
-        message: t("package.site_limit_must_be_number"),
-      }),
-
-    interval: z
-      .union([z.string(), z.number()])
-      .transform(val => (val === "" ? undefined : Number(val)))
-      .optional()
-      .refine(val => val === undefined || !isNaN(val), {
-        message: t("package.interval_must_be_number"),
-      }),
-  });
+      interval: z
+         .union([z.string(), z.number()])
+         .transform((val) => (val === "" ? undefined : Number(val)))
+         .optional()
+         .refine((val) => val === undefined || !isNaN(val), {
+            message: t("package.interval_must_be_number"),
+         }),
+   });
 };
 
 export const ComplainReplyValidationSchema = (t: any) =>
-  z.object({
-    status: z
-      .string()
-      .trim()
-      .min(1, { message: t("complain.status_required") }),
-    reply: z
-      .string()
-      .trim()
-      .max(500, { message: t("complain.reply_max") })
-      .refine((val) => val === "" || val.length >= 5, {
-        message: t("complain.reply_min"),
-      })
-      .optional()
-  });
+   z.object({
+      status: z
+         .string()
+         .trim()
+         .min(1, { message: t("complain.status_required") }),
+      reply: z
+         .string()
+         .trim()
+         .max(500, { message: t("complain.reply_max") })
+         .refine((val) => val === "" || val.length >= 5, {
+            message: t("complain.reply_min"),
+         })
+         .optional(),
+   });
 
 export const backDetailsUpdateValidationSchema = (t: any) =>
-  z.object({
-    guards: z.array(
-      z.object({
-        accountHolderName: z
-          .string()
-          .trim()
-          .min(2, { message: t("bank_details.accountHolderName_min") })
-          .max(55, { message: t("bank_details.accountHolderName_max") })
-          .refine(val => val !== "", {
-            message: t("bank_details.accountHolderName_required"),
-          }),
+   z.object({
+      guards: z
+         .array(
+            z.object({
+               accountHolderName: z
+                  .string()
+                  .trim()
+                  .min(2, { message: t("bank_details.accountHolderName_min") })
+                  .max(55, { message: t("bank_details.accountHolderName_max") })
+                  .refine((val) => val !== "", {
+                     message: t("bank_details.accountHolderName_required"),
+                  }),
 
-        accountNumber: z
-          .string()
-          .trim()
-          .min(16, { message: t("bank_details.accountNumber_min") })
-          .max(30, { message: t("bank_details.accountNumber_max") })
-          .refine(val => val !== "", {
-            message: t("bank_details.accountNumber_required"),
-          }),
+               accountNumber: z
+                  .string()
+                  .trim()
+                  .min(16, { message: t("bank_details.accountNumber_min") })
+                  .max(30, { message: t("bank_details.accountNumber_max") })
+                  .refine((val) => val !== "", {
+                     message: t("bank_details.accountNumber_required"),
+                  }),
 
-        bankName: z
-          .string()
-          .trim()
-          .min(2, { message: t("bank_details.bankName_min") })
-          .max(55, { message: t("bank_details.bankName_max") })
-          .refine(val => val !== "", {
-            message: t("bank_details.bankName_required"),
-          }),
+               bankName: z
+                  .string()
+                  .trim()
+                  .min(2, { message: t("bank_details.bankName_min") })
+                  .max(55, { message: t("bank_details.bankName_max") })
+                  .refine((val) => val !== "", {
+                     message: t("bank_details.bankName_required"),
+                  }),
 
-        swiftCode: z
-          .string()
-          .trim()
-          .min(8, { message: t("bank_details.swiftCode_min") })
-          .max(16, { message: t("bank_details.swiftCode_max") })
-          .refine(val => val !== "", {
-            message: t("bank_details.swiftCode_required"),
-          }),
-      })
-    ).nonempty({ message: t("bank_details.guards_must_be_array") }),
-  });
+               swiftCode: z
+                  .string()
+                  .trim()
+                  .min(8, { message: t("bank_details.swiftCode_min") })
+                  .max(16, { message: t("bank_details.swiftCode_max") })
+                  .refine((val) => val !== "", {
+                     message: t("bank_details.swiftCode_required"),
+                  }),
+            })
+         )
+         .nonempty({ message: t("bank_details.guards_must_be_array") }),
+   });
 
 export const buckLeaveUpdateValidationSchema = (t: any) =>
-  z.object({
-    leaves: z.array(
-      z.object({
-        rejectionReason: z
-          .string()
-          .trim()
-          .min(5, { message: t("leave.rejectionReason_min") })
-          .max(100, { message: t("leave.rejectionReason_maxs") })
-          .refine(val => val !== "", {
-            message: t("leave.rejectionReason_required"),
-          }),
-      })
-    ).nonempty({ message: t("leave.leaves_must_be_array") }),
-  });
+   z.object({
+      leaves: z
+         .array(
+            z.object({
+               rejectionReason: z
+                  .string()
+                  .trim()
+                  .min(5, { message: t("leave.rejectionReason_min") })
+                  .max(100, { message: t("leave.rejectionReason_maxs") })
+                  .refine((val) => val !== "", {
+                     message: t("leave.rejectionReason_required"),
+                  }),
+            })
+         )
+         .nonempty({ message: t("leave.leaves_must_be_array") }),
+   });
 
 export const adminSettingValidationSchema = (t: any) =>
-  z.object({
-    days: z
-      .number({
-        // required_error: t("adminsetting.days_required"),
-        invalid_type_error: t("common_setting.days_required"),
-      })
-      .min(0, { message: t("common_setting.days_min") })
-      .max(27, { message: t("common_setting.days_max") }),
-  });
-
-
+   z.object({
+      days: z
+         .number({
+            // required_error: t("adminsetting.days_required"),
+            invalid_type_error: t("common_setting.days_required"),
+         })
+         .min(0, { message: t("common_setting.days_min") })
+         .max(27, { message: t("common_setting.days_max") }),
+   });

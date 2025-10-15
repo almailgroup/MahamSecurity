@@ -575,12 +575,12 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                           {leaveSettingData?.remaining?.annualPaidLeave === 0
                                              ? t("leave.not_available")
                                              : daysDifference > (leaveSettingData?.remaining?.annualPaidLeave || 0)
-                                             ? t("leave.insufficient_days", {
-                                                  count: leaveSettingData?.remaining?.annualPaidLeave,
-                                               })
-                                             : t("leave.days_available", {
-                                                  count: leaveSettingData?.remaining?.annualPaidLeave,
-                                               })}
+                                                ? t("leave.insufficient_days", {
+                                                   count: leaveSettingData?.remaining?.annualPaidLeave,
+                                                })
+                                                : t("leave.days_available", {
+                                                   count: leaveSettingData?.remaining?.annualPaidLeave,
+                                                })}
                                           )
                                        </SelectItem>
 
@@ -602,12 +602,12 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                           {leaveSettingData?.remaining?.annualCompOffsLeave === 0
                                              ? t("leave.not_available")
                                              : daysDifference > (leaveSettingData?.remaining?.annualCompOffsLeave || 0)
-                                             ? t("leave.insufficient_days", {
-                                                  count: leaveSettingData?.remaining?.annualCompOffsLeave,
-                                               })
-                                             : t("leave.days_available", {
-                                                  count: leaveSettingData?.remaining?.annualCompOffsLeave,
-                                               })}
+                                                ? t("leave.insufficient_days", {
+                                                   count: leaveSettingData?.remaining?.annualCompOffsLeave,
+                                                })
+                                                : t("leave.days_available", {
+                                                   count: leaveSettingData?.remaining?.annualCompOffsLeave,
+                                                })}
                                           )
                                        </SelectItem>
 
@@ -624,12 +624,12 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                           {leaveSettingData?.remaining?.annualFloaterLeave === 0
                                              ? t("leave.not_available")
                                              : daysDifference > (leaveSettingData?.remaining?.annualFloaterLeave || 0)
-                                             ? t("leave.insufficient_days", {
-                                                  count: leaveSettingData?.remaining?.annualFloaterLeave,
-                                               })
-                                             : t("leave.days_available", {
-                                                  count: leaveSettingData?.remaining?.annualFloaterLeave,
-                                               })}
+                                                ? t("leave.insufficient_days", {
+                                                   count: leaveSettingData?.remaining?.annualFloaterLeave,
+                                                })
+                                                : t("leave.days_available", {
+                                                   count: leaveSettingData?.remaining?.annualFloaterLeave,
+                                                })}
                                           )
                                        </SelectItem>
                                     </SelectContent>
@@ -642,22 +642,20 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                  <div className="bg-[#EAECF0] dark:bg-secondary rounded-md inline-flex gap-1 p-1">
                                     <Button
                                        type="button"
-                                       className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${
-                                          status === "Fullday"
-                                             ? "bg-primary/50 dark:bg-primary/60 dark:text-white"
-                                             : "bg-transparent"
-                                       }`}
+                                       className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${status === "Fullday"
+                                          ? "bg-primary/50 dark:bg-primary/60 dark:text-white"
+                                          : "bg-transparent"
+                                          }`}
                                        onClick={() => setStatus("Fullday")}
                                     >
                                        {t("leave.full_days")}
                                     </Button>
                                     <Button
                                        type="button"
-                                       className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${
-                                          status === "Custom"
-                                             ? "bg-primary/50 dark:bg-primary/60 dark:text-white"
-                                             : "bg-transparent"
-                                       }`}
+                                       className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${status === "Custom"
+                                          ? "bg-primary/50 dark:bg-primary/60 dark:text-white"
+                                          : "bg-transparent"
+                                          }`}
                                        onClick={() => setStatus("Custom")}
                                     >
                                        {t("leave.custom")}

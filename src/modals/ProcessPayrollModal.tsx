@@ -1,559 +1,584 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import PaginationCard from '@/components/common/PaginationCard';
-import { Checkbox } from '@/components/ui/checkbox';
-import { useQuery, useQueryClient } from 'react-query';
-import Loading2 from '@/components/common/loader2';
-import { toast } from 'react-toastify';
-import Swal from 'sweetalert2';
-import { bulkMonthlySummary, releaseSalaryInBulk, sendPayslipByEmail } from '@/actions/payrollAction';
-import { Loader, X } from 'lucide-react';
-import { SearchInput } from '@/components/ui/search-input';
-import { downloadExcel } from '@/lib/excelUtils';
-import { handleApiError } from '@/lib/validation';
-import moment from 'moment';
-import { formatYear } from '@/utils/numeralUtils';
+import React, { useState, useMemo, useEffect } from "react";
+import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import PaginationCard from "@/components/common/PaginationCard";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useQuery, useQueryClient } from "react-query";
+import Loading2 from "@/components/common/loader2";
+import { toast } from "react-toastify";
+import Swal from "sweetalert2";
+import { bulkMonthlySummary, releaseSalaryInBulk, sendPayslipByEmail } from "@/actions/payrollAction";
+import { Loader, X } from "lucide-react";
+import { SearchInput } from "@/components/ui/search-input";
+import { downloadExcel } from "@/lib/excelUtils";
+import { handleApiError } from "@/lib/validation";
+import moment from "moment";
+import { formatYear } from "@/utils/numeralUtils";
 
 interface ProcessPayrollModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  selectedYear: number;
-  selectedMonth: number;
-  t: (key: string) => string;
+   isOpen: boolean;
+   onClose: () => void;
+   selectedYear: number;
+   selectedMonth: number;
+   t: (key: string) => string;
 }
 
-const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
-  const [searchText, setSearchText] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [limit, setLimit] = useState(10);
-  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
-  const [isAllSelected, setIsAllSelected] = useState(false);
-  const [guardData, setGuardData] = useState<any[]>([]);
-  const [total, setTotal] = useState(0);
-  const queryClient = useQueryClient();
-  const [btnLoading, setBtnLoading] = useState(false)
+const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
+   isOpen,
+   onClose,
+   selectedYear,
+   selectedMonth,
+   t,
+}) => {
+   const [searchText, setSearchText] = useState("");
+   const [currentPage, setCurrentPage] = useState(1);
+   const [limit, setLimit] = useState(10);
+   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
+   const [isAllSelected, setIsAllSelected] = useState(false);
+   const [guardData, setGuardData] = useState<any[]>([]);
+   const [total, setTotal] = useState(0);
+   const queryClient = useQueryClient();
+   const [btnLoading, setBtnLoading] = useState(false);
 
-  const selectableGuards = useMemo(() =>
-    guardData.filter(
-      (guard: any) =>
-        guard.payrollSetting &&
-        (
-          !guard.isSalaryGiven || // can release
-          (guard.isSalaryGiven && !guard.isEmailSent) // can send mail
-        )
-    ),
-    [guardData]
-  );
+   const selectableGuards = useMemo(
+      () =>
+         guardData.filter(
+            (guard: any) =>
+               guard.payrollSetting &&
+               (!guard.isSalaryGiven || // can release
+                  (guard.isSalaryGiven && !guard.isEmailSent)) // can send mail
+         ),
+      [guardData]
+   );
 
-  const { data: paySlipData, isFetching, refetch: fetchBulkMonthlySummary } = useQuery(
-    ['monthlySummary', selectedYear, selectedMonth],
-    async () => {
-      const response = await bulkMonthlySummary({
-        month: selectedMonth,
-        year: selectedYear,
-        page: currentPage,
-        limit: limit,
+   const {
+      data: paySlipData,
+      isFetching,
+      refetch: fetchBulkMonthlySummary,
+   } = useQuery(
+      ["monthlySummary", selectedYear, selectedMonth],
+      async () => {
+         const response = await bulkMonthlySummary({
+            month: selectedMonth,
+            year: selectedYear,
+            page: currentPage,
+            limit: limit,
+         });
+         console.log(response);
+
+         if (response?.status === 2) {
+            handleApiError(response);
+            return null;
+         }
+
+         setGuardData(response.data || []);
+         setTotal(response?.meta?.total);
+         return response?.data;
+      },
+      {
+         enabled: isOpen && !!selectedMonth && !!selectedYear,
+         refetchOnWindowFocus: false,
+         keepPreviousData: true,
+      }
+   );
+
+   // Total pages for pagination
+   const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
+
+   const handleSelectAll = (isChecked: boolean) => {
+      const selectableIds = selectableGuards.map((guard: any) => guard?.guard?._id);
+
+      if (isChecked) {
+         // Add all selectable IDs to current selection
+         setSelectedRows(new Set([...Array.from(selectedRows), ...selectableIds]));
+      } else {
+         // Remove all selectable IDs from current selection
+         const updatedSet = new Set(selectedRows);
+         selectableIds.forEach((id: string) => updatedSet.delete(id));
+         setSelectedRows(updatedSet);
+      }
+   };
+
+   // Handle select one row
+   const handleSelectRow = (rowId: string) => {
+      setSelectedRows((prev) => {
+         const updatedSet = new Set(prev);
+         if (updatedSet.has(rowId)) {
+            updatedSet.delete(rowId);
+         } else {
+            updatedSet.add(rowId);
+         }
+         return updatedSet;
       });
-      console.log(response);
+   };
 
-      if (response?.status === 2) {
-        handleApiError(response);
-        return null;
-      };
+   const isRowSelected = (rowId: string) => selectedRows.has(rowId);
 
-      setGuardData(response.data || []);
-      setTotal(response?.meta?.total)
-      return response?.data;
-    },
-    {
-      enabled: isOpen && !!selectedMonth && !!selectedYear,
-      refetchOnWindowFocus: false,
-      keepPreviousData: true,
-    }
-  );
+   // Check if any selected rows have unreleased payslips
+   const hasUnreleasedPayslips = useMemo(() => {
+      return Array.from(selectedRows).some((rowId) => {
+         const guard = guardData.find((g: any) => g?.guard?._id === rowId);
+         return guard && !guard.isSalaryGiven && guard.payrollSetting;
+      });
+   }, [selectedRows, guardData]);
 
-  // Total pages for pagination
-  const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
+   // Check if any selected rows have unreleased payslips that haven't been emailed
+   const hasUnsentEmails = useMemo(() => {
+      return Array.from(selectedRows).some((rowId) => {
+         const guard = guardData.find((g: any) => g?.guard?._id === rowId);
+         return guard && guard.payrollSetting && guard.isSalaryGiven && !guard.isEmailSent;
+      });
+   }, [selectedRows, guardData]);
 
-  const handleSelectAll = (isChecked: boolean) => {
-    const selectableIds = selectableGuards.map((guard: any) => guard?.guard?._id);
+   // Handle Excel download for all records
+   const handleDownloadExcel = async () => {
+      const startTime = Date.now();
+      const MIN_LOADING_TIME = 500; // Minimum 500ms loading time
 
-    if (isChecked) {
-      // Add all selectable IDs to current selection
-      setSelectedRows(new Set([...Array.from(selectedRows), ...selectableIds]));
-    } else {
-      // Remove all selectable IDs from current selection
-      const updatedSet = new Set(selectedRows);
-      selectableIds.forEach((id: string) => updatedSet.delete(id));
-      setSelectedRows(updatedSet);
-    }
-  };
+      try {
+         if (guardData.length === 0) {
+            toast.error(t("common.no_data_found") || "No data found to download");
+            return;
+         }
+         setBtnLoading(true);
+         // Prepare data for Excel export
+         const excelData = guardData.map((data: any, index: number) => ({
+            [t("payroll.s_no")]: index + 1,
+            [t("payroll.guard_name")]: data?.guard?.name || "-",
+            [t("payroll.email")]: data.guard?.email || "-",
+            [t("payroll.guard_type")]: data?.guard?.guardDetails?.guardType?.title || "-",
+            [t("payroll.job_title")]: data?.jobTitle || "Security Guard",
+            [t("payroll.month")]: moment()
+               .month(selectedMonth - 1)
+               .format("MMMM"),
+            [t("payroll.year")]: selectedYear,
+            [t("payroll.net_salary")]: `$${data?.payrollSummary?.netSalary.toLocaleString()}` || 0,
+            [t("payroll.payslip_release")]: data?.isSalaryGiven ? t("common.yes") : t("common.no"),
+            [t("payroll.email_sent")]: data?.isEmailSent ? t("common.yes") : t("common.no"),
+         }));
 
-  // Handle select one row
-  const handleSelectRow = (rowId: string) => {
-    setSelectedRows((prev) => {
-      const updatedSet = new Set(prev);
-      if (updatedSet.has(rowId)) {
-        updatedSet.delete(rowId);
-      } else {
-        updatedSet.add(rowId);
+         // Generate filename with current date and month
+         const filename = `Payroll_All_Records_${moment()
+            .month(selectedMonth - 1)
+            .format("MMMM")}_${selectedYear}.xlsx`;
+         downloadExcel(excelData, filename);
+         // Ensure minimum loading time
+         const elapsed = Date.now() - startTime;
+         if (elapsed < MIN_LOADING_TIME) {
+            await new Promise((resolve) => setTimeout(resolve, MIN_LOADING_TIME - elapsed));
+         }
+         toast.success(t("common.download_success") || `Excel file downloaded successfully`);
+      } catch (error) {
+         console.error("Download error:", error);
+         toast.error(t("common.download_error") || "Failed to download Excel file");
+      } finally {
+         setBtnLoading(false);
       }
-      return updatedSet;
-    });
-  };
+   };
 
-  const isRowSelected = (rowId: string) => selectedRows.has(rowId);
+   // Handle release payslips
+   const handleReleasePayslips = async () => {
+      const guardsToRelease = guardData.filter(
+         (guard: any) => selectedRows.has(guard?.guard?._id) && guard?.payrollSetting && !guard.isSalaryGiven
+      );
 
-  // Check if any selected rows have unreleased payslips
-  const hasUnreleasedPayslips = useMemo(() => {
-    return Array.from(selectedRows).some((rowId) => {
-      const guard = guardData.find((g: any) => g?.guard?._id === rowId);
-      return guard && !guard.isSalaryGiven && guard.payrollSetting;
-    });
-  }, [selectedRows, guardData]);
-
-  // Check if any selected rows have unreleased payslips that haven't been emailed
-  const hasUnsentEmails = useMemo(() => {
-    return Array.from(selectedRows).some((rowId) => {
-      const guard = guardData.find((g: any) => g?.guard?._id === rowId);
-      return guard &&
-        guard.payrollSetting &&
-        guard.isSalaryGiven &&
-        !guard.isEmailSent;
-    });
-  }, [selectedRows, guardData]);
-
-  // Handle Excel download for all records
-  const handleDownloadExcel = async () => {
-    const startTime = Date.now();
-    const MIN_LOADING_TIME = 500; // Minimum 500ms loading time
-
-    try {
-      if (guardData.length === 0) {
-        toast.error(t('common.no_data_found') || 'No data found to download');
-        return;
-      }
-      setBtnLoading(true);
-      // Prepare data for Excel export
-      const excelData = guardData.map((data: any, index: number) => ({
-        [t('payroll.s_no')]: index + 1,
-        [t('payroll.guard_name')]: data?.guard?.name || '-',
-        [t('payroll.email')]: data.guard?.email || '-',
-        [t('payroll.guard_type')]: data?.guard?.guardDetails?.guardType?.title || '-',
-        [t('payroll.job_title')]: data?.jobTitle || 'Security Guard',
-        [t('payroll.month')]: moment().month(selectedMonth - 1).format("MMMM"),
-        [t('payroll.year')]: selectedYear,
-        [t('payroll.net_salary')]: `$${data?.payrollSummary?.netSalary.toLocaleString()}` || 0,
-        [t('payroll.payslip_release')]: data?.isSalaryGiven ? t("common.yes") : t("common.no"),
-        [t('payroll.email_sent')]: data?.isEmailSent ? t("common.yes") : t("common.no"),
-      }));
-
-      // Generate filename with current date and month
-      const filename = `Payroll_All_Records_${moment().month(selectedMonth - 1).format("MMMM")}_${selectedYear}.xlsx`;
-      downloadExcel(excelData, filename);
-      // Ensure minimum loading time
-      const elapsed = Date.now() - startTime;
-      if (elapsed < MIN_LOADING_TIME) {
-        await new Promise(resolve => setTimeout(resolve, MIN_LOADING_TIME - elapsed));
-      }
-      toast.success(t('common.download_success') || `Excel file downloaded successfully`);
-    } catch (error) {
-      console.error('Download error:', error);
-      toast.error(t('common.download_error') || 'Failed to download Excel file');
-    } finally {
-      setBtnLoading(false)
-    }
-  };
-
-  // Handle release payslips
-  const handleReleasePayslips = async () => {
-    const guardsToRelease = guardData.filter(
-      (guard: any) =>
-        selectedRows.has(guard?.guard?._id) &&
-        guard?.payrollSetting &&
-        !guard.isSalaryGiven
-    );
-
-    if (guardsToRelease.length === 0) {
-      Swal.fire(t("common.info"), t("salary.no_eligible_guards_to_release"), "info");
-      return;
-    }
-
-    const result = await Swal.fire({
-      title: t("common.confirmation"),
-      text: t("salary.release_payslips_confirmation"),
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: t("salary.yes_release"),
-      cancelButtonText: t("common.cancel"),
-      reverseButtons: true,
-      showLoaderOnConfirm: true,
-      allowOutsideClick: () => !Swal.isLoading(),
-      preConfirm: async () => {
-        try {
-          const payloadData = {
-            month: selectedMonth,
-            year: selectedYear,
-            guardIds: guardsToRelease.map((g) => g.guard._id),
-          };
-
-          const response = await releaseSalaryInBulk(payloadData);
-          return response;
-        } catch (error) {
-          Swal.showValidationMessage("Failed to release payslips.");
-          return false;
-        }
-      },
-    });
-
-    if (result.isConfirmed && result.value) {
-      const response = result.value;
-
-      if (response.status === 2) {
-        Swal.fire(t("common.error"), `${response.error?.error}` || t("common.failedToDelete"), "error");
-        return;
+      if (guardsToRelease.length === 0) {
+         Swal.fire(t("common.info"), t("salary.no_eligible_guards_to_release"), "info");
+         return;
       }
 
-      const failedGuards = response?.data || [];
-      if (failedGuards.length > 0) {
-        const errorListHtml = failedGuards
-          .map((item: any) => `<li><strong>${item.name}:</strong> ${item.error}</li>`)
-          .join("");
+      const result = await Swal.fire({
+         title: t("common.confirmation"),
+         text: t("salary.release_payslips_confirmation"),
+         icon: "warning",
+         showCancelButton: true,
+         confirmButtonText: t("salary.yes_release"),
+         cancelButtonText: t("common.cancel"),
+         reverseButtons: true,
+         showLoaderOnConfirm: true,
+         allowOutsideClick: () => !Swal.isLoading(),
+         preConfirm: async () => {
+            try {
+               const payloadData = {
+                  month: selectedMonth,
+                  year: selectedYear,
+                  guardIds: guardsToRelease.map((g) => g.guard._id),
+               };
 
-        Swal.fire({
-          icon: "warning",
-          title: t("salary.some_salaries_were_not_released"),
-          html: `<ul style="text-align:left">${errorListHtml}</ul>`,
-          confirmButtonText: "Okay",
-          width: 600,
-        });
-      } else {
-        Swal.fire(t("common.success"), t("salary.Bulk_release_success"), "success");
+               const response = await releaseSalaryInBulk(payloadData);
+               return response;
+            } catch (error) {
+               Swal.showValidationMessage("Failed to release payslips.");
+               return false;
+            }
+         },
+      });
+
+      if (result.isConfirmed && result.value) {
+         const response = result.value;
+
+         if (response.status === 2) {
+            Swal.fire(t("common.error"), `${response.error?.error}` || t("common.failedToDelete"), "error");
+            return;
+         }
+
+         const failedGuards = response?.data || [];
+         if (failedGuards.length > 0) {
+            const errorListHtml = failedGuards
+               .map((item: any) => `<li><strong>${item.name}:</strong> ${item.error}</li>`)
+               .join("");
+
+            Swal.fire({
+               icon: "warning",
+               title: t("salary.some_salaries_were_not_released"),
+               html: `<ul style="text-align:left">${errorListHtml}</ul>`,
+               confirmButtonText: "Okay",
+               width: 600,
+            });
+         } else {
+            Swal.fire(t("common.success"), t("salary.Bulk_release_success"), "success");
+         }
+
+         setSelectedRows(new Set());
+         queryClient.invalidateQueries(["payroll-dashboard-summury"]);
+         queryClient.invalidateQueries(["payroll-monthly-status"]);
+         queryClient.invalidateQueries(["monthlySummary"]);
+         fetchBulkMonthlySummary();
+      }
+   };
+
+   const handleEmailSend = async () => {
+      const guardsToEmail = guardData.filter(
+         (guard: any) =>
+            selectedRows.has(guard?.guard?._id) && guard?.payrollSetting && guard.isSalaryGiven && !guard.isEmailSent
+      );
+
+      if (guardsToEmail.length === 0) {
+         Swal.fire(t("common.info"), t("salary.no_eligible_guards_to_email"), "info");
+         return;
       }
 
+      const result = await Swal.fire({
+         title: t("common.confirmation"),
+         text: t("salary.send_payslips_confirmation"),
+         icon: "warning",
+         showCancelButton: true,
+         confirmButtonText: t("salary.yes_send"),
+         cancelButtonText: t("common.cancel"),
+         reverseButtons: true,
+         showLoaderOnConfirm: true,
+         allowOutsideClick: () => !Swal.isLoading(),
+         preConfirm: async () => {
+            try {
+               const payloadData = {
+                  month: selectedMonth,
+                  year: selectedYear,
+                  guardIds: guardsToEmail.map((g) => g.guard._id),
+               };
+
+               const response = await sendPayslipByEmail(payloadData);
+               return response;
+            } catch (error) {
+               Swal.showValidationMessage("Failed to send email.");
+               return false;
+            }
+         },
+      });
+
+      if (result.isConfirmed && result.value) {
+         const response = result.value;
+
+         if (response.status === 2) {
+            Swal.fire(t("common.error"), `${response.error?.error}` || t("common.failedToDelete"), "error");
+            return;
+         }
+
+         const failedGuards = response?.data || [];
+         if (failedGuards.length > 0) {
+            const errorListHtml = failedGuards
+               .map((item: any) => `<li><strong>${item.name}:</strong> ${item.error}</li>`)
+               .join("");
+
+            Swal.fire({
+               icon: "warning",
+               title: t("salary.some_salaries_were_not_sent"),
+               html: `<ul style="text-align:left">${errorListHtml}</ul>`,
+               confirmButtonText: "Okay",
+               width: 600,
+            });
+         } else {
+            Swal.fire(t("common.success"), t("salary.Email_send_success"), "success");
+         }
+
+         setSelectedRows(new Set());
+         queryClient.invalidateQueries(["payroll-dashboard-summury"]);
+         queryClient.invalidateQueries(["payroll-monthly-status"]);
+         queryClient.invalidateQueries(["monthlySummary"]);
+         fetchBulkMonthlySummary();
+      }
+   };
+
+   const handlePageChange = (page: number) => {
+      setCurrentPage(page);
+   };
+
+   const handleLimitChange = (limit: Number) => {
+      setLimit(+limit);
+   };
+
+   // Update selectAll if all rows are selected
+   useEffect(() => {
+      const selectableIds = selectableGuards.map((guard: any) => guard?.guard?._id);
+      const selectedSelectableIds = selectableIds.filter((id: string) => selectedRows.has(id));
+
+      setIsAllSelected(selectableIds.length > 0 && selectedSelectableIds.length === selectableIds.length);
+   }, [selectedRows, selectableGuards]);
+
+   // Prefetch data when modal is about to open
+   useEffect(() => {
+      if (isOpen) {
+         fetchBulkMonthlySummary();
+      }
+   }, [currentPage, limit, isOpen]);
+
+   // Handle search
+   const handleSearch = () => {
+      setCurrentPage(1);
+      fetchBulkMonthlySummary();
+   };
+
+   const handleClose = () => {
+      onClose();
       setSelectedRows(new Set());
-      queryClient.invalidateQueries(["payroll-dashboard-summury"]);
-      queryClient.invalidateQueries(["payroll-monthly-status"]);
-      queryClient.invalidateQueries(["monthlySummary"]);
-      fetchBulkMonthlySummary();
-    }
-  };
+      setIsAllSelected(false);
+      setSearchText("");
+      setCurrentPage(1);
+   };
 
-  const handleEmailSend = async () => {
-    const guardsToEmail = guardData.filter(
-      (guard: any) =>
-        selectedRows.has(guard?.guard?._id) &&
-        guard?.payrollSetting &&
-        guard.isSalaryGiven &&
-        !guard.isEmailSent
-    );
-
-    if (guardsToEmail.length === 0) {
-      Swal.fire(t("common.info"), t("salary.no_eligible_guards_to_email"), "info");
-      return;
-    }
-
-    const result = await Swal.fire({
-      title: t("common.confirmation"),
-      text: t("salary.send_payslips_confirmation"),
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: t("salary.yes_send"),
-      cancelButtonText: t("common.cancel"),
-      reverseButtons: true,
-      showLoaderOnConfirm: true,
-      allowOutsideClick: () => !Swal.isLoading(),
-      preConfirm: async () => {
-        try {
-          const payloadData = {
-            month: selectedMonth,
-            year: selectedYear,
-            guardIds: guardsToEmail.map((g) => g.guard._id),
-          };
-
-          const response = await sendPayslipByEmail(payloadData);
-          return response;
-        } catch (error) {
-          Swal.showValidationMessage("Failed to send email.");
-          return false;
-        }
-      },
-    });
-
-    if (result.isConfirmed && result.value) {
-      const response = result.value;
-
-      if (response.status === 2) {
-        Swal.fire(t("common.error"), `${response.error?.error}` || t("common.failedToDelete"), "error");
-        return;
-      }
-
-      const failedGuards = response?.data || [];
-      if (failedGuards.length > 0) {
-        const errorListHtml = failedGuards
-          .map((item: any) => `<li><strong>${item.name}:</strong> ${item.error}</li>`)
-          .join("");
-
-        Swal.fire({
-          icon: "warning",
-          title: t("salary.some_salaries_were_not_sent"),
-          html: `<ul style="text-align:left">${errorListHtml}</ul>`,
-          confirmButtonText: "Okay",
-          width: 600,
-        });
-      } else {
-        Swal.fire(t("common.success"), t("salary.Email_send_success"), "success");
-      }
-
-      setSelectedRows(new Set());
-      queryClient.invalidateQueries(["payroll-dashboard-summury"]);
-      queryClient.invalidateQueries(["payroll-monthly-status"]);
-      queryClient.invalidateQueries(["monthlySummary"]);
-      fetchBulkMonthlySummary();
-    }
-  };
-
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-  };
-
-  const handleLimitChange = (limit: Number) => {
-    setLimit(+limit);
-  };
-
-  // Update selectAll if all rows are selected
-  useEffect(() => {
-    const selectableIds = selectableGuards.map((guard: any) => guard?.guard?._id);
-    const selectedSelectableIds = selectableIds.filter((id: string) => selectedRows.has(id));
-
-    setIsAllSelected(
-      selectableIds.length > 0 && selectedSelectableIds.length === selectableIds.length
-    );
-  }, [selectedRows, selectableGuards]);
-
-  // Prefetch data when modal is about to open
-  useEffect(() => {
-    if (isOpen) {
-      fetchBulkMonthlySummary();
-    }
-  }, [currentPage, limit, isOpen]);
-
-  // Handle search
-  const handleSearch = () => {
-    setCurrentPage(1)
-    fetchBulkMonthlySummary()
-  }
-
-  const handleClose = () => {
-    onClose()
-    setSelectedRows(new Set())
-    setIsAllSelected(false)
-    setSearchText("")
-    setCurrentPage(1)
-  }
-
-  return (
-    <Dialog open={isOpen} onClose={() => { }} as="div" className="relative z-20 focus:outline-none">
-      <DialogBackdrop className="fixed inset-0 bg-black/60" />
-      <div className="fixed inset-0 z-10">
-        <div className="">
-          <DialogPanel className="w-srceen h-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
-            <Card className="mb-6 border-0">
-              <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                <CardTitle>{t('payroll.guard') || 'Guards'} - {moment().month(selectedMonth - 1).format("MMMM")}, {formatYear(selectedYear)}</CardTitle>
-                <Button
-                  onClick={handleClose}
-                  variant="outline"
-                  className="absolute end-4 top-4 w-8 h-8 p-0 rounded-lg"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </CardHeader>
-              <div className="p-4 xl:p-6">
-                <Card className='mb-4'>
-                  <div className="flex gap-2 justify-between items-center p-4 xl:px-6">
-                    <div className="flex items-center gap-2">
-                      <SearchInput
-                        placeholder={t("common.search")}
-                        value={searchText}
-                        onChange={setSearchText}
-                        onSearch={handleSearch}
-                        className="w-60"
-                        onClear={() => {
-                          setSearchText("")
-                          setCurrentPage(1)
-                          setTimeout(() => {
-                            fetchBulkMonthlySummary()
-                          }, 0)
-                        }}
-                      />
-                    </div>
-
-                    <div className="flex gap-2">
-                      {/* {selectedRows.size > 0 && ( */}
-                      <>
+   return (
+      <Dialog open={isOpen} onClose={() => { }} as="div" className="relative z-20 focus:outline-none">
+         <DialogBackdrop className="fixed inset-0 bg-black/60" />
+         <div className="fixed inset-0 z-10">
+            <div className="">
+               <DialogPanel className="w-srceen h-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
+                  <Card className="mb-6 border-0">
+                     <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+                        <CardTitle>
+                           {t("payroll.guard") || "Guards"} -{" "}
+                           {moment()
+                              .month(selectedMonth - 1)
+                              .format("MMMM")}
+                           , {formatYear(selectedYear)}
+                        </CardTitle>
                         <Button
-                          size="sm"
-                          onClick={handleReleasePayslips}
-                          variant="default"
-                          disabled={!hasUnreleasedPayslips}
+                           onClick={handleClose}
+                           variant="outline"
+                           className="absolute end-4 top-4 w-8 h-8 p-0 rounded-lg"
                         >
-                          {t('payroll.release_payslips') || 'Release Payslips'}
+                           <X className="h-4 w-4" />
                         </Button>
-                        <Button
-                          size="sm"
-                          onClick={handleEmailSend}
-                          variant="default"
-                          disabled={!hasUnsentEmails}
-                        >
-                          {t('payroll.send_payslips_by_email') || 'Send Payslips by email'}
-                        </Button>
-                      </>
-                      {/* // )} */}
-                      {guardData && guardData.length > 0 && (
-                        <Button
-                          size="sm"
-                          variant="default"
-                          onClick={handleDownloadExcel}
-                          disabled={btnLoading}
-                        >
-                          {btnLoading ? (
-                            <>
-                              <Loader className="w-4 h-4 animate-spin mr-2" />
-                              {t('common.download')}
-                            </>
-                          ) : (
-                            t('common.download')
-                          )}
-                        </Button>
-                      )}
-                    </div>
+                     </CardHeader>
+                     <div className="p-4 xl:p-6">
+                        <Card className="mb-4">
+                           <div className="flex gap-2 justify-between items-center p-4 xl:px-6">
+                              <div className="flex items-center gap-2">
+                                 <SearchInput
+                                    placeholder={t("common.search")}
+                                    value={searchText}
+                                    onChange={setSearchText}
+                                    onSearch={handleSearch}
+                                    className="w-60"
+                                    onClear={() => {
+                                       setSearchText("");
+                                       setCurrentPage(1);
+                                       setTimeout(() => {
+                                          fetchBulkMonthlySummary();
+                                       }, 0);
+                                    }}
+                                 />
+                              </div>
 
-                  </div>
-                  <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
-                    <div className="w-full">
-                      <div className="mb-4">
-                        {isFetching ? (
-                          <Loading2 />
-                        ) : (
-                          <>
-                            <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
-                              <Table>
-                                <THead>
-                                  <TR>
-                                    {guardData.length > 0 && selectableGuards.length > 0 && (
-                                      <TH className="w-[50px]">
-                                        <Checkbox
-                                          id="select-all"
-                                          checked={isAllSelected}
-                                          onCheckedChange={(value) => handleSelectAll(!!value)}
-                                          aria-label="Select all"
-                                          className="ml-1.5"
-                                        />
-                                      </TH>
+                              <div className="flex gap-2">
+                                 {/* {selectedRows.size > 0 && ( */}
+                                 <>
+                                    <Button
+                                       size="sm"
+                                       onClick={handleReleasePayslips}
+                                       variant="default"
+                                       disabled={!hasUnreleasedPayslips}
+                                    >
+                                       {t("payroll.release_payslips") || "Release Payslips"}
+                                    </Button>
+                                    <Button
+                                       size="sm"
+                                       onClick={handleEmailSend}
+                                       variant="default"
+                                       disabled={!hasUnsentEmails}
+                                    >
+                                       {t("payroll.send_payslips_by_email") || "Send Payslips by email"}
+                                    </Button>
+                                 </>
+                                 {/* // )} */}
+                                 {guardData && guardData.length > 0 && (
+                                    <Button
+                                       size="sm"
+                                       variant="default"
+                                       onClick={handleDownloadExcel}
+                                       disabled={btnLoading}
+                                    >
+                                       {btnLoading ? (
+                                          <>
+                                             <Loader className="w-4 h-4 animate-spin mr-2" />
+                                             {t("common.download")}
+                                          </>
+                                       ) : (
+                                          t("common.download")
+                                       )}
+                                    </Button>
+                                 )}
+                              </div>
+                           </div>
+                           <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
+                              <div className="w-full">
+                                 <div className="mb-4">
+                                    {isFetching ? (
+                                       <Loading2 />
+                                    ) : (
+                                       <>
+                                          <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
+                                             <Table>
+                                                <THead>
+                                                   <TR>
+                                                      {guardData.length > 0 && selectableGuards.length > 0 && (
+                                                         <TH className="w-[50px]">
+                                                            <Checkbox
+                                                               id="select-all"
+                                                               checked={isAllSelected}
+                                                               onCheckedChange={(value) => handleSelectAll(!!value)}
+                                                               aria-label="Select all"
+                                                               className="ml-1.5"
+                                                            />
+                                                         </TH>
+                                                      )}
+
+                                                      <TH>{t("payroll.guard_name") || "Employee Name"}</TH>
+                                                      <TH>{t("payroll.email") || "Email"}</TH>
+                                                      <TH>{t("payroll.guard_type") || "Department"}</TH>
+                                                      <TH>{t("payroll.job_title") || "Job Title"}</TH>
+                                                      <TH>{t("payroll.net_salary") || 0}</TH>
+                                                      {/* <TH>{t('payroll.month') || 'Month'}</TH> */}
+                                                      <TH>{t("payroll.payslip_release") || "Payslip Release"}</TH>
+                                                      <TH>{t("payroll.email_sent") || "Payslip Release"}</TH>
+                                                   </TR>
+                                                </THead>
+                                                <TBody>
+                                                   {guardData && guardData.length > 0 ? (
+                                                      guardData.map((guard: any, index: number) => {
+                                                         const isDisabled = !guard.payrollSetting;
+
+                                                         return (
+                                                            <TR
+                                                               key={guard?.guard?._id}
+                                                               className={`${isDisabled ? "opacity-50 cursor-not-allowed" : ""}`}
+                                                               title={isDisabled ? "Payroll setting not found" : ""}
+                                                            >
+                                                               {guardData.length > 0 && selectableGuards.length > 0 && (
+                                                                  <TD>
+                                                                     {guard.payrollSetting &&
+                                                                        (!guard.isSalaryGiven || // for release
+                                                                           (guard.isSalaryGiven && !guard.isEmailSent)) ? ( // for email
+                                                                        <Checkbox
+                                                                           id={`select-row-${index}`}
+                                                                           checked={isRowSelected(guard?.guard?._id)}
+                                                                           onCheckedChange={() =>
+                                                                              handleSelectRow(guard?.guard?._id)
+                                                                           }
+                                                                           aria-label={`Select row ${index}`}
+                                                                        />
+                                                                     ) : null}
+                                                                  </TD>
+                                                               )}
+                                                               <TD>{guard?.guard?.name}</TD>
+                                                               <TD>{guard?.guard?.email}</TD>
+                                                               <TD>
+                                                                  {guard?.guard?.guardDetails?.guardType?.title || "-"}
+                                                               </TD>
+                                                               <TD>{guard?.jobTitle || "Security Guard"}</TD>
+                                                               <TD>
+                                                                  {`$${guard?.payrollSummary?.netSalary.toLocaleString()}` ||
+                                                                     0}
+                                                               </TD>
+                                                               <TD>
+                                                                  {guard?.isSalaryGiven
+                                                                     ? t("common.yes")
+                                                                     : t("common.no")}
+                                                               </TD>
+                                                               <TD>
+                                                                  {guard?.isEmailSent
+                                                                     ? t("common.yes")
+                                                                     : t("common.no")}
+                                                               </TD>
+                                                            </TR>
+                                                         );
+                                                      })
+                                                   ) : (
+                                                      <TR>
+                                                         <TD colSpan={8} className="h-24 text-center">
+                                                            {t("common.data_not_found") || "Data not found"}
+                                                         </TD>
+                                                      </TR>
+                                                   )}
+                                                </TBody>
+                                             </Table>
+                                          </div>
+                                       </>
                                     )}
-
-                                    <TH>{t('payroll.guard_name') || 'Employee Name'}</TH>
-                                    <TH>{t('payroll.email') || 'Email'}</TH>
-                                    <TH>{t('payroll.guard_type') || 'Department'}</TH>
-                                    <TH>{t('payroll.job_title') || 'Job Title'}</TH>
-                                    <TH>{t('payroll.net_salary') || 0}</TH>
-                                    {/* <TH>{t('payroll.month') || 'Month'}</TH> */}
-                                    <TH>{t('payroll.payslip_release') || 'Payslip Release'}</TH>
-                                    <TH>{t('payroll.email_sent') || 'Payslip Release'}</TH>
-                                  </TR>
-                                </THead>
-                                <TBody>
-                                  {guardData && guardData.length > 0 ? (
-                                    guardData.map((guard: any, index: number) => {
-                                      const isDisabled = !guard.payrollSetting;
-
-                                      return (
-                                        <TR
-                                          key={guard?.guard?._id}
-                                          className={`${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                          title={isDisabled ? 'Payroll setting not found' : ''}
-                                        >
-                                          {guardData.length > 0 && selectableGuards.length > 0 && (
-                                            <TD>
-                                              {(guard.payrollSetting && (
-                                                !guard.isSalaryGiven || // for release
-                                                (guard.isSalaryGiven && !guard.isEmailSent) // for email
-                                              )) ? (
-                                                <Checkbox
-                                                  id={`select-row-${index}`}
-                                                  checked={isRowSelected(guard?.guard?._id)}
-                                                  onCheckedChange={() => handleSelectRow(guard?.guard?._id)}
-                                                  aria-label={`Select row ${index}`}
-                                                />
-                                              ) : null}
-                                            </TD>
-                                          )}
-                                          <TD>{guard?.guard?.name}</TD>
-                                          <TD>{guard?.guard?.email}</TD>
-                                          <TD>{guard?.guard?.guardDetails?.guardType?.title || '-'}</TD>
-                                          <TD>{guard?.jobTitle || 'Security Guard'}</TD>
-                                          <TD>{`$${guard?.payrollSummary?.netSalary.toLocaleString()}` || 0}</TD>
-                                          <TD>{guard?.isSalaryGiven ? t("common.yes") : t("common.no")}</TD>
-                                          <TD>{guard?.isEmailSent ? t("common.yes") : t("common.no")}</TD>
-                                        </TR>
-                                      );
-                                    })
-                                  ) : (
-                                    <TR>
-                                      <TD colSpan={8} className="h-24 text-center">
-                                        {t('common.data_not_found') || 'Data not found'}
-                                      </TD>
-                                    </TR>
-                                  )}
-
-                                </TBody>
-                              </Table>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                      {guardData && guardData.length > 0 && (
-                        <div className="flex items-center justify-between px-4 py-2 border-t">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm text-gray-600">{t("common.rows_per_page") || "Rows per page"}:</span>
-                            <Select onValueChange={(value) => handleLimitChange(Number(value))} defaultValue={String(limit)}>
-                              <SelectTrigger className="w-[100px]">
-                                <SelectValue placeholder={String(limit)} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="10">10</SelectItem>
-                                <SelectItem value="20">20</SelectItem>
-                                <SelectItem value="30">30</SelectItem>
-                                <SelectItem value="40">40</SelectItem>
-                                <SelectItem value="50">50</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div>
-                            <PaginationCard
-                              totalCount={total}
-                              currentPage={currentPage}
-                              totalPages={totalPages}
-                              onPageChange={handlePageChange}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </Card>
-          </DialogPanel>
-        </div>
-      </div>
-    </Dialog >
-  );
+                                 </div>
+                                 {guardData && guardData.length > 0 && (
+                                    <div className="flex items-center justify-between px-4 py-2 border-t">
+                                       <div className="flex items-center gap-2">
+                                          <span className="text-sm text-gray-600">
+                                             {t("common.rows_per_page") || "Rows per page"}:
+                                          </span>
+                                          <Select
+                                             onValueChange={(value) => handleLimitChange(Number(value))}
+                                             defaultValue={String(limit)}
+                                          >
+                                             <SelectTrigger className="w-[100px]">
+                                                <SelectValue placeholder={String(limit)} />
+                                             </SelectTrigger>
+                                             <SelectContent>
+                                                <SelectItem value="10">10</SelectItem>
+                                                <SelectItem value="20">20</SelectItem>
+                                                <SelectItem value="30">30</SelectItem>
+                                                <SelectItem value="40">40</SelectItem>
+                                                <SelectItem value="50">50</SelectItem>
+                                             </SelectContent>
+                                          </Select>
+                                       </div>
+                                       <div>
+                                          <PaginationCard
+                                             totalCount={total}
+                                             currentPage={currentPage}
+                                             totalPages={totalPages}
+                                             onPageChange={handlePageChange}
+                                          />
+                                       </div>
+                                    </div>
+                                 )}
+                              </div>
+                           </CardContent>
+                        </Card>
+                     </div>
+                  </Card>
+               </DialogPanel>
+            </div>
+         </div>
+      </Dialog>
+   );
 };
 
-export default ProcessPayrollModal; 
+export default ProcessPayrollModal;

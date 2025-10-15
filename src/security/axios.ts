@@ -1,234 +1,220 @@
-import { get } from "http";
-
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 function path(root: any, sublink: any) {
-  return `${root}${sublink}`;
+   return `${root}${sublink}`;
 }
 
 const AUTH_API_URL = {
-  login: path(BASE_URL, "/user/auth/login"),
-  logout: path(BASE_URL, "/user/auth/log-out"),
-  refreshToken: path(BASE_URL, "/user/auth/refresh-token"),
-  generateGoogle2faLogin: path(BASE_URL, "/user/auth/generate-google-2fa"),
-  google2faCheck: path(BASE_URL, "/user/auth/google-2fa-check"),
-  google2faCheckLoginTime: path(BASE_URL, "/user/auth/google2fa-login"),
-  changePassword: path(BASE_URL, "/user/auth/change-password"),
-  profile: path(BASE_URL, "/user/get-profile"),
-  updateProfile: path(BASE_URL, "/user/update-personal-profile"),
-  forgotPassword: path(BASE_URL, "/user/auth/forgot-password"),
-  verifyOtp: path(BASE_URL, "/user/auth/verify-otp"),
-  resetPassword: path(BASE_URL, "/user/auth/reset-password"),
-  resendOtp: path(BASE_URL, "/user/auth/resend-otp"),
-  sendOtpForOldCredential: path(BASE_URL, "/user/send-otp-old-cred"),
-  changeCredential: path(BASE_URL, "/user/change-credential"),
-  deleteAccount: path(BASE_URL, "/user/delete-account"),
+   login: path(BASE_URL, "/user/auth/login"),
+   logout: path(BASE_URL, "/user/auth/log-out"),
+   refreshToken: path(BASE_URL, "/user/auth/refresh-token"),
+   generateGoogle2faLogin: path(BASE_URL, "/user/auth/generate-google-2fa"),
+   google2faCheck: path(BASE_URL, "/user/auth/google-2fa-check"),
+   google2faCheckLoginTime: path(BASE_URL, "/user/auth/google2fa-login"),
+   changePassword: path(BASE_URL, "/user/auth/change-password"),
+   profile: path(BASE_URL, "/user/get-profile"),
+   updateProfile: path(BASE_URL, "/user/update-personal-profile"),
+   forgotPassword: path(BASE_URL, "/user/auth/forgot-password"),
+   verifyOtp: path(BASE_URL, "/user/auth/verify-otp"),
+   resetPassword: path(BASE_URL, "/user/auth/reset-password"),
+   resendOtp: path(BASE_URL, "/user/auth/resend-otp"),
+   sendOtpForOldCredential: path(BASE_URL, "/user/send-otp-old-cred"),
+   changeCredential: path(BASE_URL, "/user/change-credential"),
+   deleteAccount: path(BASE_URL, "/user/delete-account"),
 };
 
 const ADMIN_API_URL = {
-  // uploadFile: path(BASE_URL, "/upload-file"),
-  dashboardCards: path(BASE_URL, "/dashboard/get-dashboard"),
-  packageRevenue: path(BASE_URL, "/package/package-revenue-graph"),
+   // uploadFile: path(BASE_URL, "/upload-file"),
+   dashboardCards: path(BASE_URL, "/dashboard/get-dashboard"),
+   packageRevenue: path(BASE_URL, "/package/package-revenue-graph"),
 
-  // company Module
-  companyList: path(BASE_URL, "/company/get-company"),
-  addCompany: path(BASE_URL, "/company/create-company"),
-  editCompany: path(BASE_URL, "/company/update-company"),
-  deleteCompany: path(BASE_URL, "/company/delete-company"),
-  updateCompanyStatus: path(BASE_URL, "/company/update-status"),
+   // company Module
+   companyList: path(BASE_URL, "/company/get-company"),
+   addCompany: path(BASE_URL, "/company/create-company"),
+   editCompany: path(BASE_URL, "/company/update-company"),
+   deleteCompany: path(BASE_URL, "/company/delete-company"),
+   updateCompanyStatus: path(BASE_URL, "/company/update-status"),
 
+   // Package Module
+   getPackage: path(BASE_URL, "/package/get-package"),
+   addPackage: path(BASE_URL, "/package/add-package"),
+   editPackage: path(BASE_URL, "/package/update-package"),
+   deletePackage: path(BASE_URL, "/package/delete-package"),
 
-  // Package Module
-  getPackage: path(BASE_URL, "/package/get-package"),
-  addPackage: path(BASE_URL, "/package/add-package"),
-  editPackage: path(BASE_URL, "/package/update-package"),
-  deletePackage: path(BASE_URL, "/package/delete-package"),
+   // GuardType Module
+   guardTypeList: path(BASE_URL, "/gaurd/get-guard-types"),
+   addGuardType: path(BASE_URL, "/gaurd/add-guard-type"),
+   editGuardType: path(BASE_URL, "/gaurd/update-guard-type"),
+   deleteGuardType: path(BASE_URL, "/gaurd/delete-guard-type"),
+   updateGuardTypeStatus: path(BASE_URL, "/gaurd/active-guard-types"),
 
+   // Guard Module
+   guardList: path(BASE_URL, "/gaurd/guard-list"),
+   addGuard: path(BASE_URL, "/gaurd/add-guard"),
+   editGuard: path(BASE_URL, "/gaurd/update-guard"),
+   deleteGuard: path(BASE_URL, "/gaurd/delete-guard"),
+   updateGuardStatus: path(BASE_URL, "/gaurd/guard-status"),
+   guardByIdApi: path(BASE_URL, "/gaurd/get-guard"),
+   getGuardsByCompany: path(BASE_URL, "/gaurd/guard-list"),
 
-  // GuardType Module
-  guardTypeList: path(BASE_URL, "/gaurd/get-guard-types"),
-  addGuardType: path(BASE_URL, "/gaurd/add-guard-type"),
-  editGuardType: path(BASE_URL, "/gaurd/update-guard-type"),
-  deleteGuardType: path(BASE_URL, "/gaurd/delete-guard-type"),
-  updateGuardTypeStatus: path(BASE_URL, "/gaurd/active-guard-types"),
+   // Sites Module
+   sitesList: path(BASE_URL, "/site/site-list"),
+   addSite: path(BASE_URL, "/site/add-site"),
+   editSite: path(BASE_URL, "/site/update-site"),
+   updateSiteStatus: path(BASE_URL, "/site/site-status"),
+   deleteSite: path(BASE_URL, "/site/delete-site"),
+   getSiteDetails: path(BASE_URL, "/site/get-site"),
+   getSitesByCompany: path(BASE_URL, "/site/site-list"),
 
+   // Scheduled Task
+   getScheduledTask: path(BASE_URL, "/task/get-scheduled-task"),
 
+   // country state and city list
+   countriesList: path(BASE_URL, "/countries/list-countries"),
+   stateList: path(BASE_URL, "/countries/list-states"),
+   citiesList: path(BASE_URL, "/countries/list-cities"),
 
-  // Guard Module
-  guardList: path(BASE_URL, "/gaurd/guard-list"),
-  addGuard: path(BASE_URL, "/gaurd/add-guard"),
-  editGuard: path(BASE_URL, "/gaurd/update-guard"),
-  deleteGuard: path(BASE_URL, "/gaurd/delete-guard"),
-  updateGuardStatus: path(BASE_URL, "/gaurd/guard-status"),
-  guardByIdApi: path(BASE_URL, "/gaurd/get-guard"),
-  getGuardsByCompany: path(BASE_URL, "/gaurd/guard-list"),
+   // Email SMTP setting
+   emailSettings: path(BASE_URL, "/email-smtp/create-email-settings"),
+   getSettings: path(BASE_URL, "/email-smtp/get-email-settings"),
 
+   // company setting
+   companySettings: path(BASE_URL, "/company/create-company-settings"),
+   getCompanySettings: path(BASE_URL, "/company/get-company-settings"),
 
+   // Shifting Module
+   shiftingList: path(BASE_URL, "/shifting/shift-list"),
+   addShifting: path(BASE_URL, "/shifting/add-shifting"),
+   editShifting: path(BASE_URL, "/shifting/update-shifting"),
+   updateShiftingStatus: path(BASE_URL, "/shifting/shifting-status"),
+   deleteShifting: path(BASE_URL, "/shifting/delete-shifting"),
 
+   // Scheduling Module
+   schedulingList: path(BASE_URL, "/scheduling/scheduling-list"),
+   addScheduling: path(BASE_URL, "/scheduling/add-scheduling"),
+   editScheduling: path(BASE_URL, "/scheduling/update-scheduling"),
+   cancelScheduling: path(BASE_URL, "/scheduling/cancel-scheduling"),
+   deleteScheduling: path(BASE_URL, "/scheduling/delete-scheduling"),
+   siteSchedulingList: path(BASE_URL, "/scheduling/assigned-schedules"),
 
-  // Sites Module
-  sitesList: path(BASE_URL, "/site/site-list"),
-  addSite: path(BASE_URL, "/site/add-site"),
-  editSite: path(BASE_URL, "/site/update-site"),
-  updateSiteStatus: path(BASE_URL, "/site/site-status"),
-  deleteSite: path(BASE_URL, "/site/delete-site"),
-  getSiteDetails: path(BASE_URL, "/site/get-site"),
-  getSitesByCompany: path(BASE_URL, "/site/site-list"),
+   // instruction Module
+   instructionList: path(BASE_URL, "/instruction/get-instruction"),
+   addInstruction: path(BASE_URL, "/instruction/create-instruction"),
+   editInstruction: path(BASE_URL, "/instruction/update-instruction"),
+   deleteInstruction: path(BASE_URL, "/instruction/delete-instruction"),
+   updateInstructionStatus: path(BASE_URL, "/instruction/update-instruction-status"),
 
+   // leave-policy
+   listLeavePolicy: path(BASE_URL, "/leave-policy/get-leave-policy"),
+   addLeavePolicy: path(BASE_URL, "/leave-policy/add-leave-policy"),
 
-  // Scheduled Task
-  getScheduledTask: path(BASE_URL, "/task/get-scheduled-task"),
+   // holiday setting
+   holidaySetting: path(BASE_URL, "/holiday-setting/add-holiday-setting"),
+   getHolidaySetting: path(BASE_URL, "/holiday-setting/get-holiday-setting"),
 
-  // country state and city list
-  countriesList: path(BASE_URL, "/countries/list-countries"),
-  stateList: path(BASE_URL, "/countries/list-states"),
-  citiesList: path(BASE_URL, "/countries/list-cities"),
+   //availability setting
+   availabilitySetting: path(BASE_URL, "/availability-setting/set-availability-setting"),
+   getAvailabilitySetting: path(BASE_URL, "/availability-setting/get-availability-setting"),
 
-  // Email SMTP setting
-  emailSettings: path(BASE_URL, "/email-smtp/create-email-settings"),
-  getSettings: path(BASE_URL, "/email-smtp/get-email-settings"),
+   //visitor
+   visitorLog: path(BASE_URL, "/visitor/get-visitors"),
+   deleteVisitor: path(BASE_URL, "/visitor/delete-visitor"),
+   visitorDetails: path(BASE_URL, "/visitor/visitor-details"),
 
-  // company setting
-  companySettings: path(BASE_URL, "/company/create-company-settings"),
-  getCompanySettings: path(BASE_URL, "/company/get-company-settings"),
+   //leave setting
+   leaveSetting: path(BASE_URL, "/leave-setting/get-leave-setting"),
+   createLeaveSetting: path(BASE_URL, "/leave-setting/add-leave-setting"),
 
-  // Shifting Module
-  shiftingList: path(BASE_URL, "/shifting/shift-list"),
-  addShifting: path(BASE_URL, "/shifting/add-shifting"),
-  editShifting: path(BASE_URL, "/shifting/update-shifting"),
-  updateShiftingStatus: path(BASE_URL, "/shifting/shifting-status"),
-  deleteShifting: path(BASE_URL, "/shifting/delete-shifting"),
+   // leave
+   leaveList: path(BASE_URL, "/leave/leave-list"),
+   approvedRejectLeave: path(BASE_URL, "/leave/update-leave-status"),
+   getLeaveById: path(BASE_URL, "/leave/leave-details"),
+   applyLeave: path(BASE_URL, "/leave/apply-leave"),
+   siteLeaveList: path(BASE_URL, "/leave/get-site-leave-list"),
+   bulkApprovedRejectLeave: path(BASE_URL, "/leave/bulk-update-leave-status"),
 
-  // Scheduling Module
-  schedulingList: path(BASE_URL, "/scheduling/scheduling-list"),
-  addScheduling: path(BASE_URL, "/scheduling/add-scheduling"),
-  editScheduling: path(BASE_URL, "/scheduling/update-scheduling"),
-  cancelScheduling: path(BASE_URL, "/scheduling/cancel-scheduling"),
-  deleteScheduling: path(BASE_URL, "/scheduling/delete-scheduling"),
-  siteSchedulingList: path(BASE_URL, "/scheduling/assigned-schedules"),
+   // attendance
+   attendanceList: path(BASE_URL, "/attendance/daily-attendance/list"),
+   manualAttendanceUpdate: path(BASE_URL, "/attendance/manual/update"),
+   manualAttendanceCreate: path(BASE_URL, "/attendance/manual/create"),
+   deleteAttendance: path(BASE_URL, "/attendance/delete_attendance"),
 
-  // instruction Module
-  instructionList: path(BASE_URL, "/instruction/get-instruction"),
-  addInstruction: path(BASE_URL, "/instruction/create-instruction"),
-  editInstruction: path(BASE_URL, "/instruction/update-instruction"),
-  deleteInstruction: path(BASE_URL, "/instruction/delete-instruction"),
-  updateInstructionStatus: path(BASE_URL, "/instruction/update-instruction-status"),
+   // PayRoll Module
+   payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),
+   addPayroll: path(BASE_URL, "/payroll/payroll-setting/create"),
+   editPayroll: path(BASE_URL, "/payroll/payroll-setting/update"),
+   payrollByIdApi: path(BASE_URL, "/payroll/payroll-setting/get"),
+   updateMultipleBankDetails: path(BASE_URL, "/payroll/payroll-setting/update-multiple-bank-details"),
+   monthlySummary: path(BASE_URL, "/payroll/monthly-summary"),
+   bulkMonthlySummary: path(BASE_URL, "/payroll/bulk-monthly-summary"),
+   releaseSalary: path(BASE_URL, "/payroll/release"),
+   downloadSalarySlip: path(BASE_URL, "/payroll/download-salary-slip"),
+   dashboardSummury: path(BASE_URL, "/payroll/dashboard-summary"),
+   monthlyPayrollStatus: path(BASE_URL, "/payroll/monthly-status"),
+   payrollGuardList: path(BASE_URL, "/payroll/guard-list"),
+   releaseSalaryInBulk: path(BASE_URL, "/payroll/release-bulk"),
+   sendPayslipByEmail: path(BASE_URL, "/payroll/send-payslip-email"),
+   updateBonusOvertime: path(BASE_URL, "/payroll/update-overtime-bonus"),
+   updateSalary: path(BASE_URL, "/payroll/update-salary"),
 
-  // leave-policy
-  listLeavePolicy: path(BASE_URL, "/leave-policy/get-leave-policy"),
-  addLeavePolicy: path(BASE_URL, "/leave-policy/add-leave-policy"),
+   // Task Module
+   taskList: path(BASE_URL, "/task/get-task"),
+   addTask: path(BASE_URL, "/task/task-add-update"),
+   editTask: path(BASE_URL, "/task/task-add-update"),
+   deleteTask: path(BASE_URL, "/task/delete-task"),
+   taskDetailsList: path(BASE_URL, "/task/get-task-details"),
+   taskDetailsDelete: path(BASE_URL, "/task/delete-scheduled-task"),
+   getTaskDetail: path(BASE_URL, "/task/get-scheduled-task"),
 
-  // holiday setting
-  holidaySetting: path(BASE_URL, "/holiday-setting/add-holiday-setting"),
-  getHolidaySetting: path(BASE_URL, "/holiday-setting/get-holiday-setting"),
+   // Role
+   roleList: path(BASE_URL, "/role/list"),
+   addRole: path(BASE_URL, "/role/add"),
+   editRole: path(BASE_URL, "/role/edit"),
+   deleteRole: path(BASE_URL, "/role/delete"),
+   roleDetails: path(BASE_URL, "/role/details"),
+   updateRoleStatus: path(BASE_URL, "/role/update-status"),
+   permissionList: path(BASE_URL, "/permission/list"),
+   assignPermissionList: path(BASE_URL, "/role/permission-list"),
 
-  //availability setting
-  availabilitySetting: path(BASE_URL, "/availability-setting/set-availability-setting"),
-  getAvailabilitySetting: path(BASE_URL, "/availability-setting/get-availability-setting"),
+   // Subadmin
+   subadminList: path(BASE_URL, "/role/get-sub-admin"),
+   addSubadmin: path(BASE_URL, "/role/add-sub-admin"),
+   editSubadmin: path(BASE_URL, "/role/update-sub-admin"),
+   deleteSubadmin: path(BASE_URL, "/role/delete-sub-admin"),
+   updateSubadminStatus: path(BASE_URL, "/role/update-sub-admin-status"),
 
-  //visitor 
-  visitorLog: path(BASE_URL, "/visitor/get-visitors"),
-  deleteVisitor: path(BASE_URL, "/visitor/delete-visitor"),
-  visitorDetails: path(BASE_URL, "/visitor/visitor-details"),
+   // Support Ticket
+   createSupportTicket: path(BASE_URL, "/support/create-ticket"),
+   sendMessage: path(BASE_URL, "/support/send-message"),
+   ticketDetails: path(BASE_URL, "/support/ticket-details"),
+   supportTicketList: path(BASE_URL, "/support/list-ticket"),
+   supportChatList: path(BASE_URL, "/support/chat-list"),
+   closeTicket: path(BASE_URL, "/support/close-ticket"),
 
-  //leave setting
-  leaveSetting: path(BASE_URL, "/leave-setting/get-leave-setting"),
-  createLeaveSetting: path(BASE_URL, "/leave-setting/add-leave-setting"),
+   // notification
+   notificationPushToken: path(BASE_URL, "/notification/push-token"),
+   notificationList: path(BASE_URL, "/notification/list"),
+   readNotification: path(BASE_URL, "/notification/read"),
+   readAllNotification: path(BASE_URL, "/notification/read-all"),
+   deleteNotification: path(BASE_URL, "/notification/delete"),
+   deleteAllNotification: path(BASE_URL, "/notification/delete-all"),
 
-  // leave
-  leaveList: path(BASE_URL, "/leave/leave-list"),
-  approvedRejectLeave: path(BASE_URL, "/leave/update-leave-status"),
-  getLeaveById: path(BASE_URL, "/leave/leave-details"),
-  applyLeave: path(BASE_URL, "/leave/apply-leave"),
-  siteLeaveList: path(BASE_URL, "/leave/get-site-leave-list"),
-  bulkApprovedRejectLeave: path(BASE_URL, "/leave/bulk-update-leave-status"),
+   // complain
+   complainAdd: path(BASE_URL, "/complain/add-complain"),
+   complainList: path(BASE_URL, "/complain/get-complain"),
+   complainEdit: path(BASE_URL, "/complain/update-complain"),
+   complainDelete: path(BASE_URL, "/complain/delete-complain"),
+   complainUpdateStatus: path(BASE_URL, "/complain/update-complain-status"),
+   complainDetails: path(BASE_URL, "/complain/get-complain-one-details"),
 
-  // attendance
-  attendanceList: path(BASE_URL, "/attendance/daily-attendance/list"),
-  manualAttendanceUpdate: path(BASE_URL, "/attendance/manual/update"),
-  manualAttendanceCreate: path(BASE_URL, "/attendance/manual/create"),
-  deleteAttendance: path(BASE_URL, "/attendance/delete_attendance"),
+   // CMS Module
+   listCms: path(BASE_URL, "/cms/get-cms"),
+   listPublicCms: path(BASE_URL, "/cms/public-cms"),
+   addCms: path(BASE_URL, "/cms/add-cms"),
 
-  // PayRoll Module
-  payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),
-  addPayroll: path(BASE_URL, "/payroll/payroll-setting/create"),
-  editPayroll: path(BASE_URL, "/payroll/payroll-setting/update"),
-  payrollByIdApi: path(BASE_URL, "/payroll/payroll-setting/get"),
-  updateMultipleBankDetails: path(BASE_URL, "/payroll/payroll-setting/update-multiple-bank-details"),
-  monthlySummary: path(BASE_URL, "/payroll/monthly-summary"),
-  bulkMonthlySummary: path(BASE_URL, "/payroll/bulk-monthly-summary"),
-  releaseSalary: path(BASE_URL, "/payroll/release"),
-  downloadSalarySlip: path(BASE_URL, "/payroll/download-salary-slip"),
-  dashboardSummury: path(BASE_URL, "/payroll/dashboard-summary"),
-  monthlyPayrollStatus: path(BASE_URL, "/payroll/monthly-status"),
-  payrollGuardList: path(BASE_URL, "/payroll/guard-list"),
-  releaseSalaryInBulk: path(BASE_URL, "/payroll/release-bulk"),
-  sendPayslipByEmail: path(BASE_URL, "/payroll/send-payslip-email"),
-  updateBonusOvertime: path(BASE_URL, "/payroll/update-overtime-bonus"),
-  updateSalary: path(BASE_URL, "/payroll/update-salary"),
-
-  // Task Module
-  taskList: path(BASE_URL, "/task/get-task"),
-  addTask: path(BASE_URL, "/task/task-add-update"),
-  editTask: path(BASE_URL, "/task/task-add-update"),
-  deleteTask: path(BASE_URL, "/task/delete-task"),
-  taskDetailsList: path(BASE_URL, "/task/get-task-details"),
-  taskDetailsDelete: path(BASE_URL, "/task/delete-scheduled-task"),
-  getTaskDetail: path(BASE_URL, "/task/get-scheduled-task"),
-
-
-
-
-  // Role
-  roleList: path(BASE_URL, "/role/list"),
-  addRole: path(BASE_URL, "/role/add"),
-  editRole: path(BASE_URL, "/role/edit"),
-  deleteRole: path(BASE_URL, "/role/delete"),
-  roleDetails: path(BASE_URL, "/role/details"),
-  updateRoleStatus: path(BASE_URL, "/role/update-status"),
-  permissionList: path(BASE_URL, "/permission/list"),
-  assignPermissionList: path(BASE_URL, "/role/permission-list"),
-
-  // Subadmin
-  subadminList: path(BASE_URL, "/role/get-sub-admin"),
-  addSubadmin: path(BASE_URL, "/role/add-sub-admin"),
-  editSubadmin: path(BASE_URL, "/role/update-sub-admin"),
-  deleteSubadmin: path(BASE_URL, "/role/delete-sub-admin"),
-  updateSubadminStatus: path(BASE_URL, "/role/update-sub-admin-status"),
-
-  // Support Ticket
-  createSupportTicket: path(BASE_URL, "/support/create-ticket"),
-  sendMessage: path(BASE_URL, "/support/send-message"),
-  ticketDetails: path(BASE_URL, "/support/ticket-details"),
-  supportTicketList: path(BASE_URL, "/support/list-ticket"),
-  supportChatList: path(BASE_URL, "/support/chat-list"),
-  closeTicket: path(BASE_URL, "/support/close-ticket"),
-
-  // notification
-  notificationPushToken: path(BASE_URL, "/notification/push-token"),
-  notificationList: path(BASE_URL, "/notification/list"),
-  readNotification: path(BASE_URL, "/notification/read"),
-  readAllNotification: path(BASE_URL, "/notification/read-all"),
-  deleteNotification: path(BASE_URL, "/notification/delete"),
-  deleteAllNotification: path(BASE_URL, "/notification/delete-all"),
-
-  // complain
-  complainAdd: path(BASE_URL, "/complain/add-complain"),
-  complainList: path(BASE_URL, "/complain/get-complain"),
-  complainEdit: path(BASE_URL, "/complain/update-complain"),
-  complainDelete: path(BASE_URL, "/complain/delete-complain"),
-  complainUpdateStatus: path(BASE_URL, "/complain/update-complain-status"),
-  complainDetails: path(BASE_URL, "/complain/get-complain-one-details"),
-
-  // CMS Module
-  listCms: path(BASE_URL, "/cms/get-cms"),
-  listPublicCms: path(BASE_URL, "/cms/public-cms"),
-  addCms: path(BASE_URL, "/cms/add-cms"),
-
-  // Admin setting Module
-  addUpdateAttandanceSetting: path(BASE_URL, "/setting/add-update-setting"),
-  getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
-
+   // Admin setting Module
+   addUpdateAttandanceSetting: path(BASE_URL, "/setting/add-update-setting"),
+   getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

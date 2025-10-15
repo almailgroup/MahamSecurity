@@ -1,4 +1,4 @@
-import moment from "moment"
+import moment from "moment";
 
 /**
  * Utility functions for converting between Arabic and English numerals
@@ -12,18 +12,18 @@ import moment from "moment"
  * @returns String with Arabic numerals if language is Arabic, otherwise original string
  */
 export const convertToArabicNumerals = (str: string, lng: string): string => {
-  if (lng !== 'ar') return str
+   if (lng !== "ar") return str;
 
-  const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']
-  const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+   const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+   const englishNumbers = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
-  let converted = str
-  for (let i = 0; i < englishNumbers.length; i++) {
-    const regex = new RegExp(englishNumbers[i], 'g')
-    converted = converted.replace(regex, arabicNumbers[i])
-  }
-  return converted
-}
+   let converted = str;
+   for (let i = 0; i < englishNumbers.length; i++) {
+      const regex = new RegExp(englishNumbers[i], "g");
+      converted = converted.replace(regex, arabicNumbers[i]);
+   }
+   return converted;
+};
 
 /**
  * Convert Arabic numerals (٠-٩) to Western numerals (0-9)
@@ -32,18 +32,18 @@ export const convertToArabicNumerals = (str: string, lng: string): string => {
  * @returns String with Western numerals if language is Arabic, otherwise original string
  */
 export const convertToEnglishNumerals = (str: string, lng: string): string => {
-  if (lng !== 'ar') return str
+   if (lng !== "ar") return str;
 
-  const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']
-  const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+   const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+   const englishNumbers = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
-  let converted = str
-  for (let i = 0; i < arabicNumbers.length; i++) {
-    const regex = new RegExp(arabicNumbers[i], 'g')
-    converted = converted.replace(regex, englishNumbers[i])
-  }
-  return converted
-}
+   let converted = str;
+   for (let i = 0; i < arabicNumbers.length; i++) {
+      const regex = new RegExp(arabicNumbers[i], "g");
+      converted = converted.replace(regex, englishNumbers[i]);
+   }
+   return converted;
+};
 
 /**
  * Get localized AM/PM text based on language
@@ -51,17 +51,17 @@ export const convertToEnglishNumerals = (str: string, lng: string): string => {
  * @returns Object with AM and PM in appropriate language
  */
 export const getLocalizedPeriods = (lng: string) => {
-  if (lng === 'ar') {
-    return {
-      AM: 'ص',
-      PM: 'م'
-    }
-  }
-  return {
-    AM: 'AM',
-    PM: 'PM'
-  }
-}
+   if (lng === "ar") {
+      return {
+         AM: "ص",
+         PM: "م",
+      };
+   }
+   return {
+      AM: "AM",
+      PM: "PM",
+   };
+};
 
 /**
  * Convert time period (AM/PM) to localized format
@@ -70,10 +70,10 @@ export const getLocalizedPeriods = (lng: string) => {
  * @returns Localized period text
  */
 export const localizePeriod = (period: string, lng: string): string => {
-  const periods = getLocalizedPeriods(lng)
-  return periods[period as keyof typeof periods] || period
-}
+   const periods = getLocalizedPeriods(lng);
+   return periods[period as keyof typeof periods] || period;
+};
 
 export const formatYear = (year: number) => {
-  return moment(year.toString(), "YYYY").format("YYYY");
+   return moment(year.toString(), "YYYY").format("YYYY");
 };

@@ -1,15 +1,15 @@
-import { MessagePayload, Messaging } from 'firebase/messaging';
-import { requestPermissionAndToken, onMessageListener } from './firebase';
+import { MessagePayload, Messaging } from "firebase/messaging";
+import { requestPermissionAndToken, onMessageListener } from "./firebase";
 
 export const isNotificationSupported = (): boolean => {
-  if (!('Notification' in window)) {
+  if (!("Notification" in window)) {
     return false;
   }
   return true;
 };
 
 export const hasNotificationPermission = (): boolean => {
-  return Notification.permission === 'granted';
+  return Notification.permission === "granted";
 };
 
 export const requestNotificationPermission = async (): Promise<string | boolean | null> => {
@@ -23,10 +23,7 @@ export const requestNotificationPermission = async (): Promise<string | boolean 
   }
 };
 
-export const showNotification = async (
-  title: string,
-  options?: NotificationOptions
-): Promise<boolean> => {
+export const showNotification = async (title: string, options?: NotificationOptions): Promise<boolean> => {
   if (!hasNotificationPermission()) {
     const granted = await requestNotificationPermission();
     if (!granted) return false;
@@ -47,6 +44,5 @@ export const getNotificationPermissionStatus = (): NotificationPermission => {
 export const setupMessageListener = (messaging: Messaging, callback: (payload: MessagePayload) => void) => {
   try {
     onMessageListener(messaging, callback);
-  } catch (error) {
-  }
+  } catch (error) { }
 };
