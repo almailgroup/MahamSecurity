@@ -6,7 +6,6 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import noteController from "../../controllers/note/noteController";
 
-
 const noteRoutesArray: RouteProps[] = [
     {
         method: "post",
@@ -26,9 +25,8 @@ const noteRoutesArray: RouteProps[] = [
         path: "/delete-note",
         handler: noteController.deleteNote,
         middleware: [JwtAuth([UserType.GUARD])],
-    }
-]
-
+    },
+];
 
 const router = Router();
 export default apiRouteHandler(noteRoutesArray, router, false);

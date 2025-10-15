@@ -28,9 +28,8 @@ export async function emitNotificationToUser({
         // Emit based on type
         socket.emit("notification", {
             type: type,
-            data: payload
+            data: payload,
         });
-
     });
 }
 

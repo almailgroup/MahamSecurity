@@ -19,7 +19,7 @@ const guardModelSchema = new Schema<guardModelDoc>(
         user: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
-            required: true
+            required: true,
         },
         gender: { type: String, enum: ["male", "female", "other"] },
         dateOfBirth: { type: Date },
@@ -39,9 +39,6 @@ const guardModelSchema = new Schema<guardModelDoc>(
         },
     },
     { timestamps: true }
-);  
-
-export const Guard = model<guardModelDoc>(
-    AppStatic.modelConstants.GuardModel,
-    guardModelSchema
 );
+
+export const Guard = model<guardModelDoc>(AppStatic.modelConstants.GuardModel, guardModelSchema);

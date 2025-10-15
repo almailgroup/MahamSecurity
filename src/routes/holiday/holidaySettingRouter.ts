@@ -17,7 +17,7 @@ const holidaySettingRoutesArray: RouteProps[] = [
     validation: validation("holidaySettingValidator"),
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["holiday_setting_view", "holiday_setting_update"] })
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["holiday_setting_view", "holiday_setting_update"] }),
     ],
   },
   {
@@ -26,7 +26,7 @@ const holidaySettingRoutesArray: RouteProps[] = [
     handler: holidaySettingController.getHolidaySetting,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["holiday_setting_view"] })
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["holiday_setting_view"] }),
     ],
   },
 ];

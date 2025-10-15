@@ -1,7 +1,11 @@
 import { Request, Response } from "express";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { StatusCodes } from "http-status-codes";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import {
+  prepareErrorResponse,
+  preparePaginationResponse,
+  prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import moment from "moment";
 
@@ -9,46 +13,57 @@ export const upsertHolidaySettings = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
     const { holidays, removeHolidays } = req.body;
-    const today = moment().startOf('day').utc().format('YYYY-MM-DD');
-    
-    const upcomingEvents = holidays?.filter((event: { date: string }) => 
-      moment(event.date).startOf('day').utc().format('YYYY-MM-DD') >= today
+    const today = moment().startOf("day").utc().format("YYYY-MM-DD");
+
+    const upcomingEvents = holidays?.filter(
+      (event: { date: string }) =>
+        moment(event.date).startOf("day").utc().format("YYYY-MM-DD") >= today
     );
 
     if (removeHolidays?.length != 0) {
-      await HolidaySetting.deleteMany({ _id: { $in: removeHolidays }, isDeleted: 0, user: companyId });
+      await HolidaySetting.deleteMany({
+        _id: { $in: removeHolidays },
+        isDeleted: 0,
+        user: companyId,
+      });
     }
 
     if (upcomingEvents?.length != 0) {
-      const dates = upcomingEvents.map((event: { date: string }) => 
-        moment(event.date).startOf('day').utc().toDate()
+      const dates = upcomingEvents.map((event: { date: string }) =>
+        moment(event.date).startOf("day").utc().toDate()
       );
 
       const existingHolidays = await HolidaySetting.find({
         user: companyId,
         date: { $in: dates },
-        isDeleted: 0
+        isDeleted: 0,
       });
 
-      const existingDates = existingHolidays.map(holiday =>
-        moment(holiday.date).startOf('day').utc().format('YYYY-MM-DD')
+      const existingDates = existingHolidays.map((holiday) =>
+        moment(holiday.date).startOf("day").utc().format("YYYY-MM-DD")
       );
 
-      const newEvents = upcomingEvents.filter((event: { date: string }) => 
-        !existingDates.includes(moment(event.date).startOf('day').utc().format('YYYY-MM-DD'))
+      const newEvents = upcomingEvents.filter(
+        (event: { date: string }) =>
+          !existingDates.includes(moment(event.date).startOf("day").utc().format("YYYY-MM-DD"))
       );
 
       if (newEvents.length > 0) {
         await HolidaySetting.insertMany(
           newEvents.map((event: { date: string; title: string; id?: string }) => ({
             ...event,
-            date: moment(event.date).startOf('day').utc().toDate(),
-            user: companyId
+            date: moment(event.date).startOf("day").utc().toDate(),
+            user: companyId,
           }))
         );
       }
     }
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "holidaySetting.Holiday_setting_updated");
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "holidaySetting.Holiday_setting_updated"
+    );
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -85,10 +100,10 @@ export const getHolidaySetting = async (req: Request, res: Response) => {
     if (startDate || endDate) {
       query.date = {};
       if (startDate && !isNaN(Date.parse(startDate))) {
-        query.date.$gte = moment(startDate).startOf('day').utc().toDate();
+        query.date.$gte = moment(startDate).startOf("day").utc().toDate();
       }
       if (endDate && !isNaN(Date.parse(endDate))) {
-        query.date.$lte = moment(endDate).endOf('day').utc().toDate();
+        query.date.$lte = moment(endDate).endOf("day").utc().toDate();
       }
     }
 
@@ -106,7 +121,6 @@ export const getHolidaySetting = async (req: Request, res: Response) => {
       page: page || 1,
       limit: limit || total,
     });
-
   } catch (error: any) {
     return await prepareErrorResponse(
       req,

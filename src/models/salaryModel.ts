@@ -44,7 +44,7 @@ export interface ISalary extends Document {
   bonus: number;
   taxAmount: number;
   finalSalary: number;
-  status: SalaryStatus;  // 0: Pending, 1: Released
+  status: SalaryStatus; // 0: Pending, 1: Released
   releasedAt?: Date;
   releasedBy?: mongoose.Types.ObjectId;
   isSalaryGiven: boolean;
@@ -269,7 +269,4 @@ salarySchema.index(
   { unique: true, name: "unique_guard_company_month_year" }
 );
 
-export const Salary = mongoose.model<ISalary>(
-  AppStatic.modelConstants.SalaryModel,
-  salarySchema
-);
+export const Salary = mongoose.model<ISalary>(AppStatic.modelConstants.SalaryModel, salarySchema);

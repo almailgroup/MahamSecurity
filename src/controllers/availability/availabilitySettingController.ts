@@ -1,10 +1,8 @@
-import { Request, Response } from 'express';
-import { AvailabilitySetting } from '../../models/availabilitySettingModel';
-import { UserPayload } from '../../utils/interface/user';
-import { prepareErrorResponse, prepareSuccessResponse } from '../../utils/handler/responseHandler';
-import { StatusCodes } from 'http-status-codes';
-import { throwError } from '../../utils/handler/errorHandler';
-import { getCompanyId } from '../../utils/helper/userHelper';
+import { Request, Response } from "express";
+import { AvailabilitySetting } from "../../models/availabilitySettingModel";
+import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { StatusCodes } from "http-status-codes";
+import { getCompanyId } from "../../utils/helper/userHelper";
 
 export const upsertAvailabilitySetting = async (req: Request, res: Response) => {
     try {
@@ -28,7 +26,7 @@ export const upsertAvailabilitySetting = async (req: Request, res: Response) => 
                 StatusCodes.OK,
                 req,
                 res,
-                'availabilitySetting.Availability_setting_updated'
+                "availabilitySetting.Availability_setting_updated"
             );
         }
 
@@ -40,28 +38,29 @@ export const upsertAvailabilitySetting = async (req: Request, res: Response) => 
             StatusCodes.CREATED,
             req,
             res,
-            'availabilitySetting.Availability_setting_updated'
+            "availabilitySetting.Availability_setting_updated"
         );
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
             res,
-            error?.message || 'error.internal_server_error',
+            error?.message || "error.internal_server_error",
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
 };
 
-
 export const getAvailabilitySetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
-        const availabilitySetting = await AvailabilitySetting.findOne({ user: companyId }).select('days -_id');
+        const availabilitySetting = await AvailabilitySetting.findOne({ user: companyId }).select(
+            "days -_id"
+        );
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
             res,
-            'availabilitySetting.Availability_setting_fetched',
+            "availabilitySetting.Availability_setting_fetched",
             availabilitySetting ?? {}
         );
     } catch (error: any) {
@@ -76,5 +75,5 @@ export const getAvailabilitySetting = async (req: Request, res: Response) => {
 
 export default {
     upsertAvailabilitySetting,
-    getAvailabilitySetting
+    getAvailabilitySetting,
 };

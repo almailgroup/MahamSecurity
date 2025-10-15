@@ -3,7 +3,12 @@ import { Notification } from "../../models/notificationModel";
 import { NotificationType, UserType } from "../../utils/enum";
 import notification from "../firebase/firebaseConfig";
 import { emitNotificationToUser } from "./socketHelper";
-import { ComplainNotificationOptions, LeaveDecisionNotificationOptions, LeaveNotificationOptions, SchedulingNotificationOptions } from "../interface/notification";
+import {
+    ComplainNotificationOptions,
+    LeaveDecisionNotificationOptions,
+    LeaveNotificationOptions,
+    SchedulingNotificationOptions,
+} from "../interface/notification";
 import { User } from "../../models/userModel";
 import { sendNotification } from "../../controllers/notification/notificationController";
 import { Scheduling } from "../../models/schedulingModel";
@@ -40,7 +45,7 @@ export async function firebaseNotification(
     }
 }
 
-function flattenAndStringify(obj: any, prefix = ''): Record<string, string> {
+function flattenAndStringify(obj: any, prefix = ""): Record<string, string> {
     const result: Record<string, string> = {};
 
     for (const key in obj) {
@@ -49,7 +54,7 @@ function flattenAndStringify(obj: any, prefix = ''): Record<string, string> {
         const value = obj[key];
         const prefixedKey = prefix ? `${prefix}.${key}` : key;
 
-        if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+        if (typeof value === "object" && value !== null && !Array.isArray(value)) {
             Object.assign(result, flattenAndStringify(value, prefixedKey));
         } else {
             result[prefixedKey] = String(value);
@@ -60,32 +65,22 @@ function flattenAndStringify(obj: any, prefix = ''): Record<string, string> {
 }
 
 // Subscribe Notification Topic
-export async function subscribeNotificationTopic(
-    notificationTokens: any,
-    topicName: any
-): Promise<void> {
+export async function subscribeNotificationTopic(notificationTokens: any, topicName: any): Promise<void> {
     const topic = topicName.toString();
     const registration_tokens = notificationTokens;
     try {
-        const response = await notification
-            .messaging()
-            .subscribeToTopic(registration_tokens, topic);
+        const response = await notification.messaging().subscribeToTopic(registration_tokens, topic);
     } catch (error) {
         console.error("Error subscribing to topic:", error);
     }
 }
 
 // UnSubscribe Notification Topic
-export async function unsubscribeNotificationTopic(
-    notificationTokens: any,
-    topicName: any
-): Promise<void> {
+export async function unsubscribeNotificationTopic(notificationTokens: any, topicName: any): Promise<void> {
     const topic = topicName.toString();
     const registration_tokens = notificationTokens;
     try {
-        const response = await notification
-            .messaging()
-            .unsubscribeFromTopic(registration_tokens, topic);
+        const response = await notification.messaging().unsubscribeFromTopic(registration_tokens, topic);
     } catch (error) {
         console.error("Error unsubscribing from topic:", error);
     }
@@ -94,7 +89,7 @@ export async function unsubscribeNotificationTopic(
 // Delete and UnSubscribe Notification Topic
 export async function deleteAndUnsubscribeNotifcationOnDeleteAcc(userId: any) {
     const findData = await PushToken.find({ userId: userId });
-    const pushTokens = findData.map(data => data.pushToken);
+    const pushTokens = findData.map((data) => data.pushToken);
     if (pushTokens.length > 0) await unsubscribeNotificationTopic(pushTokens, userId);
     await PushToken.deleteMany({ userId: userId });
 }
@@ -102,16 +97,16 @@ export async function deleteAndUnsubscribeNotifcationOnDeleteAcc(userId: any) {
 // Delete and UnSubscribe Notification Topic
 export async function deleteAndUnsubscribeNotifcation(userId: any, deviceId: string) {
     const findData = await PushToken.find({ userId: userId, deviceId });
-    const pushTokens = findData.map(data => data.pushToken);
+    const pushTokens = findData.map((data) => data.pushToken);
     if (pushTokens.length > 0) await unsubscribeNotificationTopic(pushTokens, userId);
     await PushToken.deleteMany({ userId: userId, deviceId });
 }
 
 // Create and Subscribe Notification Topic
 export async function createAndSubscribeNotification(userId: any, pushToken: string, deviceId: string) {
-    await PushToken.deleteMany({ userId, deviceId })
+    await PushToken.deleteMany({ userId, deviceId });
     await PushToken.create({ userId, pushToken, deviceId });
-    await subscribeNotificationTopic([pushToken], userId)
+    await subscribeNotificationTopic([pushToken], userId);
 }
 
 const getNotification = async (notificationId: any) => {
@@ -267,7 +262,7 @@ const getNotification = async (notificationId: any) => {
                             toDate: 1,
                             isCancel: 1,
                             guard: 1,
-                            site: 1
+                            site: 1,
                         },
                     },
                 ],
@@ -396,15 +391,15 @@ const getNotification = async (notificationId: any) => {
             },
         },
     ]);
-    return notifications
-}
+    return notifications;
+};
 
 // Create notification
 export async function createNotification(data: any) {
     try {
         const notification = new Notification(data);
         await notification.save();
-        const notificationPayloadData = await getNotification(notification?._id)
+        const notificationPayloadData = await getNotification(notification?._id);
         await emitNotificationToUser({
             userId: data?.userId.toString(),
             type: "new",
@@ -417,7 +412,6 @@ export async function createNotification(data: any) {
     }
 }
 
-
 export async function getUnreadNotificationCount(userId: string) {
     return await Notification.countDocuments({ userId, isRead: false });
 }
@@ -428,16 +422,14 @@ export const sendLeaveNotifications = async ({
     companyId,
     leave,
     createdByType = UserType.GUARD,
-    senderId
+    senderId,
 }: LeaveNotificationOptions) => {
     try {
         const baseNotification = {
             senderId: senderId,
             leaveId: leave._id,
             notificationType:
-                createdByType === UserType.GUARD
-                    ? NotificationType.LEAVE_APPLIED
-                    : NotificationType.LEAVE_APPLIED_ON_BEHALF,
+                createdByType === UserType.GUARD ? NotificationType.LEAVE_APPLIED : NotificationType.LEAVE_APPLIED_ON_BEHALF,
         };
 
         const leaveDateStrings = (leave.leaveDate || []).map((ld: any) => ld.date);
@@ -489,11 +481,9 @@ export const sendLeaveNotifications = async ({
             }).select("_id");
 
             for (const supervisor of supervisors) {
-                const hasPermission = await isPermission(
-                    supervisor._id.toString(),
-                    UserType.SUPERVISOR,
-                    { [UserType.SUPERVISOR]: ["leave_list"] }
-                );
+                const hasPermission = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
+                    [UserType.SUPERVISOR]: ["leave_list"],
+                });
 
                 if (hasPermission) {
                     await sendNotification({
@@ -502,9 +492,7 @@ export const sendLeaveNotifications = async ({
                     });
                 }
             }
-        } else if (
-            [UserType.COMPANY, UserType.SUPERVISOR].includes(createdByType)
-        ) {
+        } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(createdByType)) {
             // Company/Supervisor applied → Notify the guard
             await sendNotification({
                 ...baseNotification,
@@ -520,7 +508,7 @@ export const sendLeaveDecisionNotifications = async ({
     guard,
     leave,
     decisionBy,
-    isApproved
+    isApproved,
 }: LeaveDecisionNotificationOptions) => {
     try {
         const baseNotification = {
@@ -568,19 +556,19 @@ export const sendLeaveDecisionNotifications = async ({
     } catch (error) {
         console.error("Error sending leave decision notifications:", error);
     }
-}
+};
 
 export async function sendSchedulingNotification({
     recipientId,
     recipientType,
     senderId,
-    scheduling
+    scheduling,
 }: SchedulingNotificationOptions) {
     const baseNotification = {
         senderId,
         recipientId,
         notificationType: NotificationType.SCHEDULING_CREATED,
-        schedulingId: scheduling._id
+        schedulingId: scheduling._id,
     };
 
     await sendNotification(baseNotification);
@@ -590,13 +578,13 @@ export async function sendComplainNotification({
     recipientId,
     recipientType,
     senderId,
-    complainId
+    complainId,
 }: ComplainNotificationOptions) {
     const baseNotification = {
         senderId,
         recipientId,
         notificationType: NotificationType.COMPLAIN,
-        complainId
+        complainId,
     };
 
     await sendNotification(baseNotification);
@@ -606,13 +594,13 @@ export async function sendComplainStatusUpdateNotification({
     recipientId,
     recipientType,
     senderId,
-    complainId
+    complainId,
 }: ComplainNotificationOptions) {
     const baseNotification = {
         senderId,
         recipientId,
         notificationType: NotificationType.COMPLAIN_STATUS_UPDATE,
-        complainId
+        complainId,
     };
 
     await sendNotification(baseNotification);

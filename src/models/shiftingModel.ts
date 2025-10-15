@@ -1,5 +1,5 @@
-import mongoose, { Schema, model } from 'mongoose';
-import AppStatic from '../utils/common/AppStatic';
+import mongoose, { Schema, model } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
 
 interface shiftingModelDoc {
     companyId: mongoose.ObjectId;
@@ -7,7 +7,7 @@ interface shiftingModelDoc {
     createdBy: mongoose.ObjectId;
     shiftName: string;
     startTime: string; // "HH:mm"
-    endTime: string;   // "HH:mm"
+    endTime: string; // "HH:mm"
     description?: string;
     isActive?: number;
     isDeleted: number;
@@ -35,7 +35,7 @@ const shiftingModelSchema = new Schema<shiftingModelDoc>(
             required: true,
         },
         startTime: { type: String, required: true }, // "HH:mm"
-        endTime: { type: String, required: true },   // "HH:mm"
+        endTime: { type: String, required: true }, // "HH:mm"
         description: { type: String, required: false },
         isActive: {
             type: Number,

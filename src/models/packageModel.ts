@@ -1,11 +1,11 @@
-import mongoose, { model, Schema } from "mongoose";
+import { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 
 export enum Interval {
     Basic = 0,
     Monthly = 1,
     Quarterly = 2,
-    Yearly = 3
+    Yearly = 3,
 }
 
 export interface Package {
@@ -15,16 +15,15 @@ export interface Package {
     guardLimit: number;
     siteLimit: number;
     showUserLoggedHistory: boolean;
-    couponApplicable: boolean
-    isDeleted: number
+    couponApplicable: boolean;
+    isDeleted: number;
 }
-
 
 const PackagerSchema = new Schema<Package>(
     {
         title: { type: String },
         interval: {
-            type: Number
+            type: Number,
         },
         amount: { type: Number },
         guardLimit: { type: Number },

@@ -5,7 +5,6 @@
     "google_2fa_disable": "Google 2FA wurde erfolgreich deaktiviert.",
     "google_2fa_enable": "Google 2FA wurde erfolgreich aktiviert.",
     "2fa_enable": "Deine 2FA ist aktiviert.",
-
     "email_otp_send": "OTP wurde erfolgreich an deine E-Mail gesendet.",
     "mobile_otp_send": "OTP wurde erfolgreich an dein Handy gesendet.",
     "invalid_g2a_otp": "Ungültiges Google 2FA-OTP.",
@@ -14,19 +13,15 @@
     "mobile_not_verified": "Mobilnummer ist nicht verifiziert.",
     "email_not_verified": "E-Mail ist nicht verifiziert.",
     "otp_expired": "OTP ist abgelaufen.",
-
     "token_not_found": "Token nicht gefunden.",
     "generate_refresh_token": "Refresh-Token erfolgreich generiert.",
     "refresh_token_expired": "Refresh-Token ist abgelaufen.",
     "token_expired": "Auth-Token ist abgelaufen.",
     "invalid_token": "Ungültiger Token.",
-
     "logout": "Erfolgreich ausgeloggt.",
     "invalid_type": "Ungültiger Typ.",
     "invalid_verify_type": "Ungültiger Verifizierungstyp.",
-
     "password_updated": "Passwort erfolgreich aktualisiert.",
-
     "access_denied": "Zugriff verweigert. Erforderliche Rollen: [${allowed}], aber deine Rolle ist: ${currentRole}",
     "token_expired_or_invalidated": "Token ist abgelaufen oder ungültig gemacht worden.",
     "access_token_missing": "Zugriffstoken fehlt.",
@@ -75,27 +70,22 @@
     "token_required": "Token ist erforderlich.",
     "invalid_email_token": "Ungültiger E-Mail-Token.",
     "invalid_mobile_token": "Ungültiger Mobilfunk-Token.",
-
     "type_required": "Typ ist erforderlich.",
     "verify_type_required": "Verifizierungstyp ist erforderlich.",
     "service_type_invalid": "Ungültiger Servicetyp.",
     "type_invalid": "Ungültiger Typ.",
-
     "otp_required": "OTP ist erforderlich!",
     "otp_invalid": "OTP muss genau 4 Ziffern haben.",
     "invalid_otp": "Ungültiger OTP.",
-
     "email_required": "E-Mail ist erforderlich!",
     "invalid_email": "Ungültiges E-Mail-Format!",
     "email_invalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
     "email_already_exist": "E-Mail existiert bereits.",
-
     "mobile_invalid": "Nummer stimmt nicht mit dem Ländercode überein.",
     "mobile_required": "Mobilnummer ist erforderlich.",
     "mobile_min": "Mobilnummer muss mindestens 8 Ziffern haben.",
     "mobile_max": "Mobilnummer darf maximal 20 Ziffern haben.",
     "mobile_already_exist": "Mobilnummer existiert bereits.",
-
     "current_password_wrong": "Aktuelles Passwort stimmt nicht überein.",
     "password_required": "Passwort ist erforderlich.",
     "password_weak": "Passwort muss die Komplexitätsanforderungen erfüllen.",
@@ -119,14 +109,12 @@
     "password_complexity": "Passwort muss mindestens einen Großbuchstaben, einen Kleinbuchstaben, eine Zahl, ein Sonderzeichen enthalten und zwischen 8 und 20 Zeichen lang sein.",
     "height_format": "Größe muss eine Zahl mit bis zu 3 Stellen und maximal 2 Dezimalstellen sein.",
     "weight_format": "Gewicht muss eine Zahl mit bis zu 3 Stellen und maximal 2 Dezimalstellen sein.",
-
     "user_already_exists": "Benutzer existiert bereits.",
     "invalid_user_type": "Ungültiger Benutzertyp.",
     "user_type_required": "Benutzertyp ist erforderlich.",
     "role_required": "Rolle ist für den ausgewählten Benutzertyp erforderlich.",
     "full_address_required": "Vollständige Adresse ist erforderlich.",
     "zip_required": "Postleitzahl ist erforderlich.",
-
     "creds_not_verified": "Bitte bestätigen Sie zuerst Ihre alten Anmeldedaten.",
     "title_required": "Titel ist erforderlich.",
     "title_string": "Titel muss ein String sein.",
@@ -152,64 +140,51 @@
     "join_date_invalid": "Ungültiges Datumsformat für Eintrittsdatum.",
     "title_alpha_only": "Titel darf nur Buchstaben enthalten.",
     "name_no_special_characters": "Name darf keine Sonderzeichen enthalten.",
-
     "language_required": "Sprache ist erforderlich.",
     "language_string": "Sprache muss ein String sein.",
     "language_min": "Sprache muss mindestens 2 Zeichen lang sein.",
     "language_max": "Sprache darf maximal 50 Zeichen lang sein.",
-
     "address_required": "Adresse ist erforderlich.",
     "address_string": "Adresse muss ein String sein.",
     "address_min": "Adresse muss mindestens 2 Zeichen lang sein.",
     "address_max": "Adresse darf maximal 255 Zeichen lang sein.",
-
     "city_required": "Stadt ist erforderlich.",
     "city_string": "Stadt muss ein String sein.",
     "city_min": "Stadt muss mindestens 2 Zeichen lang sein.",
     "city_max": "Stadt darf maximal 50 Zeichen lang sein.",
-
     "country_required": "Land ist erforderlich.",
     "country_string": "Land muss ein String sein.",
     "country_min": "Land muss mindestens 2 Zeichen lang sein.",
     "country_max": "Land darf maximal 50 Zeichen lang sein.",
-
     "state_required": "Bundesland ist erforderlich.",
     "state_string": "Bundesland muss ein String sein.",
     "state_min": "Bundesland muss mindestens 2 Zeichen lang sein.",
     "state_max": "Bundesland darf maximal 50 Zeichen lang sein.",
-
     "street_required": "Straße ist erforderlich.",
     "street_string": "Straße muss ein String sein.",
     "street_min": "Straße muss mindestens 2 Zeichen lang sein.",
     "street_max": "Straße darf maximal 50 Zeichen lang sein.",
-
     "countryId_required": "Länder-ID ist erforderlich.",
     "countryId_string": "Länder-ID muss ein String sein.",
     "countryId_invalid": "Ungültige Länder-ID.",
-
     "stateId_required": "Bundesland-ID ist erforderlich.",
     "stateId_string": "Bundesland-ID muss ein String sein.",
     "stateId_invalid": "Ungültige Bundesland-ID.",
-
     "cityId_required": "Stadt-ID ist erforderlich.",
     "cityId_string": "Stadt-ID muss ein String sein.",
     "cityId_invalid": "Ungültige Stadt-ID.",
-
     "coordinates_array_invalid": "Koordinaten müssen ein Zahlenarray sein.",
     "coordinates_length": "Koordinaten müssen genau 2 Werte enthalten (Längengrad und Breitengrad).",
     "coordinates_required": "Koordinaten sind erforderlich.",
-
     "zipcode_required": "Postleitzahl ist erforderlich.",
     "zipcode_string": "Postleitzahl muss ein String sein.",
     "zipcode_min": "Postleitzahl muss mindestens 4 Zeichen lang sein.",
     "zipcode_max": "Postleitzahl darf maximal 10 Zeichen lang sein.",
     "zipcode_format": "Postleitzahl darf nur Buchstaben, Zahlen, Leerzeichen und Bindestriche enthalten.",
-
     "notes_required": "Notiz ist erforderlich.",
     "notes_string": "Notiz muss ein String sein.",
     "notes_min": "Notiz muss mindestens 2 Zeichen lang sein.",
     "notes_max": "Notiz darf maximal 255 Zeichen lang sein.",
-
     "guard_id_invalid": "Ungültige Wächter-ID.",
     "companyId_required": "Unternehmens-ID ist erforderlich.",
     "invalid_companyId": "Ungültige Unternehmens-ID.",
@@ -235,22 +210,18 @@
     "dateOfBirth_invalid": "Geburtsdatum muss ein gültiges Datum sein.",
     "dateOfBirth_invalid_type": "Geburtsdatum muss ein String sein.",
     "dateOfBirth_must_be_past": "Geburtsdatum darf nicht in der Zukunft liegen.",
-
     "guardId_required": "Wächter-ID ist erforderlich.",
     "guardId_invalid_type": "Wächter-ID muss ein String sein.",
     "guardId_string": "Wächter-ID muss ein String sein.",
     "guardId_invalid": "Ungültige Wächter-ID.",
     "guard_not_found": "Wächter nicht gefunden.",
     "guards_must_be_array": "Wächter müssen ein Array sein.",
-
     "userId_required": "Benutzer-ID ist erforderlich.",
     "userId_invalid_type": "Benutzer-ID muss ein String sein.",
-
     "guardType_required": "Wächtertyp ist erforderlich.",
     "guardType_invalid_type": "Wächtertyp muss ein String sein.",
     "guardType_string": "Wächtertyp muss ein String sein.",
     "guardType_invalid": "Ungültiger Wächtertyp.",
-
     "senderName_required": "Absendername ist erforderlich.",
     "senderEmail_required": "Absender-E-Mail ist erforderlich.",
     "senderEmail_invalid": "Absender-E-Mail ist ungültig.",
@@ -277,7 +248,6 @@
     "smtpPort_max_value": "SMTP-Port darf maximal 65535 sein.",
     "companyName_min_length": "Firmenname muss mindestens 1 Zeichen lang sein.",
     "companyName_max_length": "Firmenname darf maximal 100 Zeichen lang sein.",
-
     "description_required": "Beschreibung ist erforderlich.",
     "description_max_length": "Beschreibung darf maximal 255 Zeichen lang sein.",
     "description_min_length": "Beschreibung muss mindestens 2 Zeichen lang sein.",
@@ -287,7 +257,6 @@
     "vehicle_no_required": "Fahrzeugnummer ist erforderlich.",
     "vehicle_no_min": "Fahrzeugnummer muss mindestens 2 Zeichen lang sein.",
     "vehicle_no_max": "Fahrzeugnummer darf maximal 50 Zeichen lang sein.",
-
     "is_active_required": "Aktivstatus ist erforderlich.",
     "is_active_number": "Aktivstatus muss eine Zahl sein.",
     "invalid_status_value": "Ungültiger Statuswert.",
@@ -299,7 +268,6 @@
     "site_required": "Standort ist erforderlich.",
     "site_not_found": "Standort nicht gefunden.",
     "name_format": "Sonderzeichen im Namen sind nicht erlaubt.",
-
     "interval_required": "Intervall ist erforderlich.",
     "interval_invalid": "Ungültiges Intervall.",
     "amount_required": "Betrag ist erforderlich.",
@@ -319,7 +287,6 @@
     "packageId_required": "Paket-ID ist erforderlich.",
     "userId_invalid": "Ungültige Benutzer-ID.",
     "invalid_input": "Ungültige Eingabe.",
-
     "shift_not_found": "Schicht nicht gefunden.",
     "shift_name_required": "Schichtname ist erforderlich.",
     "shift_name_already_exists": "Eine Schicht mit diesem Namen existiert bereits für diesen Standort.",
@@ -329,18 +296,15 @@
     "start_must_be_less_than_end": "Startzeit muss kleiner als Endzeit sein.",
     "shift_site_company_mismatch": "Ausgewählte Schicht gehört nicht zum angegebenen Standort oder Unternehmen.",
     "time_required": "Zeit ist erforderlich.",
-
     "shiftingId_required": "Schicht-ID ist erforderlich.",
     "shiftingId_string": "Schicht-ID muss ein String sein.",
     "shiftingId_invalid": "Ungültige Schicht-ID.",
-
     "from_date_required": "Von-Datum ist erforderlich.",
     "to_date_required": "Bis-Datum ist erforderlich.",
     "invalid_date_format": "Ungültiges Datumsformat.",
     "from_must_be_less_than_to": "Von-Datum muss vor dem Bis-Datum liegen.",
     "from_date_must_be_future": "Von-Datum muss heute oder in der Zukunft liegen.",
     "to_date_must_be_future": "Bis-Datum muss heute oder in der Zukunft liegen.",
-
     "schedulingId_required": "Planungs-ID ist erforderlich.",
     "schedulingId_invalid": "Ungültige Planungs-ID.",
     "schedulingId_string": "Planungs-ID muss ein String sein.",
@@ -350,31 +314,24 @@
     "scheduling_created": "Planung erfolgreich erstellt.",
     "Conflict_guard_shift": "Dieser Wächter ist zu dieser Zeit bereits einer anderen Schicht zugewiesen.",
     "start_time_and_end_time_cannot_be_same": "Startzeit und Endzeit dürfen nicht gleich sein.",
-
     "leaveType_required": "Bitte geben Sie einen Urlaubstyp an.",
     "description_min": "Beschreibung muss mindestens 2 Zeichen lang sein.",
-
     "annualPaidLeave_required": "Bezahlter Jahresurlaub ist erforderlich.",
     "annualPaidLeave_invalid": "Bezahlter Jahresurlaub muss eine Zahl sein.",
     "annualPaidLeave_min": "Bezahlter Jahresurlaub muss mindestens 0 sein.",
     "annualPaidLeave_max": "Bezahlter Jahresurlaub darf 365 nicht überschreiten.",
-
     "annualCompOffsLeave_required": "Jährlicher Freizeitausgleich ist erforderlich.",
     "annualCompOffsLeave_invalid": "Jährlicher Freizeitausgleich muss eine Zahl sein.",
     "annualCompOffsLeave_min": "Jährlicher Freizeitausgleich muss mindestens 0 sein.",
     "annualCompOffsLeave_max": "Jährlicher Freizeitausgleich darf 365 nicht überschreiten.",
-
     "annualFloaterLeave_required": "Jährlicher Gleiturlaub ist erforderlich.",
     "annualFloaterLeave_invalid": "Jährlicher Gleiturlaub muss eine Zahl sein.",
     "annualFloaterLeave_min": "Jährlicher Gleiturlaub muss mindestens 0 sein.",
     "annualFloaterLeave_max": "Jährlicher Gleiturlaub darf 365 nicht überschreiten.",
-
     "title_already_exists": "Titel existiert bereits.",
-
     "instructionId_required": "Anweisungs-ID ist erforderlich.",
     "instructionId_string": "Anweisungs-ID muss ein String sein.",
     "instructionId_invalid": "Ungültige Anweisungs-ID.",
-
     "leaveType_invalid": "Urlaubstyp muss eine gültige Zahl sein.",
     "leaveType_positive": "Urlaubstyp muss größer als 0 sein.",
     "startDate_required": "Startdatum ist erforderlich.",
@@ -396,28 +353,23 @@
     "approvedBy_required": "Genehmiger-ID ist erforderlich.",
     "approvedBy_invalid": "Genehmiger-ID muss ein gültiger String sein.",
     "status_required": "Status ist erforderlich.",
-
     "attendanceId_required": "Anwesenheits-ID ist erforderlich.",
     "attendanceId_string": "Anwesenheits-ID muss ein String sein.",
     "attendanceId_invalid": "Ungültige Anwesenheits-ID.",
     "checkInTime_required": "Check-in-Zeit ist erforderlich.",
     "checkout_after_checkin": "Check-out-Zeit muss nach der Check-in-Zeit liegen.",
-
     "message_required": "Nachricht ist erforderlich.",
     "message_too_short": "Nachricht muss mindestens 2 Zeichen lang sein.",
-
     "rejectionReason_required": "Ablehnungsgrund ist erforderlich.",
     "rejectionReason_invalid": "Ablehnungsgrund muss ein String sein.",
     "rejectionReason_too_short": "Ablehnungsgrund muss mindestens 2 Zeichen lang sein.",
     "startDate_past_not_allowed": "Startdatum darf nicht in der Vergangenheit liegen.",
     "leave_array_required": "Mindestens ein Urlaub muss ausgewählt werden.",
-
     "title_invalid": "Titel muss ein String sein.",
     "date_required": "Datum ist erforderlich.",
     "date_invalid": "Datum muss ein gültiges Datum sein.",
     "date_past_not_allowed": "Vergangene Daten sind nicht erlaubt.",
     "date_invalid_format": "Ungültiges Datumsformat.",
-
     "days_required": "Tage sind erforderlich.",
     "days_invalid": "Tage müssen ein Array aus Zahlen sein.",
     "days_min": "Sie müssen mindestens einen Tag auswählen.",
@@ -425,23 +377,18 @@
     "days_invalid_range": "Jeder Tag muss zwischen 0 (Sonntag) und 6 (Samstag) liegen.",
     "days_not_unique": "Tage müssen eindeutig sein.",
     "invalid_input_array": "Ungültiges Eingabe-Array.",
-
     "account_number_required": "Kontonummer ist erforderlich.",
     "account_number_min": "Kontonummer muss mindestens 9 Zeichen lang sein.",
     "account_number_max": "Kontonummer darf maximal 18 Zeichen lang sein.",
-
     "account_holder_name_required": "Name des Kontoinhabers ist erforderlich.",
     "account_holder_name_min": "Name des Kontoinhabers muss mindestens 2 Zeichen lang sein.",
     "account_holder_name_max": "Name des Kontoinhabers darf maximal 55 Zeichen lang sein.",
-
     "bank_name_required": "Bankname ist erforderlich.",
     "bank_name_min": "Bankname muss mindestens 2 Zeichen lang sein.",
     "bank_name_max": "Bankname darf maximal 55 Zeichen lang sein.",
-
     "swift_code_required": "SWIFT-Code ist erforderlich.",
     "swift_code_min": "SWIFT-Code muss mindestens 8 Zeichen lang sein.",
     "swift_code_max": "SWIFT-Code darf maximal 16 Zeichen lang sein.",
-
     "basic_wage_required": "Grundlohn ist erforderlich.",
     "basic_wage_must_be_number": "Grundlohn muss eine Zahl sein.",
     "basic_wage_must_be_positive": "Grundlohn muss positiv sein.",
@@ -469,12 +416,10 @@
     "pf_contribution_type_required": "PF-Beitragstyp ist erforderlich.",
     "pf_contribution_type_invalid": "PF-Beitragstyp muss entweder 1 (fest) oder 2 (prozentual) sein.",
     "status_invalid": "Ungültiger Status angegeben.",
-
     "payrollSettingId_required": "Lohnabrechnungseinstellungs-ID ist erforderlich.",
     "payrollSettingId_string": "Lohnabrechnungseinstellungs-ID muss ein String sein.",
     "payrollSettingId_invalid": "Ungültige Lohnabrechnungseinstellungs-ID.",
     "required": "Urlaubsdatum(e) erforderlich.",
-
     "country_invalid": "Land-ID muss ein gültiger String sein.",
     "tax_slabs_required": "Mindestens eine Steuerstufe ist erforderlich.",
     "slab_from_required": "Wert 'von' der Stufe ist erforderlich.",
@@ -491,7 +436,6 @@
     "slab_to_required": "'Bis'-Wert ist erforderlich.",
     "slab_range_invalid": "'Von' muss kleiner als 'Bis' sein.",
     "slab_overlap": "Stufen dürfen sich nicht überschneiden.",
-
     "msgType_required": "Nachrichtentyp ist erforderlich.",
     "subject_required": "Betreff ist erforderlich.",
     "ticketId_required": "Ticket-ID ist erforderlich.",
@@ -500,14 +444,11 @@
     "message_min": "Nachricht muss mindestens 5 Zeichen lang sein.",
     "message_max": "Nachricht darf maximal 500 Zeichen lang sein.",
     "message_only_spaces": "Nachricht darf nicht nur aus Leerzeichen bestehen.",
-
     "roleId_required": "Rollen-ID ist erforderlich.",
     "roleId_string": "Rollen-ID muss ein String sein.",
     "roleId_invalid": "Rollen-ID muss ein gültiger String sein.",
-
     "permissionIds_invalid": "Jede Berechtigungs-ID muss eine gültige MongoDB ObjectID sein.",
     "permissionIds_required": "Berechtigungs-ID ist erforderlich.",
-
     "month_required": "Monat ist erforderlich.",
     "month_must_be_number": "Monat muss eine Zahl sein.",
     "month_must_be_positive": "Monat muss positiv sein.",
@@ -517,7 +458,6 @@
     "year_must_be_positive": "Jahr muss positiv sein.",
     "cannot_release_for_current_or_future_month": "Gehalt kann nicht für den aktuellen oder zukünftigen Monat freigegeben werden.",
     "only_current_month_salary_can_be_updated": "Nur das Gehalt für den aktuellen Monat kann aktualisiert werden.",
-
     "overtime_minutes_required": "Überstundenminuten sind erforderlich.",
     "overtime_minutes_must_be_number": "Überstundenminuten müssen eine Zahl sein.",
     "overtime_minutes_must_be_positive": "Überstundenminuten müssen positiv sein.",

@@ -11,52 +11,53 @@ import { createRateLimiter } from "../../utils/helper/rateLimiter";
 
 const profileRoutesArray: RouteProps[] = [
     {
-        method: 'get',
-        path: '/get-profile',
+        method: "get",
+        path: "/get-profile",
         handler: profileController.getProfile,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view"], [UserType.SUPERVISOR]: ["company_profile_view"] }),
-        ]
+        ],
     },
     {
-        method: 'put',
-        path: '/update-personal-profile',
+        method: "put",
+        path: "/update-personal-profile",
         handler: profileController.updatePersonalDetails,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] }),
-        ]
+        ],
     },
     {
-        method: 'post',
-        path: '/send-otp-old-cred',
+        method: "post",
+        path: "/send-otp-old-cred",
         handler: profileController.sendOtpToOldCredential,
         validation: validation("sendOtpToOldCredentialValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]), checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] }),
-            createRateLimiter("verifyOldCreds")
-        ]
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] }),
+            createRateLimiter("verifyOldCreds"),
+        ],
     },
     {
-        method: 'post',
-        path: '/change-credential',
+        method: "post",
+        path: "/change-credential",
         handler: profileController.changeCredential,
         validation: validation("changeCredentialValidator"),
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
-            createRateLimiter("verifyNewCreds")
-        ]
+            createRateLimiter("verifyNewCreds"),
+        ],
     },
     {
-        method: 'delete',
-        path: '/delete-account',
+        method: "delete",
+        path: "/delete-account",
         handler: profileController.deleteAccount,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])]
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
     },
     {
-        method: 'delete',
-        path: '/remove-file',
+        method: "delete",
+        path: "/remove-file",
         handler: uploadHelper.removeFile,
     },
 ];

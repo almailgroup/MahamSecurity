@@ -1,5 +1,5 @@
-import mongoose, { Schema, Document as MongooseDocument } from 'mongoose';
-import AppStatic from '../utils/common/AppStatic';
+import mongoose, { Schema, Document as MongooseDocument } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
 
 export interface IDocument extends MongooseDocument {
     name: string;
@@ -8,7 +8,7 @@ export interface IDocument extends MongooseDocument {
     fileType: string;
     fileSize: number;
     thumbnail: string;
-    type:number;
+    type: number;
     user: mongoose.Types.ObjectId;
     leave: mongoose.Types.ObjectId;
     task: mongoose.Types.ObjectId;
@@ -23,7 +23,7 @@ export enum UserDocumentType {
     TASK = 4,
     SCHEDULED_TASK = 5,
     COMPLAIN = 6,
-    COMPLAIN_REPLY = 7
+    COMPLAIN_REPLY = 7,
 }
 
 const documentSchema = new Schema<IDocument>(
@@ -31,7 +31,7 @@ const documentSchema = new Schema<IDocument>(
         name: {
             type: String,
             required: false,
-            trim: true
+            trim: true,
         },
         type: {
             type: Number,
@@ -39,53 +39,56 @@ const documentSchema = new Schema<IDocument>(
         },
         description: {
             type: String,
-            trim: true
+            trim: true,
         },
         fileUrl: {
             type: String,
-            required: true
+            required: true,
         },
         fileType: {
             type: String,
-            required: false
+            required: false,
         },
         fileSize: {
             type: Number,
-            required: false
+            required: false,
         },
         thumbnail: {
             type: String,
-            required: false
+            required: false,
         },
         user: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
-            required: true
+            required: true,
         },
         leave: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.LeaveModel,
-            required: false
+            required: false,
         },
         task: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.taskModel,
-            required: false
+            required: false,
         },
         complain: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.ComplainModel,
-            required: false
+            required: false,
         },
         isDeleted: {
             type: Number,
             default: 0,
-            comment: "0 -> No | 1 -> Yes"
-        }
+            comment: "0 -> No | 1 -> Yes",
+        },
     },
     {
-        timestamps: true
+        timestamps: true,
     }
 );
 
-export const Document = mongoose.model<IDocument>(AppStatic.modelConstants.DocumentModel, documentSchema); 
+export const Document = mongoose.model<IDocument>(
+    AppStatic.modelConstants.DocumentModel,
+    documentSchema
+);

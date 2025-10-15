@@ -29,7 +29,7 @@ export interface attendanceModelDoc {
             type: string;
             coordinates: [number, number];
         };
-    },
+    };
     checkOutLocation: {
         address: {
             fullAddress: string;
@@ -46,7 +46,7 @@ export interface attendanceModelDoc {
             type: string;
             coordinates: [number, number];
         };
-    },
+    };
     isDeleted: number;
 }
 
@@ -177,4 +177,4 @@ attendanceModelSchema.index({ "checkOutLocation.location": "2dsphere" });
 export const Attendance = model<attendanceModelDoc>(
     AppStatic.modelConstants.AttendanceModel,
     attendanceModelSchema
-); 
+);

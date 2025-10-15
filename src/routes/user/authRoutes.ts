@@ -48,20 +48,20 @@ const authRoutesArray: RouteProps[] = [
     path: "/forgot-password",
     handler: authController.forgotPassword,
     validation: validation("forgotPasswordValidator"),
-    middleware: [createRateLimiter("forgotPassword")]
+    middleware: [createRateLimiter("forgotPassword")],
   },
   {
-    method: 'post',
-    path: '/verify-otp',
+    method: "post",
+    path: "/verify-otp",
     handler: authController.verifyOtp,
-    validation: validation('verifyOtpValidator'),
+    validation: validation("verifyOtpValidator"),
   },
   {
-    method: 'post',
-    path: '/resend-otp',
+    method: "post",
+    path: "/resend-otp",
     handler: authController.resendOtp,
-    validation: validation('resendOtpValidator'),
-    middleware: [createRateLimiter("resendOtp")]
+    validation: validation("resendOtpValidator"),
+    middleware: [createRateLimiter("resendOtp")],
   },
   {
     method: "post",
@@ -76,19 +76,19 @@ const authRoutesArray: RouteProps[] = [
     validation: validation("changePasswordValidator"),
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_changes_password"], [UserType.SUPERVISOR]: ["company_changes_password"] })
-    ]
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_changes_password"], [UserType.SUPERVISOR]: ["company_changes_password"] }),
+    ],
   },
   {
-    method: 'get',
-    path: '/refresh-token',
+    method: "get",
+    path: "/refresh-token",
     handler: authController.refreshToken,
   },
   {
     method: "patch",
     path: "/log-out",
     handler: authController.logOut,
-    middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
+    middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES])],
   },
 ];
 

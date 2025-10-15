@@ -2,22 +2,21 @@ import { Request, Response } from "express";
 import { Permission } from "../../models/permissionModel";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { throwError } from "../../utils/handler/errorHandler";
-import { createUserActivity as adminActivity, getCompanyId, getSuperAdminId } from "../../utils/helper/userHelper";
-import { getDifferencesValue, describeChanges } from "../../utils/helper/diffHelper";
 import { StatusCodes } from "http-status-codes";
 import { UserPayload } from "../../utils/interface/user";
 import { UserType } from "../../utils/enum";
 
 async function addPermission(req: Request, res: Response) {
     try {
-        const { permissionName, moduleName_en, moduleName_ar, type, showName_en, showName_ar } = req.body;
+        const { permissionName, moduleName_en, moduleName_ar, type, showName_en, showName_ar } =
+            req.body;
         // await adminActivity(adminId, "permission.permission_add", "permission.permission_success(permissionName)");
         await Permission.create({
             type,
             permissionName,
             en: {
                 showName: showName_en || "",
-                moduleName: moduleName_en || ""
+                moduleName: moduleName_en || "",
             },
             ar: {
                 showName: showName_ar || "",
@@ -70,20 +69,21 @@ async function listPermission(req: Request, res: Response) {
         const lang: any = req.headers.lang || "en";
 
         // Fetch permissions
-        const permissions = await Permission.find({ status: 1, type, isDeleted: 0 })
-            .select("_id permissionName en ar");
+        const permissions = await Permission.find({ status: 1, type, isDeleted: 0 }).select(
+            "_id permissionName en ar"
+        );
 
         // Map permissions to include localized showName
-        const mappedPermissions = permissions.map(permission => ({
+        const mappedPermissions = permissions.map((permission) => ({
             _id: permission._id,
             permissionName: permission.permissionName,
             showName: lang === "ar" ? permission.ar.showName : permission.en.showName,
-            moduleName: lang === "ar" ? permission.ar.moduleName : permission.en.moduleName
+            moduleName: lang === "ar" ? permission.ar.moduleName : permission.en.moduleName,
         }));
 
         // Group by moduleName
         const groupedPermissions: Record<string, any[]> = {};
-        mappedPermissions.forEach(permission => {
+        mappedPermissions.forEach((permission) => {
             const module_name = permission.moduleName;
             if (!groupedPermissions[module_name]) {
                 groupedPermissions[module_name] = [];
@@ -110,7 +110,7 @@ async function listPermission(req: Request, res: Response) {
 
 async function editPermission(req: Request, res: Response) {
     try {
-        const { id, permissionName, showName_en, showName_ar, moduleName_en, moduleName_ar, } = req.body;
+        const { id, permissionName, showName_en, showName_ar, moduleName_en, moduleName_ar } = req.body;
         const { userType } = req.user as UserPayload;
         let type = 0;
 
@@ -120,7 +120,9 @@ async function editPermission(req: Request, res: Response) {
         if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
             type = 2;
         }
-        const permissions = await Permission.findOne({ _id: id, type }).select('permissionName showName moduleName');
+        const permissions = await Permission.findOne({ _id: id, type }).select(
+            "permissionName showName moduleName"
+        );
         if (!permissions) return throwError("permission.Permission_not_found", StatusCodes.NOT_FOUND);
         // if (existingPermission) { return throwError("permission.Permission_name_already_exists", StatusCodes.CONFLICT) }
         await Permission.findOneAndUpdate(
@@ -129,7 +131,7 @@ async function editPermission(req: Request, res: Response) {
                 permissionName,
                 en: {
                     showName: showName_en || "",
-                    moduleName: moduleName_en || ""
+                    moduleName: moduleName_en || "",
                 },
                 ar: {
                     showName: showName_ar || "",
@@ -137,7 +139,7 @@ async function editPermission(req: Request, res: Response) {
                 },
             },
             { new: true }
-        ).select('permissionName showName moduleName');
+        ).select("permissionName showName moduleName");
         // const differences = await getDifferencesValue(permissions, updatedPermission);
         // if (Object.keys(differences).length !== 0) {
         //     const description = describeChanges(differences);

@@ -5,7 +5,6 @@ import mongoose, { Types } from "mongoose";
 import {
   findActiveUserByCompany,
   findShiftByCompany,
-  findUserByType,
   getCompanyId,
 } from "../../utils/helper/userHelper";
 import {
@@ -34,26 +33,28 @@ import { determineAttendanceStatus } from "../../cronjobs/dailyAttendanceCronSer
 async function createScheduling(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
-    const { shiftId, guardId, siteId, fromDate, toDate, instructions } =
-      req.body;
-    const { _id: assignedBy, userType } = req.user as UserPayload
+    const { shiftId, guardId, siteId, fromDate, toDate, instructions } = req.body;
+    const { _id: assignedBy, userType } = req.user as UserPayload;
 
     // Fetch shift details
     const shift = await Shifting.findById(shiftId);
     // Check if scheduling is for today
-    const today = moment().startOf('day');
-    const schedulingDate = moment(fromDate).startOf('day');
-    if (schedulingDate.isSame(today, 'day')) {
+    const today = moment().startOf("day");
+    const schedulingDate = moment(fromDate).startOf("day");
+    if (schedulingDate.isSame(today, "day")) {
       // Combine today's date with shift start time
-      const shiftStartDateTime = moment(`${today.format('YYYY-MM-DD')} ${shift.startTime}`, 'YYYY-MM-DD HH:mm');
+      const shiftStartDateTime = moment(
+        `${today.format("YYYY-MM-DD")} ${shift.startTime}`,
+        "YYYY-MM-DD HH:mm"
+      );
       if (moment().isAfter(shiftStartDateTime)) {
         return throwError("scheduling.Cannot_schedule_for_today", StatusCodes.BAD_REQUEST);
       }
     }
 
     // Convert dates to UTC start of day
-    const utcFromDate = moment(fromDate).startOf('day').utc().toDate();
-    const utcToDate = moment(toDate).endOf('day').utc().toDate();
+    const utcFromDate = moment(fromDate).startOf("day").utc().toDate();
+    const utcToDate = moment(toDate).endOf("day").utc().toDate();
 
     // validate body
     await validateSchedulingData(companyId, {
@@ -68,11 +69,7 @@ async function createScheduling(req: Request, res: Response) {
       fromDate: utcFromDate,
       toDate: utcToDate,
     });
-    if (hasConflict)
-      return throwError(
-        "scheduling.Conflict_guard_shift",
-        StatusCodes.NOT_FOUND
-      );
+    if (hasConflict) return throwError("scheduling.Conflict_guard_shift", StatusCodes.NOT_FOUND);
 
     // Validate instructions if provided
     await validateInstructions(instructions, siteId);
@@ -95,7 +92,7 @@ async function createScheduling(req: Request, res: Response) {
       guardId,
       scheduling._id.toString(),
       utcFromDate,
-      utcToDate,
+      utcToDate
     );
 
     await Promise.all([
@@ -104,24 +101,18 @@ async function createScheduling(req: Request, res: Response) {
         recipientId: guardId,
         senderType: userType,
         recipientType: UserType.GUARD,
-        scheduling: scheduling
+        scheduling: scheduling,
       }),
       sendSchedulingNotification({
         senderId: assignedBy.toString(),
         recipientId: siteId,
         senderType: userType,
         recipientType: UserType.SITES,
-        scheduling: scheduling
+        scheduling: scheduling,
       }),
     ]);
 
-
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "scheduling.Scheduling_created"
-    );
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "scheduling.Scheduling_created");
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -153,18 +144,14 @@ async function getAllScheduling(req: Request, res: Response) {
       isDeleted: 0,
     };
 
-    if (guardId && Types.ObjectId.isValid(guardId))
-      match.guardId = new Types.ObjectId(guardId);
-    if (siteId && Types.ObjectId.isValid(siteId))
-      match.siteId = new Types.ObjectId(siteId);
-    if (shiftId && Types.ObjectId.isValid(shiftId))
-      match.shiftId = new Types.ObjectId(shiftId);
-    if (isCancel !== undefined && !isNaN(parseInt(isCancel)))
-      match.isCancel = parseInt(isCancel);
+    if (guardId && Types.ObjectId.isValid(guardId)) match.guardId = new Types.ObjectId(guardId);
+    if (siteId && Types.ObjectId.isValid(siteId)) match.siteId = new Types.ObjectId(siteId);
+    if (shiftId && Types.ObjectId.isValid(shiftId)) match.shiftId = new Types.ObjectId(shiftId);
+    if (isCancel !== undefined && !isNaN(parseInt(isCancel))) match.isCancel = parseInt(isCancel);
     if (fromDate || toDate) {
       match.fromDate = {};
-      if (fromDate) match.fromDate.$gte = moment(fromDate).startOf('day').utc().toDate();
-      if (toDate) match.fromDate.$lte = moment(toDate).endOf('day').utc().toDate();
+      if (fromDate) match.fromDate.$gte = moment(fromDate).startOf("day").utc().toDate();
+      if (toDate) match.fromDate.$lte = moment(toDate).endOf("day").utc().toDate();
     }
 
     const pipeline: any[] = [
@@ -342,14 +329,11 @@ async function getSchedules(req: Request, res: Response) {
 
     // Validate fromDate and toDate
     if (fromDate && toDate) {
-      const fromDateObj = moment(fromDate).startOf('day').utc().toDate();
-      const toDateObj = moment(toDate).endOf('day').utc().toDate();
+      const fromDateObj = moment(fromDate).startOf("day").utc().toDate();
+      const toDateObj = moment(toDate).endOf("day").utc().toDate();
 
       if (fromDateObj > toDateObj) {
-        return throwError(
-          "scheduling.FromDate_must_be_less_than_ToDate",
-          StatusCodes.BAD_REQUEST
-        );
+        return throwError("scheduling.FromDate_must_be_less_than_ToDate", StatusCodes.BAD_REQUEST);
       }
     }
 
@@ -368,8 +352,8 @@ async function getSchedules(req: Request, res: Response) {
     // Date range filter
     if (fromDate || toDate) {
       if (fromDate && toDate) {
-        const utcFromDate = moment(fromDate).startOf('day').utc().toDate();
-        const utcToDate = moment(toDate).endOf('day').utc().toDate();
+        const utcFromDate = moment(fromDate).startOf("day").utc().toDate();
+        const utcToDate = moment(toDate).endOf("day").utc().toDate();
         match.$or = [
           { fromDate: { $gte: utcFromDate, $lte: utcToDate } },
           { toDate: { $gte: utcFromDate, $lte: utcToDate } },
@@ -379,9 +363,9 @@ async function getSchedules(req: Request, res: Response) {
           },
         ];
       } else if (fromDate) {
-        match.fromDate = { $gte: moment(fromDate).startOf('day').utc().toDate() };
+        match.fromDate = { $gte: moment(fromDate).startOf("day").utc().toDate() };
       } else if (toDate) {
-        match.toDate = { $lte: moment(toDate).endOf('day').utc().toDate() };
+        match.toDate = { $lte: moment(toDate).endOf("day").utc().toDate() };
       }
     }
 
@@ -524,14 +508,13 @@ async function validateRunningSchedulingUpdate(
     guardId?: string;
     fromDate?: Date;
     toDate?: Date;
-    isValidDate?: boolean
+    isValidDate?: boolean;
   }
-): Promise<{ isRunning: boolean, allowedUpdates: Partial<typeof updateData> }> {
+): Promise<{ isRunning: boolean; allowedUpdates: Partial<typeof updateData> }> {
   const today = moment().startOf("day").utc();
 
   const originalIsRunning =
-    moment(scheduling.fromDate).isSameOrBefore(today) &&
-    moment(scheduling.toDate).isAfter(today);
+    moment(scheduling.fromDate).isSameOrBefore(today) && moment(scheduling.toDate).isAfter(today);
 
   if (!originalIsRunning) {
     return { isRunning: false, allowedUpdates: updateData }; // allow full update
@@ -563,17 +546,19 @@ async function validateRunningSchedulingUpdate(
 // Update Scheduling
 async function updateScheduling(req: Request, res: Response) {
   try {
-    const { schedulingId, siteId, shiftId, guardId, fromDate, toDate, instructions } =
-      req.body;
+    const { schedulingId, siteId, shiftId, guardId, fromDate, toDate, instructions } = req.body;
 
     // Fetch shift details
     const shift = await Shifting.findById(shiftId);
     // Check if scheduling is for today
-    const today = moment().startOf('day');
-    const schedulingDate = moment(fromDate).startOf('day');
-    if (schedulingDate.isSame(today, 'day')) {
+    const today = moment().startOf("day");
+    const schedulingDate = moment(fromDate).startOf("day");
+    if (schedulingDate.isSame(today, "day")) {
       // Combine today's date with shift start time
-      const shiftStartDateTime = moment(`${today.format('YYYY-MM-DD')} ${shift.startTime}`, 'YYYY-MM-DD HH:mm');
+      const shiftStartDateTime = moment(
+        `${today.format("YYYY-MM-DD")} ${shift.startTime}`,
+        "YYYY-MM-DD HH:mm"
+      );
       if (moment().isAfter(shiftStartDateTime)) {
         return throwError("scheduling.Cannot_schedule_for_today", StatusCodes.BAD_REQUEST);
       }
@@ -582,10 +567,7 @@ async function updateScheduling(req: Request, res: Response) {
     const companyId: any = await getCompanyId(req);
 
     if (fromDate > toDate) {
-      return throwError(
-        "scheduling.FromDate_must_be_less_than_ToDate",
-        StatusCodes.BAD_REQUEST
-      );
+      return throwError("scheduling.FromDate_must_be_less_than_ToDate", StatusCodes.BAD_REQUEST);
     }
 
     // Find scheduling
@@ -596,25 +578,21 @@ async function updateScheduling(req: Request, res: Response) {
       isDeleted: 0,
     });
 
-    if (!scheduling)
-      return throwError(
-        "scheduling.Scheduling_Not_found",
-        StatusCodes.NOT_FOUND
-      );
+    if (!scheduling) return throwError("scheduling.Scheduling_Not_found", StatusCodes.NOT_FOUND);
 
     // Validate instructions if provided
     await validateInstructions(instructions, siteId);
 
     // Convert dates to UTC if provided
-    const utcFromDate = fromDate ? moment(fromDate).startOf('day').utc().toDate() : undefined;
-    const utcToDate = toDate ? moment(toDate).endOf('day').utc().toDate() : undefined;
+    const utcFromDate = fromDate ? moment(fromDate).startOf("day").utc().toDate() : undefined;
+    const utcToDate = toDate ? moment(toDate).endOf("day").utc().toDate() : undefined;
 
     // Check if it's a running scheduling update
     const { isRunning, allowedUpdates } = await validateRunningSchedulingUpdate(scheduling, {
       shiftId,
       guardId,
       fromDate: utcFromDate,
-      toDate: utcToDate
+      toDate: utcToDate,
     });
     if (isRunning) {
       const todayStart = moment().startOf("day").utc().toDate();
@@ -630,12 +608,15 @@ async function updateScheduling(req: Request, res: Response) {
       // Apply updates to scheduling
       if (allowedUpdates.toDate) scheduling.toDate = allowedUpdates.toDate;
       if (instructions) scheduling.instructions = instructions;
-      const isUpdateFromDate = moment(utcFromDate).isSame(scheduling?.fromDate)
-      if (attendance && (!isUpdateFromDate || shiftId !== scheduling.shiftId.toString() || guardId !== scheduling.guardId.toString() || siteId !== scheduling.siteId.toString())) {
-        return throwError(
-          "scheduling.Cannot_update_running_scheduling",
-          StatusCodes.CONFLICT
-        );
+      const isUpdateFromDate = moment(utcFromDate).isSame(scheduling?.fromDate);
+      if (
+        attendance &&
+        (!isUpdateFromDate ||
+          shiftId !== scheduling.shiftId.toString() ||
+          guardId !== scheduling.guardId.toString() ||
+          siteId !== scheduling.siteId.toString())
+      ) {
+        return throwError("scheduling.Cannot_update_running_scheduling", StatusCodes.CONFLICT);
       } else if (!attendance) {
         // Only update shiftId if guard has not checked in today
         if (allowedUpdates.fromDate) scheduling.fromDate = allowedUpdates.fromDate;
@@ -707,14 +688,8 @@ async function updateScheduling(req: Request, res: Response) {
         );
       }
 
-      return prepareSuccessResponse(
-        StatusCodes.OK,
-        req,
-        res,
-        "scheduling.Scheduling_updated"
-      );
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "scheduling.Scheduling_updated");
     }
-
 
     // For non-running scheduling, proceed with normal update
     // Final values for validation and conflict check
@@ -739,10 +714,7 @@ async function updateScheduling(req: Request, res: Response) {
     });
 
     if (hasConflict) {
-      return throwError(
-        "scheduling.Conflict_guard_shift",
-        StatusCodes.CONFLICT
-      );
+      return throwError("scheduling.Conflict_guard_shift", StatusCodes.CONFLICT);
     }
 
     // Proceed with update if no conflict
@@ -764,12 +736,7 @@ async function updateScheduling(req: Request, res: Response) {
       scheduling.toDate
     );
 
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "scheduling.Scheduling_updated"
-    );
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "scheduling.Scheduling_updated");
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -789,16 +756,15 @@ async function hasSameDayCheckIn(schedulingId: string): Promise<boolean> {
 
   const today = moment.utc().startOf("day");
 
-  return attendance.some(att =>
-    moment.utc(att.checkIn).isSame(today, "day")
-  );
+  return attendance.some((att) => moment.utc(att.checkIn).isSame(today, "day"));
 }
 
 // Cancel Scheduling
 async function cancelScheduling(req: Request, res: Response) {
   try {
     const schedulingId = req.query.schedulingId as string;
-    if (!mongoose.Types.ObjectId.isValid(schedulingId)) return throwError("validation.schedulingId_invalid", StatusCodes.NOT_FOUND);
+    if (!mongoose.Types.ObjectId.isValid(schedulingId))
+      return throwError("validation.schedulingId_invalid", StatusCodes.NOT_FOUND);
 
     const companyId: any = await getCompanyId(req);
     const scheduling = await Scheduling.findOne({
@@ -806,11 +772,7 @@ async function cancelScheduling(req: Request, res: Response) {
       companyId: new Types.ObjectId(companyId),
       isDeleted: 0,
     });
-    if (!scheduling)
-      return throwError(
-        "scheduling.Scheduling_Not_found",
-        StatusCodes.NOT_FOUND
-      );
+    if (!scheduling) return throwError("scheduling.Scheduling_Not_found", StatusCodes.NOT_FOUND);
 
     // Toggle isCancel status
     const newIsCancelStatus = scheduling.isCancel === 1 ? 2 : 1;
@@ -840,11 +802,7 @@ async function cancelScheduling(req: Request, res: Response) {
         toDate: scheduling.toDate,
         schedulingId: scheduling._id.toString(),
       });
-      if (hasConflict)
-        return throwError(
-          "scheduling.Conflict_guard_shift",
-          StatusCodes.NOT_FOUND
-        );
+      if (hasConflict) return throwError("scheduling.Conflict_guard_shift", StatusCodes.NOT_FOUND);
       await updateDailyAttendanceForSchedule(
         companyId,
         scheduling.guardId.toString(),
@@ -897,9 +855,7 @@ async function deleteScheduling(req: Request, res: Response) {
   try {
     const schedulingId = req.query.schedulingId as string;
     if (!mongoose.Types.ObjectId.isValid(schedulingId)) {
-      return res
-        .status(400)
-        .json({ message: req.t("validation.schedulingId_invalid") });
+      return res.status(400).json({ message: req.t("validation.schedulingId_invalid") });
     }
 
     const companyId: any = await getCompanyId(req);
@@ -911,10 +867,7 @@ async function deleteScheduling(req: Request, res: Response) {
     });
 
     if (!scheduling) {
-      return throwError(
-        "scheduling.Scheduling_Not_found",
-        StatusCodes.NOT_FOUND
-      );
+      return throwError("scheduling.Scheduling_Not_found", StatusCodes.NOT_FOUND);
     }
 
     // Check if guard has already checked in and out for this scheduling
@@ -938,13 +891,7 @@ async function deleteScheduling(req: Request, res: Response) {
       true // isCancelled = true
     );
 
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "scheduling.Deleted_successfully"
-    );
-
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "scheduling.Deleted_successfully");
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -962,7 +909,6 @@ async function checkGuardShiftConflict({
   toDate,
   schedulingId,
 }: CheckConflictOptions): Promise<boolean> {
-
   // Get all existing scheduling entries for this guard that overlap the new range
   const existingSchedulings = await Scheduling.find({
     guardId,
@@ -1002,18 +948,13 @@ async function validateSchedulingData(
     if (!guard) throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
 
     // Get guard's join date from the database
-    const guardDetails = await Guard.findOne({ user: guardId })
-      .select("joinDate")
-      .lean();
+    const guardDetails = await Guard.findOne({ user: guardId }).select("joinDate").lean();
     if (guardDetails && fromDate && guardDetails.joinDate) {
-      const joinDate = moment(guardDetails.joinDate).startOf('day').utc().toDate();
-      const schedulingDate = moment(fromDate).startOf('day').utc().toDate();
+      const joinDate = moment(guardDetails.joinDate).startOf("day").utc().toDate();
+      const schedulingDate = moment(fromDate).startOf("day").utc().toDate();
 
       if (schedulingDate < joinDate) {
-        throwError(
-          "scheduling.Cannot_schedule_before_join_date",
-          StatusCodes.BAD_REQUEST
-        );
+        throwError("scheduling.Cannot_schedule_before_join_date", StatusCodes.BAD_REQUEST);
       }
     }
   }
@@ -1024,10 +965,7 @@ async function validateSchedulingData(
   }
 }
 
-async function validateInstructions(
-  instructions: string[],
-  siteId: string | mongoose.ObjectId
-) {
+async function validateInstructions(instructions: string[], siteId: string | mongoose.ObjectId) {
   // Validate instructions if provided
   if (instructions && Array.isArray(instructions)) {
     // Validate each instruction belongs to the site
@@ -1038,10 +976,7 @@ async function validateInstructions(
     });
 
     if (siteInstructions.length !== instructions.length) {
-      return throwError(
-        "instruction.Invalid_instructions",
-        StatusCodes.BAD_REQUEST
-      );
+      return throwError("instruction.Invalid_instructions", StatusCodes.BAD_REQUEST);
     }
   }
 }
@@ -1052,8 +987,8 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
     // const now = moment().utc();
     // const startOfDay = now.clone().startOf("day").toDate();
     // const endOfDay = now.clone().endOf("day").toDate();
-    const startOfDay = moment().startOf('day').utc().toDate();
-    const endOfDay = moment().endOf('day').utc().toDate();
+    const startOfDay = moment().startOf("day").utc().toDate();
+    const endOfDay = moment().endOf("day").utc().toDate();
 
     const pipeline: any[] = [
       {

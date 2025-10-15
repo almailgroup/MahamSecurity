@@ -17,7 +17,7 @@ const guardRoutesArray: RouteProps[] = [
         validation: validation("guardTypeValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_add"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_add"] }),
         ],
     },
     {
@@ -26,8 +26,8 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardTypeController.getGuardTypes,
         middleware: [
             JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list"] })
-        ]
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list"] }),
+        ],
     },
     {
         method: "put",
@@ -36,7 +36,7 @@ const guardRoutesArray: RouteProps[] = [
         validation: validation("updateGuardTypeValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_update"] }),
         ],
     },
     {
@@ -45,7 +45,7 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardTypeController.deleteGuardType,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_delete"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_delete"] }),
         ],
     },
     {
@@ -54,7 +54,7 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardTypeController.activeGuardTypes,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_update"] }),
         ],
     },
     {
@@ -74,7 +74,7 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardController.getAllGuards,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_guard_list"], [UserType.SUPERVISOR]: ["guard_list"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_guard_list"], [UserType.SUPERVISOR]: ["guard_list"] }),
         ],
     },
     {
@@ -83,7 +83,10 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardController.getGuardById,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_guard_list", "company_guard_view"], [UserType.SUPERVISOR]: ["guard_view"] })
+            checkUserPermissionMiddleware({
+                [UserType.SUB_ADMIN]: ["company_list", "company_guard_list", "company_guard_view"],
+                [UserType.SUPERVISOR]: ["guard_view"],
+            }),
         ],
     },
     {
@@ -93,7 +96,7 @@ const guardRoutesArray: RouteProps[] = [
         validation: validation("guardupdateValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_update"] }),
         ],
     },
     {
@@ -102,7 +105,7 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardController.deleteGuard,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_delete"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_delete"] }),
         ],
     },
     {
@@ -111,7 +114,7 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardController.updateGaurdStatus,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_update"] }),
         ],
     },
 ];

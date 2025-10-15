@@ -1,15 +1,15 @@
-import mongoose, { Schema, Document, model } from 'mongoose';
-import AppStatic from '../utils/common/AppStatic';
-import { NotificationType, UserType } from '../utils/enum';
+import mongoose, { Schema, model } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
+import { NotificationType, UserType } from "../utils/enum";
 
 export interface INotification {
   userId: String;
   senderId: String;
   // title: String;
-  message?: String,
+  message?: String;
   notificationType: number;
-  userType: number,
-  senderType: number,
+  userType: number;
+  senderType: number;
   location?: {
     type?: string;
     coordinates: [number, number];
@@ -27,8 +27,8 @@ export interface INotification {
   schedulingId?: string | mongoose.ObjectId;
   complainId?: string | mongoose.ObjectId;
   ticketId?: string | mongoose.ObjectId;
-  taskStatus?: number
-  complainStatus?: number
+  taskStatus?: number;
+  complainStatus?: number;
   isRead?: Boolean;
 }
 
@@ -36,43 +36,43 @@ const notificationSchema = new Schema<INotification>(
   {
     userId: {
       type: mongoose.Types.ObjectId,
-      ref: AppStatic.modelConstants.UserModel
+      ref: AppStatic.modelConstants.UserModel,
     },
     senderId: {
       type: mongoose.Types.ObjectId,
-      ref: AppStatic.modelConstants.UserModel
+      ref: AppStatic.modelConstants.UserModel,
     },
     // title: {
     //   type: String
     // },
     message: {
-      type: String
+      type: String,
     },
     taskId: {
       type: mongoose.Types.ObjectId,
-      ref: AppStatic.modelConstants.scheduledTaskModel
+      ref: AppStatic.modelConstants.scheduledTaskModel,
     },
     leaveId: {
       type: mongoose.Types.ObjectId,
-      ref: AppStatic.modelConstants.LeaveModel
+      ref: AppStatic.modelConstants.LeaveModel,
     },
     schedulingId: {
       type: mongoose.Types.ObjectId,
-      ref: AppStatic.modelConstants.SchedulingModel
+      ref: AppStatic.modelConstants.SchedulingModel,
     },
     complainId: {
       type: mongoose.Types.ObjectId,
-      ref: AppStatic.modelConstants.ComplainModel
+      ref: AppStatic.modelConstants.ComplainModel,
     },
     ticketId: {
       type: mongoose.Types.ObjectId,
-      ref: AppStatic.modelConstants.ComplainModel
+      ref: AppStatic.modelConstants.ComplainModel,
     },
     taskStatus: {
-      type: Number
+      type: Number,
     },
-    complainStatus:{
-      type: Number
+    complainStatus: {
+      type: Number,
     },
     notificationType: {
       type: Number,
@@ -80,11 +80,11 @@ const notificationSchema = new Schema<INotification>(
     },
     userType: {
       type: Number,
-      enum: UserType
-    }, 
+      enum: UserType,
+    },
     senderType: {
       type: Number,
-      enum: UserType
+      enum: UserType,
     },
     location: {
       type: {
@@ -106,11 +106,11 @@ const notificationSchema = new Schema<INotification>(
     },
     isRead: {
       type: Boolean,
-      default: false
+      default: false,
     },
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 notificationSchema.index({ location: "2dsphere" });

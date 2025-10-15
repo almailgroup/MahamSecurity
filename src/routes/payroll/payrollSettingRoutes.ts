@@ -15,7 +15,7 @@ const payrollSettingRoutesArray: RouteProps[] = [
         validation: validation("payrollSettingValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_setting_add"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_setting_add"] }),
         ],
     },
     {
@@ -24,7 +24,7 @@ const payrollSettingRoutesArray: RouteProps[] = [
         handler: payrollSettingController.getAllPayrollSettings,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list"] }),
         ],
     },
     {
@@ -40,7 +40,7 @@ const payrollSettingRoutesArray: RouteProps[] = [
         validation: validation("updatePayrollSettingValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_setting_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_setting_update"] }),
         ],
     },
     {
@@ -50,7 +50,7 @@ const payrollSettingRoutesArray: RouteProps[] = [
         validation: validation("updateMultipleBankDetailsValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
         ],
     },
 ];

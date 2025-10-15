@@ -44,7 +44,7 @@ export interface INewSalary extends Document {
   bonus: number;
   taxAmount: number;
   finalSalary: number;
-  status: SalaryStatus;  // 0: Pending, 1: Released
+  status: SalaryStatus; // 0: Pending, 1: Released
   releasedAt?: Date;
   releasedBy?: mongoose.Types.ObjectId;
   isSalaryGiven: boolean;

@@ -1,4 +1,3 @@
-import { Request } from "express";
 import { User } from "../models/userModel";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../utils/handler/errorHandler";
@@ -18,16 +17,14 @@ export const PACKAGE_CHECK_USER_TYPES = [
 
 // package check
 const validateCompanyPackage = async (user: any, auth: boolean = false) => {
-  const companyId =
-    user?.userType === UserType.COMPANY ? user._id : user?.companyId;
+  const companyId = user?.userType === UserType.COMPANY ? user._id : user?.companyId;
 
-  if (!companyId)
-    throw throwError("company.Company_not_found", StatusCodes.FORBIDDEN);
+  if (!companyId) throw throwError("company.Company_not_found", StatusCodes.FORBIDDEN);
 
   const company = await User.findOne({
     _id: companyId,
     userType: UserType.COMPANY,
-    isDeleted: 0
+    isDeleted: 0,
   });
 
   if (company?.isActive !== 1) {
@@ -41,9 +38,7 @@ const validateCompanyPackage = async (user: any, auth: boolean = false) => {
   const companyExpiryDate = moment(company?.expiryDate).endOf("day").toDate();
 
   if (company?.expiryDate && today > companyExpiryDate) {
-    const errorKey = [UserType.COMPANY, UserType.SUPERVISOR].includes(
-      user.userType
-    )
+    const errorKey = [UserType.COMPANY, UserType.SUPERVISOR].includes(user.userType)
       ? "error.expiry_date_in_past"
       : "error.Contact_company_expire_package";
 

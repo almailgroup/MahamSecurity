@@ -33,38 +33,38 @@ import cmsRouter from "./cms/cmsRouter";
 import settingRouter from "./setting/settingRouter";
 
 const router = Router();
-router.post('/upload-file', use(uploadHelper.uploadFiles))
+router.post("/upload-file", use(uploadHelper.uploadFiles));
 // router.delete('/remove-file', use(uploadHelper.removeFile))
 
 router.use("/user", userRoutes);
-router.use('/gaurd', guardRoutes)
-router.use('/company', companyRouter)
-router.use('/email-smtp', emailSmtpRouter)
-router.use('/instruction', instructionRouter)
-router.use('/site', siteRouter)
-router.use('/visitor', visitorRoutes)
-router.use('/package', packageRouter)
-router.use('/shifting', shiftingRouter)
-router.use('/scheduling', schedulingRouter)
-router.use('/countries', countryRouter)
-router.use('/leave-policy', leavePolicyRouter)
-router.use('/leave-setting', leaveSettingRouter)
-router.use('/attendance', attendanceRoutes)
-router.use('/leave', leaveRoutes)
-router.use('/holiday-setting', holidaySettingRouter)
-router.use('/sos', sosRoutes)
-router.use('/availability-setting',availabilitySettingRouter)
-router.use('/note', noteRoutes)
-router.use('/support', supportTicketRoutes)
-router.use('/payroll', payrollRouter)
-router.use('/tax', taxSettingRouter)
-router.use('/task', taskRouter)
-router.use('/permission', permissionRoutes)
-router.use('/role',roleRoutes)
-router.use('/dashboard', dashboardRouter)
-router.use('/notification', notificationRoutes)
-router.use("/complain", complainRoutes)
-router.use("/cms", cmsRouter)
-router.use("/setting",settingRouter)
+router.use("/gaurd", guardRoutes);
+router.use("/company", companyRouter);
+router.use("/email-smtp", emailSmtpRouter);
+router.use("/instruction", instructionRouter);
+router.use("/site", siteRouter);
+router.use("/visitor", visitorRoutes);
+router.use("/package", packageRouter);
+router.use("/shifting", shiftingRouter);
+router.use("/scheduling", schedulingRouter);
+router.use("/countries", countryRouter);
+router.use("/leave-policy", leavePolicyRouter);
+router.use("/leave-setting", leaveSettingRouter);
+router.use("/attendance", attendanceRoutes);
+router.use("/leave", leaveRoutes);
+router.use("/holiday-setting", holidaySettingRouter);
+router.use("/sos", sosRoutes);
+router.use("/availability-setting", availabilitySettingRouter);
+router.use("/note", noteRoutes);
+router.use("/support", supportTicketRoutes);
+router.use("/payroll", payrollRouter);
+router.use("/tax", taxSettingRouter);
+router.use("/task", taskRouter);
+router.use("/permission", permissionRoutes);
+router.use("/role", roleRoutes);
+router.use("/dashboard", dashboardRouter);
+router.use("/notification", notificationRoutes);
+router.use("/complain", complainRoutes);
+router.use("/cms", cmsRouter);
+router.use("/setting", settingRouter);
 
 export default router;

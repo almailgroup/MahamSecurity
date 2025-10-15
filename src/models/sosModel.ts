@@ -31,10 +31,10 @@ const sosModelSchema = new Schema<sosModelDoc>(
         alertType: {
             type: String,
             enum: ["emergency"],
-            default: "emergency"
+            default: "emergency",
         },
         alertTime: {
-            type: Date
+            type: Date,
         },
         address: {
             fullAddress: String,
@@ -65,9 +65,6 @@ const sosModelSchema = new Schema<sosModelDoc>(
     },
     { timestamps: true }
 );
-sosModelSchema.index({ "location": "2dsphere" });
+sosModelSchema.index({ location: "2dsphere" });
 
-export const sos = model<sosModelDoc>(
-    AppStatic.modelConstants.SosModel,
-    sosModelSchema
-); 
+export const sos = model<sosModelDoc>(AppStatic.modelConstants.SosModel, sosModelSchema);

@@ -2,7 +2,7 @@ import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 
 export interface companyModelDoc {
-  company: mongoose.ObjectId
+  company: mongoose.ObjectId;
   isDeleted: number;
   companyName: string;
   address: {
@@ -54,7 +54,7 @@ const companyModelSchema = new Schema<companyModelDoc>(
     logo: { type: String },
     lightLogo: { type: String },
     favicon: { type: String },
-    salaryUpdateAt: { type: Date }
+    salaryUpdateAt: { type: Date },
   },
   { timestamps: true }
 );

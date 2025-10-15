@@ -52,7 +52,8 @@ export interface SendEmailOtp {
 const sendEmailOtp = async (data: SendEmailOtp) => {
   try {
     const webOrgName = webName;
-    const webOrgMail = `"${data.userType === UserType.COMPANY ? webOrgName : data.cmpName || webOrgName}" <${data.userType === UserType.COMPANY ? smtpFromEmail : data.cmpEmail || smtpFromEmail}>`;
+    const webOrgMail = `"${data.userType === UserType.COMPANY ? webOrgName : data.cmpName || webOrgName
+      }" <${data.userType === UserType.COMPANY ? smtpFromEmail : data.cmpEmail || smtpFromEmail}>`;
 
     // Set template path and subject
     const location_file = path.join(
@@ -82,34 +83,44 @@ const sendEmailOtp = async (data: SendEmailOtp) => {
 
     switch (mailClient) {
       case "client":
-        ejs.renderFile(location_file, { email: data.email, name: data.name, otp: data.otp, userType: data.userType, webOrgName, verificationType: data.tokenVerificationType }, async function (err: any, htmlBody: any) {
-          if (err) {
-            console.log(err);
-          } else {
-            client
-              .sendMail({
-                from: {
-                  address: webOrgMail,
-                  name: webOrgName,
-                },
-                to: [
-                  {
-                    email_address: {
-                      address: data.email,
-                    },
+        ejs.renderFile(
+          location_file,
+          {
+            email: data.email,
+            name: data.name,
+            otp: data.otp,
+            userType: data.userType,
+            webOrgName,
+            verificationType: data.tokenVerificationType,
+          },
+          async function (err: any, htmlBody: any) {
+            if (err) {
+              console.log(err);
+            } else {
+              client
+                .sendMail({
+                  from: {
+                    address: webOrgMail,
+                    name: webOrgName,
                   },
-                ],
-                subject: subject,
-                htmlbody: htmlBody,
-              })
-              .then((resp: any) => {
-                console.log("Email sent:", resp?.request_id);
-              })
-              .catch((err: any) => {
-                console.log("Email_err --->:", err.error.details);
-              });
+                  to: [
+                    {
+                      email_address: {
+                        address: data.email,
+                      },
+                    },
+                  ],
+                  subject: subject,
+                  htmlbody: htmlBody,
+                })
+                .then((resp: any) => {
+                  console.log("Email sent:", resp?.request_id);
+                })
+                .catch((err: any) => {
+                  console.log("Email_err --->:", err.error.details);
+                });
+            }
           }
-        }
         );
         break;
 
@@ -145,38 +156,47 @@ export interface SendPayslip {
 const sendPayslip = async (data: SendPayslip) => {
   let location_file = path.join(__dirname, "/sendPayslipMail.ejs");
   const webOrgName = webName;
-  const subject = `Payslip for ${data.month} ${data.year}`
+  const subject = `Payslip for ${data.month} ${data.year}`;
   switch (mailClient.toLowerCase()) {
     case "client":
       try {
-        ejs.renderFile(location_file, { email: data.email, name: data.name, month: data.month, year: data.year, webOrgName }, async function (err: any, htmlBody: any) {
-          if (err) {
-            console.log(err);
-          } else {
-            client
-              .sendMail({
-                from: {
-                  address: data.from,
-                  name: webOrgName,
-                },
-                to: [
-                  {
-                    email_address: {
-                      address: data.to,
-                    },
+        ejs.renderFile(
+          location_file,
+          {
+            email: data.email,
+            name: data.name,
+            month: data.month,
+            year: data.year,
+            webOrgName,
+          },
+          async function (err: any, htmlBody: any) {
+            if (err) {
+              console.log(err);
+            } else {
+              client
+                .sendMail({
+                  from: {
+                    address: data.from,
+                    name: webOrgName,
                   },
-                ],
-                subject: subject,
-                htmlbody: htmlBody,
-              })
-              .then((resp: any) => {
-                console.log("Email sent:", resp?.request_id);
-              })
-              .catch((err: any) => {
-                console.log("Email_err --->:", err.error.details);
-              });
+                  to: [
+                    {
+                      email_address: {
+                        address: data.to,
+                      },
+                    },
+                  ],
+                  subject: subject,
+                  htmlbody: htmlBody,
+                })
+                .then((resp: any) => {
+                  console.log("Email sent:", resp?.request_id);
+                })
+                .catch((err: any) => {
+                  console.log("Email_err --->:", err.error.details);
+                });
+            }
           }
-        }
         );
       } catch (error: any) {
         console.log("Client Email error:", error?.error?.details || error);
@@ -184,19 +204,27 @@ const sendPayslip = async (data: SendPayslip) => {
     case "smtp":
     default:
       try {
-        const htmlBody = await ejs.renderFile(location_file, { month: data.month, year: data.year, webOrgName: webOrgName, name: data?.name });
+        const htmlBody = await ejs.renderFile(location_file, {
+          month: data.month,
+          year: data.year,
+          webOrgName: webOrgName,
+          name: data?.name,
+        });
         const info = await transporter.sendMail({
           from: data.from,
           to: data.to,
           subject: subject,
           html: htmlBody,
-          attachments: data.filename && data.uploadFilePath ? [
-            {
-              filename: data.filename,
-              path: data.uploadFilePath,
-              contentType: "application/pdf",
-            },
-          ] : [],
+          attachments:
+            data.filename && data.uploadFilePath
+              ? [
+                {
+                  filename: data.filename,
+                  path: data.uploadFilePath,
+                  contentType: "application/pdf",
+                },
+              ]
+              : [],
         });
         if (info.messageId) {
           fs.unlink(data.uploadFilePath, (err) => {
@@ -231,44 +259,68 @@ export interface SendEmailPwdUserData {
 const sendEmailPwdUsers = async (data: SendEmailPwdUserData) => {
   const webOrgName = webName;
   const webOrgLink = data.userType == UserType.SITES ? `${webUrl}/site` : `${webUrl}/company`;
-  const webOrgMail = `"${data.userType === UserType.COMPANY ? webOrgName : data.cmpName || webOrgName}" <${data.userType === UserType.COMPANY ? smtpFromEmail : data.cmpEmail || smtpFromEmail}>`;
+  const webOrgMail = `"${data.userType === UserType.COMPANY ? webOrgName : data.cmpName || webOrgName
+    }" <${data.userType === UserType.COMPANY ? smtpFromEmail : data.cmpEmail || smtpFromEmail}>`;
 
   let location_file = path.join(__dirname, "/sendUserCreadMail.ejs");
   const subject = `Login Credentials`;
   switch (mailClient.toLowerCase()) {
     case "client":
-      ejs.renderFile(location_file, { email: data.email, password: data.password, name: data.name, cmpName: data.cmpName, userType: String(data.userType), webOrgLink, webOrgName, iosAppLink, androidAppLink }, async function (err: any, htmlBody: any) {
-        if (err) {
-          console.log(err);
-        } else {
-          client
-            .sendMail({
-              from: {
-                address: webOrgMail,
-                name: webOrgName,
-              },
-              to: [
-                {
-                  email_address: {
-                    address: data.email,
-                  },
+      ejs.renderFile(
+        location_file,
+        {
+          email: data.email,
+          password: data.password,
+          name: data.name,
+          cmpName: data.cmpName,
+          userType: String(data.userType),
+          webOrgLink,
+          webOrgName,
+          iosAppLink,
+          androidAppLink,
+        },
+        async function (err: any, htmlBody: any) {
+          if (err) {
+            console.log(err);
+          } else {
+            client
+              .sendMail({
+                from: {
+                  address: webOrgMail,
+                  name: webOrgName,
                 },
-              ],
-              subject: subject,
-              htmlbody: htmlBody,
-            })
-            .then((resp: any) => {
-              console.log("Email sent:", resp?.request_id);
-            })
-            .catch((err: any) => {
-              console.log("Email_err --->:", err.error.details);
-            });
+                to: [
+                  {
+                    email_address: {
+                      address: data.email,
+                    },
+                  },
+                ],
+                subject: subject,
+                htmlbody: htmlBody,
+              })
+              .then((resp: any) => {
+                console.log("Email sent:", resp?.request_id);
+              })
+              .catch((err: any) => {
+                console.log("Email_err --->:", err.error.details);
+              });
+          }
         }
-      }
       );
     case "smtp":
     default:
-      const htmlBody = await ejs.renderFile(location_file, { email: data.email, password: data.password, name: data.name, cmpName: data.cmpName, userType: String(data.userType), webOrgLink, webOrgName, iosAppLink, androidAppLink });
+      const htmlBody = await ejs.renderFile(location_file, {
+        email: data.email,
+        password: data.password,
+        name: data.name,
+        cmpName: data.cmpName,
+        userType: String(data.userType),
+        webOrgLink,
+        webOrgName,
+        iosAppLink,
+        androidAppLink,
+      });
       await transporter.sendMail({
         from: webOrgMail,
         to: data.email,
@@ -276,7 +328,6 @@ const sendEmailPwdUsers = async (data: SendEmailPwdUserData) => {
         html: htmlBody,
       });
   }
-
 };
 
 export default {

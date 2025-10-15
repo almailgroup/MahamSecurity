@@ -53,19 +53,15 @@ export const calculateTax = (amount: number, taxSlabs: any[]): number => {
   return Math.round(totalTax * 100) / 100; // Round to 2 decimal places
 };
 
-export const generateUniqueNumber = async (
-  companyId: string,
-): Promise<string> => {
-  const prefix = "GRD"
-  const currentYear = moment().format('YYYY');
+export const generateUniqueNumber = async (companyId: string): Promise<string> => {
+  const prefix = "GRD";
+  const currentYear = moment().format("YYYY");
 
-  const guard = await User.findOne({companyId: companyId,userType: UserType.GUARD}).sort({createdAt: -1});
+  const guard = await User.findOne({ companyId: companyId, userType: UserType.GUARD }).sort({ createdAt: -1 });
 
   // Find the last guard of this company
-  const lastEntry = await Guard.findOne({user: guard?._id})
-    .sort({ createdAt: -1 })
-    .lean();
-    
+  const lastEntry = await Guard.findOne({ user: guard?._id }).sort({ createdAt: -1 }).lean();
+
   // Filter out result if populate didn't match
   if (!lastEntry || !lastEntry.user || !lastEntry.guardNumber) {
     return `${prefix}${currentYear}001`;
@@ -73,6 +69,6 @@ export const generateUniqueNumber = async (
 
   const lastNumber = parseInt(lastEntry.guardNumber.slice(-3), 10);
   const newNumber = lastNumber + 1;
-  
+
   return `${prefix}${currentYear}${String(newNumber).padStart(3, "0")}`;
 };

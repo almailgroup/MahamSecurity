@@ -1,12 +1,22 @@
 import { Request, Response } from "express";
 import { UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import {
+    prepareErrorResponse,
+    preparePaginationResponse,
+    prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import mongoose, { Types } from "mongoose";
-import { getCompanyId, checkSiteActiveSchedules, inactiveShifting, findActiveUserByCompany, checkPackageLimits } from "../../utils/helper/userHelper";
+import {
+    getCompanyId,
+    checkSiteActiveSchedules,
+    inactiveShifting,
+    findActiveUserByCompany,
+    checkPackageLimits,
+} from "../../utils/helper/userHelper";
 import { UserPayload } from "../../utils/interface/user";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
@@ -19,7 +29,19 @@ async function createSite(req: Request, res: Response) {
     try {
         const companyIdFromUser: any = await getCompanyId(req);
         // const { name, email, mobile, password, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
-        const { name, email, mobile, password, address, city, state, country, countryId, stateId, cityId } = req.body;
+        const {
+            name,
+            email,
+            mobile,
+            password,
+            address,
+            city,
+            state,
+            country,
+            countryId,
+            stateId,
+            cityId,
+        } = req.body;
 
         if (countryId) await countriesController.getCountryById(countryId);
         if (stateId) await countriesController.getStateById(countryId, stateId);
@@ -28,7 +50,9 @@ async function createSite(req: Request, res: Response) {
         const hashedPassword = bcryptPassword(password);
         // User creation payload
         const userPayload = {
-            name, email, mobile,
+            name,
+            email,
+            mobile,
             userType: UserType.SITES,
             password: hashedPassword,
             companyId: companyIdFromUser,
@@ -39,17 +63,21 @@ async function createSite(req: Request, res: Response) {
             // location: { type: "Point", coordinates },
             // address: { fullAddress: address, city, state, country, street, zipCode: zipcode, },
             address: { fullAddress: address, city, state, country },
-
         };
-        const findCmp: any = await Company.findOne({ company: companyIdFromUser, isDeleted: 0 }).populate({ path: 'company', select: "email" })
+        const findCmp: any = await Company.findOne({
+            company: companyIdFromUser,
+            isDeleted: 0,
+        }).populate({ path: "company", select: "email" });
         await User.create(userPayload);
-        await sendEmailAndPwdUser(email, password, name, findCmp?.companyName, findCmp?.company?.email, UserType.SITES);
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "site.Site_created",
+        await sendEmailAndPwdUser(
+            email,
+            password,
+            name,
+            findCmp?.companyName,
+            findCmp?.company?.email,
+            UserType.SITES
         );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_created");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -58,7 +86,7 @@ async function createSite(req: Request, res: Response) {
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
-};
+}
 
 // Company wise get all sites
 async function getAllSites(req: Request, res: Response) {
@@ -73,16 +101,16 @@ async function getAllSites(req: Request, res: Response) {
 
         let companyIdFromUser = await getCompanyId(req);
         if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
-            companyIdFromUser = new mongoose.Types.ObjectId(companyqueryId)
+            companyIdFromUser = new mongoose.Types.ObjectId(companyqueryId);
         }
         const matchStage: any = {
             userType: UserType.SITES,
             companyId: companyIdFromUser,
-            isDeleted: 0
+            isDeleted: 0,
         };
 
         if (isActive === "1" || isActive === "2") {
-            matchStage.isActive = +isActive
+            matchStage.isActive = +isActive;
         }
 
         // Add $or search conditions if search query exists
@@ -116,14 +144,12 @@ async function getAllSites(req: Request, res: Response) {
                                 address: 1,
                                 isActive: 1,
                                 createdAt: 1,
-                                updatedAt: 1
-                            }
-                        }
+                                updatedAt: 1,
+                            },
+                        },
                     ],
-                    total: [
-                        { $count: "count" }
-                    ]
-                }
+                    total: [{ $count: "count" }],
+                },
             },
         ];
 
@@ -159,28 +185,33 @@ async function getSiteById(req: Request, res: Response) {
         const matchStage: any = {
             _id: siteId,
             userType: UserType.SITES,
-            isDeleted: 0
+            isDeleted: 0,
         };
 
         if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
-            matchStage.companyId = companyIdFromUser
+            matchStage.companyId = companyIdFromUser;
         }
 
         const site = await User.findOne(matchStage).select({
-            name: 1, email: 1, mobile: 1, profileImage: 1, address: 1, isActive: 1, createdAt: 1, updatedAt: 1, countryId: 1, stateId: 1, cityId: 1, location: 1
+            name: 1,
+            email: 1,
+            mobile: 1,
+            profileImage: 1,
+            address: 1,
+            isActive: 1,
+            createdAt: 1,
+            updatedAt: 1,
+            countryId: 1,
+            stateId: 1,
+            cityId: 1,
+            location: 1,
         });
 
         if (!site) {
             return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
         }
 
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "site.Site_fetched",
-            site
-        );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_fetched", site);
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -195,7 +226,19 @@ async function getSiteById(req: Request, res: Response) {
 async function updateSite(req: Request, res: Response) {
     try {
         const companyIdFromUser: any = await getCompanyId(req);
-        const { siteId, name, email, mobile, address, city, state, country, countryId, stateId, cityId } = req.body;
+        const {
+            siteId,
+            name,
+            email,
+            mobile,
+            address,
+            city,
+            state,
+            country,
+            countryId,
+            stateId,
+            cityId,
+        } = req.body;
 
         const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITES);
         if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
@@ -206,7 +249,12 @@ async function updateSite(req: Request, res: Response) {
 
         if (countryId) await countriesController.getCountryById(countryId);
         if (stateId) await countriesController.getStateById(countryId || site.countryId, stateId);
-        if (cityId) await countriesController.getCityById(countryId || site.countryId, stateId || site.stateId, cityId);
+        if (cityId)
+            await countriesController.getCityById(
+                countryId || site.countryId,
+                stateId || site.stateId,
+                cityId
+            );
 
         // Build address object
         const addressFields: any = {};
@@ -277,7 +325,8 @@ async function deleteSite(req: Request, res: Response) {
         });
 
         if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
-        if (site.isDeleted === 1) return throwError("site.Site_already_deleted", StatusCodes.BAD_REQUEST);
+        if (site.isDeleted === 1)
+            return throwError("site.Site_already_deleted", StatusCodes.BAD_REQUEST);
 
         // Check for existing schedules using helper function
         const existingSchedule = await checkSiteActiveSchedules(siteId as string);
@@ -290,12 +339,17 @@ async function deleteSite(req: Request, res: Response) {
         await invalidateAllUserTokens(siteId.toString());
 
         // inactive shiftings
-        await inactiveShifting(siteId.toString())
+        await inactiveShifting(siteId.toString());
         await site.save();
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_deleted");
     } catch (error: any) {
-        return prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 }
 
@@ -312,27 +366,29 @@ async function updateSiteStatus(req: Request, res: Response) {
             _id: siteId,
             companyId: companyIdFromUser,
             userType: UserType.SITES,
-            isDeleted: 0
+            isDeleted: 0,
         });
 
-        if (!site)
-            return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+        if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
         // Toggle isActive
         const newStatus = site.isActive === 1 ? 2 : 1;
 
         // If activating, check package limit
-        if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.SITES)
+        if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.SITES);
 
         // If trying to deactivate, check for existing schedules using helper function
         if (newStatus === 2) {
             const existingSchedule = await checkSiteActiveSchedules(siteId);
             if (existingSchedule) {
-                return throwError("site.Cannot_deactivate_site_with_active_schedules", StatusCodes.BAD_REQUEST);
+                return throwError(
+                    "site.Cannot_deactivate_site_with_active_schedules",
+                    StatusCodes.BAD_REQUEST
+                );
             }
 
             // inactive shiftings
-            await inactiveShifting(siteId.toString())
+            await inactiveShifting(siteId.toString());
 
             // Add this: Check if site has any active shifts assigned
             // const activeShifts = await Shifting.findOne({
@@ -355,9 +411,7 @@ async function updateSiteStatus(req: Request, res: Response) {
         await site.save();
 
         const message =
-            newStatus === 1
-                ? "site.Site_activated_successfully"
-                : "site.Site_deactivated_successfully";
+            newStatus === 1 ? "site.Site_activated_successfully" : "site.Site_deactivated_successfully";
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
     } catch (error: any) {
@@ -376,5 +430,5 @@ export default {
     getSiteById,
     updateSite,
     deleteSite,
-    updateSiteStatus
-}
+    updateSiteStatus,
+};

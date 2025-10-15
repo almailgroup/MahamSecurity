@@ -8,7 +8,12 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
-import { createAndSubscribeNotification, createNotification, deleteAndUnsubscribeNotifcation, firebaseNotification } from "../../utils/helper/notificationHelper";
+import {
+  createAndSubscribeNotification,
+  createNotification,
+  deleteAndUnsubscribeNotifcation,
+  firebaseNotification,
+} from "../../utils/helper/notificationHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import { User } from "../../models/userModel";
@@ -22,7 +27,20 @@ import { SupportTicket } from "../../models/supportTicketModel";
 
 // Send notification
 export const sendNotification = async (data: any) => {
-  const { senderId, recipientId, notificationType, message, taskMongoId, address, location, taskStatus, leaveId, schedulingId, complainId, ticketId } = data;
+  const {
+    senderId,
+    recipientId,
+    notificationType,
+    message,
+    taskMongoId,
+    address,
+    location,
+    taskStatus,
+    leaveId,
+    schedulingId,
+    complainId,
+    ticketId,
+  } = data;
   let title = "";
   let body = "";
   let notification;
@@ -31,7 +49,6 @@ export const sendNotification = async (data: any) => {
   const receiverData = await User.findOne({ _id: recipientId });
   const senderData = await User.findOne({ _id: senderId });
   switch (Number(notificationType)) {
-
     case NotificationType.SOS_NOTIFICATION: {
       title = "SOS Alert Triggered!";
       body = `SOS Alert from ${senderData?.name}: "${message}" — Please respond immediately at ${address?.fullAddress}.`;
@@ -56,8 +73,8 @@ export const sendNotification = async (data: any) => {
         ttl: 2419200,
         notification: {
           channel_id: "emergency_channel",
-          sound: "emergency_alert"
-        }
+          sound: "emergency_alert",
+        },
       };
       apns = {
         payload: {
@@ -65,19 +82,22 @@ export const sendNotification = async (data: any) => {
             sound: "emergency_alert.caf",
             alert: {
               title: "EMERGENCY!",
-              body: "This is an emergency alert."
-            }
+              body: "This is an emergency alert.",
+            },
           },
-        }
-      }
+        },
+      };
       break;
     }
 
     case NotificationType.TASK_SCHEDULED: {
-      const findTaskScheduled: any = await ScheduledTask.findOne({ _id: taskMongoId }).populate("taskId", "title description").populate("guardId", "name email");
-      const schedulingDate = moment(findTaskScheduled.startDate).format('DD-MM-YYYY')
+      const findTaskScheduled: any = await ScheduledTask.findOne({ _id: taskMongoId })
+        .populate("taskId", "title description")
+        .populate("guardId", "name email");
+      const schedulingDate = moment(findTaskScheduled.startDate).format("DD-MM-YYYY");
       title = "Task Scheduled";
-      body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${receiverData?.userType == UserType.GUARD ? "you" : findTaskScheduled?.guardId?.name} — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`
+      body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${receiverData?.userType == UserType.GUARD ? "you" : findTaskScheduled?.guardId?.name
+        } — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -86,13 +106,15 @@ export const sendNotification = async (data: any) => {
         senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.TASK_SCHEDULED,
-        taskId: taskMongoId
+        taskId: taskMongoId,
       });
       break;
     }
 
     case NotificationType.TASK_STATUS_UPDATE: {
-      const findTaskStatus: any = await ScheduledTask.findOne({ _id: taskMongoId }).populate("taskId", "title description").populate("guardId", "name email");
+      const findTaskStatus: any = await ScheduledTask.findOne({ _id: taskMongoId })
+        .populate("taskId", "title description")
+        .populate("guardId", "name email");
       const statusText =
         taskStatus === TaskStatus.PENDING
           ? "Pending"
@@ -113,7 +135,7 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.TASK_STATUS_UPDATE,
         taskId: taskMongoId,
-        taskStatus
+        taskStatus,
       });
       break;
     }
@@ -125,7 +147,8 @@ export const sendNotification = async (data: any) => {
 
       title = isOnBehalf ? "Leave Assigned on Your Behalf" : "New Leave Request Received";
       body = isOnBehalf
-        ? `${senderData?.name} has applied leave on ${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name} behalf for ${leaveData?.totalDays} days.`
+        ? `${senderData?.name} has applied leave on ${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
+        } behalf for ${leaveData?.totalDays} days.`
         : `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays} days.` +
         ([UserType.COMPANY, UserType.SUPERVISOR].includes(receiverData?.userType)
           ? " Please review the request and take appropriate action."
@@ -146,7 +169,8 @@ export const sendNotification = async (data: any) => {
     case NotificationType.APPROVE_LEAVE: {
       const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
       title = "Leave Application Submitted";
-      body = `${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name} leave has been approved by ${senderData?.name}.`;
+      body = `${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
+        } leave has been approved by ${senderData?.name}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -155,7 +179,7 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.APPROVE_LEAVE,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
-        leaveId
+        leaveId,
       });
       break;
     }
@@ -163,7 +187,8 @@ export const sendNotification = async (data: any) => {
     case NotificationType.REJECT_LEAVE: {
       const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
       title = "Leave Application Submitted";
-      body = `${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name} leave has been rejected by ${senderData?.name}.`;
+      body = `${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
+        } leave has been rejected by ${senderData?.name}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -172,17 +197,25 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.REJECT_LEAVE,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
-        leaveId
+        leaveId,
       });
       break;
     }
 
     case NotificationType.SCHEDULING_CREATED: {
-      const schedulingData: any = await Scheduling.findOne({ _id: schedulingId }).populate("guardId", "name")
-      const fromDate = schedulingData?.fromDate ? moment(schedulingData?.fromDate).format("DD MMM YYYY") : "";
-      const toDate = schedulingData?.toDate ? moment(schedulingData?.toDate).format("DD MMM YYYY") : "";
+      const schedulingData: any = await Scheduling.findOne({ _id: schedulingId }).populate(
+        "guardId",
+        "name"
+      );
+      const fromDate = schedulingData?.fromDate
+        ? moment(schedulingData?.fromDate).format("DD MMM YYYY")
+        : "";
+      const toDate = schedulingData?.toDate
+        ? moment(schedulingData?.toDate).format("DD MMM YYYY")
+        : "";
       title = "New Scheduling Assigned";
-      body = `A new scheduling has been assigned to ${receiverData?.userType == UserType.GUARD ? "You" : schedulingData?.guardId?.name} from ${fromDate} to ${toDate}.`;
+      body = `A new scheduling has been assigned to ${receiverData?.userType == UserType.GUARD ? "You" : schedulingData?.guardId?.name
+        } from ${fromDate} to ${toDate}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -191,13 +224,13 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.SCHEDULING_CREATED,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
-        schedulingId
+        schedulingId,
       });
       break;
     }
 
     case NotificationType.COMPLAIN: {
-      const complainData = await complain.findOne({ _id: complainId })
+      const complainData = await complain.findOne({ _id: complainId });
       title = "New Complaint Raised";
       body = `${senderData?.name} raised a complaint titled "${complainData?.subject}". Please review it.`;
 
@@ -214,7 +247,7 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.COMPLAIN_STATUS_UPDATE: {
-      const complainData = await complain.findOne({ _id: complainId })
+      const complainData = await complain.findOne({ _id: complainId });
       const statusText =
         complainData?.status === ComplainStatus.PENDING
           ? "Pending"
@@ -252,7 +285,7 @@ export const sendNotification = async (data: any) => {
         senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.SUPPORT_TICKET_CREATED,
-        ticketId
+        ticketId,
       });
       break;
     }
@@ -284,7 +317,7 @@ export const sendNotification = async (data: any) => {
         senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.SUPPORT_TICKET_CLOSE,
-        ticketId
+        ticketId,
       });
       break;
     }
@@ -463,7 +496,7 @@ async function notificationList(req: Request, res: Response) {
                 toDate: 1,
                 isCancel: 1,
                 guard: 1,
-                site: 1
+                site: 1,
               },
             },
           ],
@@ -593,9 +626,7 @@ async function notificationList(req: Request, res: Response) {
       },
       {
         $facet: {
-          data: [
-            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
-          ],
+          data: [...(page && limit ? [{ $skip: skip }, { $limit: limit }] : [])],
           total: [{ $count: "count" }],
         },
       },
@@ -624,24 +655,15 @@ async function readNotification(req: Request, res: Response) {
   try {
     const { _id: userId } = req.user as UserPayload;
     const notificationId = req.query.notificationId;
-    if (
-      !notificationId ||
-      !mongoose.Types.ObjectId.isValid(notificationId as string)
-    ) {
-      throwError(
-        "notification.Invalid_notification_id",
-        StatusCodes.BAD_REQUEST
-      );
+    if (!notificationId || !mongoose.Types.ObjectId.isValid(notificationId as string)) {
+      throwError("notification.Invalid_notification_id", StatusCodes.BAD_REQUEST);
     }
     const notification = await Notification.findOne({
       _id: notificationId,
       userId: userId,
     });
     if (!notification)
-      return throwError(
-        "notification.notification_not_found",
-        StatusCodes.NOT_FOUND
-      );
+      return throwError("notification.notification_not_found", StatusCodes.NOT_FOUND);
 
     notification.isRead = true;
     await notification.save();
@@ -698,24 +720,15 @@ async function deleteNotification(req: Request, res: Response) {
   try {
     const { _id: userId } = req.user as UserPayload;
     const notificationId = req.query.notificationId;
-    if (
-      !notificationId ||
-      !mongoose.Types.ObjectId.isValid(notificationId as string)
-    ) {
-      throwError(
-        "notification.Invalid_notification_id",
-        StatusCodes.BAD_REQUEST
-      );
+    if (!notificationId || !mongoose.Types.ObjectId.isValid(notificationId as string)) {
+      throwError("notification.Invalid_notification_id", StatusCodes.BAD_REQUEST);
     }
     const notification = await Notification.findOne({
       _id: notificationId,
       userId: userId,
     });
     if (!notification)
-      return throwError(
-        "notification.notification_not_found",
-        StatusCodes.NOT_FOUND
-      );
+      return throwError("notification.notification_not_found", StatusCodes.NOT_FOUND);
     await Notification.findOneAndDelete({ _id: notificationId, userId });
     await emitNotificationToUser({
       userId: userId.toString(),
@@ -772,7 +785,7 @@ async function addPushToken(req: Request, res: Response) {
     let { pushToken, deviceId } = req.body;
     const notification = pushToken ? true : false;
 
-    await User.updateOne({ _id: userId }, { $set: { notification } })
+    await User.updateOne({ _id: userId }, { $set: { notification } });
     if (notification) {
       await createAndSubscribeNotification(userId, pushToken, deviceId);
     } else {
@@ -792,7 +805,6 @@ async function addPushToken(req: Request, res: Response) {
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
-
 }
 
 export default {
@@ -802,5 +814,5 @@ export default {
   readAllNotification,
   deleteNotification,
   deleteAllNotification,
-  addPushToken
+  addPushToken,
 };

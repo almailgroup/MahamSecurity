@@ -9,8 +9,8 @@ export const initializeCronJobs = () => {
     startAutoCheckoutJob();
     initializeDailyAttendanceCron();
     initializeTaskSchedulerCron();
-    initializeUnsubscribeExpiredTokensCron()
-    initializeSalaryCalculationCron()
+    initializeUnsubscribeExpiredTokensCron();
+    initializeSalaryCalculationCron();
 };
 
 export const stopCronJobs = () => {

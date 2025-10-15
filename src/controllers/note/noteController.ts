@@ -1,15 +1,14 @@
 import { Request, Response } from "express";
-import { GuardType } from "../../models/guardTypeModel";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import {
+    prepareErrorResponse,
+    preparePaginationResponse,
+    prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
-import { throwError } from "../../utils/handler/errorHandler";
-import { Guard } from "../../models/guardModel";
-import mongoose, { Types } from "mongoose";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import mongoose from "mongoose";
 import { UserPayload } from "../../utils/interface/user";
 import { Note } from "../../models/noteModel";
 import { isEmpty } from "lodash";
-
 
 // CREATE NOTE
 export const createAndUpdateNote = async (req: Request, res: Response) => {
@@ -21,26 +20,16 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             const existingNote = await Note.findOne({
                 _id: noteId,
                 userId: loginUserId,
-                isDeleted: 0
+                isDeleted: 0,
             });
             if (!existingNote) {
-                return await prepareErrorResponse(
-                    req,
-                    res,
-                    "note.note_not_found",
-                    StatusCodes.NOT_FOUND
-                );
+                return await prepareErrorResponse(req, res, "note.note_not_found", StatusCodes.NOT_FOUND);
             }
             existingNote.title = title;
             existingNote.description = description;
             existingNote.date = date;
             await existingNote.save();
-            return await prepareSuccessResponse(
-                StatusCodes.OK,
-                req,
-                res,
-                "note.note_updated"
-            );
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "note.note_updated");
         } else {
             const newNote = new Note({
                 userId: loginUserId,
@@ -49,12 +38,7 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
                 date,
             });
             await newNote.save();
-            return await prepareSuccessResponse(
-                StatusCodes.CREATED,
-                req,
-                res,
-                "note.note_added"
-            );
+            return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "note.note_added");
         }
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -77,7 +61,7 @@ export const getNotes = async (req: Request, res: Response) => {
 
         const query: any = {
             isDeleted: 0,
-            userId: loginUserId
+            userId: loginUserId,
         };
 
         if (search) {
@@ -128,25 +112,14 @@ export const deleteNote = async (req: Request, res: Response) => {
         const existingNote = await Note.findOne({
             _id: noteId,
             userId: loginUserId,
-            isDeleted: 0
+            isDeleted: 0,
         });
         if (!existingNote) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "note.note_not_found",
-                StatusCodes.NOT_FOUND
-            );
+            return await prepareErrorResponse(req, res, "note.note_not_found", StatusCodes.NOT_FOUND);
         }
         existingNote.isDeleted = 1;
         await existingNote.save();
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "note.note_deleted"
-        );
-
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "note.note_deleted");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -160,5 +133,5 @@ export const deleteNote = async (req: Request, res: Response) => {
 export default {
     createAndUpdateNote,
     getNotes,
-    deleteNote
-}
+    deleteNote,
+};

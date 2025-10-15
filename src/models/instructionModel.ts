@@ -15,18 +15,17 @@ const instructionModelSchema = new Schema<instructionModelDoc>(
         company: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
-            required: true
+            required: true,
         },
         site: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
-            required: true
+            required: true,
         },
         title: { type: String },
         description: { type: String },
-        isActive: {type: Number, default: 1, comment: "1 -> Active | 2 -> In-Active"},
-        isDeleted: { type: Number, default: 0, comment: '0 -> No | 1 -> Yes' },
-
+        isActive: { type: Number, default: 1, comment: "1 -> Active | 2 -> In-Active" },
+        isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
     { timestamps: true }
 );

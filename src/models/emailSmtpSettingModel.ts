@@ -15,18 +15,24 @@ export interface EmailSmtpSettingDoc {
     isDeleted: number;
 }
 
-const emailSmptSettingModelSchema = new Schema<EmailSmtpSettingDoc>({
-    company: { type: mongoose.Types.ObjectId, ref: AppStatic.modelConstants.UserModel },
-    senderName: { type: String },
-    senderEmail: { type: String, trim: true, lowercase: true },
-    smtpDriver: { type: String },
-    smtpHost: { type: String },
-    smtpUsername: { type: String },
-    smtpPassword: { type: String },
-    smtpEncryption: { type: String },
-    smtpPort: { type: Number },
-    isActive: { type: Number, default: 1 },
-    isDeleted: { type: Number, default: 0 },
-}, { timestamps: true })
+const emailSmptSettingModelSchema = new Schema<EmailSmtpSettingDoc>(
+    {
+        company: { type: mongoose.Types.ObjectId, ref: AppStatic.modelConstants.UserModel },
+        senderName: { type: String },
+        senderEmail: { type: String, trim: true, lowercase: true },
+        smtpDriver: { type: String },
+        smtpHost: { type: String },
+        smtpUsername: { type: String },
+        smtpPassword: { type: String },
+        smtpEncryption: { type: String },
+        smtpPort: { type: Number },
+        isActive: { type: Number, default: 1 },
+        isDeleted: { type: Number, default: 0 },
+    },
+    { timestamps: true }
+);
 
-export const EmailSmtpSetting = model<EmailSmtpSettingDoc>(AppStatic.modelConstants.EmailSmtpSettingModel, emailSmptSettingModelSchema)
+export const EmailSmtpSetting = model<EmailSmtpSettingDoc>(
+    AppStatic.modelConstants.EmailSmtpSettingModel,
+    emailSmptSettingModelSchema
+);

@@ -10,7 +10,7 @@ const unsubscribeExpiredTokens = async () => {
   try {
     // Get all keys (user IDs)
     const userIds = await redisClient.keys("*");
-    
+
     for (const userId of userIds) {
       // Get all tokens for the user
       const storedTokens = await redisClient.lrange(userId, 0, -1);
@@ -31,7 +31,7 @@ const unsubscribeExpiredTokens = async () => {
             continue; // Skip if not decodable
           }
           const deviceId = decoded?.deviceId;
-          if (deviceId)  await deleteAndUnsubscribeNotifcation(userId,deviceId)
+          if (deviceId) await deleteAndUnsubscribeNotifcation(userId, deviceId);
 
           // Remove this token from Redis list
           await redisClient.lrem(userId, 1, stored);
@@ -44,7 +44,6 @@ const unsubscribeExpiredTokens = async () => {
     console.error("Error in unsubscribeExpiredTokens cron:", error);
   }
 };
-
 
 // Initialize cron job to run at UTC midnight
 export const initializeUnsubscribeExpiredTokensCron = () => {

@@ -14,8 +14,7 @@ const sosRoutesArray: RouteProps[] = [
         validation: validation("sosAlertValidator"),
         middleware: [JwtAuth([UserType.GUARD])],
     },
-]
-
+];
 
 const router = Router();
 export default apiRouteHandler(sosRoutesArray, router, false);

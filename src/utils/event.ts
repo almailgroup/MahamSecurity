@@ -13,8 +13,8 @@ eventEmitter.on("send_email_otp", async (data: SendEmailOtp) => {
         userType: data.userType,
         tokenVerificationType: data.tokenVerificationType,
         cmpEmail: data.cmpEmail,
-        cmpName: data.cmpName
-      }
+        cmpName: data.cmpName,
+      };
       await mailController.sendEmailOtp(emailOptData);
     } else {
       console.warn("Missing email, otp, or type in send_email_otp event");
@@ -37,7 +37,7 @@ eventEmitter.on("send_payslip", async (data: SendPayslip) => {
         filename: data.filename,
         uploadFilePath: data.uploadFilePath,
         salaryId: data.salaryId,
-      }
+      };
       await mailController.sendPayslip(payslipData);
     } else {
       console.warn("Missing email in send_payslip event");
@@ -56,8 +56,8 @@ eventEmitter.on("send_email_pwd_user", async (data: SendEmailPwdUserData) => {
         name: data.name,
         cmpName: data.cmpName,
         cmpEmail: data?.cmpEmail,
-        userType: data.userType
-      }
+        userType: data.userType,
+      };
       await mailController.sendEmailPwdUsers(emailPwdData);
     } else {
       console.warn("Missing email, password, or type in send_email_pwd_user event");

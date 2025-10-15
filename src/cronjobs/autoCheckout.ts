@@ -1,9 +1,10 @@
-import cron from 'node-cron';
-import { Attendance } from '../models/attendanceModel';
-import moment from 'moment';
+import cron from "node-cron";
+import { Attendance } from "../models/attendanceModel";
+import moment from "moment";
+
 const isWithinShiftHours = (currentTime: Date, shiftStart: string, shiftEnd: string): boolean => {
-    const [startHour, startMinute] = shiftStart.split(':').map(Number);
-    const [endHour, endMinute] = shiftEnd.split(':').map(Number);
+    const [startHour, startMinute] = shiftStart.split(":").map(Number);
+    const [endHour, endMinute] = shiftEnd.split(":").map(Number);
 
     const currentHour = currentTime.getHours();
     const currentMinute = currentTime.getMinutes();
@@ -23,23 +24,23 @@ let autoCheckoutJob: cron.ScheduledTask | null = null;
 
 export const startAutoCheckoutJob = () => {
     if (!autoCheckoutJob) {
-        autoCheckoutJob = cron.schedule('*/5 * * * *', async () => {
+        autoCheckoutJob = cron.schedule("*/5 * * * *", async () => {
             try {
-                console.log('Running auto checkout job...');
+                console.log("Running auto checkout job...");
 
                 const activeAttendances = await Attendance.find({
                     checkOut: null,
                     autoCheckedOut: false,
-                    isDeleted: 0
+                    isDeleted: 0,
                 }).populate({
-                    path: 'schedulingId',
+                    path: "schedulingId",
                     populate: {
-                        path: 'shiftId'
-                    }
+                        path: "shiftId",
+                    },
                 });
 
                 if (activeAttendances.length === 0) {
-                    console.log('No active attendance records found');
+                    console.log("No active attendance records found");
                     return;
                 }
 
@@ -58,7 +59,7 @@ export const startAutoCheckoutJob = () => {
 
                     // Calculate the expected checkout time based on shift end time
                     const expectedCheckout = moment(checkInDate).utc().toDate();
-                    const [shiftEndHours, shiftEndMinutes] = shift.endTime.split(':').map(Number);
+                    const [shiftEndHours, shiftEndMinutes] = shift.endTime.split(":").map(Number);
                     expectedCheckout.setHours(shiftEndHours, shiftEndMinutes, 0, 0);
 
                     // If shift end time is before check-in time, add 24 hours to make it the next day
@@ -70,10 +71,10 @@ export const startAutoCheckoutJob = () => {
                     const autoCheckoutTime = moment(expectedCheckout).utc().toDate();
                     autoCheckoutTime.setHours(autoCheckoutTime.getHours() + 8);
 
-                    console.log('Current time:', now);
-                    console.log('Check-in time:', checkInDate);
-                    console.log('Shift end time:', expectedCheckout);
-                    console.log('Auto checkout time:', autoCheckoutTime);
+                    console.log("Current time:", now);
+                    console.log("Check-in time:", checkInDate);
+                    console.log("Shift end time:", expectedCheckout);
+                    console.log("Auto checkout time:", autoCheckoutTime);
 
                     // Check if current time is after auto checkout time
                     if (now > autoCheckoutTime) {
@@ -81,20 +82,20 @@ export const startAutoCheckoutJob = () => {
                         attendance.autoCheckedOut = true;
                         attendance.checkOutLocation = {
                             address: {
-                                fullAddress: 'Automatic checkout - Missed manual checkout',
-                                country: 'N/A',
-                                state: 'N/A',
-                                city: 'N/A',
-                                street: 'N/A',
-                                zipCode: 'N/A'
+                                fullAddress: "Automatic checkout - Missed manual checkout",
+                                country: "N/A",
+                                state: "N/A",
+                                city: "N/A",
+                                street: "N/A",
+                                zipCode: "N/A",
                             },
                             countryId: null,
                             stateId: null,
                             cityId: null,
                             location: {
-                                type: 'Point',
-                                coordinates: [0, 0]
-                            }
+                                type: "Point",
+                                coordinates: [0, 0],
+                            },
                         };
 
                         return attendance.save();
@@ -102,10 +103,9 @@ export const startAutoCheckoutJob = () => {
                 });
 
                 await Promise.all(updatePromises.filter(Boolean));
-                console.log('Auto checkout completed successfully');
-
+                console.log("Auto checkout completed successfully");
             } catch (error) {
-                console.error('Error in auto checkout job:', error);
+                console.error("Error in auto checkout job:", error);
             }
         });
     }
@@ -131,15 +131,15 @@ export async function autoCheckoutOnDeleteScheduling(schedulingId: string) {
                 state: "N/A",
                 city: "N/A",
                 street: "N/A",
-                zipCode: "N/A"
+                zipCode: "N/A",
             },
             countryId: null,
             stateId: null,
             cityId: null,
             location: {
                 type: "Point",
-                coordinates: [0, 0]
-            }
+                coordinates: [0, 0],
+            },
         };
 
         return attendance.save();
@@ -147,7 +147,6 @@ export async function autoCheckoutOnDeleteScheduling(schedulingId: string) {
 
     return Promise.all(updates);
 }
-
 
 // export const startAutoCheckoutJob = () => {
 //     if (!autoCheckoutJob) {
@@ -179,7 +178,7 @@ export async function autoCheckoutOnDeleteScheduling(schedulingId: string) {
 //                         const [endHour, endMinute] = shift.endTime.split(':').map(Number);
 //                         const checkoutTime = new Date();
 
-//                         if (endHour < 12) { 
+//                         if (endHour < 12) {
 //                             checkoutTime.setDate(checkoutTime.getDate() - 1);
 //                         }
 
@@ -225,4 +224,4 @@ export const stopAutoCheckoutJob = () => {
         autoCheckoutJob.stop();
         autoCheckoutJob = null;
     }
-}; 
+};

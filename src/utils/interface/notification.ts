@@ -11,7 +11,7 @@ export interface CreateNotificationParams {
     senderType: UserType;
     taskStatus?: number;
     address?: object;
-    location?: object
+    location?: object;
 }
 
 export interface LeaveNotificationOptions {
@@ -19,7 +19,7 @@ export interface LeaveNotificationOptions {
     companyId: string;
     leave: any;
     createdByType?: number;
-    senderId : string
+    senderId: string;
 }
 export interface LeaveDecisionNotificationOptions {
     guard: any;

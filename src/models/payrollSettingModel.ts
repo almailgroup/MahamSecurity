@@ -87,10 +87,7 @@ const PayrollSettingSchema = new Schema<PayrollSetting>(
 );
 
 // Add compound index for guard-specific payroll settings
-PayrollSettingSchema.index(
-    { guard: 1, company: 1},
-    { unique: true }
-);
+PayrollSettingSchema.index({ guard: 1, company: 1 }, { unique: true });
 
 export const PayrollSetting = model<PayrollSetting>(
     AppStatic.modelConstants.PayrollSettingModal,

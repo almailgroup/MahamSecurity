@@ -36,7 +36,6 @@ export const initI18n = async () => {
     return i18next;
 };
 
-
 export const t = (key: string, ns: string = "translation", options = {}) => {
     return i18next.t(key, { lng: i18next.language, ns, ...options });
 };

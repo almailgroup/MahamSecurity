@@ -1029,7 +1029,7 @@
     "Term_and_condition_updated": "Cms updated successfully.",
     "Missing_required_fields": "Missing required fields.",
     "Cms_retrieved": "Cms retrieved successfully.",
-    "not_found" : "Cms not found."
+    "not_found": "Cms not found."
   },
   "setting": {
     "days_min": "Day must be at least 0",

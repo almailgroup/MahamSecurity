@@ -4,10 +4,8 @@ import apiRouteHandler from "../../utils/handler/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
-import leavePolicyController from "../../controllers/leavePolicy/leavePolicyController";
 import leaveSettingController from "../../controllers/leaveSetting/leaveSettingController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
-
 
 const leaveSettingRoutesArray: RouteProps[] = [
     {
@@ -17,7 +15,7 @@ const leaveSettingRoutesArray: RouteProps[] = [
         validation: validation("leaveSettingValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_setting_view", "leave_setting_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_setting_view", "leave_setting_update"] }),
         ],
     },
     {
@@ -26,11 +24,10 @@ const leaveSettingRoutesArray: RouteProps[] = [
         handler: leaveSettingController.getLeaveSetting,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_setting_view"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_setting_view"] }),
         ],
-    }
-]
-
+    },
+];
 
 const router = Router();
 export default apiRouteHandler(leaveSettingRoutesArray, router, false);

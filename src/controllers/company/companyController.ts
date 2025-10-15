@@ -31,8 +31,7 @@ dotenv.config();
 // Create Company
 export const createCompany = async (req: Request, res: Response) => {
     try {
-        const { name, cmpName, email, password, mobile, packageId, expiryDate } =
-            req.body;
+        const { name, cmpName, email, password, mobile, packageId, expiryDate } = req.body;
         // Validate packageId
         const packageExists = await Package.findById(packageId);
         if (!packageExists)
@@ -48,16 +47,8 @@ export const createCompany = async (req: Request, res: Response) => {
         const today = new Date();
 
         // Only compare year/month/day by stripping time
-        const expiryDateOnly = new Date(
-            expiry.getFullYear(),
-            expiry.getMonth(),
-            expiry.getDate()
-        );
-        const todayDateOnly = new Date(
-            today.getFullYear(),
-            today.getMonth(),
-            today.getDate()
-        );
+        const expiryDateOnly = new Date(expiry.getFullYear(), expiry.getMonth(), expiry.getDate());
+        const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
         // Disallow if expiry date is today or in the past
         if (expiryDateOnly <= todayDateOnly)
@@ -83,9 +74,7 @@ export const createCompany = async (req: Request, res: Response) => {
         });
         await AvailabilitySetting.create({
             user: company._id,
-            days: Object.values(Days).filter(
-                (d) => typeof d === "number" && d !== Days.SUNDAY
-            ),
+            days: Object.values(Days).filter((d) => typeof d === "number" && d !== Days.SUNDAY),
         });
         await PackageSummary.create({
             company: company._id,
@@ -110,20 +99,8 @@ export const createCompany = async (req: Request, res: Response) => {
             { new: true, upsert: true, runValidators: true }
         );
 
-        await sendEmailAndPwdUser(
-            email,
-            password,
-            name,
-            cmpName,
-            email,
-            UserType.COMPANY
-        );
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "company.Company_created"
-        );
+        await sendEmailAndPwdUser(email, password, name, cmpName, email, UserType.COMPANY);
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -233,13 +210,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
             limit: limit || total,
         };
 
-        return await preparePaginationResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            companies,
-            meta
-        );
+        return await preparePaginationResponse(StatusCodes.OK, req, res, companies, meta);
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -253,22 +224,10 @@ export const getAllCompany = async (req: Request, res: Response) => {
 // Update Company
 export const updateCompany = async (req: Request, res: Response) => {
     try {
-        const {
-            userId,
-            name,
-            email,
-            cmpName,
-            mobile,
-            password,
-            packageId,
-            expiryDate,
-        } = req.body;
+        const { userId, name, email, cmpName, mobile, password, packageId, expiryDate } = req.body;
 
         if (!userId || !mongoose.Types.ObjectId.isValid(userId))
-            return throwError(
-                "company.Invalid_user_id",
-                StatusCodes.UNPROCESSABLE_ENTITY
-            );
+            return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
 
         const packageExists = await Package.findById(packageId);
         if (!packageExists && packageId)
@@ -280,8 +239,7 @@ export const updateCompany = async (req: Request, res: Response) => {
             );
 
         const company = await User.findById(userId);
-        if (!company)
-            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
+        if (!company) return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
 
         // Store original email/mobile for comparison
         const originalEmail = company.email;
@@ -345,15 +303,9 @@ export const updateCompany = async (req: Request, res: Response) => {
 
                 if (excessGuards.length > 0) {
                     const ids = excessGuards.map((g) => g._id);
-                    await User.updateMany(
-                        { _id: { $in: ids } },
-                        { $set: { isActive: 2 } }
-                    );
+                    await User.updateMany({ _id: { $in: ids } }, { $set: { isActive: 2 } });
                     const promises = ids.map(async (id) => {
-                        await emitForceLogout(
-                            id.toString(),
-                            "Your company account has been deactivated"
-                        );
+                        await emitForceLogout(id.toString(), "Your company account has been deactivated");
                         await invalidateAllUserTokens(id.toString());
                     });
                     await Promise.all(promises);
@@ -373,15 +325,9 @@ export const updateCompany = async (req: Request, res: Response) => {
 
                 if (excessSites.length > 0) {
                     const ids = excessSites.map((s) => s._id);
-                    await User.updateMany(
-                        { _id: { $in: ids } },
-                        { $set: { isActive: 2 } }
-                    );
+                    await User.updateMany({ _id: { $in: ids } }, { $set: { isActive: 2 } });
                     const promises = ids.map(async (id) => {
-                        await emitForceLogout(
-                            id.toString(),
-                            "Your company account has been deactivated"
-                        );
+                        await emitForceLogout(id.toString(), "Your company account has been deactivated");
                         await invalidateAllUserTokens(id.toString());
                     });
                     await Promise.all(promises);
@@ -419,12 +365,7 @@ export const updateCompany = async (req: Request, res: Response) => {
             { new: true, upsert: true, runValidators: true }
         );
 
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "company.Company_updated"
-        );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_updated");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -447,10 +388,7 @@ export const deleteCompany = async (req: Request, res: Response) => {
         }
 
         if (company.isDeleted === 1) {
-            return throwError(
-                "company.Company_already_deleted",
-                StatusCodes.UNPROCESSABLE_ENTITY
-            );
+            return throwError("company.Company_already_deleted", StatusCodes.UNPROCESSABLE_ENTITY);
         }
 
         company.isDeleted = 1;
@@ -475,20 +413,12 @@ export const deleteCompany = async (req: Request, res: Response) => {
 
         // Invalidate tokens and emit logout
         const promises = relatedUsers.map(async (user) => {
-            await emitForceLogout(
-                user._id.toString(),
-                "Your company account has been deactivated"
-            );
+            await emitForceLogout(user._id.toString(), "Your company account has been deactivated");
             await invalidateAllUserTokens(user._id.toString());
         });
         await Promise.all(promises);
         await company.save();
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "company.Company_deleted"
-        );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_deleted");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -532,10 +462,7 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
 
             // Invalidate tokens and emit logout
             const promises = relatedUsers.map(async (user) => {
-                await emitForceLogout(
-                    user._id.toString(),
-                    "Your company account has been deactivated"
-                );
+                await emitForceLogout(user._id.toString(), "Your company account has been deactivated");
                 await invalidateAllUserTokens(user._id.toString());
             });
             await Promise.all(promises);
@@ -617,8 +544,7 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
         const findData = await Company.findOne({ company: companyId });
         if (countryId) await countriesController.getCountryById(countryId);
         if (stateId) await countriesController.getStateById(countryId, stateId);
-        if (cityId)
-            await countriesController.getCityById(countryId, stateId, cityId);
+        if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
 
         const update = await Company.findOneAndUpdate(
             { company: companyId, isDeleted: 0 },
@@ -684,15 +610,8 @@ export const getCompanySettings = async (req: Request, res: Response) => {
                 {}
             );
 
-        const {
-            company,
-            isDeleted,
-            __v,
-            isActive,
-            createdAt,
-            updatedAt,
-            ...filteredSettings
-        } = settings.toObject() as any;
+        const { company, isDeleted, __v, isActive, createdAt, updatedAt, ...filteredSettings } =
+            settings.toObject() as any;
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
@@ -718,10 +637,7 @@ export const getTimezones = async (req: Request, res: Response) => {
         }).select("name value");
 
         if (!timezones.length)
-            return throwError(
-                "companySettings.Timezones_not_found",
-                StatusCodes.NOT_FOUND
-            );
+            return throwError("companySettings.Timezones_not_found", StatusCodes.NOT_FOUND);
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -748,10 +664,7 @@ export const getTimeFormats = async (req: Request, res: Response) => {
         }).select("format");
 
         if (!timeFormats.length)
-            return throwError(
-                "companySettings.TimeFormats_not_found",
-                StatusCodes.NOT_FOUND
-            );
+            return throwError("companySettings.TimeFormats_not_found", StatusCodes.NOT_FOUND);
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -778,10 +691,7 @@ export const getDateFormats = async (req: Request, res: Response) => {
         }).select("format");
 
         if (!dateFormats.length)
-            return throwError(
-                "companySettings.DateFormats_not_found",
-                StatusCodes.NOT_FOUND
-            );
+            return throwError("companySettings.DateFormats_not_found", StatusCodes.NOT_FOUND);
 
         return await prepareSuccessResponse(
             StatusCodes.OK,

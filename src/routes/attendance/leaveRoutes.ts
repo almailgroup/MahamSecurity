@@ -13,9 +13,7 @@ const leaveRoutesArray: RouteProps[] = [
         path: "/apply-leave",
         handler: leaveController.applyLeave,
         validation: validation("leaveValidator"),
-        middleware: [
-            JwtAuth([UserType.GUARD, UserType.COMPANY, UserType.SUPERVISOR]),
-        ]
+        middleware: [JwtAuth([UserType.GUARD, UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "get",
@@ -23,28 +21,22 @@ const leaveRoutesArray: RouteProps[] = [
         handler: leaveController.getLeaveList,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.GUARD, UserType.SITES, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_list", "payroll_release"] })
-        ]
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_list", "payroll_release"] }),
+        ],
     },
     {
         method: "post",
         path: "/update-leave-status",
         handler: leaveController.handleLeaveApproval,
         validation: validation("approveLeaveValidator"),
-        middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_status_update"] })
-        ]
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_status_update"] })],
     },
     {
         method: "post",
         path: "/bulk-update-leave-status",
         handler: leaveController.bulkLeaveApproval,
         validation: validation("bulkApproveLeaveValidator"),
-        middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_status_update"] })
-        ]
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_status_update"] })],
     },
     {
         method: "get",
@@ -52,8 +44,8 @@ const leaveRoutesArray: RouteProps[] = [
         handler: leaveController.getLeaveDetails,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_view"] })
-        ]
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_view"] }),
+        ],
     },
     {
         method: "patch",
@@ -66,8 +58,8 @@ const leaveRoutesArray: RouteProps[] = [
         path: "/get-site-leave-list",
         handler: leaveController.getSiteLeaveList,
         middleware: [JwtAuth([UserType.SITES])],
-    }
+    },
 ];
 
 const router = Router();
-export default apiRouteHandler(leaveRoutesArray, router, false); 
+export default apiRouteHandler(leaveRoutesArray, router, false);

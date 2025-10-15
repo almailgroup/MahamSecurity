@@ -1,8 +1,5 @@
 import { Request, Response } from "express";
-import {
-  prepareErrorResponse,
-  prepareSuccessResponse,
-} from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { User } from "../../models/userModel";
 import { UserType } from "../../utils/enum";
@@ -69,21 +66,15 @@ export const getDashboard = async (req: Request, res: Response) => {
 
     // ---------- Admin / Sub-Admin ----------
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
-      const [
-        totalCompanies,
-        todayCompanies,
-        totalSites,
-        todaySites,
-        totalGuards,
-        todayGuards,
-      ] = await Promise.all([
-        countByUserType(UserType.COMPANY),
-        countTodayByUserType(UserType.COMPANY),
-        countWithCompanyCheck(UserType.SITES),
-        countWithCompanyCheck(UserType.SITES, {}, true),
-        countWithCompanyCheck(UserType.GUARD),
-        countWithCompanyCheck(UserType.GUARD, {}, true),
-      ]);
+      const [totalCompanies, todayCompanies, totalSites, todaySites, totalGuards, todayGuards] =
+        await Promise.all([
+          countByUserType(UserType.COMPANY),
+          countTodayByUserType(UserType.COMPANY),
+          countWithCompanyCheck(UserType.SITES),
+          countWithCompanyCheck(UserType.SITES, {}, true),
+          countWithCompanyCheck(UserType.GUARD),
+          countWithCompanyCheck(UserType.GUARD, {}, true),
+        ]);
 
       dashboardData = {
         company: { totalCompanies, todayCompanies },

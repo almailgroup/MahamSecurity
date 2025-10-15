@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { RouteProps } from "../../utils/interface/common";
 import apiRouteHandler from "../../utils/handler/routehandler";
-import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import availabilitySettingController from "../../controllers/availability/availabilitySettingController";
@@ -15,7 +14,7 @@ const availabilitySettingRoutesArray: RouteProps[] = [
     // validation: validation("availabilitySettingValidator"),
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["availability_setting_view", "availability_setting_update"] })
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["availability_setting_view", "availability_setting_update"] }),
     ],
   },
   {
@@ -24,9 +23,9 @@ const availabilitySettingRoutesArray: RouteProps[] = [
     handler: availabilitySettingController.getAvailabilitySetting,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["availability_setting_view"] })
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["availability_setting_view"] }),
     ],
-  }
+  },
 ];
 
 const router = Router();

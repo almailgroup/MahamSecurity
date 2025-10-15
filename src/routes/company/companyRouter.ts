@@ -18,7 +18,7 @@ const companyRoutesArray: RouteProps[] = [
     validation: validation("companyValidator"),
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_add"] })
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_add"] }),
     ],
   },
   {
@@ -27,7 +27,7 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.getAllCompany,
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list"] })
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list"] }),
     ],
   },
   {
@@ -37,7 +37,7 @@ const companyRoutesArray: RouteProps[] = [
     validation: validation("updatedcompanyValidator"),
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_update"] })
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_update"] }),
     ],
   },
   {
@@ -46,7 +46,7 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.deleteCompany,
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_delete"] })
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_delete"] }),
     ],
   },
   {
@@ -55,17 +55,15 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.updateCompanyStatus,
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_update"] })
-    ]
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_update"] }),
+    ],
   },
   {
     method: "post",
     path: "/create-general-settings",
     handler: companyController.createGeneralSetting,
     validation: validation("generalSettingValidator"),
-    middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-    ],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
   },
   {
     method: "post",
@@ -74,8 +72,8 @@ const companyRoutesArray: RouteProps[] = [
     validation: validation("companySettingsValidator"),
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["company_setting_view", "company_setting_update"] })
-    ]
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["company_setting_view", "company_setting_update"] }),
+    ],
   },
   {
     method: "get",
@@ -83,7 +81,7 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.getCompanySettings,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["company_setting_view"] })
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["company_setting_view"] }),
     ],
   },
   {
@@ -99,10 +97,9 @@ const companyRoutesArray: RouteProps[] = [
   {
     method: "get",
     path: "/get-date-format",
-    handler: companyController.getDateFormats
-  }
+    handler: companyController.getDateFormats,
+  },
 ];
-
 
 // Apply routes using custom route handler
 const router = Router();

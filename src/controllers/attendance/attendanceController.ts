@@ -81,9 +81,17 @@ const checkIn = async (req: Request, res: Response) => {
         StatusCodes.BAD_REQUEST
       );
     }
-    const findCountry = await Country.findOne({ name: { $regex: new RegExp(`^${country}$`, 'i') } });
-    const findState = await State.findOne({ countryId: findCountry?._id, name: { $regex: new RegExp(`^${state}$`, 'i') } });
-    const findCity = await City.findOne({ stateId: findState?._id, name: { $regex: new RegExp(`^${city}$`, 'i') } });
+    const findCountry = await Country.findOne({
+      name: { $regex: new RegExp(`^${country}$`, "i") },
+    });
+    const findState = await State.findOne({
+      countryId: findCountry?._id,
+      name: { $regex: new RegExp(`^${state}$`, "i") },
+    });
+    const findCity = await City.findOne({
+      stateId: findState?._id,
+      name: { $regex: new RegExp(`^${city}$`, "i") },
+    });
 
     // Create new attendance record
     const attendance = new Attendance({
@@ -106,9 +114,9 @@ const checkIn = async (req: Request, res: Response) => {
         cityId: findCity ? findCity?._id : null,
         location: coordinates
           ? {
-            type: "Point",
-            coordinates,
-          }
+              type: "Point",
+              coordinates,
+            }
           : undefined,
       },
       isDeleted: 0,
@@ -189,9 +197,17 @@ const checkOut = async (req: Request, res: Response) => {
       checkOutTime.setDate(checkOutTime.getDate() + 1);
     }
 
-    const findCountry: countryModelDoc = await Country.findOne({ name: { $regex: new RegExp(`^${country}$`, 'i') } });
-    const findState: stateModelDoc = await State.findOne({ countryId: findCountry?._id, name: { $regex: new RegExp(`^${state}$`, 'i') } });
-    const findCity: cityModelDoc = await City.findOne({ stateId: findState?._id, name: { $regex: new RegExp(`^${city}$`, 'i') } });
+    const findCountry: countryModelDoc = await Country.findOne({
+      name: { $regex: new RegExp(`^${country}$`, "i") },
+    });
+    const findState: stateModelDoc = await State.findOne({
+      countryId: findCountry?._id,
+      name: { $regex: new RegExp(`^${state}$`, "i") },
+    });
+    const findCity: cityModelDoc = await City.findOne({
+      stateId: findState?._id,
+      name: { $regex: new RegExp(`^${city}$`, "i") },
+    });
 
     // Update attendance record with UTC check-out time
     attendance.checkOut = checkOutTime;
@@ -211,9 +227,9 @@ const checkOut = async (req: Request, res: Response) => {
       cityId: findCity ? findCity._id : null,
       location: coordinates
         ? {
-          type: "Point",
-          coordinates,
-        }
+            type: "Point",
+            coordinates,
+          }
         : undefined,
     };
 
@@ -221,7 +237,7 @@ const checkOut = async (req: Request, res: Response) => {
 
     //Update daily attendance record if exists
     await updateDailyAttendanceForCheckOut(attendanceId, startOfDay, endOfDay);
-    await newPayrollController.updateSalaryForAttendance(attendance)
+    await newPayrollController.updateSalaryForAttendance(attendance);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -309,15 +325,11 @@ const manualAttendance = async (req: Request, res: Response) => {
         .toDate();
     };
 
-    const baseDate = date
-      ? moment(date).utc().toDate()
-      : moment().utc().toDate();
+    const baseDate = date ? moment(date).utc().toDate() : moment().utc().toDate();
 
     if (type === 1) {
       // Update check-in
-      const checkInTime = time
-        ? parseDateTime(baseDate, time)
-        : moment().utc().toDate();
+      const checkInTime = time ? parseDateTime(baseDate, time) : moment().utc().toDate();
 
       // If there's a check-out time, verify check-in is before check-out
       if (attendance.checkOut && checkInTime >= attendance.checkOut) {
@@ -344,7 +356,12 @@ const manualAttendance = async (req: Request, res: Response) => {
 
       if (dailyAttendance) {
         if (attendance.checkOut) {
-          const data = await calculateDailyAttendanceHours(dailyAttendance, attendance.checkIn, attendance.checkOut, attendance._id);
+          const data = await calculateDailyAttendanceHours(
+            dailyAttendance,
+            attendance.checkIn,
+            attendance.checkOut,
+            attendance._id
+          );
           if (!data) {
             return prepareErrorResponse(
               req,
@@ -368,7 +385,7 @@ const manualAttendance = async (req: Request, res: Response) => {
         endOfDay
       );
 
-      await newPayrollController.updateSalaryForAttendance(attendance)
+      await newPayrollController.updateSalaryForAttendance(attendance);
       return prepareSuccessResponse(
         StatusCodes.OK,
         req,
@@ -378,18 +395,20 @@ const manualAttendance = async (req: Request, res: Response) => {
       );
     } else if (type === 2) {
       const checkInMoment = moment(attendance.checkIn).utc();
-      let checkOutTime = time
-        ? parseDateTime(baseDate, time)
-        : moment().utc().toDate();
+      let checkOutTime = time ? parseDateTime(baseDate, time) : moment().utc().toDate();
 
       if (time) {
         const [hours, minutes] = time.split(":").map(Number);
 
         // Use baseDate (same date as check-in or provided date)
-        const localTime = moment(baseDate).set({ hour: hours, minute: minutes, second: 0, millisecond: 0 });
+        const localTime = moment(baseDate).set({
+          hour: hours,
+          minute: minutes,
+          second: 0,
+          millisecond: 0,
+        });
 
-        const isNextDay =
-          localTime.isSameOrBefore(moment(attendance.checkIn));
+        const isNextDay = localTime.isSameOrBefore(moment(attendance.checkIn));
 
         if (isNextDay) {
           checkOutTime = moment(checkOutTime).add(1, "day").toDate();
@@ -419,7 +438,12 @@ const manualAttendance = async (req: Request, res: Response) => {
       });
       if (dailyAttendance) {
         if (attendance.checkOut) {
-          const data = await calculateDailyAttendanceHours(dailyAttendance, attendance.checkIn, attendance.checkOut, attendance._id);
+          const data = await calculateDailyAttendanceHours(
+            dailyAttendance,
+            attendance.checkIn,
+            attendance.checkOut,
+            attendance._id
+          );
           if (!data) {
             return prepareErrorResponse(
               req,
@@ -434,12 +458,8 @@ const manualAttendance = async (req: Request, res: Response) => {
       await attendance.save();
 
       // Update daily attendance
-      await updateDailyAttendanceForCheckOut(
-        attendanceId,
-        startOfDay,
-        endOfDay
-      );
-      await newPayrollController.updateSalaryForAttendance(attendance)
+      await updateDailyAttendanceForCheckOut(attendanceId, startOfDay, endOfDay);
+      await newPayrollController.updateSalaryForAttendance(attendance);
 
       return prepareSuccessResponse(
         StatusCodes.OK,
@@ -496,10 +516,7 @@ const checkAttendanceTimeConflict = async (
         },
         // Case 3: New attendance completely encompasses existing attendance
         {
-          $and: [
-            { checkIn: { $gte: checkInTime } },
-            { checkIn: { $lte: checkOutTime } },
-          ],
+          $and: [{ checkIn: { $gte: checkInTime } }, { checkIn: { $lte: checkOutTime } }],
         },
       ];
     } else {
@@ -516,9 +533,7 @@ const checkAttendanceTimeConflict = async (
       ];
     }
 
-    const existingAttendance = await Attendance.findOne(timeConflictQuery).sort(
-      { createdAt: -1 }
-    );
+    const existingAttendance = await Attendance.findOne(timeConflictQuery).sort({ createdAt: -1 });
 
     return {
       hasConflict: !!existingAttendance,
@@ -577,13 +592,10 @@ const createManualAttendance = async (req: Request, res: Response) => {
       );
     }
 
-
     // Create check-out datetime
     let checkOutDateTime = null;
     if (checkOutTime) {
-      const [checkOutHours, checkOutMinutes] = checkOutTime
-        .split(":")
-        .map(Number);
+      const [checkOutHours, checkOutMinutes] = checkOutTime.split(":").map(Number);
       // Create base check-out time in UTC
       checkOutDateTime = moment(date)
         .set({
@@ -592,7 +604,7 @@ const createManualAttendance = async (req: Request, res: Response) => {
           second: 0,
           millisecond: 0,
         })
-        .utc()
+        .utc();
 
       // Convert to Date object
       checkOutDateTime = checkOutDateTime.toDate();
@@ -620,7 +632,12 @@ const createManualAttendance = async (req: Request, res: Response) => {
       isDeleted: 0,
     });
     if (dailyAttendance) {
-      const data = await calculateDailyAttendanceHours(dailyAttendance, checkInDateTime, checkOutDateTime, null);
+      const data = await calculateDailyAttendanceHours(
+        dailyAttendance,
+        checkInDateTime,
+        checkOutDateTime,
+        null
+      );
       if (!data) {
         return prepareErrorResponse(
           req,
@@ -692,7 +709,7 @@ const createManualAttendance = async (req: Request, res: Response) => {
       endOfDay
     );
 
-    await newPayrollController.updateSalaryForAttendance(attendance)
+    await newPayrollController.updateSalaryForAttendance(attendance);
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -870,10 +887,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
                   $and: [
                     { $eq: ["$_id", "$$attendanceUserId"] },
                     {
-                      $eq: [
-                        "$companyId",
-                        new mongoose.Types.ObjectId(companyId),
-                      ],
+                      $eq: ["$companyId", new mongoose.Types.ObjectId(companyId)],
                     },
                     { $eq: ["$userType", UserType.GUARD] },
                     { $eq: ["$isDeleted", 0] },
@@ -924,28 +938,28 @@ const getAttendanceList = async (req: Request, res: Response) => {
       { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
       ...(siteId && Types.ObjectId.isValid(siteId)
         ? [
-          {
-            $match: {
-              "scheduling.siteId": new mongoose.Types.ObjectId(siteId),
+            {
+              $match: {
+                "scheduling.siteId": new mongoose.Types.ObjectId(siteId),
+              },
             },
-          },
-        ]
+          ]
         : []),
 
       // Add search filter if search term exists
       ...(search
         ? [
-          {
-            $match: {
-              $or: [
-                { "guard.name": { $regex: search, $options: "i" } },
-                { "guard.email": { $regex: search, $options: "i" } },
-                { "guard.mobile": { $regex: search, $options: "i" } },
-                // { "scheduling.site.name": { $regex: search, $options: "i" } },
-              ],
+            {
+              $match: {
+                $or: [
+                  { "guard.name": { $regex: search, $options: "i" } },
+                  { "guard.email": { $regex: search, $options: "i" } },
+                  { "guard.mobile": { $regex: search, $options: "i" } },
+                  // { "scheduling.site.name": { $regex: search, $options: "i" } },
+                ],
+              },
             },
-          },
-        ]
+          ]
         : []),
       // Group by date and user
       {
@@ -1016,9 +1030,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
       { $sort: { date: -1 } },
       {
         $facet: {
-          data: [
-            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
-          ],
+          data: [...(page && limit ? [{ $skip: skip }, { $limit: limit }] : [])],
           total: [{ $count: "count" }],
         },
       },
@@ -1028,17 +1040,11 @@ const getAttendanceList = async (req: Request, res: Response) => {
     const groupedAttendances = result[0]?.data || [];
     const total = result[0]?.total[0]?.count || 0;
 
-    return preparePaginationResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      groupedAttendances,
-      {
-        total,
-        page: page || 1,
-        limit: limit || total,
-      }
-    );
+    return preparePaginationResponse(StatusCodes.OK, req, res, groupedAttendances, {
+      total,
+      page: page || 1,
+      limit: limit || total,
+    });
   } catch (error: any) {
     console.error("Get attendance list error:", error);
     return prepareErrorResponse(
@@ -1102,10 +1108,7 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
                   $and: [
                     { $eq: ["$_id", "$$attendanceUserId"] },
                     {
-                      $eq: [
-                        "$companyId",
-                        new mongoose.Types.ObjectId(companyId),
-                      ],
+                      $eq: ["$companyId", new mongoose.Types.ObjectId(companyId)],
                     },
                     { $eq: ["$userType", UserType.GUARD] },
                     { $eq: ["$isDeleted", 0] },
@@ -1156,17 +1159,17 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
       { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
       ...(search
         ? [
-          {
-            $match: {
-              $or: [
-                { "guard.name": { $regex: search, $options: "i" } },
-                { "guard.email": { $regex: search, $options: "i" } },
-                { "guard.mobile": { $regex: search, $options: "i" } },
-                { "site.name": { $regex: search, $options: "i" } },
-              ],
+            {
+              $match: {
+                $or: [
+                  { "guard.name": { $regex: search, $options: "i" } },
+                  { "guard.email": { $regex: search, $options: "i" } },
+                  { "guard.mobile": { $regex: search, $options: "i" } },
+                  { "site.name": { $regex: search, $options: "i" } },
+                ],
+              },
             },
-          },
-        ]
+          ]
         : []),
       // Group by date and user
       {
@@ -1237,9 +1240,7 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
       { $sort: { date: -1 } },
       {
         $facet: {
-          data: [
-            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
-          ],
+          data: [...(page && limit ? [{ $skip: skip }, { $limit: limit }] : [])],
           total: [{ $count: "count" }],
         },
       },
@@ -1249,17 +1250,11 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
     const groupedAttendances = result[0]?.data || [];
     const total = result[0]?.total[0]?.count || 0;
 
-    return preparePaginationResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      groupedAttendances,
-      {
-        total,
-        page: page || 1,
-        limit: limit || total,
-      }
-    );
+    return preparePaginationResponse(StatusCodes.OK, req, res, groupedAttendances, {
+      total,
+      page: page || 1,
+      limit: limit || total,
+    });
   } catch (error: any) {
     console.error("Get my attendance list error:", error);
     return prepareErrorResponse(
@@ -1311,10 +1306,10 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
                     { $eq: ["$isDeleted", 0] },
                     ...(guardId && Types.ObjectId.isValid(guardId)
                       ? [
-                        {
-                          $eq: ["$_id", new mongoose.Types.ObjectId(guardId)],
-                        },
-                      ]
+                          {
+                            $eq: ["$_id", new mongoose.Types.ObjectId(guardId)],
+                          },
+                        ]
                       : []),
                   ],
                 },
@@ -1347,10 +1342,7 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
                     { $eq: ["$userId", "$$guardId"] },
                     { $eq: ["$isDeleted", 0] },
                     {
-                      $and: [
-                        { $gte: ["$checkIn", startDate] },
-                        { $lte: ["$checkIn", endDate] },
-                      ],
+                      $and: [{ $gte: ["$checkIn", startDate] }, { $lte: ["$checkIn", endDate] }],
                     },
                   ],
                 },
@@ -1398,10 +1390,7 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
                     { $eq: ["$status", 1] }, // Approved leaves
                     { $eq: ["$isDeleted", 0] },
                     {
-                      $and: [
-                        { $lte: ["$startDate", endDate] },
-                        { $gte: ["$endDate", startDate] },
-                      ],
+                      $and: [{ $lte: ["$startDate", endDate] }, { $gte: ["$endDate", startDate] }],
                     },
                   ],
                 },
@@ -1424,10 +1413,7 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
                   $and: [
                     { $eq: ["$user", "$$companyId"] },
                     {
-                      $and: [
-                        { $gte: ["$date", startDate] },
-                        { $lte: ["$date", endDate] },
-                      ],
+                      $and: [{ $gte: ["$date", startDate] }, { $lte: ["$date", endDate] }],
                     },
                   ],
                 },

@@ -29,7 +29,7 @@ const attendanceRoutesArray: RouteProps[] = [
     validation: validation("manualAttendanceUpdateValidator"),
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list", "attendance_upsert_manual"] })
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list", "attendance_upsert_manual"] }),
     ],
   },
   {
@@ -41,7 +41,7 @@ const attendanceRoutesArray: RouteProps[] = [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
       checkUserPermissionMiddleware({
         [UserType.SUPERVISOR]: ["attendance_list", "attendance_upsert_manual"],
-      })
+      }),
     ],
   },
   {
@@ -56,7 +56,7 @@ const attendanceRoutesArray: RouteProps[] = [
     handler: attendanceController.deleteAttendance,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list", "attendance_delete"] })
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list", "attendance_delete"] }),
     ],
   },
 ];

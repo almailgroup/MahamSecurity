@@ -57,13 +57,13 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   });
 
   // send notification to supervisor
-  const supervisors = await findSupervisorsByCompany(
-    guard?.companyId?.toString()
-  );
+  const supervisors = await findSupervisorsByCompany(guard?.companyId?.toString());
 
   if (supervisors.length > 0) {
     for (const supervisor of supervisors) {
-      const isUserPermission = await isPermission(supervisor?._id.toString(), UserType.SUPERVISOR, { [UserType.SUPERVISOR]: ["task_main_list"] })
+      const isUserPermission = await isPermission(supervisor?._id.toString(), UserType.SUPERVISOR, {
+        [UserType.SUPERVISOR]: ["task_main_list"],
+      });
 
       if (isUserPermission) {
         await sendNotification({
@@ -119,12 +119,7 @@ async function processDailyTasks() {
     }).sort({ startDate: 1 });
     console.log("Active tasks:", activeTasks);
     for (const task of activeTasks) {
-      const exists = await scheduledTaskExists(
-        task._id,
-        task.type,
-        today,
-        endOfDay
-      );
+      const exists = await scheduledTaskExists(task._id, task.type, today, endOfDay);
 
       if (!exists) {
         await createScheduledTask(task, today, endOfDay);
@@ -165,9 +160,7 @@ async function processWeeklyTasks() {
       const taskEnd = moment(task.endDate).utc();
 
       // Get the effective start and end dates for next week
-      const effectiveStart = taskStart.isBefore(nextWeekStart)
-        ? nextWeekStart
-        : taskStart;
+      const effectiveStart = taskStart.isBefore(nextWeekStart) ? nextWeekStart : taskStart;
       const effectiveEnd = taskEnd.isAfter(nextWeekEnd) ? nextWeekEnd : taskEnd;
 
       console.log("Task dates:", {
@@ -189,18 +182,10 @@ async function processWeeklyTasks() {
         );
 
         if (!exists) {
-          await createScheduledTask(
-            task,
-            effectiveStart.toDate(),
-            effectiveEnd.toDate()
-          );
-          console.log(
-            `Created new weekly scheduled task for guard ${task.guardId} for next week`
-          );
+          await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
+          console.log(`Created new weekly scheduled task for guard ${task.guardId} for next week`);
         } else {
-          console.log(
-            `Weekly scheduled task already exists for task ${task._id} for next week`
-          );
+          console.log(`Weekly scheduled task already exists for task ${task._id} for next week`);
         }
       }
     }
@@ -222,9 +207,7 @@ export const initializeTaskSchedulerCron = () => {
       timezone: "UTC",
     }
   );
-  console.log(
-    "Daily task scheduler cron job initialized to run at UTC midnight"
-  );
+  console.log("Daily task scheduler cron job initialized to run at UTC midnight");
 
   // Weekly cron job - runs at midnight UTC every Saturday
   cron.schedule(
@@ -237,7 +220,5 @@ export const initializeTaskSchedulerCron = () => {
       timezone: "UTC",
     }
   );
-  console.log(
-    "Weekly task scheduler cron job initialized to run at UTC midnight on Saturdays"
-  );
+  console.log("Weekly task scheduler cron job initialized to run at UTC midnight on Saturdays");
 };

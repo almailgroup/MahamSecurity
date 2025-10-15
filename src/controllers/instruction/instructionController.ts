@@ -1,10 +1,14 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { Instruction } from "../../models/instructionModel";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import {
+  prepareErrorResponse,
+  preparePaginationResponse,
+  prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
 import { UserPayload } from "../../utils/interface/user";
 import { throwError } from "../../utils/handler/errorHandler";
-import mongoose, { Types, PipelineStage } from "mongoose";
+import { Types } from "mongoose";
 import { findUserByType } from "../../utils/helper/userHelper";
 import { UserType } from "../../utils/enum";
 
@@ -12,11 +16,16 @@ export const createInstruction = async (req: Request, res: Response) => {
   try {
     const userId = (req.user as UserPayload)._id;
     const { site, title, description } = req.body;
-    const findSite = await findUserByType(site, UserType.SITES)
+    const findSite = await findUserByType(site, UserType.SITES);
     if (!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
     const instruction = await Instruction.create({ site, title, description, company: userId });
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "instruction.Instruction_created");
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "instruction.Instruction_created"
+    );
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -52,13 +61,13 @@ export const getInstructions = async (req: Request, res: Response) => {
       { $match: matchStage },
       {
         $lookup: {
-          from: 'users',
-          localField: 'site',
-          foreignField: '_id',
-          as: 'siteData'
-        }
+          from: "users",
+          localField: "site",
+          foreignField: "_id",
+          as: "siteData",
+        },
       },
-      { $unwind: { path: '$siteData', preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$siteData", preserveNullAndEmptyArrays: true } },
       { $match: { "siteData.isDeleted": { $ne: 1 } } },
     ];
 
@@ -67,10 +76,10 @@ export const getInstructions = async (req: Request, res: Response) => {
       pipeline.push({
         $match: {
           $or: [
-            { title: { $regex: search, $options: 'i' } },
-            { 'siteData.name': { $regex: search, $options: 'i' } }
-          ]
-        }
+            { title: { $regex: search, $options: "i" } },
+            { "siteData.name": { $regex: search, $options: "i" } },
+          ],
+        },
       });
     }
 
@@ -93,12 +102,12 @@ export const getInstructions = async (req: Request, res: Response) => {
               "site.address": "$siteData.address",
               "site.location": "$siteData.location",
               "site.isDeleted": "$siteData.isDeleted",
-              "site.isActive":"$siteData.isActive"
-            }
-          }
+              "site.isActive": "$siteData.isActive",
+            },
+          },
         ],
-        totalCount: [{ $count: "count" }]
-      }
+        totalCount: [{ $count: "count" }],
+      },
     });
 
     const result = await Instruction.aggregate(pipeline);
@@ -116,7 +125,6 @@ export const getInstructions = async (req: Request, res: Response) => {
     );
   }
 };
-
 
 export const updateInstruction = async (req: Request, res: Response) => {
   try {
@@ -144,13 +152,14 @@ export const updateInstruction = async (req: Request, res: Response) => {
     if (title) updateData.title = title;
     if (description !== undefined) updateData.description = description;
 
-    await Instruction.findByIdAndUpdate(
-      _id,
-      { $set: updateData },
-      { new: true }
-    );
+    await Instruction.findByIdAndUpdate(_id, { $set: updateData }, { new: true });
 
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "instruction.Instruction_updated");
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "instruction.Instruction_updated"
+    );
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -161,29 +170,44 @@ export const updateInstruction = async (req: Request, res: Response) => {
   }
 };
 
-
-
-
 export const deleteInstruction = async (req: Request, res: Response) => {
   try {
     const instructionId = req.query.instructionId as string;
     const userId = (req.user as UserPayload)._id;
-    if (!instructionId || typeof instructionId !== 'string') {
+    if (!instructionId || typeof instructionId !== "string") {
       return throwError("instruction.Instruction_id_required", StatusCodes.BAD_REQUEST);
     }
 
-    const instruction = await Instruction.findOne({ _id: instructionId, company: userId, isDeleted: 0 });
+    const instruction = await Instruction.findOne({
+      _id: instructionId,
+      company: userId,
+      isDeleted: 0,
+    });
 
     if (!instruction) {
-      return await prepareErrorResponse(req, res, "instruction.Instruction_not_found", StatusCodes.NOT_FOUND)
+      return await prepareErrorResponse(
+        req,
+        res,
+        "instruction.Instruction_not_found",
+        StatusCodes.NOT_FOUND
+      );
     }
 
     if (instruction.isDeleted === 1) {
-      return await prepareErrorResponse(req, res, "instruction.Instruction_already_deleted", StatusCodes.UNPROCESSABLE_ENTITY);
+      return await prepareErrorResponse(
+        req,
+        res,
+        "instruction.Instruction_already_deleted",
+        StatusCodes.UNPROCESSABLE_ENTITY
+      );
     }
     instruction.isDeleted = 1;
     await instruction.save();
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "instruction.Instruction_deleted"
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "instruction.Instruction_deleted"
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -220,9 +244,7 @@ export const updateInstructionStatus = async (req: Request, res: Response) => {
     await instruction.save();
 
     const message =
-      newStatus === 1
-        ? "instruction.Instruction_activated"
-        : "instruction.Instruction_deactivated";
+      newStatus === 1 ? "instruction.Instruction_activated" : "instruction.Instruction_deactivated";
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
   } catch (error: any) {
@@ -236,11 +258,10 @@ export const updateInstructionStatus = async (req: Request, res: Response) => {
   }
 };
 
-
 export default {
   createInstruction,
   getInstructions,
   updateInstruction,
   deleteInstruction,
-  updateInstructionStatus
-}
+  updateInstructionStatus,
+};

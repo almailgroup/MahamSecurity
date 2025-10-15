@@ -30,17 +30,19 @@ const leaveModelSchema = new Schema<leaveModelDoc>(
             type: Number,
             enum: LeaveType,
         },
-        leaveDate: [{
-            date: {
-                type: Date,
-                required: true
+        leaveDate: [
+            {
+                date: {
+                    type: Date,
+                    required: true,
+                },
+                durationType: {
+                    type: Number,
+                    enum: LeaveDurationType,
+                    required: true,
+                },
             },
-            durationType: {
-                type: Number,
-                enum: LeaveDurationType,
-                required: true
-            }
-        }],
+        ],
         totalDays: {
             type: Number,
             required: true,
@@ -75,7 +77,4 @@ const leaveModelSchema = new Schema<leaveModelDoc>(
     { timestamps: true }
 );
 
-export const Leave = model<leaveModelDoc>(
-    AppStatic.modelConstants.LeaveModel,
-    leaveModelSchema
-);
+export const Leave = model<leaveModelDoc>(AppStatic.modelConstants.LeaveModel, leaveModelSchema);

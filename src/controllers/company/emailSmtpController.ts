@@ -16,7 +16,7 @@ export const createEmailSmtpSettings = async (req: Request, res: Response) => {
             smtpUsername,
             smtpPassword,
             smtpEncryption,
-            smtpPort
+            smtpPort,
         } = req.body;
 
         const existingSetting = await EmailSmtpSetting.findOne({ isDeleted: 0, company: adminId });
@@ -33,8 +33,8 @@ export const createEmailSmtpSettings = async (req: Request, res: Response) => {
                     smtpUsername,
                     smtpPassword,
                     smtpEncryption,
-                    smtpPort
-                }
+                    smtpPort,
+                },
             },
             { new: true, upsert: true, runValidators: true }
         );
@@ -54,17 +54,24 @@ export const createEmailSmtpSettings = async (req: Request, res: Response) => {
     }
 };
 
-
 export const getEmailSmtpSettings = async (req: Request, res: Response) => {
     try {
         const adminId = await getSuperAdminId(req);
 
-        const smtpSetting = await EmailSmtpSetting.findOne({ isDeleted: 0, company: adminId }).select("-__v -isDeleted");
+        const smtpSetting = await EmailSmtpSetting.findOne({ isDeleted: 0, company: adminId }).select(
+            "-__v -isDeleted"
+        );
         if (!smtpSetting) {
             return throwError("emailSettings.SMTP_settings_not_found", StatusCodes.NOT_FOUND);
         }
 
-        return prepareSuccessResponse(StatusCodes.OK, req, res, "emailSettings.SMTP_settings_fetched", smtpSetting);
+        return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "emailSettings.SMTP_settings_fetched",
+            smtpSetting
+        );
     } catch (error: any) {
         return prepareErrorResponse(
             req,
@@ -75,9 +82,7 @@ export const getEmailSmtpSettings = async (req: Request, res: Response) => {
     }
 };
 
-
-
 export default {
     createEmailSmtpSettings,
-    getEmailSmtpSettings
-}
+    getEmailSmtpSettings,
+};

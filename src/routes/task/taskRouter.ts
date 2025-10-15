@@ -7,7 +7,6 @@ import { UserType } from "../../utils/enum";
 import taskController from "../../controllers/task/taskController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
-
 const taskRoutesArray: RouteProps[] = [
     {
         method: "post",
@@ -22,8 +21,8 @@ const taskRoutesArray: RouteProps[] = [
         handler: taskController.getTask,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list"] })
-        ]
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list"] }),
+        ],
     },
     {
         method: "get",
@@ -31,21 +30,21 @@ const taskRoutesArray: RouteProps[] = [
         handler: taskController.getTaskDetails,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list", "task_scheduled_list"] })
-        ]
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list", "task_scheduled_list"] }),
+        ],
     },
     {
         method: "get",
         path: "/get-scheduled-task",
         handler: taskController.getScheduledTask,
-        middleware: [JwtAuth([UserType.GUARD, UserType.SITES])]
+        middleware: [JwtAuth([UserType.GUARD, UserType.SITES])],
     },
     {
         method: "put",
         path: "/guard/update-task",
         handler: taskController.updateTask,
         validation: validation("updateTaskStatusValidator"),
-        middleware: [JwtAuth([UserType.GUARD])]
+        middleware: [JwtAuth([UserType.GUARD])],
     },
     {
         method: "delete",
@@ -53,8 +52,8 @@ const taskRoutesArray: RouteProps[] = [
         handler: taskController.deletetask,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list", "task_main_delete"] })
-        ]
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list", "task_main_delete"] }),
+        ],
     },
     {
         method: "delete",
@@ -62,11 +61,10 @@ const taskRoutesArray: RouteProps[] = [
         handler: taskController.deleteScheduledTask,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list", "task_scheduled_list", "task_scheduled_delete"] })
-        ]
-    }
-]
-
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list", "task_scheduled_list", "task_scheduled_delete"] }),
+        ],
+    },
+];
 
 const router = Router();
 export default apiRouteHandler(taskRoutesArray, router, false);

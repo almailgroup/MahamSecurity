@@ -3,7 +3,11 @@ import { Leave } from "../../models/leaveModel";
 import mongoose, { Types } from "mongoose";
 import { LeaveDurationType, LeaveStatus, LeaveType, UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import {
+  prepareErrorResponse,
+  preparePaginationResponse,
+  prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
@@ -19,7 +23,10 @@ import fs from "fs";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import moment from "moment";
-import { sendLeaveDecisionNotifications, sendLeaveNotifications } from "../../utils/helper/notificationHelper";
+import {
+  sendLeaveDecisionNotifications,
+  sendLeaveNotifications,
+} from "../../utils/helper/notificationHelper";
 import { checkUserPermission } from "../../middlewares/userPermission";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
 import { isEmpty } from "lodash";
@@ -39,9 +46,7 @@ const applyLeave = async (req: Request, res: Response) => {
     const { userType, _id: loginUserID } = req.user as UserPayload;
 
     await checkUserPermission(loginUserID.toString(), userType, {
-      [UserType.SUPERVISOR]: _id
-        ? ["leave_list", "leave_update"]
-        : ["leave_list", "leave_add"],
+      [UserType.SUPERVISOR]: _id ? ["leave_list", "leave_update"] : ["leave_list", "leave_add"],
     });
 
     const userId = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType)
@@ -83,9 +88,7 @@ const applyLeave = async (req: Request, res: Response) => {
     }).select("date");
 
     const holidayDatesSet = new Set(
-      holidays.map((holiday) =>
-        moment(holiday.date).startOf("day").utc().format("YYYY-MM-DD")
-      )
+      holidays.map((holiday) => moment(holiday.date).startOf("day").utc().format("YYYY-MM-DD"))
     );
 
     const availabilitySetting = await AvailabilitySetting.findOne({
@@ -118,10 +121,7 @@ const applyLeave = async (req: Request, res: Response) => {
     const finalValidDates: typeof filteredLeaveDates = [];
 
     for (const entry of filteredLeaveDates) {
-      const entryDateStr = moment(entry.date)
-        .startOf("day")
-        .utc()
-        .format("YYYY-MM-DD");
+      const entryDateStr = moment(entry.date).startOf("day").utc().format("YYYY-MM-DD");
 
       if (dateSet.has(entryDateStr)) {
         return prepareErrorResponse(
@@ -300,11 +300,7 @@ const applyLeave = async (req: Request, res: Response) => {
         await createDocuments(attachments, userId, _id);
       }
 
-      if (
-        removeAttachments &&
-        Array.isArray(removeAttachments) &&
-        removeAttachments.length > 0
-      ) {
+      if (removeAttachments && Array.isArray(removeAttachments) && removeAttachments.length > 0) {
         await removeDocuments(removeAttachments, userId.toString());
       }
 
@@ -368,7 +364,7 @@ const applyLeave = async (req: Request, res: Response) => {
         companyId,
         leave,
         createdByType: userType,
-        senderId: loginUserID.toString()
+        senderId: loginUserID.toString(),
       });
     } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
       sendLeaveNotifications({
@@ -376,7 +372,7 @@ const applyLeave = async (req: Request, res: Response) => {
         companyId,
         leave,
         createdByType: userType,
-        senderId: loginUserID.toString()
+        senderId: loginUserID.toString(),
       });
       await newPayrollController.updateSalaryForLeave(leave);
     }
@@ -401,7 +397,7 @@ const getLeaveList = async (req: Request, res: Response) => {
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
     const { status, startDate, endDate, leaveType } = req.query;
-    const isAll = req.query.isAll === "true"
+    const isAll = req.query.isAll === "true";
     const user = req.user as UserPayload;
 
     // Build match filter
@@ -414,16 +410,16 @@ const getLeaveList = async (req: Request, res: Response) => {
       const companyUsers = await User.find({
         companyId: user._id,
         // isDeleted: 0,
-      }).select('_id');
-      const companyUserIds = companyUsers.map(u => u._id);
+      }).select("_id");
+      const companyUserIds = companyUsers.map((u) => u._id);
       matchFilter.userId = { $in: companyUserIds };
     } else if (user.userType === UserType.SUPERVISOR) {
-      const supervisor = await User.findById(user._id).select('companyId');
+      const supervisor = await User.findById(user._id).select("companyId");
       const companyUsers = await User.find({
         companyId: supervisor.companyId,
         // isDeleted: 0,
-      }).select('_id');
-      const companyUserIds = companyUsers.map(u => u._id);
+      }).select("_id");
+      const companyUserIds = companyUsers.map((u) => u._id);
       matchFilter.userId = { $in: companyUserIds };
     }
 
@@ -439,31 +435,41 @@ const getLeaveList = async (req: Request, res: Response) => {
 
     // Date range filter
     if (startDate || endDate) {
-      const queryStartDate = startDate ? moment(startDate as string).startOf('day').toDate() : undefined;
-      const queryEndDate = endDate ? moment(endDate as string).endOf('day').toDate() : undefined;
+      const queryStartDate = startDate
+        ? moment(startDate as string)
+          .startOf("day")
+          .toDate()
+        : undefined;
+      const queryEndDate = endDate
+        ? moment(endDate as string)
+          .endOf("day")
+          .toDate()
+        : undefined;
 
       if (queryStartDate && queryEndDate) {
-        matchFilter['leaveDate.date'] = { $gte: queryStartDate, $lte: queryEndDate };
+        matchFilter["leaveDate.date"] = { $gte: queryStartDate, $lte: queryEndDate };
       } else if (queryStartDate) {
-        matchFilter['leaveDate.date'] = { $gte: queryStartDate };
+        matchFilter["leaveDate.date"] = { $gte: queryStartDate };
       } else if (queryEndDate) {
-        matchFilter['leaveDate.date'] = { $lte: queryEndDate };
+        matchFilter["leaveDate.date"] = { $lte: queryEndDate };
       }
     }
     // Set deletionCutoffDate based on endDate or current month
     const deletionCutoffDate = startDate
-      ? moment(startDate as string).utc().toDate()
-      : moment().startOf("month").utc().toDate()
+      ? moment(startDate as string)
+        .utc()
+        .toDate()
+      : moment().startOf("month").utc().toDate();
 
     // Aggregation pipeline
     const aggregationPipeline: any[] = [
       { $match: matchFilter },
       {
         $lookup: {
-          from: 'users',
-          localField: 'userId',
-          foreignField: '_id',
-          as: 'userId',
+          from: "users",
+          localField: "userId",
+          foreignField: "_id",
+          as: "userId",
           pipeline: [
             {
               $project: {
@@ -472,31 +478,28 @@ const getLeaveList = async (req: Request, res: Response) => {
                 companyId: 1,
                 profileImage: 1,
                 isDeleted: 1,
-                deletedAt: 1
-              }
-            }
-          ]
-        }
+                deletedAt: 1,
+              },
+            },
+          ],
+        },
       },
-      { $unwind: { path: '$userId', preserveNullAndEmptyArrays: true } },
-    ]
+      { $unwind: { path: "$userId", preserveNullAndEmptyArrays: true } },
+    ];
     if (!isAll) {
       aggregationPipeline.push({
         $match: {
-          $or: [
-            { "userId.deletedAt": null },
-            { "userId.deletedAt": { $gt: deletionCutoffDate } },
-          ],
+          $or: [{ "userId.deletedAt": null }, { "userId.deletedAt": { $gt: deletionCutoffDate } }],
         },
       });
     }
     aggregationPipeline.push(
       {
         $lookup: {
-          from: 'documents',
-          localField: '_id',
-          foreignField: 'leave',
-          as: 'documents',
+          from: "documents",
+          localField: "_id",
+          foreignField: "leave",
+          as: "documents",
           pipeline: [
             { $match: { isDeleted: 0 } },
             {
@@ -506,39 +509,39 @@ const getLeaveList = async (req: Request, res: Response) => {
                 fileType: 1,
                 fileSize: 1,
                 thumbnail: 1,
-              }
-            }
-          ]
-        }
+              },
+            },
+          ],
+        },
       },
       {
         $lookup: {
-          from: 'users',
-          localField: 'approvedBy',
-          foreignField: '_id',
-          as: 'approvedBy',
+          from: "users",
+          localField: "approvedBy",
+          foreignField: "_id",
+          as: "approvedBy",
           pipeline: [
             {
               $project: {
                 name: 1,
                 email: 1,
-              }
-            }
-          ]
-        }
+              },
+            },
+          ],
+        },
       },
-      { $unwind: { path: '$approvedBy', preserveNullAndEmptyArrays: true } }
-    )
+      { $unwind: { path: "$approvedBy", preserveNullAndEmptyArrays: true } }
+    );
 
     // If search is present, filter by user name/email inside aggregation
     if (search) {
       aggregationPipeline.push({
         $match: {
           $or: [
-            { 'userId.name': { $regex: search, $options: 'i' } },
-            { 'userId.email': { $regex: search, $options: 'i' } }
-          ]
-        }
+            { "userId.name": { $regex: search, $options: "i" } },
+            { "userId.email": { $regex: search, $options: "i" } },
+          ],
+        },
       });
     }
 
@@ -559,9 +562,9 @@ const getLeaveList = async (req: Request, res: Response) => {
                   in: {
                     _id: "$$dateObj._id",
                     date: "$$dateObj.date",
-                    durationType: "$$dateObj.durationType"
-                  }
-                }
+                    durationType: "$$dateObj.durationType",
+                  },
+                },
               },
               totalDays: 1,
               reason: 1,
@@ -571,7 +574,7 @@ const getLeaveList = async (req: Request, res: Response) => {
                 name: "$userId.name",
                 email: "$userId.email",
                 companyId: "$userId.companyId",
-                profileImage: "$userId.profileImage"
+                profileImage: "$userId.profileImage",
               },
               approvedBy: {
                 $cond: {
@@ -579,10 +582,10 @@ const getLeaveList = async (req: Request, res: Response) => {
                   then: {
                     _id: "$approvedBy._id",
                     name: "$approvedBy.name",
-                    email: "$approvedBy.email"
+                    email: "$approvedBy.email",
                   },
-                  else: {}
-                }
+                  else: {},
+                },
               },
               approvedAt: 1,
               rejectionReason: 1,
@@ -596,15 +599,15 @@ const getLeaveList = async (req: Request, res: Response) => {
                     fileUrl: "$$doc.fileUrl",
                     fileType: "$$doc.fileType",
                     fileSize: "$$doc.fileSize",
-                    thumbnail: "$$doc.thumbnail"
-                  }
-                }
-              }
-            }
-          }
+                    thumbnail: "$$doc.thumbnail",
+                  },
+                },
+              },
+            },
+          },
         ],
-        totalCount: [{ $count: "count" }]
-      }
+        totalCount: [{ $count: "count" }],
+      },
     });
 
     // Execute aggregation
@@ -622,7 +625,7 @@ const getLeaveList = async (req: Request, res: Response) => {
     return prepareErrorResponse(
       req,
       res,
-      error?.message || 'error.internal_server_error',
+      error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
@@ -633,7 +636,10 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
     const { leaveId, status, rejectionReason } = req.body;
     const approvedBy = req.user._id;
     const approver = req.user;
-    const leave = await Leave.findOne({ _id: new mongoose.Types.ObjectId(leaveId), isDeleted: 0 }).populate('userId', "companyId name userType");
+    const leave = await Leave.findOne({
+      _id: new mongoose.Types.ObjectId(leaveId),
+      isDeleted: 0,
+    }).populate("userId", "companyId name userType");
     if (!leave) return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
 
     const guard: any = leave.userId;
@@ -652,7 +658,7 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
 
       // Update attendance for each leave date
       for (const leaveDay of leave.leaveDate) {
-        const leaveDate = moment(leaveDay.date).startOf('day').utc().toDate();
+        const leaveDate = moment(leaveDay.date).startOf("day").utc().toDate();
         await updateDailyAttendanceForLeave(
           leave.userId,
           leaveId,
@@ -668,9 +674,8 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
         guard,
         leave,
         decisionBy: approver,
-        isApproved: false
+        isApproved: false,
       });
-
 
       return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_rejected");
     }
@@ -689,7 +694,7 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
 
       // Update attendance for each leave date
       for (const leaveDay of leave.leaveDate) {
-        const leaveDate = moment(leaveDay.date).startOf('day').utc().toDate();
+        const leaveDate = moment(leaveDay.date).startOf("day").utc().toDate();
         await updateDailyAttendanceForLeave(
           leave.userId,
           leaveId,
@@ -708,7 +713,7 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
         guard,
         leave,
         decisionBy: approver,
-        isApproved: true
+        isApproved: true,
       });
 
       return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_approved");
@@ -740,8 +745,8 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
 
       const leave = await Leave.findOne({
         _id: new mongoose.Types.ObjectId(leaveId),
-        isDeleted: 0
-      }).populate('userId', 'companyId name userType');
+        isDeleted: 0,
+      }).populate("userId", "companyId name userType");
 
       if (!leave) {
         results.push({ leaveId, message: req.t("leave.Leave_not_found") });
@@ -769,14 +774,21 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
 
         for (const leaveDay of leave.leaveDate) {
           const leaveDate = moment(leaveDay.date).startOf("day").utc().toDate();
-          await updateDailyAttendanceForLeave(leave.userId, leaveId, leaveDate, leaveDate, false, leaveDay.durationType);
+          await updateDailyAttendanceForLeave(
+            leave.userId,
+            leaveId,
+            leaveDate,
+            leaveDate,
+            false,
+            leaveDay.durationType
+          );
         }
 
         await sendLeaveDecisionNotifications({
           guard,
           leave,
           decisionBy: approver,
-          isApproved: false
+          isApproved: false,
         });
 
         results.push({ leaveId, message: req.t("leave.Reject_successful") });
@@ -798,7 +810,14 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
 
         for (const leaveDay of leave.leaveDate) {
           const leaveDate = moment(leaveDay.date).startOf("day").utc().toDate();
-          await updateDailyAttendanceForLeave(leave.userId, leaveId, leaveDate, leaveDate, true, leaveDay.durationType);
+          await updateDailyAttendanceForLeave(
+            leave.userId,
+            leaveId,
+            leaveDate,
+            leaveDate,
+            true,
+            leaveDay.durationType
+          );
         }
 
         // Update salary
@@ -808,7 +827,7 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
           guard,
           leave,
           decisionBy: approver,
-          isApproved: true
+          isApproved: true,
         });
 
         results.push({ leaveId, message: req.t("leave.Approve_successful") });
@@ -818,7 +837,13 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
       results.push({ leaveId, message: req.t("leave.Invalid_status_value") });
     }
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Bulk_leave_status_updated", results);
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "leave.Bulk_leave_status_updated",
+      results
+    );
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -841,38 +866,38 @@ const getLeaveDetails = async (req: Request, res: Response) => {
       {
         $match: {
           _id: new mongoose.Types.ObjectId(leaveId),
-          isDeleted: 0
-        }
+          isDeleted: 0,
+        },
       },
       {
         $lookup: {
-          from: 'users',
-          localField: 'userId',
-          foreignField: '_id',
-          as: 'userId',
+          from: "users",
+          localField: "userId",
+          foreignField: "_id",
+          as: "userId",
           pipeline: [
             {
               $project: {
                 name: 1,
                 email: 1,
-                companyId: 1
-              }
-            }
-          ]
-        }
+                companyId: 1,
+              },
+            },
+          ],
+        },
       },
       {
         $unwind: {
-          path: '$userId',
-          preserveNullAndEmptyArrays: true
-        }
+          path: "$userId",
+          preserveNullAndEmptyArrays: true,
+        },
       },
       {
         $lookup: {
-          from: 'documents',
-          localField: '_id',
-          foreignField: 'leave',
-          as: 'document',
+          from: "documents",
+          localField: "_id",
+          foreignField: "leave",
+          as: "document",
           pipeline: [
             { $match: { isDeleted: 0 } },
             {
@@ -880,44 +905,44 @@ const getLeaveDetails = async (req: Request, res: Response) => {
                 name: 1,
                 fileUrl: 1,
                 fileType: 1,
-                fileSize: 1
-              }
-            }
-          ]
-        }
+                fileSize: 1,
+              },
+            },
+          ],
+        },
       },
       {
         $lookup: {
-          from: 'users',
-          localField: 'approvedBy',
-          foreignField: '_id',
-          as: 'approvedBy',
+          from: "users",
+          localField: "approvedBy",
+          foreignField: "_id",
+          as: "approvedBy",
           pipeline: [
             {
               $project: {
                 name: 1,
-                email: 1
-              }
-            }
-          ]
-        }
+                email: 1,
+              },
+            },
+          ],
+        },
       },
       {
         $unwind: {
-          path: '$approvedBy',
-          preserveNullAndEmptyArrays: true
-        }
+          path: "$approvedBy",
+          preserveNullAndEmptyArrays: true,
+        },
       },
       {
         $project: {
           isDeleted: 0,
           __v: 0,
-          updatedAt: 0
-        }
+          updatedAt: 0,
+        },
       },
       {
-        $limit: 1
-      }
+        $limit: 1,
+      },
     ];
 
     const [leave] = await Leave.aggregate(aggregationPipeline);
@@ -941,7 +966,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         siteId: userId,
         guardId: leave.userId,
         fromDate: { $lte: endDate },
-        toDate: { $gte: startDate }
+        toDate: { $gte: startDate },
       });
 
       if (!schedulingData.length) {
@@ -979,7 +1004,7 @@ const leaveClose = async (req: Request, res: Response) => {
     const leave = await Leave.findOne({
       _id: new mongoose.Types.ObjectId(leaveId),
       userId: new mongoose.Types.ObjectId(userId),
-      isDeleted: 0
+      isDeleted: 0,
     });
 
     if (!leave) {
@@ -1004,7 +1029,6 @@ const leaveClose = async (req: Request, res: Response) => {
     await leave.save();
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_closed");
-
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -1026,28 +1050,28 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
 
     const schedulingData = await Scheduling.find({
       siteId: siteId,
-      isDeleted: 0
-    }).select('guardId fromDate toDate');
+      isDeleted: 0,
+    }).select("guardId fromDate toDate");
 
     if (!schedulingData.length) {
       return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.No_scheduling_found", []);
     }
 
-    const guardIds = [...new Set(schedulingData.map(s => s.guardId))];
+    const guardIds = [...new Set(schedulingData.map((s) => s.guardId))];
     const schedulingMap = schedulingData.reduce((acc: any, schedule) => {
       if (!acc[schedule.guardId.toString()]) {
         acc[schedule.guardId.toString()] = [];
       }
       acc[schedule.guardId.toString()].push({
         fromDate: schedule.fromDate,
-        toDate: schedule.toDate
+        toDate: schedule.toDate,
       });
       return acc;
     }, {});
 
     const query: any = {
       isDeleted: 0,
-      userId: { $in: guardIds }
+      userId: { $in: guardIds },
     };
 
     if (status) {
@@ -1059,17 +1083,22 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
       query.leaveType = Number(leaveType);
     }
 
-
     if (startDate && endDate) {
-      const startDateUTC = moment(startDate as string).startOf('day').utc().toDate();
-      const endDateUTC = moment(endDate as string).endOf('day').utc().toDate();
+      const startDateUTC = moment(startDate as string)
+        .startOf("day")
+        .utc()
+        .toDate();
+      const endDateUTC = moment(endDate as string)
+        .endOf("day")
+        .utc()
+        .toDate();
       query.leaveDate = {
         $elemMatch: {
           date: {
             $gte: startDateUTC,
-            $lte: endDateUTC
-          }
-        }
+            $lte: endDateUTC,
+          },
+        },
       };
     }
 
@@ -1077,46 +1106,42 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
       { $match: query },
       {
         $lookup: {
-          from: 'users',
-          localField: 'userId',
-          foreignField: '_id',
-          as: 'user',
-          pipeline: [
-            { $project: { name: 1, email: 1 } }
-          ]
-        }
+          from: "users",
+          localField: "userId",
+          foreignField: "_id",
+          as: "user",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
       },
-      { $unwind: { path: '$user', preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
       {
         $lookup: {
-          from: 'documents',
-          localField: '_id',
-          foreignField: 'leave',
-          as: 'document',
+          from: "documents",
+          localField: "_id",
+          foreignField: "leave",
+          as: "document",
           pipeline: [
             {
               $project: {
                 name: 1,
                 fileUrl: 1,
                 fileType: 1,
-                fileSize: 1
-              }
-            }
-          ]
-        }
+                fileSize: 1,
+              },
+            },
+          ],
+        },
       },
       {
         $lookup: {
-          from: 'users',
-          localField: 'approvedBy',
-          foreignField: '_id',
-          as: 'approvedBy',
-          pipeline: [
-            { $project: { name: 1, email: 1 } }
-          ]
-        }
+          from: "users",
+          localField: "approvedBy",
+          foreignField: "_id",
+          as: "approvedBy",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
       },
-      { $unwind: { path: '$approvedBy', preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$approvedBy", preserveNullAndEmptyArrays: true } },
       // Join with scheduling and filter by site and guard
       {
         $lookup: {
@@ -1129,20 +1154,20 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
                   $and: [
                     { $eq: ["$isDeleted", 0] },
                     { $eq: ["$siteId", siteId] },
-                    { $eq: ["$guardId", "$$guardId"] }
-                  ]
-                }
-              }
+                    { $eq: ["$guardId", "$$guardId"] },
+                  ],
+                },
+              },
             },
             {
               $project: {
                 fromDate: 1,
-                toDate: 1
-              }
-            }
+                toDate: 1,
+              },
+            },
           ],
-          as: "schedules"
-        }
+          as: "schedules",
+        },
       },
       // Filter leaves with any leaveDate inside scheduling range
       {
@@ -1163,43 +1188,39 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
                             cond: {
                               $and: [
                                 { $lte: ["$$ld.date", "$$sch.toDate"] },
-                                { $gte: ["$$ld.date", "$$sch.fromDate"] }
-                              ]
-                            }
-                          }
-                        }
-                      }
+                                { $gte: ["$$ld.date", "$$sch.fromDate"] },
+                              ],
+                            },
+                          },
+                        },
+                      },
                     },
                     as: "matchedDates",
-                    cond: { $gt: [{ $size: "$$matchedDates" }, 0] }
-                  }
-                }
+                    cond: { $gt: [{ $size: "$$matchedDates" }, 0] },
+                  },
+                },
               },
-              0
-            ]
-          }
-        }
+              0,
+            ],
+          },
+        },
       },
       {
-        $match: search ? {
-          $or: [
-            { "user.name": { $regex: search, $options: 'i' } },
-            { "user.email": { $regex: search, $options: 'i' } }
-          ]
-        } : {}
+        $match: search
+          ? {
+            $or: [
+              { "user.name": { $regex: search, $options: "i" } },
+              { "user.email": { $regex: search, $options: "i" } },
+            ],
+          }
+          : {},
       },
       { $sort: { createdAt: -1 } },
       {
         $facet: {
-          metadata: [
-            { $count: "total" },
-            { $addFields: { page: page, limit: limit } }
-          ],
-          data: [
-            { $skip: skip },
-            { $limit: limit }
-          ]
-        }
+          metadata: [{ $count: "total" }, { $addFields: { page: page, limit: limit } }],
+          data: [{ $skip: skip }, { $limit: limit }],
+        },
       },
       { $unwind: "$metadata" },
       {
@@ -1208,10 +1229,10 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
           meta: {
             total: "$metadata.total",
             page: "$metadata.page",
-            limit: "$metadata.limit"
-          }
-        }
-      }
+            limit: "$metadata.limit",
+          },
+        },
+      },
     ];
     const [result] = await Leave.aggregate(pipeline);
 
@@ -1232,7 +1253,11 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
   }
 };
 
-async function createDocuments(docs: any[], userId: Types.ObjectId, leaveId: Types.ObjectId): Promise<string[]> {
+async function createDocuments(
+  docs: any[],
+  userId: Types.ObjectId,
+  leaveId: Types.ObjectId
+): Promise<string[]> {
   const documentPromises = docs.map((doc) =>
     UserDocument.create({
       name: doc.name,
@@ -1242,7 +1267,7 @@ async function createDocuments(docs: any[], userId: Types.ObjectId, leaveId: Typ
       thumbnail: doc.thumbnail,
       type: UserDocumentType.LEAVE_DOC,
       user: userId,
-      leave: leaveId
+      leave: leaveId,
     })
   );
   const createdDocuments = await Promise.all(documentPromises);
@@ -1260,10 +1285,7 @@ async function removeDocuments(docIds: string[], userId: string) {
     const filePath = path.join(process.cwd(), "uploads", doc.fileUrl);
     if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
   }
-  await DocumentModel.updateMany(
-    { _id: { $in: docIds } },
-    { $set: { isDeleted: 1 } }
-  );
+  await DocumentModel.updateMany({ _id: { $in: docIds } }, { $set: { isDeleted: 1 } });
 }
 
 export default {
@@ -1273,5 +1295,5 @@ export default {
   bulkLeaveApproval,
   getLeaveDetails,
   leaveClose,
-  getSiteLeaveList
+  getSiteLeaveList,
 };

@@ -1,8 +1,5 @@
 import { StatusCodes } from "http-status-codes";
-import {
-    prepareErrorResponse,
-    prepareSuccessResponse
-} from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { Request, Response } from "express";
 import { LeavePolicy } from "../../models/leavePolicyModel";
 import { getCompanyId } from "../../utils/helper/userHelper";
@@ -50,20 +47,28 @@ export const getLeavePolicy = async (req: Request, res: Response) => {
         }).select("-user -_id -leaveType -createdAt -updatedAt -__v");
 
         if (!leavePolicy) {
-            return prepareSuccessResponse(StatusCodes.OK, req, res, "leavePolicy.Leave_policy_retrieved", {});
-        }
-        if (lang && (lang === "en" || lang === "ar")) {
-            const langData = (leavePolicy as any)[lang] || {};
             return prepareSuccessResponse(
                 StatusCodes.OK,
                 req,
                 res,
-                "cms.Cms_retrieved",
-                { description: langData.description || leavePolicy.description }
+                "leavePolicy.Leave_policy_retrieved",
+                {}
             );
         }
+        if (lang && (lang === "en" || lang === "ar")) {
+            const langData = (leavePolicy as any)[lang] || {};
+            return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", {
+                description: langData.description || leavePolicy.description,
+            });
+        }
 
-        return prepareSuccessResponse(StatusCodes.OK, req, res, "leavePolicy.Leave_policy_retrieved", leavePolicy);
+        return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "leavePolicy.Leave_policy_retrieved",
+            leavePolicy
+        );
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -74,8 +79,7 @@ export const getLeavePolicy = async (req: Request, res: Response) => {
     }
 };
 
-
 export default {
     createLeavePolicy,
-    getLeavePolicy
+    getLeavePolicy,
 };

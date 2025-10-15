@@ -1,8 +1,5 @@
 import { Request, Response } from "express";
-import {
-    prepareErrorResponse,
-    prepareSuccessResponse,
-} from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { User } from "../../models/userModel";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
@@ -12,7 +9,10 @@ import { generateOtpToken } from "../../utils/helper/otpHelper";
 import { checkAvailable, getCompanyId } from "../../utils/helper/userHelper";
 import { tokenVerificationType } from "../../utils/enum";
 import { ChangeCredentialPayload, UserPayload } from "../../utils/interface/user";
-import redisClient, { invalidateAllUserTokens, safeDecrement } from "../../utils/helper/redisHelper";
+import redisClient, {
+    invalidateAllUserTokens,
+    safeDecrement,
+} from "../../utils/helper/redisHelper";
 import { UserType } from "../../utils/enum";
 import { Company } from "../../models/companyModel";
 import { Guard } from "../../models/guardModel";
@@ -55,7 +55,7 @@ async function getProfile(req: Request, res: Response) {
         switch (userType) {
             case UserType.COMPANY:
                 const company = await Company.findOne({ company: _id })
-                    .select('-isDeleted -__v -updatedAt')
+                    .select("-isDeleted -__v -updatedAt")
                     .lean();
                 if (company) userData.companyDetails = company;
                 break;
@@ -63,21 +63,23 @@ async function getProfile(req: Request, res: Response) {
             case UserType.SUPERVISOR:
                 const companyId = await getCompanyId(req);
                 const supervisor: any = await User.findOne({ _id: companyId });
-                userData.startDate = supervisor.createdAt
+                userData.startDate = supervisor.createdAt;
 
             case UserType.GUARD:
                 const guard = await Guard.findOne({ user: _id })
-                    .select('-isDeleted -__v -updatedAt')
+                    .select("-isDeleted -__v -updatedAt")
                     .lean();
 
-                const lastSalary = await Salary.findOne({ guard: _id }, "month year").sort({ createdAt: -1 }).lean();
+                const lastSalary = await Salary.findOne({ guard: _id }, "month year")
+                    .sort({ createdAt: -1 })
+                    .lean();
                 if (lastSalary) userData.lastSalary = lastSalary;
                 if (guard) userData.guardDetails = guard;
                 break;
         }
 
-        const unreadNotificationCount = await getUnreadNotificationCount(_id.toString())
-        userData.notificationCount = unreadNotificationCount
+        const unreadNotificationCount = await getUnreadNotificationCount(_id.toString());
+        userData.notificationCount = unreadNotificationCount;
         return await prepareSuccessResponse(StatusCodes.OK, req, res, null, userData);
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -93,15 +95,16 @@ async function getProfile(req: Request, res: Response) {
 async function updatePersonalDetails(req: Request, res: Response) {
     try {
         const user = req.user;
-        const {
-            emailToken, mobileToken, name, address, coordinates, email, mobile, profileImage,
-        } = req.body;
+        const { emailToken, mobileToken, name, address, coordinates, email, mobile, profileImage } =
+            req.body;
         let tokensToDelete: string[] = [];
 
         // Remove undefined fields
         let updateData = Object.fromEntries(
             Object.entries({
-                name, address, profileImage,
+                name,
+                address,
+                profileImage,
             }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
         );
 
@@ -110,27 +113,37 @@ async function updatePersonalDetails(req: Request, res: Response) {
             const tokenData = await redisClient.get(emailToken);
             if (!tokenData) throwError("validation.invalid_email_token", StatusCodes.BAD_REQUEST);
 
-            const { data, type: tokenType, verifyType: tokenVerifyType, isEmailVerified } = JSON.parse(tokenData);
+            const {
+                data,
+                type: tokenType,
+                verifyType: tokenVerifyType,
+                isEmailVerified,
+            } = JSON.parse(tokenData);
 
             // token verification
             if (tokenVerifyType !== 3 || tokenType !== 2 || !isEmailVerified || data !== email) {
                 throwError("validation.invalid_email_token", StatusCodes.BAD_REQUEST);
             }
             updateData.email = data;
-            tokensToDelete.push(emailToken)
+            tokensToDelete.push(emailToken);
         }
 
         // Validate mobileToken if provided
         if (mobileToken) {
             const tokenData = await redisClient.get(mobileToken);
             if (!tokenData) throwError("validation.invalid_mobile_token", StatusCodes.BAD_REQUEST);
-            const { data, type: tokenType, verifyType: tokenVerifyType, isMobileVerified } = JSON.parse(tokenData);
+            const {
+                data,
+                type: tokenType,
+                verifyType: tokenVerifyType,
+                isMobileVerified,
+            } = JSON.parse(tokenData);
             if (tokenVerifyType !== 3 || tokenType !== 1 || !isMobileVerified || data !== mobile) {
                 throwError("validation.invalid_mobile_token", StatusCodes.BAD_REQUEST);
             }
 
             updateData.mobile = data;
-            tokensToDelete.push(mobileToken)
+            tokensToDelete.push(mobileToken);
         }
 
         if (Array.isArray(coordinates) && coordinates.length === 2) {
@@ -160,12 +173,7 @@ async function updatePersonalDetails(req: Request, res: Response) {
         // Remove token from redis
         if (tokensToDelete.length > 0) await redisClient.del(...tokensToDelete);
 
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "user.profile_updated"
-        );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "user.profile_updated");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -187,11 +195,7 @@ async function sendOtpToOldCredential(req: Request, res: Response) {
 
         if (type === 1) {
             const phoneCheck = checkValidPhoneNumber(user.mobile);
-            if (!phoneCheck)
-                throwError(
-                    "validation.mobile_invalid",
-                    StatusCodes.UNPROCESSABLE_ENTITY
-                );
+            if (!phoneCheck) throwError("validation.mobile_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
 
             token = await generateOtpToken(
                 user.mobile,
@@ -200,13 +204,10 @@ async function sendOtpToOldCredential(req: Request, res: Response) {
                 req.user._id.toString()
             );
             messageKey = "auth.mobile_otp_send";
-            return await prepareSuccessResponse(
-                StatusCodes.OK,
-                req,
-                res,
-                messageKey,
-                { token, verifyType: tokenVerificationType.VERIFY_OLD_CREDS }
-            );
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, messageKey, {
+                token,
+                verifyType: tokenVerificationType.VERIFY_OLD_CREDS,
+            });
         } else if (type === 2) {
             token = await generateOtpToken(
                 user.email,
@@ -215,13 +216,10 @@ async function sendOtpToOldCredential(req: Request, res: Response) {
                 req.user._id.toString()
             );
             messageKey = "auth.email_otp_send";
-            return await prepareSuccessResponse(
-                StatusCodes.OK,
-                req,
-                res,
-                messageKey,
-                { token, verifyType: tokenVerificationType.VERIFY_OLD_CREDS }
-            );
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, messageKey, {
+                token,
+                verifyType: tokenVerificationType.VERIFY_OLD_CREDS,
+            });
         }
     } catch (error: any) {
         const redisKey = (req as any)?.rateLimitKey;
@@ -242,10 +240,15 @@ async function changeCredential(req: Request, res: Response) {
 
         let newToken: string;
         const tokenData = await redisClient.get(token);
-        if (!tokenData)
-            return throwError("auth.token_not_found", StatusCodes.NOT_FOUND);
+        if (!tokenData) return throwError("auth.token_not_found", StatusCodes.NOT_FOUND);
 
-        const { type: tokenType, isEmailVerified, isMobileVerified, isOldCedsVerified, verifyType } = JSON.parse(tokenData);
+        const {
+            type: tokenType,
+            isEmailVerified,
+            isMobileVerified,
+            isOldCedsVerified,
+            verifyType,
+        } = JSON.parse(tokenData);
 
         // Token validation checks
         validateTokenData(tokenType, type, verifyType, isOldCedsVerified, {
@@ -256,10 +259,7 @@ async function changeCredential(req: Request, res: Response) {
         if (type === 1) {
             const { status: mobileExist } = await checkAvailable(mobile, 1);
             if (mobileExist)
-                throwError(
-                    "validation.mobile_already_exist",
-                    StatusCodes.UNPROCESSABLE_ENTITY
-                );
+                throwError("validation.mobile_already_exist", StatusCodes.UNPROCESSABLE_ENTITY);
 
             newToken = await generateOtpToken(
                 mobile,
@@ -268,20 +268,14 @@ async function changeCredential(req: Request, res: Response) {
                 req.user._id.toString()
             );
             await redisClient.del([token]);
-            return await prepareSuccessResponse(
-                StatusCodes.OK,
-                req,
-                res,
-                "auth.mobile_otp_send",
-                { token: newToken, verifyType: tokenVerificationType.VERIFY_NEW_CREDS }
-            );
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "auth.mobile_otp_send", {
+                token: newToken,
+                verifyType: tokenVerificationType.VERIFY_NEW_CREDS,
+            });
         } else if (type === 2) {
             const { status: emailExist } = await checkAvailable(email, 2);
             if (emailExist)
-                throwError(
-                    "validation.email_already_exist",
-                    StatusCodes.UNPROCESSABLE_ENTITY
-                );
+                throwError("validation.email_already_exist", StatusCodes.UNPROCESSABLE_ENTITY);
 
             newToken = await generateOtpToken(
                 email,
@@ -290,13 +284,10 @@ async function changeCredential(req: Request, res: Response) {
                 req.user._id.toString()
             );
             await redisClient.del([token]);
-            return await prepareSuccessResponse(
-                StatusCodes.OK,
-                req,
-                res,
-                "auth.email_otp_send",
-                { token: newToken, verifyType: tokenVerificationType.VERIFY_NEW_CREDS }
-            );
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "auth.email_otp_send", {
+                token: newToken,
+                verifyType: tokenVerificationType.VERIFY_NEW_CREDS,
+            });
         }
     } catch (error: any) {
         const redisKey = (req as any)?.rateLimitKey;
@@ -323,23 +314,20 @@ async function deleteAccount(req: Request, res: Response) {
         switch (user.userType) {
             case UserType.COMPANY:
                 const relatedUsers = await User.find({
-                    $or: [
-                        { _id: user._id },
-                        { companyId: user._id },
-                    ],
+                    $or: [{ _id: user._id }, { companyId: user._id }],
                     isDeleted: 0,
                 }).select("_id");
 
                 // Deactivate all related users
                 await User.updateMany(
                     {
-                        _id: { $in: relatedUsers.map(u => u._id) }
+                        _id: { $in: relatedUsers.map((u) => u._id) },
                     },
                     {
                         $set: {
                             isActive: 2,
                             // isDeleted : 1
-                        }
+                        },
                     }
                 );
 
@@ -365,12 +353,7 @@ async function deleteAccount(req: Request, res: Response) {
                 break;
         }
 
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "user.account_deleted"
-        );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "user.account_deleted");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -391,11 +374,9 @@ function validateTokenData(
     if (verifyType !== tokenVerificationType.VERIFY_OLD_CREDS)
         throwError("auth.invalid_token", StatusCodes.UNPROCESSABLE_ENTITY);
 
-    if (!isOldVerified)
-        throwError("validation.creds_not_verified", StatusCodes.UNPROCESSABLE_ENTITY);
+    if (!isOldVerified) throwError("validation.creds_not_verified", StatusCodes.UNPROCESSABLE_ENTITY);
 
-    if (tokenType !== requestType)
-        throwError("auth.invalid_type", StatusCodes.UNPROCESSABLE_ENTITY);
+    if (tokenType !== requestType) throwError("auth.invalid_type", StatusCodes.UNPROCESSABLE_ENTITY);
 
     if (tokenType === 1 && !flags.isMobileVerified)
         throwError("auth.mobile_not_verified", StatusCodes.BAD_REQUEST);
@@ -409,5 +390,5 @@ export default {
     updatePersonalDetails,
     sendOtpToOldCredential,
     changeCredential,
-    deleteAccount
+    deleteAccount,
 };

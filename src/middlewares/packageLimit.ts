@@ -17,7 +17,7 @@ export const checkPackageLimitMiddleware = (type: UserType) => {
         res,
         error.message || "error.internal_server_error",
         error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
+      );
     }
   };
-}; 
+};

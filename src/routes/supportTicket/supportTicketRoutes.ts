@@ -7,7 +7,6 @@ import supportChatController from "../../controllers/supportTicket/supportChatCo
 import { validation } from "../../utils/validations/validateRequest";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
-
 const supportTicketRoutesArray: RouteProps[] = [
     {
         method: "post",
@@ -16,7 +15,7 @@ const supportTicketRoutesArray: RouteProps[] = [
         validation: validation("createTicketValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_add"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_add"] }),
         ],
     },
     {
@@ -25,7 +24,7 @@ const supportTicketRoutesArray: RouteProps[] = [
         handler: supportChatController.listOfTicket,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_support_ticket_list"], [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_support_ticket_list"], [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"] }),
         ],
     },
     {
@@ -41,7 +40,10 @@ const supportTicketRoutesArray: RouteProps[] = [
         validation: validation("sendMessageValidator"),
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat", "admin_support_ticket_send_message"], [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_send_message"] })
+            checkUserPermissionMiddleware({
+                [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat", "admin_support_ticket_send_message"],
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_send_message"],
+            }),
         ],
     },
     {
@@ -50,7 +52,10 @@ const supportTicketRoutesArray: RouteProps[] = [
         handler: supportChatController.chatListMessages,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat"], [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_view_chat"] })
+            checkUserPermissionMiddleware({
+                [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat"],
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_view_chat"],
+            }),
         ],
     },
     {
@@ -59,11 +64,13 @@ const supportTicketRoutesArray: RouteProps[] = [
         handler: supportChatController.closeTicket,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat", "admin_support_ticket_close"], [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_close"] })
+            checkUserPermissionMiddleware({
+                [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat", "admin_support_ticket_close"],
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_close"],
+            }),
         ],
     },
-]
-
+];
 
 const router = Router();
 export default apiRouteHandler(supportTicketRoutesArray, router, false);

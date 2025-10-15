@@ -18,7 +18,7 @@ const taxRoutesArray: RouteProps[] = [
         method: "get",
         path: "/get-tax-setting",
         handler: taxSettingController.gettaxSetting,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR,UserType.GUARD])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD])],
     },
 ];
 

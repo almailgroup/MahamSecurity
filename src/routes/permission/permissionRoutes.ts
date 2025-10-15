@@ -5,7 +5,6 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import permissionController from "../../controllers/permission/permissionController";
 import apiRouteHandler from "../../utils/handler/routehandler";
 import { UserType } from "../../utils/enum";
-import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 // =============================== PERMISSION ROUTES =============================== //
 
@@ -14,7 +13,7 @@ const permissionRoutesArray: RouteProps[] = [
         method: "post",
         path: "/add",
         handler: permissionController.addPermission,
-        validation: validation('addPermissionValidator'),
+        validation: validation("addPermissionValidator"),
         middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
     },
     {
@@ -22,15 +21,15 @@ const permissionRoutesArray: RouteProps[] = [
         path: "/list",
         handler: permissionController.listPermission,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]), ,
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
             // checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["supervisor_role_add", "supervisor_role_update"]})
-        ]
+        ],
     },
     {
         method: "put",
         path: "/edit",
         handler: permissionController.editPermission,
-        validation: validation('updatePermissionValidator'),
+        validation: validation("updatePermissionValidator"),
         middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
     },
     {
@@ -43,4 +42,3 @@ const permissionRoutesArray: RouteProps[] = [
 
 const router = Router();
 export default apiRouteHandler(permissionRoutesArray, router, false);
-

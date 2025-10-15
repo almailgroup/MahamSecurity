@@ -7,7 +7,6 @@ import { UserType } from "../../utils/enum";
 import cmsController from "../../controllers/cms/cmsController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
-
 const cmsRoutesArray: RouteProps[] = [
     {
         method: "post",
@@ -16,7 +15,10 @@ const cmsRoutesArray: RouteProps[] = [
         validation: validation("cmsValidator"),
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_cms_page_view", "admin_cms_update"], [UserType.SUPERVISOR]: ["company_cms_page_view", "company_cms_update"] })
+            checkUserPermissionMiddleware({
+                [UserType.SUB_ADMIN]: ["admin_cms_page_view", "admin_cms_update"],
+                [UserType.SUPERVISOR]: ["company_cms_page_view", "company_cms_update"],
+            }),
         ],
     },
     {
@@ -25,16 +27,15 @@ const cmsRoutesArray: RouteProps[] = [
         handler: cmsController.getcms,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_cms_page_view"], [UserType.SUPERVISOR]: ["company_cms_page_view"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_cms_page_view"], [UserType.SUPERVISOR]: ["company_cms_page_view"] }),
         ],
     },
     {
         method: "get",
         path: "/public-cms",
         handler: cmsController.getPublicCms,
-    }
-]
-
+    },
+];
 
 const router = Router();
 export default apiRouteHandler(cmsRoutesArray, router, false);

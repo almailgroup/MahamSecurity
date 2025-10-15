@@ -1,4 +1,4 @@
-import mongoose, { model, Schema } from "mongoose"
+import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { CmsType } from "../utils/enum";
 
@@ -6,30 +6,33 @@ interface cmsDoc {
     user: mongoose.Types.ObjectId;
     description: string;
     type: number;
-    en: { description: string }
-    ar: { description: string }
+    en: { description: string };
+    ar: { description: string };
 }
 
-const cmsSchema = new Schema<cmsDoc>({
-    user: {
-        type: Schema.Types.ObjectId,
-        ref: AppStatic.modelConstants.UserModel,
-        required: true
+const cmsSchema = new Schema<cmsDoc>(
+    {
+        user: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            required: true,
+        },
+        description: { type: String },
+        type: { type: Number, enum: CmsType },
+        en: {
+            description: {
+                type: mongoose.Schema.Types.String,
+                require: false,
+            },
+        },
+        ar: {
+            description: {
+                type: mongoose.Schema.Types.String,
+                require: false,
+            },
+        },
     },
-    description: { type: String },
-    type: { type: Number, enum: CmsType },
-    en: {
-        description: {
-            type: mongoose.Schema.Types.String,
-            require: false,
-        }
-    },
-    ar: {
-        description: {
-            type: mongoose.Schema.Types.String,
-            require: false,
-        }
-    }
-}, { timestamps: true })
+    { timestamps: true }
+);
 
-export const CmsModel = model<cmsDoc>(AppStatic.modelConstants.CmsModel, cmsSchema)
+export const CmsModel = model<cmsDoc>(AppStatic.modelConstants.CmsModel, cmsSchema);
