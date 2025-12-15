@@ -1,19 +1,19 @@
 {
   "app": {
-    "connection_established": "Connection established on port: {{port}}",
-    "failure_connection": "Sorry, the temporary application connection failed."
+    "connection_established": "BOOM..APP WORKING ON PORT: {{port}}",
+    "failure_connection": "Oops, somehow the temporary app connection stopped."
   },
   "redis": {
-    "connection_established": "Redis connection established successfully",
-    "failure_connection": "Sorry, the temporary Redis connection failed."
+    "connection_established": "REDIS CONNECTION ESTABLISHED SUCCESSFULLY",
+    "failure_connection": "Oops, somehow the temporary Redis connection stopped."
   },
   "server": {
-    "connection_established": "Server connection established successfully",
-    "failure_connection": "Sorry, the temporary server connection failed."
+    "connection_established": "SERVER CONNECTION ESTABLISHED SUCCESSFULLY",
+    "failure_connection": "Oops, somehow the temporary server connection has stopped."
   },
   "db": {
-    "connection_established": "MongoDB connection established successfully",
-    "failure_connection": "Sorry, the temporary MongoDB connection failed."
+    "connection_established": "MONGODB CONNECTION ESTABLISHED SUCCESSFULLY",
+    "failure_connection": "Oops, somehow the temporary DB connection stopped."
   },
   "auth": {
     "login": "login successfully.",
@@ -959,7 +959,7 @@
     "Role_detail": "Role detail retrieved successfully.",
     "role_not_found": "Role not found.",
     "role_updated": "Role updated successfully.",
-    "role_edit": " Edited a role.",
+    "role_edit": "Edited a role.",
     "role_status_updated": "Role status updated successfully.",
     "role_id_required": "Role ID is required.",
     "role_already_assign": "This role is currently assigned to a user and cannot be deleted.",
