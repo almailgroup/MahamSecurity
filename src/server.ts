@@ -1,7 +1,7 @@
 import { createServer } from "http";
 import { config } from "dotenv";
 import { verifyEnv } from "./utils/config/envValidator";
-verifyEnv()
+verifyEnv();
 import { app } from "./app";
 import { ENV } from "./utils/config/envConfig";
 import redisClient from "./utils/helper/redisHelper";
@@ -16,20 +16,20 @@ import { t } from "i18next"
 config()
 
 // Create main App server
-const server = createServer(app)
+const server = createServer(app);
 const io = new Server(server);
 
 async function initializeSuperAdmin() {
-    const admin = await User.findOne({ userType: UserType.ADMIN })
+    const admin = await User.findOne({ userType: UserType.ADMIN });
     if (!admin) {
-        const hasPwd = bcryptPassword("Admin@123")
+        const hasPwd = bcryptPassword("Admin@123");
         await User.create({
             name: "Super Admin",
             email: "saas@admin.com",
             mobile: "+91 8141362869",
             password: hasPwd,
-            userType: UserType.ADMIN
-        })
+            userType: UserType.ADMIN,
+        });
     }
 }
 
@@ -42,10 +42,9 @@ server.listen(ENV.PORT, () => {
     initializeSuperAdmin()
     let env = ENV.NODE_ENV ?? '';
     // Summon Env variables
-    if (env == 'production' || env == 'staging') {
-        initializeCronJobs()
+    if (env == "production" || env == "staging") {
+        initializeCronJobs();
     }
+});
 
-})
-
-export { server, io }
+export { server, io };

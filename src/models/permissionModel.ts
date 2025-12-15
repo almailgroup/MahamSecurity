@@ -5,8 +5,8 @@ import { RolePermissionType } from "../utils/enum";
 interface PermissionModelDoc {
   permissionName: string;
   // showName: string;
-  en: { showName: string, moduleName: string }
-  ar: { showName: string, moduleName: string }
+  en: { showName: string; moduleName: string };
+  ar: { showName: string; moduleName: string };
   // moduleName: string;
   status: number;
   type: number;
@@ -25,7 +25,7 @@ const permissionModelSchema = new Schema<PermissionModelDoc>(
       moduleName: {
         type: mongoose.Schema.Types.String,
         require: true,
-      }
+      },
     },
     ar: {
       showName: {
@@ -35,7 +35,7 @@ const permissionModelSchema = new Schema<PermissionModelDoc>(
       moduleName: {
         type: mongoose.Schema.Types.String,
         require: true,
-      }
+      },
     },
     // moduleName: { type: String, required: true },
     type: {

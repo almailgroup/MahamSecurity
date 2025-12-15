@@ -21,21 +21,21 @@ const visitorRoutesArray: RouteProps[] = [
         handler: visitorController.getVisitor,
         middleware: [
             JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["visitor_list"] })
-        ]
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["visitor_list"] }),
+        ],
     },
     {
         method: "get",
         path: "/visitor-details",
         handler: visitorController.getVisitorDetails,
-        middleware: [JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES])]
+        middleware: [JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES])],
     },
     {
         method: "put",
         path: "/update-visitor",
         handler: visitorController.updateVisitor,
         validation: validation("visitorUpdateValidator"),
-        middleware: [JwtAuth([UserType.GUARD])]
+        middleware: [JwtAuth([UserType.GUARD])],
     },
     {
         method: "delete",
@@ -43,11 +43,10 @@ const visitorRoutesArray: RouteProps[] = [
         handler: visitorController.deleteVisitor,
         middleware: [
             JwtAuth([UserType.GUARD, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["visitor_list", "visitor_delete"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["visitor_list", "visitor_delete"] }),
         ],
-    }
-]
-
+    },
+];
 
 const router = Router();
 export default apiRouteHandler(visitorRoutesArray, router, false);

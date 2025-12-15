@@ -64,5 +64,5 @@ export interface ChangeCredentialPayload {
   type: number;
   email?: string;
   mobile?: string;
-  token: string
+  token: string;
 }

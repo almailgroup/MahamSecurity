@@ -5,9 +5,6 @@ export const bcryptPassword = function (password: string): string {
     return hashSync(password, salt);
 };
 
-export const comparePassword = function (
-    plainPass: string,
-    hashPwd: string
-): boolean {
+export const comparePassword = function (plainPass: string, hashPwd: string): boolean {
     return compareSync(plainPass, hashPwd);
 };

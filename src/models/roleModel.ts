@@ -31,7 +31,4 @@ const roleModelSchema = new Schema<RoleModelDoc>(
   { timestamps: true }
 );
 
-export const Role = model<RoleModelDoc>(
-  AppStatic.modelConstants.RoleModel,
-  roleModelSchema
-);
+export const Role = model<RoleModelDoc>(AppStatic.modelConstants.RoleModel, roleModelSchema);

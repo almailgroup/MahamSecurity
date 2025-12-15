@@ -1,12 +1,15 @@
 import { Request, Response } from "express";
 import { GuardType } from "../../models/guardTypeModel";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import {
+    prepareErrorResponse,
+    preparePaginationResponse,
+    prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { Guard } from "../../models/guardModel";
 import { Types } from "mongoose";
 import { getCompanyId } from "../../utils/helper/userHelper";
-
 
 // CREATE GuardType
 export const createGuardType = async (req: Request, res: Response) => {
@@ -29,7 +32,6 @@ export const createGuardType = async (req: Request, res: Response) => {
         await newGuardType.save();
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "guardType.GuardType_created");
-
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -51,10 +53,9 @@ export const getGuardTypes = async (req: Request, res: Response) => {
 
         const companyId: any = await getCompanyId(req);
 
-
         const query: any = {
             isDeleted: 0,
-            company: companyId
+            company: companyId,
         };
 
         if (search) {
@@ -94,16 +95,11 @@ export const getGuardTypes = async (req: Request, res: Response) => {
     }
 };
 
-
-
-
-
 // UPDATE GuardType by ID
 export const updateGuardType = async (req: Request, res: Response) => {
     try {
         const { _id, title, isActive } = req.body;
         const companyId: any = await getCompanyId(req);
-
 
         const guardType = await GuardType.findOne({ _id, company: companyId, isDeleted: 0 });
 
@@ -141,11 +137,6 @@ export const updateGuardType = async (req: Request, res: Response) => {
     }
 };
 
-
-
-
-
-
 // DELETE GuardType by ID (Soft Delete)
 export const deleteGuardType = async (req: Request, res: Response) => {
     try {
@@ -170,10 +161,7 @@ export const deleteGuardType = async (req: Request, res: Response) => {
         });
 
         if (guardsUsingType && guardsUsingType?.user) {
-            return throwError(
-                "guardType.Can_not_delete_GuardType",
-                StatusCodes.BAD_REQUEST
-            );
+            return throwError("guardType.Can_not_delete_GuardType", StatusCodes.BAD_REQUEST);
         }
         guardType.isDeleted = 1;
         await guardType.save();
@@ -188,7 +176,7 @@ export const deleteGuardType = async (req: Request, res: Response) => {
     }
 };
 
-// GET all Active and Non-Deleted 
+// GET all Active and Non-Deleted
 export const activeGuardTypes = async (req: Request, res: Response) => {
     try {
         const guardTypeId = req.query.guardTypeId as string;
@@ -199,12 +187,10 @@ export const activeGuardTypes = async (req: Request, res: Response) => {
 
         const companyId: any = await getCompanyId(req);
 
-
         const guardType = await GuardType.findOne({
             _id: guardTypeId,
             isDeleted: 0,
             company: companyId,
-
         });
 
         if (!guardType) {
@@ -226,12 +212,8 @@ export const activeGuardTypes = async (req: Request, res: Response) => {
                 select: "_id isActive isDeleted",
             });
 
-
             if (guardsUsingType && guardsUsingType.user) {
-                return throwError(
-                    "guardType.Can_not_delete_GuardType",
-                    StatusCodes.BAD_REQUEST
-                );
+                return throwError("guardType.Can_not_delete_GuardType", StatusCodes.BAD_REQUEST);
             }
         }
 
@@ -239,9 +221,8 @@ export const activeGuardTypes = async (req: Request, res: Response) => {
         guardType.isActive = newStatus;
         await guardType.save();
 
-        const message = newStatus === 1
-            ? "guardType.GuardType_activated"
-            : "guardType.GuardType_deactivated";
+        const message =
+            newStatus === 1 ? "guardType.GuardType_activated" : "guardType.GuardType_deactivated";
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
     } catch (error: any) {
@@ -254,12 +235,10 @@ export const activeGuardTypes = async (req: Request, res: Response) => {
     }
 };
 
-
-
 export default {
     createGuardType,
     getGuardTypes,
     updateGuardType,
     deleteGuardType,
-    activeGuardTypes
-}
+    activeGuardTypes,
+};

@@ -1,21 +1,23 @@
 import { NextFunction, Request, Response } from "express";
-import { writeFileSync, renameSync } from "fs";
+import { writeFileSync } from "fs";
 import * as fs from "fs";
 import multer from "multer";
 import path from "path";
-import { commonFileStorage, createDirectoryIfNotExists, fileFilter, isRemoveImageFromStorage } from "../../utils/common";
+import {
+    commonFileStorage,
+    createDirectoryIfNotExists,
+    fileFilter,
+    isRemoveImageFromStorage,
+} from "../../utils/common";
 import { prepareErrorResponse, prepareSuccessResponse } from "../handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../handler/errorHandler";
-import { UserDocumentType } from "../../models/documentModel";
 import { Types } from "mongoose";
 import { Document } from "../../models/documentModel";
 
 const ffmpeg = require("fluent-ffmpeg");
 ffmpeg.setFfmpegPath(process.env.FFMPEG_PATH || "/usr/bin/ffmpeg");
 ffmpeg.setFfprobePath(process.env.FFPROBE_PATH || "/usr/bin/ffprobe");
-
-
 
 export const uploadFiles = async (req: Request, res: Response, next: NextFunction) => {
     const tempDestination = `./uploads`;
@@ -71,18 +73,16 @@ export const uploadFiles = async (req: Request, res: Response, next: NextFunctio
                 return await prepareSuccessResponse(StatusCodes.OK, req, res, "upload.File_uploaded", { file: fileDetails[0] });
             }
 
-            // Handle file uploads 
+            // Handle file uploads
             const uploadedFiles: Express.Multer.File[] = req.files as Express.Multer.File[];
             if (!uploadedFiles || uploadedFiles.length === 0) {
                 return await prepareErrorResponse(req, res, "error.No_files_uploaded", StatusCodes.BAD_REQUEST);
             }
 
-            // Validate file types based on upload type 
+            // Validate file types based on upload type
             if (type === "profile") {
                 const allowedProfileTypes = ["image/png", "image/jpg", "image/jpeg", "image/webp"];
-                const validFiles = uploadedFiles.filter(file =>
-                    allowedProfileTypes.includes(file.mimetype)
-                );
+                const validFiles = uploadedFiles.filter((file) => allowedProfileTypes.includes(file.mimetype));
 
                 if (validFiles.length !== uploadedFiles.length) {
                     return await prepareErrorResponse(
@@ -101,7 +101,12 @@ export const uploadFiles = async (req: Request, res: Response, next: NextFunctio
                 const maxSize = isVideo || isDocument ? 30 * 1024 * 1024 : 5 * 1024 * 1024;
 
                 if (file.size > maxSize) {
-                    return await prepareErrorResponse(req, res, "error.File_size_exceeds_the_maximum_limit", StatusCodes.BAD_REQUEST);
+                    return await prepareErrorResponse(
+                        req,
+                        res,
+                        "error.File_size_exceeds_the_maximum_limit",
+                        StatusCodes.BAD_REQUEST
+                    );
                 }
 
                 const ext = path.extname(file.originalname);
@@ -116,17 +121,15 @@ export const uploadFiles = async (req: Request, res: Response, next: NextFunctio
 
             const fileDetails = await processFileData(processedFiles, destination, type);
 
-            return await prepareSuccessResponse(
-                StatusCodes.OK,
-                req,
-                res,
-                "upload.File_uploaded",
-                fileDetails
-            );
-
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "upload.File_uploaded", fileDetails);
         } catch (error: any) {
             console.error("Upload failed:", error);
-            return await prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
+            return await prepareErrorResponse(
+                req,
+                res,
+                error?.message || "error.internal_server_error",
+                error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+            );
         }
     });
 };
@@ -150,35 +153,36 @@ export const removeFile = async (req: Request, res: Response, next: NextFunction
         } else {
             return await prepareErrorResponse(req, res, "error.File_deletion_failed", StatusCodes.INTERNAL_SERVER_ERROR);
         }
-
     } catch (error: any) {
         console.error("File removal failed:", error);
         return await prepareErrorResponse(
-            req, res,
+            req,
+            res,
             error?.message || "error.internal_server_error",
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
 };
 
-
 async function processFileData(files: any[], destination: string, type: string) {
-    return Promise.all(files.map(async (file: any) => {
-        const isVideo = /^video\/(mp4|mkv|mov|avi|webm)$/.test(file.mimetype);
-        let thumbnail = null;
+    return Promise.all(
+        files.map(async (file: any) => {
+            const isVideo = /^video\/(mp4|mkv|mov|avi|webm)$/.test(file.mimetype);
+            let thumbnail = null;
 
-        if (isVideo) {
-            thumbnail = await generateThumbnail(file, destination, type);
-        }
+            if (isVideo) {
+                thumbnail = await generateThumbnail(file, destination, type);
+            }
 
-        return {
-            name: file.originalname,
-            size: file.size,
-            type: file.mimetype,
-            path: `${type}/${file.filename}`,
-            thumbnail,
-        };
-    }));
+            return {
+                name: file.originalname,
+                size: file.size,
+                type: file.mimetype,
+                path: `${type}/${file.filename}`,
+                thumbnail,
+            };
+        })
+    );
 }
 
 async function generateThumbnail(file: any, destination: string, type: string) {
@@ -216,7 +220,7 @@ async function generateThumbnail(file: any, destination: string, type: string) {
 
 async function handleOldImage(oldImage: string, destination: string): Promise<string> {
     // Check if oldImage is a valid string
-    if (!oldImage || typeof oldImage !== 'string') {
+    if (!oldImage || typeof oldImage !== "string") {
         throwError("upload.invalid_file_path", StatusCodes.BAD_REQUEST);
         return "invalid";
     }
@@ -233,7 +237,13 @@ async function handleOldImage(oldImage: string, destination: string): Promise<st
 }
 
 // Create guard documents
-async function createDocuments(docs: any[], userId: Types.ObjectId, type: number, taskId?: Types.ObjectId, complainId?: Types.ObjectId) {
+async function createDocuments(
+    docs: any[],
+    userId: Types.ObjectId,
+    type: number,
+    taskId?: Types.ObjectId,
+    complainId?: Types.ObjectId
+) {
     // console.log(docs,userId,type);
     const documentPromises = docs.map((doc) =>
         Document.create({
@@ -264,10 +274,7 @@ async function removeDocuments(docIds: string[], userId: string, type: number) {
         const filePath = path.join(process.cwd(), "uploads", doc.fileUrl);
         if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
     }
-    await Document.updateMany(
-        { _id: { $in: docIds } },
-        { $set: { isDeleted: 1 } }
-    );
+    await Document.updateMany({ _id: { $in: docIds } }, { $set: { isDeleted: 1 } });
 }
 
 export default { uploadFiles, removeFile, createDocuments, removeDocuments };

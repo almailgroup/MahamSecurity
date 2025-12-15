@@ -29,7 +29,4 @@ const taskModelSchema = new Schema<taskModelDoc>(
     { timestamps: true }
 );
 
-export const Task = model<taskModelDoc>(
-    AppStatic.modelConstants.taskModel,
-    taskModelSchema
-);
+export const Task = model<taskModelDoc>(AppStatic.modelConstants.taskModel, taskModelSchema);

@@ -1,4 +1,3 @@
-
 export interface RouteProps {
     method: string;
     path: string;
@@ -12,5 +11,5 @@ export interface RouteProps {
 export interface VerifyOtpFunctionPayload {
     otp: number;
     token: string;
-    verifyType: number
-  }
+    verifyType: number;
+}

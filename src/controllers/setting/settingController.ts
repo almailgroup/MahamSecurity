@@ -18,23 +18,16 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                     type,
                     days,
                     isDeleted: 0,
-                    updatedAt: new Date()
-                }
+                    updatedAt: new Date(),
+                },
             },
             { upsert: true }
         );
 
         const message =
-            result.upsertedCount > 0
-                ? "setting.created_successfully"
-                : "setting.updated_successfully";
+            result.upsertedCount > 0 ? "setting.created_successfully" : "setting.updated_successfully";
 
-        return prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            message
-        );
+        return prepareSuccessResponse(StatusCodes.OK, req, res, message);
     } catch (error: any) {
         return prepareErrorResponse(
             req,
@@ -52,22 +45,22 @@ export const getSetting = async (req: Request, res: Response) => {
             {
                 $match: {
                     companyId: new mongoose.Types.ObjectId(companyId),
-                    isDeleted: 0
-                }
+                    isDeleted: 0,
+                },
             },
             {
                 $lookup: {
                     from: "users",
                     localField: "companyId",
                     foreignField: "_id",
-                    as: "companyDetails"
-                }
+                    as: "companyDetails",
+                },
             },
             {
                 $unwind: {
                     path: "$companyDetails",
-                    preserveNullAndEmptyArrays: true
-                }
+                    preserveNullAndEmptyArrays: true,
+                },
             },
             {
                 $project: {
@@ -78,18 +71,13 @@ export const getSetting = async (req: Request, res: Response) => {
                     updatedAt: 1,
                     companyId: 1,
                     "companyDetails.name": 1,
-                    "companyDetails.email": 1
-                }
-            }
+                    "companyDetails.email": 1,
+                },
+            },
         ]);
 
         if (!settings) {
-            return prepareErrorResponse(
-                req,
-                res,
-                "setting.fetched_successfully",
-                StatusCodes.OK
-            );
+            return prepareErrorResponse(req, res, "setting.fetched_successfully", StatusCodes.OK);
         }
 
         return prepareSuccessResponse(
@@ -97,7 +85,7 @@ export const getSetting = async (req: Request, res: Response) => {
             req,
             res,
             "setting.fetched_successfully",
-            settings,
+            settings
         );
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -109,9 +97,7 @@ export const getSetting = async (req: Request, res: Response) => {
     }
 };
 
-
-
 export default {
     createAndUpdateSetting,
-    getSetting
+    getSetting,
 };

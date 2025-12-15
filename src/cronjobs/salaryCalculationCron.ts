@@ -24,10 +24,7 @@ const generateMonthlySalariesCron = async () => {
             const guards = await User.find({
                 companyId,
                 userType: UserType.GUARD,
-                $or: [
-                    { deletedAt: null },
-                    { deletedAt: { $gt: selectedMonthStart } },
-                ],
+                $or: [{ deletedAt: null }, { deletedAt: { $gt: selectedMonthStart } }],
             });
 
             for (const guard of guards) {
@@ -42,13 +39,17 @@ const generateMonthlySalariesCron = async () => {
                     if (deletedAt && deletedAt < joinDate) continue;
 
                     const effectiveStartDate = joinDate > selectedMonthStart ? joinDate : selectedMonthStart;
-                    const effectiveEndDate = deletedAt && deletedAt < selectedMonthEnd ? deletedAt : selectedMonthEnd;
+                    const effectiveEndDate =
+                        deletedAt && deletedAt < selectedMonthEnd ? deletedAt : selectedMonthEnd;
 
                     const workedDays = Math.ceil(
                         (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
                     );
 
-                    const payrollSetting = await PayrollSetting.findOne({ guard: guard._id, company: companyId });
+                    const payrollSetting = await PayrollSetting.findOne({
+                        guard: guard._id,
+                        company: companyId,
+                    });
                     if (!payrollSetting) continue;
 
                     const attendanceData = await getMonthlyAttendanceSummaryData(
@@ -87,14 +88,17 @@ const generateMonthlySalariesCron = async () => {
                         salary = new Salary(updatedSalary);
                         await salary.save();
                     }
-
                 } catch (err) {
                     console.error(`❌ Failed to process salary for guard ${guard.name}:`, err);
                 }
             }
 
             console.log(`✅ Salary records processed for company ${company.name} (${companyId})`);
-            await Company.updateOne({ company: companyId }, { salaryUpdateAt: new Date() }, { upsert: true });
+            await Company.updateOne(
+                { company: companyId },
+                { salaryUpdateAt: new Date() },
+                { upsert: true }
+            );
         }
         console.log("✅ All salary records created/updated at end of month.");
     } catch (error) {
@@ -136,4 +140,3 @@ export const initializeSalaryCalculationCron = () => {
 
     console.log("🕛 Salary Calculation Cron initialized for both start and end of each month.");
 };
-

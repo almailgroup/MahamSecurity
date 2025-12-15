@@ -7,9 +7,9 @@ import { throwError } from "../utils/handler/errorHandler";
 import { User } from "../models/userModel";
 import { Role } from "../models/roleModel";
 
-export const checkUserPermissionMiddleware = (
-  requiredPermissions: { [key in UserType]?: string[] }
-) => {
+export const checkUserPermissionMiddleware = (requiredPermissions: {
+  [key in UserType]?: string[];
+}) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { _id, userType }: UserPayload = req.user;
@@ -49,7 +49,6 @@ export const checkUserPermissionMiddleware = (
   };
 };
 
-
 export const checkUserPermission = async (
   userId: string,
   userType: UserType,
@@ -71,7 +70,10 @@ export const checkUserPermission = async (
   const permissionsForRole = requiredPermissions[userType] || [];
   const hasAccess = permissionsForRole.every((perm) => userPermissions.includes(perm));
   if (!hasAccess) {
-    throwError("You do not have the required permissions to access this module.", StatusCodes.NOT_ACCEPTABLE);
+    throwError(
+      "You do not have the required permissions to access this module.",
+      StatusCodes.NOT_ACCEPTABLE
+    );
   }
 };
 
@@ -93,5 +95,5 @@ export const isPermission = async (
   const permissionsForRole = requiredPermissions[userType] || [];
   const hasAccess = permissionsForRole.every((perm) => userPermissions.includes(perm));
   if (!hasAccess) return false;
-  return true
-}
+  return true;
+};

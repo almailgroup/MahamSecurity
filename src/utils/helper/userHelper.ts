@@ -5,16 +5,13 @@ import { Guard } from "../../models/guardModel";
 import { UserType } from "../enum";
 import { throwError } from "../handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
-import { Request, Response, NextFunction } from "express";
+import { Request } from "express";
 import { GuardType } from "../../models/guardTypeModel";
 import { Shifting } from "../../models/shiftingModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { Instruction } from "../../models/instructionModel";
 import moment from "moment";
-import { Permission } from "../../models/permissionModel";
-import { Admin } from "mongodb";
-import { Role } from "../../models/roleModel";
 
 export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
@@ -27,10 +24,7 @@ export async function findUser(_id: string | Types.ObjectId) {
   return user;
 }
 
-export async function findUserByType(
-  _id: string | Types.ObjectId,
-  type: UserType
-) {
+export async function findUserByType(_id: string | Types.ObjectId, type: UserType) {
   const user = await User.findOne({
     _id: new Types.ObjectId(_id),
     userType: type,
@@ -76,10 +70,7 @@ export async function findUserByCompany(
   return user;
 }
 
-export const findShiftByCompany = async (
-  shiftId: string,
-  companyId: string | Types.ObjectId
-) => {
+export const findShiftByCompany = async (shiftId: string, companyId: string | Types.ObjectId) => {
   return await Shifting.findOne({
     _id: shiftId,
     companyId,
@@ -88,10 +79,7 @@ export const findShiftByCompany = async (
   });
 };
 
-export async function findCompanyGuardById(
-  guardId: string | Types.ObjectId,
-  companyId: string | Types.ObjectId
-) {
+export async function findCompanyGuardById(guardId: string | Types.ObjectId, companyId: string | Types.ObjectId) {
   if (!Types.ObjectId.isValid(guardId)) return null;
   const guard = await Guard.findOne({
     user: guardId,
@@ -107,9 +95,7 @@ export async function findCompanyGuardById(
   return guard && guard.user ? guard : null;
 }
 
-export async function findSupervisorsByCompany(
-  companyId: string | Types.ObjectId
-) {
+export async function findSupervisorsByCompany(companyId: string | Types.ObjectId) {
   const users = await User.find({
     userType: UserType.SUPERVISOR,
     companyId: new mongoose.Types.ObjectId(companyId),
@@ -132,9 +118,7 @@ export async function getCompanyIdFromUserType(req: Request) {
 export async function getCompanyId(req: Request) {
   const { _id: companyId, userType } = req.user;
 
-  if (
-    [UserType.SUPERVISOR, UserType.SITES, UserType.GUARD].includes(userType)
-  ) {
+  if ([UserType.SUPERVISOR, UserType.SITES, UserType.GUARD].includes(userType)) {
     const companyIdFromUser = await getCompanyIdFromUserType(req);
     if (!companyIdFromUser) {
       throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -195,10 +179,7 @@ export async function emailExistsForOtherUser(email?: string, userId?: string) {
   return false;
 }
 
-export async function mobileExistsForOtherUser(
-  mobile?: string,
-  userId?: string
-) {
+export async function mobileExistsForOtherUser(mobile?: string, userId?: string) {
   if (mobile) {
     const existingUser = await User.findOne({
       mobile,
@@ -210,16 +191,10 @@ export async function mobileExistsForOtherUser(
   return false;
 }
 
-export async function checkAvailable(
-  data: string,
-  type: number
-): Promise<{ status: boolean }> {
+export async function checkAvailable(data: string, type: number): Promise<{ status: boolean }> {
   // type: 1 = mobile, 2 = email
   try {
-    const filter =
-      type === 1
-        ? { mobile: data, isDeleted: 0 }
-        : { email: data, isDeleted: 0 };
+    const filter = type === 1 ? { mobile: data, isDeleted: 0 } : { email: data, isDeleted: 0 };
 
     const user = await User.findOne(filter);
 
@@ -230,11 +205,7 @@ export async function checkAvailable(
   }
 }
 
-export async function createUserActivity(
-  userId: any,
-  title: string,
-  description: string
-) {
+export async function createUserActivity(userId: any, title: string, description: string) {
   try {
     await UserActivities.create({
       userId,
@@ -247,10 +218,7 @@ export async function createUserActivity(
   }
 }
 
-export async function checkValidGuardType(
-  guardTypeId: string,
-  companyId: any
-): Promise<boolean> {
+export async function checkValidGuardType(guardTypeId: string, companyId: any): Promise<boolean> {
   try {
     const isValid = await GuardType.exists({
       _id: guardTypeId,
@@ -300,23 +268,18 @@ export const findShiftById = async (shiftingId: string | Types.ObjectId) => {
   });
 };
 
-export async function checkPackageLimits(
-  companyId: string,
-  type: UserType
-): Promise<boolean> {
+export async function checkPackageLimits(companyId: string, type: UserType): Promise<boolean> {
   try {
     // Get company details with package info
     const company = await User.findOne({
       _id: companyId,
       userType: UserType.COMPANY,
-      isDeleted: 0
+      isDeleted: 0,
     });
 
-    if (!company || !company.packageId)
-      throwError("package.Package_not_found", StatusCodes.NOT_FOUND);
+    if (!company || !company.packageId) throwError("package.Package_not_found", StatusCodes.NOT_FOUND);
 
-    if (company?.isActive !== 1)
-      throw throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
+    if (company?.isActive !== 1) throw throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
 
     const today = moment().endOf("day").toDate();
     const companyExpiryDate = moment(company?.expiryDate).endOf("day").toDate();
@@ -325,22 +288,19 @@ export async function checkPackageLimits(
     if (company?.expiryDate && today > companyExpiryDate)
       throwError("error.expiry_date_in_past", StatusCodes.BAD_REQUEST);
 
-    const limit =
-      type === UserType.GUARD ? company.guardLimit : company.siteLimit;
+    const limit = type === UserType.GUARD ? company.guardLimit : company.siteLimit;
 
     // Get current count
     const count = await User.countDocuments({
       companyId: new Types.ObjectId(companyId),
       userType: type === UserType.GUARD ? UserType.GUARD : UserType.SITES,
       isActive: 1,
-      isDeleted: 0
+      isDeleted: 0,
     });
 
     if (count >= limit) {
       throwError(
-        type === UserType.GUARD
-          ? "package.Guard_limit_exceeded"
-          : "package.Site_limit_exceeded",
+        type === UserType.GUARD ? "package.Guard_limit_exceeded" : "package.Site_limit_exceeded",
         StatusCodes.BAD_REQUEST
       );
     }
@@ -379,12 +339,7 @@ export async function someCheckTitleExists(
   }
 }
 
-export async function someCheckHolidayTitleExists(
-  title: string,
-  user: any,
-  date: Date,
-  id?: string
-): Promise<boolean> {
+export async function someCheckHolidayTitleExists(title: string, user: any, date: Date, id?: string): Promise<boolean> {
   const query: any = { title, user, date };
   if (id) {
     query._id = { $ne: id }; // Exclude the current one for update case
@@ -458,25 +413,25 @@ export async function getSuperAdminId(req: Request) {
 
 // Check for active schedules for a site
 export const checkSiteActiveSchedules = async (siteId: string) => {
-  const today = moment().startOf('day').utc().toDate();
+  const today = moment().startOf("day").utc().toDate();
   const existingSchedule = await Scheduling.findOne({
     siteId: siteId,
     isDeleted: 0,
     isCancel: 1,
-    toDate: { $gte: today } // Check for future schedules
+    toDate: { $gte: today }, // Check for future schedules
   });
   return existingSchedule;
 };
 
 // Check for active schedules for a shift
 export const checkShiftActiveSchedules = async (shiftId: string) => {
-  const today = moment().startOf('day').utc().toDate();
+  const today = moment().startOf("day").utc().toDate();
 
   const existingSchedule = await Scheduling.findOne({
     shiftId: shiftId,
     isDeleted: 0,
     isCancel: 1,
-    toDate: { $gte: today } // Check for future schedules
+    toDate: { $gte: today }, // Check for future schedules
   });
 
   return existingSchedule;
@@ -484,13 +439,13 @@ export const checkShiftActiveSchedules = async (shiftId: string) => {
 
 // Check for active schedules for a guard
 export const checkGuardActiveSchedules = async (guardId: string) => {
-  const today = moment().startOf('day').utc().toDate();
+  const today = moment().startOf("day").utc().toDate();
 
   const existingSchedule = await Scheduling.findOne({
     guardId: guardId,
     isDeleted: 0,
     isCancel: 1,
-    toDate: { $gte: today } // Check for future schedules
+    toDate: { $gte: today }, // Check for future schedules
   });
 
   return existingSchedule;
@@ -499,4 +454,4 @@ export const checkGuardActiveSchedules = async (guardId: string) => {
 // Inactive shifting while deleting site
 export const inactiveShifting = async (siteId: string) => {
   await Shifting.updateMany({ siteId: new mongoose.Types.ObjectId(siteId) }, { $set: { isActive: 2 } });
-}
+};

@@ -1,5 +1,9 @@
 import { StatusCodes } from "http-status-codes";
-import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
+import {
+    prepareErrorResponse,
+    prepareSuccessResponse,
+    preparePaginationResponse,
+} from "../../utils/handler/responseHandler";
 import { Request, Response } from "express";
 import { complain } from "../../models/complainModel";
 import { UserPayload } from "../../utils/interface/user";
@@ -10,7 +14,10 @@ import mongoose from "mongoose";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
-import { sendComplainNotification, sendComplainStatusUpdateNotification } from "../../utils/helper/notificationHelper";
+import {
+    sendComplainNotification,
+    sendComplainStatusUpdateNotification,
+} from "../../utils/helper/notificationHelper";
 import { isPermission } from "../../middlewares/userPermission";
 
 export const createComplain = async (req: Request, res: Response) => {
@@ -43,7 +50,7 @@ export const createComplain = async (req: Request, res: Response) => {
         const supervisors = await User.find({
             companyId: site?.companyId,
             userType: UserType.SUPERVISOR,
-            isDeleted: 0
+            isDeleted: 0,
         });
 
         // Prepare the notification payloads
@@ -59,7 +66,11 @@ export const createComplain = async (req: Request, res: Response) => {
 
             // Notify each supervisor
             ...supervisors.map(async (supervisor) => {
-                const isUserPermission = await isPermission(supervisor?._id.toString(), UserType.SUPERVISOR, { [UserType.SUPERVISOR]: ["complaint_list"] })
+                const isUserPermission = await isPermission(
+                    supervisor?._id.toString(),
+                    UserType.SUPERVISOR,
+                    { [UserType.SUPERVISOR]: ["complaint_list"] }
+                );
                 if (isUserPermission)
                     sendComplainNotification({
                         senderId: userId.toString(),
@@ -67,9 +78,8 @@ export const createComplain = async (req: Request, res: Response) => {
                         senderType: userType,
                         recipientType: UserType.SUPERVISOR,
                         complainId: complainData?._id.toString(),
-                    })
-            }
-            )
+                    });
+            }),
         ];
 
         // send notification to cmp/supervisor
@@ -89,7 +99,7 @@ export const createComplain = async (req: Request, res: Response) => {
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
-}
+};
 
 export const getComplain = async (req: Request, res: Response) => {
     try {
@@ -107,7 +117,7 @@ export const getComplain = async (req: Request, res: Response) => {
 
         // Build match stage based on user type and filters
         const matchStage: any = {
-            isDeleted: 0
+            isDeleted: 0,
         };
 
         // Filter by user type
@@ -122,7 +132,7 @@ export const getComplain = async (req: Request, res: Response) => {
         if (search) {
             matchStage.$or = [
                 { subject: { $regex: search, $options: "i" } },
-                { description: { $regex: search, $options: "i" } }
+                { description: { $regex: search, $options: "i" } },
             ];
         }
 
@@ -144,9 +154,10 @@ export const getComplain = async (req: Request, res: Response) => {
                             $match: {
                                 companyId: new mongoose.Types.ObjectId(companyId.toString()),
                                 isDeleted: 0,
-                                ...(userTypeFilter && !isNaN(Number(userTypeFilter)) && { userType: Number(userTypeFilter) }),
-                                ...(siteId && { _id: new mongoose.Types.ObjectId(siteId) })
-                            }
+                                ...(userTypeFilter &&
+                                    !isNaN(Number(userTypeFilter)) && { userType: Number(userTypeFilter) }),
+                                ...(siteId && { _id: new mongoose.Types.ObjectId(siteId) }),
+                            },
                         },
                         {
                             $project: {
@@ -155,17 +166,17 @@ export const getComplain = async (req: Request, res: Response) => {
                                 email: 1,
                                 mobile: 1,
                                 profileImage: 1,
-                                userType: 1
-                            }
-                        }
-                    ]
-                }
+                                userType: 1,
+                            },
+                        },
+                    ],
+                },
             },
             {
                 $unwind: {
                     path: "$user",
-                    preserveNullAndEmptyArrays: false
-                }
+                    preserveNullAndEmptyArrays: false,
+                },
             },
             {
                 $lookup: {
@@ -177,8 +188,8 @@ export const getComplain = async (req: Request, res: Response) => {
                         {
                             $match: {
                                 type: { $in: [UserDocumentType.COMPLAIN, UserDocumentType.COMPLAIN_REPLY] },
-                                isDeleted: 0
-                            }
+                                isDeleted: 0,
+                            },
                         },
                         {
                             $project: {
@@ -188,11 +199,11 @@ export const getComplain = async (req: Request, res: Response) => {
                                 fileType: 1,
                                 fileSize: 1,
                                 thumbnail: 1,
-                                type: 1
-                            }
-                        }
-                    ]
-                }
+                                type: 1,
+                            },
+                        },
+                    ],
+                },
             },
             {
                 $addFields: {
@@ -200,22 +211,22 @@ export const getComplain = async (req: Request, res: Response) => {
                         $filter: {
                             input: "$allDocuments",
                             as: "doc",
-                            cond: { $eq: ["$$doc.type", UserDocumentType.COMPLAIN] }
-                        }
+                            cond: { $eq: ["$$doc.type", UserDocumentType.COMPLAIN] },
+                        },
                     },
                     replyDocuments: {
                         $filter: {
                             input: "$allDocuments",
                             as: "doc",
-                            cond: { $eq: ["$$doc.type", UserDocumentType.COMPLAIN_REPLY] }
-                        }
-                    }
-                }
+                            cond: { $eq: ["$$doc.type", UserDocumentType.COMPLAIN_REPLY] },
+                        },
+                    },
+                },
             },
             {
                 $project: {
-                    allDocuments: 0
-                }
+                    allDocuments: 0,
+                },
             },
             {
                 $facet: {
@@ -233,13 +244,13 @@ export const getComplain = async (req: Request, res: Response) => {
                                 updatedAt: 1,
                                 user: 1,
                                 documents: 1,
-                                replyDocuments: 1
-                            }
-                        }
+                                replyDocuments: 1,
+                            },
+                        },
                     ],
-                    total: [{ $count: "count" }]
-                }
-            }
+                    total: [{ $count: "count" }],
+                },
+            },
         ];
 
         const result = await complain.aggregate(pipeline);
@@ -261,7 +272,7 @@ export const getComplain = async (req: Request, res: Response) => {
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
-}
+};
 
 export const updateComplain = async (req: Request, res: Response) => {
     try {
@@ -271,7 +282,7 @@ export const updateComplain = async (req: Request, res: Response) => {
         // Find the complaint and check access
         const existingComplain = await complain.findOne({
             _id: complainId,
-            isDeleted: 0
+            isDeleted: 0,
         });
 
         if (!existingComplain) {
@@ -300,7 +311,7 @@ export const updateComplain = async (req: Request, res: Response) => {
             const complaintUser = await User.findOne({
                 _id: existingComplain.userId,
                 companyId: companyId,
-                isDeleted: 0
+                isDeleted: 0,
             });
 
             if (!complaintUser) {
@@ -332,7 +343,7 @@ export const updateComplain = async (req: Request, res: Response) => {
         const updatedComplain = await complain.findByIdAndUpdate(
             complainId,
             { $set: updateData },
-            { new: true },
+            { new: true }
         );
 
         // Handle complaint documents if provided - this will update existing documents only
@@ -341,7 +352,7 @@ export const updateComplain = async (req: Request, res: Response) => {
             const existingDocuments = await Document.find({
                 complain: complainId,
                 type: UserDocumentType.COMPLAIN,
-                isDeleted: 0
+                isDeleted: 0,
             });
 
             // Update existing documents only (don't add new ones)
@@ -376,7 +387,7 @@ export const updateComplain = async (req: Request, res: Response) => {
             const updatedDocIds: string[] = [];
 
             for (const newDoc of complainDocument) {
-                const match = existingDocuments.find(doc => doc.fileUrl === newDoc.path);
+                const match = existingDocuments.find((doc) => doc.fileUrl === newDoc.path);
 
                 if (match) {
                     await Document.findByIdAndUpdate(match._id, {
@@ -384,7 +395,7 @@ export const updateComplain = async (req: Request, res: Response) => {
                         fileUrl: newDoc.path,
                         fileType: newDoc.type,
                         fileSize: newDoc.size,
-                        thumbnail: newDoc.thumbnail
+                        thumbnail: newDoc.thumbnail,
                     });
 
                     updatedDocIds.push(match._id.toString());
@@ -424,7 +435,7 @@ export const updateComplain = async (req: Request, res: Response) => {
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
-}
+};
 
 export const deleteComplain = async (req: Request, res: Response) => {
     try {
@@ -472,7 +483,7 @@ export const deleteComplain = async (req: Request, res: Response) => {
             const complaintUser = await User.findOne({
                 _id: existingComplain.userId,
                 companyId: companyId,
-                isDeleted: 0
+                isDeleted: 0,
             });
 
             if (!complaintUser) {
@@ -503,17 +514,14 @@ export const deleteComplain = async (req: Request, res: Response) => {
         }
 
         // Soft delete the complaint
-        await complain.findByIdAndUpdate(
-            complainId,
-            { $set: { isDeleted: 1 } }
-        );
+        await complain.findByIdAndUpdate(complainId, { $set: { isDeleted: 1 } });
 
         // Remove associated documents (soft delete)
         await Document.updateMany(
             {
                 complain: complainId,
                 type: UserDocumentType.COMPLAIN,
-                isDeleted: 0
+                isDeleted: 0,
             },
             { $set: { isDeleted: 1 } }
         );
@@ -532,7 +540,7 @@ export const deleteComplain = async (req: Request, res: Response) => {
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
-}
+};
 
 export const statusUpdateComplain = async (req: Request, res: Response) => {
     try {
@@ -590,11 +598,9 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
         }
 
         // Update complaint
-        const updatedComplain: any = await complain.findByIdAndUpdate(
-            complainId,
-            { $set: updateData },
-            { new: true }
-        ).populate('userId', 'name email mobile');
+        const updatedComplain: any = await complain
+            .findByIdAndUpdate(complainId, { $set: updateData }, { new: true })
+            .populate("userId", "name email mobile");
 
         // Handle reply documents if provided
         if (Array.isArray(replyDocument) && replyDocument.length > 0) {
@@ -658,7 +664,7 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
         // Fetch the complaint
         const existingComplain = await complain.findOne({
             _id: complainId,
-            isDeleted: 0
+            isDeleted: 0,
         });
 
         if (!existingComplain) {
@@ -686,7 +692,7 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
             const complaintUser = await User.findOne({
                 _id: existingComplain.userId,
                 companyId,
-                isDeleted: 0
+                isDeleted: 0,
             });
 
             if (!complaintUser) {
@@ -710,7 +716,7 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
         const documents = await Document.find({
             complain: complainId,
             isDeleted: 0,
-            type: { $in: [UserDocumentType.COMPLAIN, UserDocumentType.COMPLAIN_REPLY] }
+            type: { $in: [UserDocumentType.COMPLAIN, UserDocumentType.COMPLAIN_REPLY] },
         }).select("_id name fileUrl fileType fileSize thumbnail type");
 
         const complainUser = await User.findById(existingComplain.userId).select(
@@ -724,8 +730,8 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
             status: existingComplain.status,
             reply: existingComplain.reply,
             user: complainUser,
-            documents: documents.filter(doc => doc.type === UserDocumentType.COMPLAIN),
-            replyDocuments: documents.filter(doc => doc.type === UserDocumentType.COMPLAIN_REPLY)
+            documents: documents.filter((doc) => doc.type === UserDocumentType.COMPLAIN),
+            replyDocuments: documents.filter((doc) => doc.type === UserDocumentType.COMPLAIN_REPLY),
         };
 
         return await prepareSuccessResponse(
@@ -735,7 +741,6 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
             "complain.Complaint_details_fetched_successfully",
             responseData
         );
-
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -746,12 +751,11 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
     }
 };
 
-
 export default {
     createComplain,
     getComplain,
     updateComplain,
     deleteComplain,
     statusUpdateComplain,
-    getComplainOneDetails
-}
+    getComplainOneDetails,
+};

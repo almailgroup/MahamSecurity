@@ -19,4 +19,4 @@ export function checkLoginUserType(user: { userType: number }, loginUserType?: n
       throw throwError("user.user_not_found", StatusCodes.NOT_FOUND);
     }
   }
-} 
+}

@@ -1,7 +1,11 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import { Visitor } from "../../models/visitorModel";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import {
+  prepareErrorResponse,
+  preparePaginationResponse,
+  prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
 import { UserPayload } from "../../utils/interface/user";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
@@ -9,7 +13,6 @@ import mongoose, { Types } from "mongoose";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
-
 
 export const createVisitor = async (req: Request, res: Response) => {
   try {
@@ -25,9 +28,9 @@ export const createVisitor = async (req: Request, res: Response) => {
       $or: [
         { fromDate: { $lte: startOfDay }, toDate: { $gte: endOfDay } },
         { fromDate: { $gte: startOfDay, $lte: endOfDay } },
-        { toDate: { $gte: startOfDay, $lte: endOfDay } }
-      ]
-    })
+        { toDate: { $gte: startOfDay, $lte: endOfDay } },
+      ],
+    });
     if (!currentSchedule) {
       return throwError("visitor.schedule_not_found", StatusCodes.NOT_FOUND);
     }
@@ -76,10 +79,20 @@ export const createVisitor = async (req: Request, res: Response) => {
     //     return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
     // }
 
-    const visitor = await Visitor.create({ name, mobile, checkIn: checkInDate, vehicleNo, purpose, notes, guard: userId, site });
+    const visitor = await Visitor.create({
+      name,
+      mobile,
+      checkIn: checkInDate,
+      vehicleNo,
+      purpose,
+      notes,
+      guard: userId,
+      site,
+    });
 
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created", { visitor });
-
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created", {
+      visitor,
+    });
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -92,8 +105,8 @@ export const createVisitor = async (req: Request, res: Response) => {
 
 export const getVisitor = async (req: Request, res: Response) => {
   try {
-    const { userType, _id } = (req.user as UserPayload);
-    const page = parseInt(req.query.page as string)
+    const { userType, _id } = req.user as UserPayload;
+    const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
@@ -111,12 +124,12 @@ export const getVisitor = async (req: Request, res: Response) => {
       const gaurdData = await User.find({
         companyId,
         userType: UserType.GUARD,
-      })
-      const guardIds = [...new Set(gaurdData.map(s => s._id))];
+      });
+      const guardIds = [...new Set(gaurdData.map((s) => s._id))];
       if (guardId && Types.ObjectId.isValid(guardId)) {
-        const guardNewIds = [...new Set(gaurdData.map(s => String(s._id)))];
+        const guardNewIds = [...new Set(gaurdData.map((s) => String(s._id)))];
         if (guardNewIds.includes(guardId)) {
-          match.guard = new Types.ObjectId(guardId)
+          match.guard = new Types.ObjectId(guardId);
         } else {
           match.guard = "";
         }
@@ -127,10 +140,10 @@ export const getVisitor = async (req: Request, res: Response) => {
         const siteData = await User.find({
           companyId,
           userType: UserType.SITES,
-        })
-        const siteNewIds = [...new Set(siteData.map(s => String(s._id)))];
+        });
+        const siteNewIds = [...new Set(siteData.map((s) => String(s._id)))];
         if (siteNewIds.includes(siteId)) {
-          match.site = new Types.ObjectId(siteId)
+          match.site = new Types.ObjectId(siteId);
         } else {
           match.site = "";
         }
@@ -254,8 +267,12 @@ export const updateVisitor = async (req: Request, res: Response) => {
     const updatedCheckOut = checkOut ?? visitor.checkOut;
 
     const now = new Date();
-    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const rangeEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 2, 23, 59, 59, 999));
+    const todayStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    );
+    const rangeEnd = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 2, 23, 59, 59, 999)
+    );
 
     const checkInDate = new Date(updatedCheckIn);
     const checkOutDate = new Date(updatedCheckOut);
@@ -265,7 +282,10 @@ export const updateVisitor = async (req: Request, res: Response) => {
     // }
 
     if (checkInDate > checkOutDate) {
-      return throwError("visitor.Check-in_must_be_before_or_equal_to_check-out", StatusCodes.BAD_REQUEST);
+      return throwError(
+        "visitor.Check-in_must_be_before_or_equal_to_check-out",
+        StatusCodes.BAD_REQUEST
+      );
     }
 
     // Overlapping visitor entries (excluding current one)
@@ -285,7 +305,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
     //     return throwError("visitor.Overlapping_visitor_entry_exists", StatusCodes.BAD_REQUEST);
     // }
 
-    // // Scheduling conflict check 
+    // // Scheduling conflict check
     // const overlappingSchedule = await Scheduling.findOne({
     //     fromDate: { $lte: checkOutDate },
     //     toDate: { $gte: checkInDate }
@@ -295,7 +315,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
     //     return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
     // }
 
-    // Update fields  
+    // Update fields
     if (name !== undefined) visitor.name = name;
     if (mobile !== undefined) visitor.mobile = mobile;
     if (checkIn !== undefined) visitor.checkIn = checkIn;
@@ -304,8 +324,9 @@ export const updateVisitor = async (req: Request, res: Response) => {
     if (purpose !== undefined) visitor.purpose = purpose;
     if (notes !== undefined) visitor.notes = notes;
     await visitor.save();
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_updated", { visitor });
-
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_updated", {
+      visitor,
+    });
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -370,11 +391,11 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
     const visitor = await Visitor.findOne({ _id: _id, isDeleted: 0 })
       .populate({
         path: "guard",
-        select: "name email mobile profileImage companyId"
+        select: "name email mobile profileImage companyId",
       })
       .populate({
         path: "site",
-        select: "name email mobile profileImage"
+        select: "name email mobile profileImage",
       });
 
     if (!visitor) {
@@ -395,8 +416,9 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
     } else {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
     }
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_details", { visitor });
-
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_details", {
+      visitor,
+    });
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -407,11 +429,10 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
   }
 };
 
-
 export default {
   createVisitor,
   getVisitor,
   updateVisitor,
   deleteVisitor,
-  getVisitorDetails
-}
+  getVisitorDetails,
+};

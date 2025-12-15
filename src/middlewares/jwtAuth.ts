@@ -8,7 +8,7 @@ import { throwError } from "../utils/handler/errorHandler";
 import { prepareErrorResponse } from "../utils/handler/responseHandler";
 import { checkCompanyPackage, PACKAGE_CHECK_USER_TYPES } from "./checkCompanyPackage";
 import { StatusCodes } from "http-status-codes";
-import { deleteAndUnsubscribeNotifcation, unsubscribeNotificationTopic } from "../utils/helper/notificationHelper";
+import { deleteAndUnsubscribeNotifcation } from "../utils/helper/notificationHelper";
 
 const JwtAuth = (allowedRoles: UserType[] = []) => {
     return async (req: Request, res: Response, next: NextFunction) => {
@@ -62,7 +62,7 @@ export const verifyUserFromToken = async (token: string) => {
     const tokenExists = await checkTokenInRedis(token, userId);
     if (!tokenExists) {
         // Token not found in Redis — remove push token using deviceId
-        if (deviceId) await deleteAndUnsubscribeNotifcation(userId, deviceId)
+        if (deviceId) await deleteAndUnsubscribeNotifcation(userId, deviceId);
         return throwError("auth.token_expired_or_invalidated", StatusCodes.UNAUTHORIZED);
     }
 
@@ -71,16 +71,13 @@ export const verifyUserFromToken = async (token: string) => {
         "_id name mobile email userType isActive"
     );
     if (!user) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
-    if (user.isActive !== 1)
-        return throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
-
+    if (user.isActive !== 1) return throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
 
     // Check package if user type requires it
-    if (PACKAGE_CHECK_USER_TYPES.includes(user.userType))
-        await checkCompanyPackage(user);
+    if (PACKAGE_CHECK_USER_TYPES.includes(user.userType)) await checkCompanyPackage(user);
 
     return user;
-}
+};
 
 export function getAccessToken(req: Request): string {
     const authHeader = req.get("Authorization");

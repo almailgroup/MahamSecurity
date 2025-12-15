@@ -13,7 +13,7 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
     handler: dailyAttendanceController.getDailyAttendanceSummary,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list"] })
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list"] }),
     ],
   },
   {
@@ -38,4 +38,4 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(dailyAttendanceRoutesArray, router, false); 
+export default apiRouteHandler(dailyAttendanceRoutesArray, router, false);

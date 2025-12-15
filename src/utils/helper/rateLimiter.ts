@@ -45,9 +45,7 @@ const resolveApiName = async (baseKey: string, req: Request): Promise<string> =>
     else if (type === 2) filter.email = email;
 
     const user = await User.findOne(filter);
-    return user?._id
-      ? `${user._id}_forgotPassword${typeSuffix}`
-      : `anon_forgotPassword${typeSuffix}`;
+    return user?._id ? `${user._id}_forgotPassword${typeSuffix}` : `anon_forgotPassword${typeSuffix}`;
   }
 
   switch (baseKey) {
@@ -91,8 +89,7 @@ export const createRateLimiter = (baseKey: string) => {
 
     store: new RedisStore({
       prefix: "",
-      sendCommand: (command: string, ...args: string[]) =>
-        client.send_command(command, ...args),
+      sendCommand: (command: string, ...args: string[]) => client.send_command(command, ...args),
     }),
   });
 };

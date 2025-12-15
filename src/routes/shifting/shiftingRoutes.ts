@@ -15,7 +15,7 @@ const shiftingRoutesArray: RouteProps[] = [
         validation: validation("shiftingValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_add"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_add"] }),
         ],
     },
     {
@@ -24,7 +24,7 @@ const shiftingRoutesArray: RouteProps[] = [
         handler: shiftController.getAllShifts,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list"] }),
         ],
     },
     {
@@ -34,7 +34,7 @@ const shiftingRoutesArray: RouteProps[] = [
         validation: validation("updateShiftingValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_update"] }),
         ],
     },
     {
@@ -43,7 +43,7 @@ const shiftingRoutesArray: RouteProps[] = [
         handler: shiftController.updateShiftingStatus,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_update"] }),
         ],
     },
     {
@@ -52,7 +52,7 @@ const shiftingRoutesArray: RouteProps[] = [
         handler: shiftController.deleteShifting,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_delete"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_delete"] }),
         ],
     },
 ];

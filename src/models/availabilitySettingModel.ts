@@ -1,6 +1,6 @@
-import mongoose, { Schema, Document, model } from 'mongoose';
-import AppStatic from '../utils/common/AppStatic';
-import { Days } from '../utils/enum';
+import mongoose, { Schema, Document, model } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
+import { Days } from "../utils/enum";
 export interface AvailabilitySetting extends Document {
     user: mongoose.Types.ObjectId;
     days: Days[];
@@ -18,11 +18,14 @@ const AvailabilitySettingSchema: Schema = new Schema(
         days: {
             type: [Number],
             enum: Days,
-        }
+        },
     },
     {
-        timestamps: true
+        timestamps: true,
     }
 );
 
-export const AvailabilitySetting = model<AvailabilitySetting>(AppStatic.modelConstants.AvailabilitySettingModal, AvailabilitySettingSchema); 
+export const AvailabilitySetting = model<AvailabilitySetting>(
+    AppStatic.modelConstants.AvailabilitySettingModal,
+    AvailabilitySettingSchema
+);

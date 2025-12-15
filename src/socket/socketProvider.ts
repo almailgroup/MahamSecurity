@@ -15,7 +15,7 @@ function removeClientFromUserMap(uId: string, clientId: string) {
     if (userMap.has(uId)) {
         const clients = userMap.get(uId);
         if (clients) {
-            const updatedClients = clients.filter(client => client.client_id !== clientId);
+            const updatedClients = clients.filter((client) => client.client_id !== clientId);
             if (updatedClients.length > 0) {
                 userMap.set(uId, updatedClients);
             } else {
@@ -32,7 +32,7 @@ async function socketProvider(io: Server, client: Socket, userId: string) {
     if (uId && uId != "0") {
         addClientToUserMap(uId, client.id);
     }
-    if(socket){
+    if (socket) {
         let count: any = await getUnreadNotificationCount(userId);
         socket.emit("notificationCount", { count });
     }
@@ -40,14 +40,14 @@ async function socketProvider(io: Server, client: Socket, userId: string) {
         if (err && err.message === "unauthorized event") {
             client.disconnect();
         }
-    })
+    });
 
     client.on("disconnect", (reason, details) => {
-        console.log(`${client.id} user disconnect `)
+        console.log(`${client.id} user disconnect `);
         removeClientFromUserMap(uId, client.id);
-    })
+    });
 
-    supporChatHandler(uId, io, client)
+    supporChatHandler(uId, io, client);
 }
 
-export { socketProvider, userMap }
+export { socketProvider, userMap };

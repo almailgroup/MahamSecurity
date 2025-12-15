@@ -27,5 +27,4 @@ export const supporChatHandler = (uId: string, io: Server, client: Socket) => {
             client.emit("error", { message: t("auth.token_miss_match") });
         }
     });
-
-}
+};

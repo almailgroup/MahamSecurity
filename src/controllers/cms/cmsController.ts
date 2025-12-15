@@ -1,8 +1,5 @@
 import { StatusCodes } from "http-status-codes";
-import {
-    prepareErrorResponse,
-    prepareSuccessResponse
-} from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { Request, Response } from "express";
 import { getCompanyId, getCompanyIdFromUser } from "../../utils/helper/userHelper";
 import { throwError } from "../../utils/handler/errorHandler";
@@ -65,13 +62,9 @@ export const getcms = async (req: Request, res: Response) => {
         }
         if (lang && (lang === "en" || lang === "ar")) {
             const langData = (cms as any)[lang] || {};
-            return prepareSuccessResponse(
-                StatusCodes.OK,
-                req,
-                res,
-                "cms.Cms_retrieved",
-                { description: langData.description || cms.description }
-            );
+            return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", {
+                description: langData.description || cms.description,
+            });
         }
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", cms);
@@ -156,5 +149,5 @@ export const getPublicCms = async (req: Request, res: Response) => {
 export default {
     createcms,
     getcms,
-    getPublicCms
+    getPublicCms,
 };

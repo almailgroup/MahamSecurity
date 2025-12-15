@@ -48,19 +48,11 @@ export async function addRole(req: Request, res: Response) {
     });
 
     if (permissions.length !== permissionIds.length) {
-      return throwError(
-        "permission.Invalid_permission_ids",
-        StatusCodes.BAD_REQUEST
-      );
+      return throwError("permission.Invalid_permission_ids", StatusCodes.BAD_REQUEST);
     }
 
     await Role.create({ userId, roleName, permissionIds });
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "role.role_created"
-    );
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.role_created");
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -79,9 +71,7 @@ async function listRole(req: Request, res: Response) {
     const isAll = parseInt(req.query.isAll as string);
 
     if (isAll === 1) {
-      const roleList = await Role.find({ isDeleted: 0, userId, status: 1 }).select(
-        "roleName"
-      );
+      const roleList = await Role.find({ isDeleted: 0, userId, status: 1 }).select("roleName");
       return await prepareSuccessResponse(
         StatusCodes.OK,
         req,
@@ -96,9 +86,7 @@ async function listRole(req: Request, res: Response) {
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = req.query.search as string;
-    const status = req.query.status
-      ? parseInt(req.query.status as string)
-      : undefined;
+    const status = req.query.status ? parseInt(req.query.status as string) : undefined;
 
     if (search) {
       const trimmedSearch = search.trim();
@@ -147,13 +135,10 @@ async function getRoleDetail(req: Request, res: Response) {
     }).select("_id roleName permissionIds status");
 
     if (!getRole) {
-      return await prepareSuccessResponse(
-        StatusCodes.OK,
-        req,
-        res,
-        "role.Role_not_found",
-        { hasSubAdmin: admin?.hasSubAdmin, allPermission: [] }
-      );
+      return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.Role_not_found", {
+        hasSubAdmin: admin?.hasSubAdmin,
+        allPermission: [],
+      });
     }
 
     const permissions = await Permission.find({
@@ -169,13 +154,10 @@ async function getRoleDetail(req: Request, res: Response) {
       permissions,
     };
 
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "role.Role_detail",
-      { hasSubAdmin: admin?.hasSubAdmin, allPermission: roleWithPermissions }
-    );
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.Role_detail", {
+      hasSubAdmin: admin?.hasSubAdmin,
+      allPermission: roleWithPermissions,
+    });
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -191,21 +173,16 @@ async function getPermission(req: Request, res: Response) {
   try {
     const { userType, _id: userId } = req.user as UserPayload;
     const user = await User.findById(userId).select("roleId");
-    const roles = await Role.findOne({ _id: user?.roleId }).populate("permissionIds", "permissionName")
+    const roles = await Role.findOne({ _id: user?.roleId }).populate(
+      "permissionIds",
+      "permissionName"
+    );
     const permission =
       roles.permissionIds?.length > 0
-        ? roles.permissionIds?.map(
-          (permission: any) => permission.permissionName
-        )
+        ? roles.permissionIds?.map((permission: any) => permission.permissionName)
         : [];
 
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "role.Role_detail",
-      permission
-    );
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.Role_detail", permission);
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -230,10 +207,7 @@ async function editRole(req: Request, res: Response) {
         isDeleted: 0,
       });
       if (permissions.length !== permissionIds.length) {
-        return throwError(
-          "permission.Invalid_permission_ids",
-          StatusCodes.NOT_FOUND
-        );
+        return throwError("permission.Invalid_permission_ids", StatusCodes.NOT_FOUND);
       }
     }
     const updatedRole = await Role.findOneAndUpdate(
@@ -259,12 +233,7 @@ async function editRole(req: Request, res: Response) {
     //   // await adminActivity(adminId, "role.role_edit", description);
     // }
 
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "role.role_updated"
-    );
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.role_updated");
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -295,7 +264,7 @@ async function updateRoleStatus(req: Request, res: Response) {
       roleId: id,
       isDeleted: 0,
       isActive: 1,
-    })
+    });
 
     if (statusWithRoles.length > 0) {
       const promises = statusWithRoles.map(async (user) => {
@@ -307,9 +276,7 @@ async function updateRoleStatus(req: Request, res: Response) {
     role.status = newStatus;
     await role.save();
     const message =
-      newStatus === 1
-        ? "role.role_activated_successfully"
-        : "role.role_deactivated_successfully";
+      newStatus === 1 ? "role.role_activated_successfully" : "role.role_deactivated_successfully";
 
     // const oldStatus = { status: role.status };
     // const differences = await getDifferencesStatus(oldStatus, role);
@@ -341,10 +308,7 @@ async function deleteRole(req: Request, res: Response) {
 
     const adminsWithRole = await User.findOne({ roleId: id, isDeleted: 0 });
     if (adminsWithRole) {
-      return throwError(
-        "role.role_already_assign",
-        StatusCodes.UNPROCESSABLE_ENTITY
-      );
+      return throwError("role.role_already_assign", StatusCodes.UNPROCESSABLE_ENTITY);
     }
 
     const role = await Role.findOne({ _id: id, userId });
@@ -366,12 +330,7 @@ async function deleteRole(req: Request, res: Response) {
       "role.role_delete",
       `role "${role.roleName}" deleted successfully`
     );
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "role.role_deleted"
-    );
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.role_deleted");
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -388,7 +347,7 @@ export const createSubAdmin = async (req: Request, res: Response) => {
     const { roleId, email, password, name, mobile } = req.body;
     const { userType, _id: currentUserId } = req.user as UserPayload;
     let userId: string;
-    let type: number
+    let type: number;
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
@@ -411,24 +370,21 @@ export const createSubAdmin = async (req: Request, res: Response) => {
 
     // Create user
     const hashedPassword = await bcrypt.hash(password, 10);
-    await User.create([{
-      name: name.trim(),
-      email,
-      mobile,
-      password: hashedPassword,
-      userType: type,
-      roleId: role?._id,
-      companyId: userId,
-      isActive: 1,
-      hasSubAdmin: false,
-    }]);
+    await User.create([
+      {
+        name: name.trim(),
+        email,
+        mobile,
+        password: hashedPassword,
+        userType: type,
+        roleId: role?._id,
+        companyId: userId,
+        isActive: 1,
+        hasSubAdmin: false,
+      },
+    ]);
 
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "role.sub_admin_created"
-    );
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.sub_admin_created");
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -445,7 +401,7 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
     const { roleId, email, name, mobile, id } = req.body;
     const { userType, _id: currentUserId } = req.user as UserPayload;
     let userId: string;
-    let type: number
+    let type: number;
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
@@ -469,21 +425,13 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
     if (roleId) {
       role = await Role.findOne({ _id: roleId, userId, isDeleted: 0 });
       if (!role) {
-        return throwError(
-          "role.Role_not_found_or_not_owned",
-          StatusCodes.FORBIDDEN
-        );
+        return throwError("role.Role_not_found_or_not_owned", StatusCodes.FORBIDDEN);
       }
     } else {
-      const newRole = await Role.create([
-        { userId, status: 1 },
-      ]);
+      const newRole = await Role.create([{ userId, status: 1 }]);
       role = newRole[0];
       if (!role) {
-        return throwError(
-          "role.Role_creation_failed",
-          StatusCodes.INTERNAL_SERVER_ERROR
-        );
+        return throwError("role.Role_creation_failed", StatusCodes.INTERNAL_SERVER_ERROR);
       }
     }
 
@@ -495,25 +443,15 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
       roleId: role._id,
     };
 
-    user = await User.findOneAndUpdate(
-      { _id: id, userType: type, isDeleted: 0 },
-      updateData,
-      { new: true }
-    );
+    user = await User.findOneAndUpdate({ _id: id, userType: type, isDeleted: 0 }, updateData, {
+      new: true,
+    });
 
     if (!user) {
-      return throwError(
-        "role.sub_admin_update_failed",
-        StatusCodes.INTERNAL_SERVER_ERROR
-      );
+      return throwError("role.sub_admin_update_failed", StatusCodes.INTERNAL_SERVER_ERROR);
     }
 
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "role.sub_admin_updated"
-    );
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.sub_admin_updated");
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -528,7 +466,7 @@ async function getSubAdmin(req: Request, res: Response) {
   try {
     const { userType, _id: currentUserId } = req.user as UserPayload;
     let userId: string;
-    let type: number
+    let type: number;
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
@@ -536,7 +474,6 @@ async function getSubAdmin(req: Request, res: Response) {
       userId = (await getCompanyId(req)).toString();
       type = UserType.SUPERVISOR;
     }
-
 
     const pageNumber = parseInt(req.query.page as string) || 1;
     const limitNumber = parseInt(req.query.limit as string) || 10;
@@ -577,7 +514,6 @@ async function getSubAdmin(req: Request, res: Response) {
       page: pageNumber,
       limit: limitNumber,
     });
-
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -598,7 +534,7 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
       return throwError("role.roleId_required", StatusCodes.BAD_REQUEST);
     }
     let userId: string;
-    let type: number
+    let type: number;
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
@@ -610,17 +546,14 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
     const user = await User.findOne({
       _id: id,
       userType: type,
-      companyId: userId
+      companyId: userId,
     });
 
     if (!user) {
       return throwError("role.sub_admin_not_found", StatusCodes.NOT_FOUND);
     }
     if (user.isDeleted === 1) {
-      return throwError(
-        "role.id_already_deleted",
-        StatusCodes.UNPROCESSABLE_ENTITY
-      );
+      return throwError("role.id_already_deleted", StatusCodes.UNPROCESSABLE_ENTITY);
     }
 
     // Perform soft delete
@@ -639,13 +572,7 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
     //   `Sub-admin "${user.name}" (${user.email}) deleted successfully`
     // );
 
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "role.sub_admin_deleted"
-    );
-
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.sub_admin_deleted");
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -664,7 +591,7 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
     }
     const { userType, _id: currentUserId } = req.user as UserPayload;
     let userId: string;
-    let type: number
+    let type: number;
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
@@ -701,9 +628,7 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
       StatusCodes.OK,
       req,
       res,
-      user.isActive === 1
-        ? "role.role_activated"
-        : "role.role_deactivated"
+      user.isActive === 1 ? "role.role_activated" : "role.role_deactivated"
     );
   } catch (error: any) {
     return await prepareErrorResponse(

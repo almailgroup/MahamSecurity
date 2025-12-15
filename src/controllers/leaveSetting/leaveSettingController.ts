@@ -10,26 +10,18 @@ import mongoose from "mongoose";
 import { UserPayload } from "../../utils/interface/user";
 import { User } from "../../models/userModel";
 
-
 export const createLeaveSetting = async (req: Request, res: Response) => {
   try {
     const companyId = await getCompanyId(req);
     const { annualPaidLeave, annualCompOffsLeave, annualFloaterLeave } = req.body;
 
     const leaveData = { annualPaidLeave, annualCompOffsLeave, annualFloaterLeave };
-    const existing = await LeaveSetting.findOneAndUpdate(
-      { user: companyId },
-      leaveData,
-      { new: true, upsert: true }
-    );
+    const existing = await LeaveSetting.findOneAndUpdate({ user: companyId }, leaveData, {
+      new: true,
+      upsert: true,
+    });
 
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "leaveSetting.Leave_setting_updated"
-    );
-
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_updated");
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -46,7 +38,9 @@ export const getLeaveSetting = async (req: Request, res: Response) => {
     const companyId = await getCompanyId(req);
     const guardId = req.query.guardId as string;
 
-    let leaveSetting = await LeaveSetting.findOne({ user: companyId }).select("-_id -user -createdAt -updatedAt -__v");
+    let leaveSetting = await LeaveSetting.findOne({ user: companyId }).select(
+      "-_id -user -createdAt -updatedAt -__v"
+    );
 
     const defaultLeaveSetting = {
       annualPaidLeave: 0,
@@ -97,8 +91,14 @@ export const getLeaveSetting = async (req: Request, res: Response) => {
 
       const remaining = {
         annualPaidLeave: Math.max(allowed.annualPaidLeave - (usedMap[LeaveType.PAID] || 0), 0),
-        annualCompOffsLeave: Math.max(allowed.annualCompOffsLeave - (usedMap[LeaveType.COMP_OFFS] || 0), 0),
-        annualFloaterLeave: Math.max(allowed.annualFloaterLeave - (usedMap[LeaveType.FLOATER] || 0), 0),
+        annualCompOffsLeave: Math.max(
+          allowed.annualCompOffsLeave - (usedMap[LeaveType.COMP_OFFS] || 0),
+          0
+        ),
+        annualFloaterLeave: Math.max(
+          allowed.annualFloaterLeave - (usedMap[LeaveType.FLOATER] || 0),
+          0
+        ),
       };
 
       const useingLeave = {
@@ -108,11 +108,17 @@ export const getLeaveSetting = async (req: Request, res: Response) => {
         annualFloaterLeave: usedMap[LeaveType.FLOATER] || 0,
       };
 
-      return prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_retrieved", {
-        allowed,
-        remaining,
-        useingLeave,
-      });
+      return prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "leaveSetting.Leave_setting_retrieved",
+        {
+          allowed,
+          remaining,
+          useingLeave,
+        }
+      );
     }
 
     // If no guardId, and user is GUARD: return their own leave stats
@@ -148,8 +154,14 @@ export const getLeaveSetting = async (req: Request, res: Response) => {
 
       const remaining = {
         annualPaidLeave: Math.max(allowed.annualPaidLeave - (usedMap[LeaveType.PAID] || 0), 0),
-        annualCompOffsLeave: Math.max(allowed.annualCompOffsLeave - (usedMap[LeaveType.COMP_OFFS] || 0), 0),
-        annualFloaterLeave: Math.max(allowed.annualFloaterLeave - (usedMap[LeaveType.FLOATER] || 0), 0),
+        annualCompOffsLeave: Math.max(
+          allowed.annualCompOffsLeave - (usedMap[LeaveType.COMP_OFFS] || 0),
+          0
+        ),
+        annualFloaterLeave: Math.max(
+          allowed.annualFloaterLeave - (usedMap[LeaveType.FLOATER] || 0),
+          0
+        ),
       };
 
       const useingLeave = {
@@ -159,16 +171,27 @@ export const getLeaveSetting = async (req: Request, res: Response) => {
         annualFloaterLeave: usedMap[LeaveType.FLOATER] || 0,
       };
 
-      return prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_retrieved", {
-        allowed,
-        remaining,
-        useingLeave,
-      });
+      return prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "leaveSetting.Leave_setting_retrieved",
+        {
+          allowed,
+          remaining,
+          useingLeave,
+        }
+      );
     }
 
     // Other users (e.g. admin): return static config
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_retrieved", leaveSetting);
-
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "leaveSetting.Leave_setting_retrieved",
+      leaveSetting
+    );
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -179,11 +202,7 @@ export const getLeaveSetting = async (req: Request, res: Response) => {
   }
 };
 
-
-
-
-
 export default {
   createLeaveSetting,
-  getLeaveSetting
+  getLeaveSetting,
 };

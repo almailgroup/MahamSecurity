@@ -7,8 +7,6 @@ import { validation } from "../../utils/validations/validateRequest";
 import settingController from "../../controllers/setting/settingController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
-
-
 const settingRoutesArray: RouteProps[] = [
     {
         method: "post",
@@ -17,7 +15,7 @@ const settingRoutesArray: RouteProps[] = [
         validation: validation("settingValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["common_setting_view", "common_setting_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["common_setting_view", "common_setting_update"] }),
         ],
     },
     {
@@ -26,11 +24,10 @@ const settingRoutesArray: RouteProps[] = [
         handler: settingController.getSetting,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["common_setting_view"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["common_setting_view"] }),
         ],
-    }
-]
-
+    },
+];
 
 const router = Router();
 export default apiRouteHandler(settingRoutesArray, router, false);

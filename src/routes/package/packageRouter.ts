@@ -7,7 +7,6 @@ import { UserType } from "../../utils/enum";
 import packageController from "../../controllers/package/packageController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
-
 const packageRoutesArray: RouteProps[] = [
     {
         method: "post",
@@ -24,8 +23,9 @@ const packageRoutesArray: RouteProps[] = [
         path: "/get-package",
         handler: packageController.getPackage,
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]), checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["package_list"] })
-        ]
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["package_list"] }),
+        ],
     },
     {
         method: "put",
@@ -43,8 +43,7 @@ const packageRoutesArray: RouteProps[] = [
         handler: packageController.deletePackage,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["package_list", "package_delete"] })
-        ],
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["package_list", "package_delete"] })],
     },
     {
         method: "get",
@@ -54,9 +53,8 @@ const packageRoutesArray: RouteProps[] = [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
             // checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_dashboard"] })
         ],
-    }
-]
-
+    },
+];
 
 const router = Router();
 export default apiRouteHandler(packageRoutesArray, router, false);

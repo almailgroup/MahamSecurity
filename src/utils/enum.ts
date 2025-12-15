@@ -16,21 +16,21 @@ export enum Days {
   WEDNESDAY = 3,
   THURSDAY = 4,
   FRIDAY = 5,
-  SATURDAY = 6
+  SATURDAY = 6,
 }
 
 export enum LeaveType {
   PAID = 1,
   UNPAID = 2,
   COMP_OFFS = 3,
-  FLOATER = 4
+  FLOATER = 4,
 }
 
 export enum LeaveStatus {
   PENDING = 1,
   APPROVED = 2,
   REJECTED = 3,
-  CANCELED = 4
+  CANCELED = 4,
 }
 
 export enum LeaveDurationType {
@@ -42,7 +42,7 @@ export enum LeaveDurationType {
 export enum tokenVerificationType {
   FORGOT_PASSWORD = 1,
   VERIFY_OLD_CREDS = 2,
-  VERIFY_NEW_CREDS = 3
+  VERIFY_NEW_CREDS = 3,
 }
 
 export enum DailyAttendanceStatus {
@@ -64,7 +64,7 @@ export enum MessageType {
   IMAGE = 2,
   VIDEO = 3,
   PDF = 4,
-  ATTACHMENT = 4
+  ATTACHMENT = 4,
 }
 
 export enum SupportTicketStatus {
@@ -86,7 +86,7 @@ export enum NotificationType {
   SUPPORT_TICKET_CREATED = 10,
   SUPPORT_TICKET_REPLY = 11,
   SUPPORT_TICKET_CLOSE = 12,
-  LEAVE_APPLIED_ON_BEHALF = 13
+  LEAVE_APPLIED_ON_BEHALF = 13,
 }
 
 export enum TaskType {
@@ -100,7 +100,6 @@ export enum TaskStatus {
   COMPLETED = 3,
   CANCELED = 4,
 }
-
 
 export enum RolePermissionType {
   ADMIN = 1,
@@ -122,7 +121,7 @@ export enum SalaryStatus {
 export enum CmsType {
   PRIVACY_POLICY = 1,
   TERMS_AND_CONDITIONS = 2,
-  EULA = 3
+  EULA = 3,
 }
 
 export enum SettingType {

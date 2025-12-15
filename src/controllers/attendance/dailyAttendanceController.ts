@@ -10,6 +10,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import moment from "moment";
+
 const getDailyAttendanceSummary = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
@@ -241,9 +242,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
       { $sort: { date: -1 } },
       {
         $facet: {
-          data: [
-            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
-          ],
+          data: [...(page && limit ? [{ $skip: skip }, { $limit: limit }] : [])],
           total: [{ $count: "count" }],
         },
       },
@@ -717,9 +716,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
       { $sort: { date: -1 } },
       {
         $facet: {
-          data: [
-            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
-          ],
+          data: [...(page && limit ? [{ $skip: skip }, { $limit: limit }] : [])],
           total: [{ $count: "count" }],
         },
       },

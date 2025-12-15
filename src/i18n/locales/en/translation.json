@@ -959,7 +959,7 @@
     "Role_detail": "Role detail retrieved successfully.",
     "role_not_found": "Role not found.",
     "role_updated": "Role updated successfully.",
-    "role_edit": " Edited a role.",
+    "role_edit": "Edited a role.",
     "role_status_updated": "Role status updated successfully.",
     "role_id_required": "Role ID is required.",
     "role_already_assign": "This role is currently assigned to a user and cannot be deleted.",
@@ -1049,7 +1049,7 @@
     "Term_and_condition_updated": "Cms updated successfully.",
     "Missing_required_fields": "Missing required fields.",
     "Cms_retrieved": "Cms retrieved successfully.",
-    "not_found" : "Cms not found."
+    "not_found": "Cms not found."
   },
   "setting": {
     "days_min": "Day must be at least 0",

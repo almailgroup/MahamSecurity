@@ -1,6 +1,6 @@
-import mongoose, { Schema, Document, model } from 'mongoose';
-import AppStatic from '../utils/common/AppStatic';
-import { SettingType } from '../utils/enum';
+import mongoose, { Schema, Document, model } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
+import { SettingType } from "../utils/enum";
 export interface Setting extends Document {
     companyId?: string;
     type: number;
@@ -22,11 +22,14 @@ const SettingSchema: Schema = new Schema(
         days: {
             type: Number,
         },
-        isDeleted: { type: Number, default: 0, comment: '0 -> No | 1 -> Yes' },
+        isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
     {
-        timestamps: true
+        timestamps: true,
     }
 );
 
-export const CompnaySetting = model<Setting>(AppStatic.modelConstants.CompnaySetting, SettingSchema); 
+export const CompnaySetting = model<Setting>(
+    AppStatic.modelConstants.CompnaySetting,
+    SettingSchema
+);

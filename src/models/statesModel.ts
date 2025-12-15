@@ -25,7 +25,4 @@ const stateModelSchema = new Schema<stateModelDoc>(
   { timestamps: true }
 );
 
-export const State = model<stateModelDoc>(
-  AppStatic.modelConstants.StateModel,
-  stateModelSchema
-);
+export const State = model<stateModelDoc>(AppStatic.modelConstants.StateModel, stateModelSchema);

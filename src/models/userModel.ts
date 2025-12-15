@@ -153,7 +153,4 @@ userModelSchema.pre(["updateOne", "updateMany", "findOneAndUpdate"], function (n
   next();
 });
 
-export const User = model<userModelDoc>(
-  AppStatic.modelConstants.UserModel,
-  userModelSchema
-);
+export const User = model<userModelDoc>(AppStatic.modelConstants.UserModel, userModelSchema);

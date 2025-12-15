@@ -8,13 +8,16 @@ import {
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
-import { findUserByCompany, findActiveUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
+import {
+  findUserByCompany,
+  findActiveUserByCompany,
+  getCompanyId,
+} from "../../utils/helper/userHelper";
 import { SettingType, UserType } from "../../utils/enum";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType } from "../../models/documentModel";
 import { Salary } from "../../models/salaryModel";
 import newPayrollController from "./newPayrollController";
-import { isEmpty } from "lodash";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
@@ -22,11 +25,7 @@ async function createPayrollSetting(req: Request, res: Response) {
     const companyIdFromUser: any = await getCompanyId(req);
     const { guardId, attachments } = req.body;
 
-    const guard = await findActiveUserByCompany(
-      guardId,
-      companyIdFromUser,
-      UserType.GUARD
-    );
+    const guard = await findActiveUserByCompany(guardId, companyIdFromUser, UserType.GUARD);
     if (!guard) throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
 
     // Check if payroll setting already exists for this guard
@@ -36,20 +35,13 @@ async function createPayrollSetting(req: Request, res: Response) {
     });
 
     if (existingPayrollSetting) {
-      return throwError(
-        "payroll.Payroll_setting_already_exists",
-        StatusCodes.CONFLICT
-      );
+      return throwError("payroll.Payroll_setting_already_exists", StatusCodes.CONFLICT);
     }
 
     // Create documents if attachments array exists
     const documentIds =
       attachments?.length > 0
-        ? await uploadHelper.createDocuments(
-          attachments,
-          guardId,
-          UserDocumentType.PAYROLL
-        )
+        ? await uploadHelper.createDocuments(attachments, guardId, UserDocumentType.PAYROLL)
         : [];
 
     const payrollSetting = new PayrollSetting({
@@ -118,8 +110,8 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       {
         $unwind: {
           path: "$guardDetails",
-          preserveNullAndEmptyArrays: true
-        }
+          preserveNullAndEmptyArrays: true,
+        },
       },
       {
         $lookup: {
@@ -132,13 +124,13 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       {
         $unwind: {
           path: "$guardExtraDetails",
-          preserveNullAndEmptyArrays: true
-        }
+          preserveNullAndEmptyArrays: true,
+        },
       },
       {
         $addFields: {
-          joinDate: "$guardExtraDetails.joinDate"
-        }
+          joinDate: "$guardExtraDetails.joinDate",
+        },
       },
       { $match: matchStage },
       {
@@ -146,26 +138,26 @@ async function getAllPayrollSettings(req: Request, res: Response) {
           from: "salaries",
           let: {
             guardId: "$guard",
-            joinDate: "$joinDate"
+            joinDate: "$joinDate",
           },
           pipeline: [
             {
               $match: {
                 $expr: {
-                  $eq: ["$guard", "$$guardId"]
-                }
-              }
+                  $eq: ["$guard", "$$guardId"],
+                },
+              },
             },
             {
               $project: {
                 year: 1,
                 month: 1,
-                isSalaryGiven: 1
-              }
-            }
+                isSalaryGiven: 1,
+              },
+            },
           ],
-          as: "monthlySalaries"
-        }
+          as: "monthlySalaries",
+        },
       },
       {
         $lookup: {
@@ -176,39 +168,36 @@ async function getAllPayrollSettings(req: Request, res: Response) {
               $match: {
                 companyId: companyIdFromUser,
                 type: SettingType.ADTTENDANCEDAY,
-                isDeleted: 0
-              }
+                isDeleted: 0,
+              },
             },
             {
-              $limit: 1
-            }
+              $limit: 1,
+            },
           ],
-          as: "salarySetting"
-        }
+          as: "salarySetting",
+        },
       },
       {
         $unwind: {
           path: "$salarySetting",
-          preserveNullAndEmptyArrays: true
-        }
+          preserveNullAndEmptyArrays: true,
+        },
       },
       {
         $addFields: {
           deletedDayOfMonth: {
             $cond: [
               {
-                $and: [
-                  { $ne: ["$guardDetails.deletedAt", null] },
-                  { $ne: ["$joinDate", null] }
-                ]
+                $and: [{ $ne: ["$guardDetails.deletedAt", null] }, { $ne: ["$joinDate", null] }],
               },
               {
                 $cond: [
                   {
                     $and: [
                       { $eq: [{ $month: "$guardDetails.deletedAt" }, { $month: "$joinDate" }] },
-                      { $eq: [{ $year: "$guardDetails.deletedAt" }, { $year: "$joinDate" }] }
-                    ]
+                      { $eq: [{ $year: "$guardDetails.deletedAt" }, { $year: "$joinDate" }] },
+                    ],
                   },
                   {
                     $max: [
@@ -217,19 +206,19 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                         $ceil: {
                           $divide: [
                             { $subtract: ["$guardDetails.deletedAt", "$joinDate"] },
-                            1000 * 60 * 60 * 24
-                          ]
-                        }
-                      }
-                    ]
+                            1000 * 60 * 60 * 24,
+                          ],
+                        },
+                      },
+                    ],
                   },
-                  { $dayOfMonth: "$guardDetails.deletedAt" }
-                ]
+                  { $dayOfMonth: "$guardDetails.deletedAt" },
+                ],
               },
-              null
-            ]
-          }
-        }
+              null,
+            ],
+          },
+        },
       },
       {
         $addFields: {
@@ -243,8 +232,8 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                         {
                           $add: [
                             { $multiply: [{ $year: "$joinDate" }, 12] },
-                            { $month: "$joinDate" }
-                          ]
+                            { $month: "$joinDate" },
+                          ],
                         },
                         {
                           $let: {
@@ -254,24 +243,24 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                                   {
                                     $and: [
                                       { $ifNull: ["$guardDetails.deletedAt", false] },
-                                      { $lt: ["$guardDetails.deletedAt", "$joinDate"] }
-                                    ]
+                                      { $lt: ["$guardDetails.deletedAt", "$joinDate"] },
+                                    ],
                                   },
                                   "$joinDate",
-                                  { $ifNull: ["$guardDetails.deletedAt", "$$NOW"] }
-                                ]
-                              }
+                                  { $ifNull: ["$guardDetails.deletedAt", "$$NOW"] },
+                                ],
+                              },
                             },
                             in: {
                               $add: [
                                 { $multiply: [{ $year: "$$endDate" }, 12] },
                                 { $month: "$$endDate" },
-                                1
-                              ]
-                            }
-                          }
-                        }
-                      ]
+                                1,
+                              ],
+                            },
+                          },
+                        },
+                      ],
                     },
                     as: "m",
                     in: {
@@ -279,12 +268,12 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                       month: {
                         $let: {
                           vars: { mod: { $mod: ["$$m", 12] } },
-                          in: { $cond: [{ $eq: ["$$mod", 0] }, 12, "$$mod"] }
-                        }
-                      }
-                    }
-                  }
-                }
+                          in: { $cond: [{ $eq: ["$$mod", 0] }, 12, "$$mod"] },
+                        },
+                      },
+                    },
+                  },
+                },
               },
               in: {
                 $let: {
@@ -292,9 +281,9 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                     lastMonthObj: {
                       $arrayElemAt: [
                         "$$monthsArray",
-                        { $subtract: [{ $size: "$$monthsArray" }, 1] }
-                      ]
-                    }
+                        { $subtract: [{ $size: "$$monthsArray" }, 1] },
+                      ],
+                    },
                   },
                   in: {
                     $cond: [
@@ -305,8 +294,8 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                           { $ne: ["$salarySetting.days", null] },
                           { $lt: ["$deletedDayOfMonth", "$salarySetting.days"] },
                           { $eq: [{ $year: "$guardDetails.deletedAt" }, "$$lastMonthObj.year"] },
-                          { $eq: [{ $month: "$guardDetails.deletedAt" }, "$$lastMonthObj.month"] }
-                        ]
+                          { $eq: [{ $month: "$guardDetails.deletedAt" }, "$$lastMonthObj.month"] },
+                        ],
                       },
                       {
                         $cond: [
@@ -315,20 +304,20 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                             $slice: [
                               "$$monthsArray",
                               0,
-                              { $subtract: [{ $size: "$$monthsArray" }, 1] }
-                            ]
+                              { $subtract: [{ $size: "$$monthsArray" }, 1] },
+                            ],
                           },
-                          []
+                          [],
                         ],
                       },
-                      "$$monthsArray"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        }
+                      "$$monthsArray",
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
       },
       {
         $addFields: {
@@ -351,21 +340,21 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                                 $and: [
                                   { $eq: ["$$actual.year", "$$expected.year"] },
                                   { $eq: ["$$actual.month", "$$expected.month"] },
-                                  { $eq: ["$$actual.isSalaryGiven", true] }
-                                ]
-                              }
-                            }
-                          }
+                                  { $eq: ["$$actual.isSalaryGiven", true] },
+                                ],
+                              },
+                            },
+                          },
                         },
-                        0
-                      ]
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        }
+                        0,
+                      ],
+                    },
+                  },
+                },
+              },
+            ],
+          },
+        },
       },
       {
         $addFields: {
@@ -392,29 +381,29 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                                     as: "del",
                                     in: {
                                       year: { $year: "$$del" },
-                                      month: { $month: "$$del" }
-                                    }
-                                  }
+                                      month: { $month: "$$del" },
+                                    },
+                                  },
                                 },
-                                "$expectedMonths"
-                              ]
-                            }
+                                "$expectedMonths",
+                              ],
+                            },
                           },
                           // OR deleted month is included in expectedMonths and worked enough
                           {
-                            $gte: ["$deletedDayOfMonth", "$salarySetting.days"]
-                          }
-                        ]
-                      }
-                    ]
+                            $gte: ["$deletedDayOfMonth", "$salarySetting.days"],
+                          },
+                        ],
+                      },
+                    ],
                   },
                   true,
-                  false
-                ]
-              }
-            ]
-          }
-        }
+                  false,
+                ],
+              },
+            ],
+          },
+        },
       },
 
       // Lookup documents associated with the user
@@ -490,17 +479,11 @@ async function getAllPayrollSettings(req: Request, res: Response) {
     const payrollSettings = result[0]?.data || [];
     const total = result[0]?.total[0]?.count || 0;
 
-    return await preparePaginationResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      payrollSettings,
-      {
-        total,
-        page: page || 1,
-        limit: limit || total,
-      }
-    );
+    return await preparePaginationResponse(StatusCodes.OK, req, res, payrollSettings, {
+      total,
+      page: page || 1,
+      limit: limit || total,
+    });
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -517,14 +500,8 @@ async function getPayrollSettingById(req: Request, res: Response) {
     const companyIdFromUser = await getCompanyId(req);
     const payrollSettingId = req.query.payrollSettingId as string;
 
-    if (
-      !payrollSettingId ||
-      !mongoose.Types.ObjectId.isValid(payrollSettingId)
-    ) {
-      return throwError(
-        "payroll.Invalid_payroll_setting_id",
-        StatusCodes.BAD_REQUEST
-      );
+    if (!payrollSettingId || !mongoose.Types.ObjectId.isValid(payrollSettingId)) {
+      return throwError("payroll.Invalid_payroll_setting_id", StatusCodes.BAD_REQUEST);
     }
 
     const [payrollSetting] = await PayrollSetting.aggregate([
@@ -583,12 +560,8 @@ async function getPayrollSettingById(req: Request, res: Response) {
       },
     ]);
 
-
     if (!payrollSetting) {
-      return throwError(
-        "payroll.Payroll_setting_not_found",
-        StatusCodes.NOT_FOUND
-      );
+      return throwError("payroll.Payroll_setting_not_found", StatusCodes.NOT_FOUND);
     }
 
     return await prepareSuccessResponse(
@@ -612,8 +585,7 @@ async function getPayrollSettingById(req: Request, res: Response) {
 async function updatePayrollSetting(req: Request, res: Response) {
   try {
     const companyIdFromUser = await getCompanyId(req);
-    const { payrollSettingId, attachments, removeDocument, ...updateData } =
-      req.body;
+    const { payrollSettingId, attachments, removeDocument, ...updateData } = req.body;
 
     const payrollSetting = await PayrollSetting.findOne({
       _id: payrollSettingId,
@@ -621,21 +593,15 @@ async function updatePayrollSetting(req: Request, res: Response) {
     });
 
     if (!payrollSetting) {
-      return throwError(
-        "payroll.Payroll_setting_not_found",
-        StatusCodes.NOT_FOUND
-      );
+      return throwError("payroll.Payroll_setting_not_found", StatusCodes.NOT_FOUND);
     }
 
     const bankDetails = {
-      accountNumber:
-        updateData?.accountNumber || payrollSetting?.bankDetails?.accountNumber,
+      accountNumber: updateData?.accountNumber || payrollSetting?.bankDetails?.accountNumber,
       accountHolderName:
-        updateData?.accountHolderName ||
-        payrollSetting?.bankDetails?.accountHolderName,
+        updateData?.accountHolderName || payrollSetting?.bankDetails?.accountHolderName,
       bankName: updateData?.bankName || payrollSetting?.bankDetails?.bankName,
-      swiftCode:
-        updateData?.swiftCode || payrollSetting?.bankDetails?.swiftCode,
+      swiftCode: updateData?.swiftCode || payrollSetting?.bankDetails?.swiftCode,
     };
 
     // Create documents if guardDocument array exists
@@ -663,9 +629,7 @@ async function updatePayrollSetting(req: Request, res: Response) {
 
     // Filter out undefined values
     const filteredUpdateData = Object.fromEntries(
-      Object.entries(updateData).filter(
-        ([_, v]) => v !== undefined && v !== null && v !== ""
-      )
+      Object.entries(updateData).filter(([_, v]) => v !== undefined && v !== null && v !== "")
     );
 
     if (Object.keys(filteredUpdateData).length) {
@@ -675,7 +639,7 @@ async function updatePayrollSetting(req: Request, res: Response) {
     }
 
     // Update salary
-    await newPayrollController.updateSalaryOnUpdatePayrollSetting(payrollSetting)
+    await newPayrollController.updateSalaryOnUpdatePayrollSetting(payrollSetting);
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -698,14 +662,8 @@ async function deletePayrollSetting(req: Request, res: Response) {
     const companyIdFromUser = await getCompanyId(req);
     const payrollSettingId = req.query.payrollSettingId as string;
 
-    if (
-      !payrollSettingId ||
-      !mongoose.Types.ObjectId.isValid(payrollSettingId)
-    ) {
-      return throwError(
-        "payroll.Invalid_payroll_setting_id",
-        StatusCodes.BAD_REQUEST
-      );
+    if (!payrollSettingId || !mongoose.Types.ObjectId.isValid(payrollSettingId)) {
+      return throwError("payroll.Invalid_payroll_setting_id", StatusCodes.BAD_REQUEST);
     }
 
     const payrollSetting = await PayrollSetting.findOne({
@@ -714,10 +672,7 @@ async function deletePayrollSetting(req: Request, res: Response) {
     });
 
     if (!payrollSetting) {
-      return throwError(
-        "payroll.Payroll_setting_not_found",
-        StatusCodes.NOT_FOUND
-      );
+      return throwError("payroll.Payroll_setting_not_found", StatusCodes.NOT_FOUND);
     }
 
     // payrollSetting.isDeleted = 1;
@@ -749,14 +704,14 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
     for (const guard of guards) {
       const { guardId, accountNumber, accountHolderName, bankName, swiftCode } = guard;
       try {
-        const guardDetails = await findUserByCompany(
-          guardId,
-          companyIdFromUser,
-          UserType.GUARD
-        );
+        const guardDetails = await findUserByCompany(guardId, companyIdFromUser, UserType.GUARD);
 
         if (!guardDetails) {
-          results.push({ guardId, name: guardDetails?.name, error: req.t("guard.Guard_not_found") });
+          results.push({
+            guardId,
+            name: guardDetails?.name,
+            error: req.t("guard.Guard_not_found"),
+          });
           continue;
         }
 
@@ -778,7 +733,11 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
             },
           });
           await payrollSetting.save();
-          results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Payroll_setting_created_with_bank_details") });
+          results.push({
+            guardId,
+            name: guardDetails?.name,
+            message: req.t("payroll.Payroll_setting_created_with_bank_details"),
+          });
         } else {
           // Update existing payroll setting bank details
           payrollSetting.bankDetails = {
@@ -788,7 +747,11 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
             swiftCode: payrollSetting?.bankDetails?.swiftCode || swiftCode,
           };
           await payrollSetting.save();
-          results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Bank_details_updated") });
+          results.push({
+            guardId,
+            name: guardDetails?.name,
+            message: req.t("payroll.Bank_details_updated"),
+          });
         }
 
         let existingSalary = await Salary.findOne({
@@ -821,7 +784,6 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
           };
           await existingSalary.save();
         }
-
       } catch (err: any) {
         results.push({ guardId, error: req.t("payroll.Bank_details_not_updated") });
       }

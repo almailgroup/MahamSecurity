@@ -1,36 +1,38 @@
-export const getDifferencesValue = (oldObj: any, newObj: any): Record<string, { old: any; new: any }> => {
-    const differences: Record<string, { old: any; new: any }> = {};
-    
-    // Get all unique keys from both objects
-    const allKeys = new Set([...Object.keys(oldObj), ...Object.keys(newObj)]);
-    
-    for (const key of allKeys) {
-        const oldValue = oldObj[key];
-        const newValue = newObj[key];
-        
-        // Compare values and add to differences if they're different
-        if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
-            differences[key] = {
-                old: oldValue,
-                new: newValue
-            };
-        }
+export const getDifferencesValue = (
+  oldObj: any,
+  newObj: any
+): Record<string, { old: any; new: any }> => {
+  const differences: Record<string, { old: any; new: any }> = {};
+
+  // Get all unique keys from both objects
+  const allKeys = new Set([...Object.keys(oldObj), ...Object.keys(newObj)]);
+
+  for (const key of allKeys) {
+    const oldValue = oldObj[key];
+    const newValue = newObj[key];
+
+    // Compare values and add to differences if they're different
+    if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+      differences[key] = {
+        old: oldValue,
+        new: newValue,
+      };
     }
-    
-    return differences;
+  }
+
+  return differences;
 };
 
 export const describeChanges = (differences: Record<string, { old: any; new: any }>): string => {
-    const changes: string[] = [];
-    
-    for (const [key, { old, new: newValue }] of Object.entries(differences)) {
-        const formattedKey = key.replace(/([A-Z])/g, ' $1').toLowerCase();
-        changes.push(`${formattedKey} changed from "${old}" to "${newValue}"`);
-    }
-    
-    
-    return changes.join(', ');
-}; 
+  const changes: string[] = [];
+
+  for (const [key, { old, new: newValue }] of Object.entries(differences)) {
+    const formattedKey = key.replace(/([A-Z])/g, " $1").toLowerCase();
+    changes.push(`${formattedKey} changed from "${old}" to "${newValue}"`);
+  }
+
+  return changes.join(", ");
+};
 
 export async function getDifferencesStatus(oldData: any, newData: any) {
   const diff: any = {};
@@ -39,7 +41,7 @@ export async function getDifferencesStatus(oldData: any, newData: any) {
       diff.status = { oldValue: oldData.status, newValue: newData.status };
     }
   }
-    
+
   return diff;
 }
 
@@ -59,6 +61,6 @@ export function describeStatusChanges(differences: any) {
       changeDescriptions.push(`${key} changed from ${oldValue} to ${newValue}`);
     }
   }
-    
+
   return changeDescriptions.join(", ");
 }

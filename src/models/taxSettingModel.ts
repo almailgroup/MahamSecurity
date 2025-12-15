@@ -1,12 +1,12 @@
-import mongoose, { Schema, Document, model } from 'mongoose';
-import AppStatic from '../utils/common/AppStatic';
+import mongoose, { Schema, Document, model } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
 
 export interface TaxSlab {
     slab: {
-        from: number;  // e.g., 400001
-        to: number | null;  // null means "no upper limit"
+        from: number; // e.g., 400001
+        to: number | null; // null means "no upper limit"
     };
-    rate: number;  // e.g., 5
+    rate: number; // e.g., 5
 }
 
 export interface TaxSetting extends Document {
@@ -23,7 +23,7 @@ const taxSlabSchema: Schema = new Schema({
         },
         to: {
             type: Number,
-        }
+        },
     },
     rate: {
         type: Number,
@@ -39,7 +39,7 @@ const taxSettingSchema: Schema = new Schema(
             required: true,
         },
         taxSlabs: [taxSlabSchema],
-        isDeleted: { type: Number, default: 0, comment: '0 -> No | 1 -> Yes' },
+        isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
         countryId: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.CountriesModel,

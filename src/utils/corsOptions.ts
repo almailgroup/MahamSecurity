@@ -1,5 +1,9 @@
 const allowedOrigins = [
-  "http://localhost:1111", "http://localhost:3000", "http://localhost:3001", "http://localhost:3002", "https://security-saas.elaunchinfotech.in",
+  "http://localhost:1111",
+  "http://localhost:3000",
+  "http://localhost:3001",
+  "http://localhost:3002",
+  "https://security-saas.elaunchinfotech.in",
 ];
 
 const corsOptions = {

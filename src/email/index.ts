@@ -12,7 +12,15 @@ export const sendEmailOtp = async (
   cmpName?: string
 ) => {
   try {
-    eventEmitter.emit("send_email_otp", { email, name, otp, userType, tokenVerificationType, cmpEmail, cmpName });
+    eventEmitter.emit("send_email_otp", {
+      email,
+      name,
+      otp,
+      userType,
+      tokenVerificationType,
+      cmpEmail,
+      cmpName,
+    });
   } catch (err: any) {
     console.log("send mail error : ", err);
   }
@@ -35,7 +43,14 @@ export const sendEmailAndPwdUser = async (
   userType: number
 ) => {
   try {
-    eventEmitter.emit("send_email_pwd_user", { email, password, name, cmpName,cmpEmail, userType });
+    eventEmitter.emit("send_email_pwd_user", {
+      email,
+      password,
+      name,
+      cmpName,
+      cmpEmail,
+      userType,
+    });
   } catch (err: any) {
     console.log("send mail error : ", err);
   }

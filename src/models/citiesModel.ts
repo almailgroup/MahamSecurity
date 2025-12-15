@@ -41,7 +41,4 @@ const cityModelSchema = new Schema<cityModelDoc>(
   { timestamps: true }
 );
 
-export const City = model<cityModelDoc>(
-  AppStatic.modelConstants.CityModel,
-  cityModelSchema
-);
+export const City = model<cityModelDoc>(AppStatic.modelConstants.CityModel, cityModelSchema);

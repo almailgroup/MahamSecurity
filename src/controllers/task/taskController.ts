@@ -9,10 +9,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import uploadHelper from "../../utils/helper/uploadHelper";
-import {
-  findSupervisorsByCompany,
-  getCompanyId,
-} from "../../utils/helper/userHelper";
+import { findSupervisorsByCompany, getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { NotificationType, UserType, TaskType } from "../../utils/enum";
 import moment from "moment";
@@ -117,13 +114,15 @@ const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
     const taskEndDate = moment(task.endDate).endOf("day").utc();
 
     const weekStart = moment(today).startOf("week").utc(); // Sunday
-    const weekEnd = moment(today).endOf("week").set({ hour: 18, minute: 29, second: 59, millisecond: 999 }).utc();
+    const weekEnd = moment(today)
+      .endOf("week")
+      .set({ hour: 18, minute: 29, second: 59, millisecond: 999 })
+      .utc();
 
     if (task.type === TaskType.WEEKLY) {
       // Check if the task falls within this week
       const isWithinCurrentWeek =
-        taskStartDate.isSameOrBefore(weekEnd, "day") &&
-        taskEndDate.isSameOrAfter(weekStart, "day");
+        taskStartDate.isSameOrBefore(weekEnd, "day") && taskEndDate.isSameOrAfter(weekStart, "day");
 
       if (isWithinCurrentWeek) {
         // Clamp effective dates within this week
@@ -146,7 +145,7 @@ const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
             taskId: task._id,
             startDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
             endDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
-            isDeleted: 0
+            isDeleted: 0,
           };
 
           const update = {
@@ -154,8 +153,8 @@ const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
               startDate: effectiveStart.toDate(),
               endDate: effectiveEnd.toDate(),
               type: task?.type,
-              updatedAt: new Date()
-            }
+              updatedAt: new Date(),
+            },
           };
 
           const result = await ScheduledTask.updateOne(filter, update);
@@ -164,8 +163,7 @@ const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
             // No existing scheduled task for current week, create a new one
             await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
           }
-        }
-        else {
+        } else {
           // Only create if today is Sunday
           const isSunday = moment(moment().startOf("day").utc().toDate()).day() === 1;
           if (isSunday) {
@@ -193,14 +191,14 @@ const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
             taskId: task._id,
             startDate: startTime.toDate(),
             endDate: endTime.toDate(),
-            isDeleted: 0
+            isDeleted: 0,
           },
           {
             $set: {
               startDate: startTime.toDate(),
               endDate: endTime.toDate(),
-              updatedAt: new Date()
-            }
+              updatedAt: new Date(),
+            },
           }
         );
       } else {
@@ -229,7 +227,9 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
     const { userType, _id: loginUserID } = req.user as UserPayload;
 
     await checkUserPermission(loginUserID.toString(), userType, {
-      [UserType.SUPERVISOR]: taskId ? ["task_main_list", "task_main_update"] : ["task_main_list", "task_main_add"],
+      [UserType.SUPERVISOR]: taskId
+        ? ["task_main_list", "task_main_update"]
+        : ["task_main_list", "task_main_add"],
     });
 
     // Get current user's company ID from token
@@ -243,12 +243,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
     });
 
     if (!guard) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "guard.Guard_not_found",
-        StatusCodes.NOT_FOUND
-      );
+      return prepareErrorResponse(req, res, "guard.Guard_not_found", StatusCodes.NOT_FOUND);
     }
 
     let task;
@@ -256,12 +251,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
     if (taskId) {
       task = await Task.findOne({ _id: taskId, isDeleted: 0 });
       if (!task) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "task.Task_Not_found",
-          StatusCodes.NOT_FOUND
-        );
+        return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
       }
       // Update guardId if changed
       if (task.guardId.toString() !== guardId) {
@@ -299,10 +289,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       }
 
       // Only allow startDate update if existing startDate is today or future
-      const existingStartDate = moment(task.startDate)
-        .startOf("day")
-        .utc()
-        .toDate();
+      const existingStartDate = moment(task.startDate).startOf("day").utc().toDate();
       const existingEndDate = moment(task.endDate).endOf("day").utc().toDate();
 
       if (existingStartDate >= today && newStartDate >= today) {
@@ -418,13 +405,8 @@ export const getTask = async (req: Request, res: Response) => {
     }
     if (startDate || endDate) {
       matchStage.startDate = {};
-      if (startDate)
-        matchStage.startDate.$gte = moment(startDate)
-          .startOf("day")
-          .utc()
-          .toDate();
-      if (endDate)
-        matchStage.startDate.$lte = moment(endDate).endOf("day").utc().toDate();
+      if (startDate) matchStage.startDate.$gte = moment(startDate).startOf("day").utc().toDate();
+      if (endDate) matchStage.startDate.$lte = moment(endDate).endOf("day").utc().toDate();
     }
 
     const pipeline: any = [
@@ -552,13 +534,7 @@ export const getTask = async (req: Request, res: Response) => {
       limit: limit || total,
     };
 
-    return await preparePaginationResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      tasks,
-      meta
-    );
+    return await preparePaginationResponse(StatusCodes.OK, req, res, tasks, meta);
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -584,12 +560,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
     const endDate = req.query.endDate as string;
 
     if (!taskId || !mongoose.Types.ObjectId.isValid(taskId)) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Invalid_Task_Id",
-        StatusCodes.BAD_REQUEST
-      );
+      return prepareErrorResponse(req, res, "task.Invalid_Task_Id", StatusCodes.BAD_REQUEST);
     }
     const match: any = {
       taskId: new mongoose.Types.ObjectId(taskId),
@@ -598,10 +569,8 @@ export const getTaskDetails = async (req: Request, res: Response) => {
 
     if (startDate || endDate) {
       match.startDate = {};
-      if (startDate)
-        match.startDate.$gte = moment(startDate).startOf("day").utc().toDate();
-      if (endDate)
-        match.startDate.$lte = moment(endDate).endOf("day").utc().toDate();
+      if (startDate) match.startDate.$gte = moment(startDate).startOf("day").utc().toDate();
+      if (endDate) match.startDate.$lte = moment(endDate).endOf("day").utc().toDate();
     }
     if (type) {
       match.type = +type;
@@ -718,24 +687,13 @@ export const getTaskDetails = async (req: Request, res: Response) => {
       },
     ]);
     if (!result[0]?.data) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Task_Not_found",
-        StatusCodes.NOT_FOUND
-      );
+      return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
-    return await preparePaginationResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      result[0]?.data || [],
-      {
-        total: result[0]?.total[0]?.count || 0,
-        page: page || 1,
-        limit: limit || result[0]?.total[0]?.count || 0,
-      }
-    );
+    return await preparePaginationResponse(StatusCodes.OK, req, res, result[0]?.data || [], {
+      total: result[0]?.total[0]?.count || 0,
+      page: page || 1,
+      limit: limit || result[0]?.total[0]?.count || 0,
+    });
   } catch (error: any) {
     console.log(error);
     return prepareErrorResponse(
@@ -864,8 +822,8 @@ export const getScheduledTask = async (req: Request, res: Response) => {
       { $unwind: { path: "$task", preserveNullAndEmptyArrays: true } },
       {
         $match: {
-          "task.isDeleted": 0
-        }
+          "task.isDeleted": 0,
+        },
       },
       {
         $lookup: {
@@ -958,17 +916,11 @@ export const getScheduledTask = async (req: Request, res: Response) => {
       },
     ]);
 
-    return preparePaginationResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      tasks[0]?.data || [],
-      {
-        total: tasks[0]?.total[0]?.count || 0,
-        page: page || 1,
-        limit: limit || tasks[0]?.total[0]?.count || 0,
-      }
-    );
+    return preparePaginationResponse(StatusCodes.OK, req, res, tasks[0]?.data || [], {
+      total: tasks[0]?.total[0]?.count || 0,
+      page: page || 1,
+      limit: limit || tasks[0]?.total[0]?.count || 0,
+    });
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -983,14 +935,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
 export const updateTask = async (req: Request, res: Response) => {
   try {
     const { _id: userId } = req.user as UserPayload;
-    const {
-      taskId,
-      type,
-      note,
-      status,
-      scheduleDocument,
-      scheduleremoveDocument,
-    } = req.body;
+    const { taskId, type, note, status, scheduleDocument, scheduleremoveDocument } = req.body;
     const task: any = await ScheduledTask.findOne({
       _id: taskId,
       isDeleted: 0,
@@ -1000,12 +945,7 @@ export const updateTask = async (req: Request, res: Response) => {
       .populate({ path: "taskId" });
 
     if (!task) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Task_Not_found",
-        StatusCodes.NOT_FOUND
-      );
+      return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
     if (type === 1) {
@@ -1029,7 +969,11 @@ export const updateTask = async (req: Request, res: Response) => {
 
       if (supervisors.length > 0) {
         for (const supervisor of supervisors) {
-          const isUserPermission = await isPermission(supervisor?._id.toString(), UserType.SUPERVISOR, { [UserType.SUPERVISOR]: ["task_scheduled_list"] })
+          const isUserPermission = await isPermission(
+            supervisor?._id.toString(),
+            UserType.SUPERVISOR,
+            { [UserType.SUPERVISOR]: ["task_scheduled_list"] }
+          );
           if (isUserPermission) {
             await sendNotification({
               senderId: userId?.toString(),
@@ -1066,10 +1010,7 @@ export const updateTask = async (req: Request, res: Response) => {
     } else if (type === 2) {
       task.note = note;
 
-      if (
-        Array.isArray(scheduleremoveDocument) &&
-        scheduleremoveDocument.length > 0
-      ) {
+      if (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) {
         await uploadHelper.removeDocuments(
           scheduleremoveDocument,
           userId.toString(),
@@ -1089,12 +1030,7 @@ export const updateTask = async (req: Request, res: Response) => {
 
     await task.save();
 
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "task.Task_Status_Updated"
-    );
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Task_Status_Updated");
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -1111,41 +1047,21 @@ export const deletetask = async (req: Request, res: Response) => {
     const taskId = req.query._id as string;
 
     if (!taskId || !mongoose.Types.ObjectId.isValid(taskId)) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Invalid_Task_Id",
-        StatusCodes.BAD_REQUEST
-      );
+      return prepareErrorResponse(req, res, "task.Invalid_Task_Id", StatusCodes.BAD_REQUEST);
     }
 
     const companyId = await getCompanyId(req);
     if (!companyId) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "company.Company_Not_Found",
-        StatusCodes.BAD_REQUEST
-      );
+      return prepareErrorResponse(req, res, "company.Company_Not_Found", StatusCodes.BAD_REQUEST);
     }
 
     const task = await Task.findOne({ _id: taskId });
     if (!task) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Task_Not_found",
-        StatusCodes.NOT_FOUND
-      );
+      return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
     if (task.isDeleted === 1) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Task_already_deleted",
-        StatusCodes.BAD_REQUEST
-      );
+      return prepareErrorResponse(req, res, "task.Task_already_deleted", StatusCodes.BAD_REQUEST);
     }
 
     const guard = await User.findOne({
@@ -1168,12 +1084,7 @@ export const deletetask = async (req: Request, res: Response) => {
     task.isDeleted = 1;
     await task.save();
 
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "task.Task_deleted"
-    );
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Task_deleted");
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -1196,12 +1107,7 @@ export const deleteScheduledTask = async (req: Request, res: Response) => {
 
     // Task not found
     if (!task || task.guardId?.companyId?.toString() !== companyId.toString()) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Scheduled_Task_Not_found",
-        StatusCodes.NOT_FOUND
-      );
+      return prepareErrorResponse(req, res, "task.Scheduled_Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
     if (task.isDeleted === 1) {
@@ -1217,12 +1123,7 @@ export const deleteScheduledTask = async (req: Request, res: Response) => {
     task.isDeleted = 1;
     await task.save();
 
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "task.Scheduled_Task_deleted"
-    );
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Scheduled_Task_deleted");
   } catch (error: any) {
     return prepareErrorResponse(
       req,

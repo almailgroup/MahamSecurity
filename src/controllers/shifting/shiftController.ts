@@ -45,12 +45,7 @@ async function createShifting(req: Request, res: Response) {
       createdBy,
     });
 
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "shifting.Shift_created"
-    );
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "shifting.Shift_created");
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -138,10 +133,7 @@ async function getAllShifts(req: Request, res: Response) {
       const searchRegex = { $regex: search, $options: "i" };
       pipeline.push({
         $match: {
-          $or: [
-            { shiftName: searchRegex },
-            { "site.name": searchRegex },
-          ],
+          $or: [{ shiftName: searchRegex }, { "site.name": searchRegex }],
         },
       });
     }
@@ -172,7 +164,7 @@ async function getAllShifts(req: Request, res: Response) {
               "site._id": 1,
               "site.name": 1,
               "site.isDeleted": 1,
-              "site.isActive":1
+              "site.isActive": 1,
             },
           },
         ],
@@ -207,8 +199,7 @@ async function updateShifting(req: Request, res: Response) {
 
     // Find existing shift
     const existingShift = await findShiftByCompany(shiftingId, companyId);
-    if (!existingShift)
-      return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
+    if (!existingShift) return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
 
     // Determine what start and end times will be after update
     const newStartTime = startTime ?? existingShift.startTime;
@@ -225,8 +216,7 @@ async function updateShifting(req: Request, res: Response) {
         endTime: newEndTime,
         excludeId: shiftingId,
       });
-      if (conflict)
-        return throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
+      if (conflict) return throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
     }
 
     // Update only provided fields
@@ -237,12 +227,7 @@ async function updateShifting(req: Request, res: Response) {
 
     await existingShift.save();
 
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "shifting.Shifting_updated"
-    );
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "shifting.Shifting_updated");
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -268,8 +253,7 @@ async function updateShiftingStatus(req: Request, res: Response) {
       companyId,
       isDeleted: 0,
     });
-    if (!existingShift)
-      return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
+    if (!existingShift) return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
 
     // Toggle isActive
     const newStatus = existingShift.isActive === 1 ? 2 : 1;
@@ -283,8 +267,7 @@ async function updateShiftingStatus(req: Request, res: Response) {
         excludeId: shiftingId,
       });
 
-      if (conflict)
-        return throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
+      if (conflict) return throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
     }
     // Check if shift has active schedules when deactivating
     else {
@@ -330,14 +313,10 @@ async function deleteShifting(req: Request, res: Response) {
       _id: shiftingId,
       companyId,
     });
-    if (!existingShift)
-      return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
+    if (!existingShift) return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
 
     if (existingShift.isDeleted === 1)
-      return throwError(
-        "shifting.Shift_already_deleted",
-        StatusCodes.BAD_REQUEST
-      );
+      return throwError("shifting.Shift_already_deleted", StatusCodes.BAD_REQUEST);
 
     // Check if shift has active schedules
     const existingSchedule = await checkShiftActiveSchedules(shiftingId);
@@ -352,12 +331,7 @@ async function deleteShifting(req: Request, res: Response) {
     existingShift.isActive = 2;
     await existingShift.save();
 
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "shifting.Shift_deleted_successfully"
-    );
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "shifting.Shift_deleted_successfully");
   } catch (error: any) {
     return prepareErrorResponse(
       req,

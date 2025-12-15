@@ -7,7 +7,6 @@ import { UserType } from "../../utils/enum";
 import leavePolicyController from "../../controllers/leavePolicy/leavePolicyController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
-
 const leavePolicyRoutesArray: RouteProps[] = [
     {
         method: "post",
@@ -16,7 +15,7 @@ const leavePolicyRoutesArray: RouteProps[] = [
         validation: validation("leavePolicyValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_policy_list", "leave_policy_upsert"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_policy_list", "leave_policy_upsert"] }),
         ],
     },
     {
@@ -25,11 +24,10 @@ const leavePolicyRoutesArray: RouteProps[] = [
         handler: leavePolicyController.getLeavePolicy,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_policy_list"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_policy_list"] }),
         ],
-    }
-]
-
+    },
+];
 
 const router = Router();
 export default apiRouteHandler(leavePolicyRoutesArray, router, false);

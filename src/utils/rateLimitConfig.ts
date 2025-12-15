@@ -31,7 +31,7 @@ const rateLimitConfig: RateLimitConfig = {
     messageKey: "rate_limit.too_many_requests",
     windowMs: 1 * 60 * 60 * 1000, // 1 hour
     limit: 5,
-  }
+  },
 };
 
 export default rateLimitConfig;

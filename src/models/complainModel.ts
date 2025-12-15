@@ -21,7 +21,7 @@ const complainModelSchema = new Schema<complainModelDoc>(
         subject: { type: String },
         description: { type: String },
         status: { type: Number, enum: ComplainStatus },
-        isDeleted: { type: Number, default: 0, comment: '0 -> No | 1 -> Yes' },
+        isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
         reply: { type: String, default: null },
     },
     { timestamps: true }

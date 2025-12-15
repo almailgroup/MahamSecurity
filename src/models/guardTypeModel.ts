@@ -8,15 +8,21 @@ export interface GuardTypeModelDoc {
     isDeleted: number;
 }
 
-const guardTypeModelSchema = new Schema<GuardTypeModelDoc>({
-    company: {
-        type: mongoose.Types.ObjectId,
-        ref: AppStatic.modelConstants.UserModel,
-        required: true
+const guardTypeModelSchema = new Schema<GuardTypeModelDoc>(
+    {
+        company: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            required: true,
+        },
+        title: { type: String, trim: true },
+        isActive: { type: Number, default: 1, comment: "1 -> Active | 2 -> In-Active" },
+        isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
-    title: { type: String, trim: true },
-    isActive: { type: Number, default: 1, comment: '1 -> Active | 2 -> In-Active' },
-    isDeleted: { type: Number, default: 0, comment: '0 -> No | 1 -> Yes' },
-}, { timestamps: true })
+    { timestamps: true }
+);
 
-export const GuardType = model<GuardTypeModelDoc>(AppStatic.modelConstants.GuardTypeModel, guardTypeModelSchema)
+export const GuardType = model<GuardTypeModelDoc>(
+    AppStatic.modelConstants.GuardTypeModel,
+    guardTypeModelSchema
+);

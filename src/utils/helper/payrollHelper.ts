@@ -3,7 +3,15 @@ import { Attendance } from "../../models/attendanceModel";
 import { throwError } from "../handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 import { findUserByCompany } from "./userHelper";
-import { DailyAttendanceStatus, LeaveDurationType, LeaveStatus, LeaveType, SalaryStatus, SettingType, UserType } from "../enum";
+import {
+    DailyAttendanceStatus,
+    LeaveDurationType,
+    LeaveStatus,
+    LeaveType,
+    SalaryStatus,
+    SettingType,
+    UserType,
+} from "../enum";
 import moment from "moment";
 import { calculateTax } from "./commonHelper";
 import { Salary } from "../../models/salaryModel";
@@ -16,10 +24,7 @@ export const getMonthlyAttendanceSummaryData = async (
     year: number
 ) => {
     if (!guardId || !mongoose.Types.ObjectId.isValid(guardId)) {
-        throw throwError(
-            "guard.Invalid_guard_id",
-            StatusCodes.UNPROCESSABLE_ENTITY
-        );
+        throw throwError("guard.Invalid_guard_id", StatusCodes.UNPROCESSABLE_ENTITY);
     }
 
     const guard = await findUserByCompany(guardId, companyId, UserType.GUARD);
@@ -46,7 +51,12 @@ export const getMonthlyAttendanceSummaryData = async (
         .endOf("month")
         .format("YYYY-MM-DD");
 
-    const selectedMonthStart = moment().year(year).month(month - 1).startOf("month").utc().toDate();
+    const selectedMonthStart = moment()
+        .year(year)
+        .month(month - 1)
+        .startOf("month")
+        .utc()
+        .toDate();
 
     const pipeline: PipelineStage[] = [
         // First get all guards
@@ -62,10 +72,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                     { $eq: ["$companyId", "$$companyId"] },
                                     { $eq: ["$userType", UserType.GUARD] },
                                     {
-                                        $or: [
-                                            { $eq: ["$deletedAt", null] },
-                                            { $gt: ["$deletedAt", selectedMonthStart] },
-                                        ]
+                                        $or: [{ $eq: ["$deletedAt", null] }, { $gt: ["$deletedAt", selectedMonthStart] }],
                                     },
                                     ...(guardId && mongoose.Types.ObjectId.isValid(guardId)
                                         ? [
@@ -86,11 +93,9 @@ export const getMonthlyAttendanceSummaryData = async (
                                 {
                                     $match: {
                                         $expr: {
-                                            $and: [
-                                                { $eq: ["$user", "$$userId"] }
-                                            ]
-                                        }
-                                    }
+                                            $and: [{ $eq: ["$user", "$$userId"] }],
+                                        },
+                                    },
                                 },
                                 {
                                     $lookup: {
@@ -101,18 +106,18 @@ export const getMonthlyAttendanceSummaryData = async (
                                             {
                                                 $project: {
                                                     _id: 1,
-                                                    title: 1
-                                                }
-                                            }
+                                                    title: 1,
+                                                },
+                                            },
                                         ],
-                                        as: "guardType"
-                                    }
+                                        as: "guardType",
+                                    },
                                 },
                                 {
                                     $unwind: {
                                         path: "$guardType",
-                                        preserveNullAndEmptyArrays: true
-                                    }
+                                        preserveNullAndEmptyArrays: true,
+                                    },
                                 },
                                 {
                                     $project: {
@@ -126,27 +131,24 @@ export const getMonthlyAttendanceSummaryData = async (
                                         joinDate: 1,
                                         notes: 1,
                                         guardNumber: 1,
-                                    }
-                                }
+                                    },
+                                },
                             ],
-                            as: "guardDetails"
-                        }
+                            as: "guardDetails",
+                        },
                     },
                     {
                         $unwind: {
                             path: "$guardDetails",
-                            preserveNullAndEmptyArrays: true
-                        }
+                            preserveNullAndEmptyArrays: true,
+                        },
                     },
                     {
                         $match: {
                             $expr: {
-                                $or: [
-                                    { $eq: ["$deletedAt", null] },
-                                    { $gte: ["$deletedAt", "$guardDetails.joinDate"] }
-                                ]
-                            }
-                        }
+                                $or: [{ $eq: ["$deletedAt", null] }, { $gte: ["$deletedAt", "$guardDetails.joinDate"] }],
+                            },
+                        },
                     },
                     {
                         $project: {
@@ -157,7 +159,7 @@ export const getMonthlyAttendanceSummaryData = async (
                             countryId: 1,
                             guardDetails: 1,
                             isDeleted: 1,
-                            deletedAt: 1
+                            deletedAt: 1,
                         },
                     },
                 ],
@@ -165,7 +167,7 @@ export const getMonthlyAttendanceSummaryData = async (
             },
         },
         {
-            $unwind: "$guards"
+            $unwind: "$guards",
         },
 
         // Get company availability settings
@@ -235,10 +237,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                                         input: "$leaveDate",
                                                         as: "ld",
                                                         cond: {
-                                                            $and: [
-                                                                { $gte: ["$$ld.date", "$$startDate"] },
-                                                                { $lte: ["$$ld.date", "$$endDate"] },
-                                                            ],
+                                                            $and: [{ $gte: ["$$ld.date", "$$startDate"] }, { $lte: ["$$ld.date", "$$endDate"] }],
                                                         },
                                                     },
                                                 },
@@ -257,10 +256,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                     input: "$leaveDate",
                                     as: "ld",
                                     cond: {
-                                        $and: [
-                                            { $gte: ["$$ld.date", "$$startDate"] },
-                                            { $lte: ["$$ld.date", "$$endDate"] },
-                                        ],
+                                        $and: [{ $gte: ["$$ld.date", "$$startDate"] }, { $lte: ["$$ld.date", "$$endDate"] }],
                                     },
                                 },
                             },
@@ -319,10 +315,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                     { $eq: ["$userType", UserType.COMPANY] },
                                     // { $eq: ["$isDeleted", 0] },
                                     {
-                                        $or: [
-                                            { $eq: ["$deletedAt", null] },
-                                            { $gt: ["$deletedAt", selectedMonthStart] },
-                                        ]
+                                        $or: [{ $eq: ["$deletedAt", null] }, { $gt: ["$deletedAt", selectedMonthStart] }],
                                     },
                                 ],
                             },
@@ -339,18 +332,18 @@ export const getMonthlyAttendanceSummaryData = async (
                                         _id: 1,
                                         address: 1,
                                         companyName: 1,
-                                        logo: 1
-                                    }
-                                }
+                                        logo: 1,
+                                    },
+                                },
                             ],
-                            as: "companyDetails"
-                        }
+                            as: "companyDetails",
+                        },
                     },
                     {
                         $unwind: {
                             path: "$companyDetails",
-                            preserveNullAndEmptyArrays: true
-                        }
+                            preserveNullAndEmptyArrays: true,
+                        },
                     },
                     {
                         $project: {
@@ -360,7 +353,7 @@ export const getMonthlyAttendanceSummaryData = async (
                             mobile: 1,
                             countryId: 1,
                             address: 1,
-                            companyDetails: 1
+                            companyDetails: 1,
                         },
                     },
                 ],
@@ -370,8 +363,8 @@ export const getMonthlyAttendanceSummaryData = async (
         {
             $unwind: {
                 path: "$company",
-                preserveNullAndEmptyArrays: true
-            }
+                preserveNullAndEmptyArrays: true,
+            },
         },
 
         // Get payroll settings
@@ -386,10 +379,7 @@ export const getMonthlyAttendanceSummaryData = async (
                     {
                         $match: {
                             $expr: {
-                                $and: [
-                                    { $eq: ["$guard", "$$guardId"] },
-                                    { $eq: ["$company", "$$companyId"] },
-                                ],
+                                $and: [{ $eq: ["$guard", "$$guardId"] }, { $eq: ["$company", "$$companyId"] }],
                             },
                         },
                     },
@@ -458,39 +448,36 @@ export const getMonthlyAttendanceSummaryData = async (
                         $match: {
                             companyId: new mongoose.Types.ObjectId(companyId),
                             type: SettingType.ADTTENDANCEDAY,
-                            isDeleted: 0
-                        }
+                            isDeleted: 0,
+                        },
                     },
                     {
-                        $limit: 1
-                    }
+                        $limit: 1,
+                    },
                 ],
-                as: "salarySetting"
-            }
+                as: "salarySetting",
+            },
         },
         {
             $unwind: {
                 path: "$salarySetting",
-                preserveNullAndEmptyArrays: true
-            }
+                preserveNullAndEmptyArrays: true,
+            },
         },
         {
             $addFields: {
                 deletedDayOfMonth: {
                     $cond: [
                         {
-                            $and: [
-                                { $ne: ["$guard.deletedAt", null] },
-                                { $ne: ["$guard.guardDetails.joinDate", null] }
-                            ]
+                            $and: [{ $ne: ["$guard.deletedAt", null] }, { $ne: ["$guard.guardDetails.joinDate", null] }],
                         },
                         {
                             $cond: [
                                 {
                                     $and: [
                                         { $eq: [{ $month: "$guard.deletedAt" }, { $month: "$guard.guardDetails.joinDate" }] },
-                                        { $eq: [{ $year: "$guard.deletedAt" }, { $year: "$guard.guardDetails.joinDate" }] }
-                                    ]
+                                        { $eq: [{ $year: "$guard.deletedAt" }, { $year: "$guard.guardDetails.joinDate" }] },
+                                    ],
                                 },
                                 {
                                     $max: [
@@ -499,19 +486,19 @@ export const getMonthlyAttendanceSummaryData = async (
                                             $ceil: {
                                                 $divide: [
                                                     { $subtract: ["$guard.deletedAt", "$guard.guardDetails.joinDate"] },
-                                                    1000 * 60 * 60 * 24
-                                                ]
-                                            }
-                                        }
-                                    ]
+                                                    1000 * 60 * 60 * 24,
+                                                ],
+                                            },
+                                        },
+                                    ],
                                 },
-                                { $dayOfMonth: "$guard.deletedAt" }
-                            ]
+                                { $dayOfMonth: "$guard.deletedAt" },
+                            ],
                         },
-                        null
-                    ]
-                }
-            }
+                        null,
+                    ],
+                },
+            },
         },
         {
             $addFields: {
@@ -523,27 +510,24 @@ export const getMonthlyAttendanceSummaryData = async (
                                 {
                                     $eq: [
                                         { $month: "$guard.deletedAt" },
-                                        +month // selected salary month from request
-                                    ]
+                                        +month, // selected salary month from request
+                                    ],
                                 },
                                 {
                                     $eq: [
                                         { $year: "$guard.deletedAt" },
-                                        +year // selected salary year from request
-                                    ]
-                                }
-                            ]
+                                        +year, // selected salary year from request
+                                    ],
+                                },
+                            ],
                         },
                         {
-                            $gte: [
-                                { $dayOfMonth: "$guard.deletedAt" },
-                                { $ifNull: ["$salarySetting.days", 0] }
-                            ]
+                            $gte: [{ $dayOfMonth: "$guard.deletedAt" }, { $ifNull: ["$salarySetting.days", 0] }],
                         },
-                        true // If not deleted in selected month, treat as eligible
-                    ]
-                }
-            }
+                        true, // If not deleted in selected month, treat as eligible
+                    ],
+                },
+            },
         },
 
         // Calculate summary
@@ -572,10 +556,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                                     in: {
                                                         $cond: {
                                                             if: {
-                                                                $eq: [
-                                                                    "$$ld.durationType",
-                                                                    LeaveDurationType.FULL_DAY,
-                                                                ],
+                                                                $eq: ["$$ld.durationType", LeaveDurationType.FULL_DAY],
                                                             },
                                                             then: 1,
                                                             else: 0.5,
@@ -606,10 +587,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                                     in: {
                                                         $cond: {
                                                             if: {
-                                                                $eq: [
-                                                                    "$$ld.durationType",
-                                                                    LeaveDurationType.FULL_DAY,
-                                                                ],
+                                                                $eq: ["$$ld.durationType", LeaveDurationType.FULL_DAY],
                                                             },
                                                             then: 1,
                                                             else: 0.5,
@@ -640,10 +618,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                                     in: {
                                                         $cond: {
                                                             if: {
-                                                                $eq: [
-                                                                    "$$ld.durationType",
-                                                                    LeaveDurationType.FULL_DAY,
-                                                                ],
+                                                                $eq: ["$$ld.durationType", LeaveDurationType.FULL_DAY],
                                                             },
                                                             then: 1,
                                                             else: 0.5,
@@ -674,10 +649,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                                     in: {
                                                         $cond: {
                                                             if: {
-                                                                $eq: [
-                                                                    "$$ld.durationType",
-                                                                    LeaveDurationType.FULL_DAY,
-                                                                ],
+                                                                $eq: ["$$ld.durationType", LeaveDurationType.FULL_DAY],
                                                             },
                                                             then: 1,
                                                             else: 0.5,
@@ -736,12 +708,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                 floater: "$$floaterLeaves",
                             },
                             totalLeaves: {
-                                $add: [
-                                    "$$paidLeaves",
-                                    "$$unpaidLeaves",
-                                    "$$compOffLeaves",
-                                    "$$floaterLeaves",
-                                ],
+                                $add: ["$$paidLeaves", "$$unpaidLeaves", "$$compOffLeaves", "$$floaterLeaves"],
                             },
                             totalHolidays: {
                                 $size: {
@@ -785,7 +752,16 @@ export const getMonthlyAttendanceSummaryData = async (
                                                                                     // Case 1: LEAVE, HOLIDAY, CMP_NOT_AVAILABLE with check-in & check-out
                                                                                     {
                                                                                         $and: [
-                                                                                            { $in: ["$$attendance.autoAttendanceStatus", [DailyAttendanceStatus.LEAVE, DailyAttendanceStatus.HOLIDAY, DailyAttendanceStatus.CMP_NOT_AVAILABLE]] }, // LEAVE, HOLIDAY, CMP_NOT_AVAILABLE
+                                                                                            {
+                                                                                                $in: [
+                                                                                                    "$$attendance.autoAttendanceStatus",
+                                                                                                    [
+                                                                                                        DailyAttendanceStatus.LEAVE,
+                                                                                                        DailyAttendanceStatus.HOLIDAY,
+                                                                                                        DailyAttendanceStatus.CMP_NOT_AVAILABLE,
+                                                                                                    ],
+                                                                                                ],
+                                                                                            }, // LEAVE, HOLIDAY, CMP_NOT_AVAILABLE
                                                                                             { $ne: ["$$attendance.checkIn", null] },
                                                                                             { $ne: ["$$attendance.checkOut", null] },
                                                                                         ],
@@ -805,7 +781,16 @@ export const getMonthlyAttendanceSummaryData = async (
                                                                         $cond: {
                                                                             if: {
                                                                                 $and: [
-                                                                                    { $in: ["$$attendance.autoAttendanceStatus", [DailyAttendanceStatus.LEAVE, DailyAttendanceStatus.HOLIDAY, DailyAttendanceStatus.CMP_NOT_AVAILABLE]] },
+                                                                                    {
+                                                                                        $in: [
+                                                                                            "$$attendance.autoAttendanceStatus",
+                                                                                            [
+                                                                                                DailyAttendanceStatus.LEAVE,
+                                                                                                DailyAttendanceStatus.HOLIDAY,
+                                                                                                DailyAttendanceStatus.CMP_NOT_AVAILABLE,
+                                                                                            ],
+                                                                                        ],
+                                                                                    },
                                                                                     { $ne: ["$$attendance.checkIn", null] },
                                                                                     { $ne: ["$$attendance.checkOut", null] },
                                                                                 ],
@@ -837,7 +822,18 @@ export const getMonthlyAttendanceSummaryData = async (
                                                                     if: {
                                                                         $and: [
                                                                             { $eq: ["$$attendance.isDeleted", 0] },
-                                                                            { $not: { $in: ["$$attendance.autoAttendanceStatus", [DailyAttendanceStatus.LEAVE, DailyAttendanceStatus.HOLIDAY, DailyAttendanceStatus.CMP_NOT_AVAILABLE]] } },
+                                                                            {
+                                                                                $not: {
+                                                                                    $in: [
+                                                                                        "$$attendance.autoAttendanceStatus",
+                                                                                        [
+                                                                                            DailyAttendanceStatus.LEAVE,
+                                                                                            DailyAttendanceStatus.HOLIDAY,
+                                                                                            DailyAttendanceStatus.CMP_NOT_AVAILABLE,
+                                                                                        ],
+                                                                                    ],
+                                                                                },
+                                                                            },
                                                                             {
                                                                                 $lt: [
                                                                                     { $ifNull: ["$$attendance.effectiveMinutes", 0] },
@@ -864,7 +860,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                                     if: { $gt: ["$$positiveOvertime", "$$negativeOvertime"] },
                                                     then: { $subtract: ["$$positiveOvertime", "$$negativeOvertime"] },
                                                     else: 0,
-                                                }
+                                                },
                                             },
                                         },
                                     },
@@ -940,10 +936,7 @@ export const getMonthlyAttendanceSummaryData = async (
                             perDayWage: { $round: ["$$perDayWage", 2] },
 
                             presentDaysWage: {
-                                $round: [
-                                    { $multiply: ["$summary.totalPresentDays", "$$perDayWage"] },
-                                    2,
-                                ],
+                                $round: [{ $multiply: ["$summary.totalPresentDays", "$$perDayWage"] }, 2],
                             },
 
                             overTimeAmount: {
@@ -961,10 +954,7 @@ export const getMonthlyAttendanceSummaryData = async (
                             },
 
                             unpaidLeaveCut: {
-                                $round: [
-                                    { $multiply: ["$summary.leaves.unpaid", "$$perDayWage"] },
-                                    2,
-                                ],
+                                $round: [{ $multiply: ["$summary.leaves.unpaid", "$$perDayWage"] }, 2],
                             },
                         },
                     },
@@ -1008,8 +998,8 @@ export const getMonthlyAttendanceSummaryData = async (
                 payrollSetting: 1,
                 payrollSummary: 1,
                 salarySetting: 1,
-                "deletedDayOfMonth": 1,
-                "isEligibleForSalary": 1,
+                deletedDayOfMonth: 1,
+                isEligibleForSalary: 1,
             },
         },
         { $sort: { "guard.name": 1 } },
@@ -1028,7 +1018,7 @@ export const createSalaryRecord = async (
     attendanceData: any,
     payrollSetting: any,
     existingSalary: any,
-    workedDays: number,
+    workedDays: number
 ) => {
     // Extract relevant data with fallbacks
     const payrollSummary = attendanceData?.payrollSummary || {};
@@ -1044,7 +1034,9 @@ export const createSalaryRecord = async (
     // Overtime Calculation
     const hourlyWage = setting.hourlyWage || 0;
     const overTimeWage = setting.overTimeWage || 1;
-    const effectiveOvertimeMinutes = !existingSalary?.isOvertimeUpdated ? summary?.overtimeMinutes : existingSalary?.overtimeMinutes;
+    const effectiveOvertimeMinutes = !existingSalary?.isOvertimeUpdated
+        ? summary?.overtimeMinutes
+        : existingSalary?.overtimeMinutes;
     const calculatedOvertimeAmount = (effectiveOvertimeMinutes * hourlyWage * overTimeWage) / 60;
 
     // Final Salary Calculation
@@ -1076,7 +1068,7 @@ export const createSalaryRecord = async (
             bonus: existingSalary?.bonus,
             taxAmount,
             finalSalary: finalSalary > 0 ? finalSalary : 0,
-        }
+        };
     } else {
         // Salary Document
         salary = new Salary({
@@ -1107,18 +1099,13 @@ export const createSalaryRecord = async (
             finalSalary: finalSalary > 0 ? finalSalary : 0,
             status: SalaryStatus.PENDING,
         });
-
     }
 
     return salary;
 };
 
 // Update salary
-export const updateSalaryRecord = async (
-    attendanceData: any,
-    payrollSetting: any,
-    existingSalary: any,
-) => {
+export const updateSalaryRecord = async (attendanceData: any, payrollSetting: any, existingSalary: any) => {
     // Extract relevant data with fallbacks
     const payrollSummary = attendanceData?.payrollSummary || {};
     const summary = attendanceData?.summary || {};
@@ -1132,13 +1119,15 @@ export const updateSalaryRecord = async (
     // Overtime Calculation
     const hourlyWage = setting.hourlyWage || 0;
     const overTimeWage = setting.overTimeWage || 1;
-    const effectiveOvertimeMinutes = !existingSalary.isOvertimeUpdated ? summary?.overtimeMinutes : existingSalary?.overtimeMinutes;
+    const effectiveOvertimeMinutes = !existingSalary.isOvertimeUpdated
+        ? summary?.overtimeMinutes
+        : existingSalary?.overtimeMinutes;
     const calculatedOvertimeAmount = (effectiveOvertimeMinutes * hourlyWage * overTimeWage) / 60;
 
     // Final Salary Calculation
     const presentDaysWage = payrollSummary.presentDaysWage || 0;
     const unpaidLeaveCut = payrollSummary.unpaidLeaveCut || 0;
-    const finalSalary = (presentDaysWage + calculatedOvertimeAmount + existingSalary?.bonus) - (unpaidLeaveCut - taxAmount);
+    const finalSalary = presentDaysWage + calculatedOvertimeAmount + existingSalary?.bonus - (unpaidLeaveCut - taxAmount);
 
     const salary = {
         basicWage: setting.basicWage || 0,
@@ -1162,7 +1151,7 @@ export const updateSalaryRecord = async (
         taxAmount,
         finalSalary: finalSalary > 0 ? finalSalary : 0,
         status: SalaryStatus.PENDING,
-    }
+    };
 
     return salary;
 };
@@ -1179,7 +1168,34 @@ export const formatSalaryResponse = (
     const leaves = salary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 };
     const totalLeaves = leaves.paid + leaves.unpaid + leaves.compOffs + leaves.floater;
 
-    const { _id, basicWage, grossWage, netWage, hourlyWage, overTimeWage, bankDetails, totalWorkingDays, totalPresentDays, totalHolidays, totalGrossMinutes, totalEffectiveMinutes, overtimeMinutes, perDayWage, presentDaysWage, overtimeAmount, leaveDeductions, taxAmount, finalSalary, isSalaryGiven, isEmailSent, releasedAt, releasedBy, status, bonus = 0, notes = "" } = salary;
+    const {
+        _id,
+        basicWage,
+        grossWage,
+        netWage,
+        hourlyWage,
+        overTimeWage,
+        bankDetails,
+        totalWorkingDays,
+        totalPresentDays,
+        totalHolidays,
+        totalGrossMinutes,
+        totalEffectiveMinutes,
+        overtimeMinutes,
+        perDayWage,
+        presentDaysWage,
+        overtimeAmount,
+        leaveDeductions,
+        taxAmount,
+        finalSalary,
+        isSalaryGiven,
+        isEmailSent,
+        releasedAt,
+        releasedBy,
+        status,
+        bonus = 0,
+        notes = "",
+    } = salary;
 
     return {
         guard: {
@@ -1252,6 +1268,6 @@ export const formatSalaryResponse = (
         salaryStatus: status,
         bonus,
         notes,
-        isEligibleForSalary: true
+        isEligibleForSalary: true,
     };
 };

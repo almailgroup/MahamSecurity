@@ -11,7 +11,7 @@ function socketConnectionHandler(io: Server) {
         try {
             const authToken = socket.handshake.auth.token || socket.handshake.headers.authorization;
             if (authToken) {
-                const decodedToken = await verifyUserFromToken(authToken)
+                const decodedToken = await verifyUserFromToken(authToken);
                 if (decodedToken) {
                     if (!mongoose.Types.ObjectId.isValid(decodedToken._id)) {
                         return throwError(t("auth.token_miss_match"))
@@ -28,12 +28,12 @@ function socketConnectionHandler(io: Server) {
         } catch (err) {
             next(new Error(t("auth.authentication_failed")));
         }
-    })
+    });
 
-    io.on('connection', async (socket: Socket) => {
+    io.on("connection", async (socket: Socket) => {
         const userId = socket.data.userId || "0";
         socketProvider(io, socket, userId);
     });
 }
 
-export { socketConnectionHandler }
+export { socketConnectionHandler };

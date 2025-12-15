@@ -1,5 +1,5 @@
-import mongoose, { Schema, Document, model } from 'mongoose';
-import AppStatic from '../utils/common/AppStatic';
+import mongoose, { Schema, Document, model } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
 
 export interface LeaveSetting extends Document {
     user: mongoose.Types.ObjectId;
@@ -31,8 +31,11 @@ const LeaveSettingSchema: Schema = new Schema(
         },
     },
     {
-        timestamps: true
+        timestamps: true,
     }
 );
 
-export const LeaveSetting = model<LeaveSetting>(AppStatic.modelConstants.LeaveSettingModal, LeaveSettingSchema);
+export const LeaveSetting = model<LeaveSetting>(
+    AppStatic.modelConstants.LeaveSettingModal,
+    LeaveSettingSchema
+);

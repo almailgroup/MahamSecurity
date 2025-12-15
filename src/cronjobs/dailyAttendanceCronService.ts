@@ -4,12 +4,7 @@ import { HolidaySetting } from "../models/holidaySettingModel";
 import { AvailabilitySetting } from "../models/availabilitySettingModel";
 import { Leave } from "../models/leaveModel";
 import { Scheduling } from "../models/schedulingModel";
-import {
-  DailyAttendanceType,
-  DailyAttendanceStatus,
-  UserType,
-  LeaveStatus,
-} from "../utils/enum";
+import { DailyAttendanceType, DailyAttendanceStatus, UserType, LeaveStatus } from "../utils/enum";
 import { DailyAttendance } from "../models/dailyAttendanceModel";
 import { User } from "../models/userModel";
 import moment from "moment";
@@ -21,7 +16,9 @@ const calculateBackfillDaysAfterSalaryMonth = async (
 ): Promise<number> => {
   const endDate = moment(toDate || new Date()).startOf("day");
 
-  const salary = await Salary.findOne({ guard: guardId, isSalaryGiven: true }).sort({ createdAt: -1 });
+  const salary = await Salary.findOne({ guard: guardId, isSalaryGiven: true }).sort({
+    createdAt: -1,
+  });
   if (!salary) return 30;
 
   const { month, year } = salary;
@@ -31,13 +28,14 @@ const calculateBackfillDaysAfterSalaryMonth = async (
   return days > 0 ? days : 0;
 };
 
-export const generateDailyAttendanceRecords = async (
-  fromDate?: Date,
-  toDate?: Date
-) => {
+export const generateDailyAttendanceRecords = async (fromDate?: Date, toDate?: Date) => {
   try {
-    const start = moment(fromDate || moment().startOf("day")).startOf("day").utc();
-    const end = moment(toDate || start).endOf("day").utc();
+    const start = moment(fromDate || moment().startOf("day"))
+      .startOf("day")
+      .utc();
+    const end = moment(toDate || start)
+      .endOf("day")
+      .utc();
 
     const dateList: moment.Moment[] = [];
     const current = start.clone();
@@ -66,7 +64,7 @@ export const generateDailyAttendanceRecords = async (
           isActive: 1,
           isDeleted: 0,
           userType: UserType.GUARD,
-        })
+        });
 
         // Get holidays for the company
         const holiday = await HolidaySetting.findOne({
@@ -96,9 +94,14 @@ export const generateDailyAttendanceRecords = async (
             if (!guardDetails || guardDetails.joinDate > today) continue;
 
             // Limit the check to recent N days only
-            const daysToBackfill = await calculateBackfillDaysAfterSalaryMonth(guard._id.toString());
+            const daysToBackfill = await calculateBackfillDaysAfterSalaryMonth(
+              guard._id.toString()
+            );
             const joinDate = moment(guardDetails.joinDate).startOf("day").utc();
-            const startDate = moment.max(joinDate, moment().startOf("day").utc().clone().subtract(daysToBackfill, "days"));
+            const startDate = moment.max(
+              joinDate,
+              moment().startOf("day").utc().clone().subtract(daysToBackfill, "days")
+            );
 
             // Get all existing attendance dates for this guard
             const existingAttendances = await DailyAttendance.find({
@@ -108,9 +111,7 @@ export const generateDailyAttendanceRecords = async (
             }).select("date");
 
             const existingDateSet = new Set(
-              existingAttendances.map((a) =>
-                moment.utc(a.date).format("YYYY-MM-DD")
-              )
+              existingAttendances.map((a) => moment.utc(a.date).format("YYYY-MM-DD"))
             );
 
             // Create list of expected dates
@@ -118,7 +119,10 @@ export const generateDailyAttendanceRecords = async (
             const current = startDate.clone();
 
             while (current.isSameOrBefore(today)) {
-              const dateAt1830UTC = current.clone().utc().set({ hour: 18, minute: 30, second: 0, millisecond: 0 });
+              const dateAt1830UTC = current
+                .clone()
+                .utc()
+                .set({ hour: 18, minute: 30, second: 0, millisecond: 0 });
               const dateStr = dateAt1830UTC.format("YYYY-MM-DD");
 
               if (!existingDateSet.has(dateStr)) {
@@ -189,7 +193,11 @@ export const generateDailyAttendanceRecords = async (
 
           // Bulk insert attendance records if any exist
           if (attendanceRecords.length > 0) {
-            console.log(`Attendance record create for company ${company._id} on`, today, attendanceRecords);
+            console.log(
+              `Attendance record create for company ${company._id} on`,
+              today,
+              attendanceRecords
+            );
             for (const record of attendanceRecords) {
               const attendance = new DailyAttendance(record);
               await attendance.save();
@@ -210,9 +218,7 @@ export const runDynamicBackfillIfMissed = async () => {
     const today = moment().startOf("day").utc();
 
     // Find latest attendance
-    const latestAttendance = await DailyAttendance.findOne({})
-      .sort({ date: -1 })
-      .limit(1);
+    const latestAttendance = await DailyAttendance.findOne({}).sort({ date: -1 }).limit(1);
 
     const fromDate = latestAttendance?.date
       ? moment(latestAttendance?.date).add(1, "day").startOf("day")
@@ -287,7 +293,6 @@ export const initializeDailyAttendanceCron = async () => {
 
   console.log("✅ Daily attendance cron job initialized to run at UTC midnight");
 };
-
 
 // const generateDailyAttendanceRecords = async () => {
 //   try {

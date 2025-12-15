@@ -1,5 +1,5 @@
-import mongoose, { Schema, Document, model } from 'mongoose';
-import AppStatic from '../utils/common/AppStatic';
+import mongoose, { Schema, Document, model } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
 
 export interface HolidaySetting extends Document {
     user: mongoose.Types.ObjectId;
@@ -23,11 +23,14 @@ const HolidaySettingSchema: Schema = new Schema(
         date: {
             type: Date,
         },
-        isDeleted: { type: Number, default: 0, comment: '0 -> No | 1 -> Yes' },
+        isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
     {
-        timestamps: true
+        timestamps: true,
     }
 );
 
-export const HolidaySetting = model<HolidaySetting>(AppStatic.modelConstants.HolidaySettingModal, HolidaySettingSchema); 
+export const HolidaySetting = model<HolidaySetting>(
+    AppStatic.modelConstants.HolidaySettingModal,
+    HolidaySettingSchema
+);

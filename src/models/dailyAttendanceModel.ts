@@ -61,10 +61,12 @@ const dailyAttendanceSchema = new Schema<IDailyAttendance>(
       enum: DailyAttendanceType,
       required: true,
     },
-    attendanceIds: [{
-      type: mongoose.Schema.Types.ObjectId,
-      ref: AppStatic.modelConstants.AttendanceModel,
-    }],
+    attendanceIds: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: AppStatic.modelConstants.AttendanceModel,
+      },
+    ],
     leaveId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.LeaveModel,
@@ -124,20 +126,27 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
     if (!this.scheduleId) {
       this.grossMinutes = 0;
     } else if (this.scheduleId) {
-      const scheduling = await mongoose.model(AppStatic.modelConstants.SchedulingModel)
+      const scheduling = await mongoose
+        .model(AppStatic.modelConstants.SchedulingModel)
         .findById(this.scheduleId)
-        .populate('shiftId');
+        .populate("shiftId");
 
       if (scheduling && scheduling.shiftId) {
         const shift = scheduling.shiftId;
         // Convert shift time strings to Date objects for the current day
         const today = moment(this.date).utc().toDate();
-        const [startHour, startMinute] = shift.startTime.split(':').map(Number);
-        const [endHour, endMinute] = shift.endTime.split(':').map(Number);
+        const [startHour, startMinute] = shift.startTime.split(":").map(Number);
+        const [endHour, endMinute] = shift.endTime.split(":").map(Number);
 
-        const startTime = moment(today).set({ hour: startHour, minute: startMinute, second: 0, millisecond: 0 }).utc().toDate();
+        const startTime = moment(today)
+          .set({ hour: startHour, minute: startMinute, second: 0, millisecond: 0 })
+          .utc()
+          .toDate();
 
-        const endTime = moment(today).set({ hour: endHour, minute: endMinute, second: 0, millisecond: 0 }).utc().toDate();
+        const endTime = moment(today)
+          .set({ hour: endHour, minute: endMinute, second: 0, millisecond: 0 })
+          .utc()
+          .toDate();
 
         // If end time is before start time, it means the shift goes to next day
         if (endTime < startTime) {
@@ -173,19 +182,23 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
 
       this.effectiveMinutes = Math.max(0, totalEffectiveMinutes);
       if (this.effectiveMinutes == 0) {
-        const { autoAttendanceStatus } = await getAutoAttendanceStatus(this.guardId, this.companyId, this.date)
-        this.status = autoAttendanceStatus
-        this.autoAttendanceStatus = autoAttendanceStatus
+        const { autoAttendanceStatus } = await getAutoAttendanceStatus(
+          this.guardId,
+          this.companyId,
+          this.date
+        );
+        this.status = autoAttendanceStatus;
+        this.autoAttendanceStatus = autoAttendanceStatus;
       }
       console.log("Total effective minutes:", this.effectiveMinutes);
     }
   } catch (error) {
-    console.error('Error calculating minutes:', error);
+    console.error("Error calculating minutes:", error);
   }
 };
 
 // Pre-save middleware to calculate minutes
-dailyAttendanceSchema.pre('save', async function (next) {
+dailyAttendanceSchema.pre("save", async function (next) {
   if (this.attendanceIds.length > 0 || this.scheduleId) {
     await this.calculateAndUpdateHours();
   }

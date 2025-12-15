@@ -47,16 +47,15 @@ const instructionRoutesArray: RouteProps[] = [
         ],
     },
     {
-        method: 'patch',
-        path: '/update-instruction-status',
+        method: "patch",
+        path: "/update-instruction-status",
         handler: instructionController.updateInstructionStatus,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["instruction_list", "instruction_update"] }),
-        ]
-    }
-]
-
+        ],
+    },
+];
 
 const router = Router();
 export default apiRouteHandler(instructionRoutesArray, router, false);
