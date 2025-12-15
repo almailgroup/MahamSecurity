@@ -1392,7 +1392,8 @@
     "enter_title": "أدخل عنوانًا",
     "enter_amount": "أدخل المبلغ",
     "enter_guard_limit": "أدخل حد الحراسة",
-    "enter_site_limit": "أدخل حد الموقع"
+    "enter_site_limit": "أدخل حد الموقع",
+    "select_year": "اختر السنة"
   },
   "leave_status": {
     "pending": "قيد الانتظار",
