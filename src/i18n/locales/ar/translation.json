@@ -921,6 +921,7 @@
     "Permission_showName_ar_already_exists": "الريادى موجود بإسم العرض العربى!",
     "moduleName_en_required": "مطلوب وحدة اللغة الإنجليزية!",
     "moduleName_ar_required": "الوحدة العربية مطلوبة!",
+    "moduleName_required": "اسم الوحدة مطلوب!",
     "Id_required": "يجب إدخال الهوية.",
     "Id_invalid_type": "يجب أن يكون المعرف عبارة عن سلسلة.",
     "Id_invalid": "معرف غير صالح.",
