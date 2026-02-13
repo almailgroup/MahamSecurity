@@ -58,7 +58,7 @@
     "lottie-react": "^2.4.1",
     "lucide-react": "^0.408.0",
     "moment": "^2.30.1",
-    "next": "14.2.5",
+    "next": "^14.2.35",
     "next-themes": "^0.3.0",
     "number-to-words": "^1.2.4",
     "php-serialize": "^5.1.3",
