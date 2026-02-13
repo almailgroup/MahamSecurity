@@ -12,8 +12,8 @@ const nextConfig = {
   },
 
   async headers() {
+    return [];
     if (process.env.NEXT_PUBLIC_ENV === "development") {
-      return [];
     }
     return [
       {
