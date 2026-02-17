@@ -215,9 +215,9 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
    return (
       <>
          <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
-            <DialogBackdrop className="fixed inset-0 bg-black/60" />
-            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-               <div className="fixed inset-0 flex justify-center items-start mt-10">
+         <DialogBackdrop className="fixed inset-0 bg-black/60" />
+         <div className="fixed inset-0 z-10 w-screen h-screen overflow-y-auto">
+               <div className="flex min-h-full justify-center items-center px-4">
                   <DialogPanel
                      transition
                      className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"

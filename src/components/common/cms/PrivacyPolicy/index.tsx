@@ -115,7 +115,7 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                         </TabsList>
                         {/* )} */}
                     </CardHeader>
-                    <div className="tabs p-4 xl:p-6 pt-0 xl:pt-0">
+                    <div className="tabs p-4 xl:p-6 pt-2 xl:pt-2">
                         {isLoadingTermAndCondition ? (
                             <Loading />
                         ) : (

@@ -20,10 +20,14 @@ const TimeInput: FC<{
    lng: string;
 }> = ({ value, onChange, placeholder = "HH:MM", label, t, lng }) => {
    const [showTimePicker, setShowTimePicker] = useState(false);
+   const [openAbove, setOpenAbove] = useState(false);
    const [selectedHour, setSelectedHour] = useState(12);
    const [selectedMinute, setSelectedMinute] = useState(0);
    const [selectedPeriod, setSelectedPeriod] = useState("AM");
    const timePickerRef = useRef<HTMLDivElement>(null);
+   const inputWrapperRef = useRef<HTMLDivElement>(null);
+
+   const PICKER_HEIGHT = 320;
 
    const isRTL = lng === "ar";
 
@@ -132,6 +136,11 @@ const TimeInput: FC<{
    };
 
    const handleClockClick = () => {
+      if (!showTimePicker && inputWrapperRef.current) {
+         const rect = inputWrapperRef.current.getBoundingClientRect();
+         const spaceBelow = typeof window !== "undefined" ? window.innerHeight - rect.bottom : 0;
+         setOpenAbove(spaceBelow < PICKER_HEIGHT);
+      }
       setShowTimePicker(!showTimePicker);
    };
 
@@ -215,7 +224,7 @@ const TimeInput: FC<{
    return (
       <div className="relative">
          <label className="block text-sm font-medium mb-2">{label}</label>
-         <div className="relative">
+         <div ref={inputWrapperRef} className="relative">
             <Input
                type="text"
                value={convertTo12Hour(value)}
@@ -251,7 +260,9 @@ const TimeInput: FC<{
             {showTimePicker && (
                <div
                   ref={timePickerRef}
-                  className="absolute top-full left-0 mt-1 z-50 bg-gray-200 dark:bg-gray-800 rounded-lg shadow-custom-shadow overflow-hidden w-full"
+                  className={`absolute left-0 z-50 bg-gray-200 dark:bg-gray-800 rounded-lg shadow-custom-shadow overflow-hidden w-full ${
+                     openAbove ? "bottom-full mb-1" : "top-full mt-1"
+                  }`}
                >
                   {/* Header */}
                   <div className="px-4 py-3 border-b border-gray-700">
