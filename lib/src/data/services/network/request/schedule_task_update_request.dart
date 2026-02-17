@@ -20,7 +20,7 @@ class ScheduleTaskUpdateRequest extends Equatable {
   final int? status;
   final String? note;
   final List<UploadFileResponse>? scheduleDocument;
-  final List<String>? scheduleremoveDocument;
+  final List<dynamic>? scheduleremoveDocument;
 
   ScheduleTaskUpdateRequest copyWith({
     String? taskId,

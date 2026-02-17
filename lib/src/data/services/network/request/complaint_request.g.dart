@@ -19,10 +19,9 @@ ComplaintRequest _$ComplaintRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$ComplaintRequestToJson(ComplaintRequest instance) =>
     <String, dynamic>{
-      if (instance.status case final value?) 'status': value,
-      if (instance.complainId case final value?) 'complainId': value,
-      if (instance.reply case final value?) 'reply': value,
-      if (instance.replyDocument case final value?) 'replyDocument': value,
-      if (instance.removereplyDocument case final value?)
-        'removereplyDocument': value,
+      'status': ?instance.status,
+      'complainId': ?instance.complainId,
+      'reply': ?instance.reply,
+      'replyDocument': ?instance.replyDocument,
+      'removereplyDocument': ?instance.removereplyDocument,
     };

@@ -13,14 +13,16 @@ ScheduleTaskRequest _$ScheduleTaskRequestFromJson(Map<String, dynamic> json) =>
       status: (json['status'] as num?)?.toInt(),
       startDate: json['startDate'] as String?,
       endDate: json['endDate'] as String?,
+      taskId: json['taskId'] as String?,
     );
 
 Map<String, dynamic> _$ScheduleTaskRequestToJson(
-        ScheduleTaskRequest instance) =>
-    <String, dynamic>{
-      'page': instance.page,
-      'limit': instance.limit,
-      if (instance.status case final value?) 'status': value,
-      if (instance.startDate case final value?) 'startDate': value,
-      if (instance.endDate case final value?) 'endDate': value,
-    };
+  ScheduleTaskRequest instance,
+) => <String, dynamic>{
+  'page': instance.page,
+  'limit': instance.limit,
+  'status': ?instance.status,
+  'startDate': ?instance.startDate,
+  'endDate': ?instance.endDate,
+  'taskId': ?instance.taskId,
+};

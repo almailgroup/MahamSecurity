@@ -18,10 +18,10 @@ SupervisorRequest _$SupervisorRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$SupervisorRequestToJson(SupervisorRequest instance) =>
     <String, dynamic>{
-      if (instance.id case final value?) 'id': value,
-      if (instance.name case final value?) 'name': value,
-      if (instance.email case final value?) 'email': value,
-      if (instance.mobile case final value?) 'mobile': value,
-      if (instance.password case final value?) 'password': value,
-      if (instance.roleId case final value?) 'roleId': value,
+      'id': ?instance.id,
+      'name': ?instance.name,
+      'email': ?instance.email,
+      'mobile': ?instance.mobile,
+      'password': ?instance.password,
+      'roleId': ?instance.roleId,
     };

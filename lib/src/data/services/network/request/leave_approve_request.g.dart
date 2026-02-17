@@ -14,9 +14,9 @@ LeaveApproveRequest _$LeaveApproveRequestFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$LeaveApproveRequestToJson(
-        LeaveApproveRequest instance) =>
-    <String, dynamic>{
-      if (instance.leaveId case final value?) 'leaveId': value,
-      if (instance.status case final value?) 'status': value,
-      if (instance.rejectionReason case final value?) 'rejectionReason': value,
-    };
+  LeaveApproveRequest instance,
+) => <String, dynamic>{
+  'leaveId': ?instance.leaveId,
+  'status': ?instance.status,
+  'rejectionReason': ?instance.rejectionReason,
+};

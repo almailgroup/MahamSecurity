@@ -7,37 +7,36 @@ part of 'leave_request.dart';
 // **************************************************************************
 
 LeaveRequest _$LeaveRequestFromJson(Map<String, dynamic> json) => LeaveRequest(
-      id: json['_id'] as String?,
-      guardId: json['guardId'] as String?,
-      leaveDate: (json['leaveDate'] as List<dynamic>?)
-          ?.map((e) => LeaveDate.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      leaveType: (json['leaveType'] as num?)?.toInt(),
-      reason: json['reason'] as String?,
-      attachments: (json['attachments'] as List<dynamic>?)
-          ?.map((e) => UploadFileResponse.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      removeAttachments: json['removeAttachments'] as List<dynamic>?,
-    );
+  id: json['_id'] as String?,
+  guardId: json['guardId'] as String?,
+  leaveDate: (json['leaveDate'] as List<dynamic>?)
+      ?.map((e) => LeaveDate.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  leaveType: (json['leaveType'] as num?)?.toInt(),
+  reason: json['reason'] as String?,
+  attachments: (json['attachments'] as List<dynamic>?)
+      ?.map((e) => UploadFileResponse.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  removeAttachments: json['removeAttachments'] as List<dynamic>?,
+);
 
 Map<String, dynamic> _$LeaveRequestToJson(LeaveRequest instance) =>
     <String, dynamic>{
-      if (instance.id case final value?) '_id': value,
-      if (instance.guardId case final value?) 'guardId': value,
-      if (instance.leaveDate case final value?) 'leaveDate': value,
-      if (instance.leaveType case final value?) 'leaveType': value,
-      if (instance.reason case final value?) 'reason': value,
-      if (instance.attachments case final value?) 'attachments': value,
-      if (instance.removeAttachments case final value?)
-        'removeAttachments': value,
+      '_id': ?instance.id,
+      'guardId': ?instance.guardId,
+      'leaveDate': ?instance.leaveDate,
+      'leaveType': ?instance.leaveType,
+      'reason': ?instance.reason,
+      'attachments': ?instance.attachments,
+      'removeAttachments': ?instance.removeAttachments,
     };
 
 LeaveDate _$LeaveDateFromJson(Map<String, dynamic> json) => LeaveDate(
-      date: json['date'] as String?,
-      durationType: (json['durationType'] as num?)?.toInt(),
-    );
+  date: json['date'] as String?,
+  durationType: (json['durationType'] as num?)?.toInt(),
+);
 
 Map<String, dynamic> _$LeaveDateToJson(LeaveDate instance) => <String, dynamic>{
-      'date': instance.date,
-      'durationType': instance.durationType,
-    };
+  'date': instance.date,
+  'durationType': instance.durationType,
+};

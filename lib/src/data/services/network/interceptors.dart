@@ -80,7 +80,7 @@ class ApiInterceptor extends QueuedInterceptorsWrapper {
     if (sessionToken?.isNotEmpty ?? false) {
       options.headers[io.HttpHeaders.authorizationHeader] = 'Bearer $sessionToken';
     }
-    options.headers[io.HttpHeaders.acceptLanguageHeader] = localStorageService.languageCode ?? 'en';
+    options.headers['lang'] = localStorageService.languageCode ?? 'en';
     // options.headers['env'] = 'test';
 
     _printRequest('$_titleSeparator Request $_titleSeparator');

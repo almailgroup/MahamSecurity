@@ -18,7 +18,7 @@ class FirebaseService {
       getToken().then((value) => 'PushToken===>$value'.debug()).debug();
       /*await FirebaseRemoteConfig.instance.ensureInitialized();
       await FirebaseRemoteConfig.instance.setConfigSettings(
-        RemoteConfigSettings( 
+        RemoteConfigSettings(
           fetchTimeout: const Duration(seconds: 60),
           minimumFetchInterval: const Duration(minutes: 5),
         ),

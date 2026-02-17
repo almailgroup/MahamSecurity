@@ -10,10 +10,12 @@ LeavePolicyRequest _$LeavePolicyRequestFromJson(Map<String, dynamic> json) =>
     LeavePolicyRequest(
       leaveType: (json['leaveType'] as num).toInt(),
       description: json['description'] as String?,
+      lang: json['lang'] as String?,
     );
 
 Map<String, dynamic> _$LeavePolicyRequestToJson(LeavePolicyRequest instance) =>
     <String, dynamic>{
       'leaveType': instance.leaveType,
-      if (instance.description case final value?) 'description': value,
+      'description': ?instance.description,
+      'lang': ?instance.lang,
     };

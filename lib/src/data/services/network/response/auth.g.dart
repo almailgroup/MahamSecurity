@@ -14,40 +14,36 @@ AuthSuccessResponse _$AuthSuccessResponseFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$AuthSuccessResponseToJson(
-        AuthSuccessResponse instance) =>
-    <String, dynamic>{
-      'accessToken': instance.accessToken,
-      'refreshToken': instance.refreshToken,
-      'user': instance.user,
-    };
+  AuthSuccessResponse instance,
+) => <String, dynamic>{
+  'accessToken': instance.accessToken,
+  'refreshToken': instance.refreshToken,
+  'user': instance.user,
+};
 
 ForgotPasswordResponse _$ForgotPasswordResponseFromJson(
-        Map<String, dynamic> json) =>
-    ForgotPasswordResponse(
-      token: json['token'] as String,
-      verifyType: (json['verifyType'] as num).toInt(),
-      type: (json['type'] as num).toInt(),
-    );
+  Map<String, dynamic> json,
+) => ForgotPasswordResponse(
+  token: json['token'] as String,
+  verifyType: (json['verifyType'] as num).toInt(),
+  type: (json['type'] as num).toInt(),
+);
 
 Map<String, dynamic> _$ForgotPasswordResponseToJson(
-        ForgotPasswordResponse instance) =>
-    <String, dynamic>{
-      'token': instance.token,
-      'verifyType': instance.verifyType,
-      'type': instance.type,
-    };
+  ForgotPasswordResponse instance,
+) => <String, dynamic>{
+  'token': instance.token,
+  'verifyType': instance.verifyType,
+  'type': instance.type,
+};
 
 ForgotPasswordVerifyResponse _$ForgotPasswordVerifyResponseFromJson(
-        Map<String, dynamic> json) =>
-    ForgotPasswordVerifyResponse(
-      token: json['token'] as String,
-    );
+  Map<String, dynamic> json,
+) => ForgotPasswordVerifyResponse(token: json['token'] as String);
 
 Map<String, dynamic> _$ForgotPasswordVerifyResponseToJson(
-        ForgotPasswordVerifyResponse instance) =>
-    <String, dynamic>{
-      'token': instance.token,
-    };
+  ForgotPasswordVerifyResponse instance,
+) => <String, dynamic>{'token': instance.token};
 
 VerifyOtpRequest _$VerifyOtpRequestFromJson(Map<String, dynamic> json) =>
     VerifyOtpRequest(
@@ -60,30 +56,30 @@ VerifyOtpRequest _$VerifyOtpRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$VerifyOtpRequestToJson(VerifyOtpRequest instance) =>
     <String, dynamic>{
-      if (instance.otp case final value?) 'otp': value,
-      if (instance.token case final value?) 'token': value,
-      if (instance.preToken case final value?) 'preToken': value,
-      if (instance.verifyType case final value?) 'verifyType': value,
-      if (instance.type case final value?) 'type': value,
+      'otp': ?instance.otp,
+      'token': ?instance.token,
+      'preToken': ?instance.preToken,
+      'verifyType': ?instance.verifyType,
+      'type': ?instance.type,
     };
 
 ResetPasswordRequest _$ResetPasswordRequestFromJson(
-        Map<String, dynamic> json) =>
-    ResetPasswordRequest(
-      type: (json['type'] as num?)?.toInt() ?? 1,
-      token: json['token'] as String,
-      password: json['password'] as String,
-      confirmPassword: json['confirmPassword'] as String,
-    );
+  Map<String, dynamic> json,
+) => ResetPasswordRequest(
+  type: (json['type'] as num?)?.toInt() ?? 1,
+  token: json['token'] as String,
+  password: json['password'] as String,
+  confirmPassword: json['confirmPassword'] as String,
+);
 
 Map<String, dynamic> _$ResetPasswordRequestToJson(
-        ResetPasswordRequest instance) =>
-    <String, dynamic>{
-      'type': instance.type,
-      'token': instance.token,
-      'password': instance.password,
-      'confirmPassword': instance.confirmPassword,
-    };
+  ResetPasswordRequest instance,
+) => <String, dynamic>{
+  'type': instance.type,
+  'token': instance.token,
+  'password': instance.password,
+  'confirmPassword': instance.confirmPassword,
+};
 
 UploadFileResponse _$UploadFileResponseFromJson(Map<String, dynamic> json) =>
     UploadFileResponse(

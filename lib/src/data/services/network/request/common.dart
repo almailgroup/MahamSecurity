@@ -4,17 +4,19 @@ import 'package:security_saas/src/utils/constants.dart';
 
 part 'common.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(includeIfNull: false)
 class PaginationRequest extends Equatable {
-  const PaginationRequest({required this.page, this.limit = AppConstants.pageSize});
+  const PaginationRequest({required this.page, this.limit = AppConstants.pageSize, this.startDate, this.endDate});
 
   factory PaginationRequest.fromJson(Map<String, dynamic> json) => _$PaginationRequestFromJson(json);
 
   final int page;
   final int limit;
+  final String? startDate;
+  final String? endDate;
 
   @override
-  List<Object?> get props => [page, limit];
+  List<Object?> get props => [page, limit, startDate, endDate];
 
   Map<String, dynamic> toJson() => _$PaginationRequestToJson(this);
 }
@@ -24,10 +26,19 @@ class CommonQueryParams extends PaginationRequest {
   const CommonQueryParams({
     required super.page,
     super.limit = AppConstants.pageSize,
+    super.startDate,
+    super.endDate,
     this.search,
     this.companyId,
     this.siteId,
+    this.guardId,
     this.isActive,
+    this.isCancel,
+    this.status,
+    this.fromDate,
+    this.toDate,
+    this.leaveType,
+    this.type,
   });
 
   factory CommonQueryParams.fromJson(Map<String, dynamic> json) => _$CommonQueryParamsFromJson(json);
@@ -35,10 +46,18 @@ class CommonQueryParams extends PaginationRequest {
   final String? search;
   final String? companyId;
   final String? siteId;
+  final int? isCancel;
   final int? isActive;
+  final int? status;
+  final int? leaveType;
+  final int? type;
+  final String? fromDate;
+  final String? toDate;
+  final String? guardId;
 
   @override
-  List<Object?> get props => super.props + [search, companyId, siteId, isActive];
+  List<Object?> get props =>
+      super.props + [search, companyId, siteId, isActive, status, fromDate, toDate, isCancel, guardId, leaveType, type];
 
   @override
   Map<String, dynamic> toJson() => _$CommonQueryParamsToJson(this);

@@ -21,28 +21,24 @@ VisitorRequest _$VisitorRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$VisitorRequestToJson(VisitorRequest instance) =>
     <String, dynamic>{
-      if (instance.site case final value?) 'site': value,
-      if (instance.visitorId case final value?) 'visitorId': value,
-      if (instance.name case final value?) 'name': value,
-      if (instance.mobile case final value?) 'mobile': value,
-      if (instance.checkIn case final value?) 'checkIn': value,
-      if (instance.checkOut case final value?) 'checkOut': value,
-      if (instance.vehicleNo case final value?) 'vehicleNo': value,
-      if (instance.purpose case final value?) 'purpose': value,
-      if (instance.notes case final value?) 'notes': value,
+      'site': ?instance.site,
+      'visitorId': ?instance.visitorId,
+      'name': ?instance.name,
+      'mobile': ?instance.mobile,
+      'checkIn': ?instance.checkIn,
+      'checkOut': ?instance.checkOut,
+      'vehicleNo': ?instance.vehicleNo,
+      'purpose': ?instance.purpose,
+      'notes': ?instance.notes,
     };
 
 DeleteVisitorRequest _$DeleteVisitorRequestFromJson(
-        Map<String, dynamic> json) =>
-    DeleteVisitorRequest(
-      visitorId: json['visitorId'] as String,
-    );
+  Map<String, dynamic> json,
+) => DeleteVisitorRequest(visitorId: json['visitorId'] as String);
 
 Map<String, dynamic> _$DeleteVisitorRequestToJson(
-        DeleteVisitorRequest instance) =>
-    <String, dynamic>{
-      'visitorId': instance.visitorId,
-    };
+  DeleteVisitorRequest instance,
+) => <String, dynamic>{'visitorId': instance.visitorId};
 
 GuardCheckInRequest _$GuardCheckInRequestFromJson(Map<String, dynamic> json) =>
     GuardCheckInRequest(
@@ -61,35 +57,35 @@ GuardCheckInRequest _$GuardCheckInRequestFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$GuardCheckInRequestToJson(
-        GuardCheckInRequest instance) =>
-    <String, dynamic>{
-      if (instance.schedulingId case final value?) 'schedulingId': value,
-      if (instance.attendanceId case final value?) 'attendanceId': value,
-      'deviceInfo': instance.deviceInfo,
-      'address': instance.address,
-      if (instance.city case final value?) 'city': value,
-      if (instance.state case final value?) 'state': value,
-      'country': instance.country,
-      'street': instance.street,
-      'zipcode': instance.zipcode,
-      'coordinates': instance.coordinates,
-    };
+  GuardCheckInRequest instance,
+) => <String, dynamic>{
+  'schedulingId': ?instance.schedulingId,
+  'attendanceId': ?instance.attendanceId,
+  'deviceInfo': instance.deviceInfo,
+  'address': instance.address,
+  'city': ?instance.city,
+  'state': ?instance.state,
+  'country': instance.country,
+  'street': instance.street,
+  'zipcode': instance.zipcode,
+  'coordinates': instance.coordinates,
+};
 
 GuardAttendanceRequest _$GuardAttendanceRequestFromJson(
-        Map<String, dynamic> json) =>
-    GuardAttendanceRequest(
-      fromDate: json['fromDate'] as String?,
-      toDate: json['toDate'] as String?,
-      attendanceId: json['attendanceId'] as String?,
-    );
+  Map<String, dynamic> json,
+) => GuardAttendanceRequest(
+  fromDate: json['fromDate'] as String?,
+  toDate: json['toDate'] as String?,
+  attendanceId: json['attendanceId'] as String?,
+);
 
 Map<String, dynamic> _$GuardAttendanceRequestToJson(
-        GuardAttendanceRequest instance) =>
-    <String, dynamic>{
-      if (instance.fromDate case final value?) 'fromDate': value,
-      if (instance.toDate case final value?) 'toDate': value,
-      if (instance.attendanceId case final value?) 'attendanceId': value,
-    };
+  GuardAttendanceRequest instance,
+) => <String, dynamic>{
+  'fromDate': ?instance.fromDate,
+  'toDate': ?instance.toDate,
+  'attendanceId': ?instance.attendanceId,
+};
 
 GuardShiftRequest _$GuardShiftRequestFromJson(Map<String, dynamic> json) =>
     GuardShiftRequest(
@@ -103,6 +99,6 @@ Map<String, dynamic> _$GuardShiftRequestToJson(GuardShiftRequest instance) =>
     <String, dynamic>{
       'page': instance.page,
       'limit': instance.limit,
-      if (instance.toDate case final value?) 'toDate': value,
-      if (instance.fromDate case final value?) 'fromDate': value,
+      'toDate': ?instance.toDate,
+      'fromDate': ?instance.fromDate,
     };

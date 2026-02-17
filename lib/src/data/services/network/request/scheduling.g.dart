@@ -21,11 +21,11 @@ SchedulingRequest _$SchedulingRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$SchedulingRequestToJson(SchedulingRequest instance) =>
     <String, dynamic>{
-      if (instance.schedulingId case final value?) 'schedulingId': value,
-      if (instance.siteId case final value?) 'siteId': value,
-      if (instance.shiftId case final value?) 'shiftId': value,
-      if (instance.guardId case final value?) 'guardId': value,
-      if (instance.fromDate case final value?) 'fromDate': value,
-      if (instance.toDate case final value?) 'toDate': value,
-      if (instance.instructions case final value?) 'instructions': value,
+      'schedulingId': ?instance.schedulingId,
+      'siteId': ?instance.siteId,
+      'shiftId': ?instance.shiftId,
+      'guardId': ?instance.guardId,
+      'fromDate': ?instance.fromDate,
+      'toDate': ?instance.toDate,
+      'instructions': ?instance.instructions,
     };

@@ -16,20 +16,16 @@ InstructionRequest _$InstructionRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$InstructionRequestToJson(InstructionRequest instance) =>
     <String, dynamic>{
-      if (instance.id case final value?) '_id': value,
-      if (instance.site case final value?) 'site': value,
-      if (instance.title case final value?) 'title': value,
-      if (instance.description case final value?) 'description': value,
+      '_id': ?instance.id,
+      'site': ?instance.site,
+      'title': ?instance.title,
+      'description': ?instance.description,
     };
 
 DeleteInstructionRequest _$DeleteInstructionRequestFromJson(
-        Map<String, dynamic> json) =>
-    DeleteInstructionRequest(
-      instructionId: json['instructionId'] as String,
-    );
+  Map<String, dynamic> json,
+) => DeleteInstructionRequest(instructionId: json['instructionId'] as String);
 
 Map<String, dynamic> _$DeleteInstructionRequestToJson(
-        DeleteInstructionRequest instance) =>
-    <String, dynamic>{
-      'instructionId': instance.instructionId,
-    };
+  DeleteInstructionRequest instance,
+) => <String, dynamic>{'instructionId': instance.instructionId};

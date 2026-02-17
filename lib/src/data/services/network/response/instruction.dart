@@ -23,15 +23,17 @@ base class InstructionResponse extends BaseEntity {
 
 @JsonSerializable()
 base class SiteInfo extends BaseEntity {
-  SiteInfo({required super.id, this.name, this.email, this.mobile, this.address});
+  SiteInfo({required super.id, this.name, this.email, this.mobile, this.address, this.isDeleted, this.isActive});
 
   final String? name;
   final String? email;
   final String? mobile;
   final Address? address;
+  final int? isDeleted;
+  final int? isActive;
 
   @override
-  List<Object?> get props => [id, name, email, mobile, address];
+  List<Object?> get props => [id, name, email, mobile, address, isDeleted, isActive];
 
   Map<String, dynamic> toJson() => _$SiteInfoToJson(this);
 

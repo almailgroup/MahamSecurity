@@ -25,15 +25,15 @@ SosAlertRequest _$SosAlertRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$SosAlertRequestToJson(SosAlertRequest instance) =>
     <String, dynamic>{
-      if (instance.address case final value?) 'address': value,
-      if (instance.street case final value?) 'street': value,
-      if (instance.city case final value?) 'city': value,
-      if (instance.state case final value?) 'state': value,
-      if (instance.country case final value?) 'country': value,
-      if (instance.zipcode case final value?) 'zipcode': value,
-      if (instance.countryId case final value?) 'countryId': value,
-      if (instance.stateId case final value?) 'stateId': value,
-      if (instance.cityId case final value?) 'cityId': value,
-      if (instance.coordinates case final value?) 'coordinates': value,
-      if (instance.message case final value?) 'message': value,
+      'address': ?instance.address,
+      'street': ?instance.street,
+      'city': ?instance.city,
+      'state': ?instance.state,
+      'country': ?instance.country,
+      'zipcode': ?instance.zipcode,
+      'countryId': ?instance.countryId,
+      'stateId': ?instance.stateId,
+      'cityId': ?instance.cityId,
+      'coordinates': ?instance.coordinates,
+      'message': ?instance.message,
     };

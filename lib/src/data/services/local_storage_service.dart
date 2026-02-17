@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../model/user_model.dart';
@@ -30,11 +31,11 @@ class LocalStorageService {
   String? get languageCode => _preferences.getString('language_code');
 
   set languageCode(String? value) {
-    if (value == null) {
-      _preferences.remove('language_code');
-      return;
-    }
-    _preferences.setString('language_code', value);
+    // if (value == null) {
+    //   _preferences.remove('language_code');
+    //   return;
+    // }
+    _preferences.setString('language_code', value ?? 'en');
   }
 
   bool get notificationStatus => _preferences.getBool('notification_status') ?? true;
@@ -89,6 +90,16 @@ class LocalStorageService {
     _preferences.setBool('user_already_checkIn', value);
   }
 
+  bool? get isGuardCheckIn => _preferences.getBool('is_guard_check_in');
+
+  set isGuardCheckIn(bool? value) {
+    if (value == null) {
+      _preferences.remove('is_guard_check_in');
+      return;
+    }
+    _preferences.setBool('is_guard_check_in', value);
+  }
+
   UserData? get userData {
     String? userDataJson = _preferences.getString('user');
     if (userDataJson != null) {
@@ -114,4 +125,36 @@ class LocalStorageService {
     }
     _preferences.setStringList('rolePermissionList', value);
   }
+
+  ThemeMode get themeMode {
+    final value = _preferences.getString('theme_mode');
+    switch (value) {
+      case 'dark':
+        return ThemeMode.dark;
+      case 'system':
+        return ThemeMode.system;
+      case 'light':
+      default:
+        return ThemeMode.light; // Default as light
+    }
+  }
+
+  set themeMode(ThemeMode mode) {
+    String modeString;
+    switch (mode) {
+      case ThemeMode.dark:
+        modeString = 'dark';
+        break;
+      case ThemeMode.system:
+        modeString = 'system';
+        break;
+      case ThemeMode.light:
+        modeString = 'light';
+    }
+    _preferences.setString('theme_mode', modeString);
+  }
+
+  String get primaryColorKey => _preferences.getString('primary_color_key') ?? 'themeBlue';
+
+  set primaryColorKey(String value) => _preferences.setString('primary_color_key', value);
 }

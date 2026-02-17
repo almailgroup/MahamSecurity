@@ -24,7 +24,8 @@ TaskResponseData _$TaskResponseDataFromJson(Map<String, dynamic> json) =>
           : GuardResponseData.fromJson(json['guard'] as Map<String, dynamic>),
       taskDocument: (json['taskDocument'] as List<dynamic>?)
           ?.map(
-              (e) => DocumentResponseModel.fromJson(e as Map<String, dynamic>))
+            (e) => DocumentResponseModel.fromJson(e as Map<String, dynamic>),
+          )
           .toList(),
     );
 
@@ -42,6 +43,7 @@ Map<String, dynamic> _$TaskResponseDataToJson(TaskResponseData instance) =>
     };
 
 const _$TaskTypeEnumMap = {
+  TaskType.all: null,
   TaskType.daily: 1,
   TaskType.weekly: 2,
 };

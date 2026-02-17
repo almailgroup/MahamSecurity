@@ -25,7 +25,8 @@ TicketListModel _$TicketListModelFromJson(Map<String, dynamic> json) =>
       userData: json['userData'] == null
           ? null
           : SendMessageUserData.fromJson(
-              json['userData'] as Map<String, dynamic>),
+              json['userData'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$TicketListModelToJson(TicketListModel instance) =>
@@ -54,13 +55,13 @@ CreateTicketRequest _$CreateTicketRequestFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$CreateTicketRequestToJson(
-        CreateTicketRequest instance) =>
-    <String, dynamic>{
-      'subject': instance.subject,
-      'msgType': instance.msgType,
-      'message': instance.message,
-      'mediaMessage': instance.mediaMessage,
-    };
+  CreateTicketRequest instance,
+) => <String, dynamic>{
+  'subject': instance.subject,
+  'msgType': instance.msgType,
+  'message': instance.message,
+  'mediaMessage': instance.mediaMessage,
+};
 
 ChatListRequest _$ChatListRequestFromJson(Map<String, dynamic> json) =>
     ChatListRequest(
@@ -87,13 +88,13 @@ ChatListDataRequest _$ChatListDataRequestFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$ChatListDataRequestToJson(
-        ChatListDataRequest instance) =>
-    <String, dynamic>{
-      'msgType': instance.msgType,
-      'message': instance.message,
-      'mediaMessage': instance.mediaMessage,
-      'ticketId': instance.ticketId,
-    };
+  ChatListDataRequest instance,
+) => <String, dynamic>{
+  'msgType': instance.msgType,
+  'message': instance.message,
+  'mediaMessage': instance.mediaMessage,
+  'ticketId': instance.ticketId,
+};
 
 SendMessageUserData _$SendMessageUserDataFromJson(Map<String, dynamic> json) =>
     SendMessageUserData(
@@ -103,9 +104,9 @@ SendMessageUserData _$SendMessageUserDataFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$SendMessageUserDataToJson(
-        SendMessageUserData instance) =>
-    <String, dynamic>{
-      'profileImage': instance.profileImage,
-      'name': instance.name,
-      'userType': instance.userType,
-    };
+  SendMessageUserData instance,
+) => <String, dynamic>{
+  'profileImage': instance.profileImage,
+  'name': instance.name,
+  'userType': instance.userType,
+};

@@ -17,15 +17,12 @@ DashboardDataModel _$DashboardDataModelFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$DashboardDataModelToJson(DashboardDataModel instance) =>
-    <String, dynamic>{
-      'sites': instance.sites,
-      'guard': instance.guard,
-    };
+    <String, dynamic>{'sites': instance.sites, 'guard': instance.guard};
 
 GuardDetails _$GuardDetailsFromJson(Map<String, dynamic> json) => GuardDetails(
-      totalGuards: (json['totalGuards'] as num?)?.toInt(),
-      todayGuards: (json['todayGuards'] as num?)?.toInt(),
-    );
+  totalGuards: (json['totalGuards'] as num?)?.toInt(),
+  todayGuards: (json['todayGuards'] as num?)?.toInt(),
+);
 
 Map<String, dynamic> _$GuardDetailsToJson(GuardDetails instance) =>
     <String, dynamic>{
@@ -34,9 +31,9 @@ Map<String, dynamic> _$GuardDetailsToJson(GuardDetails instance) =>
     };
 
 SitesDetails _$SitesDetailsFromJson(Map<String, dynamic> json) => SitesDetails(
-      totalSites: (json['totalSites'] as num?)?.toInt(),
-      todaySites: (json['todaySites'] as num?)?.toInt(),
-    );
+  totalSites: (json['totalSites'] as num?)?.toInt(),
+  todaySites: (json['todaySites'] as num?)?.toInt(),
+);
 
 Map<String, dynamic> _$SitesDetailsToJson(SitesDetails instance) =>
     <String, dynamic>{

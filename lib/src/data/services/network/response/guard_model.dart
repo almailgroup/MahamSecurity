@@ -14,6 +14,7 @@ final class GuardData {
     this.password,
     this.gender,
     this.dateOfBirth,
+    this.profileImage,
     this.height,
     this.weight,
     this.language,
@@ -35,10 +36,11 @@ final class GuardData {
     this.removeDocument,
     this.guardId,
     this.id,
+    this.isDeleted,
   });
 
   factory GuardData.fromJson(Map<String, dynamic> json) => _$GuardDataFromJson(json);
-  @JsonKey( name: '_id')
+  @JsonKey(name: '_id')
   final String? id;
   final String? name;
   final String? email;
@@ -52,6 +54,7 @@ final class GuardData {
   final String? language;
   final String? guardType;
   final String? joinDate;
+  final String? profileImage;
   final String? street;
   final String? city;
   final String? state;
@@ -67,6 +70,7 @@ final class GuardData {
   final List<DocumentResponseModel>? guardDocuments;
   final List<UploadFileResponse>? guardDocument;
   final List<dynamic>? removeDocument;
+  final int? isDeleted;
 
   List<Object?> get props => [
     id,
@@ -80,6 +84,7 @@ final class GuardData {
     height,
     weight,
     language,
+    profileImage,
     guardType,
     joinDate,
     street,
@@ -96,6 +101,7 @@ final class GuardData {
     guardDocuments,
     guardDocument,
     removeDocument,
+    isDeleted,
   ];
 
   Map<String, dynamic> toJson() => _$GuardDataToJson(this);

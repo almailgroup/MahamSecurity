@@ -59,14 +59,12 @@ final class PermissionDataList extends BaseEntity {
 }
 
 @JsonSerializable()
-class RolePermissionResponse extends Equatable{
+class RolePermissionResponse extends Equatable {
   final List<String> data;
-  const RolePermissionResponse({ required this.data});
+  const RolePermissionResponse({required this.data});
   @override
   List<Object?> get props => [data];
   Map<String, dynamic> toJson() => _$RolePermissionResponseToJson(this);
 
-
   factory RolePermissionResponse.fromJson(Map<String, dynamic> json) => _$RolePermissionResponseFromJson(json);
-
 }

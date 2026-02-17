@@ -14,8 +14,10 @@ class GuardResponseData {
     this.companyId,
     this.profileImage,
     this.isActive,
+    this.isDeleted,
     this.address,
     this.createdAt,
+    this.deletedAt,
     this.guard,
     this.guardType,
     this.guardDocuments,
@@ -31,8 +33,10 @@ class GuardResponseData {
   final String? moduleType;
   final String? profileImage;
   final int? isActive;
+  final int? isDeleted;
   final Address? address;
   final DateTime? createdAt;
+  final DateTime? deletedAt;
   final Guard? guard;
   final GuardType? guardType;
   final List<DocumentResponseModel>? guardDocuments;
@@ -50,8 +54,10 @@ class GuardResponseData {
     String? moduleType,
     String? profileImage,
     int? isActive,
+    int? isDeleted,
     Address? address,
     DateTime? createdAt,
+    DateTime? deletedAt,
     Guard? guard,
     GuardType? guardType,
     List<DocumentResponseModel>? guardDocuments,
@@ -65,8 +71,10 @@ class GuardResponseData {
       moduleType: moduleType ?? this.moduleType,
       profileImage: profileImage ?? this.profileImage,
       isActive: isActive ?? this.isActive,
+      isDeleted: isDeleted ?? this.isDeleted,
       address: address ?? this.address,
       createdAt: createdAt ?? this.createdAt,
+      deletedAt: deletedAt ?? this.deletedAt,
       guard: guard ?? this.guard,
       guardType: guardType ?? this.guardType,
       guardDocuments: guardDocuments ?? this.guardDocuments,

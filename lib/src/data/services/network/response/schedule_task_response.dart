@@ -19,6 +19,7 @@ class ScheduleTaskResponse extends Equatable {
     this.task,
     this.guard,
     this.scheduledTaskDocuments,
+    this.taskDocuments,
   });
 
   @JsonKey(name: '_id')
@@ -31,13 +32,14 @@ class ScheduleTaskResponse extends Equatable {
   final TaskResponseData? task;
   final GuardData? guard;
   final List<DocumentResponseModel>? scheduledTaskDocuments;
+  final List<DocumentResponseModel>? taskDocuments;
 
   factory ScheduleTaskResponse.fromJson(Map<String, dynamic> json) => _$ScheduleTaskResponseFromJson(json);
 
   Map<String, dynamic> toJson() => _$ScheduleTaskResponseToJson(this);
 
   @override
-  List<Object?> get props => [id, startDate, endDate, type, status, task, guard, scheduledTaskDocuments];
+  List<Object?> get props => [id, startDate, endDate, type, status, task, guard, scheduledTaskDocuments, taskDocuments];
 
   ScheduleTaskResponse copyWith({
     String? id,
@@ -49,6 +51,7 @@ class ScheduleTaskResponse extends Equatable {
     TaskResponseData? task,
     GuardData? guard,
     List<DocumentResponseModel>? scheduledTaskDocuments,
+    List<DocumentResponseModel>? taskDocuments,
   }) {
     return ScheduleTaskResponse(
       id: id ?? this.id,
@@ -60,6 +63,7 @@ class ScheduleTaskResponse extends Equatable {
       task: task ?? this.task,
       guard: guard ?? this.guard,
       scheduledTaskDocuments: scheduledTaskDocuments ?? this.scheduledTaskDocuments,
+      taskDocuments: taskDocuments ?? this.taskDocuments,
     );
   }
 }

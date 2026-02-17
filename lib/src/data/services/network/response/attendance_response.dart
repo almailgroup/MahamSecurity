@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/core/base/base_entity.dart';
-import 'package:security_saas/src/data/model/visitor_model.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'guard_response_data.dart' hide Guard;
 
 part 'attendance_response.g.dart';
@@ -19,6 +19,7 @@ base class AttendanceResponse extends BaseEntity {
   final Holiday? holiday;
   final Schedule? schedule;
   final Site? site;
+  final Shift? shifting;
 
   AttendanceResponse({
     required super.id,
@@ -33,6 +34,7 @@ base class AttendanceResponse extends BaseEntity {
     this.holiday,
     this.schedule,
     this.site,
+    this.shifting,
   });
 
   @override
@@ -49,6 +51,7 @@ base class AttendanceResponse extends BaseEntity {
     holiday,
     schedule,
     site,
+    shifting,
   ];
 
   factory AttendanceResponse.fromJson(Map<String, dynamic> json) => _$AttendanceResponseFromJson(json);
@@ -67,6 +70,7 @@ base class AttendanceResponse extends BaseEntity {
     Holiday? holiday,
     Schedule? schedule,
     Site? site,
+    Shift? shifting,
   }) {
     return AttendanceResponse(
       id: id,
@@ -81,6 +85,7 @@ base class AttendanceResponse extends BaseEntity {
       holiday: holiday ?? this.holiday,
       schedule: schedule ?? this.schedule,
       site: site ?? this.site,
+      shifting: shifting ?? this.shifting,
     );
   }
 }

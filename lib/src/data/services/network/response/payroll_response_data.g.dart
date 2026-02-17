@@ -29,33 +29,37 @@ PayrollResponseData _$PayrollResponseDataFromJson(Map<String, dynamic> json) =>
       guardDetails: json['guardDetails'] == null
           ? null
           : GuardData.fromJson(json['guardDetails'] as Map<String, dynamic>),
+      isReleasedAllMonthSalary: json['isReleasedAllMonthSalary'] as bool?,
+      hasValidWorkPeriod: json['hasValidWorkPeriod'] as bool?,
     );
 
 Map<String, dynamic> _$PayrollResponseDataToJson(
-        PayrollResponseData instance) =>
-    <String, dynamic>{
-      '_id': instance.id,
-      'guard': instance.guard,
-      'moduleType': instance.moduleType,
-      'basicWage': instance.basicWage,
-      'grossWage': instance.grossWage,
-      'netWage': instance.netWage,
-      'hourlyWage': instance.hourlyWage,
-      'overTimeWage': instance.overTimeWage,
-      'pfContributionType': instance.pfContributionType,
-      'bankDetails': instance.bankDetails,
-      'createdAt': instance.createdAt?.toIso8601String(),
-      'updatedAt': instance.updatedAt?.toIso8601String(),
-      'guardDetails': instance.guardDetails,
-    };
+  PayrollResponseData instance,
+) => <String, dynamic>{
+  '_id': instance.id,
+  'guard': instance.guard,
+  'moduleType': instance.moduleType,
+  'basicWage': instance.basicWage,
+  'grossWage': instance.grossWage,
+  'netWage': instance.netWage,
+  'hourlyWage': instance.hourlyWage,
+  'overTimeWage': instance.overTimeWage,
+  'pfContributionType': instance.pfContributionType,
+  'bankDetails': instance.bankDetails,
+  'createdAt': instance.createdAt?.toIso8601String(),
+  'updatedAt': instance.updatedAt?.toIso8601String(),
+  'guardDetails': instance.guardDetails,
+  'isReleasedAllMonthSalary': instance.isReleasedAllMonthSalary,
+  'hasValidWorkPeriod': instance.hasValidWorkPeriod,
+};
 
 BankDetails _$BankDetailsFromJson(Map<String, dynamic> json) => BankDetails(
-      accountNumber: json['accountNumber'] as String?,
-      accountHolderName: json['accountHolderName'] as String?,
-      bankName: json['bankName'] as String?,
-      swiftCode: json['swiftCode'] as String?,
-      id: json['_id'] as String?,
-    );
+  accountNumber: json['accountNumber'] as String?,
+  accountHolderName: json['accountHolderName'] as String?,
+  bankName: json['bankName'] as String?,
+  swiftCode: json['swiftCode'] as String?,
+  id: json['_id'] as String?,
+);
 
 Map<String, dynamic> _$BankDetailsToJson(BankDetails instance) =>
     <String, dynamic>{

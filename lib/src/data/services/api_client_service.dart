@@ -13,16 +13,20 @@ import 'package:security_saas/src/data/model/notification_model.dart';
 import 'package:security_saas/src/data/model/shifting_model.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
+import 'package:security_saas/src/data/model/update_attendance_setting_model.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/data/services/network/request/complaint_request.dart';
 import 'package:security_saas/src/data/services/network/request/leave_approve_request.dart';
+import 'package:security_saas/src/data/services/network/request/legal_data_request.dart';
 import 'package:security_saas/src/data/services/network/request/payroll_request.dart';
+import 'package:security_saas/src/data/services/network/request/payslips_release_request.dart';
 import 'package:security_saas/src/data/services/network/request/schedule_task_request.dart';
 import 'package:security_saas/src/data/services/network/request/schedule_task_update_request.dart';
 import 'package:security_saas/src/data/services/network/request/supervisor_request.dart';
 import 'package:security_saas/src/data/services/network/request/task_request.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/dashboard_data_model.dart';
+import 'package:security_saas/src/data/services/network/response/manage_payslips_response.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_task_response.dart';
@@ -33,6 +37,7 @@ import 'package:security_saas/src/utils/log.dart';
 import '../model/slips_details_model.dart';
 import 'network/request/request.dart';
 import 'network/request/support_ticket_model.dart';
+import 'network/response/bank_bonus_overtime.dart';
 import 'network/response/response.dart';
 
 List<T> _parseList<T>(dynamic value, T Function(Map<String, dynamic> json) parser) {
@@ -80,8 +85,8 @@ class ApiClientService {
     );
   }
 
-  Future<void> userLogout() async {
-    await _dioClient.patch<dynamic>('/user/auth/log-out');
+  Future<void> userLogout(Map<String, dynamic> request) async {
+    await _dioClient.patch<dynamic>('/user/auth/log-out', queryParameters: request);
   }
 
   Future<void> deActiveAccount() async {
@@ -129,7 +134,7 @@ class ApiClientService {
   //region ---------------------------------------- User ----------------------------------------
 
   Future<UserData> getUserProfile() async {
-    final response = await _dioClient.get<dynamic>('/user/get-profile');
+    final response = await _dioClient.get<dynamic>('/user/get-profile?isPermission=true');
     return _parseResponseData(response, (responseData) => UserData.fromJson(responseData as Map<String, dynamic>));
   }
 
@@ -172,15 +177,23 @@ class ApiClientService {
 
   Future<List<GuardResponseData>> getGuardsList(PaginationRequest paginationRequest) async {
     final response = await _dioClient.get<dynamic>(
-      '/gaurd/guard-list',
+      '/gaurd/guard-list?isPermission=true',
       queryParameters: paginationRequest.limit != 0 && paginationRequest.page != 0 ? paginationRequest.toJson() : null,
     );
     return _parseResponseData(response, (responseData) => _parseList(responseData, GuardResponseData.fromJson));
   }
 
-  Future<List<GuardType>> getGuardType(PaginationRequest paginationRequest) async {
+  Future<GuardResponseData> getGuardsOne(String guardId) async {
+    final response = await _dioClient.get<dynamic>('/gaurd/get-guard', queryParameters: {'guardId': guardId});
+    return _parseResponseData(
+      response,
+      (responseData) => GuardResponseData.fromJson(responseData as Map<String, dynamic>),
+    );
+  }
+
+  Future<List<GuardType>> getGuardType(PaginationRequest paginationRequest, {required bool isPermission}) async {
     final response = await _dioClient.get<dynamic>(
-      '/gaurd/get-guard-types',
+      '/gaurd/get-guard-types?isPermission=$isPermission',
       queryParameters: paginationRequest.toJson(),
     );
     return _parseResponseData(response, (responseData) => _parseList(responseData, GuardType.fromJson));
@@ -250,10 +263,10 @@ class ApiClientService {
   // endregion ---------------------------------------- Guard Attendance ----------------------------------------
 
   // region ---------------------------------------- Support Ticket ----------------------------------------
-  Future<List<TicketListModel>> getTicketList(PaginationRequest paginationRequest) async {
+  Future<List<TicketListModel>> getTicketList(PaginationRequest request) async {
     final response = await _dioClient.get<dynamic>(
       '/support/list-ticket',
-      queryParameters: paginationRequest.limit != 0 && paginationRequest.page != 0 ? paginationRequest.toJson() : null,
+      queryParameters: request.limit != 0 && request.page != 0 ? request.toJson() : null,
     );
     return _parseResponseData(response, (responseData) => _parseList(responseData, TicketListModel.fromJson));
   }
@@ -289,7 +302,7 @@ class ApiClientService {
   // endregion ---------------------------------------- Support Ticket ----------------------------------------
 
   // region ---------------------------------------- Guard Shift ----------------------------------------
-  Future<List<GuardShiftData>> getGuardShift(GuardShiftRequest guardShiftRequest) async {
+  Future<List<GuardShiftData>> getGuardShift(CommonQueryParams guardShiftRequest) async {
     final response = await _dioClient.get<dynamic>(
       '/scheduling/assigned-schedules',
       queryParameters: guardShiftRequest.limit != 0 && guardShiftRequest.page != 0 ? guardShiftRequest.toJson() : null,
@@ -343,7 +356,7 @@ class ApiClientService {
 
   Future<List<SiteData>> getSitesList(PaginationRequest paginationRequest) async {
     final response = await _dioClient.get<dynamic>(
-      '/site/site-list',
+      '/site/site-list?isPermission=true',
       queryParameters: paginationRequest.limit != 0 && paginationRequest.page != 0 ? paginationRequest.toJson() : null,
     );
     return _parseResponseData(response, (responseData) => _parseList(responseData, SiteData.fromJson));
@@ -379,10 +392,9 @@ class ApiClientService {
 
   Future<List<ScheduleResponseData>> getScheduleList(PaginationRequest paginationRequest, {String? guardId}) async {
     // Start with the base query parameters from paginationRequest
-    final Map<String, dynamic> queryParams =
-        paginationRequest.limit != 0 && paginationRequest.page != 0
-            ? paginationRequest.toJson()
-            : <String, dynamic>{}; // Use an empty map if pagination is not set
+    final Map<String, dynamic> queryParams = paginationRequest.limit != 0 && paginationRequest.page != 0
+        ? paginationRequest.toJson()
+        : <String, dynamic>{}; // Use an empty map if pagination is not set
 
     // Add guardId to the query parameters if it's not null or empty
     if (guardId != null && guardId.isNotEmpty) {
@@ -390,7 +402,7 @@ class ApiClientService {
     }
 
     final response = await _dioClient.get<dynamic>(
-      '/scheduling/scheduling-list',
+      '/scheduling/scheduling-list?isPermission=true',
       queryParameters: queryParams.isNotEmpty ? queryParams : null, // Send null if queryParams is empty
     );
     return _parseResponseData(response, (responseData) => _parseList(responseData, ScheduleResponseData.fromJson));
@@ -401,7 +413,10 @@ class ApiClientService {
   // region ---------------------------------------- Shifting ----------------------------------------
 
   Future<List<ShiftingModel>> getShiftingList(PaginationRequest paginationRequest) async {
-    final response = await _dioClient.get<dynamic>('/shifting/shift-list', queryParameters: paginationRequest.toJson());
+    final response = await _dioClient.get<dynamic>(
+      '/shifting/shift-list?isPermission=true',
+      queryParameters: paginationRequest.toJson(),
+    );
     return _parseResponseData(response, (responseData) => _parseList(responseData, ShiftingModel.fromJson));
   }
 
@@ -422,6 +437,7 @@ class ApiClientService {
   }
 
   // endregion ---------------------------------------- Shifting ----------------------------------------
+
   // region ---------------------------------------- Notification ----------------------------------------
   Future<List<NotificationData>> getNotification(PaginationRequest paginationRequest) async {
     final response = await _dioClient.get<dynamic>(
@@ -448,11 +464,12 @@ class ApiClientService {
   }
 
   // endregion ---------------------------------------- Notification ----------------------------------------
+
   // region ---------------------------------------- Instruction ----------------------------------------
 
   Future<List<InstructionResponse>> getInstruction(PaginationRequest paginationRequest) async {
     final response = await _dioClient.get<dynamic>(
-      '/instruction/get-instruction',
+      '/instruction/get-instruction?isPermission=true',
       queryParameters: paginationRequest.toJson(),
     );
     return _parseResponseData(response, (responseData) => _parseList(responseData, InstructionResponse.fromJson));
@@ -480,11 +497,23 @@ class ApiClientService {
 
   Future<LeaveData> getLeaveSetting({LeaveRequest? request}) async {
     final response = await _dioClient.get<dynamic>(
-      '/leave-setting/get-leave-setting',
+      '/leave-setting/get-leave-setting?isPermission=true',
       queryParameters: request?.toJson(),
     );
 
     return _parseResponseData(response, (responseData) => LeaveData.fromJson(responseData as Map<String, dynamic>));
+  }
+
+  Future<void> updateAttendanceSetting(UpdateAttendanceSettingRequest request) async {
+    await _dioClient.post<dynamic>('/setting/add-update-setting', data: request.toJson());
+  }
+
+  Future<List<UpdateAttendanceSettingModel>> getAttendanceSetting() async {
+    final response = await _dioClient.get<dynamic>('/setting/get-setting');
+    return _parseResponseData(
+      response,
+      (responseData) => _parseList(responseData, UpdateAttendanceSettingModel.fromJson),
+    );
   }
 
   // endregion ---------------------------------------- Setting ----------------------------------------
@@ -504,6 +533,22 @@ class ApiClientService {
 
   Future<void> addLeavePolicy(LeavePolicyRequest request) async {
     await _dioClient.post<dynamic>('/leave-policy/add-leave-policy', data: request.toJson());
+  }
+
+  // endregion ---------------------------------------- Leave Policy ----------------------------------------
+
+  // region ---------------------------------------- Leave Policy ----------------------------------------
+
+  Future<LeavePolicyResponseData> getLegalData(LegalDataRequest leaveRequest) async {
+    final response = await _dioClient.get<dynamic>('/cms/get-cms', queryParameters: leaveRequest.toJson());
+    return _parseResponseData(
+      response,
+      (responseData) => LeavePolicyResponseData.fromJson(responseData as Map<String, dynamic>),
+    );
+  }
+
+  Future<void> addLegalData(LegalDataRequest request) async {
+    await _dioClient.post<dynamic>('/cms/add-cms', data: request.toJson());
   }
 
   // endregion ---------------------------------------- Leave Policy ----------------------------------------
@@ -568,8 +613,20 @@ class ApiClientService {
     return _parseResponseData(response, (responseData) => _parseList(responseData, ScheduleTaskResponse.fromJson));
   }
 
+  Future<List<ScheduleTaskResponse>> getTaskDetailsList(ScheduleTaskRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/task/get-task-details',
+      queryParameters: paginationRequest.toJson(),
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, ScheduleTaskResponse.fromJson));
+  }
+
   Future<void> deleteTask(TaskRequest request) async {
     await _dioClient.delete<dynamic>('/task/delete-task?_id=${request.taskId}');
+  }
+
+  Future<void> deleteScheduleTask(TaskRequest request) async {
+    await _dioClient.delete<dynamic>('/task/delete-scheduled-task?_id=${request.taskId}');
   }
 
   Future<void> addUpdateTask(TaskRequest request) async {
@@ -595,9 +652,11 @@ class ApiClientService {
   Future<void> updateComplaint(ComplaintRequest request) async {
     await _dioClient.put<dynamic>('/complain/update-complain-status', data: request.toJson());
   }
+
   Future<void> deleteComplain(ComplaintRequest request) async {
     await _dioClient.delete<dynamic>('/complain/delete-complain?complainId=${request.complainId}');
   }
+
   // endregion ---------------------------------------- Complaint ----------------------------------------
 
   // region ---------------------------------------- Supervisor ----------------------------------------
@@ -659,12 +718,47 @@ class ApiClientService {
     );
   }
 
+  Future<List<MonthlyPayrollSummaryData>> bulkMonthlyPayrollSummary(BulkMonthlyPayrollRequest request) async {
+    final response = await _dioClient.get<dynamic>('/payroll/bulk-monthly-summary', queryParameters: request.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, MonthlyPayrollSummaryData.fromJson));
+  }
+
   Future<void> releasePayroll(ReleasePayrollRequest request) async {
     await _dioClient.post<dynamic>('/payroll/release', data: request.toJson());
   }
 
+  Future<void> updateSalary(UpdateSalaryRequest request) async {
+    await _dioClient.post<dynamic>('/payroll/update-salary', data: request.toJson());
+  }
+
   Future<void> downloadPayrollSlip(MonthlyPayrollRequest request) async {
     await _dioClient.get<dynamic>('/payroll/download-salary-slip', data: request.toJson());
+  }
+
+  Future<List<MonthlyStatusResponse>> getMonthlyStatusResponse(MonthlyPayrollRequest request) async {
+    final response = await _dioClient.get<dynamic>('/payroll/monthly-status', queryParameters: request.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, MonthlyStatusResponse.fromJson));
+  }
+
+  Future<DashboardSummaryResponse> getDashboardSummaryResponse(MonthlyPayrollRequest request) async {
+    final response = await _dioClient.get<dynamic>('/payroll/dashboard-summary', queryParameters: request.toJson());
+    return _parseResponseData(
+      response,
+      (responseData) => DashboardSummaryResponse.fromJson(responseData as Map<String, dynamic>),
+    );
+  }
+
+  Future<List<BankBonusOvertimeResponse>> bankDetailsAndBonusAndOvertime(MonthlyPayrollRequest request) async {
+    final response = await _dioClient.get<dynamic>('/payroll/guard-list', queryParameters: request.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, BankBonusOvertimeResponse.fromJson));
+  }
+
+  Future<Response<dynamic>> releaseBulkPayslips(PayslipsReleaseRequest request) async {
+    return await _dioClient.post<dynamic>('/payroll/release-bulk', data: request.toJson());
+  }
+
+  Future<Response<dynamic>> sendPayslipByEmail(PayslipsReleaseRequest request) async {
+    return await _dioClient.post<dynamic>('/payroll/send-payslip-email', data: request.toJson());
   }
 
   // endregion ---------------------------------------- Payroll ----------------------------------------
@@ -702,8 +796,8 @@ class ApiClientService {
 
   //region ---------------------------------------- attendance----------------------------------------
 
-  Future<void> createManualAttendance(AttendanceRequest request) async {
-    await _dioClient.post<dynamic>('/attendance/manual/create', data: request.toJson());
+  Future<Response<dynamic>> createManualAttendance(AttendanceRequest request) async {
+    return await _dioClient.post<dynamic>('/attendance/manual/create', data: request.toJson());
   }
 
   Future<List<AttendanceResponse>> companyAttendanceList(PaginationRequest request) async {
@@ -784,7 +878,10 @@ class ApiClientService {
   }
 
   Future<List<RoleListResponse>> getRoleList(PaginationRequest paginationRequest) async {
-    final response = await _dioClient.get<dynamic>('/role/list', queryParameters: paginationRequest.toJson());
+    final response = await _dioClient.get<dynamic>(
+      '/role/list?isPermission=true',
+      queryParameters: paginationRequest.toJson(),
+    );
     return _parseResponseData(response, (responseData) => _parseList(responseData, RoleListResponse.fromJson));
   }
 
@@ -811,8 +908,9 @@ class ApiClientService {
 
   //endregion---------------------------------------- Role & Permission ----------------------------------------
   //region ---------------------------------------- Company ----------------------------------------
-  Future<UserData> getCompanyProfile() async {
+  Future<UserData?> getCompanyProfile() async {
     final response = await _dioClient.get<dynamic>('/company/get-company-settings');
+    if (response.statusCode == 200 && response.data['message'] == 'Data not found.') return null;
     return _parseResponseData(response, (responseData) => UserData.fromJson(responseData as Map<String, dynamic>));
   }
 

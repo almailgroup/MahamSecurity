@@ -78,6 +78,7 @@ class SocketClientService {
   void dispose() {
     _listeners.clear();
     disconnect();
+    _socket = null;
   }
 
   void addListener(SocketListener listener) {
@@ -91,16 +92,15 @@ class SocketClientService {
   Future<void> connect({String? namespace, String? authToken, String? authorization}) async {
     if (connected) return;
     try {
-      final optionsBuilder =
-          OptionBuilder()
-            ..setTransports(['websocket'])
-            ..setExtraHeaders({'Connection': 'upgrade', 'Upgrade': 'websocket', 'authorization': authorization})
-            ..enableAutoConnect()
-            ..setReconnectionAttempts(5)
-            ..setReconnectionDelay(500)
-            ..enableForceNew()
-            ..enableForceNewConnection()
-            ..setTimeout(60000);
+      final optionsBuilder = OptionBuilder()
+        ..setTransports(['websocket'])
+        ..setExtraHeaders({'Connection': 'upgrade', 'Upgrade': 'websocket', 'authorization': authorization})
+        ..enableAutoConnect()
+        ..setReconnectionAttempts(5)
+        ..setReconnectionDelay(500)
+        ..enableForceNew()
+        ..enableForceNewConnection()
+        ..setTimeout(60000);
 
       if (authorization != null) {
         optionsBuilder.setAuth({'token': authorization});
@@ -108,14 +108,13 @@ class SocketClientService {
       String url = this.url;
       if (namespace != null) url = url + namespace;
 
-      _socket =
-          io(url, optionsBuilder.build())
-            ..onConnect(_onConnected)
-            ..onReconnect(_onReconnect)
-            ..onDisconnect(_onDisconnect)
-            ..onError(_onError)
-            ..onReconnectFailed(_onReconnectFailed)
-            ..onConnectError(_onConnectError);
+      _socket = io(url, optionsBuilder.build())
+        ..onConnect(_onConnected)
+        ..onReconnect(_onReconnect)
+        ..onDisconnect(_onDisconnect)
+        ..onError(_onError)
+        ..onReconnectFailed(_onReconnectFailed)
+        ..onConnectError(_onConnectError);
 
       _socket?.connect();
       Log.debug('SocketClientService Connecting... $url');
@@ -126,7 +125,6 @@ class SocketClientService {
 
   void disconnect() {
     if (connected) _socket?.disconnect();
-    _socket = null;
   }
 
   void send(String event, [dynamic data]) {

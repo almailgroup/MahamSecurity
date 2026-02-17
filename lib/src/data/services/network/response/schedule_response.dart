@@ -120,62 +120,79 @@ class ScheduleResponseData extends Equatable {
 
 @JsonSerializable()
 class Guard extends Equatable {
-  const Guard({
-    required this.id,
-    required this.name,
-    required this.email,
-    required this.mobile,
-    required this.profileImage,
-  });
+  const Guard({this.id, this.name, this.email, this.mobile, this.profileImage, this.isActive, this.isDeleted});
 
   @JsonKey(name: '_id')
   final String? id;
   final String? name;
   final String? email;
   final String? mobile;
-  final dynamic profileImage;
-
-  Guard copyWith({String? id, String? name, String? email, String? mobile, dynamic profileImage}) {
-    return Guard(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      email: email ?? this.email,
-      mobile: mobile ?? this.mobile,
-      profileImage: profileImage ?? this.profileImage,
-    );
-  }
+  final String? profileImage;
+  final int? isActive;
+  final int? isDeleted;
 
   factory Guard.fromJson(Map<String, dynamic> json) => _$GuardFromJson(json);
 
   Map<String, dynamic> toJson() => _$GuardToJson(this);
 
   @override
-  List<Object?> get props => [id, name, email, mobile, profileImage];
+  List<Object?> get props => [id, name, email, mobile, profileImage, isActive, isDeleted];
+
+  Guard copyWith({
+    String? id,
+    String? name,
+    String? email,
+    String? mobile,
+    String? profileImage,
+    int? isActive,
+    int? isDeleted,
+  }) {
+    return Guard(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      email: email ?? this.email,
+      mobile: mobile ?? this.mobile,
+      profileImage: profileImage ?? this.profileImage,
+      isActive: isActive ?? this.isActive,
+      isDeleted: isDeleted ?? this.isDeleted,
+    );
+  }
 }
 
 @JsonSerializable()
 class Shift extends Equatable {
-  const Shift({required this.id, required this.shiftName, required this.startTime, required this.endTime});
+  const Shift({
+    required this.id,
+    required this.shiftName,
+    required this.startTime,
+    required this.endTime,
+    this.isActive,
+    this.isDeleted,
+  });
 
   @JsonKey(name: '_id')
   final String? id;
   final String? shiftName;
   final String? startTime;
   final String? endTime;
-
-  Shift copyWith({String? id, String? shiftName, String? startTime, String? endTime}) {
-    return Shift(
-      id: id ?? this.id,
-      shiftName: shiftName ?? this.shiftName,
-      startTime: startTime ?? this.startTime,
-      endTime: endTime ?? this.endTime,
-    );
-  }
+  final int? isActive;
+  final int? isDeleted;
 
   factory Shift.fromJson(Map<String, dynamic> json) => _$ShiftFromJson(json);
 
   Map<String, dynamic> toJson() => _$ShiftToJson(this);
 
   @override
-  List<Object?> get props => [id, shiftName, startTime, endTime];
+  List<Object?> get props => [id, shiftName, startTime, endTime, isActive, isDeleted];
+
+  Shift copyWith({String? id, String? shiftName, String? startTime, String? endTime, int? isActive, int? isDeleted}) {
+    return Shift(
+      id: id ?? this.id,
+      shiftName: shiftName ?? this.shiftName,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
+      isActive: isActive ?? this.isActive,
+      isDeleted: isDeleted ?? this.isDeleted,
+    );
+  }
 }

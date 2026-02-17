@@ -7,14 +7,10 @@ part of 'company.dart';
 // **************************************************************************
 
 DeleteSiteRequest _$DeleteSiteRequestFromJson(Map<String, dynamic> json) =>
-    DeleteSiteRequest(
-      siteId: json['siteId'] as String,
-    );
+    DeleteSiteRequest(siteId: json['siteId'] as String);
 
 Map<String, dynamic> _$DeleteSiteRequestToJson(DeleteSiteRequest instance) =>
-    <String, dynamic>{
-      'siteId': instance.siteId,
-    };
+    <String, dynamic>{'siteId': instance.siteId};
 
 AddSiteRequest _$AddSiteRequestFromJson(Map<String, dynamic> json) =>
     AddSiteRequest(
@@ -34,16 +30,44 @@ AddSiteRequest _$AddSiteRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$AddSiteRequestToJson(AddSiteRequest instance) =>
     <String, dynamic>{
-      if (instance.siteId case final value?) 'siteId': value,
+      'siteId': ?instance.siteId,
       'name': instance.name,
       'email': instance.email,
-      if (instance.password case final value?) 'password': value,
+      'password': ?instance.password,
       'mobile': instance.mobile,
-      if (instance.city case final value?) 'city': value,
-      if (instance.state case final value?) 'state': value,
+      'city': ?instance.city,
+      'state': ?instance.state,
       'country': instance.country,
       'address': instance.address,
       'countryId': instance.countryId,
-      if (instance.stateId case final value?) 'stateId': value,
-      if (instance.cityId case final value?) 'cityId': value,
+      'stateId': ?instance.stateId,
+      'cityId': ?instance.cityId,
     };
+
+AddCompanyProfileRequest _$AddCompanyProfileRequestFromJson(
+  Map<String, dynamic> json,
+) => AddCompanyProfileRequest(
+  companyName: json['companyName'] as String,
+  address: json['address'] as String,
+  country: json['country'] as String,
+  countryId: json['countryId'] as String,
+  city: json['city'] as String?,
+  state: json['state'] as String?,
+  stateId: json['stateId'] as String?,
+  cityId: json['cityId'] as String?,
+  zipcode: json['zipcode'] as String?,
+);
+
+Map<String, dynamic> _$AddCompanyProfileRequestToJson(
+  AddCompanyProfileRequest instance,
+) => <String, dynamic>{
+  'companyName': instance.companyName,
+  'address': instance.address,
+  'countryId': instance.countryId,
+  'stateId': ?instance.stateId,
+  'cityId': ?instance.cityId,
+  'city': ?instance.city,
+  'state': ?instance.state,
+  'country': instance.country,
+  'zipcode': ?instance.zipcode,
+};

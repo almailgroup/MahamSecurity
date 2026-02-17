@@ -38,5 +38,4 @@ class DocumentResponseModel {
   factory DocumentResponseModel.fromJson(Map<String, dynamic> json) => _$DocumentResponseModelFromJson(json);
 
   Map<String, dynamic> toJson() => _$DocumentResponseModelToJson(this);
-
 }

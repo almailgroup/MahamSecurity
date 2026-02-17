@@ -20,8 +20,8 @@ HolidayRequest _$HolidayRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$HolidayRequestToJson(HolidayRequest instance) =>
     <String, dynamic>{
-      if (instance.title case final value?) 'title': value,
-      if (instance.date case final value?) 'date': value,
-      if (instance.removeHolidays case final value?) 'removeHolidays': value,
-      if (instance.holidays case final value?) 'holidays': value,
+      'title': ?instance.title,
+      'date': ?instance.date,
+      'removeHolidays': ?instance.removeHolidays,
+      'holidays': ?instance.holidays,
     };

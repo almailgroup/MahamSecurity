@@ -65,5 +65,15 @@ class ComplaintResponseData extends Equatable {
 
   @override
   List<Object?> get props => [
-    id, subject, description, status, reply, createdAt, updatedAt, user, documents, replyDocuments, ];
+    id,
+    subject,
+    description,
+    status,
+    reply,
+    createdAt,
+    updatedAt,
+    user,
+    documents,
+    replyDocuments,
+  ];
 }

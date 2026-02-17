@@ -20,6 +20,8 @@ class PayrollResponseData extends Equatable {
     this.createdAt,
     this.updatedAt,
     this.guardDetails,
+    this.isReleasedAllMonthSalary,
+    this.hasValidWorkPeriod,
   });
 
   @JsonKey(name: '_id')
@@ -36,6 +38,8 @@ class PayrollResponseData extends Equatable {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final GuardData? guardDetails;
+  final bool? isReleasedAllMonthSalary;
+  final bool? hasValidWorkPeriod;
 
   factory PayrollResponseData.fromJson(Map<String, dynamic> json) => _$PayrollResponseDataFromJson(json);
 
@@ -56,6 +60,8 @@ class PayrollResponseData extends Equatable {
     createdAt,
     updatedAt,
     guardDetails,
+    isReleasedAllMonthSalary,
+    hasValidWorkPeriod,
   ];
 
   PayrollResponseData copyWith({
@@ -72,6 +78,8 @@ class PayrollResponseData extends Equatable {
     DateTime? createdAt,
     DateTime? updatedAt,
     GuardData? guardDetails,
+    bool? isReleasedAllMonthSalary,
+    bool? hasValidWorkPeriod,
   }) {
     return PayrollResponseData(
       id: id ?? this.id,
@@ -87,6 +95,8 @@ class PayrollResponseData extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       guardDetails: guardDetails ?? this.guardDetails,
+      isReleasedAllMonthSalary: isReleasedAllMonthSalary ?? this.isReleasedAllMonthSalary,
+      hasValidWorkPeriod: hasValidWorkPeriod ?? this.hasValidWorkPeriod,
     );
   }
 }

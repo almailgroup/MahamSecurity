@@ -8,21 +8,23 @@ part 'leave_response.g.dart';
 @JsonSerializable()
 class LeaveResponseData {
   LeaveResponseData({
-    required this.id,
-    required this.userId,
-    required this.leaveType,
-    required this.leaveDate,
-    required this.totalDays,
-    required this.reason,
-    required this.status,
-    required this.approvedBy,
-    required this.approvedAt,
-    required this.rejectionReason,
-    required this.isDeleted,
-    required this.createdAt,
-    required this.updatedAt,
-    required this.document,
-    required this.v,
+    this.id,
+    this.userId,
+    this.leaveType,
+    this.leaveDate,
+    this.totalDays,
+    this.reason,
+    this.moduleType,
+    this.status,
+    this.approvedBy,
+    this.approvedAt,
+    this.rejectionReason,
+    this.isDeleted,
+    this.createdAt,
+    this.updatedAt,
+    this.document,
+    this.documents,
+    this.v,
   });
 
   @JsonKey(name: '_id')
@@ -32,6 +34,7 @@ class LeaveResponseData {
   final List<LeaveDate>? leaveDate;
   final double? totalDays;
   final String? reason;
+  final String? moduleType;
   final LeaveRequestStatus? status;
   final CommonUserData? approvedBy;
   final String? approvedAt;
@@ -40,6 +43,7 @@ class LeaveResponseData {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final List<DocumentResponseModel>? document;
+  final List<DocumentResponseModel>? documents;
 
   @JsonKey(name: '__v')
   final int? v;
@@ -55,6 +59,7 @@ class LeaveResponseData {
     List<LeaveDate>? leaveDate,
     double? totalDays,
     String? reason,
+    String? moduleType,
     LeaveRequestStatus? status,
     CommonUserData? approvedBy,
     String? approvedAt,
@@ -63,6 +68,7 @@ class LeaveResponseData {
     DateTime? createdAt,
     DateTime? updatedAt,
     List<DocumentResponseModel>? document,
+    List<DocumentResponseModel>? documents,
     int? v,
   }) {
     return LeaveResponseData(
@@ -72,6 +78,7 @@ class LeaveResponseData {
       leaveDate: leaveDate ?? this.leaveDate,
       totalDays: totalDays ?? this.totalDays,
       reason: reason ?? this.reason,
+      moduleType: moduleType ?? this.moduleType,
       status: status ?? this.status,
       approvedBy: approvedBy ?? this.approvedBy,
       approvedAt: approvedAt ?? this.approvedAt,
@@ -80,6 +87,7 @@ class LeaveResponseData {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       document: document ?? this.document,
+      documents: documents ?? this.documents,
       v: v ?? this.v,
     );
   }
@@ -87,24 +95,32 @@ class LeaveResponseData {
 
 @JsonSerializable()
 class CommonUserData {
-  CommonUserData({required this.id, required this.name, required this.email, required this.companyId});
+  CommonUserData({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.companyId,
+    this.profileImage,
+  });
 
   @JsonKey(name: '_id')
   final String? id;
   final String? name;
   final String? email;
   final String? companyId;
+  final String? profileImage;
 
   factory CommonUserData.fromJson(Map<String, dynamic> json) => _$CommonUserDataFromJson(json);
 
   Map<String, dynamic> toJson() => _$CommonUserDataToJson(this);
 
-  CommonUserData copyWith({String? id, String? name, String? email, String? companyId}) {
+  CommonUserData copyWith({String? id, String? name, String? email, String? companyId, String? profileImage}) {
     return CommonUserData(
       id: id ?? this.id,
       name: name ?? this.name,
       email: email ?? this.email,
       companyId: companyId ?? this.companyId,
+      profileImage: profileImage ?? this.profileImage,
     );
   }
 }

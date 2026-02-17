@@ -84,15 +84,35 @@ class MonthlyPayrollRequest extends Equatable {
   final int? month;
   final int? year;
   final String? guardId;
+  final int? page;
+  final int? limit;
 
-  const MonthlyPayrollRequest({this.month, this.year, this.guardId});
+  const MonthlyPayrollRequest({this.month, this.year, this.guardId, this.page, this.limit});
 
   @override
-  List<Object?> get props => [month, year, guardId];
+  List<Object?> get props => [month, year, guardId, page, limit];
 
   factory MonthlyPayrollRequest.fromJson(Map<String, dynamic> json) => _$MonthlyPayrollRequestFromJson(json);
 
   Map<String, dynamic> toJson() => _$MonthlyPayrollRequestToJson(this);
+}
+
+@JsonSerializable(includeIfNull: false)
+class BulkMonthlyPayrollRequest extends Equatable {
+  final int? month;
+  final int? year;
+  final String? guardId;
+  final int? page;
+  final int? limit;
+
+  const BulkMonthlyPayrollRequest({this.month, this.year, this.guardId, this.page, this.limit});
+
+  @override
+  List<Object?> get props => [month, year, guardId, page, limit];
+
+  factory BulkMonthlyPayrollRequest.fromJson(Map<String, dynamic> json) => _$BulkMonthlyPayrollRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$BulkMonthlyPayrollRequestToJson(this);
 }
 
 @JsonSerializable(includeIfNull: false)
@@ -138,4 +158,19 @@ class ReleasePayrollRequest extends Equatable {
     this.bankName,
     this.swiftCode,
   });
+}
+
+@JsonSerializable(includeIfNull: false)
+class UpdateSalaryRequest extends Equatable {
+  final int? month;
+  final int? year;
+
+  const UpdateSalaryRequest({this.month, this.year});
+
+  @override
+  List<Object?> get props => [month, year];
+
+  factory UpdateSalaryRequest.fromJson(Map<String, dynamic> json) => _$UpdateSalaryRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$UpdateSalaryRequestToJson(this);
 }

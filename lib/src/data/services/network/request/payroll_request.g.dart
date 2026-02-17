@@ -23,64 +23,95 @@ PayrollRequest _$PayrollRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$PayrollRequestToJson(PayrollRequest instance) =>
     <String, dynamic>{
-      if (instance.payrollSettingId case final value?)
-        'payrollSettingId': value,
-      if (instance.guardId case final value?) 'guardId': value,
-      if (instance.basicWage case final value?) 'basicWage': value,
-      if (instance.grossWage case final value?) 'grossWage': value,
-      if (instance.netWage case final value?) 'netWage': value,
-      if (instance.hourlyWage case final value?) 'hourlyWage': value,
-      if (instance.overTimeWage case final value?) 'overTimeWage': value,
-      if (instance.accountNumber case final value?) 'accountNumber': value,
-      if (instance.accountHolderName case final value?)
-        'accountHolderName': value,
-      if (instance.bankName case final value?) 'bankName': value,
-      if (instance.swiftCode case final value?) 'swiftCode': value,
+      'payrollSettingId': ?instance.payrollSettingId,
+      'guardId': ?instance.guardId,
+      'basicWage': ?instance.basicWage,
+      'grossWage': ?instance.grossWage,
+      'netWage': ?instance.netWage,
+      'hourlyWage': ?instance.hourlyWage,
+      'overTimeWage': ?instance.overTimeWage,
+      'accountNumber': ?instance.accountNumber,
+      'accountHolderName': ?instance.accountHolderName,
+      'bankName': ?instance.bankName,
+      'swiftCode': ?instance.swiftCode,
     };
 
 MonthlyPayrollRequest _$MonthlyPayrollRequestFromJson(
-        Map<String, dynamic> json) =>
-    MonthlyPayrollRequest(
-      month: (json['month'] as num?)?.toInt(),
-      year: (json['year'] as num?)?.toInt(),
-      guardId: json['guardId'] as String?,
-    );
+  Map<String, dynamic> json,
+) => MonthlyPayrollRequest(
+  month: (json['month'] as num?)?.toInt(),
+  year: (json['year'] as num?)?.toInt(),
+  guardId: json['guardId'] as String?,
+  page: (json['page'] as num?)?.toInt(),
+  limit: (json['limit'] as num?)?.toInt(),
+);
 
 Map<String, dynamic> _$MonthlyPayrollRequestToJson(
-        MonthlyPayrollRequest instance) =>
-    <String, dynamic>{
-      if (instance.month case final value?) 'month': value,
-      if (instance.year case final value?) 'year': value,
-      if (instance.guardId case final value?) 'guardId': value,
-    };
+  MonthlyPayrollRequest instance,
+) => <String, dynamic>{
+  'month': ?instance.month,
+  'year': ?instance.year,
+  'guardId': ?instance.guardId,
+  'page': ?instance.page,
+  'limit': ?instance.limit,
+};
+
+BulkMonthlyPayrollRequest _$BulkMonthlyPayrollRequestFromJson(
+  Map<String, dynamic> json,
+) => BulkMonthlyPayrollRequest(
+  month: (json['month'] as num?)?.toInt(),
+  year: (json['year'] as num?)?.toInt(),
+  guardId: json['guardId'] as String?,
+  page: (json['page'] as num?)?.toInt(),
+  limit: (json['limit'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$BulkMonthlyPayrollRequestToJson(
+  BulkMonthlyPayrollRequest instance,
+) => <String, dynamic>{
+  'month': ?instance.month,
+  'year': ?instance.year,
+  'guardId': ?instance.guardId,
+  'page': ?instance.page,
+  'limit': ?instance.limit,
+};
 
 ReleasePayrollRequest _$ReleasePayrollRequestFromJson(
-        Map<String, dynamic> json) =>
-    ReleasePayrollRequest(
-      month: (json['month'] as num?)?.toInt(),
-      year: (json['year'] as num?)?.toInt(),
-      guardId: json['guardId'] as String?,
-      overtimeMinutes: (json['overtimeMinutes'] as num?)?.toInt(),
-      notes: json['notes'] as String?,
-      bonus: (json['bonus'] as num?)?.toInt(),
-      accountNumber: json['accountNumber'] as String?,
-      accountHolderName: json['accountHolderName'] as String?,
-      bankName: json['bankName'] as String?,
-      swiftCode: json['swiftCode'] as String?,
-    );
+  Map<String, dynamic> json,
+) => ReleasePayrollRequest(
+  month: (json['month'] as num?)?.toInt(),
+  year: (json['year'] as num?)?.toInt(),
+  guardId: json['guardId'] as String?,
+  overtimeMinutes: (json['overtimeMinutes'] as num?)?.toInt(),
+  notes: json['notes'] as String?,
+  bonus: (json['bonus'] as num?)?.toInt(),
+  accountNumber: json['accountNumber'] as String?,
+  accountHolderName: json['accountHolderName'] as String?,
+  bankName: json['bankName'] as String?,
+  swiftCode: json['swiftCode'] as String?,
+);
 
 Map<String, dynamic> _$ReleasePayrollRequestToJson(
-        ReleasePayrollRequest instance) =>
-    <String, dynamic>{
-      if (instance.month case final value?) 'month': value,
-      if (instance.year case final value?) 'year': value,
-      if (instance.guardId case final value?) 'guardId': value,
-      if (instance.overtimeMinutes case final value?) 'overtimeMinutes': value,
-      if (instance.notes case final value?) 'notes': value,
-      if (instance.bonus case final value?) 'bonus': value,
-      if (instance.accountNumber case final value?) 'accountNumber': value,
-      if (instance.accountHolderName case final value?)
-        'accountHolderName': value,
-      if (instance.bankName case final value?) 'bankName': value,
-      if (instance.swiftCode case final value?) 'swiftCode': value,
-    };
+  ReleasePayrollRequest instance,
+) => <String, dynamic>{
+  'month': ?instance.month,
+  'year': ?instance.year,
+  'guardId': ?instance.guardId,
+  'overtimeMinutes': ?instance.overtimeMinutes,
+  'notes': ?instance.notes,
+  'bonus': ?instance.bonus,
+  'accountNumber': ?instance.accountNumber,
+  'accountHolderName': ?instance.accountHolderName,
+  'bankName': ?instance.bankName,
+  'swiftCode': ?instance.swiftCode,
+};
+
+UpdateSalaryRequest _$UpdateSalaryRequestFromJson(Map<String, dynamic> json) =>
+    UpdateSalaryRequest(
+      month: (json['month'] as num?)?.toInt(),
+      year: (json['year'] as num?)?.toInt(),
+    );
+
+Map<String, dynamic> _$UpdateSalaryRequestToJson(
+  UpdateSalaryRequest instance,
+) => <String, dynamic>{'month': ?instance.month, 'year': ?instance.year};

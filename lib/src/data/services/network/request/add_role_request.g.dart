@@ -17,7 +17,7 @@ AddRoleRequest _$AddRoleRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$AddRoleRequestToJson(AddRoleRequest instance) =>
     <String, dynamic>{
-      if (instance.roleId case final value?) 'roleId': value,
-      if (instance.roleName case final value?) 'roleName': value,
-      if (instance.permissionIds case final value?) 'permissionIds': value,
+      'roleId': ?instance.roleId,
+      'roleName': ?instance.roleName,
+      'permissionIds': ?instance.permissionIds,
     };

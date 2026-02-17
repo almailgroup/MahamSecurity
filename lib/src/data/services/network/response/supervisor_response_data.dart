@@ -36,8 +36,7 @@ class SupervisorResponseData extends Equatable {
   Map<String, dynamic> toJson() => _$SupervisorResponseDataToJson(this);
 
   @override
-  List<Object?> get props => [
-    id, name, email, mobile, profileImage, isActive, companyId, packageId, roleId, ];
+  List<Object?> get props => [id, name, email, mobile, profileImage, isActive, companyId, packageId, roleId];
 
   SupervisorResponseData copyWith({
     String? id,

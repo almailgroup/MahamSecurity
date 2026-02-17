@@ -7,26 +7,26 @@ part of 'permission_list_response.dart';
 // **************************************************************************
 
 PermissionListResponse _$PermissionListResponseFromJson(
-        Map<String, dynamic> json) =>
-    PermissionListResponse(
-      guardType: (json['Guard Type'] as List<dynamic>?)
-          ?.map((e) => PermissionData.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      guard: (json['Guard'] as List<dynamic>?)
-          ?.map((e) => PermissionData.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      site: (json['Site'] as List<dynamic>?)
-          ?.map((e) => PermissionData.fromJson(e as Map<String, dynamic>))
-          .toList(),
-    );
+  Map<String, dynamic> json,
+) => PermissionListResponse(
+  guardType: (json['Guard Type'] as List<dynamic>?)
+      ?.map((e) => PermissionData.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  guard: (json['Guard'] as List<dynamic>?)
+      ?.map((e) => PermissionData.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  site: (json['Site'] as List<dynamic>?)
+      ?.map((e) => PermissionData.fromJson(e as Map<String, dynamic>))
+      .toList(),
+);
 
 Map<String, dynamic> _$PermissionListResponseToJson(
-        PermissionListResponse instance) =>
-    <String, dynamic>{
-      'Guard Type': instance.guardType,
-      'Guard': instance.guard,
-      'Site': instance.site,
-    };
+  PermissionListResponse instance,
+) => <String, dynamic>{
+  'Guard Type': instance.guardType,
+  'Guard': instance.guard,
+  'Site': instance.site,
+};
 
 PermissionData _$PermissionDataFromJson(Map<String, dynamic> json) =>
     PermissionData(
