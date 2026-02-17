@@ -73,7 +73,6 @@ class AppBlocObserver extends BlocObserver {
 
     // Check that context contains material widget to properly show error widgets.
     debugCheckHasMaterialLocalizations(overlayContext!);
-
     switch (error) {
       case NetworkConnectionException():
         showErrorMessage(context: overlayContext, content: localizations.internetErrorDescription);

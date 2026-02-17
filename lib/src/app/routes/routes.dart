@@ -5,8 +5,10 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
+import 'package:security_saas/src/data/services/network/request/legal_data_request.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
+import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/data/services/network/response/supervisor_response_data.dart';
@@ -15,6 +17,9 @@ import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/ui/attendance/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/common/location_provider/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/view_attendance_info_screen.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/options/bank_bonus_overtime/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/options/process_payroll/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/options/review_all_employees/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/create_pay_slip/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
@@ -24,6 +29,8 @@ import 'package:security_saas/src/presentation/ui/profile/options/leave/leave_vi
 import 'package:security_saas/src/presentation/ui/profile/options/payslips/payslips_details/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/add_role/add_role_view.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/role_list_view.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/task/task_details/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/common_setting/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/create_ticket/create_ticket_view.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/ticket_conversation_view.dart';
 import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/widgets/widgets.dart';
@@ -34,9 +41,9 @@ extension BuildContextExtension on BuildContext {
 
 class AppRoutes with ChangeNotifier {
   AppRoutes({required this.navigatorKey, bool userAuthorized = false})
-    : _userAuthorized = userAuthorized,
-      _hasForceUpdate = false,
-      _isUnderMaintenance = false;
+      : _userAuthorized = userAuthorized,
+        _hasForceUpdate = false,
+        _isUnderMaintenance = false;
 
   final GlobalKey<NavigatorState> navigatorKey;
   bool _userAuthorized;
@@ -260,6 +267,16 @@ class AppRoutes with ChangeNotifier {
                     builder: (context, state) => const TaskListScreen(),
                     routes: [
                       GoRoute(
+                        path: 'task-details',
+                        builder: (context, state) {
+                          TaskDetailsArgs? args;
+                          if (state.extra is TaskDetailsArgs) {
+                            args = state.extra as TaskDetailsArgs;
+                          }
+                          return TaskDetailsView(args: args);
+                        },
+                      ),
+                      GoRoute(
                         path: 'add-task',
                         builder: (context, state) {
                           TaskResponseData? data;
@@ -338,6 +355,114 @@ class AppRoutes with ChangeNotifier {
                             },
                           ),
                         ],
+                      ),
+                    ],
+                  ),
+
+                  ///support ticket
+                  GoRoute(
+                    path: 'ticket-list',
+                    builder: (context, state) => const TicketListView(),
+                    routes: [
+                      GoRoute(
+                        path: 'create-ticket',
+                        builder: (context, state) {
+                          return const CreateTicketView();
+                        },
+                      ),
+                      GoRoute(
+                        path: 'ticket-conversation',
+                        builder: (context, state) {
+                          TicketConversationArgument? data;
+                          if (state.extra is TicketConversationArgument?) {
+                            data = state.extra as TicketConversationArgument?;
+                          }
+                          return TicketConversationView(args: data);
+                        },
+                      ),
+                    ],
+                  ),
+
+                  ///complaints
+                  GoRoute(
+                    path: 'complaint',
+                    builder: (context, state) => const ComplaintListScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'update-complaint',
+                        builder: (context, state) {
+                          ComplaintResponseData? data;
+                          if (state.extra is ComplaintResponseData) {
+                            data = state.extra as ComplaintResponseData;
+                          }
+                          return UpdateComplaintView(args: data ?? const ComplaintResponseData());
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'complaint-details',
+                        builder: (context, state) {
+                          ComplaintResponseData? data;
+                          if (state.extra is ComplaintResponseData) {
+                            data = state.extra as ComplaintResponseData;
+                          }
+                          return ComplaintDetailsView(args: data ?? const ComplaintResponseData());
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                          GoRoute(
+                            path: 'update-complaint',
+                            builder: (context, state) {
+                              ComplaintResponseData? data;
+                              if (state.extra is ComplaintResponseData) {
+                                data = state.extra as ComplaintResponseData;
+                              }
+                              return UpdateComplaintView(args: data ?? const ComplaintResponseData());
+                            },
+                            routes: [
+                              GoRoute(
+                                path: 'document-view',
+                                builder: (context, state) {
+                                  String? filePath;
+                                  if (state.extra is String) {
+                                    filePath = state.extra as String;
+                                  }
+                                  return DocumentView(filePath: filePath ?? '');
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'document-view',
+                        builder: (context, state) {
+                          String? filePath;
+                          if (state.extra is String) {
+                            filePath = state.extra as String;
+                          }
+                          return DocumentView(filePath: filePath ?? '');
+                        },
                       ),
                     ],
                   ),
@@ -514,6 +639,16 @@ class AppRoutes with ChangeNotifier {
                       return GuardEntryScreen(args: data);
                     },
                     routes: [
+                      GoRoute(
+                        path: 'document-view',
+                        builder: (context, state) {
+                          String? filePath;
+                          if (state.extra is String) {
+                            filePath = state.extra as String;
+                          }
+                          return DocumentView(filePath: filePath ?? '', isPdfFromStorage: true);
+                        },
+                      ),
                       GoRoute(path: 'location-view', builder: (context, state) => const LocationView()),
                       GoRoute(
                         path: 'common-list',
@@ -656,6 +791,16 @@ class AppRoutes with ChangeNotifier {
                 builder: (context, state) => const TaskListScreen(),
                 routes: [
                   GoRoute(
+                    path: 'task-details',
+                    builder: (context, state) {
+                      TaskDetailsArgs? args;
+                      if (state.extra is TaskDetailsArgs) {
+                        args = state.extra as TaskDetailsArgs;
+                      }
+                      return TaskDetailsView(args: args);
+                    },
+                  ),
+                  GoRoute(
                     path: 'add-task',
                     builder: (context, state) {
                       TaskResponseData? data;
@@ -744,7 +889,13 @@ class AppRoutes with ChangeNotifier {
                       ///create manual attendance view
                       GoRoute(
                         path: 'create-manual-attendance',
-                        builder: (context, state) => const AddManualAttendanceView(),
+                        builder: (context, state) {
+                          ViewAttendanceInfoArgs? data;
+                          if (state.extra is ViewAttendanceInfoArgs?) {
+                            data = state.extra as ViewAttendanceInfoArgs?;
+                          }
+                          return AddManualAttendanceView(args: data);
+                        },
                         routes: [
                           GoRoute(
                             path: 'common-list',
@@ -769,6 +920,31 @@ class AppRoutes with ChangeNotifier {
                           }
                           return ViewAttendanceInfoScreen(args: data);
                         },
+                        routes: [
+                          ///create manual attendance view
+                          GoRoute(
+                            path: 'create-manual-attendance',
+                            builder: (context, state) {
+                              ViewAttendanceInfoArgs? data;
+                              if (state.extra is ViewAttendanceInfoArgs?) {
+                                data = state.extra as ViewAttendanceInfoArgs?;
+                              }
+                              return AddManualAttendanceView(args: data);
+                            },
+                            routes: [
+                              GoRoute(
+                                path: 'common-list',
+                                builder: (context, state) {
+                                  CommonListArgs? data;
+                                  if (state.extra is CommonListArgs?) {
+                                    data = state.extra as CommonListArgs?;
+                                  }
+                                  return CommonListScreen(args: data);
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -780,7 +956,13 @@ class AppRoutes with ChangeNotifier {
                     routes: [
                       GoRoute(
                         path: 'apply-leave',
-                        builder: (context, state) => const ApplyLeaveScreen(),
+                        builder: (context, state) {
+                          LeaveResponseData? data;
+                          if (state.extra is LeaveResponseData?) {
+                            data = state.extra as LeaveResponseData?;
+                          }
+                          return ApplyLeaveScreen(args: data);
+                        },
                         routes: [
                           GoRoute(
                             path: 'common-list',
@@ -963,6 +1145,58 @@ class AppRoutes with ChangeNotifier {
                     builder: (context, state) => const PayrollListScreen(),
                     routes: [
                       GoRoute(
+                        path: 'manage-payslips',
+                        builder: (context, state) {
+                          /*CreatePaySlipArgs? data;
+                          if (state.extra is CreatePaySlipArgs?) {
+                            data = state.extra as CreatePaySlipArgs?;
+                          }*/
+                          return const ManagePayslipsView();
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'leave-summary',
+                            builder: (context, state) {
+                              LeaveSummaryArgs? args;
+                              if (state.extra is LeaveSummaryArgs?) {
+                                args = state.extra as LeaveSummaryArgs?;
+                              }
+                              return LeaveSummaryView(args: args);
+                            },
+                          ),
+                          GoRoute(
+                            path: 'review-all-employees',
+                            builder: (context, state) {
+                              MonthlySalaryArgs? data;
+                              if (state.extra is MonthlySalaryArgs?) {
+                                data = state.extra as MonthlySalaryArgs?;
+                              }
+                              return ReviewAllEmployeesView(args: data);
+                            },
+                          ),
+                          GoRoute(
+                            path: 'bank-bonus-overtime',
+                            builder: (context, state) {
+                              BankBonusOvertimeArgs? data;
+                              if (state.extra is BankBonusOvertimeArgs?) {
+                                data = state.extra as BankBonusOvertimeArgs?;
+                              }
+                              return BankBonusOvertimeListScreen(args: data);
+                            },
+                          ),
+                          GoRoute(
+                            path: 'process-payroll',
+                            builder: (context, state) {
+                              ProcessPayrollArgs? data;
+                              if (state.extra is ProcessPayrollArgs?) {
+                                data = state.extra as ProcessPayrollArgs?;
+                              }
+                              return ProcessPayrollScreen(args: data);
+                            },
+                          ),
+                        ],
+                      ),
+                      GoRoute(
                         path: 'add-payroll',
                         builder: (context, state) {
                           PayrollResponseData? data;
@@ -1116,6 +1350,16 @@ class AppRoutes with ChangeNotifier {
                           return GuardEntryScreen(args: data);
                         },
                         routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '', isPdfFromStorage: true);
+                            },
+                          ),
                           GoRoute(path: 'location-view', builder: (context, state) => const LocationView()),
                           GoRoute(
                             path: 'common-list',
@@ -1215,6 +1459,16 @@ class AppRoutes with ChangeNotifier {
                     path: 'task-list',
                     builder: (context, state) => const TaskListScreen(),
                     routes: [
+                      GoRoute(
+                        path: 'task-details',
+                        builder: (context, state) {
+                          TaskDetailsArgs? args;
+                          if (state.extra is TaskDetailsArgs) {
+                            args = state.extra as TaskDetailsArgs;
+                          }
+                          return TaskDetailsView(args: args);
+                        },
+                      ),
                       GoRoute(
                         path: 'add-task',
                         builder: (context, state) {
@@ -1467,6 +1721,33 @@ class AppRoutes with ChangeNotifier {
                 ],
               ),
 
+              GoRoute(
+                path: 'legal',
+                builder: (context, state) => const LegalDataView(),
+                routes: [
+                  GoRoute(
+                    path: 'add-legal-data',
+                    builder: (context, state) {
+                      LegalDataRequest? data;
+                      if (state.extra is LegalDataRequest?) {
+                        data = state.extra as LegalDataRequest?;
+                      }
+                      return AddLegalDataView(args: data);
+                    },
+                  ),
+                  GoRoute(
+                    path: 'legal-data-details',
+                    builder: (context, state) {
+                      LegalDataRequest? data;
+                      if (state.extra is LegalDataRequest?) {
+                        data = state.extra as LegalDataRequest?;
+                      }
+                      return LegalDataDetailsView(args: data);
+                    },
+                  ),
+                ],
+              ),
+
               ///holiday setting
               GoRoute(
                 path: 'holiday-setting',
@@ -1511,6 +1792,16 @@ class AppRoutes with ChangeNotifier {
 
               /// availability setting
               GoRoute(path: 'availability-setting', builder: (context, state) => const AvailabilitySettingView()),
+              GoRoute(
+                path: 'common-setting',
+                builder: (context, state) {
+                  UpdateAttendanceSettingArgs? args;
+                  if (state.extra is UpdateAttendanceSettingArgs?) {
+                    args = state.extra as UpdateAttendanceSettingArgs?;
+                  }
+                  return CommonSettingView(args: args);
+                },
+              ),
 
               ///company setting screen
               GoRoute(
