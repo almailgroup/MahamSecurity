@@ -2359,6 +2359,26 @@ class AppLocalizations {
     return Intl.message('Active', name: 'active', desc: '', args: []);
   }
 
+  /// `Please active the guard in order to delete`
+  String get activeGuardDesc {
+    return Intl.message(
+      'Please active the guard in order to delete',
+      name: 'activeGuardDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please active site to delete.`
+  String get pleaseActiveSiteToDelete {
+    return Intl.message(
+      'Please active site to delete.',
+      name: 'pleaseActiveSiteToDelete',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Are you sure want to {value}?`
   String activeInactiveGuardDesc(Object value) {
     return Intl.message(
@@ -4699,9 +4719,9 @@ class AppLocalizations {
     return Intl.message('Select Role', name: 'selectRole', desc: '', args: []);
   }
 
-  /// `Mobile:`
+  /// `Mobile`
   String get mobile {
-    return Intl.message('Mobile:', name: 'mobile', desc: '', args: []);
+    return Intl.message('Mobile', name: 'mobile', desc: '', args: []);
   }
 
   /// `Vehicle no:`
@@ -5279,10 +5299,10 @@ class AppLocalizations {
     return Intl.message('Today sites', name: 'todaySites', desc: '', args: []);
   }
 
-  /// `Total Guards`
+  /// `Total\nGuards`
   String get totalGuards {
     return Intl.message(
-      'Total Guards',
+      'Total\nGuards',
       name: 'totalGuards',
       desc: '',
       args: [],
@@ -6309,23 +6329,13 @@ class AppLocalizations {
     return Intl.message('OUT missing', name: 'outMissing', desc: '', args: []);
   }
 
-  /// `Created by Guard`
-  String get createdByGuard {
+  /// `Created by {name}`
+  String createdBy(Object name) {
     return Intl.message(
-      'Created by Guard',
-      name: 'createdByGuard',
+      'Created by $name',
+      name: 'createdBy',
       desc: '',
-      args: [],
-    );
-  }
-
-  /// `Created by you`
-  String get createdByYou {
-    return Intl.message(
-      'Created by you',
-      name: 'createdByYou',
-      desc: '',
-      args: [],
+      args: [name],
     );
   }
 
@@ -6459,6 +6469,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Main Features`
+  String get mainFeatures {
+    return Intl.message(
+      'Main Features',
+      name: 'mainFeatures',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `You cannot edit running or past schedules.`
   String get youCannotEditRunningOrPastSchedules {
     return Intl.message(
@@ -6484,6 +6504,46 @@ class AppLocalizations {
     return Intl.message(
       'Are you sure want to check-out?',
       name: 'areYouSureWantToCheckout',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Applied`
+  String get leaveApplied {
+    return Intl.message(
+      'Leave Applied',
+      name: 'leaveApplied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Approved`
+  String get leaveApproved {
+    return Intl.message(
+      'Leave Approved',
+      name: 'leaveApproved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Rejected`
+  String get leaveRejected {
+    return Intl.message(
+      'Leave Rejected',
+      name: 'leaveRejected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scheduling Created`
+  String get schedulingCreated {
+    return Intl.message(
+      'Scheduling Created',
+      name: 'schedulingCreated',
       desc: '',
       args: [],
     );
@@ -6518,6 +6578,1692 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Sorry, you don't have permission to view the dashboard.`
+  String get sorryYouDontHavePermissionToViewTheDashboard {
+    return Intl.message(
+      'Sorry, you don\'t have permission to view the dashboard.',
+      name: 'sorryYouDontHavePermissionToViewTheDashboard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Supervisor`
+  String get supervisor {
+    return Intl.message('Supervisor', name: 'supervisor', desc: '', args: []);
+  }
+
+  /// `you`
+  String get you {
+    return Intl.message('you', name: 'you', desc: '', args: []);
+  }
+
+  /// `Sorry, you don't have permission to view the instruction list.`
+  String get sorryYouDontHavePermissionToViewTheInstructionList {
+    return Intl.message(
+      'Sorry, you don\'t have permission to view the instruction list.',
+      name: 'sorryYouDontHavePermissionToViewTheInstructionList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sorry, you don't have permission to view the instruction.`
+  String get sorryYouDontHavePermissionToViewTheInstruction {
+    return Intl.message(
+      'Sorry, you don\'t have permission to view the instruction.',
+      name: 'sorryYouDontHavePermissionToViewTheInstruction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Dark Mode`
+  String get darkMode {
+    return Intl.message('Dark Mode', name: 'darkMode', desc: '', args: []);
+  }
+
+  /// `Light Mode`
+  String get lightMode {
+    return Intl.message('Light Mode', name: 'lightMode', desc: '', args: []);
+  }
+
+  /// `Change Theme`
+  String get changeTheme {
+    return Intl.message(
+      'Change Theme',
+      name: 'changeTheme',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy Policy`
+  String get privacyPolicy {
+    return Intl.message(
+      'Privacy Policy',
+      name: 'privacyPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Terms and Conditions`
+  String get termsAndConditions {
+    return Intl.message(
+      'Terms and Conditions',
+      name: 'termsAndConditions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `End User License`
+  String get endUserLicense {
+    return Intl.message(
+      'End User License',
+      name: 'endUserLicense',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter your {title}`
+  String pleaseEnterYourTitle(Object title) {
+    return Intl.message(
+      'Please enter your $title',
+      name: 'pleaseEnterYourTitle',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `Describe your legal data`
+  String get describeYourLegalData {
+    return Intl.message(
+      'Describe your legal data',
+      name: 'describeYourLegalData',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Legal Data`
+  String get legalData {
+    return Intl.message('Legal Data', name: 'legalData', desc: '', args: []);
+  }
+
+  /// `No task details found!`
+  String get noTaskDetailsFound {
+    return Intl.message(
+      'No task details found!',
+      name: 'noTaskDetailsFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task detail delete successfully`
+  String get taskDetailDeleteSuccessfully {
+    return Intl.message(
+      'Task detail delete successfully',
+      name: 'taskDetailDeleteSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{title} not available at the moment. Please check back later.`
+  String legalDataPlaceholder(Object title) {
+    return Intl.message(
+      '$title not available at the moment. Please check back later.',
+      name: 'legalDataPlaceholder',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `Reason: {rejectionReason}`
+  String reasonRejection(Object rejectionReason) {
+    return Intl.message(
+      'Reason: $rejectionReason',
+      name: 'reasonRejection',
+      desc: '',
+      args: [rejectionReason],
+    );
+  }
+
+  /// `Task Details`
+  String get taskDetails {
+    return Intl.message(
+      'Task Details',
+      name: 'taskDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manage Payslips`
+  String get managePayslips {
+    return Intl.message(
+      'Manage Payslips',
+      name: 'managePayslips',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Process Payroll`
+  String get processPayroll {
+    return Intl.message(
+      'Process Payroll',
+      name: 'processPayroll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Review All Employees`
+  String get reviewAllEmployees {
+    return Intl.message(
+      'Review All Employees',
+      name: 'reviewAllEmployees',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave \nSummary`
+  String get leaveSummary {
+    return Intl.message(
+      'Leave \nSummary',
+      name: 'leaveSummary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bonus and \nOvertime`
+  String get bonusAndOvertime {
+    return Intl.message(
+      'Bonus and \nOvertime',
+      name: 'bonusAndOvertime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Guard Payables`
+  String get guardPayables {
+    return Intl.message(
+      'Guard Payables',
+      name: 'guardPayables',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `To\npay(Guard)`
+  String get toPayguard {
+    return Intl.message(
+      'To\npay(Guard)',
+      name: 'toPayguard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bank\nTransfer`
+  String get bankTransfer {
+    return Intl.message(
+      'Bank\nTransfer',
+      name: 'bankTransfer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Summary`
+  String get leaveSummaryLabel {
+    return Intl.message(
+      'Leave Summary',
+      name: 'leaveSummaryLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Approved Date`
+  String get approvedDate {
+    return Intl.message(
+      'Approved Date',
+      name: 'approvedDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bank \nDetails`
+  String get bankDetailsNextLineTitle {
+    return Intl.message(
+      'Bank \nDetails',
+      name: 'bankDetailsNextLineTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Date`
+  String get leaveDate {
+    return Intl.message('Leave Date', name: 'leaveDate', desc: '', args: []);
+  }
+
+  /// `Monthly Salary Summary`
+  String get monthlySalarySummary {
+    return Intl.message(
+      'Monthly Salary Summary',
+      name: 'monthlySalarySummary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No monthly salary summary found!`
+  String get noMonthlySalarySummaryFound {
+    return Intl.message(
+      'No monthly salary summary found!',
+      name: 'noMonthlySalarySummaryFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No Bank details found for selected month and year`
+  String get noBankDetails {
+    return Intl.message(
+      'No Bank details found for selected month and year',
+      name: 'noBankDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No Bonus/Overtime details found for selected month and year`
+  String get noBonusDetails {
+    return Intl.message(
+      'No Bonus/Overtime details found for selected month and year',
+      name: 'noBonusDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please try selecting a different month or year`
+  String get noBankBonusDetailsDesc {
+    return Intl.message(
+      'Please try selecting a different month or year',
+      name: 'noBankBonusDetailsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Overtime`
+  String get overtime {
+    return Intl.message('Overtime', name: 'overtime', desc: '', args: []);
+  }
+
+  /// `Please try again later!`
+  String get pleaseTryAgainLater {
+    return Intl.message(
+      'Please try again later!',
+      name: 'pleaseTryAgainLater',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No Payslips Data`
+  String get noPayslipsData {
+    return Intl.message(
+      'No Payslips Data',
+      name: 'noPayslipsData',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No Salary Data`
+  String get noSalaryData {
+    return Intl.message(
+      'No Salary Data',
+      name: 'noSalaryData',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This guard's joining date is {joiningDate}, so no salary data is available.`
+  String thisGuardHasNotJoinedYetSoNoSalaryData(Object joiningDate) {
+    return Intl.message(
+      'This guard\'s joining date is $joiningDate, so no salary data is available.',
+      name: 'thisGuardHasNotJoinedYetSoNoSalaryData',
+      desc: '',
+      args: [joiningDate],
+    );
+  }
+
+  /// `This guard joined recently, so no salary data is available.`
+  String get thisGuardJoinedRecentlySoNoSalaryDataIsAvailable {
+    return Intl.message(
+      'This guard joined recently, so no salary data is available.',
+      name: 'thisGuardJoinedRecentlySoNoSalaryDataIsAvailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave updated successfully!`
+  String get leaveUpdatedSuccessfully {
+    return Intl.message(
+      'Leave updated successfully!',
+      name: 'leaveUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No guards found for payroll for the selected month and year`
+  String get noProcessPayroll {
+    return Intl.message(
+      'No guards found for payroll for the selected month and year',
+      name: 'noProcessPayroll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Payslip Released`
+  String get payslipReleased {
+    return Intl.message(
+      'Payslip Released',
+      name: 'payslipReleased',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Email Sent`
+  String get emailSent {
+    return Intl.message('Email Sent', name: 'emailSent', desc: '', args: []);
+  }
+
+  /// `Release Payslips`
+  String get releasePayslips {
+    return Intl.message(
+      'Release Payslips',
+      name: 'releasePayslips',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Send Payslips by Email`
+  String get sendPayslipsByEmail {
+    return Intl.message(
+      'Send Payslips by Email',
+      name: 'sendPayslipsByEmail',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please select purpose of visit`
+  String get pleaseSelectPurposeOfVisit {
+    return Intl.message(
+      'Please select purpose of visit',
+      name: 'pleaseSelectPurposeOfVisit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit leave`
+  String get editLeave {
+    return Intl.message('Edit leave', name: 'editLeave', desc: '', args: []);
+  }
+
+  /// `The payslip for this month is not available.`
+  String get thePayslipForThisMonthIsNotAvailable {
+    return Intl.message(
+      'The payslip for this month is not available.',
+      name: 'thePayslipForThisMonthIsNotAvailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Filter`
+  String get filter {
+    return Intl.message('Filter', name: 'filter', desc: '', args: []);
+  }
+
+  /// `You can not change {name} from date.`
+  String dateNotChangeText(Object name) {
+    return Intl.message(
+      'You can not change $name from date.',
+      name: 'dateNotChangeText',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Bonus and Overtime`
+  String get bonusAndOvertimeTitle {
+    return Intl.message(
+      'Bonus and Overtime',
+      name: 'bonusAndOvertimeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select Status`
+  String get selectStatus {
+    return Intl.message(
+      'Select Status',
+      name: 'selectStatus',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `NO BANK DETAILS!`
+  String get noBankDetailsCaps {
+    return Intl.message(
+      'NO BANK DETAILS!',
+      name: 'noBankDetailsCaps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Complaint Raised`
+  String get complaintAdded {
+    return Intl.message(
+      'Complaint Raised',
+      name: 'complaintAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Support Ticket Closed`
+  String get supportTicketClosed {
+    return Intl.message(
+      'Support Ticket Closed',
+      name: 'supportTicketClosed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Assigned`
+  String get leaveAssigned {
+    return Intl.message(
+      'Leave Assigned',
+      name: 'leaveAssigned',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear Filters`
+  String get clearFilters {
+    return Intl.message(
+      'Clear Filters',
+      name: 'clearFilters',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Common Setting`
+  String get commonSetting {
+    return Intl.message(
+      'Common Setting',
+      name: 'commonSetting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Attendance Days`
+  String get attendanceDays {
+    return Intl.message(
+      'Attendance Days',
+      name: 'attendanceDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter attendance days`
+  String get pleaseEnterAttendanceDays {
+    return Intl.message(
+      'Please enter attendance days',
+      name: 'pleaseEnterAttendanceDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Guard Joining Date: `
+  String get guardJoiningDate {
+    return Intl.message(
+      'Guard Joining Date: ',
+      name: 'guardJoiningDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The guard was remove on {deleteDate}, before their joining date of {joinDate}.`
+  String guardJoiningDateIsAfterTodayDateDesc(
+    Object deleteDate,
+    Object joinDate,
+  ) {
+    return Intl.message(
+      'The guard was remove on $deleteDate, before their joining date of $joinDate.',
+      name: 'guardJoiningDateIsAfterTodayDateDesc',
+      desc: '',
+      args: [deleteDate, joinDate],
+    );
+  }
+
+  /// `Please enable location services in settings.`
+  String get pleaseEnableLocationServicesInSettings {
+    return Intl.message(
+      'Please enable location services in settings.',
+      name: 'pleaseEnableLocationServicesInSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Setting updated successfully`
+  String get settingUpdatedSuccessfully {
+    return Intl.message(
+      'Setting updated successfully',
+      name: 'settingUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Successfully updated data`
+  String get successfullyUpdatedData {
+    return Intl.message(
+      'Successfully updated data',
+      name: 'successfullyUpdatedData',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `To change Task Status, please ensure you have checked in first.`
+  String get toChangeTaskStatusPleaseEnsureYouHaveCheckedIn {
+    return Intl.message(
+      'To change Task Status, please ensure you have checked in first.',
+      name: 'toChangeTaskStatusPleaseEnsureYouHaveCheckedIn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Guard Attach Document`
+  String get guardAttachDocument {
+    return Intl.message(
+      'Guard Attach Document',
+      name: 'guardAttachDocument',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Are you sure want to delete all notification?`
+  String get areYouSureWantToDeleteAllNotification {
+    return Intl.message(
+      'Are you sure want to delete all notification?',
+      name: 'areYouSureWantToDeleteAllNotification',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Are you sure want to delete notification?`
+  String get areYouSureWantToDeleteNotification {
+    return Intl.message(
+      'Are you sure want to delete notification?',
+      name: 'areYouSureWantToDeleteNotification',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `List of Dates`
+  String get listOfDates {
+    return Intl.message(
+      'List of Dates',
+      name: 'listOfDates',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Acc: {accountNumber}`
+  String account(Object accountNumber) {
+    return Intl.message(
+      'Acc: $accountNumber',
+      name: 'account',
+      desc: '',
+      args: [accountNumber],
+    );
+  }
+
+  /// `Name: {accountHolderName}`
+  String accountName(Object accountHolderName) {
+    return Intl.message(
+      'Name: $accountHolderName',
+      name: 'accountName',
+      desc: '',
+      args: [accountHolderName],
+    );
+  }
+
+  /// `Bank: {bankName}`
+  String bankAccountName(Object bankName) {
+    return Intl.message(
+      'Bank: $bankName',
+      name: 'bankAccountName',
+      desc: '',
+      args: [bankName],
+    );
+  }
+
+  /// `Swift: {swiftCode}`
+  String swift(Object swiftCode) {
+    return Intl.message(
+      'Swift: $swiftCode',
+      name: 'swift',
+      desc: '',
+      args: [swiftCode],
+    );
+  }
+
+  /// `Department`
+  String get department {
+    return Intl.message('Department', name: 'department', desc: '', args: []);
+  }
+
+  /// `Leaves`
+  String get leaves {
+    return Intl.message('Leaves', name: 'leaves', desc: '', args: []);
+  }
+
+  /// `Total: {total}`
+  String total(Object total) {
+    return Intl.message(
+      'Total: $total',
+      name: 'total',
+      desc: '',
+      args: [total],
+    );
+  }
+
+  /// `Paid: {paid}`
+  String paid(Object paid) {
+    return Intl.message('Paid: $paid', name: 'paid', desc: '', args: [paid]);
+  }
+
+  /// `Floater Leaves: {floaterLeave}`
+  String floaterLeaves(Object floaterLeave) {
+    return Intl.message(
+      'Floater Leaves: $floaterLeave',
+      name: 'floaterLeaves',
+      desc: '',
+      args: [floaterLeave],
+    );
+  }
+
+  /// `Unpaid: {unpaid}`
+  String unpaid(Object unpaid) {
+    return Intl.message(
+      'Unpaid: $unpaid',
+      name: 'unpaid',
+      desc: '',
+      args: [unpaid],
+    );
+  }
+
+  /// `Comp offs: {compsOff}`
+  String compOffsData(Object compsOff) {
+    return Intl.message(
+      'Comp offs: $compsOff',
+      name: 'compOffsData',
+      desc: '',
+      args: [compsOff],
+    );
+  }
+
+  /// `Salary Summary`
+  String get salarySummary {
+    return Intl.message(
+      'Salary Summary',
+      name: 'salarySummary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Basic Wage: {basicWage}`
+  String basicWageData(Object basicWage) {
+    return Intl.message(
+      'Basic Wage: $basicWage',
+      name: 'basicWageData',
+      desc: '',
+      args: [basicWage],
+    );
+  }
+
+  /// `(Per Day: {perDay})`
+  String perDay(Object perDay) {
+    return Intl.message(
+      '(Per Day: $perDay)',
+      name: 'perDay',
+      desc: '',
+      args: [perDay],
+    );
+  }
+
+  /// `Present Days Wage: {presentDaysWage}`
+  String presentDayWage(Object presentDaysWage) {
+    return Intl.message(
+      'Present Days Wage: $presentDaysWage',
+      name: 'presentDayWage',
+      desc: '',
+      args: [presentDaysWage],
+    );
+  }
+
+  /// `({totalPresentDays} days)`
+  String presentDays(Object totalPresentDays) {
+    return Intl.message(
+      '($totalPresentDays days)',
+      name: 'presentDays',
+      desc: '',
+      args: [totalPresentDays],
+    );
+  }
+
+  /// `Overtime: {overtime}`
+  String overtimeMin(Object overtime) {
+    return Intl.message(
+      'Overtime: $overtime',
+      name: 'overtimeMin',
+      desc: '',
+      args: [overtime],
+    );
+  }
+
+  /// ` ({overtimeMinutes})`
+  String overtimeWages(Object overtimeMinutes) {
+    return Intl.message(
+      ' ($overtimeMinutes)',
+      name: 'overtimeWages',
+      desc: '',
+      args: [overtimeMinutes],
+    );
+  }
+
+  /// `Bonus: {bonus}`
+  String bonusData(Object bonus) {
+    return Intl.message(
+      'Bonus: $bonus',
+      name: 'bonusData',
+      desc: '',
+      args: [bonus],
+    );
+  }
+
+  /// `Deduction: {deduction}`
+  String deduction(Object deduction) {
+    return Intl.message(
+      'Deduction: $deduction',
+      name: 'deduction',
+      desc: '',
+      args: [deduction],
+    );
+  }
+
+  /// `Net Salary: {netSalary}`
+  String netSalaryData(Object netSalary) {
+    return Intl.message(
+      'Net Salary: $netSalary',
+      name: 'netSalaryData',
+      desc: '',
+      args: [netSalary],
+    );
+  }
+
+  /// `Start Date :`
+  String get startDateTitle {
+    return Intl.message(
+      'Start Date :',
+      name: 'startDateTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `End Date :`
+  String get endDateTitle {
+    return Intl.message('End Date :', name: 'endDateTitle', desc: '', args: []);
+  }
+
+  /// `Task Type :`
+  String get taskTypeTitle {
+    return Intl.message(
+      'Task Type :',
+      name: 'taskTypeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Status :`
+  String get statusTitle {
+    return Intl.message('Status :', name: 'statusTitle', desc: '', args: []);
+  }
+
+  /// `Note :`
+  String get noteTitle {
+    return Intl.message('Note :', name: 'noteTitle', desc: '', args: []);
+  }
+
+  /// `{guardName} Guard`
+  String guardName(Object guardName) {
+    return Intl.message(
+      '$guardName Guard',
+      name: 'guardName',
+      desc: '',
+      args: [guardName],
+    );
+  }
+
+  /// `First Half`
+  String get firstHalf {
+    return Intl.message('First Half', name: 'firstHalf', desc: '', args: []);
+  }
+
+  /// `Second Half`
+  String get secondHalf {
+    return Intl.message('Second Half', name: 'secondHalf', desc: '', args: []);
+  }
+
+  /// `Full Day`
+  String get fullDay {
+    return Intl.message('Full Day', name: 'fullDay', desc: '', args: []);
+  }
+
+  /// `Admin`
+  String get admin {
+    return Intl.message('Admin', name: 'admin', desc: '', args: []);
+  }
+
+  /// `Sub Admin`
+  String get subAdmin {
+    return Intl.message('Sub Admin', name: 'subAdmin', desc: '', args: []);
+  }
+
+  /// `Company Management`
+  String get companyManagement {
+    return Intl.message(
+      'Company Management',
+      name: 'companyManagement',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Security Guard`
+  String get securityGuard {
+    return Intl.message(
+      'Security Guard',
+      name: 'securityGuard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Patrolling`
+  String get patrolling {
+    return Intl.message('Patrolling', name: 'patrolling', desc: '', args: []);
+  }
+
+  /// `Cleaning & Maintenance`
+  String get cleaningMaintenance {
+    return Intl.message(
+      'Cleaning & Maintenance',
+      name: 'cleaningMaintenance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sites Management`
+  String get sitesManagement {
+    return Intl.message(
+      'Sites Management',
+      name: 'sitesManagement',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `SOS Notification`
+  String get sosNotification {
+    return Intl.message(
+      'SOS Notification',
+      name: 'sosNotification',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task Status Update`
+  String get taskStatusUpdate {
+    return Intl.message(
+      'Task Status Update',
+      name: 'taskStatusUpdate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Approve Leave`
+  String get approveLeave {
+    return Intl.message(
+      'Approve Leave',
+      name: 'approveLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reject Leave`
+  String get rejectLeave {
+    return Intl.message(
+      'Reject Leave',
+      name: 'rejectLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Support Ticket`
+  String get supportTicket {
+    return Intl.message(
+      'Support Ticket',
+      name: 'supportTicket',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Support Ticket Chat`
+  String get supportTicketChat {
+    return Intl.message(
+      'Support Ticket Chat',
+      name: 'supportTicketChat',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Support Ticket Close`
+  String get supportTicketClose {
+    return Intl.message(
+      'Support Ticket Close',
+      name: 'supportTicketClose',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Applied On Behalf`
+  String get leaveAppliedOnBehalf {
+    return Intl.message(
+      'Leave Applied On Behalf',
+      name: 'leaveAppliedOnBehalf',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All`
+  String get all {
+    return Intl.message('All', name: 'all', desc: '', args: []);
+  }
+
+  /// `Cancelled`
+  String get cancelled {
+    return Intl.message('Cancelled', name: 'cancelled', desc: '', args: []);
+  }
+
+  /// `Comp Off`
+  String get compOff {
+    return Intl.message('Comp Off', name: 'compOff', desc: '', args: []);
+  }
+
+  /// `Visitor Log`
+  String get visitorLog {
+    return Intl.message('Visitor Log', name: 'visitorLog', desc: '', args: []);
+  }
+
+  /// `SOS`
+  String get sos {
+    return Intl.message('SOS', name: 'sos', desc: '', args: []);
+  }
+
+  /// `Shifting`
+  String get shifting {
+    return Intl.message('Shifting', name: 'shifting', desc: '', args: []);
+  }
+
+  /// `Assign Guard (Scheduling)`
+  String get assignGuardScheduling {
+    return Intl.message(
+      'Assign Guard (Scheduling)',
+      name: 'assignGuardScheduling',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Complaints`
+  String get complaints {
+    return Intl.message('Complaints', name: 'complaints', desc: '', args: []);
+  }
+
+  /// `Home`
+  String get home {
+    return Intl.message('Home', name: 'home', desc: '', args: []);
+  }
+
+  /// `Tasks/Logs`
+  String get taskslogs {
+    return Intl.message('Tasks/Logs', name: 'taskslogs', desc: '', args: []);
+  }
+
+  /// `Setting`
+  String get setting {
+    return Intl.message('Setting', name: 'setting', desc: '', args: []);
+  }
+
+  /// `Sunday`
+  String get sunday {
+    return Intl.message('Sunday', name: 'sunday', desc: '', args: []);
+  }
+
+  /// `Monday`
+  String get monday {
+    return Intl.message('Monday', name: 'monday', desc: '', args: []);
+  }
+
+  /// `Tuesday`
+  String get tuesday {
+    return Intl.message('Tuesday', name: 'tuesday', desc: '', args: []);
+  }
+
+  /// `Wednesday`
+  String get wednesday {
+    return Intl.message('Wednesday', name: 'wednesday', desc: '', args: []);
+  }
+
+  /// `Thursday`
+  String get thursday {
+    return Intl.message('Thursday', name: 'thursday', desc: '', args: []);
+  }
+
+  /// `Friday`
+  String get friday {
+    return Intl.message('Friday', name: 'friday', desc: '', args: []);
+  }
+
+  /// `Saturday`
+  String get saturday {
+    return Intl.message('Saturday', name: 'saturday', desc: '', args: []);
+  }
+
+  /// `Sun`
+  String get sun {
+    return Intl.message('Sun', name: 'sun', desc: '', args: []);
+  }
+
+  /// `Mon`
+  String get mon {
+    return Intl.message('Mon', name: 'mon', desc: '', args: []);
+  }
+
+  /// `Tue`
+  String get tue {
+    return Intl.message('Tue', name: 'tue', desc: '', args: []);
+  }
+
+  /// `Wed`
+  String get wed {
+    return Intl.message('Wed', name: 'wed', desc: '', args: []);
+  }
+
+  /// `Thu`
+  String get thu {
+    return Intl.message('Thu', name: 'thu', desc: '', args: []);
+  }
+
+  /// `Fri`
+  String get fri {
+    return Intl.message('Fri', name: 'fri', desc: '', args: []);
+  }
+
+  /// `Sat`
+  String get sat {
+    return Intl.message('Sat', name: 'sat', desc: '', args: []);
+  }
+
+  /// `Your Smart Security Companion`
+  String get yourSmartSecurityCompanion {
+    return Intl.message(
+      'Your Smart Security Companion',
+      name: 'yourSmartSecurityCompanion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stay connected, organized, and in control with powerful tools designed for today’s security personnel.`
+  String get stayConnectedOrganizedAndInControlWithPowerfulToolsDesigned {
+    return Intl.message(
+      'Stay connected, organized, and in control with powerful tools designed for today’s security personnel.',
+      name: 'stayConnectedOrganizedAndInControlWithPowerfulToolsDesigned',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Track & Manage Your Duty`
+  String get trackManageYourDuty {
+    return Intl.message(
+      'Track & Manage Your Duty',
+      name: 'trackManageYourDuty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clock in and out with precision, manage your daily shifts, and maintain a flawless attendance record with real-time GPS.`
+  String get clockInAndOutWithPrecisionManageYourDailyShifts {
+    return Intl.message(
+      'Clock in and out with precision, manage your daily shifts, and maintain a flawless attendance record with real-time GPS.',
+      name: 'clockInAndOutWithPrecisionManageYourDailyShifts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Secure Every Entry`
+  String get secureEveryEntry {
+    return Intl.message(
+      'Secure Every Entry',
+      name: 'secureEveryEntry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Log and monitor visitor check-ins digitally. Keep detailed records with instant access and accountability.`
+  String get logAndMonitorVisitorCheckinsDigitallyKeepDetailedRecordsWith {
+    return Intl.message(
+      'Log and monitor visitor check-ins digitally. Keep detailed records with instant access and accountability.',
+      name: 'logAndMonitorVisitorCheckinsDigitallyKeepDetailedRecordsWith',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `REJECTED`
+  String get rejected {
+    return Intl.message('REJECTED', name: 'rejected', desc: '', args: []);
+  }
+
+  /// `CANCELED`
+  String get canceled {
+    return Intl.message('CANCELED', name: 'canceled', desc: '', args: []);
+  }
+
+  /// `Complete`
+  String get complete {
+    return Intl.message('Complete', name: 'complete', desc: '', args: []);
+  }
+
+  /// `In-progress`
+  String get inprogress {
+    return Intl.message('In-progress', name: 'inprogress', desc: '', args: []);
+  }
+
+  /// `Closed`
+  String get closed {
+    return Intl.message('Closed', name: 'closed', desc: '', args: []);
+  }
+
+  /// `Responded`
+  String get responded {
+    return Intl.message('Responded', name: 'responded', desc: '', args: []);
+  }
+
+  /// `Daily`
+  String get daily {
+    return Intl.message('Daily', name: 'daily', desc: '', args: []);
+  }
+
+  /// `Weekly`
+  String get weekly {
+    return Intl.message('Weekly', name: 'weekly', desc: '', args: []);
+  }
+
+  /// `Payslip will be available once the salary is released.`
+  String get payslipWillBeAvailableOnceTheSalaryIsReleased {
+    return Intl.message(
+      'Payslip will be available once the salary is released.',
+      name: 'payslipWillBeAvailableOnceTheSalaryIsReleased',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The guard was deleted after completing just {deletedDayOfMonth} of the minimum {salarySettingDays} working days needed for salary eligibility.`
+  String theGuardWasDeletedAfterCompletingJustStatedDataDeletedDayOfMonthOf(
+    Object deletedDayOfMonth,
+    Object salarySettingDays,
+  ) {
+    return Intl.message(
+      'The guard was deleted after completing just $deletedDayOfMonth of the minimum $salarySettingDays working days needed for salary eligibility.',
+      name:
+          'theGuardWasDeletedAfterCompletingJustStatedDataDeletedDayOfMonthOf',
+      desc: '',
+      args: [deletedDayOfMonth, salarySettingDays],
+    );
+  }
+
+  /// `Guard to\nbe paid`
+  String get guardTonbePaid {
+    return Intl.message(
+      'Guard to\nbe paid',
+      name: 'guardTonbePaid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Password cannot be empty`
+  String get passwordCannotBeEmpty {
+    return Intl.message(
+      'Password cannot be empty',
+      name: 'passwordCannotBeEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Password must be at least 6 characters`
+  String get passwordMustBeAtLeast6Characters {
+    return Intl.message(
+      'Password must be at least 6 characters',
+      name: 'passwordMustBeAtLeast6Characters',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Email cannot be empty`
+  String get emailCannotBeEmpty {
+    return Intl.message(
+      'Email cannot be empty',
+      name: 'emailCannotBeEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter a valid email`
+  String get pleaseEnterAValidEmail {
+    return Intl.message(
+      'Please enter a valid email',
+      name: 'pleaseEnterAValidEmail',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Minimum {minLength} characters required.`
+  String minimumMinlengthCharactersRequired(Object minLength) {
+    return Intl.message(
+      'Minimum $minLength characters required.',
+      name: 'minimumMinlengthCharactersRequired',
+      desc: '',
+      args: [minLength],
+    );
+  }
+
+  /// `Maximum {maxLength} characters only allowed.`
+  String maximumMaxlengthCharactersOnlyAllowed(Object maxLength) {
+    return Intl.message(
+      'Maximum $maxLength characters only allowed.',
+      name: 'maximumMaxlengthCharactersOnlyAllowed',
+      desc: '',
+      args: [maxLength],
+    );
+  }
+
+  /// `Please enter a valid input.`
+  String get pleaseEnterAValidInput {
+    return Intl.message(
+      'Please enter a valid input.',
+      name: 'pleaseEnterAValidInput',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Minimum 2 character required`
+  String get minimum2CharacterRequired {
+    return Intl.message(
+      'Minimum 2 character required',
+      name: 'minimum2CharacterRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter valid day`
+  String get pleaseEnterValidDay {
+    return Intl.message(
+      'Please enter valid day',
+      name: 'pleaseEnterValidDay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter a value less than the maximum number of days in a year (e.g., 1-365 for a common year, 1-366 for a leap year).`
+  String get pleaseEnterAValueLessThanTheMaximumNumberOf {
+    return Intl.message(
+      'Please enter a value less than the maximum number of days in a year (e.g., 1-365 for a common year, 1-366 for a leap year).',
+      name: 'pleaseEnterAValueLessThanTheMaximumNumberOf',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Morning`
+  String get morning {
+    return Intl.message('Morning', name: 'morning', desc: '', args: []);
+  }
+
+  /// `Afternoon`
+  String get afternoon {
+    return Intl.message('Afternoon', name: 'afternoon', desc: '', args: []);
+  }
+
+  /// `Evening`
+  String get evening {
+    return Intl.message('Evening', name: 'evening', desc: '', args: []);
+  }
+
+  /// `Night`
+  String get night {
+    return Intl.message('Night', name: 'night', desc: '', args: []);
+  }
+
+  /// `Ok`
+  String get ok {
+    return Intl.message('Ok', name: 'ok', desc: '', args: []);
+  }
+
+  /// `Custom`
+  String get custom {
+    return Intl.message('Custom', name: 'custom', desc: '', args: []);
+  }
+
+  /// `30 DAYS`
+  String get thirtyDays {
+    return Intl.message('30 DAYS', name: 'thirtyDays', desc: '', args: []);
+  }
+
+  /// `January`
+  String get january {
+    return Intl.message('January', name: 'january', desc: '', args: []);
+  }
+
+  /// `February`
+  String get february {
+    return Intl.message('February', name: 'february', desc: '', args: []);
+  }
+
+  /// `March`
+  String get march {
+    return Intl.message('March', name: 'march', desc: '', args: []);
+  }
+
+  /// `April`
+  String get april {
+    return Intl.message('April', name: 'april', desc: '', args: []);
+  }
+
+  /// `May`
+  String get may {
+    return Intl.message('May', name: 'may', desc: '', args: []);
+  }
+
+  /// `June`
+  String get june {
+    return Intl.message('June', name: 'june', desc: '', args: []);
+  }
+
+  /// `July`
+  String get july {
+    return Intl.message('July', name: 'july', desc: '', args: []);
+  }
+
+  /// `August`
+  String get august {
+    return Intl.message('August', name: 'august', desc: '', args: []);
+  }
+
+  /// `September`
+  String get september {
+    return Intl.message('September', name: 'september', desc: '', args: []);
+  }
+
+  /// `October`
+  String get october {
+    return Intl.message('October', name: 'october', desc: '', args: []);
+  }
+
+  /// `November`
+  String get november {
+    return Intl.message('November', name: 'november', desc: '', args: []);
+  }
+
+  /// `December`
+  String get december {
+    return Intl.message('December', name: 'december', desc: '', args: []);
+  }
+
+  /// `SOS Alert from {senderName}: {message} — Please respond immediately at {fullAddress}.`
+  String sosAlertAddress(
+    Object senderName,
+    Object message,
+    Object fullAddress,
+  ) {
+    return Intl.message(
+      'SOS Alert from $senderName: $message — Please respond immediately at $fullAddress.',
+      name: 'sosAlertAddress',
+      desc: '',
+      args: [senderName, message, fullAddress],
+    );
+  }
+
+  /// `Unknown location`
+  String get unknownLocation {
+    return Intl.message(
+      'Unknown location',
+      name: 'unknownLocation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{senderName} has assigned the task {taskTitle} to you — {taskDescription} on {schedulingDate}.`
+  String assignedTheTask(
+    Object senderName,
+    Object taskTitle,
+    Object taskDescription,
+    Object schedulingDate,
+  ) {
+    return Intl.message(
+      '$senderName has assigned the task $taskTitle to you — $taskDescription on $schedulingDate.',
+      name: 'assignedTheTask',
+      desc: '',
+      args: [senderName, taskTitle, taskDescription, schedulingDate],
+    );
+  }
+
+  /// `Task {taskTitle} updated to {statusTextName} by {senderName}.`
+  String taskUpdatedByUser(
+    Object taskTitle,
+    Object statusTextName,
+    Object senderName,
+  ) {
+    return Intl.message(
+      'Task $taskTitle updated to $statusTextName by $senderName.',
+      name: 'taskUpdatedByUser',
+      desc: '',
+      args: [taskTitle, statusTextName, senderName],
+    );
+  }
+
+  /// `Updated`
+  String get updated {
+    return Intl.message('Updated', name: 'updated', desc: '', args: []);
+  }
+
+  /// `{senderName} has submitted a leave request for {totalDays} days.`
+  String leaveRequestSubmitted(Object senderName, Object totalDays) {
+    return Intl.message(
+      '$senderName has submitted a leave request for $totalDays days.',
+      name: 'leaveRequestSubmitted',
+      desc: '',
+      args: [senderName, totalDays],
+    );
+  }
+
+  /// `{senderName} has submitted a leave request for {totalDays} days. Please review the request and take appropriate action.`
+  String totalDaysLeaveRequestSubmitted(Object senderName, Object totalDays) {
+    return Intl.message(
+      '$senderName has submitted a leave request for $totalDays days. Please review the request and take appropriate action.',
+      name: 'totalDaysLeaveRequestSubmitted',
+      desc: '',
+      args: [senderName, totalDays],
+    );
+  }
+
+  /// `Your leave has been approved by {approvedByName}.`
+  String leaveApprovedBy(Object approvedByName) {
+    return Intl.message(
+      'Your leave has been approved by $approvedByName.',
+      name: 'leaveApprovedBy',
+      desc: '',
+      args: [approvedByName],
+    );
+  }
+
+  /// `Your leave has been Rejected by ${rejectedByName}.`
+  String leaveRejectedBy(Object rejectedByName) {
+    return Intl.message(
+      'Your leave has been Rejected by \$$rejectedByName.',
+      name: 'leaveRejectedBy',
+      desc: '',
+      args: [rejectedByName],
+    );
+  }
+
+  /// `A new scheduling has been assigned to you from {fromDate} to {toDate}.`
+  String schedulingAssigned(Object fromDate, Object toDate) {
+    return Intl.message(
+      'A new scheduling has been assigned to you from $fromDate to $toDate.',
+      name: 'schedulingAssigned',
+      desc: '',
+      args: [fromDate, toDate],
+    );
+  }
+
+  /// `{senderName} raised a complaint titled {complainsSubject}. Please review it.`
+  String raisedAComplaint(Object senderName, Object complainsSubject) {
+    return Intl.message(
+      '$senderName raised a complaint titled $complainsSubject. Please review it.',
+      name: 'raisedAComplaint',
+      desc: '',
+      args: [senderName, complainsSubject],
+    );
+  }
+
+  /// `A new support ticket has been created by {senderName}: {supportTicketDetailsSubject}. Please review.`
+  String supportTicketCreated(
+    Object senderName,
+    Object supportTicketDetailsSubject,
+  ) {
+    return Intl.message(
+      'A new support ticket has been created by $senderName: $supportTicketDetailsSubject. Please review.',
+      name: 'supportTicketCreated',
+      desc: '',
+      args: [senderName, supportTicketDetailsSubject],
+    );
+  }
+
+  /// `Support ticket {supportTicketDetailsSubject} from ${senderName} has been closed.`
+  String supportTicketHasBeenClosed(
+    Object supportTicketDetailsSubject,
+    Object senderName,
+  ) {
+    return Intl.message(
+      'Support ticket $supportTicketDetailsSubject from \$$senderName has been closed.',
+      name: 'supportTicketHasBeenClosed',
+      desc: '',
+      args: [supportTicketDetailsSubject, senderName],
+    );
+  }
+
+  /// `{senderName} has applied leave on Your behalf for {totalDays} days.`
+  String leaveOnYourBehalf(Object senderName, Object totalDays) {
+    return Intl.message(
+      '$senderName has applied leave on Your behalf for $totalDays days.',
+      name: 'leaveOnYourBehalf',
+      desc: '',
+      args: [senderName, totalDays],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -6526,7 +8272,7 @@ class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
   List<Locale> get supportedLocales {
     return const <Locale>[
       Locale.fromSubtags(languageCode: 'en'),
-      Locale.fromSubtags(languageCode: 'de'),
+      Locale.fromSubtags(languageCode: 'ar'),
     ];
   }
 
