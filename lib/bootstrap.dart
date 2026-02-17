@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -17,7 +16,7 @@ import 'package:security_saas/src/data/repository/shifting_repository.dart';
 import 'package:security_saas/src/data/repository/support_repository.dart';
 import 'package:security_saas/src/data/repository/task_repository.dart';
 import 'package:security_saas/src/localization/localization.dart';
-
+import 'package:security_saas/src/theme/theme_bloc.dart';
 import 'src/core/core.dart';
 import 'src/data/data.dart';
 import 'src/presentation/presentation.dart';
@@ -26,53 +25,51 @@ import 'src/utils/log.dart';
 
 typedef AsyncAppBuilder = FutureOr<Widget> Function();
 
-Future<void> bootstrap(AsyncAppBuilder builder) async {
+Future<void> bootstrap(AsyncAppBuilder builder, {required GlobalKey<NavigatorState> navigatorKey}) async {
   return runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
-
       final dependencyHelper = DependencyHelper.instance;
       await dependencyHelper.initialize();
       await _configureHydratedBloc();
       _configureSystemUi().ignore();
+      final themeMode = DependencyHelper.instance<LocalStorageService>().themeMode;
+      final primaryColorKey = DependencyHelper.instance<LocalStorageService>().primaryColorKey;
 
       final app = await builder();
       runApp(
         MultiRepositoryProvider(
           providers: [
             RepositoryProvider(
-              create:
-                  (context) => AuthRepository(
-                    localStorageService: dependencyHelper.get(),
-                    apiClientService: dependencyHelper.get(),
-                    firebaseService: dependencyHelper.get(),
-                    environment: dependencyHelper.get(),
-                  ),
+              create: (context) => AuthRepository(
+                localStorageService: dependencyHelper.get(),
+
+                apiClientService: dependencyHelper.get(),
+                firebaseService: dependencyHelper.get(),
+                environment: dependencyHelper.get(),
+              ),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create:
-                  (context) => UserRepository(
-                    localStorageService: dependencyHelper.get(),
-                    apiClientService: dependencyHelper.get(),
-                    firebaseService: dependencyHelper.get(),
-                  ),
+              create: (context) => UserRepository(
+                localStorageService: dependencyHelper.get(),
+                apiClientService: dependencyHelper.get(),
+                firebaseService: dependencyHelper.get(),
+              ),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create:
-                  (context) => CommonRepository(
-                    localStorageService: dependencyHelper.get(),
-                    apiClientService: dependencyHelper.get(),
-                    firebaseService: dependencyHelper.get(),
-                    environment: dependencyHelper.get(),
-                  ),
+              create: (context) => CommonRepository(
+                localStorageService: dependencyHelper.get(),
+                apiClientService: dependencyHelper.get(),
+                firebaseService: dependencyHelper.get(),
+                environment: dependencyHelper.get(),
+              ),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create:
-                  (context) =>
-                      CompanyRepository(apiClientService: dependencyHelper.get(), environment: dependencyHelper.get()),
+              create: (context) =>
+                  CompanyRepository(apiClientService: dependencyHelper.get(), environment: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
@@ -119,29 +116,41 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
           child: MultiBlocProvider(
             providers: [
               BlocProvider(
-                create:
-                    (context) => LocalizationBloc.fromSystem(
-                      localizationsDelegate: AppLocalizations.delegate,
-                      commonRepository: RepositoryProvider.of(context),
-                    ),
+                create: (context) => LocalizationBloc.fromSystem(
+                  localizationsDelegate: AppLocalizations.delegate,
+                  commonRepository: RepositoryProvider.of(context),
+                ),
               ),
               BlocProvider(create: (context) => AppVersionBloc(commonRepository: RepositoryProvider.of(context))),
-              BlocProvider(create: (context) => NotificationBloc(commonRepository: RepositoryProvider.of(context))),
               BlocProvider(
-                create:
-                    (context) => UserProfileBloc(
-                      userRepository: RepositoryProvider.of(context),
-                      localStorageService: DependencyHelper.instance.get(),
-                    )..add(const GetCurrentUser()),
+                create: (context) => NotificationBloc(
+                  navigatorKey,
+                  commonRepository: RepositoryProvider.of(context),
+                  notificationRepository: RepositoryProvider.of(context),
+                  loadingHandler: LoadingDialogHandler(context: context),
+                ),
               ),
               BlocProvider(
-                create:
-                    (context) => MainNavigationBloc(
-                      socketClientService: DependencyHelper.instance.get(),
-                      localStorageService: DependencyHelper.instance.get(),
-                      authRepository: RepositoryProvider.of(context),
-                      loadingHandler: LoadingDialogHandler(context: context),
-                    )..add(const SocketConnect()),
+                create: (context) => UserProfileBloc(
+                  userRepository: RepositoryProvider.of(context),
+                  localStorageService: DependencyHelper.instance.get(),
+                )..add(const GetCurrentUser()),
+              ),
+              BlocProvider(
+                create: (context) => MainNavigationBloc(
+                  socketClientService: DependencyHelper.instance.get(),
+                  localStorageService: DependencyHelper.instance.get(),
+                  authRepository: RepositoryProvider.of(context),
+                  loadingHandler: LoadingDialogHandler(context: context),
+                ),
+              ),
+              BlocProvider(
+                create: (context) => ThemeBloc(
+                  themeMode: themeMode,
+                  selectedThemeColor: primaryColorKey,
+                  commonRepository: RepositoryProvider.of(context),
+                ),
+                lazy: false,
               ),
             ],
             child: app,
