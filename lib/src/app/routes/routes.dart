@@ -41,9 +41,9 @@ extension BuildContextExtension on BuildContext {
 
 class AppRoutes with ChangeNotifier {
   AppRoutes({required this.navigatorKey, bool userAuthorized = false})
-      : _userAuthorized = userAuthorized,
-        _hasForceUpdate = false,
-        _isUnderMaintenance = false;
+    : _userAuthorized = userAuthorized,
+      _hasForceUpdate = false,
+      _isUnderMaintenance = false;
 
   final GlobalKey<NavigatorState> navigatorKey;
   bool _userAuthorized;
