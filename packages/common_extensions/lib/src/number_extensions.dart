@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 extension NumberExtensions on num? {
@@ -14,4 +15,11 @@ String formatHourMin([int? minute]) {
   int hours = (minute ?? 0) ~/ 60;
   int minutes = (minute ?? 0) % 60;
   return '${hours.toString().padLeft(2, '0')}h ${minutes.toString().padLeft(2, '0')}m';
+}
+
+extension LocalizedInt on int {
+  String localized(BuildContext context) {
+    final locale = Localizations.localeOf(context).languageCode;
+    return NumberFormat.decimalPattern(locale).format(this);
+  }
 }

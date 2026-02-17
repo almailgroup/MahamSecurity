@@ -1,8 +1,8 @@
 import 'package:intl/intl.dart';
 
 extension DateTimeExtensions on DateTime {
-  String toLocalString([String format = 'yyyy-MM-dd HH:mm:ss']) {
-    var strDate = DateFormat(format).format(toLocal());
+  String toLocalString([String format = 'yyyy-MM-dd HH:mm:ss', String lang = 'en']) {
+    var strDate = DateFormat(format, lang).format(toLocal());
     return strDate;
   }
 
@@ -21,7 +21,7 @@ extension DateTimeExtensions on DateTime {
   }
 
   String dateFormat([String format = "dd/MM/yyyy"]) {
-    var strDate = DateFormat(format).format(this);
+    var strDate = DateFormat(format, 'en').format(this);
     return strDate;
   }
 
@@ -38,4 +38,14 @@ extension DateTimeExtensions on DateTime {
       return "Good Evening";
     }
   }
+}
+
+DateTime? mergeDateAndTime(String? date, String startTime) {
+  if (date == null) return null;
+  final localDate = DateTime.parse(date).toLocal();
+  final parts = startTime.split(':');
+  final hour = int.parse(parts[0]);
+  final minute = int.parse(parts[1]);
+
+  return DateTime(localDate.year, localDate.month, localDate.day, hour, minute);
 }

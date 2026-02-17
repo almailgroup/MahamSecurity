@@ -150,8 +150,23 @@ extension StringExtensions on String {
   }
 
   TimeOfDay get parseTimeOfDay {
-    final dateTime = DateFormat.jm().parse(this);
+    final dateTime = DateFormat.jm('en_US').parse(this);
     return TimeOfDay.fromDateTime(dateTime);
+  }
+}
+
+String formatDuration(int totalMinutes) {
+  int hours = totalMinutes ~/ 60;
+  int minutes = totalMinutes % 60;
+
+  if (hours > 0 && minutes > 0) {
+    return '${hours}h ${minutes}m';
+  } else if (hours > 0) {
+    return '${hours}h';
+  } else if (minutes > 0) {
+    return '${minutes}m';
+  } else {
+    return '0m';
   }
 }
 

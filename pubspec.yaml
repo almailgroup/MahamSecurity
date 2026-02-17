@@ -84,7 +84,7 @@ dependencies:
   pointer_interceptor: ^0.10.1+2
   cached_network_image: ^3.4.1
   table_calendar: ^3.2.0
-  flutter_quill: ^11.4.1
+  flutter_quill: ^11.5.0
   flutter_slidable: ^4.0.0
   sensors_plus: ^7.0.0
   flutter_cached_pdfview: ^0.4.3
