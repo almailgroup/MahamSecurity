@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
@@ -11,7 +12,6 @@ import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/data/services/network/request/user.dart';
 import 'package:security_saas/src/data/services/network/response/dashboard_data_model.dart';
 import 'package:security_saas/src/utils/constants.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 final class CommonRepository extends BaseRepository {
@@ -50,7 +50,7 @@ final class CommonRepository extends BaseRepository {
   }
 
   String? getLanguageCode() {
-    return _localStorageService.languageCode;
+    return _localStorageService.languageCode ?? 'en';
   }
 
   void updateLanguageCode(String languageCode) {
@@ -64,6 +64,14 @@ final class CommonRepository extends BaseRepository {
   void updateNotificationStatus(bool status) {
     _localStorageService.notificationStatus = status;
   }
+
+  String getPrimaryColorKey() => _localStorageService.primaryColorKey;
+
+  void updatePrimaryColorKey(String key) => _localStorageService.primaryColorKey = key;
+
+  ThemeMode getThemeMode() => _localStorageService.themeMode;
+
+  void updateThemeMode(ThemeMode mode) => _localStorageService.themeMode = mode;
 
   Future<AppVersionData?> getVersionData() async {
     try {
@@ -100,7 +108,6 @@ final class CommonRepository extends BaseRepository {
   Future<List<CountryModel>> getCountryList() async {
     try {
       final response = await _apiClientService.getCountryList();
-      Log.debug('rsposnoce==>$response');
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

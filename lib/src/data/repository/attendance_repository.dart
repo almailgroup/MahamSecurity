@@ -8,16 +8,16 @@ final class AttendanceRepository extends BaseRepository {
   AttendanceRepository({required ApiClientService apiClientService}) : _apiClientService = apiClientService;
   final ApiClientService _apiClientService;
 
-  Future<bool> createManualAttendance({required AttendanceRequest request}) async {
+  Future<String> createManualAttendance({required AttendanceRequest request}) async {
     try {
-      await _apiClientService.createManualAttendance(request);
-      return true;
+     final response = await _apiClientService.createManualAttendance(request);
+      return response.data['data']['_id'].toString();
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
   }
 
-  Future<List<AttendanceResponse>> companyAttendanceList({required PaginationRequest request}) async {
+  Future<List<AttendanceResponse>> companyAttendanceList({required CommonQueryParams request}) async {
     try {
       return await _apiClientService.companyAttendanceList(request);
     } catch (error, stackTrace) {

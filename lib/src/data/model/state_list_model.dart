@@ -9,22 +9,10 @@ class StateModel {
   final String? name;
   final int? isActive;
 
-  StateModel({
-    this.id,
-    this.name,
-    this.isActive,
-  });
+  StateModel({this.id, this.name, this.isActive});
 
-  StateModel copyWith({
-    String? id,
-    String? name,
-    int? isActive,
-  }) =>
-      StateModel(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        isActive: isActive ?? this.isActive,
-      );
+  StateModel copyWith({String? id, String? name, int? isActive}) =>
+      StateModel(id: id ?? this.id, name: name ?? this.name, isActive: isActive ?? this.isActive);
 
   factory StateModel.fromJson(Map<String, dynamic> json) => _$StateModelFromJson(json);
 

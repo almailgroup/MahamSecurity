@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/guard_model.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 
 part 'guard_shift_model.g.dart';
 
@@ -61,20 +62,6 @@ class GuardShiftData {
 }
 
 @JsonSerializable()
-class Shift {
-  final String? id;
-  final String? shiftName;
-  final String? startTime;
-  final String? endTime;
-
-  Shift({this.id, this.shiftName, this.startTime, this.endTime});
-
-  factory Shift.fromJson(Map<String, dynamic> json) => _$ShiftFromJson(json);
-
-  Map<String, dynamic> toJson() => _$ShiftToJson(this);
-}
-
-@JsonSerializable()
 class InstructionsData {
   final String? id;
   final String? title;
@@ -98,7 +85,7 @@ class Sites {
   final Locations? location;
   final AddressModel? address;
 
-  Sites({this.id, this.name, this.email, this.mobile, this.location, this.profileImage,this.address});
+  Sites({this.id, this.name, this.email, this.mobile, this.location, this.profileImage, this.address});
 
   factory Sites.fromJson(Map<String, dynamic> json) => _$SitesFromJson(json);
 

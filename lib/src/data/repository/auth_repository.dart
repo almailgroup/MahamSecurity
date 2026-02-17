@@ -8,7 +8,6 @@ import 'package:retry/retry.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/utils/enum.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 final class AuthRepository extends BaseRepository {
   AuthRepository({
@@ -80,7 +79,7 @@ final class AuthRepository extends BaseRepository {
 
   Future<bool> userLogout() async {
     try {
-      await _apiClientService.userLogout();
+      await _apiClientService.userLogout({'deviceId': await _getDeviceId()});
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -111,7 +110,6 @@ final class AuthRepository extends BaseRepository {
       final responseData = await _apiClientService.forgotPassword(data);
       return responseData;
     } catch (error, stackTrace) {
-      Log.debug('error===>$error');
       throw transformError(error, stackTrace);
     }
   }

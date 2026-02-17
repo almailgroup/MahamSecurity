@@ -10,7 +10,6 @@ abstract base class PaginationListBloc<T extends Object?>
     on<RefreshPaginationList>(onRefreshPaginationList, transformer: droppable());
     on<LoadMorePaginationList>(onLoadMorePaginationList, transformer: droppable());
     on<FetchPaginationList>(onFetchPaginationList, transformer: droppable());
-
     add(const FetchPaginationList());
   }
 
@@ -31,15 +30,21 @@ abstract base class PaginationListBloc<T extends Object?>
 
   Future<void> onFetchPaginationList(FetchPaginationList event, Emitter<PaginationListState<T>> emit) async {
     final page = (state.data.length ~/ pageSize) + 1;
-
     final result = await processRequest(
       () => fetchListData(page),
-      loadingHandler:  (value) => emit(state.copyWith(loading: value)),
-      errorHandler:  (error, [stackTrace]) => emit(state.copyWith(error: error)),
+      loadingHandler: (value) {
+        emit(state.copyWith(loading: value));
+      },
+      errorHandler: (error, [stackTrace]) => emit(state.copyWith(error: error, loading: false)),
     );
-
     if (result != null) {
-      emit(PaginationListState(data: List<T>.from(state.data)..addAll(result), reachAtEnd: result.length < pageSize));
+      emit(
+        PaginationListState(
+          data: List<T>.from(state.data)..addAll(result),
+          reachAtEnd: result.length < pageSize,
+          loading: false,
+        ),
+      );
     }
   }
 

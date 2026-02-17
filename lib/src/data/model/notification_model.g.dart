@@ -14,9 +14,7 @@ NotificationModel _$NotificationModelFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$NotificationModelToJson(NotificationModel instance) =>
-    <String, dynamic>{
-      'data': instance.data,
-    };
+    <String, dynamic>{'data': instance.data};
 
 NotificationData _$NotificationDataFromJson(Map<String, dynamic> json) =>
     NotificationData(
@@ -40,22 +38,31 @@ NotificationData _$NotificationDataFromJson(Map<String, dynamic> json) =>
       sender: json['sender'] == null
           ? null
           : Sender.fromJson(json['sender'] as Map<String, dynamic>),
-      leaves:
-          json['leaves'] == null
-              ? null
-              : LeaveRequest.fromJson(json['leaves'] as Map<String, dynamic>),
-      scheduledTask:
-          json['scheduledTask'] == null
-              ? null
-              : ScheduledTaskData.fromJson(
-                json['scheduledTask'] as Map<String, dynamic>,
-              ),
-      schedulings:
-          json['schedulings'] == null
-              ? null
-              : ScheduleResponseData.fromJson(
-                json['schedulings'] as Map<String, dynamic>,
-              ),
+      leaves: json['leaves'] == null
+          ? null
+          : NotificationLeaveData.fromJson(
+              json['leaves'] as Map<String, dynamic>,
+            ),
+      scheduledTask: json['scheduledTask'] == null
+          ? null
+          : ScheduledTaskData.fromJson(
+              json['scheduledTask'] as Map<String, dynamic>,
+            ),
+      schedulings: json['schedulings'] == null
+          ? null
+          : ScheduleResponseData.fromJson(
+              json['schedulings'] as Map<String, dynamic>,
+            ),
+      complains: json['complains'] == null
+          ? null
+          : ComplaintResponseData.fromJson(
+              json['complains'] as Map<String, dynamic>,
+            ),
+      supportTicketDetails: json['supportTicketDetails'] == null
+          ? null
+          : TicketListModel.fromJson(
+              json['supportTicketDetails'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$NotificationDataToJson(NotificationData instance) =>
@@ -75,26 +82,28 @@ Map<String, dynamic> _$NotificationDataToJson(NotificationData instance) =>
       'leaves': instance.leaves,
       'scheduledTask': instance.scheduledTask,
       'schedulings': instance.schedulings,
+      'complains': instance.complains,
+      'supportTicketDetails': instance.supportTicketDetails,
     };
 
 Sender _$SenderFromJson(Map<String, dynamic> json) => Sender(
-      id: json['_id'] as String?,
-      name: json['name'] as String?,
-      profileImage: json['profileImage'] as String?,
-    );
+  id: json['_id'] as String?,
+  name: json['name'] as String?,
+  profileImage: json['profileImage'] as String?,
+);
 
 Map<String, dynamic> _$SenderToJson(Sender instance) => <String, dynamic>{
-      '_id': instance.id,
-      'name': instance.name,
-      'profileImage': instance.profileImage,
-    };
+  '_id': instance.id,
+  'name': instance.name,
+  'profileImage': instance.profileImage,
+};
 
 LocationData _$LocationDataFromJson(Map<String, dynamic> json) => LocationData(
-      coordinates: (json['coordinates'] as List<dynamic>?)
-          ?.map((e) => (e as num).toDouble())
-          .toList(),
-      type: json['type'] as String?,
-    );
+  coordinates: (json['coordinates'] as List<dynamic>?)
+      ?.map((e) => (e as num).toDouble())
+      .toList(),
+  type: json['type'] as String?,
+);
 
 Map<String, dynamic> _$LocationDataToJson(LocationData instance) =>
     <String, dynamic>{
@@ -105,19 +114,16 @@ Map<String, dynamic> _$LocationDataToJson(LocationData instance) =>
 ScheduledTaskData _$ScheduledTaskDataFromJson(Map<String, dynamic> json) =>
     ScheduledTaskData(
       id: json['_id'] as String?,
-      startDate:
-          json['startDate'] == null
-              ? null
-              : DateTime.parse(json['startDate'] as String),
-      endDate:
-          json['endDate'] == null
-              ? null
-              : DateTime.parse(json['endDate'] as String),
+      startDate: json['startDate'] == null
+          ? null
+          : DateTime.parse(json['startDate'] as String),
+      endDate: json['endDate'] == null
+          ? null
+          : DateTime.parse(json['endDate'] as String),
       status: (json['status'] as num?)?.toInt(),
-      task:
-          json['task'] == null
-              ? null
-              : TaskData.fromJson(json['task'] as Map<String, dynamic>),
+      task: json['task'] == null
+          ? null
+          : TaskData.fromJson(json['task'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$ScheduledTaskDataToJson(ScheduledTaskData instance) =>
@@ -139,4 +145,28 @@ Map<String, dynamic> _$TaskDataToJson(TaskData instance) => <String, dynamic>{
   '_id': instance.id,
   'title': instance.title,
   'description': instance.description,
+};
+
+NotificationLeaveData _$NotificationLeaveDataFromJson(
+  Map<String, dynamic> json,
+) => NotificationLeaveData(
+  id: json['_id'] as String,
+  title: json['title'] as String?,
+  userId: json['userId'] as String?,
+  totalDays: (json['totalDays'] as num?)?.toDouble(),
+  reason: json['reason'] as String?,
+  approvedBy: json['approvedBy'] == null
+      ? null
+      : Sender.fromJson(json['approvedBy'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$NotificationLeaveDataToJson(
+  NotificationLeaveData instance,
+) => <String, dynamic>{
+  '_id': instance.id,
+  'title': instance.title,
+  'userId': instance.userId,
+  'totalDays': instance.totalDays,
+  'reason': instance.reason,
+  'approvedBy': instance.approvedBy,
 };

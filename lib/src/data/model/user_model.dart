@@ -1,14 +1,13 @@
+import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
-import 'package:security_saas/src/core/base/base_entity.dart';
-import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/services/network/response/guard_model.dart';
 
 part 'user_model.g.dart';
 
 @JsonSerializable()
-final class UserData extends BaseEntity {
+final class UserData extends Equatable {
   const UserData({
-    required super.id,
+    this.id,
     this.name = '',
     this.companyName = '',
     this.email = '',
@@ -34,8 +33,13 @@ final class UserData extends BaseEntity {
     this.address,
     this.countryId,
     this.stateId,
+    this.notificationCount,
+    this.createdAt,
+    this.companyDetails,
   });
 
+  @JsonKey(name: '_id')
+  final String? id;
   final String name;
   final String companyName;
   final String email;
@@ -61,6 +65,9 @@ final class UserData extends BaseEntity {
   final AddressModel? address;
   final String? countryId;
   final String? stateId;
+  final int? notificationCount;
+  final DateTime? createdAt;
+  final CompanyDetails? companyDetails;
 
   @override
   List<Object?> get props => [
@@ -90,6 +97,9 @@ final class UserData extends BaseEntity {
     address,
     countryId,
     stateId,
+    notificationCount,
+    createdAt,
+    companyDetails,
   ];
 
   factory UserData.fromJson(Map<String, dynamic> json) => _$UserDataFromJson(json);
@@ -97,6 +107,7 @@ final class UserData extends BaseEntity {
   Map<String, dynamic> toJson() => _$UserDataToJson(this);
 
   UserData copyWith({
+    String? id,
     String? name,
     String? companyName,
     String? email,
@@ -108,8 +119,8 @@ final class UserData extends BaseEntity {
     String? weight,
     String? language,
     String? guardType,
-    GuardData? guardDetails,
     DateTime? joinDate,
+    GuardData? guardDetails,
     int? isActive,
     int? google2faStatus,
     dynamic google2faSecret,
@@ -122,9 +133,12 @@ final class UserData extends BaseEntity {
     AddressModel? address,
     String? countryId,
     String? stateId,
+    int? notificationCount,
+    DateTime? createdAt,
+    CompanyDetails? companyDetails,
   }) {
     return UserData(
-      id: id,
+      id: id ?? this.id,
       name: name ?? this.name,
       companyName: companyName ?? this.companyName,
       email: email ?? this.email,
@@ -136,8 +150,8 @@ final class UserData extends BaseEntity {
       weight: weight ?? this.weight,
       language: language ?? this.language,
       guardType: guardType ?? this.guardType,
-      guardDetails: guardDetails ?? this.guardDetails,
       joinDate: joinDate ?? this.joinDate,
+      guardDetails: guardDetails ?? this.guardDetails,
       isActive: isActive ?? this.isActive,
       google2faStatus: google2faStatus ?? this.google2faStatus,
       google2faSecret: google2faSecret ?? this.google2faSecret,
@@ -150,6 +164,9 @@ final class UserData extends BaseEntity {
       address: address ?? this.address,
       countryId: countryId ?? this.countryId,
       stateId: stateId ?? this.stateId,
+      notificationCount: notificationCount ?? this.notificationCount,
+      createdAt: createdAt ?? this.createdAt,
+      companyDetails: companyDetails ?? this.companyDetails,
     );
   }
 }
@@ -163,9 +180,67 @@ final class AddressModel {
   final String? street;
   final String? zipCode;
 
-  AddressModel({this.fullAddress, this.country, this.state, this.street, this.zipCode,this.city});
+  AddressModel({this.fullAddress, this.country, this.state, this.street, this.zipCode, this.city});
 
   factory AddressModel.fromJson(Map<String, dynamic> json) => _$AddressModelFromJson(json);
 
   Map<String, dynamic> toJson() => _$AddressModelToJson(this);
+}
+
+@JsonSerializable()
+final class CompanyDetails {
+  @JsonKey(name: '_id')
+  final String? id;
+  final String? company;
+  final AddressModel? address;
+  final DateTime? createdAt;
+  final String? companyName;
+  final String? countryId;
+  final String? stateId;
+  final String? cityId;
+  final String? logo;
+  final DateTime? salaryUpdateAt;
+
+  CompanyDetails({
+    this.address,
+    this.createdAt,
+    this.logo,
+    this.company,
+    this.id,
+    this.countryId,
+    this.cityId,
+    this.companyName,
+    this.stateId,
+    this.salaryUpdateAt,
+  });
+
+  factory CompanyDetails.fromJson(Map<String, dynamic> json) => _$CompanyDetailsFromJson(json);
+
+  Map<String, dynamic> toJson() => _$CompanyDetailsToJson(this);
+
+  CompanyDetails copyWith({
+    String? id,
+    String? company,
+    AddressModel? address,
+    DateTime? createdAt,
+    String? companyName,
+    String? countryId,
+    String? stateId,
+    String? cityId,
+    String? logo,
+    DateTime? salaryUpdateAt,
+  }) {
+    return CompanyDetails(
+      id: id ?? this.id,
+      company: company ?? this.company,
+      address: address ?? this.address,
+      createdAt: createdAt ?? this.createdAt,
+      companyName: companyName ?? this.companyName,
+      countryId: countryId ?? this.countryId,
+      stateId: stateId ?? this.stateId,
+      cityId: cityId ?? this.cityId,
+      logo: logo ?? this.logo,
+      salaryUpdateAt: salaryUpdateAt ?? this.salaryUpdateAt,
+    );
+  }
 }

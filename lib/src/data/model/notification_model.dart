@@ -1,7 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:security_saas/src/core/base/base_entity.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/services/network/request/leave_request.dart';
+import 'package:security_saas/src/data/services/network/request/support_ticket_model.dart';
+import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 
 part 'notification_model.g.dart';
@@ -32,9 +34,11 @@ class NotificationData extends Equatable {
   final bool? isRead;
   final DateTime? createdAt;
   final Sender? sender;
-  final LeaveRequest? leaves;
+  final NotificationLeaveData? leaves;
   final ScheduledTaskData? scheduledTask;
   final ScheduleResponseData? schedulings;
+  final ComplaintResponseData? complains;
+  final TicketListModel? supportTicketDetails;
 
   const NotificationData({
     this.id,
@@ -52,6 +56,8 @@ class NotificationData extends Equatable {
     this.leaves,
     this.scheduledTask,
     this.schedulings,
+    this.complains,
+    this.supportTicketDetails,
   });
 
   @override
@@ -71,6 +77,8 @@ class NotificationData extends Equatable {
     leaves,
     scheduledTask,
     schedulings,
+    complains,
+    supportTicketDetails,
   ];
 
   factory NotificationData.fromJson(Map<String, dynamic> json) => _$NotificationDataFromJson(json);
@@ -90,9 +98,11 @@ class NotificationData extends Equatable {
     bool? isRead,
     DateTime? createdAt,
     Sender? sender,
-    LeaveRequest? leaves,
+    NotificationLeaveData? leaves,
     ScheduledTaskData? scheduledTask,
     ScheduleResponseData? schedulings,
+    ComplaintResponseData? complains,
+    TicketListModel? supportTicketDetails,
   }) {
     return NotificationData(
       id: id ?? this.id,
@@ -110,6 +120,8 @@ class NotificationData extends Equatable {
       leaves: leaves ?? this.leaves,
       scheduledTask: scheduledTask ?? this.scheduledTask,
       schedulings: schedulings ?? this.schedulings,
+      complains: complains ?? this.complains,
+      supportTicketDetails: supportTicketDetails ?? this.supportTicketDetails,
     );
   }
 }
@@ -168,4 +180,19 @@ class TaskData {
   factory TaskData.fromJson(Map<String, dynamic> json) => _$TaskDataFromJson(json);
 
   Map<String, dynamic> toJson() => _$TaskDataToJson(this);
+}
+
+@JsonSerializable()
+final class NotificationLeaveData extends BaseEntity {
+  final String? title;
+  final String? userId;
+  final double? totalDays;
+  final String? reason;
+  final Sender? approvedBy;
+
+  NotificationLeaveData({required super.id, this.title, this.userId, this.totalDays, this.reason, this.approvedBy});
+
+  factory NotificationLeaveData.fromJson(Map<String, dynamic> json) => _$NotificationLeaveDataFromJson(json);
+
+  Map<String, dynamic> toJson() => _$NotificationLeaveDataToJson(this);
 }

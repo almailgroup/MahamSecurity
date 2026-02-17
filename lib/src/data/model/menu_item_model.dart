@@ -15,5 +15,5 @@ class MenuItemData extends Equatable {
   Map<String, dynamic> toJson() => _$MenuItemDataToJson(this);
 
   @override
-  List<Object?> get props => [title,icon];
+  List<Object?> get props => [title, icon];
 }

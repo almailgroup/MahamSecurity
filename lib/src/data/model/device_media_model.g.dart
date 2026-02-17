@@ -14,17 +14,18 @@ DeviceMediaModel _$DeviceMediaModelFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$DeviceMediaModelToJson(DeviceMediaModel instance) =>
-    <String, dynamic>{
-      'data': instance.data,
-    };
+    <String, dynamic>{'data': instance.data};
 
 DeviceMediaData _$DeviceMediaDataFromJson(Map<String, dynamic> json) =>
     DeviceMediaData(
       name: json['name'] as String?,
       path: json['path'] as String?,
       thumbnail: json['thumbnail'] as String?,
-      type: $enumDecodeNullable(_$DeviceMediaTypeEnumMap, json['type'],
-          unknownValue: DeviceMediaType.image),
+      type: $enumDecodeNullable(
+        _$DeviceMediaTypeEnumMap,
+        json['type'],
+        unknownValue: DeviceMediaType.image,
+      ),
       date: json['date'] as String?,
       isSelected: json['isSelected'] as bool? ?? false,
       isFromNetwork: json['isFromNetwork'] as bool? ?? false,

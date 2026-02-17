@@ -14,9 +14,7 @@ SlipsDetailsModel _$SlipsDetailsModelFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$SlipsDetailsModelToJson(SlipsDetailsModel instance) =>
-    <String, dynamic>{
-      'data': instance.data,
-    };
+    <String, dynamic>{'data': instance.data};
 
 SlipsDetailsData _$SlipsDetailsDataFromJson(Map<String, dynamic> json) =>
     SlipsDetailsData(
@@ -105,12 +103,12 @@ Map<String, dynamic> _$SlipsDetailsDataToJson(SlipsDetailsData instance) =>
     };
 
 BankDetails _$BankDetailsFromJson(Map<String, dynamic> json) => BankDetails(
-      accountNumber: json['accountNumber'] as String?,
-      accountHolderName: json['accountHolderName'] as String?,
-      bankName: json['bankName'] as String?,
-      swiftCode: json['swiftCode'] as String?,
-      id: json['_id'] as String?,
-    );
+  accountNumber: json['accountNumber'] as String?,
+  accountHolderName: json['accountHolderName'] as String?,
+  bankName: json['bankName'] as String?,
+  swiftCode: json['swiftCode'] as String?,
+  id: json['_id'] as String?,
+);
 
 Map<String, dynamic> _$BankDetailsToJson(BankDetails instance) =>
     <String, dynamic>{
@@ -122,11 +120,11 @@ Map<String, dynamic> _$BankDetailsToJson(BankDetails instance) =>
     };
 
 GuardsData _$GuardsDataFromJson(Map<String, dynamic> json) => GuardsData(
-      id: json['_id'] as String?,
-      name: json['name'] as String?,
-      email: json['email'] as String?,
-      mobile: json['mobile'] as String?,
-    );
+  id: json['_id'] as String?,
+  name: json['name'] as String?,
+  email: json['email'] as String?,
+  mobile: json['mobile'] as String?,
+);
 
 Map<String, dynamic> _$GuardsDataToJson(GuardsData instance) =>
     <String, dynamic>{

@@ -1,9 +1,8 @@
 import 'dart:async';
-
-import 'package:cross_file/cross_file.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http_parser/http_parser.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mime/mime.dart' as mime;
 import 'package:path/path.dart' as path;
 import 'package:security_saas/src/core/core.dart';
@@ -12,6 +11,9 @@ import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart'
 import 'package:security_saas/src/data/model/slips_details_model.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
 import 'package:security_saas/src/data/services/network/request/payroll_request.dart';
+import 'package:security_saas/src/data/services/network/request/payslips_release_request.dart';
+import 'package:security_saas/src/data/services/network/response/bank_bonus_overtime.dart';
+import 'package:security_saas/src/data/services/network/response/manage_payslips_response.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/utils/log.dart';
 
@@ -166,9 +168,9 @@ final class UserRepository extends BaseRepository {
     }
   }
 
-  Future<List<PayrollResponseData>> getCompanyPayrollList({required int page}) async {
+  Future<List<PayrollResponseData>> getCompanyPayrollList({required int page,String? search}) async {
     try {
-      final responseData = await _apiClientService.getCompanyPayrollList(PaginationRequest(page: page));
+      final responseData = await _apiClientService.getCompanyPayrollList(CommonQueryParams(page: page,search:search ));
       return responseData;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -288,6 +290,23 @@ final class UserRepository extends BaseRepository {
     }
   }
 
+  Future<bool> updateSalary({
+    required int month,
+    required int year,
+  }) async {
+    try {
+      await _apiClientService.updateSalary(
+        UpdateSalaryRequest(
+          month: month,
+          year: year,
+        ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
   Future<SlipsDetailsData?> getOneSalary({String? guardId, int? month, int? year}) async {
     try {
       if (kIsWeb) return null;
@@ -304,6 +323,86 @@ final class UserRepository extends BaseRepository {
     try {
       final responseData = await _apiClientService.getRolePermissionList();
       _updateRolePermission((responseData as List<dynamic>).map((e) => e.toString()).toList());
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<MonthlyStatusResponse>> getMonthlyStatus({required int year}) async {
+    try {
+      final responseData = await _apiClientService.getMonthlyStatusResponse(MonthlyPayrollRequest(year: year));
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> releaseBulkPayslips({required int year, required int month, required List<String> guardIds}) async {
+    try {
+      await _apiClientService.releaseBulkPayslips(PayslipsReleaseRequest(year: year, month: month, guardIds: guardIds));
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> sendPayslipByEmail({required int year, required int month, required List<String> guardIds}) async {
+    try {
+      await _apiClientService.sendPayslipByEmail(PayslipsReleaseRequest(year: year, month: month, guardIds: guardIds));
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<DashboardSummaryResponse> getDashboardSummary({required int year, required int month}) async {
+    try {
+      final responseData = await _apiClientService.getDashboardSummaryResponse(
+        MonthlyPayrollRequest(month: month, year: year),
+      );
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<MonthlyPayrollSummaryData>> getBulkMonthlyPayroll({
+    required int month,
+    required int year,
+    required int page,
+  }) async {
+    try {
+      final responseData = await _apiClientService.bulkMonthlyPayrollSummary(
+        BulkMonthlyPayrollRequest(month: month, year: year, page: page, limit: 10),
+      );
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<DashboardSummaryResponse> bankDetails({required int year, required int month}) async {
+    try {
+      final responseData = await _apiClientService.getDashboardSummaryResponse(
+        MonthlyPayrollRequest(month: month, year: year),
+      );
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<BankBonusOvertimeResponse>> bonusAndOvertime({
+    required int limit,
+    required int page,
+    required int year,
+    required int month,
+  }) async {
+    try {
+      final responseData = await _apiClientService.bankDetailsAndBonusAndOvertime(
+        MonthlyPayrollRequest(month: month, year: year, limit: limit, page: page),
+      );
       return responseData;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

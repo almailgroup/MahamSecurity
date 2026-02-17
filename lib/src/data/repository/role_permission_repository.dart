@@ -30,9 +30,9 @@ final class RolePermissionRepository extends BaseRepository {
     }
   }
 
-  Future<List<RoleListResponse>> getRoleList({int page = 1, int limit = AppConstants.pageSize}) async {
+  Future<List<RoleListResponse>> getRoleList({int page = 1, int limit = AppConstants.pageSize,String? search,int? isActive}) async {
     try {
-      final response = await _apiClientService.getRoleList(PaginationRequest(page: page, limit: limit));
+      final response = await _apiClientService.getRoleList(CommonQueryParams(page: page, limit: limit,search:search,isActive: isActive ));
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -75,9 +75,11 @@ final class RolePermissionRepository extends BaseRepository {
     }
   }
 
-  Future<List<SupervisorResponseData>> getSupervisorList({required int page}) async {
+  Future<List<SupervisorResponseData>> getSupervisorList({required int page, String? search, int? isActive}) async {
     try {
-      final response = await _apiClientService.getSupervisorList(PaginationRequest(page: page));
+      final response = await _apiClientService.getSupervisorList(
+        CommonQueryParams(page: page, search: search, isActive: isActive),
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -112,7 +114,7 @@ final class RolePermissionRepository extends BaseRepository {
   }) async {
     try {
       await _apiClientService.addSupervisor(
-        SupervisorRequest(name: name, email: email, mobile: mobile, password: password,roleId:roleId ),
+        SupervisorRequest(name: name, email: email, mobile: mobile, password: password, roleId: roleId),
       );
       return true;
     } catch (error, stackTrace) {
@@ -129,7 +131,7 @@ final class RolePermissionRepository extends BaseRepository {
   }) async {
     try {
       await _apiClientService.updateSupervisor(
-        SupervisorRequest(id:supervisorId,name: name, email: email, mobile: mobile, roleId:roleId ),
+        SupervisorRequest(id: supervisorId, name: name, email: email, mobile: mobile, roleId: roleId),
       );
       return true;
     } catch (error, stackTrace) {

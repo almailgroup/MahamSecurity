@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
 import 'package:security_saas/src/utils/log.dart';
-
 import 'dependency_helper.config.dart';
 
 class DependencyHelper {

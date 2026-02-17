@@ -16,9 +16,9 @@ final class TaskRepository extends BaseRepository {
   TaskRepository({required ApiClientService apiClientService}) : _apiClientService = apiClientService;
   final ApiClientService _apiClientService;
 
-  Future<List<TaskResponseData>> getTaskList({required int page}) async {
+  Future<List<TaskResponseData>> getTaskList({required int page,String? search,String? guardId,String? startDate,String? endDate,int? type}) async {
     try {
-      final response = await _apiClientService.getTaskList(PaginationRequest(page: page));
+      final response = await _apiClientService.getTaskList(CommonQueryParams(page: page,search: search,guardId: guardId,startDate: startDate,endDate: endDate,type:type ));
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -36,7 +36,9 @@ final class TaskRepository extends BaseRepository {
 
   Future<bool> updateScheduleTaskStatus({required String taskId, required int status}) async {
     try {
-      await _apiClientService.updateScheduleTask(ScheduleTaskUpdateRequest(taskId: taskId, status: status, type: ScheduleTaskUpdateType.status.value));
+      await _apiClientService.updateScheduleTask(
+        ScheduleTaskUpdateRequest(taskId: taskId, status: status, type: ScheduleTaskUpdateType.status.value),
+      );
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -47,10 +49,17 @@ final class TaskRepository extends BaseRepository {
     required String taskId,
     required String notes,
     List<UploadFileResponse>? scheduleDocument,
+    List<dynamic>? scheduleremoveDocument,
   }) async {
     try {
       await _apiClientService.updateScheduleTask(
-        ScheduleTaskUpdateRequest(taskId: taskId, type: ScheduleTaskUpdateType.notesDocuments.value, note: notes, scheduleDocument: scheduleDocument),
+        ScheduleTaskUpdateRequest(
+          taskId: taskId,
+          type: ScheduleTaskUpdateType.notesDocuments.value,
+          note: notes,
+          scheduleDocument: scheduleDocument,
+          scheduleremoveDocument: scheduleremoveDocument,
+        ),
       );
       return true;
     } catch (error, stackTrace) {
@@ -78,10 +87,19 @@ final class TaskRepository extends BaseRepository {
     }
   }
 
+  Future<bool> deleteScheduleTask({required String taskId}) async {
+    try {
+      await _apiClientService.deleteScheduleTask(TaskRequest(taskId: taskId));
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
   Future<bool> addTask({
     required String title,
     required String guardId,
-    required int type,
+    required int? type,
     required String startDate,
     required String endDate,
     required String description,
@@ -161,7 +179,6 @@ final class TaskRepository extends BaseRepository {
     }
   }
 
-
   Future<bool> deleteComplain({required String complainId}) async {
     try {
       await _apiClientService.deleteComplain(ComplaintRequest(complainId: complainId));
@@ -170,9 +187,26 @@ final class TaskRepository extends BaseRepository {
       throw transformError(error, stackTrace);
     }
   }
-  Future<List<ComplaintResponseData>> getComplaintList({required int page}) async {
+
+  Future<List<ComplaintResponseData>> getComplaintList({
+    required int page,
+    String? search = '',
+    int? status,
+    String? siteId,
+  }) async {
     try {
-      final response = await _apiClientService.getComplaintList(PaginationRequest(page: page));
+      final response = await _apiClientService.getComplaintList(
+        CommonQueryParams(page: page, search: search, status: status, siteId: siteId),
+      );
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<ScheduleTaskResponse>> getTaskDetailsList({required int page, required String taskId}) async {
+    try {
+      final response = await _apiClientService.getTaskDetailsList(ScheduleTaskRequest(page: page, taskId: taskId));
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

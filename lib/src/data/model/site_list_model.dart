@@ -17,6 +17,7 @@ final class SiteData extends BaseEntity {
     this.address,
     this.createdAt,
     this.updatedAt,
+    this.isDeleted,
   });
 
   factory SiteData.fromJson(Map<String, dynamic> json) => _$SiteDataFromJson(json);
@@ -30,6 +31,7 @@ final class SiteData extends BaseEntity {
   final AddressModel? address;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final int? isDeleted;
 
   @override
   List<Object?> get props => [
@@ -43,6 +45,7 @@ final class SiteData extends BaseEntity {
     address,
     createdAt,
     updatedAt,
+    isDeleted,
   ];
 
   Map<String, dynamic> toJson() => _$SiteDataToJson(this);
@@ -57,6 +60,7 @@ final class SiteData extends BaseEntity {
     AddressModel? address,
     DateTime? createdAt,
     DateTime? updatedAt,
+    int? isDeleted,
     String? id,
   }) {
     return SiteData(
@@ -69,6 +73,7 @@ final class SiteData extends BaseEntity {
       address: address ?? this.address,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      isDeleted: isDeleted ?? this.isDeleted,
       id: id ?? this.id,
     );
   }

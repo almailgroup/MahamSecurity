@@ -1,6 +1,5 @@
 import 'package:permission_handler/permission_handler.dart' as permission_handler;
 import 'package:permission_handler/permission_handler.dart';
-
 import 'permission_status.dart';
 
 enum PermissionHelper {

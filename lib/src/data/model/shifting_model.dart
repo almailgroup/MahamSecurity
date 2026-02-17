@@ -28,17 +28,7 @@ final class ShiftingModel extends BaseEntity {
   final DateTime? updatedAt;
 
   @override
-  List<Object?> get props => [
-    id,
-    shiftName,
-    startTime,
-    endTime,
-
-    isActive,
-    site,
-    createdAt,
-    updatedAt,
-  ];
+  List<Object?> get props => [id, shiftName, startTime, endTime, isActive, site, createdAt, updatedAt];
 
   Map<String, dynamic> toJson() => _$ShiftingModelToJson(this);
 

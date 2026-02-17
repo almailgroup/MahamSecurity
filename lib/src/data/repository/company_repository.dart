@@ -4,6 +4,7 @@ import 'package:security_saas/src/data/services/network/request/common.dart';
 import 'package:security_saas/src/data/services/network/request/company.dart';
 import 'package:security_saas/src/data/services/network/request/holiday.dart';
 import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
+import 'package:security_saas/src/data/services/network/request/legal_data_request.dart';
 import 'package:security_saas/src/data/services/network/request/scheduling.dart';
 import 'package:security_saas/src/data/services/network/response/response.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
@@ -105,18 +106,32 @@ final class CompanyRepository extends BaseRepository {
     }
   }
 
-  Future<List<SiteData>> getSiteList({int page = 1, int limit = AppConstants.pageSize}) async {
+  Future<List<SiteData>> getSiteList({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? search,
+    int? isActive,
+  }) async {
     try {
-      final response = await _apiClientService.getSitesList(PaginationRequest(page: page, limit: limit));
+      final response = await _apiClientService.getSitesList(
+        CommonQueryParams(page: page, limit: limit, search: search, isActive: isActive),
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
   }
 
-  Future<List<ShiftingModel>> getShiftingList({int page = 1, int limit = AppConstants.pageSize}) async {
+  Future<List<ShiftingModel>> getShiftingList({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? search,
+    int? isActive,
+  }) async {
     try {
-      final response = await _apiClientService.getShiftingList(PaginationRequest(page: page, limit: limit));
+      final response = await _apiClientService.getShiftingList(
+        CommonQueryParams(page: page, limit: limit, search: search, isActive: isActive),
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -193,15 +208,6 @@ final class CompanyRepository extends BaseRepository {
     }
   }
 
-  Future<List<GuardType>> getGuardType({int page = 1, int limit = AppConstants.pageSize}) async {
-    try {
-      final response = await _apiClientService.getGuardType(PaginationRequest(page: page, limit: limit));
-      return response;
-    } catch (error, stackTrace) {
-      throw transformError(error, stackTrace);
-    }
-  }
-
   Future<bool> createGuardType({required String guardType}) async {
     try {
       await _apiClientService.addGuardType(request: {'title': guardType});
@@ -242,10 +248,23 @@ final class CompanyRepository extends BaseRepository {
     int page = 1,
     int limit = AppConstants.pageSize,
     String? guardId,
+    String? siteId,
+    String? search,
+    int? isCancel,
+    String? fromDate,
+    String? toDate,
   }) async {
     try {
       final response = await _apiClientService.getScheduleList(
-        PaginationRequest(page: page, limit: limit),
+        CommonQueryParams(
+          page: page,
+          limit: limit,
+          search: search,
+          isCancel: isCancel,
+          siteId: siteId,
+          fromDate: fromDate,
+          toDate: toDate,
+        ),
         guardId: guardId,
       );
       return response;
@@ -316,25 +335,43 @@ final class CompanyRepository extends BaseRepository {
     }
   }
 
-  Future<LeavePolicyResponseData> getLeavePolicy({required int leaveType}) async {
+  Future<LeavePolicyResponseData> getLeavePolicy({required int leaveType, required String language}) async {
     try {
-      final response = await _apiClientService.getLeavePolicy(LeavePolicyRequest(leaveType: leaveType));
+      final response = await _apiClientService.getLeavePolicy(LeavePolicyRequest(leaveType: leaveType, lang: language));
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
   }
 
-  Future<bool> addLeavePolicy({required int leaveType, required String leavePolicy}) async {
+  Future<bool> addLeavePolicy({required int leaveType, required String leavePolicy, String? language}) async {
     try {
-      await _apiClientService.addLeavePolicy(LeavePolicyRequest(leaveType: leaveType, description: leavePolicy));
+      await _apiClientService.addLeavePolicy(LeavePolicyRequest(leaveType: leaveType, description: leavePolicy, lang: language));
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
   }
 
-  Future<UserData> getCompanyProfile() async {
+  Future<LeavePolicyResponseData> getLegalData({required int type, required String language}) async {
+    try {
+      final response = await _apiClientService.getLegalData(LegalDataRequest(type: type, lang: language));
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> addLegalData({required int type, required String description, required String language}) async {
+    try {
+      await _apiClientService.addLegalData(LegalDataRequest(type: type, description: description, lang: language));
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<UserData?> getCompanyProfile() async {
     try {
       final responseData = await _apiClientService.getCompanyProfile();
       return responseData;

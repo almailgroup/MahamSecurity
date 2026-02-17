@@ -26,9 +26,16 @@ final class InstructionRepository extends BaseRepository {
     }
   }
 
-  Future<List<InstructionResponse>> getInstruction({int page = 1, int limit = AppConstants.pageSize,String? siteId,}) async {
+  Future<List<InstructionResponse>> getInstruction({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? siteId,
+    String? search,
+  }) async {
     try {
-      final response = await _apiClientService.getInstruction(CommonQueryParams(siteId: siteId, page: page, limit: limit));
+      final response = await _apiClientService.getInstruction(
+        CommonQueryParams(siteId: siteId, page: page, limit: limit, search: search),
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

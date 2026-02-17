@@ -23,11 +23,17 @@ class MonthlyPayrollSummaryData {
   final Summary? summary;
   final PayrollSummary? payrollSummary;
   final bool? isSalaryGiven;
-  final dynamic salaryReleasedAt;
-  final dynamic salaryReleasedBy;
-  final dynamic salaryStatus;
+  final bool? isEmailSent;
+  final String? salaryReleasedAt;
+  final String? salaryReleasedBy;
+  final int? salaryStatus;
   final int? bonus;
   final String? notes;
+  final int? isDeleted;
+  final DateTime? deletedAt;
+  final SalarySetting? salarySetting;
+  final int? deletedDayOfMonth;
+  final bool? isEligibleForSalary;
 
   MonthlyPayrollSummaryData({
     this.guard,
@@ -36,16 +42,62 @@ class MonthlyPayrollSummaryData {
     this.summary,
     this.payrollSummary,
     this.isSalaryGiven,
+    this.isEmailSent,
     this.salaryReleasedAt,
     this.salaryReleasedBy,
     this.salaryStatus,
     this.bonus,
     this.notes,
+    this.isDeleted,
+    this.deletedAt,
+    this.deletedDayOfMonth,
+    this.isEligibleForSalary,
+    this.salarySetting,
   });
 
   factory MonthlyPayrollSummaryData.fromJson(Map<String, dynamic> json) => _$MonthlyPayrollSummaryDataFromJson(json);
 
   Map<String, dynamic> toJson() => _$MonthlyPayrollSummaryDataToJson(this);
+
+  MonthlyPayrollSummaryData copyWith({
+    Guard? guard,
+    Company? company,
+    PayrollSetting? payrollSetting,
+    Summary? summary,
+    PayrollSummary? payrollSummary,
+    bool? isSalaryGiven,
+    bool? isEmailSent,
+    String? salaryReleasedAt,
+    String? salaryReleasedBy,
+    int? salaryStatus,
+    int? bonus,
+    String? notes,
+    int? isDeleted,
+    DateTime? deletedAt,
+    SalarySetting? salarySetting,
+    int? deletedDayOfMonth,
+    bool? isEligibleForSalary,
+  }) {
+    return MonthlyPayrollSummaryData(
+      guard: guard ?? this.guard,
+      company: company ?? this.company,
+      payrollSetting: payrollSetting ?? this.payrollSetting,
+      summary: summary ?? this.summary,
+      payrollSummary: payrollSummary ?? this.payrollSummary,
+      isSalaryGiven: isSalaryGiven ?? this.isSalaryGiven,
+      isEmailSent: isEmailSent ?? this.isEmailSent,
+      salaryReleasedAt: salaryReleasedAt ?? this.salaryReleasedAt,
+      salaryReleasedBy: salaryReleasedBy ?? this.salaryReleasedBy,
+      salaryStatus: salaryStatus ?? this.salaryStatus,
+      bonus: bonus ?? this.bonus,
+      notes: notes ?? this.notes,
+      isDeleted: isDeleted ?? this.isDeleted,
+      deletedAt: deletedAt ?? this.deletedAt,
+      salarySetting: salarySetting ?? this.salarySetting,
+      deletedDayOfMonth: deletedDayOfMonth ?? this.deletedDayOfMonth,
+      isEligibleForSalary: isEligibleForSalary ?? this.isEligibleForSalary,
+    );
+  }
 }
 
 @JsonSerializable()
@@ -55,12 +107,23 @@ class Company {
   final String? name;
   final String? email;
   final String? mobile;
+  final CompanyDetails? companyDetails;
 
-  Company({this.id, this.name, this.email, this.mobile});
+  Company({this.id, this.name, this.email, this.mobile, this.companyDetails});
 
   factory Company.fromJson(Map<String, dynamic> json) => _$CompanyFromJson(json);
 
   Map<String, dynamic> toJson() => _$CompanyToJson(this);
+
+  Company copyWith({String? id, String? name, String? email, String? mobile, CompanyDetails? companyDetails}) {
+    return Company(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      email: email ?? this.email,
+      mobile: mobile ?? this.mobile,
+      companyDetails: companyDetails ?? this.companyDetails,
+    );
+  }
 }
 
 @JsonSerializable()
@@ -71,9 +134,20 @@ class Guard {
   final String? email;
   final String? mobile;
   final String? countryId;
+  final String? profileImage;
   final GuardDetails? guardDetails;
+  final DateTime? joinDate;
 
-  Guard({this.id, this.name, this.email, this.mobile, this.countryId, this.guardDetails});
+  Guard({
+    this.id,
+    this.name,
+    this.email,
+    this.profileImage,
+    this.mobile,
+    this.countryId,
+    this.guardDetails,
+    this.joinDate,
+  });
 
   factory Guard.fromJson(Map<String, dynamic> json) => _$GuardFromJson(json);
 
@@ -169,15 +243,24 @@ class BankDetails {
 @JsonSerializable()
 class PayrollSummary {
   final int? totalWage;
-  final int? perDayWage;
-  final int? presentDaysWage;
+  final double? perDayWage;
+  final double? presentDaysWage;
   final double? overTimeAmount;
-  final int? unpaidLeaveCut;
+  final double? unpaidLeaveCut;
   final int? taxAmount;
   final double? finalPay;
   final double? netSalary;
 
-  PayrollSummary({this.totalWage, this.perDayWage, this.presentDaysWage, this.overTimeAmount, this.unpaidLeaveCut,this.finalPay,this.netSalary,this.taxAmount});
+  PayrollSummary({
+    this.totalWage,
+    this.perDayWage,
+    this.presentDaysWage,
+    this.overTimeAmount,
+    this.unpaidLeaveCut,
+    this.finalPay,
+    this.netSalary,
+    this.taxAmount,
+  });
 
   factory PayrollSummary.fromJson(Map<String, dynamic> json) => _$PayrollSummaryFromJson(json);
 
@@ -223,4 +306,32 @@ class Leaves {
   factory Leaves.fromJson(Map<String, dynamic> json) => _$LeavesFromJson(json);
 
   Map<String, dynamic> toJson() => _$LeavesToJson(this);
+}
+
+@JsonSerializable()
+class SalarySetting {
+  SalarySetting({
+    this.id,
+    this.companyId,
+    this.type,
+    this.days,
+    this.isDeleted,
+    this.createdAt,
+    this.updatedAt,
+    this.v,
+  });
+  @JsonKey(name: '_id')
+  final String? id;
+  final String? companyId;
+  final int? type;
+  final int? days;
+  final int? isDeleted;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  @JsonKey(name: '__v')
+  final int? v;
+
+  factory SalarySetting.fromJson(Map<String, dynamic> json) => _$SalarySettingFromJson(json);
+
+  Map<String, dynamic> toJson() => _$SalarySettingToJson(this);
 }

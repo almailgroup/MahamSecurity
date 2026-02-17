@@ -13,18 +13,33 @@ final class GuardRepository extends BaseRepository {
   GuardRepository({required ApiClientService apiClientService}) : _apiClientService = apiClientService;
   final ApiClientService _apiClientService;
 
-  Future<List<GuardResponseData>> getGuardList({int page = 1, int limit = AppConstants.pageSize}) async {
+  Future<List<GuardResponseData>> getGuardList({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? search,
+    int? isActive,
+  }) async {
     try {
-      final response = await _apiClientService.getGuardsList(PaginationRequest(page: page, limit: limit));
+      final response = await _apiClientService.getGuardsList(
+        CommonQueryParams(page: page, limit: limit, search: search, isActive: isActive),
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
   }
 
-  Future<List<GuardType>> getGuardType({int page = 1, int limit = AppConstants.pageSize}) async {
+  Future<List<GuardType>> getGuardType({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? search,
+    int? isActive,
+  }) async {
     try {
-      final response = await _apiClientService.getGuardType(PaginationRequest(page: page, limit: limit));
+      final response = await _apiClientService.getGuardType(
+        CommonQueryParams(page: page, limit: limit, search: search, isActive: isActive),
+        isPermission: true,
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -43,6 +58,15 @@ final class GuardRepository extends BaseRepository {
     try {
       await _apiClientService.activeInactiveGuard(DeleteGuard(guardId: guardId));
       return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<GuardResponseData> getGuardOne({required String guardId}) async {
+    try {
+      final result = await _apiClientService.getGuardsOne(guardId);
+      return result;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -69,14 +93,14 @@ final class GuardRepository extends BaseRepository {
     required String guardType,
     required String joinDate,
     String? street,
-     String? city,
-     String? state,
+    String? city,
+    String? state,
     required String country,
     String? zipcode,
     required String address,
     required String countryId,
-     String? stateID,
-     String? cityId,
+    String? stateID,
+    String? cityId,
     required List<double> coordinates,
     required String notes,
     required List<UploadFileResponse> guardDocument,
@@ -128,14 +152,14 @@ final class GuardRepository extends BaseRepository {
     required String guardType,
     required String joinDate,
     String? street,
-     String? city,
-     String? state,
+    String? city,
+    String? state,
     required String country,
     String? zipcode,
     required String address,
     required String countryId,
-     String? stateID,
-     String? cityId,
+    String? stateID,
+    String? cityId,
     required List<double> coordinates,
     required String notes,
     required List<UploadFileResponse> guardDocument,
@@ -194,9 +218,27 @@ final class GuardRepository extends BaseRepository {
     }
   }
 
-  Future<List<VisitorData>> getVisitorList({int page = 1, int limit = AppConstants.pageSize}) async {
+  Future<List<VisitorData>> getVisitorList({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? search,
+    String? siteId,
+    String? guardId,
+    String? fromDate,
+    String? toDate,
+  }) async {
     try {
-      final response = await _apiClientService.getVisitorList(PaginationRequest(page: page, limit: limit));
+      final response = await _apiClientService.getVisitorList(
+        CommonQueryParams(
+          page: page,
+          limit: limit,
+          search: search,
+          siteId: siteId,
+          guardId: guardId,
+          fromDate: fromDate,
+          toDate: toDate,
+        ),
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -209,7 +251,7 @@ final class GuardRepository extends BaseRepository {
     required String vehicleNo,
     required String mobile,
     required String checkIn,
-     String? checkOut,
+    String? checkOut,
     required String notes,
     required int purpose,
   }) async {
@@ -365,10 +407,11 @@ final class GuardRepository extends BaseRepository {
     int limit = AppConstants.pageSize,
     String? toDate,
     String? fromDate,
+    String? search,
   }) async {
     try {
       final response = await _apiClientService.getGuardShift(
-        GuardShiftRequest(page: page, limit: limit, toDate: toDate, fromDate: fromDate),
+        CommonQueryParams(page: page, limit: limit, toDate: toDate, fromDate: fromDate, search: search),
       );
       return response;
     } catch (error, stackTrace) {

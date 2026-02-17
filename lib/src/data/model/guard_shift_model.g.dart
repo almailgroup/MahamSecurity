@@ -14,9 +14,7 @@ GuardShiftModel _$GuardShiftModelFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$GuardShiftModelToJson(GuardShiftModel instance) =>
-    <String, dynamic>{
-      'data': instance.data,
-    };
+    <String, dynamic>{'data': instance.data};
 
 GuardShiftData _$GuardShiftDataFromJson(Map<String, dynamic> json) =>
     GuardShiftData(
@@ -76,20 +74,6 @@ Map<String, dynamic> _$GuardShiftDataToJson(GuardShiftData instance) =>
       'shift': instance.shift,
     };
 
-Shift _$ShiftFromJson(Map<String, dynamic> json) => Shift(
-      id: json['id'] as String?,
-      shiftName: json['shiftName'] as String?,
-      startTime: json['startTime'] as String?,
-      endTime: json['endTime'] as String?,
-    );
-
-Map<String, dynamic> _$ShiftToJson(Shift instance) => <String, dynamic>{
-      'id': instance.id,
-      'shiftName': instance.shiftName,
-      'startTime': instance.startTime,
-      'endTime': instance.endTime,
-    };
-
 InstructionsData _$InstructionsDataFromJson(Map<String, dynamic> json) =>
     InstructionsData(
       id: json['id'] as String?,
@@ -105,37 +89,37 @@ Map<String, dynamic> _$InstructionsDataToJson(InstructionsData instance) =>
     };
 
 Sites _$SitesFromJson(Map<String, dynamic> json) => Sites(
-      id: json['_id'] as String?,
-      name: json['name'] as String?,
-      email: json['email'] as String?,
-      mobile: json['mobile'] as String?,
-      location: json['location'] == null
-          ? null
-          : Locations.fromJson(json['location'] as Map<String, dynamic>),
-      profileImage: json['profileImage'] as String?,
-      address: json['address'] == null
-          ? null
-          : AddressModel.fromJson(json['address'] as Map<String, dynamic>),
-    );
+  id: json['_id'] as String?,
+  name: json['name'] as String?,
+  email: json['email'] as String?,
+  mobile: json['mobile'] as String?,
+  location: json['location'] == null
+      ? null
+      : Locations.fromJson(json['location'] as Map<String, dynamic>),
+  profileImage: json['profileImage'] as String?,
+  address: json['address'] == null
+      ? null
+      : AddressModel.fromJson(json['address'] as Map<String, dynamic>),
+);
 
 Map<String, dynamic> _$SitesToJson(Sites instance) => <String, dynamic>{
-      '_id': instance.id,
-      'name': instance.name,
-      'email': instance.email,
-      'mobile': instance.mobile,
-      'profileImage': instance.profileImage,
-      'location': instance.location,
-      'address': instance.address,
-    };
+  '_id': instance.id,
+  'name': instance.name,
+  'email': instance.email,
+  'mobile': instance.mobile,
+  'profileImage': instance.profileImage,
+  'location': instance.location,
+  'address': instance.address,
+};
 
 Locations _$LocationsFromJson(Map<String, dynamic> json) => Locations(
-      type: json['type'] as String?,
-      coordinates: (json['coordinates'] as List<dynamic>?)
-          ?.map((e) => (e as num).toDouble())
-          .toList(),
-    );
+  type: json['type'] as String?,
+  coordinates: (json['coordinates'] as List<dynamic>?)
+      ?.map((e) => (e as num).toDouble())
+      .toList(),
+);
 
 Map<String, dynamic> _$LocationsToJson(Locations instance) => <String, dynamic>{
-      'type': instance.type,
-      'coordinates': instance.coordinates,
-    };
+  'type': instance.type,
+  'coordinates': instance.coordinates,
+};

@@ -5,7 +5,6 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
 import 'package:security_saas/src/data/services/network/request/support_ticket_model.dart';
 import 'package:security_saas/src/utils/constants.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 final class SupportRepository extends BaseRepository {
   SupportRepository({required ApiClientService apiClientService}) : _apiClientService = apiClientService;
@@ -38,7 +37,6 @@ final class SupportRepository extends BaseRepository {
   Future<TicketListModel> getTicketDetails(String id) async {
     try {
       final response = await _apiClientService.getTicketDetails(id);
-      Log.debug('response===>$response');
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
