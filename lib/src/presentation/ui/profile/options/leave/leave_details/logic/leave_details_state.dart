@@ -2,12 +2,7 @@ import 'package:security_saas/src/core/base/base_state.dart';
 import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 
 final class LeaveDetailsState extends ListState<LeaveResponseData> {
-  const LeaveDetailsState({
-    this.leaveDetails,
-    super.data,
-    super.error,
-    super.loading,
-  });
+  const LeaveDetailsState({this.leaveDetails, super.data, super.error, super.loading});
 
   final LeaveResponseData? leaveDetails;
 

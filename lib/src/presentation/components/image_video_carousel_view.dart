@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:chewie/chewie.dart';
 import 'package:common_extensions/common_extensions.dart';
@@ -9,7 +8,6 @@ import 'package:security_saas/src/data/model/device_media_model.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/log.dart' show Log;
 import 'package:video_player/video_player.dart';
-
 import 'components.dart';
 
 class ImageVideoCarouselView extends StatefulWidget {
@@ -111,13 +109,12 @@ class ImageVideoCarouselViewState extends State<ImageVideoCarouselView> {
     }
 
     if (videoPath != null && (videoPath.isVideo)) {
-      _controller =
-          isNetwork
-              ? VideoPlayerController.networkUrl(
-                Uri.parse('${widget.videoBaseUrl}$videoPath'),
-                // Uri.parse(videoPath),
-              )
-              : VideoPlayerController.file(File(videoPath));
+      _controller = isNetwork
+          ? VideoPlayerController.networkUrl(
+              Uri.parse('${widget.videoBaseUrl}$videoPath'),
+              // Uri.parse(videoPath),
+            )
+          : VideoPlayerController.file(File(videoPath));
 
       if (!widget.initializeOnTap || widget.isMediaFromDevice) {
         _controller.initialize().then((_) {
@@ -184,7 +181,6 @@ class ImageVideoCarouselViewState extends State<ImageVideoCarouselView> {
             enableInfiniteScroll: false,
             onPageChanged: (index, _) {
               if (_initializeVideoPlayerFuture.value) {
-                Log.debug('Controller disposer');
                 _disposeCurrentVideo();
               }
               currentIndex.value = index;
@@ -198,50 +194,47 @@ class ImageVideoCarouselViewState extends State<ImageVideoCarouselView> {
   Widget _buildImage(String? path, {bool isNetwork = false}) {
     return Padding(
       padding: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.small),
-      child:
-          !isNetwork
-              ? ClipRRect(
-                borderRadius: ShapeBorderRadius.small,
-                child: InteractiveViewer(
-                  child: Image.file(
-                    errorBuilder:
-                        (context, error, stackTrace) => ClipRRect(
-                          borderRadius: ShapeBorderRadius.small,
-                          child: ImageFromAsset(
-                            AppImages.placeholder,
-                            fit: BoxFit.contain,
-                            width: context.width,
-                            height: context.height,
-                          ),
-                        ),
-                    File(path ?? ''),
-                    fit: BoxFit.contain,
-                    width: context.width,
-                    height: context.height,
+      child: !isNetwork
+          ? ClipRRect(
+              borderRadius: ShapeBorderRadius.small,
+              child: InteractiveViewer(
+                child: Image.file(
+                  errorBuilder: (context, error, stackTrace) => ClipRRect(
+                    borderRadius: ShapeBorderRadius.small,
+                    child: ImageFromAsset(
+                      AppImages.placeholder,
+                      fit: BoxFit.contain,
+                      width: context.width,
+                      height: context.height,
+                    ),
                   ),
+                  File(path ?? ''),
+                  fit: BoxFit.contain,
+                  width: context.width,
+                  height: context.height,
                 ),
-              )
-              : ClipRRect(
-                borderRadius: ShapeBorderRadius.small,
-                child: InteractiveViewer(
-                  child: NetworkImageBuilder(
-                    imageUrl: path ?? '',
-                    fit: BoxFit.contain,
-                    width: context.width,
-                    height: context.height,
-                    placeholderBuilder:
-                        (context) => ClipRRect(
-                          borderRadius: ShapeBorderRadius.small,
-                          child: ImageFromAsset(
-                            AppImages.placeholder,
-                            fit: BoxFit.contain,
-                            width: context.width,
-                            height: context.height,
-                          ),
-                        ),
+              ),
+            )
+          : ClipRRect(
+              borderRadius: ShapeBorderRadius.small,
+              child: InteractiveViewer(
+                child: NetworkImageBuilder(
+                  imageUrl: path ?? '',
+                  fit: BoxFit.contain,
+                  width: context.width,
+                  height: context.height,
+                  placeholderBuilder: (context) => ClipRRect(
+                    borderRadius: ShapeBorderRadius.small,
+                    child: ImageFromAsset(
+                      AppImages.placeholder,
+                      fit: BoxFit.contain,
+                      width: context.width,
+                      height: context.height,
+                    ),
                   ),
                 ),
               ),
+            ),
     );
   }
 
@@ -252,7 +245,7 @@ class ImageVideoCarouselViewState extends State<ImageVideoCarouselView> {
       decoration: widget.decoration ?? const BoxDecoration(borderRadius: ShapeBorderRadius.normal),
       child: ValueListenableBuilder<bool>(
         valueListenable: _initializeVideoPlayerFuture,
-        builder: (_, isInitialized, __) {
+        builder: (_, isInitialized, _) {
           if (isInitialized) {
             return Chewie(
               controller:
@@ -271,31 +264,29 @@ class ImageVideoCarouselViewState extends State<ImageVideoCarouselView> {
                 (!widget.initializeOnTap)
                     ? const CircularProgressIndicator()
                     : CircleAvatar(
-                      radius: widget.showController ? 25 : 20,
-                      backgroundColor: Colors.black45,
-                      child: IconButton(
-                        onPressed: () {
-                          _isLoaded.value = false;
-                          _controller.initialize().then((_) {
-                            _isLoaded.value = true;
-                            _initializeVideoPlayerFuture.value = true;
-                            _controller.play();
-                            if (widget.showController) _chewieControllerInit(_controller);
-                          });
-                        },
-                        icon: ValueListenableBuilder<bool>(
-                          valueListenable: _isLoaded,
-                          builder:
-                              (_, isLoaded, __) =>
-                                  isLoaded
-                                      ? Icon(
-                                        _controller.value.isPlaying ? Icons.pause : Icons.play_arrow,
-                                        color: Colors.white,
-                                      )
-                                      : const CircularProgressIndicator(),
+                        radius: widget.showController ? 25 : 20,
+                        backgroundColor: Colors.black45,
+                        child: IconButton(
+                          onPressed: () {
+                            _isLoaded.value = false;
+                            _controller.initialize().then((_) {
+                              _isLoaded.value = true;
+                              _initializeVideoPlayerFuture.value = true;
+                              _controller.play();
+                              if (widget.showController) _chewieControllerInit(_controller);
+                            });
+                          },
+                          icon: ValueListenableBuilder<bool>(
+                            valueListenable: _isLoaded,
+                            builder: (_, isLoaded, _) => isLoaded
+                                ? Icon(
+                                    _controller.value.isPlaying ? Icons.pause : Icons.play_arrow,
+                                    color: Colors.white,
+                                  )
+                                : const CircularProgressIndicator(),
+                          ),
                         ),
                       ),
-                    ),
               ],
             );
           }

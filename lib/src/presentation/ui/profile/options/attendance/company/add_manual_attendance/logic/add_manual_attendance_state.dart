@@ -3,6 +3,7 @@ import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/view_attendance_info_screen.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 
 final class AddManualAttendanceState extends Equatable with FormzMixin {
@@ -15,6 +16,8 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
   final List<GuardResponseData> guardList;
   final List<ScheduleResponseData> schedulingList;
   final ProgressStatus<bool> status;
+  final ViewAttendanceInfoArgs? args;
+  final String? attendanceId;
 
   @override
   List<Object?> get props => [
@@ -27,6 +30,7 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
     guardList,
     schedulingList,
     status,
+    args,
   ];
 
   const AddManualAttendanceState({
@@ -39,6 +43,8 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
     this.guardList = const [],
     this.schedulingList = const [],
     this.status = const ProgressStatus.initial(),
+    this.args,
+    this.attendanceId,
   });
 
   @override
@@ -54,6 +60,8 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
     List<GuardResponseData>? guardList,
     List<ScheduleResponseData>? schedulingList,
     ProgressStatus<bool>? status,
+    ViewAttendanceInfoArgs? args,
+    String? attendanceId,
   }) {
     return AddManualAttendanceState(
       guard: guard ?? this.guard,
@@ -65,6 +73,8 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
       guardList: guardList ?? this.guardList,
       schedulingList: schedulingList ?? this.schedulingList,
       status: status ?? this.status,
+      args: args ?? this.args,
+      attendanceId: attendanceId ?? this.attendanceId,
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,7 +7,7 @@ import 'package:flutter_cached_pdfview/flutter_cached_pdfview.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/data/services/network/request/support_ticket_model.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/image_video_carousel_view.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -80,46 +81,45 @@ class MessageView extends StatelessWidget {
                   onTap: () {
                     onTapFile(mediaMessage: mediaMessage, context: context, videoBaseUrl: videoBaseUrl);
                   },
-                  child:
-                      mediaMessage.isImage
-                          ? ImageMessageView(image: mediaMessage, isUser: isUser, formattedDate: formattedDate)
-                          : mediaMessage.isVideo
-                          ? Container(
-                            margin:
-                                isUser
-                                    ? const EdgeInsetsDirectional.only(start: 100)
-                                    : const EdgeInsetsDirectional.only(end: 100),
-                            padding: const EdgeInsetsDirectional.all(Spacing.small),
-                            decoration: BoxDecoration(
-                              color: context.colorScheme.primary,
-                              borderRadius: ShapeBorderRadius.small,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Row(
-                                  children: [
-                                    const SvgImageFromAsset(SvgIcons.playFilled),
-                                    const Gap(Spacing.small),
-                                    Expanded(
-                                      child: Text(
-                                        mediaMessage.split('/').last,
-                                        style: TextStyle(color: context.colorScheme.onPrimary),
-                                      ),
+                  child: mediaMessage.isImage
+                      ? ImageMessageView(image: mediaMessage, isUser: isUser, formattedDate: formattedDate)
+                      : mediaMessage.isVideo
+                      ? Container(
+                          margin: isUser
+                              ? const EdgeInsetsDirectional.only(start: 100)
+                              : const EdgeInsetsDirectional.only(end: 100),
+                          padding: const EdgeInsetsDirectional.all(Spacing.small),
+                          decoration: BoxDecoration(
+                            color: context.colorScheme.primary,
+                            borderRadius: ShapeBorderRadius.small,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Row(
+                                children: [
+                                  const SvgImageFromAsset(SvgIcons.icnPlayFill),
+                                  const Gap(Spacing.small),
+                                  Expanded(
+                                    child: Text(
+                                      mediaMessage.split('/').last,
+                                      style: TextStyle(color: context.colorScheme.onPrimary),
                                     ),
-
-                                  ],
-                                ),
-                                   Padding(
-                                    padding: const EdgeInsets.only(top: Spacing.xSmall, right: Spacing.small),
-                                    child: Text(formattedDate, style: context.textTheme.labelSmall?.copyWith(color: context.colorScheme.onPrimary)),
                                   ),
-
-                              ],
-                            ),
-                          )
-                          : PdfMessageView(isUser: isUser, mediaMessage: mediaMessage, formattedDate: formattedDate),
+                                ],
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(top: Spacing.xSmall, right: Spacing.small),
+                                child: Text(
+                                  formattedDate,
+                                  style: context.textTheme.labelSmall?.copyWith(color: context.colorScheme.onPrimary),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : PdfMessageView(isUser: isUser, mediaMessage: mediaMessage, formattedDate: formattedDate),
                 ),
               );
             },
@@ -147,18 +147,17 @@ class TextMessageView extends StatelessWidget {
       padding: const EdgeInsetsDirectional.symmetric(vertical: Spacing.small, horizontal: Spacing.medium),
       decoration: BoxDecoration(
         color: colorScheme.primary,
-        borderRadius:
-            isUser
-                ? const BorderRadiusDirectional.only(
-                  topStart: RadiusValues.large,
-                  topEnd: RadiusValues.large,
-                  bottomStart: RadiusValues.large,
-                )
-                : const BorderRadiusDirectional.only(
-                  topStart: RadiusValues.large,
-                  topEnd: RadiusValues.large,
-                  bottomEnd: RadiusValues.large,
-                ),
+        borderRadius: isUser
+            ? const BorderRadiusDirectional.only(
+                topStart: RadiusValues.large,
+                topEnd: RadiusValues.large,
+                bottomStart: RadiusValues.large,
+              )
+            : const BorderRadiusDirectional.only(
+                topStart: RadiusValues.large,
+                topEnd: RadiusValues.large,
+                bottomEnd: RadiusValues.large,
+              ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -225,7 +224,7 @@ class ImageMessageView extends StatelessWidget {
               ),
             ],
           ),
-          if (isVideoIcon) const SvgImageFromAsset(SvgIcons.playFilled, height: 40, width: 40),
+          if (isVideoIcon) const SvgImageFromAsset(SvgIcons.icnPlayFill, height: 40, width: 40),
         ],
       ),
     );
@@ -251,7 +250,7 @@ class PdfMessageView extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const SvgImageFromAsset.square(SvgIcons.pdf, size: 30),
+          const SvgImageFromAsset.square(SvgIcons.icnPdf, size: 30),
           const Gap(Spacing.medium),
           Expanded(
             child: Row(
@@ -291,37 +290,37 @@ class PickedDocumentView extends StatelessWidget {
           children: [
             (filePath as String).isImage
                 ? Container(
-                  width: 80,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
-                    image: DecorationImage(image: FileImage(File(filePath as String)), fit: BoxFit.cover),
-                    borderRadius: ShapeBorderRadius.small,
-                  ),
-                )
+                    width: 80,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey.shade300),
+                      image: DecorationImage(image: FileImage(File(filePath as String)), fit: BoxFit.cover),
+                      borderRadius: ShapeBorderRadius.small,
+                    ),
+                  )
                 : (filePath as String).isVideo
                 ? Container(
-                  width: 80,
-                  padding: PaddingValue.small,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: context.colorScheme.onSurfaceVariant),
-                    borderRadius: ShapeBorderRadius.medium,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SvgImageFromAsset(
-                        SvgIcons.playFilled,
-                        color: context.colorScheme.primary,
-                        width: 30,
-                        height: 30,
-                      ),
-                      const Gap(Spacing.small),
-                      Flexible(child: Text(filePath?.split('/').last as String, overflow: TextOverflow.ellipsis)),
-                    ],
-                  ),
-                )
+                    width: 80,
+                    padding: PaddingValue.small,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: context.colorScheme.onSurfaceVariant),
+                      borderRadius: ShapeBorderRadius.medium,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SvgImageFromAsset(
+                          SvgIcons.icnPlayFill,
+                          color: context.colorScheme.primary,
+                          width: 30,
+                          height: 30,
+                        ),
+                        const Gap(Spacing.small),
+                        Flexible(child: Text(filePath?.split('/').last as String, overflow: TextOverflow.ellipsis)),
+                      ],
+                    ),
+                  )
                 : PickedPdfView(filePath: filePath as String),
             Positioned(
               right: 4,
@@ -333,8 +332,8 @@ class PickedDocumentView extends StatelessWidget {
                 },
                 child: Container(
                   padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: context.colorScheme.onPrimary),
-                  child: Icon(Icons.clear, size: 16, color: context.colorScheme.onSurface),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: context.colorScheme.primary),
+                  child: Icon(Icons.clear, size: 16, color: context.colorScheme.onPrimary),
                 ),
               ),
             ),
@@ -368,7 +367,7 @@ class PickedPdfView extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SvgImageFromAsset.square(SvgIcons.pdf, size: size ?? 25),
+              SvgImageFromAsset.square(SvgIcons.icnPdf, size: size ?? 25),
               const Gap(Spacing.xSmall),
               Text(filePath?.split('/').last ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
             ],
@@ -386,6 +385,7 @@ class DateHeaderView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return Center(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: Spacing.xSmall, horizontal: Spacing.normal),
@@ -396,7 +396,7 @@ class DateHeaderView extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.small),
         child: DefaultTextStyle.merge(
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.colorScheme.onPrimary),
-          child: Text(dateTime.isToday ? AppLocalizations.of(context).today : dateTime.toLocalString('MMMM d, yyyy')),
+          child: Text(dateTime.isToday ? l10n.today : dateTime.toLocalString('MMMM d, yyyy')),
         ),
       ),
     );
@@ -425,15 +425,14 @@ class ImageShow extends StatelessWidget {
                   if (imageUrl != null) {
                     return Hero(
                       tag: 'image_$imageUrl',
-                      child:
-                          isImageFromStorage
-                              ? Image.file(File(imageUrl ?? ''), fit: BoxFit.contain, height: 100)
-                              : NetworkImageBuilder(
-                                imageUrl: imageUrl!,
-                                fit: BoxFit.contain,
-                                height: 100,
-                                placeholderBuilder: (context) => const ImageFromAsset(AppImages.placeholder),
-                              ),
+                      child: isImageFromStorage
+                          ? Image.file(File(imageUrl ?? ''), fit: BoxFit.contain, height: 100)
+                          : NetworkImageBuilder(
+                              imageUrl: imageUrl!,
+                              fit: BoxFit.contain,
+                              height: 100,
+                              placeholderBuilder: (context) => const ImageFromAsset(AppImages.placeholder),
+                            ),
                     );
                   }
                   return const SizedBox.shrink();
@@ -455,13 +454,14 @@ class MessageTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<TicketConversationCubit>();
+    final l10n = context.localizations;
     return Row(
       children: [
         Expanded(
           child: CommonTextField(
             controller: messageController,
             textInputAction: TextInputAction.done,
-            hintText: AppLocalizations.of(context).typeSomething,
+            hintText: l10n.typeSomething,
             onTapOutside: (p0) {},
             suffixIcon: IconButton(
               onPressed: () async {
@@ -472,7 +472,6 @@ class MessageTextField extends StatelessWidget {
                     allowMultiple: true,
                     maxFilesCount: 6,
                     maxFileSizeMb: 30,
-
                   );
                   if (context.mounted) {
                     cubit.addToFiles(files);
@@ -488,14 +487,12 @@ class MessageTextField extends StatelessWidget {
         MouseRegion(
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
-            onTap:
-                () => cubit.sendMessage(
-                  () => showErrorMessage(context: context, content: AppLocalizations.of(context).pleaseRetryAfterSomeTime),
-                ),
+            onTap: () =>
+                cubit.sendMessage(() => showErrorMessage(context: context, content: l10n.pleaseRetryAfterSomeTime)),
             child: CircleAvatar(
               radius: 26,
               backgroundColor: context.colorScheme.primary,
-              child: const SvgImageFromAsset.square(SvgIcons.icnSend, size: 22),
+              child: SvgImageFromAsset.square(SvgIcons.icnSend, size: 22, color: context.colorScheme.onPrimary),
             ),
           ),
         ),
@@ -514,34 +511,35 @@ class PdfView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const CustomAppBar(),
-      body:
-          isPdfFromStorage
-              ? const PDF().fromPath(url)
-              : const PDF().fromUrl(
-                url,
-                placeholder: (progress) => Center(child: Text('${progress.toStringAsFixed(0)} %')),
-                errorWidget: (dynamic error) => Center(child: Text(error.toString())),
-              ),
+      body: isPdfFromStorage
+          ? const PDF().fromPath(url)
+          : const PDF().fromUrl(
+              url,
+              placeholder: (progress) => Center(child: Text('${progress.toStringAsFixed(0)} %')),
+              errorWidget: (dynamic error) => Center(child: Text(error.toString())),
+            ),
     );
   }
 }
 
-Future<void> onTapFile({required String mediaMessage, required BuildContext context, required String videoBaseUrl}) async {
+Future<void> onTapFile({
+  required String mediaMessage,
+  required BuildContext context,
+  required String videoBaseUrl,
+}) async {
   final Widget page = mediaMessage.isImage
       ? ImageShow(imageUrl: '$videoBaseUrl$mediaMessage')
       : mediaMessage.isVideo
       ? ImageVideoCarouselView(
-    carouselList: [mediaMessage],
-    isCarousel: true,
-    videoBaseUrl: videoBaseUrl,
-    height: context.height,
-    initializeOnTap: false,
-    showController: false,
-  )
+          carouselList: [mediaMessage],
+          isCarousel: true,
+          videoBaseUrl: videoBaseUrl,
+          height: context.height,
+          initializeOnTap: false,
+          showController: false,
+        )
       : PdfView(url: '$videoBaseUrl$mediaMessage');
   if (context.mounted) {
-    context.navigator.push(
-      MaterialPageRoute<void>(builder: (_) => page),
-    );
+    context.navigator.push(MaterialPageRoute<void>(builder: (_) => page));
   }
 }

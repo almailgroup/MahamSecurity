@@ -16,11 +16,10 @@ Future<void> onDeleteNotification(
     builder: (context) {
       return CustomAlertDialog(
         icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
-        title: 'Delete',
-        description:
-            isAllNotificationDelete
-                ? 'Are you sure want to delete all notification?'
-                : 'Are you sure want to delete notification?',
+        title: localizations.delete,
+        description: isAllNotificationDelete
+            ? localizations.areYouSureWantToDeleteAllNotification
+            : localizations.areYouSureWantToDeleteNotification,
         action: Row(
           spacing: Spacing.small,
           children: [
@@ -37,7 +36,7 @@ Future<void> onDeleteNotification(
               child: ElevatedButton(
                 onPressed: onTap,
                 style: ElevatedButtonPrimaryStyle(context),
-                child: const Text('Delete'),
+                child: Text(localizations.delete),
               ),
             ),
           ],

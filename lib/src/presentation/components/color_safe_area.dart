@@ -2,11 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 
 class ColorSafeArea extends StatelessWidget {
-  const ColorSafeArea({
-    super.key,
-    required this.child,
-    this.color,
-  });
+  const ColorSafeArea({super.key, required this.child, this.color});
 
   final Widget child;
   final Color? color;
@@ -16,12 +12,7 @@ class ColorSafeArea extends StatelessWidget {
     final colorscheme = context.colorScheme;
     return Container(
       color: color ?? colorscheme.surface,
-      child: SafeArea(
-        top: false,
-        right: false,
-        left: false,
-        child: child,
-      ),
+      child: SafeArea(top: false, right: false, left: false, child: child),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gap/gap.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -26,28 +27,16 @@ class EmptyDataView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Spacing.small),
           child: Column(
-            spacing: Spacing.large,
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null)
-                Container(
-                  constraints: const BoxConstraints(maxWidth: 320, maxHeight: 320),
-                  child: icon,
-                ),
-              Column(
-                spacing: Spacing.small,
-                children: [
-                  DefaultTextStyle.merge(style: textTheme.titleLarge, textAlign: TextAlign.center, child: Text(title)),
-                  if (!description.isNullOrEmpty) ...[
-                    Text(
-                      description ?? '',
-                      style: TextStyle(color: colorScheme.onSurfaceVariant),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ],
-              ),
-              if (action != null) ...[action!],
+                Container(constraints: const BoxConstraints(maxWidth: 320, maxHeight: 320), child: icon),
+              DefaultTextStyle.merge(style: textTheme.titleLarge, textAlign: TextAlign.center, child: Text(title)),
+              if (!description.isNullOrEmpty) ...[
+                const Gap(Spacing.small),
+                Text(description ?? '', style: context.textTheme.titleSmall, textAlign: TextAlign.center),
+              ],
+              if (action != null) ...[const Gap(Spacing.large), action!],
             ],
           ),
         ),

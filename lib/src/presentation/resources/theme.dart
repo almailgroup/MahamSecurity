@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/theme/theme_bloc.dart';
 
 class SecuritySaasAppTheme {
   final BuildContext context;
@@ -8,25 +10,63 @@ class SecuritySaasAppTheme {
 
   static const String defaultFontFamily = 'SF Pro';
 
-  static ColorScheme get _lightColorScheme {
-    return const ColorScheme(
+  String get themeColor => BlocProvider.of<ThemeBloc>(context, listen: true).state.selectedThemeColor;
+
+  Color getPrimaryColor(String key) {
+    switch (key) {
+      case 'themeGreen':
+        return AppColors.themeGreen;
+      case 'themeYellow':
+        return AppColors.themeYellow;
+      case 'themeRed':
+        return AppColors.themeRed;
+      case 'themeBlue':
+      default:
+        return const Color(0xFF008EFB);
+    }
+  }
+
+  static ColorScheme _lightColorScheme(Color primaryColor) {
+    return ColorScheme(
       brightness: Brightness.light,
-      primary: Color(0xFF008EFB),
-      onPrimary: Color(0xFFFFFFFF),
-      secondary: Color(0xFFF2F4F7),
-      onSecondary: Color(0xFF667085),
-      error: Color(0xFFF1023B),
-      onError: Color(0xFFFFFFFF),
-      surface: Color(0xFFFFFFFF),
-      onSurface: Color(0xFF101828),
-      onSecondaryContainer: Color(0xffE1E6EF),
-      surfaceContainerHighest: Color(0xFFF2F4F7),
-      surfaceContainer: Color(0xffF1F3F9),
-      onSurfaceVariant: Color(0xFF101828),
-      surfaceContainerHigh: Color(0xff98A1B2),
-      onPrimaryContainer: Color(0xff475467),
+      primary: primaryColor,
+      onPrimary: const Color(0xFFFFFFFF),
+      secondary: const Color(0xFFF2F4F7),
+      onSecondary: const Color(0xFF667085),
+      error: const Color(0xFFF1023B),
+      onError: const Color(0xFFFFFFFF),
+      surface: const Color(0xFFF5F8FF),
+      onSurface: const Color(0xFF101828),
+      onSecondaryContainer: const Color(0xffE1E6EF),
+      surfaceContainerHighest: const Color(0xFFFFFFFF),
+      surfaceContainer: const Color(0xffF1F3F9),
+      onSurfaceVariant: const Color(0xFF101828),
+      surfaceContainerHigh: const Color(0xff98A1B2),
+      onPrimaryContainer: const Color(0xff475467),
       surfaceTint: Colors.transparent,
-      onTertiary: Color(0xFF000000),
+      onTertiary: const Color(0xFF000000),
+    );
+  }
+
+  static ColorScheme _darkColorScheme(Color primaryColor) {
+    return ColorScheme(
+      brightness: Brightness.light,
+      primary: primaryColor,
+      onPrimary: const Color(0xFFFFFFFF),
+      secondary: const Color(0xFFF2F4F7),
+      onSecondary: const Color(0xFF667085),
+      error: const Color(0xFFF1023B),
+      onError: const Color(0xFFFFFFFF),
+      surface: const Color(0xFF0D0D0D),
+      onSurface: const Color(0xFFD7DFEF),
+      onSecondaryContainer: const Color(0xffE1E6EF),
+      surfaceContainerHighest: const Color(0xFF2D333E),
+      surfaceContainer: const Color(0xffF1F3F9),
+      onSurfaceVariant: const Color(0xFF101828),
+      surfaceContainerHigh: const Color(0xff98A1B2),
+      onPrimaryContainer: const Color(0xffD7DFEF),
+      surfaceTint: Colors.transparent,
+      onTertiary: const Color(0xFF000000),
     );
   }
 
@@ -39,7 +79,9 @@ class SecuritySaasAppTheme {
     );
   }
 
-  ThemeData get lightTheme => _getTheme(_lightColorScheme);
+  ThemeData get lightTheme => _getTheme(_lightColorScheme(getPrimaryColor(themeColor)));
+
+  ThemeData get darkTheme => _getTheme(_darkColorScheme(getPrimaryColor(themeColor)));
 
   ThemeData _getTheme(ColorScheme colorScheme) {
     return ThemeData(
@@ -56,6 +98,7 @@ class SecuritySaasAppTheme {
       splashColor: Colors.transparent,
       canvasColor: colorScheme.surface,
       textTheme: _textTheme(colorScheme),
+      scaffoldBackgroundColor: colorScheme.surface,
       elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButtonDefaultStyle(colorScheme)),
       outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButtonDefaultStyle(colorScheme)),
       textButtonTheme: TextButtonThemeData(style: TextButtonDefaultStyle(colorScheme)),
@@ -124,7 +167,7 @@ class SecuritySaasAppTheme {
     final iconColor = WidgetStateColor.resolveWith((states) {
       if (states.contains(WidgetState.error)) return colorScheme.error;
       if (states.contains(WidgetState.focused)) return colorScheme.primary;
-      return colorScheme.onSurfaceVariant;
+      return colorScheme.onSurface;
     });
 
     final fillColor = WidgetStateColor.resolveWith((states) {
@@ -137,7 +180,7 @@ class SecuritySaasAppTheme {
     return InputDecorationTheme(
       constraints: LayoutConstraints.formField,
       contentPadding: const EdgeInsets.all(Spacing.normal),
-      hintStyle: TextStyle(fontSize: 14, color: colorScheme.onSurfaceVariant),
+      hintStyle: TextStyle(fontSize: 14, color: colorScheme.onPrimaryContainer),
       border: border,
       errorMaxLines: 3,
       helperMaxLines: 3,
@@ -158,7 +201,7 @@ class SecuritySaasAppTheme {
   }
 
   RadioThemeData _radioThemeData(ColorScheme colorScheme) {
-    return const RadioThemeData(splashRadius: 24);
+    return RadioThemeData(splashRadius: 24, fillColor: WidgetStatePropertyAll(colorScheme.primary));
   }
 
   FloatingActionButtonThemeData _floatingActionButtonTheme(ColorScheme colorScheme) {
@@ -196,14 +239,14 @@ class SecuritySaasAppTheme {
       shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.medium),
       headerBackgroundColor: colorScheme.primary,
       headerForegroundColor: colorScheme.onPrimary,
-      backgroundColor: colorScheme.onPrimary,
+      backgroundColor: colorScheme.surfaceContainerHighest,
     );
   }
 
   TimePickerThemeData _timePickerThemeData(ColorScheme colorScheme) {
     return TimePickerThemeData(
       shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.medium),
-      backgroundColor: colorScheme.onPrimary,
+      backgroundColor: colorScheme.surfaceContainerHighest,
     );
   }
 

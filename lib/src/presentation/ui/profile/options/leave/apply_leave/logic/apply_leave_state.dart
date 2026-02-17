@@ -3,12 +3,14 @@ import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
+import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/data/services/network/response/leave_setting.dart';
 
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
 class LeaveState extends Equatable with FormzMixin {
   const LeaveState({
+    this.args,
     this.leaveType = const ExtraInput.pure(),
     this.note = const ExtraInput.pure(),
     this.status = const ProgressStatus.initial(),
@@ -19,16 +21,16 @@ class LeaveState extends Equatable with FormzMixin {
     this.toCustomHalfDay = '',
     this.selectedIndex = 0,
     this.leaveDaysCount = 0.0,
-    this.isCustom = false,
     this.leaveDocuments = const [],
     this.selectImageList = const [],
     this.removeSelectImageList = const [],
     this.leaveDocument = const [],
-    this.guardList= const [],
+    this.guardList = const [],
     this.dailyDurations = const {},
     this.leaveTypeData,
   });
 
+  final LeaveResponseData? args;
   final ExtraInput leaveType;
   final ExtraInput note;
   final ExtraInput startDate;
@@ -38,7 +40,6 @@ class LeaveState extends Equatable with FormzMixin {
   final String toCustomHalfDay;
   final int selectedIndex;
   final double leaveDaysCount;
-  final bool isCustom;
   final List<dynamic> selectImageList;
   final List<dynamic> removeSelectImageList;
   final List<DocumentResponseModel> leaveDocuments;
@@ -46,18 +47,17 @@ class LeaveState extends Equatable with FormzMixin {
   final Map<DateTime, String> dailyDurations;
   final LeaveData? leaveTypeData;
   final List<GuardResponseData> guardList;
-
   final ProgressStatus<bool> status;
 
   @override
   List<Object?> get props => [
+    args,
     leaveType,
     note,
     status,
     startDate,
     endDate,
     selectedIndex,
-    isCustom,
     leaveDaysCount,
     fromCustomHalfDay,
     toCustomHalfDay,
@@ -68,13 +68,14 @@ class LeaveState extends Equatable with FormzMixin {
     dailyDurations,
     leaveTypeData,
     guard,
-    guardList
+    guardList,
   ];
 
   @override
-  List<FormzInput<Object, Object?>> get inputs => [leaveType, note, startDate, endDate,guard];
+  List<FormzInput<Object, Object?>> get inputs => [leaveType, note, startDate, endDate, guard];
 
   LeaveState copyWith({
+    LeaveResponseData? args,
     ExtraInput? leaveType,
     ExtraInput? note,
     ExtraInput? startDate,
@@ -84,7 +85,6 @@ class LeaveState extends Equatable with FormzMixin {
     String? toCustomHalfDay,
     int? selectedIndex,
     double? leaveDaysCount,
-    bool? isCustom,
     List<dynamic>? selectImageList,
     List<dynamic>? removeSelectImageList,
     List<DocumentResponseModel>? leaveDocuments,
@@ -95,6 +95,7 @@ class LeaveState extends Equatable with FormzMixin {
     ProgressStatus<bool>? status,
   }) {
     return LeaveState(
+      args: args ?? this.args,
       leaveType: leaveType ?? this.leaveType,
       note: note ?? this.note,
       startDate: startDate ?? this.startDate,
@@ -104,7 +105,6 @@ class LeaveState extends Equatable with FormzMixin {
       toCustomHalfDay: toCustomHalfDay ?? this.toCustomHalfDay,
       selectedIndex: selectedIndex ?? this.selectedIndex,
       leaveDaysCount: leaveDaysCount ?? this.leaveDaysCount,
-      isCustom: isCustom ?? this.isCustom,
       selectImageList: selectImageList ?? this.selectImageList,
       removeSelectImageList: removeSelectImageList ?? this.removeSelectImageList,
       leaveDocuments: leaveDocuments ?? this.leaveDocuments,

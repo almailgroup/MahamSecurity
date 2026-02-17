@@ -21,6 +21,7 @@ base class ViewAttendanceInfoBloc extends BaseBloc<ViewAttendanceInfoEvent, View
        super(ViewAttendanceInfoState(args: args, attendanceResponse: args?.attendanceResponse)) {
     on<EditManualAttendance>(_onEditManualAttendance);
     on<DeleteManualAttendance>(_onDeleteManualAttendance);
+    on<AddManualAttendance>(_onAddManualAttendance);
   }
 
   final LoadingHandler _loadingHandler;
@@ -56,6 +57,7 @@ base class ViewAttendanceInfoBloc extends BaseBloc<ViewAttendanceInfoEvent, View
       final result = await processRequest(
         () => _attendanceRepository.deleteManualAttendance(id: event.id),
         loadingHandler: _loadingHandler.handleLoading,
+        throwOnError: true,
       );
       if (result ?? false) {
         deleteData(emit, event.id);
@@ -72,8 +74,9 @@ base class ViewAttendanceInfoBloc extends BaseBloc<ViewAttendanceInfoEvent, View
     AttendanceResponse? data = state.attendanceResponse;
     List<Attendance>? list = List.from(data?.attendances ?? []);
     Attendance attendanceData = list.firstWhere((element) => element.id == id);
-    final checkInOutDifference =
-        ((attendanceData.checkOut ?? DateTime.now()).difference(attendanceData.checkIn ?? DateTime.now())).inMinutes;
+    final checkInOutDifference = ((attendanceData.checkOut ?? DateTime.now()).difference(
+      attendanceData.checkIn ?? DateTime.now(),
+    )).inMinutes;
     list.removeWhere((element) => element.id == id);
     emit(
       state.copyWith(
@@ -102,7 +105,9 @@ base class ViewAttendanceInfoBloc extends BaseBloc<ViewAttendanceInfoEvent, View
     final effectiveMinutes = calculateTotalDurationInMinutes(list);
 
     emit(
-      state.copyWith(attendanceResponse: data?.copyWith(attendances: list, effectiveMinutes: effectiveMinutes.toInt())),
+      state.copyWith(
+        attendanceResponse: data?.copyWith(attendances: list, effectiveMinutes: effectiveMinutes.toInt()),
+      ),
     );
   }
 
@@ -121,6 +126,26 @@ base class ViewAttendanceInfoBloc extends BaseBloc<ViewAttendanceInfoEvent, View
     }
 
     return totalMinutes;
+  }
+
+  FutureOr<void> _onAddManualAttendance(AddManualAttendance event, Emitter<ViewAttendanceInfoState> emit) {
+    final attendancesList = List<Attendance>.from(state.attendanceResponse!.attendances!);
+    attendancesList.add(event.attendance);
+    int effectiveMinutes = state.attendanceResponse?.effectiveMinutes ?? 0;
+    int grossMinutes = state.attendanceResponse?.grossMinutes ?? 0;
+    int extraMinutes = (event.attendance.checkOut ?? DateTime.now())
+        .difference(event.attendance.checkIn ?? DateTime.now())
+        .inMinutes;
+
+    effectiveMinutes = effectiveMinutes + extraMinutes;
+    grossMinutes = grossMinutes + extraMinutes;
+
+    final attendanceResponse = state.attendanceResponse?.copyWith(
+      attendances: attendancesList,
+      effectiveMinutes: effectiveMinutes,
+      grossMinutes: grossMinutes,
+    );
+    emit(state.copyWith(attendanceResponse: attendanceResponse));
   }
 }
 

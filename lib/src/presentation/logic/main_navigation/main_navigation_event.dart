@@ -1,4 +1,4 @@
-import 'main_navigation_state.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
 sealed class MainNavigationEvent {
   const MainNavigationEvent();
@@ -14,8 +14,12 @@ class MainNavigationBackPressed extends MainNavigationEvent {
   const MainNavigationBackPressed();
 }
 
-class SocketConnect extends MainNavigationEvent {
-  const SocketConnect();
+class MainSocketConnect extends MainNavigationEvent {
+  const MainSocketConnect();
+}
+
+class MainSocketDisConnect extends MainNavigationEvent {
+  const MainSocketDisConnect();
 }
 
 class UserInactiveSocket extends MainNavigationEvent {
@@ -28,5 +32,10 @@ class GetCurrentLocation extends MainNavigationEvent {
 
 class GetNotificationCount extends MainNavigationEvent {
   final int count;
+
   const GetNotificationCount(this.count);
+}
+
+class GetRolePermissionSocket extends MainNavigationEvent {
+  const GetRolePermissionSocket();
 }

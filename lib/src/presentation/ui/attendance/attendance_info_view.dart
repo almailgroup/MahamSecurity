@@ -1,3 +1,4 @@
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
@@ -22,12 +23,11 @@ class AttendanceInfoView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AttendanceInfoBloc(
-            guardRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-            id: args?.attendanceId ?? '',
-          )..add(GuardAttendanceInfoEvent()),
+      create: (context) => AttendanceInfoBloc(
+        guardRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+        id: args?.attendanceId ?? '',
+      )..add(GuardAttendanceInfoEvent()),
       child: const _AttendanceInfoView(),
     );
   }
@@ -52,43 +52,24 @@ class _AttendanceInfoViewState extends State<_AttendanceInfoView> {
             action: [
               IconButton(
                 onPressed: () => context.push('${context.currentPath}/attendance'),
-                icon: const SvgImageFromAsset(SvgIcons.icnInfo),
+                icon: SvgImageFromAsset(SvgIcons.icnInfo, color: context.colorScheme.primary),
               ),
               const Gap(Spacing.small),
             ],
           ),
-          body: SafeArea(
-            child: Builder(
-              builder: (context) {
-                final hasNoData =
-                    state.guardAttendanceInfoData == null ||
-                    (state.guardAttendanceInfoData?.attendances?.isEmpty ?? true);
-
-                if (state.isLoading) {
-                  return const Center(child: LoadingIndicator());
-                }
-
-                if (hasNoData) {
-                  return EmptyStateView<AttendanceInfoBloc>(
-                    loadingWidget: const LoadingIndicator(),
-                    onRetry: () => context.read<AttendanceInfoBloc>().add(GuardAttendanceInfoEvent()),
-                    placeholder: Padding(
-                      padding: const EdgeInsets.all(Spacing.xLarge),
-                      child: EmptyDataView(
-                        icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                        title: l10n.noAttendanceDataFoundForThisMonth,
-                      ),
-                    ),
-                  );
-                }
-
-                return SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: AttendanceInfoContain(
-                    guardAttendanceInfoData: state.guardAttendanceInfoData ?? GuardAttendanceData(),
+          body: Visibility(
+            visible: !(state.isLoading || (state.guardAttendanceInfoData?.attendances?.isEmpty ?? false)),
+            replacement: state.isLoading
+                ? const Center(child: LoadingIndicator())
+                : EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.attendance, height: 200, fit: BoxFit.cover),
+                    title: l10n.noAttendanceDataFoundForThisMonth,
                   ),
-                );
-              },
+            child: SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              child: AttendanceInfoContain(
+                guardAttendanceInfoData: state.guardAttendanceInfoData ?? GuardAttendanceData(),
+              ),
             ),
           ),
         );

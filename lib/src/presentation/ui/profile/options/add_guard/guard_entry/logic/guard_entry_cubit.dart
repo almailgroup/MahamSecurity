@@ -1,5 +1,6 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:country_picker/country_picker.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
@@ -47,19 +48,15 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
   }
 
   Future<void> uploadGuardDocuments(List<dynamic> paths, {bool isEdit = false}) async {
-    // emit(state.copyWith(loadingStatus: const ProgressStatus.processing()));
     try {
       final result = await processRequest(
         () => _userRepository.uploadMultipleFiles(files: paths, type: 'document'),
         loadingHandler: _loadingHandler.handleLoading,
       );
-
       if (result != null) {
         emit(state.copyWith(guardDocument: result));
-        // updateProfile(result.first.path);
       }
     } catch (error, stackTrace) {
-      // emit(state.copyWith(loadingStatus: ProgressStatus.failed(error)));
       handleError(error, stackTrace);
     }
   }
@@ -87,10 +84,6 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
   void onFirstNameChanged(String value) {
     emit(state.copyWith(fullName: UserNameInput.dirty(value)));
   }
-
-  /* void onLocationChanged(String value) {
-    emit(state.copyWith(location: ExtraInput.dirty(value)));
-  }*/
 
   void onGuardTypeChanged(String value) {
     emit(state.copyWith(guardType: ExtraInput.dirty(value)));
@@ -130,14 +123,18 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
     required PhoneDetail? phoneDetail,
     required List<dynamic> selectImageList,
     required List<DocumentResponseModel> guardDocuments,
+    required BuildContext context,
   }) {
+    final genderType = GenderType.values
+        .firstWhereOrNull((element) => element.name.toLowerCase() == gender.toLowerCase())
+        ?.getLocalizedValue();
     emit(
       state.copyWith(
         fullName: UserNameInput.pure(fullName),
         emailAddress: EmailAddressInput.pure(emailAddress),
         mobile: MobileInput.pure(mobile, phoneDetail),
         guardType: ExtraInput.pure(guardType),
-        gender: ExtraInput.pure(gender.capitalize),
+        gender: ExtraInput.pure(genderType),
         dateOfBirth: ExtraInput.pure(dateOfBirth),
         height: ExtraInput.pure(height),
         weight: ExtraInput.pure(weight),
@@ -347,42 +344,6 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
     return false;
   }
 
-  /*Future<void> setLatLong(LatLng? latLong) async {
-    List<Placemark> placeMarks = await placemarkFromCoordinates(latLong?.latitude ?? 0, latLong?.longitude ?? 0);
-    emit(state.copyWith(placeMark: placeMarks[0]));
-    if ((latLong?.latitude == null || latLong?.latitude == 0) &&
-        (latLong?.longitude == null || latLong?.longitude == 0)) {
-      // showErrorMessage(context: context, title: l10n.labelOops, content: 'Please select location again');
-      return;
-    }
-    // if (!isClosed) emit(state.copyWith(selectInfoLatLng: latLong));
-    if (!state.countryList.isNullOrEmpty) {
-      setLocationData();
-    }
-  }*/
-
-  /*Future<void> setLocationData() async {
-    String countryId =
-        state.countryList
-            .firstWhereOrNull((element) => element.name?.toLowerCase() == state.placeMark?.country?.toLowerCase())
-            ?.id ??
-        '';
-    //await getStateList(countryId: countryId);
-    String stateId =
-        state.stateList
-            .firstWhereOrNull(
-              (element) => element.name?.toLowerCase() == state.placeMark?.administrativeArea?.toLowerCase(),
-            )
-            ?.id ??
-        '';
-    // await getCityList(stateId: stateId);
-    String cityId =
-        state.cityList
-            .firstWhereOrNull((element) => element.name?.toLowerCase() == state.placeMark?.locality?.toLowerCase())
-            ?.id ??
-        '';
-  }*/
-
   Future<bool> removeMultipleFile({required List<String> path}) async {
     final results = await Future.wait(
       path.map((path) {
@@ -395,7 +356,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
     return results.every((element) => element);
   }
 
-  Future<void> submitEntry() async {
+  Future<void> submitEntry(BuildContext context) async {
     if (state.isNotValid) return;
     final guardType = state.guardTypeList.where((e) => e.title == state.guardType.value).map((e) => e.id).firstOrNull;
     String countryId =
@@ -403,14 +364,12 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
             .firstWhereOrNull((element) => element.name?.toLowerCase() == state.guardCountry.value.toLowerCase())
             ?.id ??
         '';
-    String? stateId =
-        state.stateList
-            .firstWhereOrNull((element) => element.name?.toLowerCase() == state.guardState.value.toLowerCase())
-            ?.id;
-    String? cityId =
-        state.cityList
-            .firstWhereOrNull((element) => element.name?.toLowerCase() == state.guardCity.value.toLowerCase())
-            ?.id;
+    String? stateId = state.stateList
+        .firstWhereOrNull((element) => element.name?.toLowerCase() == state.guardState.value.toLowerCase())
+        ?.id;
+    String? cityId = state.cityList
+        .firstWhereOrNull((element) => element.name?.toLowerCase() == state.guardCity.value.toLowerCase())
+        ?.id;
 
     emit(state.copyWith(loadingStatus: const ProgressStatus.processing()));
 
@@ -418,6 +377,9 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
       final uploadList = state.selectImageList.where((e) => e.runtimeType != String).toList();
       await uploadGuardDocuments(uploadList);
     }
+    final genderType = GenderType.values
+        .firstWhereOrNull((element) => element.getLocalizedValue() == state.gender.value)
+        ?.name;
 
     try {
       final result = await processRequest(() {
@@ -426,7 +388,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
           email: state.emailAddress.value,
           mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
           password: state.password.value,
-          gender: state.gender.value.toLowerCase(),
+          gender: genderType?.toLowerCase() ?? '',
           dateOfBirth: state.dateOfBirth.value,
           height: state.height.value,
           weight: state.weight.value,
@@ -457,16 +419,15 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
   }
 
   void removeImagesIdListUpdate() {
-    final removeSelectedIds =
-        state.guardDocuments
-            .where((doc) => state.removeSelectImageList.contains(doc.fileUrl))
-            .map((doc) => doc.id)
-            .toList();
+    final removeSelectedIds = state.guardDocuments
+        .where((doc) => state.removeSelectImageList.contains(doc.fileUrl))
+        .map((doc) => doc.id)
+        .toList();
 
     emit(state.copyWith(removeSelectImageList: removeSelectedIds));
   }
 
-  Future<void> onUpdateGuard() async {
+  Future<void> onUpdateGuard(BuildContext context) async {
     if (state.isNotValid) return;
 
     emit(state.copyWith(loadingStatus: const ProgressStatus.processing()));
@@ -478,14 +439,12 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
               .firstWhereOrNull((element) => element.name?.toLowerCase() == state.guardCountry.value.toLowerCase())
               ?.id ??
           '';
-      String? stateId =
-          state.stateList
-              .firstWhereOrNull((element) => element.name?.toLowerCase() == state.guardState.value.toLowerCase())
-              ?.id;
-      String? cityId =
-          state.cityList
-              .firstWhereOrNull((element) => element.name?.toLowerCase() == state.guardCity.value.toLowerCase())
-              ?.id;
+      String? stateId = state.stateList
+          .firstWhereOrNull((element) => element.name?.toLowerCase() == state.guardState.value.toLowerCase())
+          ?.id;
+      String? cityId = state.cityList
+          .firstWhereOrNull((element) => element.name?.toLowerCase() == state.guardCity.value.toLowerCase())
+          ?.id;
 
       if (state.selectImageList.isNotEmpty) {
         final uploadList = state.selectImageList.where((e) => e.runtimeType != String).toList();
@@ -496,18 +455,20 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
 
       if (state.removeSelectImageList.isNotEmpty) {
         removeImagesIdListUpdate();
-        // await removeMultipleFile(path: state.removeSelectImageList as List<String>);
       }
+      final genderType = GenderType.values
+          .firstWhereOrNull((element) => element.getLocalizedValue() == state.gender.value)
+          ?.name;
 
       try {
         final result = await processRequest(
           () => _guardRepository.updateGuard(
-            language: 'en',
+            language: _commonRepository.getLanguageCode() ?? '',
             id: state.args?.id ?? '',
             name: state.fullName.value,
             email: state.emailAddress.value,
             mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
-            gender: state.gender.value.toLowerCase(),
+            gender: genderType?.toLowerCase() ?? '',
             dateOfBirth: state.dateOfBirth.value,
             height: state.height.value,
             weight: state.weight.value,
@@ -526,7 +487,6 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
             cityId: cityId,
             coordinates: [],
             removeSelectedIds: state.removeSelectImageList,
-            // guardType: state.guardType,
           ),
           loadingHandler: _loadingHandler.handleLoading,
         );

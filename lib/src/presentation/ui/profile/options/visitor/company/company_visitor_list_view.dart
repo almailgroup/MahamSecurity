@@ -26,136 +26,212 @@ class CompanyVisitorListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => VisitorListBloc(
-            const VisitorListState(),
-            guardRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) =>
+          VisitorListBloc(
+              const VisitorListState(),
+              companyRepository: RepositoryProvider.of(context),
+              guardRepository: RepositoryProvider.of(context),
+              loadingHandler: LoadingDialogHandler(context: context),
+            )
+            ..add(const GetSiteList())
+            ..add(const GetGuardList()),
       child: const _SecurityVisitorListView(),
     );
   }
 }
 
-class _SecurityVisitorListView extends StatelessWidget {
+class _SecurityVisitorListView extends StatefulWidget {
   const _SecurityVisitorListView();
+
+  @override
+  State<_SecurityVisitorListView> createState() => _SecurityVisitorListViewState();
+}
+
+class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    _searchController = TextEditingController();
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final list = context.select<VisitorListBloc, List<VisitorData>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
-    final state = context.read<VisitorListBloc>().state;
     final l10n = context.localizations;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
-
-    return Scaffold(
-      appBar: CustomAppBar(title: l10n.visitorScreenTitle),
-      body:
-          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.visitorList.key))
-              ? const SizedBox.shrink()
-              : (list.isEmpty || state.loading)
-              ? SafeArea(
-                child: EmptyStateView<VisitorListBloc>(
-                  loadingWidget: ListView.separated(
-                    padding: PaddingValue.large,
-                    itemCount: 20,
-                    physics: const NeverScrollableScrollPhysics(),
-                    shrinkWrap: true,
-                    itemBuilder: (_, __) => const CompanyVisitorItemShimmer(),
-                    separatorBuilder: (context, index) {
-                      return const Gap(Spacing.large);
-                    },
-                  ),
-                  onRetry: () => context.read<VisitorListBloc>().add(const FetchPaginationList()),
-                  placeholder: SafeArea(
-                    minimum: const EdgeInsets.all(Spacing.xLarge),
-                    child: EmptyDataView(
-                      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                      title: l10n.noVisitorFound,
-                      description: l10n.showVisitorListDesc,
-                    ),
-                  ),
-                ),
-              )
-              : SafeArea(
-                top: false,
-                child: Scrollbar(
-                  child: RefreshIndicator(
-                    displacement: mediaQueryPadding.top + Spacing.small,
-                    onRefresh: () {
-                      context.read<VisitorListBloc>().add(const RefreshPaginationList());
-                      return Future.value();
-                    },
-                    child: LoadMoreListener(
-                      onScrollToEnd: () => context.read<VisitorListBloc>().add(const LoadMorePaginationList()),
-                      child: Builder(
-                        builder: (context) {
-                          return CustomScrollView(
-                            slivers: [
-                              const SliverGap(Spacing.large),
-                              VisitorSiteList(
-                                itemCount: list.length,
-                                itemBuilder: (context, index) {
-                                  return CompanyVisitorItemView(
-                                    data: list[index],
-                                    showDeleteButton:
-                                        {UserType.supervisor}.contains(userType)
-                                            ? (rolePermissionList.contains(RolePermissionEnum.visitorDelete.key))
-                                            : true,
-                                    onTapDelete: () {
-                                      onDeleteSite(
-                                        context,
-                                        onTap: () {
-                                          context.pop();
-                                          context.read<VisitorListBloc>().add(
-                                            DeleteVisitor(list[index].id, () {
-                                              showSuccessMessage(
-                                                context: context,
-                                                content: context.localizations.visitorDeletedSuccessfully,
-                                              );
-                                            }),
-                                          );
-                                        },
-                                      );
-                                    },
-                                  );
-                                },
-                              ),
-
-                              /// Pagination loader
-                              Builder(
-                                builder: (context) {
-                                  final loading = context.select<VisitorListBloc, bool>((value) => value.state.loading);
-                                  final reachAtEnd = context.select<VisitorListBloc, bool>(
-                                    (value) => value.state.reachAtEnd,
-                                  );
-
-                                  final showLoaderMore = loading && !reachAtEnd && list.isNotEmpty;
-
-                                  return SliverVisibility(
-                                    visible: showLoaderMore,
-                                    sliver: const SliverMainAxisGroup(
-                                      slivers: [
-                                        SliverPadding(
-                                          padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
-                                          sliver: SliverToBoxAdapter(child: LoadingIndicator()),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                            ],
-                          );
-                        },
+    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.visitorList.key);
+    final bloc = context.read<VisitorListBloc>();
+    final loading = context.select<VisitorListBloc, bool>((value) => value.state.loading);
+    Widget buildBody() {
+      if (!canView) {
+        return const SizedBox.shrink();
+      }
+      return RefreshIndicator(
+        displacement: mediaQueryPadding.top + Spacing.small,
+        onRefresh: () {
+          bloc.add(const RefreshPaginationList());
+          return Future.value();
+        },
+        child: LoadMoreListener(
+          onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
+                child: SearchTextField(
+                  controller: _searchController,
+                  onChanged: (value) => bloc.add(SearchVisitorList(value)),
+                  onTapFilter: () async {
+                    Map<String, String?>? result = await filterVisitorDialog(
+                      context: context,
+                      selectSite: bloc.selectSite?.name,
+                      selectGuard: bloc.selectGuard?.name,
+                      siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
+                      guardList: bloc.guardList?.map((element) => element.name!).toList() ?? [],
+                      fromDateController: TextEditingController(text: bloc.fromDate),
+                      toDateController: TextEditingController(text: bloc.toDate),
+                      isGuard: false,
+                    );
+                    if (result == null) return;
+                    bloc.add(
+                      OnApplyFilterEvent(
+                        selectSite: result['selectSite'],
+                        selectGuard: result['selectGuard'],
+                        fromDate: result['fromDate'],
+                        toDate: result['toDate'],
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
+              Expanded(
+                child: Builder(
+                  builder: (_) {
+                    if (loading) {
+                      return _buildLoadingShimmerList();
+                    } else if (list.isEmpty) {
+                      return _buildEmptyPlaceholder(l10n);
+                    } else {
+                      return Scrollbar(
+                        child: CustomScrollView(
+                          slivers: [
+                            VisitorSiteList(
+                              itemCount: list.length,
+                              itemBuilder: (context, index) {
+                                return CompanyVisitorItemView(
+                                  data: list[index],
+                                  showDeleteButton: isSupervisor
+                                      ? (rolePermissionList.contains(RolePermissionEnum.visitorDelete.key))
+                                      : true,
+                                  onTapDelete: () {
+                                    onDeleteSite(
+                                      context,
+                                      onTap: () {
+                                        context.pop();
+                                        context.read<VisitorListBloc>().add(
+                                          DeleteVisitor(list[index].id, () {
+                                            showSuccessMessage(
+                                              context: context,
+                                              content: context.localizations.visitorDeletedSuccessfully,
+                                            );
+                                          }),
+                                        );
+                                      },
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                            _buildBottomLoader(list),
+                            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                          ],
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: l10n.visitorScreenTitle,
+        action: [
+          BlocBuilder<VisitorListBloc, PaginationListState<VisitorData>>(
+            builder: (context, state) {
+              final bloc = context.read<VisitorListBloc>();
+              if (!bloc.isFilterApplied) {
+                return const SizedBox.shrink();
+              }
+              return TextButton(
+                onPressed: () {
+                  context.read<VisitorListBloc>().add(const ClearVisitorFilters());
+                },
+                child: Text(
+                  context.localizations.clearFilters,
+                  style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.primary),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+      body: SafeArea(top: false, child: buildBody()),
+    );
+  }
+
+  Widget _buildLoadingShimmerList() {
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+      itemCount: 10,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      itemBuilder: (c, _) => const CompanyVisitorItemShimmer(),
+      separatorBuilder: (c, _) => const Gap(Spacing.large),
+    );
+  }
+
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+    return EmptyDataView(
+      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+      title: l10n.noVisitorFound,
+      description: l10n.showVisitorListDesc,
+    );
+  }
+
+  Widget _buildBottomLoader(List<VisitorData> list) {
+    return Builder(
+      builder: (context) {
+        final reachAtEnd = context.select<VisitorListBloc, bool>((value) => value.state.reachAtEnd);
+        final showLoaderMore = !reachAtEnd && list.isNotEmpty;
+        return SliverVisibility(
+          visible: showLoaderMore,
+          sliver: const SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

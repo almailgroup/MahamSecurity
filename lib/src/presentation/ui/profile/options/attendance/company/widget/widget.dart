@@ -1,6 +1,8 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:security_saas/src/data/services/network/response/response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -24,7 +26,11 @@ class AttendanceItemShimmer extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: [Expanded(child: TextShimmer(width: 120)), Gap(Spacing.small), TextShimmer(width: 60)],
+                      children: [
+                        Expanded(child: TextShimmer(width: 120)),
+                        Gap(Spacing.small),
+                        TextShimmer(width: 60),
+                      ],
                     ),
                     Gap(Spacing.medium),
                     TextShimmer(width: 140),
@@ -50,7 +56,10 @@ class AttendanceItemShimmer extends StatelessWidget {
                 ],
               ),
               CommonDivider(paddingSize: Spacing.none),
-              Padding(padding: EdgeInsets.symmetric(vertical: Spacing.medium), child: TextShimmer(width: 100)),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: Spacing.medium),
+                child: TextShimmer(width: 100),
+              ),
             ],
           ),
         ),
@@ -70,6 +79,7 @@ class SliverAttendanceList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
+      minimum: const EdgeInsets.all(Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,
@@ -97,112 +107,293 @@ class AttendanceItemView extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-          child: CommonCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: PaddingValue.normal,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            data.date?.toLocalString('MMM, dd') ?? '',
-                            style: textTheme.labelLarge?.copyWith(color: colorScheme.primary),
+        child: CommonCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: PaddingValue.normal,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data.date?.toLocalString('MMM, dd') ?? '',
+                          style: textTheme.labelLarge?.copyWith(color: colorScheme.primary),
+                        ),
+                        const Gap(Spacing.small),
+                        if (attendanceStatus != AutoAttendanceStatus.present ||
+                            attendanceStatus != AutoAttendanceStatus.schedule) ...[
+                          Container(
+                            padding: const EdgeInsets.all(Spacing.small),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(5),
+                              color: attendanceStatus?.color?.applyOpacity(0.2),
+                            ),
+                            child: Text(
+                              attendanceStatus?.value ?? '',
+                              style: textTheme.labelLarge?.copyWith(color: attendanceStatus?.color),
+                            ),
                           ),
-                          const Gap(Spacing.small),
-                          if (attendanceStatus != AutoAttendanceStatus.present ||
-                              attendanceStatus != AutoAttendanceStatus.schedule) ...[
-                            Container(
-                              padding: const EdgeInsets.all(Spacing.small),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(5),
-                                color: attendanceStatus?.color?.applyOpacity(0.2),
-                              ),
-                              child: Text(
-                                attendanceStatus?.value ?? '',
-                                style: textTheme.labelLarge?.copyWith(color: attendanceStatus?.color),
-                              ),
+                        ],
+                      ],
+                    ),
+                    Text(data.guard?.name?.capitalize ?? '', style: textTheme.titleMedium),
+                    if (!(data.site?.name.isNullOrEmpty ?? true)) Text(data.site?.name ?? ''),
+                  ],
+                ),
+              ),
+              const CommonDivider(paddingSize: Spacing.none),
+              Padding(
+                padding: PaddingValue.normal,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: LinkText(
+                          spans: [
+                            TextSpan(
+                              text: l10n.effectiveHours,
+                              style: TextStyle(color: colorScheme.onPrimaryContainer),
+                            ),
+                            TextSpan(
+                              text: ' ${formatHourMin(data.effectiveMinutes)}',
+                              style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
                             ),
                           ],
-                        ],
-                      ),
-                      Text(data.guard?.name?.capitalize ?? '', style: textTheme.titleMedium),
-                      if (!(data.site?.name.isNullOrEmpty ?? true)) Text(data.site?.name ?? ''),
-                    ],
-                  ),
-                ),
-                const CommonDivider(paddingSize: Spacing.none),
-                Padding(
-                  padding: PaddingValue.normal,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: LinkText(
-                            spans: [
-                              TextSpan(
-                                text: l10n.effectiveHours,
-                                style: TextStyle(color: colorScheme.onPrimaryContainer),
-                              ),
-                              TextSpan(
-                                text: ' ${formatHourMin(data.effectiveMinutes)}',
-                                style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
                         ),
                       ),
-                      const Gap(Spacing.small),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: LinkText(
-                            spans: [
-                              TextSpan(text: l10n.grossHours, style: TextStyle(color: colorScheme.onPrimaryContainer)),
-                              TextSpan(
-                                text: ' ${formatHourMin(data.grossMinutes)}',
-                                style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
+                    ),
+                    const Gap(Spacing.small),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: LinkText(
+                          spans: [
+                            TextSpan(
+                              text: l10n.grossHours,
+                              style: TextStyle(color: colorScheme.onPrimaryContainer),
+                            ),
+                            TextSpan(
+                              text: ' ${formatHourMin(data.grossMinutes)}',
+                              style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const CommonDivider(paddingSize: Spacing.none),
-                TextButton(
-                  style: ButtonStyle(
-                    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-                    fixedSize: WidgetStatePropertyAll(Size(context.width, 40)),
-                  ),
-                  onPressed: viewInfoOnTap,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        l10n.viewInfo,
-                        style: context.textTheme.bodyMedium?.copyWith(color: StatusColor.of(context).success),
-                      ),
-                      const Gap(Spacing.small),
-                      SvgImageFromAsset.square(SvgIcons.icnInfo, size: 20, color: StatusColor.of(context).success),
-                    ],
-                  ),
+              ),
+              const CommonDivider(paddingSize: Spacing.none),
+              TextButton(
+                style: ButtonStyle(
+                  overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+                  fixedSize: WidgetStatePropertyAll(Size(context.width, 40)),
                 ),
-              ],
-            ),
+                onPressed: viewInfoOnTap,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      l10n.viewInfo,
+                      style: context.textTheme.bodyMedium?.copyWith(color: StatusColor.of(context).success),
+                    ),
+                    const Gap(Spacing.small),
+                    SvgImageFromAsset.square(SvgIcons.icnInfo, size: 20, color: StatusColor.of(context).success),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
+  }
+}
+
+/// filter attendance dialog
+Future<Map<String, String?>?> filterAttendanceDialog({
+  required BuildContext context,
+  required List<String> siteList,
+  required List<String> guardList,
+  required String? selectSite,
+  required String? selectGuard,
+  required TextEditingController fromDateController,
+  required TextEditingController toDateController,
+  required DateTime joinDate,
+}) async {
+  final l10n = context.localizations;
+  DateTime now = DateTime.now();
+
+  return await showDialog<Map<String, String?>>(
+    context: context,
+    builder: (_) {
+      return CustomAlertDialog(
+        title: l10n.filter,
+        descriptionWidget: Padding(
+          padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
+          child: Column(
+            spacing: Spacing.small,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InputFieldDecoration(
+                labelText: l10n.selectSite,
+                child: CustomDropDown(
+                  dropDownPadding: false,
+                  items: siteList,
+                  value: selectSite,
+                  noDataText: l10n.noSiteAvailable,
+                  onChanged: (value) => selectSite = value,
+                  hintText: l10n.selectSite,
+                ),
+              ),
+              InputFieldDecoration(
+                labelText: l10n.selectGuard,
+                child: CustomDropDown(
+                  dropDownPadding: false,
+                  items: guardList,
+                  value: selectGuard,
+                  noDataText: l10n.noGuardAvailable,
+                  onChanged: (value) => selectGuard = value,
+                  hintText: l10n.selectGuard,
+                ),
+              ),
+              Row(
+                spacing: Spacing.small,
+                children: [
+                  Expanded(
+                    child: ValueListenableBuilder(
+                      valueListenable: fromDateController,
+                      builder: (context, value, child) => InputFieldDecoration(
+                        labelText: l10n.fromDate,
+                        child: CommonTextField(
+                          controller: fromDateController,
+                          hintText: l10n.select,
+                          readOnly: true,
+                          suffixIcon: fromDateController.text.isNullOrEmpty
+                              ? const Icon(Icons.calendar_month)
+                              : IconButton(
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => fromDateController.clear(),
+                                  onLongPress: () {},
+                                ),
+                          onTap: () async {
+                            await pickDate(
+                              context: context,
+                              initialDate: fromDateController.text.isNullOrEmpty
+                                  ? now
+                                  : DateTime.parse(fromDateController.text),
+                              controller: fromDateController,
+                              firstDate: joinDate,
+                              lastDate: now,
+                              onChanged: (date) {
+                                fromDateController.text = date;
+                                if (!toDateController.text.isNullOrEmpty) {
+                                  if (DateTime.parse(
+                                    toDateController.text,
+                                  ).isBefore(DateTime.parse(fromDateController.text))) {
+                                    toDateController.clear();
+                                  }
+                                }
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ValueListenableBuilder(
+                      valueListenable: toDateController,
+                      builder: (context, value, child) => InputFieldDecoration(
+                        labelText: l10n.toDate,
+                        child: CommonTextField(
+                          controller: toDateController,
+                          hintText: l10n.select,
+                          readOnly: true,
+                          suffixIcon: toDateController.text.isNullOrEmpty
+                              ? const Icon(Icons.calendar_month)
+                              : IconButton(
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => toDateController.clear(),
+                                  onLongPress: () {},
+                                ),
+                          onTap: () async {
+                            final fromDateText = fromDateController.text;
+                            DateTime? fromDate;
+                            if (fromDateText.isNotEmpty) {
+                              try {
+                                fromDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
+                              } catch (_) {}
+                            }
+                            await pickDate(
+                              context: context,
+                              controller: toDateController,
+                              initialDate: toDateController.text.isNullOrEmpty
+                                  ? now
+                                  : DateTime.parse(toDateController.text),
+                              firstDate: fromDate ?? joinDate,
+                              lastDate: now,
+                              onChanged: (date) => toDateController.text = date,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        action: ElevatedButton(
+          onPressed: () async {
+            if (context.mounted) {
+              context.pop({
+                'selectSite': selectSite,
+                'selectGuard': selectGuard,
+                'fromDate': fromDateController.text,
+                'toDate': toDateController.text,
+              });
+            }
+          },
+          style: ElevatedButtonPrimaryStyle(context),
+          child: Text(l10n.apply),
+        ),
+        // description: '------------------------------------',
+        descriptionTextAlign: AlignmentDirectional.center,
+      );
+    },
+  );
+}
+
+Future<void> pickDate({
+  required BuildContext context,
+  required TextEditingController controller,
+  required void Function(String formattedDate) onChanged,
+  DateTime? initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+}) async {
+  final DateTime? dateTime = await showDatePicker(
+    context: context,
+    initialDate: initialDate,
+    firstDate: firstDate,
+    lastDate: lastDate,
+    initialEntryMode: DatePickerEntryMode.calendarOnly,
+  );
+
+  if (dateTime != null) {
+    final formattedDate = dateTime.dateFormat('yyyy-MM-dd');
+    controller.text = formattedDate;
+    if (context.mounted) {
+      onChanged(formattedDate);
+    }
   }
 }

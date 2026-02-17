@@ -9,8 +9,9 @@ import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-
+import 'package:security_saas/src/utils/log.dart';
 import 'logic/create_shifting_bloc.dart';
 import 'logic/create_shifting_event.dart';
 import 'logic/create_shifting_state.dart';
@@ -20,17 +21,6 @@ enum TimeType { from, to }
 enum CreateShiftingType { create, edit }
 
 enum ShiftingDropdownType { duty, site }
-
-enum ShiftingTypeEnum {
-  morning('Morning'),
-  afternoon('Afternoon'),
-  evening('Evening'),
-  night('Night');
-
-  final String title;
-
-  const ShiftingTypeEnum(this.title);
-}
 
 class CreateShiftingArgs {
   final String? selectShiftingType;
@@ -81,10 +71,9 @@ class CreateShiftingScreen extends StatelessWidget {
     if (state.status case ProgressStatusSuccess<bool>()) {
       showSuccessMessage(
         context: context,
-        content:
-            state.createShiftingType == CreateShiftingType.create
-                ? AppLocalizations.of(context).shiftingCreatedSuccessfully
-                : AppLocalizations.of(context).shiftingUpdateSuccessfully,
+        content: state.createShiftingType == CreateShiftingType.create
+            ? AppLocalizations.of(context).shiftingCreatedSuccessfully
+            : AppLocalizations.of(context).shiftingUpdateSuccessfully,
       );
       if (context.mounted) context.pop(true);
     }
@@ -101,7 +90,13 @@ class CreateShiftingScreen extends StatelessWidget {
             loadingHandler: LoadingDialogHandler(context: context),
           )
           ..add(GetSitesList(siteId: args?.siteId))
-          ..add(SetCreateShiftingList(shiftName: args?.selectShiftingType));
+          ..add(
+            SetCreateShiftingList(
+              shiftName: ShiftingTypeEnum.values
+                  .firstWhereOrNull((element) => element.title.toLowerCase() == args?.selectShiftingType)
+                  ?.getLocalizedValue(),
+            ),
+          );
       },
       child: BlocListener<CreateShiftingBloc, CreateShiftingState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
@@ -134,16 +129,15 @@ class _CreateShiftingScreen extends StatelessWidget {
           return BottomButtonView(
             child: ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !isValid
-                      ? null
-                      : () {
-                        if (state.createShiftingType == CreateShiftingType.create) {
-                          context.read<CreateShiftingBloc>().add(CreateShift(type: CreateShiftingType.create));
-                        } else {
-                          context.read<CreateShiftingBloc>().add(CreateShift(type: CreateShiftingType.edit));
-                        }
-                      },
+              onPressed: !isValid
+                  ? null
+                  : () {
+                      if (state.createShiftingType == CreateShiftingType.create) {
+                        context.read<CreateShiftingBloc>().add(CreateShift(type: CreateShiftingType.create));
+                      } else {
+                        context.read<CreateShiftingBloc>().add(CreateShift(type: CreateShiftingType.edit));
+                      }
+                    },
               child: Text(
                 state.createShiftingType == CreateShiftingType.create ? l10n.create : l10n.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),

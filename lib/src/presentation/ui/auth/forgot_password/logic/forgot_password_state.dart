@@ -17,7 +17,6 @@ class ForgotPasswordState extends Equatable with FormzMixin {
   @override
   List<Object?> get props => [emailMobileInput, status];
 
-
   @override
   List<FormzInput<Object, Object?>> get inputs => [emailMobileInput];
 

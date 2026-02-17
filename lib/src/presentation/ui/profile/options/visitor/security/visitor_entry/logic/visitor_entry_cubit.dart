@@ -18,9 +18,9 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
         VisitorEntryState(
           args: args,
           checkInDate: ExtraInput.pure(args?.checkIn?.dateFormat('yyyy-MM-dd')),
-          checkInTime: ExtraInput.pure(args?.checkIn?.dateFormat('h:mm a')),
+          checkInTime: ExtraInput.pure(args?.checkIn?.toLocal().dateFormat('h:mm a')),
           checkOutDate: ExtraInput.pure(args?.checkOut?.dateFormat('yyyy-MM-dd')),
-          checkOutTime: ExtraInput.pure(args?.checkOut?.dateFormat('h:mm a')),
+          checkOutTime: ExtraInput.pure(args?.checkOut?.toLocal().dateFormat('h:mm a')),
           mobile: MobileInput.pure(
             _getCountry(args?.mobile ?? '').mobile ?? '',
             _getCountry(args?.mobile ?? '').country?.phoneDetail,
@@ -62,11 +62,11 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
   }
 
   void onCheckInTimeChanged(String value) {
-    emit(state.copyWith(checkInTime: ExtraInput.dirty(value,minLength: 0)));
+    emit(state.copyWith(checkInTime: ExtraInput.dirty(value, minLength: 0)));
   }
 
   void onCheckOutTimeChanged(String value) {
-    emit(state.copyWith(checkOutTime: ExtraInput.dirty(value,minLength: 0)));
+    emit(state.copyWith(checkOutTime: ExtraInput.dirty(value, minLength: 0)));
   }
 
   void onCheckOutDateChanged(String value) {
@@ -86,16 +86,13 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
   }
 
   void onNotesChanged(String value) {
-    emit(state.copyWith(notes: ExtraInput.dirty(value,atleastOneLetter: true)));
+    emit(state.copyWith(notes: ExtraInput.dirty(value, atleastOneLetter: true)));
   }
 
   Future<void> onCreateSite() async {
-    final purpose =
-        VisitOfPurpose.values
-            .firstWhereOrNull(
-              (element) => element.value?.toLowerCase().trim() == state.purpose.value.toLowerCase().trim(),
-            )
-            ?.type;
+    final purpose = VisitOfPurpose.values
+        .firstWhereOrNull((element) => element.value?.toLowerCase().trim() == state.purpose.value.toLowerCase().trim())
+        ?.type;
     if (state.isNotValid) return;
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
@@ -122,7 +119,7 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
   Future<void> onUpdateVisitor() async {
     final purpose = VisitOfPurpose.values.firstWhereOrNull((element) => element.value == state.purpose.value)?.type;
     final checkInDate = DateTime.parse(state.checkInDate.value);
-    final checkInTime = DateFormat.jm().parse(state.checkInTime.value);
+    final checkInTime = DateFormat.jm('en_US').parse(state.checkInTime.value);
     final checkInDateTime = DateTime(
       checkInDate.year,
       checkInDate.month,
@@ -132,7 +129,8 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
     );
     DateTime? checkOutDateTime;
 
-    if (!state.checkOutDate.value.replaceAll('-', '').isNullOrEmpty && !state.checkOutTime.value.replaceAll('-', '').isNullOrEmpty) {
+    if (!state.checkOutDate.value.replaceAll('-', '').isNullOrEmpty &&
+        !state.checkOutTime.value.replaceAll('-', '').isNullOrEmpty) {
       DateTime? checkOutDate = DateTime.parse(state.checkOutDate.value);
       final checkOutTime = DateFormat.jm().parse(state.checkOutTime.value);
       checkOutDateTime = DateTime(
@@ -147,16 +145,15 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
 
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
-
-       final result = await processRequest(
+      final result = await processRequest(
         () => _guardRepository.updateVisitor(
           visitorId: args?.visitorId ?? '',
           name: state.firstName.value,
           mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
           notes: state.notes.value,
           purpose: purpose ?? 0,
-          checkIn: '${checkInDateTime.toIso8601String()}Z',
-          checkOut: checkOutDateTime != null ? '${checkOutDateTime.toIso8601String()}Z' : null,
+          checkIn: checkInDateTime.toUtc().toIso8601String(),
+          checkOut: (checkOutDateTime != null) ? checkOutDateTime.toUtc().toIso8601String() : null,
           vehicleNo: state.vehicleNumber.value,
         ),
         loadingHandler: _loadingHandler.handleLoading,

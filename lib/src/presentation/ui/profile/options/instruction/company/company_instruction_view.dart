@@ -26,12 +26,12 @@ class CompanyInstructionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => CompanyInstructionBloc(
-            const CompanyInstructionState(),
-            instructionRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => CompanyInstructionBloc(
+        const CompanyInstructionState(),
+        instructionRepository: RepositoryProvider.of(context),
+        companyRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      )..add(const GetSiteList()),
       child: const _CompanyInstructionView(),
     );
   }
@@ -45,138 +45,199 @@ class _CompanyInstructionView extends StatefulWidget {
 }
 
 class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    _searchController = TextEditingController();
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = context.select<CompanyInstructionBloc, List<InstructionResponse>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
     final localizations = context.localizations;
-    final state = context.read<CompanyInstructionBloc>().state;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final bloc = context.read<CompanyInstructionBloc>();
+    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.instructionList.key);
+    final loading = context.select<CompanyInstructionBloc, bool>((value) => value.state.loading);
+    Widget buildBody() {
+      if (!canView) {
+        return const SizedBox.shrink();
+      }
+      return RefreshIndicator(
+        displacement: mediaQueryPadding.top + Spacing.small,
+        onRefresh: () {
+          bloc.add(const RefreshPaginationList());
+          return Future.value();
+        },
+        child: LoadMoreListener(
+          onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
+                child: SearchTextField(
+                  controller: _searchController,
+                  onChanged: (value) => bloc.add(SearchInstructionList(value)),
+                  onTapFilter: () async {
+                    Map<String, String?>? result = await filterInstructionDialog(
+                      context: context,
+                      selectSite: bloc.selectSite?.name,
+                      siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
+                    );
+                    if (result == null) return;
+                    bloc.add(OnApplyFilterEvent(selectSite: result['selectSite']));
+                  },
+                ),
+              ),
+              Expanded(
+                child: Builder(
+                  builder: (_) {
+                    if (loading && list.isEmpty) {
+                      return _buildLoadingShimmerList();
+                    } else if (list.isEmpty) {
+                      return _buildEmptyPlaceholder(localizations);
+                    } else {
+                      return Scrollbar(
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverInstructionList(
+                              itemCount: list.length,
+                              itemBuilder: (context, index) => InstructionItemView(
+                                data: list[index],
+                                showDeleteButton: isSupervisor
+                                    ? (rolePermissionList.contains(RolePermissionEnum.instructionDelete.key))
+                                    : true,
+                                showEditButton: isSupervisor
+                                    ? (rolePermissionList.contains(RolePermissionEnum.instructionUpdate.key))
+                                    : true,
+                                onTapDelete: () {
+                                  onDeleteInstruction(
+                                    context,
+                                    onTap: () {
+                                      context.pop();
+                                      context.read<CompanyInstructionBloc>().add(
+                                        DeleteInstructionList(list[index].id.toString(), () {
+                                          showSuccessMessage(
+                                            context: context,
+                                            content: localizations.instructionDeletedSuccessfully,
+                                          );
+                                        }),
+                                      );
+                                    },
+                                  );
+                                },
+                                onTapEdit: () {
+                                  context
+                                      .push(
+                                        '${context.currentPath}/instruction-entry',
+                                        extra: AddInstructionArgs(
+                                          instructionId: list[index].id,
+                                          moduleType: InstructionActionType.edit.value,
+                                          site: list[index].site?.id,
+                                          title: list[index].title,
+                                          description: list[index].description,
+                                        ),
+                                      )
+                                      .then((value) {
+                                        if (value == true && context.mounted) {
+                                          context.read<CompanyInstructionBloc>().add(const RefreshPaginationList());
+                                        }
+                                      });
+                                },
+                              ),
+                            ),
+                            _buildBottomLoader(list),
+                            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                          ],
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: CustomAppBar(title: localizations.instruction, showLeading: false),
-      body:
-          {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.instructionList.key))
-              ? const SizedBox.shrink()
-              : (list.isEmpty || state.loading)
-              ? SafeArea(
-                child: EmptyStateView<CompanyInstructionBloc>(
-                  loadingWidget: ListView.builder(
-                    itemCount: 20,
-                    physics: const NeverScrollableScrollPhysics(),
-                    shrinkWrap: true,
-                    itemBuilder: (_, __) => const InstructionItemShimmer(),
-                  ),
-                  onRetry: () => context.read<CompanyInstructionBloc>().add(const FetchPaginationList()),
-                  placeholder: SafeArea(
-                    minimum: const EdgeInsets.all(Spacing.xLarge),
-                    child: EmptyDataView(
-                      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                      title: localizations.noInstructionText,
-                      description: localizations.addInstructionText,
-                    ),
-                  ),
-                ),
-              )
-              : SafeArea(
-                top: false,
-                child: Scrollbar(
-                  child: RefreshIndicator(
-                    displacement: mediaQueryPadding.top + Spacing.small,
-                    onRefresh: () {
-                      context.read<CompanyInstructionBloc>().add(const RefreshPaginationList());
-                      return Future.value();
-                    },
-                    child: LoadMoreListener(
-                      onScrollToEnd: () => context.read<CompanyInstructionBloc>().add(const LoadMorePaginationList()),
-                      child: Builder(
-                        builder: (context) {
-                          return CustomScrollView(
-                            slivers: [
-                              const SliverGap(Spacing.large),
-                              SliverInstructionList(
-                                itemCount: list.length,
-                                itemBuilder:
-                                    (context, index) => InstructionItemView(
-                                      data: list[index],
-                                      showDeleteButton:
-                                          {UserType.supervisor}.contains(userType)
-                                              ? (rolePermissionList.contains(RolePermissionEnum.instructionDelete.key))
-                                              : true,
-                                      showEditButton:
-                                          {UserType.supervisor}.contains(userType)
-                                              ? (rolePermissionList.contains(RolePermissionEnum.instructionUpdate.key))
-                                              : true,
-                                      onTapDelete: () {
-                                        onDeleteInstruction(
-                                          context,
-                                          onTap: () {
-                                            context.pop();
-                                            context.read<CompanyInstructionBloc>().add(
-                                              DeleteInstructionList(list[index].id.toString(), () {
-                                                showSuccessMessage(
-                                                  context: context,
-                                                  content: localizations.instructionDeletedSuccessfully,
-                                                );
-                                              }),
-                                            );
-                                          },
-                                        );
-                                      },
-                                      onTapEdit: () {
-                                        context
-                                            .push(
-                                              '${context.currentPath}/instruction-entry',
-                                              extra: AddInstructionArgs(
-                                                instructionId: list[index].id,
-                                                moduleType: InstructionActionType.edit.value,
-                                                site: list[index].site?.id,
-                                                title: list[index].title,
-                                                description: list[index].description,
-                                              ),
-                                            )
-                                            .then((value) {
-                                              if (value == true && context.mounted) {
-                                                context.read<CompanyInstructionBloc>().add(
-                                                  const RefreshPaginationList(),
-                                                );
-                                              }
-                                            });
-                                      },
-                                    ),
-                              ),
-                              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ),
+      body: SafeArea(top: false, child: buildBody()),
+      floatingActionButton: isSupervisor && !(rolePermissionList.contains(RolePermissionEnum.instructionAdd.key))
+          ? null
+          : Padding(
+              padding: EdgeInsets.only(bottom: context.bottomPadding),
+              child: CommonFloatingButton(
+                onPressed: () => context
+                    .push(
+                      '${context.currentPath}/instruction-entry',
+                      extra: AddInstructionArgs(moduleType: InstructionActionType.add.value),
+                    )
+                    .then((value) {
+                      if (value == true && context.mounted) {
+                        context.read<CompanyInstructionBloc>().add(const RefreshPaginationList());
+                      }
+                    }),
               ),
-      floatingActionButton:
-          {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.instructionAdd.key))
-              ? null
-              : Padding(
-                padding: EdgeInsets.only(bottom: context.bottomPadding),
-                child: CommonFloatingButton(
-                  onPressed:
-                      () => context
-                          .push(
-                            '${context.currentPath}/instruction-entry',
-                            extra: AddInstructionArgs(moduleType: InstructionActionType.add.value),
-                          )
-                          .then((value) {
-                            if (value == true && context.mounted) {
-                              context.read<CompanyInstructionBloc>().add(const RefreshPaginationList());
-                            }
-                          }),
-                ),
+            ),
+    );
+  }
+
+  Widget _buildLoadingShimmerList() {
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+      itemCount: 10,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      itemBuilder: (c, _) => const InstructionItemShimmer(),
+      separatorBuilder: (c, _) => const Gap(Spacing.large),
+    );
+  }
+
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+    return Center(
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+
+        child: EmptyDataView(
+          icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+          title: l10n.noInstructionText,
+          description: l10n.addInstructionText,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomLoader(List<InstructionResponse> list) {
+    return Builder(
+      builder: (context) {
+        final reachAtEnd = context.select<CompanyInstructionBloc, bool>((value) => value.state.reachAtEnd);
+        final showLoaderMore = !reachAtEnd && list.isNotEmpty;
+        return SliverVisibility(
+          visible: showLoaderMore,
+          sliver: const SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
               ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-
 import 'common_circle_icon.dart';
 
 class MenuListWidget extends StatelessWidget {
   final String? icon;
   final String title;
+  final String? svgIcon;
   final void Function()? onTap;
   final bool? isNotification;
   final bool showIcon;
@@ -17,6 +17,7 @@ class MenuListWidget extends StatelessWidget {
   const MenuListWidget({
     super.key,
     this.icon,
+    this.svgIcon,
     required this.title,
     required this.onTap,
     this.isNotification,
@@ -45,8 +46,14 @@ class MenuListWidget extends StatelessWidget {
               ),
               const Gap(Spacing.normal),
             ],
-            Expanded(child: Align(alignment: Alignment.centerLeft, child: Text(title, style: textTheme.titleSmall))),
-            if (!(isNotification ?? false)) const SvgImageFromAsset(SvgIcons.icnArrowForward),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(title, style: textTheme.titleSmall),
+              ),
+            ),
+            if (!(isNotification ?? false))
+              SvgImageFromAsset.square(svgIcon ?? SvgIcons.icnArrowRight, size: 18, color: colorScheme.onSurface),
             widget ?? const SizedBox.shrink(),
           ],
         ),

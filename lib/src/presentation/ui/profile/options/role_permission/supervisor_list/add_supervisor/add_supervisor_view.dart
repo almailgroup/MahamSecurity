@@ -36,12 +36,11 @@ class AddSupervisorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AddSupervisorCubit(
-            args: args,
-            rolePermissionRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => AddSupervisorCubit(
+        args: args,
+        rolePermissionRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<AddSupervisorCubit, AddSupervisorState>(
         listenWhen: (prev, curr) => prev.loadingStatus != curr.loadingStatus,
         listener: _onStatusChanged,
@@ -72,7 +71,6 @@ class _AddSupervisorViewState extends State<_AddSupervisorView> {
   @override
   Widget build(BuildContext context) {
     final state = context.read<AddSupervisorCubit>().state;
-
     final localizations = context.localizations;
 
     return Scaffold(
@@ -82,16 +80,15 @@ class _AddSupervisorViewState extends State<_AddSupervisorView> {
           builder: (context, isValid) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !isValid
-                      ? null
-                      : () async {
-                        if (state.args?.moduleType == FormActionType.add.value) {
-                          await context.read<AddSupervisorCubit>().submitEntry();
-                        } else {
-                          await context.read<AddSupervisorCubit>().onUpdateGuard();
-                        }
-                      },
+              onPressed: !isValid
+                  ? null
+                  : () async {
+                      if (state.args?.moduleType == FormActionType.add.value) {
+                        await context.read<AddSupervisorCubit>().submitEntry();
+                      } else {
+                        await context.read<AddSupervisorCubit>().onUpdateGuard();
+                      }
+                    },
               child: Text(
                 state.args?.moduleType == FormActionType.add.value ? localizations.create : localizations.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),
@@ -101,10 +98,9 @@ class _AddSupervisorViewState extends State<_AddSupervisorView> {
         ),
       ),
       appBar: CustomAppBar(
-        title:
-            state.args?.moduleType == FormActionType.add.value
-                ? localizations.addSupervisor
-                : localizations.editSupervisor,
+        title: state.args?.moduleType == FormActionType.add.value
+            ? localizations.addSupervisor
+            : localizations.editSupervisor,
       ),
       body: CustomScrollView(
         slivers: [

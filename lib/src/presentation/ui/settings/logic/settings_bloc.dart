@@ -9,15 +9,16 @@ import 'package:security_saas/src/presentation/ui/settings/logic/settings_state.
 base class SettingsBloc extends BaseBloc<SettingsEvent, SettingsState> {
   SettingsBloc({required CommonRepository commonRepository})
     : _commonRepository = commonRepository,
-      super(SettingsState(notificationStatus: commonRepository.getNotificationStatus())){
+      super(SettingsState(notificationStatus: commonRepository.getNotificationStatus())) {
     on<SettingsNotificationsStatusChanged>(_onNotificationsStatusChanged);
   }
+
   final CommonRepository _commonRepository;
 
   FutureOr<void> _onNotificationsStatusChanged(
-      SettingsNotificationsStatusChanged event,
-      Emitter<SettingsState> emit,
-      ) async {
+    SettingsNotificationsStatusChanged event,
+    Emitter<SettingsState> emit,
+  ) async {
     _commonRepository.updateNotificationStatus(event.status);
     emit(state.copyWith(notificationStatus: event.status));
   }

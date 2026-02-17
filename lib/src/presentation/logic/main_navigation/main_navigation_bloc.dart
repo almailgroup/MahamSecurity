@@ -7,12 +7,11 @@ import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/utils/constants.dart';
-import 'package:security_saas/src/utils/log.dart';
-
+import 'package:security_saas/src/utils/enum.dart';
 import 'main_navigation_event.dart';
 import 'main_navigation_state.dart';
 
-base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigationState>{
+base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigationState> {
   MainNavigationBloc({
     required SocketClientService socketClientService,
     required LocalStorageService localStorageService,
@@ -26,9 +25,11 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
     on<MainNavigationDestinationChanged>(_onDestinationChanged);
     on<MainNavigationBackPressed>(_mainNavigationBackPressed);
     on<GetCurrentLocation>(getCurrentLocation);
-    on<SocketConnect>(_socketConnect);
+    on<MainSocketConnect>(_socketConnect);
+    on<MainSocketDisConnect>(_socketDisConnect);
     on<UserInactiveSocket>(_onUserInactiveSocket);
     on<GetNotificationCount>(_notificationCount);
+    on<GetRolePermissionSocket>(_getRolePermissionSocket);
   }
 
   final SocketClientService _socketClientService;
@@ -36,20 +37,9 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
   final AuthRepository _authRepository;
   final LoadingHandler _loadingHandler;
 
-  @override
-  Future<void> close() {
-    _socketClientService.off(SocketEvent.forceLogout);
-    _socketClientService.off(SocketEvent.notificationCount);
-    _socketClientService.dispose();
-    return super.close();
-  }
-
-  void _socketConnect(SocketConnect event, Emitter<MainNavigationState> emit) {
+  void _socketConnect(MainSocketConnect event, Emitter<MainNavigationState> emit) {
     if (!_socketClientService.connected) {
       _socketClientService.connect(authorization: _localStorageService.sessionToken);
-    } else {
-      //Socket Already Connected
-      // emit(state.copyWith(socketConnected: true));
     }
     _socketClientService.addListener(SocketListener(onConnected: _onListenAllEvent, onDisconnect: _offAllEvents));
   }
@@ -57,6 +47,7 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
   void _onListenAllEvent() {
     _socketClientService.listen(SocketEvent.forceLogout, _handleForceLogout);
     _socketClientService.listen(SocketEvent.notificationCount, _handleNotificationCount);
+    _socketClientService.listen(SocketEvent.roleUpdated, _roleUpdated);
   }
 
   void _handleForceLogout(dynamic data) {
@@ -68,6 +59,12 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
   void _handleNotificationCount(dynamic data) {
     if (data != null) {
       add(GetNotificationCount(data['count'] as int));
+    }
+  }
+
+  void _roleUpdated(dynamic data) {
+    if (_localStorageService.userData?.userType == UserType.supervisor.value) {
+      add(const GetRolePermissionSocket());
     }
   }
 
@@ -88,7 +85,9 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
 
   void _offAllEvents() {
     _socketClientService.off(SocketEvent.forceLogout);
+    _socketClientService.off(SocketEvent.roleUpdated);
     _socketClientService.off(SocketEvent.notificationCount);
+    _socketClientService.disconnect();
   }
 
   void _onDestinationChanged(MainNavigationDestinationChanged event, Emitter<MainNavigationState> emit) {
@@ -108,7 +107,6 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
       try {
         LocationPermission permission = await Geolocator.checkPermission();
         if (permission == LocationPermission.denied) {
-          LocationPermission permission = await Geolocator.checkPermission();
           permission = await Geolocator.requestPermission();
           if (permission == LocationPermission.denied) {
             return completer.completeError('Location permissions are denied.');
@@ -127,15 +125,29 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
         final position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
         );
-        completer.complete(position);
-        Log.debug('position111=>${position.longitude}');
+
         emit(state.copyWith(position: position));
-        Log.debug('position2222222=>${state.position?.longitude}');
+        completer.complete(position);
       } catch (e) {
         final fallbackPosition = await Geolocator.getLastKnownPosition();
         completer.complete(fallbackPosition);
       }
     }();
     return completer.future;
+  }
+
+  FutureOr<void> _socketDisConnect(MainSocketDisConnect event, Emitter<MainNavigationState> emit) {
+    _socketClientService.off(SocketEvent.forceLogout);
+    _socketClientService.off(SocketEvent.roleUpdated);
+    _socketClientService.off(SocketEvent.notificationCount);
+    _socketClientService.dispose();
+  }
+
+  Future<void> _getRolePermissionSocket(GetRolePermissionSocket event, Emitter<MainNavigationState> emit) async {
+    emit(state.copyWith(permissionStatus: const ProgressStatus.processing()));
+    await Future.delayed(
+      const Duration(milliseconds: 100),
+      () {},
+    ).whenComplete(() => emit(state.copyWith(permissionStatus: const ProgressStatus.success(true))));
   }
 }

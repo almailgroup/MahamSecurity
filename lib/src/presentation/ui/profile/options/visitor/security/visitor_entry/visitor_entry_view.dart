@@ -33,12 +33,11 @@ class VisitorEntryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => VisitorEntryCubit(
-            args: data,
-            loadingHandler: LoadingDialogHandler(context: context),
-            guardRepository: RepositoryProvider.of(context),
-          ),
+      create: (context) => VisitorEntryCubit(
+        args: data,
+        loadingHandler: LoadingDialogHandler(context: context),
+        guardRepository: RepositoryProvider.of(context),
+      ),
       child: BlocListener<VisitorEntryCubit, VisitorEntryState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
         listener: _onStatusChanged,
@@ -64,23 +63,19 @@ class _VisitorEntryView extends StatelessWidget {
               style: ElevatedButtonPrimaryStyle(context),
               onPressed:
                   blocState.isValid &&
-                          (blocState.checkOutDate.value.replaceAll('-', '').isNotEmpty ==
-                              blocState.checkOutTime.value.replaceAll('-', '').isNotEmpty)
-                      /*  ((!blocState.checkOutDate.value.replaceAll('-', '').isNullOrEmpty &&
-                                  !blocState.checkOutTime.value.replaceAll('-', '').isNullOrEmpty) ||
-                              (blocState.checkOutDate.value.replaceAll('-', '').isNullOrEmpty &&
-                                  blocState.checkOutTime.value.replaceAll('-', '').isNullOrEmpty))*/
-                      ? () async {
-                        FocusScope.of(context).unfocus();
+                      (blocState.checkOutDate.value.replaceAll('-', '').isNotEmpty ==
+                          blocState.checkOutTime.value.replaceAll('-', '').isNotEmpty)
+                  ? () async {
+                      FocusScope.of(context).unfocus();
 
-                        ///pass date time when submitting with API
-                        if (blocState.args?.moduleType == VisitorType.add.value) {
-                          await context.read<VisitorEntryCubit>().onCreateSite();
-                        } else {
-                          await context.read<VisitorEntryCubit>().onUpdateVisitor();
-                        }
+                      ///pass date time when submitting with API
+                      if (blocState.args?.moduleType == VisitorType.add.value) {
+                        await context.read<VisitorEntryCubit>().onCreateSite();
+                      } else {
+                        await context.read<VisitorEntryCubit>().onUpdateVisitor();
                       }
-                      : null,
+                    }
+                  : null,
               child: Text(
                 blocState.args?.moduleType == VisitorType.add.value ? localizations.create : localizations.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),
@@ -90,10 +85,9 @@ class _VisitorEntryView extends StatelessWidget {
         ),
       ),
       appBar: CustomAppBar(
-        title:
-            state.args?.moduleType == VisitorType.add.value
-                ? localizations.addVisitorEntry
-                : localizations.updateVisitorEntry,
+        title: state.args?.moduleType == VisitorType.add.value
+            ? localizations.addVisitorEntry
+            : localizations.updateVisitorEntry,
       ),
       body: CustomScrollView(
         slivers: [

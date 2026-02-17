@@ -20,6 +20,7 @@ class CompanySettingsState extends Equatable with FormzMixin {
     this.cityList = const [],
     this.selectedCountryId = '',
     this.selectedStateId = '',
+    this.countryId = '',
     this.isLoading = true,
   });
 
@@ -35,6 +36,7 @@ class CompanySettingsState extends Equatable with FormzMixin {
   final List<CityModel> cityList;
   final String? selectedCountryId;
   final String? selectedStateId;
+  final String? countryId;
   final bool isLoading;
 
   @override
@@ -55,6 +57,7 @@ class CompanySettingsState extends Equatable with FormzMixin {
     selectedCountryId,
     selectedStateId,
     isLoading,
+    countryId,
   ];
 
   CompanySettingsState copyWith({
@@ -70,6 +73,7 @@ class CompanySettingsState extends Equatable with FormzMixin {
     List<CityModel>? cityList,
     String? selectedCountryId,
     String? selectedStateId,
+    String? countryId,
     bool? isLoading,
   }) {
     return CompanySettingsState(
@@ -85,6 +89,7 @@ class CompanySettingsState extends Equatable with FormzMixin {
       cityList: cityList ?? this.cityList,
       selectedCountryId: selectedCountryId ?? this.selectedCountryId,
       selectedStateId: selectedStateId ?? this.selectedStateId,
+      countryId: countryId ?? this.countryId,
       isLoading: isLoading ?? this.isLoading,
     );
   }

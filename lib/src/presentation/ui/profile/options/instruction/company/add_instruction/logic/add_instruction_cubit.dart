@@ -13,7 +13,6 @@ import 'package:vsc_quill_delta_to_html/vsc_quill_delta_to_html.dart';
 
 import 'add_instruction_state.dart';
 
-
 base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
   AddInstructionCubit({
     this.args,
@@ -28,7 +27,7 @@ base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
            args: args,
            title: ExtraInput.pure(args?.title),
            description: ExtraInput.pure(args?.description),
-             instructionQuillController: quill.QuillController.basic()
+           instructionQuillController: quill.QuillController.basic(),
          ),
        );
 
@@ -94,11 +93,11 @@ base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
   }
 
   void onTitleChanged(String value) {
-    emit(state.copyWith(title: ExtraInput.dirty(value,atleastOneLetter: true)));
+    emit(state.copyWith(title: ExtraInput.dirty(value, atleastOneLetter: true)));
   }
 
   void onDescriptionChanged(String value) {
-    emit(state.copyWith(description: ExtraInput.dirty(value,minLength: 10)));
+    emit(state.copyWith(description: ExtraInput.dirty(value, minLength: 10)));
   }
 
   void onSiteChanged(SiteData value) {

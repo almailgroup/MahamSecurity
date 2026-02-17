@@ -49,45 +49,42 @@ class _InstructionScreenState extends State<_InstructionScreen> {
 
     return Scaffold(
       appBar: CustomAppBar(title: AppLocalizations.of(context).instruction),
-      body:
-          isLoading
-              ? ListView.separated(
-                padding: PaddingValue.large,
-                itemBuilder: (context, index) => const _InstructionItemShimmer(),
-                separatorBuilder: (context, index) => const Gap(Spacing.normal),
-                itemCount: 20,
-              )
-              : ListView.separated(
-                shrinkWrap: true,
-                padding: PaddingValue.large,
-                itemBuilder: (context, index) {
-                  final creationLabel = instructionList[index].createdAt.toLocalString().creationLabel;
-                  final timeAgoLabel = instructionList[index].createdAt.toLocalString().timeAgoLabel;
-                  final previousLabelMatch =
-                      index == 0
-                          ? false
-                          : creationLabel == instructionList[index - 1].createdAt.toLocalString().creationLabel;
-                  final nextMatch =
-                      index < (instructionList.length - 1)
-                          ? creationLabel == instructionList[index + 1].createdAt.toLocalString().creationLabel
-                          : false;
+      body: isLoading
+          ? ListView.separated(
+              padding: PaddingValue.large,
+              itemBuilder: (context, index) => const _InstructionItemShimmer(),
+              separatorBuilder: (context, index) => const Gap(Spacing.normal),
+              itemCount: 20,
+            )
+          : ListView.separated(
+              shrinkWrap: true,
+              padding: PaddingValue.large,
+              itemBuilder: (context, index) {
+                final creationLabel = instructionList[index].createdAt.toLocalString().creationLabel;
+                final timeAgoLabel = instructionList[index].createdAt.toLocalString().timeAgoLabel;
+                final previousLabelMatch = index == 0
+                    ? false
+                    : creationLabel == instructionList[index - 1].createdAt.toLocalString().creationLabel;
+                final nextMatch = index < (instructionList.length - 1)
+                    ? creationLabel == instructionList[index + 1].createdAt.toLocalString().creationLabel
+                    : false;
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (!previousLabelMatch) ...[
-                        if (index != 0) const Gap(Spacing.medium),
-                        Text(creationLabel, style: theme.labelLarge),
-                        const Gap(Spacing.medium),
-                      ],
-                      InstructionTile(timeAgo: timeAgoLabel, instructionModel: instructionList[index]),
-                      if (nextMatch) const CommonDivider(color: AppColors.dividerColor, paddingSize: Spacing.medium),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!previousLabelMatch) ...[
+                      if (index != 0) const Gap(Spacing.medium),
+                      Text(creationLabel, style: theme.labelLarge),
+                      const Gap(Spacing.medium),
                     ],
-                  );
-                },
-                separatorBuilder: (context, index) => const Gap(Spacing.none),
-                itemCount: instructionList.length,
-              ),
+                    InstructionTile(timeAgo: timeAgoLabel, instructionModel: instructionList[index]),
+                    if (nextMatch) const CommonDivider(paddingSize: Spacing.medium),
+                  ],
+                );
+              },
+              separatorBuilder: (context, index) => const Gap(Spacing.none),
+              itemCount: instructionList.length,
+            ),
     );
   }
 }

@@ -33,35 +33,34 @@ class GuardDetailsView extends StatelessWidget {
             children: [
               Center(
                 child: ClipOval(
-                  child:
-                      (guardDetails?.profileImage != null && guardDetails!.profileImage.toString().isNotEmpty)
-                          ? NetworkImageBuilder(
-                            imageUrl:
-                                '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/${guardDetails!.profileImage}',
-                            height: 96,
-                            width: 96,
-                            fit: BoxFit.cover,
-                            placeholderBuilder: (context) => const UserAvatar(),
-                          )
-                          : Container(
-                            height: 96,
-                            width: 96,
-                            color: Theme.of(context).colorScheme.primary,
-                            alignment: Alignment.center,
-                            child: Text(
-                              (guardDetails?.name ?? 'G').toDefaultProfile(),
-                              style: Theme.of(
-                                context,
-                              ).textTheme.headlineMedium?.copyWith(color: Theme.of(context).colorScheme.onPrimary),
-                            ),
+                  child: (guardDetails?.profileImage != null && guardDetails!.profileImage.toString().isNotEmpty)
+                      ? NetworkImageBuilder(
+                          imageUrl:
+                              '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/${guardDetails!.profileImage}',
+                          height: 96,
+                          width: 96,
+                          fit: BoxFit.cover,
+                          placeholderBuilder: (context) => const UserAvatar(),
+                        )
+                      : Container(
+                          height: 96,
+                          width: 96,
+                          color: Theme.of(context).colorScheme.primary,
+                          alignment: Alignment.center,
+                          child: Text(
+                            (guardDetails?.name ?? 'G').toDefaultProfile(),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.headlineMedium?.copyWith(color: Theme.of(context).colorScheme.onPrimary),
                           ),
+                        ),
                 ),
               ),
               const Gap(Spacing.xLarge),
               // Section: Personal Details
               Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.dividerColor),
+                  border: Border.all(color: context.colorScheme.outline.applyOpacity(0.1)),
                   borderRadius: ShapeBorderRadius.small,
                 ),
                 child: Column(
@@ -88,7 +87,7 @@ class GuardDetailsView extends StatelessWidget {
               if (address != null)
                 Container(
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.dividerColor),
+                    border: Border.all(color: context.colorScheme.outline.applyOpacity(0.1)),
                     borderRadius: ShapeBorderRadius.small,
                   ),
                   child: Column(
@@ -110,7 +109,7 @@ class GuardDetailsView extends StatelessWidget {
               // Section: Account Details
               Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.dividerColor),
+                  border: Border.all(color: context.colorScheme.outline.applyOpacity(0.1)),
                   borderRadius: ShapeBorderRadius.small,
                 ),
                 child: Column(
@@ -141,7 +140,7 @@ class GuardDetailsView extends StatelessWidget {
                 Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.dividerColor),
+                    border: Border.all(color: context.colorScheme.outline.applyOpacity(0.1)),
                     borderRadius: ShapeBorderRadius.small,
                   ),
                   child: Column(
@@ -160,7 +159,7 @@ class GuardDetailsView extends StatelessWidget {
                 Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.dividerColor),
+                    border: Border.all(color: context.colorScheme.outline.applyOpacity(0.1)),
                     borderRadius: ShapeBorderRadius.small,
                   ),
                   child: Column(

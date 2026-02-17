@@ -127,14 +127,15 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
                 dropDownPadding: false,
                 isReadOnly:
                     context.read<AddInstructionCubit>().state.args?.moduleType == InstructionActionType.edit.value,
-                items:
-                    state.sitesList
-                        .where((e) => e.isActive == ActiveStatus.active.value)
-                        .map((e) => (e.name ?? ''))
-                        .toList(),
+                items: state.sitesList
+                    .where((e) => e.isActive == ActiveStatus.active.value)
+                    .map((e) => (e.name ?? ''))
+                    .toList(),
                 value: state.selectSite?.name,
                 onChanged: (value) {
-                  SiteData data = state.sitesList.firstWhere((e) => e.name == value);
+                  SiteData data = state.sitesList.firstWhere(
+                    (e) => (e.name == value && e.isActive == ActiveStatus.active.value),
+                  );
                   context.read<AddInstructionCubit>().onSiteChanged(data);
                 },
                 hintText: localizations.selectSite,
@@ -159,23 +160,25 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
           const Gap(Spacing.medium),
           InputFieldDecoration(
             labelText: localizations.instruction,
-            child: BlocSelector<
-              AddInstructionCubit,
-              AddInstructionState,
-              ({ExtraInput description, quill.QuillController quillController})
-            >(
-              selector: (state) => (description: state.description, quillController: state.instructionQuillController),
-              builder: (context, value) {
-                final hasError = (value.description.getErrorMessage(context) ?? '').isNotEmpty;
-                return CommonQuillEditor(
-                  controller: value.quillController,
-                  focusNode: _descriptionFocusNode,
-                  placeholder: localizations.pleaseEnterTheInstructions,
-                  hasError: hasError,
-                  errorText: value.description.getErrorMessage(context),
-                );
-              },
-            ),
+            child:
+                BlocSelector<
+                  AddInstructionCubit,
+                  AddInstructionState,
+                  ({ExtraInput description, quill.QuillController quillController})
+                >(
+                  selector: (state) =>
+                      (description: state.description, quillController: state.instructionQuillController),
+                  builder: (context, value) {
+                    final hasError = (value.description.getErrorMessage(context) ?? '').isNotEmpty;
+                    return CommonQuillEditor(
+                      controller: value.quillController,
+                      focusNode: _descriptionFocusNode,
+                      placeholder: localizations.pleaseEnterTheInstructions,
+                      hasError: hasError,
+                      errorText: value.description.getErrorMessage(context),
+                    );
+                  },
+                ),
           ),
         ],
       ),

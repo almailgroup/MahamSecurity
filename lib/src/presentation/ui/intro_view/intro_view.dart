@@ -5,8 +5,9 @@ import 'package:flutter_svg/svg.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/logic/localization.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/intro_view/logic/intro_bloc.dart';
 import 'package:security_saas/src/presentation/ui/intro_view/logic/intro_event.dart';
@@ -17,7 +18,15 @@ class IntroView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(create: (context) => IntroBloc()..add(const SetIntroList()), child: const _IntroView());
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    return BlocProvider(
+      create: (context) {
+        return IntroBloc(const IntroState())
+          ..add(SetIntroList(context))
+          ..add(LanguageChanged(commonRepo.getLanguageCode() == 'ar' ? 'arabic' : 'english'));
+      },
+      child: const _IntroView(),
+    );
   }
 }
 
@@ -34,6 +43,7 @@ class _IntroViewState extends State<_IntroView> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final l10n = context.localizations;
     return BlocBuilder<IntroBloc, IntroState>(
       builder: (context, state) {
         if (state.introList.isEmpty) {
@@ -44,6 +54,7 @@ class _IntroViewState extends State<_IntroView> {
           body: SafeArea(
             bottom: false,
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Expanded(
                   child: Container(
@@ -56,12 +67,13 @@ class _IntroViewState extends State<_IntroView> {
                           padding: const EdgeInsets.only(top: Spacing.large),
                           child: Align(
                             alignment: Alignment.center,
-                            child: Opacity(opacity: 0.1, child: SvgPicture.asset(SvgIcons.security, height: 350)),
+                            child: Opacity(opacity: 0.1, child: SvgPicture.asset(SvgIcons.icnSecurity, height: 350)),
                           ),
                         ),
                         PageView(
-                          physics:
-                              state.isSkipped ? const NeverScrollableScrollPhysics() : const ClampingScrollPhysics(),
+                          physics: state.isSkipped
+                              ? const NeverScrollableScrollPhysics()
+                              : const ClampingScrollPhysics(),
                           onPageChanged: (value) {
                             context.read<IntroBloc>().add(PageChanged(value));
                             _imagePageController.animateToPage(
@@ -104,7 +116,7 @@ class _IntroViewState extends State<_IntroView> {
                                   minimumSize: const Size(60, 34),
                                 ),
                                 child: Text(
-                                  AppLocalizations.of(context).skip,
+                                  l10n.skip,
                                   style: context.theme.textTheme.labelSmall?.copyWith(
                                     color: context.colorScheme.onPrimary,
                                   ),
@@ -112,6 +124,97 @@ class _IntroViewState extends State<_IntroView> {
                               ),
                             ),
                           ),
+                        Align(
+                          alignment: Alignment.topLeft,
+                          child: PopupMenuButton(
+                            style: const ButtonStyle(
+                              visualDensity: VisualDensity.compact,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            tooltip: l10n.close,
+                            offset: const Offset(1, 10),
+                            menuPadding: EdgeInsets.zero,
+                            position: PopupMenuPosition.under,
+                            padding: const EdgeInsetsGeometry.only(left: Spacing.medium, top: Spacing.normal),
+                            itemBuilder: (context) {
+                              return <PopupMenuItem<String>>[
+                                PopupMenuItem<String>(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: Spacing.medium,
+                                    vertical: Spacing.none,
+                                  ),
+                                  height: 30,
+                                  value: 'english',
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'English',
+                                        textAlign: TextAlign.start,
+                                        style: context.textTheme.bodyMedium?.copyWith(
+                                          color: state.languageName == 'english'
+                                              ? context.colorScheme.primary
+                                              : context.colorScheme.outline,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuItem<String>(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: Spacing.medium,
+                                    vertical: Spacing.none,
+                                  ),
+                                  height: 30,
+                                  value: 'arabic',
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'Arabic',
+                                        textAlign: TextAlign.start,
+                                        style: context.textTheme.bodyMedium?.copyWith(
+                                          color: state.languageName == 'arabic'
+                                              ? context.colorScheme.primary
+                                              : context.colorScheme.outline,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ];
+                            },
+                            onSelected: (value) {
+                              if (value == 'english') {
+                                context.read<LocalizationBloc>().add(
+                                  const LocalizationUpdated(language: Language.english),
+                                );
+                              } else {
+                                context.read<LocalizationBloc>().add(
+                                  const LocalizationUpdated(language: Language.arabic),
+                                );
+                              }
+                              context.read<IntroBloc>().add(SetIntroList(context));
+                              context.read<IntroBloc>().add(LanguageChanged(value));
+                            },
+                            icon: Padding(
+                              padding: const EdgeInsetsGeometry.only(top: Spacing.small, left: Spacing.none),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: Spacing.xSmall,
+                                children: [
+                                  Icon(Icons.language, color: colorScheme.onPrimary, size: 18),
+                                  Text(
+                                    state.languageName?.capitalize ?? '',
+                                    style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.onPrimary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -120,7 +223,7 @@ class _IntroViewState extends State<_IntroView> {
                   children: [
                     Container(
                       decoration: BoxDecoration(
-                        color: context.colorScheme.surface,
+                        color: context.colorScheme.surfaceContainerHighest,
                         borderRadius: const BorderRadius.only(
                           topLeft: Radius.circular(Spacing.large),
                           topRight: Radius.circular(Spacing.large),
@@ -133,41 +236,67 @@ class _IntroViewState extends State<_IntroView> {
                         mainAxisAlignment: MainAxisAlignment.start,
                         children: [
                           Gap(context.height < 820 ? Spacing.xxLarge : Spacing.xxxLarge),
-                          Flexible(
-                            child: Padding(
-                              padding: const EdgeInsets.only(left: Spacing.large, right: Spacing.large),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    state.introList[state.pageChange].title,
-                                    style:
-                                        context.height < 820
+                          BlocSelector<IntroBloc, IntroState, List<IntroModel>>(
+                            selector: (state) => state.introList,
+                            builder: (context, introList) {
+                              final localizedList = [
+                                IntroModel(
+                                  title: l10n.yourSmartSecurityCompanion,
+                                  subtitle: AppLocalizations.of(
+                                    context,
+                                  ).stayConnectedOrganizedAndInControlWithPowerfulToolsDesigned,
+                                  bgImage: AppImages.intro1,
+                                ),
+                                IntroModel(
+                                  title: l10n.trackManageYourDuty,
+                                  subtitle: AppLocalizations.of(
+                                    context,
+                                  ).clockInAndOutWithPrecisionManageYourDailyShifts,
+                                  bgImage: AppImages.intro2,
+                                ),
+                                IntroModel(
+                                  title: l10n.secureEveryEntry,
+                                  subtitle: AppLocalizations.of(
+                                    context,
+                                  ).logAndMonitorVisitorCheckinsDigitallyKeepDetailedRecordsWith,
+                                  bgImage: AppImages.intro3,
+                                ),
+                              ];
+                              return Flexible(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: Spacing.large, right: Spacing.large),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        localizedList[state.pageChange].title,
+                                        style: context.height < 820
                                             ? context.theme.textTheme.headlineSmall?.copyWith(
-                                              color: context.colorScheme.onSurface,
-                                            )
-                                            : context.theme.textTheme.headlineMedium?.copyWith(
-                                              color: context.colorScheme.onSurface,
-                                            ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  const Gap(Spacing.large),
-                                  Flexible(
-                                    child: Text(
-                                      state.introList[state.pageChange].subtitle,
-                                      textAlign: TextAlign.center,
-                                      style:
-                                          context.height < 820
-                                              ? context.theme.textTheme.bodySmall?.copyWith(
-                                                color: context.colorScheme.onSurfaceVariant,
+                                                color: context.colorScheme.onSurface,
                                               )
-                                              : context.theme.textTheme.bodyMedium?.copyWith(
-                                                color: context.colorScheme.onSurfaceVariant,
+                                            : context.theme.textTheme.headlineMedium?.copyWith(
+                                                color: context.colorScheme.onSurface,
                                               ),
-                                    ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const Gap(Spacing.large),
+                                      Flexible(
+                                        child: Text(
+                                          localizedList[state.pageChange].subtitle,
+                                          textAlign: TextAlign.center,
+                                          style: context.height < 820
+                                              ? context.theme.textTheme.bodySmall?.copyWith(
+                                                  color: context.colorScheme.onSurface,
+                                                )
+                                              : context.theme.textTheme.bodyMedium?.copyWith(
+                                                  color: context.colorScheme.onSurface,
+                                                ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
+                                ),
+                              );
+                            },
                           ),
                           ListenableBuilder(
                             listenable: _imagePageController,
@@ -194,9 +323,7 @@ class _IntroViewState extends State<_IntroView> {
                               height: 50,
                               color: context.colorScheme.primary,
                               child: Text(
-                                state.pageChange == state.introList.length - 1
-                                    ? AppLocalizations.of(context).getStarted
-                                    : AppLocalizations.of(context).continueLabel,
+                                state.pageChange == state.introList.length - 1 ? l10n.getStarted : l10n.continueLabel,
                                 style: context.theme.textTheme.bodyLarge?.copyWith(
                                   color: colorScheme.onPrimary,
                                   fontWeight: FontWeight.w500,

@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-
 import 'notification_state.dart';
 
 @immutable
@@ -25,7 +24,9 @@ class NotificationOpenedApp extends NotificationEvent {
   final Map<String, dynamic>? payloadData;
 }
 
-class NotificationOnTap extends NotificationEvent {
-  final Map<String, dynamic>? payloadData;
-  const NotificationOnTap(this.payloadData);
+class PushNotificationRead extends NotificationEvent {
+  final VoidCallback onSuccess;
+  final String notificationId;
+
+  const PushNotificationRead({required this.onSuccess, required this.notificationId});
 }

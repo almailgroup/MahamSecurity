@@ -6,7 +6,6 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'package:security_saas/src/utils/validator.dart';
 
 import 'login_state.dart';
@@ -42,7 +41,7 @@ base class LoginCubit extends BaseCubit<LoginState> {
         } else {
           return _authRepository.login(
             type: LoginType.email.value,
-            emailAddress: state.emailMobileInput.value,
+            emailAddress: state.emailMobileInput.value.trim(),
             password: state.passwordInput.value,
           );
         }
@@ -60,7 +59,6 @@ base class LoginCubit extends BaseCubit<LoginState> {
       }
     } catch (error, stackTrace) {
       emit(state.copyWith(status: ProgressStatus.failed(error)));
-      Log.debug('error===>$error=======$stackTrace');
       handleError(error, stackTrace);
     }
   }

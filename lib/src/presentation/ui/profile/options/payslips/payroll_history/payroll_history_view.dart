@@ -19,7 +19,10 @@ class PayrollHistoryView extends StatelessWidget {
     final localization = context.localizations;
     return BlocProvider(
       create: (_) => PayrollHistoryBloc(userRepository: RepositoryProvider.of(context)),
-      child: Scaffold(appBar: CustomAppBar(title: localization.payrollHistory), body: const _PayrollHistoryView()),
+      child: Scaffold(
+        appBar: CustomAppBar(title: localization.payrollHistory),
+        body: const _PayrollHistoryView(),
+      ),
     );
   }
 }
@@ -63,7 +66,6 @@ class _PayrollHistoryView extends StatelessWidget {
 
             child: CustomScrollView(
               slivers: [
-                const SliverGap(Spacing.large),
                 _SliverPayrollHistoryList(
                   itemCount: list.length,
                   itemBuilder: (context, index) {
@@ -115,7 +117,7 @@ class _SliverPayrollHistoryList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
-      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large),
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,

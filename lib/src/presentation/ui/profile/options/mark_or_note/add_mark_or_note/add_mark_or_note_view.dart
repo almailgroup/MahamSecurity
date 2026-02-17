@@ -63,16 +63,15 @@ class AddMarkOrNoteView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AddMarkOrNoteCubit(
-            guardRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-            noteId: args?.noteId,
-            title: args?.title,
-            date: args?.date,
-            description: args?.description,
-            moduleType: args?.moduleType ?? '',
-          ),
+      create: (context) => AddMarkOrNoteCubit(
+        guardRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+        noteId: args?.noteId,
+        title: args?.title,
+        date: args?.date,
+        description: args?.description,
+        moduleType: args?.moduleType ?? '',
+      ),
       child: BlocListener<AddMarkOrNoteCubit, AddMarkOrNoteState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: _onStatusChanged,

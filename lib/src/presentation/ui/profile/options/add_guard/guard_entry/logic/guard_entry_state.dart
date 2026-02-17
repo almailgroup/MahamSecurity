@@ -28,8 +28,6 @@ class GuardEntryState extends Equatable with FormzMixin {
   final AddressInput address;
   final String? selectedCountryId;
   final String? selectedStateId;
-
-  // final ExtraInput location;
   final ExtraInput guardType;
   final List<UploadFileResponse> guardDocument;
   final List<DocumentResponseModel> guardDocuments;
@@ -58,7 +56,6 @@ class GuardEntryState extends Equatable with FormzMixin {
     this.guardCountry = const ExtraInput.pure(),
     this.guardState = const ExtraInput.pure(),
     this.guardCity = const ExtraInput.pure(),
-    // this.location = const ExtraInput.pure(),
     this.guardType = const ExtraInput.pure(),
     this.notes = const ExtraInput.pure(),
     this.status = const ProgressStatus.initial(),
@@ -97,7 +94,6 @@ class GuardEntryState extends Equatable with FormzMixin {
     cityList,
     selectImageList,
     removeSelectImageList,
-    // location,
     guardTypeList,
     guardDocument,
     guardDocuments,
@@ -119,15 +115,12 @@ class GuardEntryState extends Equatable with FormzMixin {
     gender,
     guardType,
     dateOfBirth,
-    // height,
-    // weight,
     joinDate,
     notes,
     guardCountry,
     guardState,
     guardCity,
     address,
-    // location,
   ];
 
   GuardEntryState copyWith({

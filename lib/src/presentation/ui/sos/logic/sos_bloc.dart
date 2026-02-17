@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:security_saas/src/core/base/base_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
@@ -18,7 +17,6 @@ import 'package:security_saas/src/utils/form_inputs.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 base class SosBloc extends BaseBloc<SosEvent, SosState> {
-  final AudioPlayer _player = AudioPlayer();
   StreamSubscription<AccelerometerEvent>? _accelSub;
 
   /// Shake parameters:
@@ -49,7 +47,6 @@ base class SosBloc extends BaseBloc<SosEvent, SosState> {
   @override
   Future<void> close() {
     _cancelAccelerometer();
-    _player.dispose();
     return super.close();
   }
 

@@ -33,7 +33,6 @@ final class AddTaskState extends Equatable with FormzMixin {
     this.args,
     this.status = const ProgressStatus.initial(),
 
-
     this.taskDocuments = const [],
     this.selectImageList = const [],
     this.removeSelectImageList = const [],
@@ -41,7 +40,6 @@ final class AddTaskState extends Equatable with FormzMixin {
   });
 
   @override
-  // TODO: implement props
   List<Object?> get props => [
     title,
     taskType,
@@ -60,7 +58,7 @@ final class AddTaskState extends Equatable with FormzMixin {
   ];
 
   @override
-  List<FormzInput<Object, Object?>> get inputs => [title, taskType, guard, fromDate, toDate,description];
+  List<FormzInput<Object, Object?>> get inputs => [title, taskType, guard, fromDate, toDate, description];
 
   AddTaskState copyWith({
     ExtraInput? title,

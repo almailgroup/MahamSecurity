@@ -2,7 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:readmore/readmore.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -18,6 +18,7 @@ class InstructionTile extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final textTheme = context.textTheme;
     final isRead = instructionModel.isRead;
+    final l10n = context.localizations;
     final color = isRead ? colorScheme.onSurfaceVariant : colorScheme.primary;
     return Column(
       children: [
@@ -28,7 +29,7 @@ class InstructionTile extends StatelessWidget {
             CircleAvatar(
               radius: 24,
               backgroundColor: color.applyOpacity(.1),
-              child: SvgImageFromAsset.square(SvgIcons.instruction, size: 24, color: color),
+              child: SvgImageFromAsset.square(SvgIcons.icnInstruction, size: 24, color: color),
             ),
             const Gap(Spacing.small),
             Expanded(
@@ -46,8 +47,8 @@ class InstructionTile extends StatelessWidget {
                     instructionModel.subTitle,
                     trimMode: TrimMode.Line,
                     trimLines: 3,
-                    trimCollapsedText: AppLocalizations.of(context).readMore,
-                    trimExpandedText: AppLocalizations.of(context).readLess,
+                    trimCollapsedText: l10n.readMore,
+                    trimExpandedText: l10n.readLess,
                     lessStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                     style: TextStyle(
                       fontSize: 12,

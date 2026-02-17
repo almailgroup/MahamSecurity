@@ -91,7 +91,7 @@ class _AddMarkNoteFromState extends State<AddMarkNoteFrom> {
                 return CommonTextField(
                   controller: _dateController,
                   hintText: l10n.pleaseSelectDate,
-                  suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
+                  suffixIcon: SvgImageFromAsset(SvgIcons.icnCalendar, color: context.colorScheme.onSurface),
                   readOnly: true,
                   onTap: () {
                     onDateTimePickerOpen(_dateController, context);

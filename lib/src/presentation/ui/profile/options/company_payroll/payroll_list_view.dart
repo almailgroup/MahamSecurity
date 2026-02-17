@@ -10,6 +10,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/logic/payroll_list_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/logic/payroll_list_state.dart';
@@ -17,8 +18,7 @@ import 'package:security_saas/src/presentation/ui/profile/options/company_payrol
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-
-import '../../../../logic/user_profile/user_profile_bloc.dart';
+import 'logic/payroll_list_event.dart';
 
 class PayrollListScreen extends StatelessWidget {
   const PayrollListScreen({super.key});
@@ -26,12 +26,11 @@ class PayrollListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider<PayrollListBloc>(
-      create:
-          (context) => PayrollListBloc(
-            const PayrollListState(),
-            userRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => PayrollListBloc(
+        const PayrollListState(),
+        userRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: const _PayrollListView(),
     );
   }
@@ -45,9 +44,18 @@ class _PayrollListView extends StatefulWidget {
 }
 
 class _PayrollListViewState extends State<_PayrollListView> with TickerProviderStateMixin {
+  late final TextEditingController _searchController;
+
   @override
   void initState() {
+    _searchController = TextEditingController();
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -55,103 +63,152 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
     final localizations = context.localizations;
     final mediaQueryPadding = context.mediaQueryPadding;
     final list = context.select<PayrollListBloc, List<PayrollResponseData>>((value) => value.state.data);
-    final state = context.read<PayrollListBloc>().state;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final bloc = context.read<PayrollListBloc>();
+    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.payrollSettingList.key);
+    final loading = context.select<PayrollListBloc, bool>((value) => value.state.loading);
 
-    return Scaffold(
-      appBar: CustomAppBar(title: AppLocalizations.of(context).payrollList),
-      body:
-          {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.payrollSettingList.key))
-              ? const SizedBox.shrink()
-              : (list.isEmpty || state.loading)
-              ? SafeArea(
-                child: EmptyStateView<PayrollListBloc>(
-                  loadingWidget: ListView.separated(
-                    separatorBuilder: (context, index) {
-                      return const Gap(Spacing.large);
-                    },
-                    padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: 14),
-                    itemCount: 20,
-                    physics: const NeverScrollableScrollPhysics(),
-                    shrinkWrap: true,
-                    itemBuilder: (_, __) => const PayrollListItemShimmer(),
-                  ),
-                  onRetry: () => context.read<PayrollListBloc>().add(const FetchPaginationList()),
-                  placeholder: EmptyDataView(
-                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                    title: localizations.noPayrollListFound,
-                    description: localizations.addPayrollDesc,
-                  ),
+    Widget buildBody() {
+      if (!canView) {
+        return const SizedBox.shrink();
+      }
+      return RefreshIndicator(
+        displacement: mediaQueryPadding.top + Spacing.small,
+        onRefresh: () {
+          bloc.add(const RefreshPaginationList());
+          return Future.value();
+        },
+        child: LoadMoreListener(
+          onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
+                child: SearchTextField(
+                  controller: _searchController,
+                  onChanged: (value) => bloc.add(SearchPayrollList(value)),
                 ),
-              )
-              : RefreshIndicator(
-                displacement: mediaQueryPadding.top + Spacing.small,
-                onRefresh: () {
-                  context.read<PayrollListBloc>().add(const RefreshPaginationList());
-                  return Future.value();
-                },
-                child: LoadMoreListener(
-                  onScrollToEnd: () => context.read<PayrollListBloc>().add(const LoadMorePaginationList()),
-                  child: SafeArea(
-                    child: CustomScrollView(
-                      slivers: [
-                        const SliverGap(Spacing.normal),
-                        SliverPayrollList(
-                          itemCount: list.length,
-                          itemBuilder:
-                              (context, index) => PayrollListItemView(
-                                showReleaseSalaryButton:
-                                    {UserType.supervisor}.contains(userType)
-                                        ? (rolePermissionList.contains(RolePermissionEnum.payrollRelease.key))
-                                        : true,
-                                showEditButton:
-                                    {UserType.supervisor}.contains(userType)
-                                        ? (rolePermissionList.contains(RolePermissionEnum.payrollSettingUpdate.key))
-                                        : true,
+              ),
+              Expanded(
+                child: Builder(
+                  builder: (_) {
+                    if (loading && list.isEmpty) {
+                      return _buildLoadingShimmerList();
+                    } else if (list.isEmpty) {
+                      return _buildEmptyPlaceholder(localizations);
+                    } else {
+                      return Scrollbar(
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverPayrollList(
+                              itemCount: list.length,
+                              itemBuilder: (context, index) => PayrollListItemView(
+                                showReleaseSalaryButton: isSupervisor
+                                    ? (rolePermissionList.contains(RolePermissionEnum.payrollSummary.key))
+                                    : true,
+                                showEditButton: isSupervisor
+                                    ? (rolePermissionList.contains(RolePermissionEnum.payrollSettingUpdate.key))
+                                    : true,
                                 data: list[index],
                                 onEditTap: () => context
-                                      .push(
-                                        '${context.currentPath}/add-payroll',
-                                        extra: list[index].copyWith(moduleType: FormActionType.edit.value),
-                                      )
-                                      .then((value) {
-                                        if (value == true && context.mounted) {
-                                          context.read<PayrollListBloc>().add(const RefreshPaginationList());
-                                        }
-                                      }),
-                                onReleaseTap:
-                                    () => context.push(
-                                      '${context.currentPath}/release-salary',
-                                      extra: ReleaseSalaryArgs(guardId: list[index].guard),
-                                    ),
+                                    .push(
+                                      '${context.currentPath}/add-payroll',
+                                      extra: list[index].copyWith(moduleType: FormActionType.edit.value),
+                                    )
+                                    .then((value) {
+                                      if (value == true && context.mounted) {
+                                        context.read<PayrollListBloc>().add(const RefreshPaginationList());
+                                      }
+                                    }),
+                                onReleaseTap: () => context.push(
+                                  '${context.currentPath}/release-salary',
+                                  extra: ReleaseSalaryArgs(guardId: list[index].guard),
+                                ),
                               ),
+                            ),
+
+                            _buildBottomLoader(list),
+                            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                          ],
                         ),
-                        SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                      ],
-                    ),
-                  ),
+                      );
+                    }
+                  },
                 ),
               ),
-      floatingActionButton:
-          {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.payrollSettingAdd.key))
-              ? const SizedBox.shrink()
-              : CommonFloatingButton(
-                onPressed:
-                    () => context
-                        .push(
-                          '${context.currentPath}/add-payroll',
-                          extra: PayrollResponseData(moduleType: FormActionType.add.value),
-                        )
-                        .then((value) {
-                          if (value == true && context.mounted) {
-                            context.read<PayrollListBloc>().add(const RefreshPaginationList());
-                          }
-                        }),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: AppLocalizations.of(context).payrollList,
+        action: [
+          if ({UserType.company, UserType.supervisor}.contains(userType)) ...[
+            if (isSupervisor ? (rolePermissionList.contains(RolePermissionEnum.payrollRelease.key)) : true) ...[
+              const Gap(Spacing.large),
+              IconButton(
+                onPressed: () => context.push('${context.currentPath}/manage-payslips'),
+                icon: Container(
+                  padding: PaddingValue.xSmall,
+                  decoration: BoxDecoration(
+                    borderRadius: ShapeBorderRadius.medium,
+                    color: context.colorScheme.surface,
+                    border: Border.all(color: context.colorScheme.onSurface),
+                  ),
+                  child: Icon(Icons.subject, color: context.colorScheme.onSurface),
+                ),
               ),
+              const Gap(Spacing.medium),
+            ],
+          ],
+        ],
+      ),
+      body: SafeArea(top: false, child: buildBody()),
+    );
+  }
+
+  Widget _buildLoadingShimmerList() {
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+      itemCount: 10,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      itemBuilder: (c, _) => const PayrollListItemShimmer(),
+      separatorBuilder: (c, _) => const Gap(Spacing.large),
+    );
+  }
+
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+    return EmptyDataView(
+      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+      title: l10n.noPayrollListFound,
+      description: l10n.addPayrollDesc,
+    );
+  }
+
+  Widget _buildBottomLoader(List<PayrollResponseData> list) {
+    return Builder(
+      builder: (context) {
+        final reachAtEnd = context.select<PayrollListBloc, bool>((value) => value.state.reachAtEnd);
+        final showLoaderMore = !reachAtEnd && list.isNotEmpty;
+        return SliverVisibility(
+          visible: showLoaderMore,
+          sliver: const SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

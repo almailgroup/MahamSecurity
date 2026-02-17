@@ -9,6 +9,7 @@ import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 class SiteItemShimmer extends StatelessWidget {
   const SiteItemShimmer({super.key});
@@ -18,10 +19,10 @@ class SiteItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const CommonCard(
+        child: CommonCard(
           child: Column(
             children: [
-              Padding(
+              const Padding(
                 padding: EdgeInsets.all(Spacing.normal),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,9 +41,13 @@ class SiteItemShimmer extends StatelessWidget {
                             ],
                           ),
                           CommonDivider(paddingSize: Spacing.xSmall),
+                          Gap(Spacing.xSmall),
                           TextShimmer(width: 140),
+                          Gap(Spacing.xSmall),
                           TextShimmer(width: 140),
+                          Gap(Spacing.xSmall),
                           TextShimmer(width: 90),
+                          Gap(Spacing.xSmall),
                           TextShimmer(width: 150),
                         ],
                       ),
@@ -50,18 +55,18 @@ class SiteItemShimmer extends StatelessWidget {
                   ],
                 ),
               ),
-              CommonDivider(paddingSize: Spacing.none),
-              Padding(padding: EdgeInsets.symmetric(vertical: Spacing.medium), child: TextShimmer(width: 100)),
-              CommonDivider(paddingSize: Spacing.none),
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Expanded(child: Center(child: TextShimmer(width: 100))),
-                    SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(child: Center(child: TextShimmer(width: 100))),
-                  ],
-                ),
+              const CommonDivider(paddingSize: Spacing.none),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: Spacing.medium),
+                child: TextShimmer(width: 100),
+              ),
+              const CommonDivider(paddingSize: Spacing.none),
+              Row(
+                children: [
+                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                ],
               ),
             ],
           ),
@@ -91,27 +96,6 @@ class SliverSiteList extends StatelessWidget {
   }
 }
 
-class SiteList extends StatelessWidget {
-  const SiteList({super.key, required this.itemCount, required this.itemBuilder});
-
-  final int itemCount;
-  final NullableIndexedWidgetBuilder itemBuilder;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      bottom: false,
-      child: ListView.separated(
-        padding: const EdgeInsetsDirectional.only(top: Spacing.large),
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
-        separatorBuilder: (context, index) => const Gap(Spacing.large),
-      ),
-    );
-  }
-}
-
 class SiteItemView extends StatelessWidget {
   const SiteItemView({
     super.key,
@@ -133,7 +117,7 @@ class SiteItemView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
-
+    final l10n = context.localizations;
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
@@ -152,12 +136,8 @@ class SiteItemView extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CircleAvatar(
-                        radius: 30,
-                        backgroundColor: colorScheme.primary,
-                        child: SvgImageFromAsset.square(SvgIcons.icnHome, size: 24, color: colorScheme.surface),
-                      ),
-                      const SizedBox(width: Spacing.normal),
+                      const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnSite),
+                      const Gap(Spacing.normal),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,22 +154,20 @@ class SiteItemView extends StatelessWidget {
                                       width: 8,
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color:
-                                            data.isActive == ActiveStatus.active.value
-                                                ? StatusColor.of(context).success
-                                                : context.colorScheme.error,
+                                        color: data.isActive == ActiveStatus.active.value
+                                            ? StatusColor.of(context).success
+                                            : context.colorScheme.error,
                                       ),
                                     ),
                                     const Gap(Spacing.xSmall),
                                     Text(
                                       data.isActive == ActiveStatus.active.value
-                                          ? (ActiveStatus.active.title)
-                                          : (ActiveStatus.inactive.title),
+                                          ? (ActiveStatus.active.getLocalizedValue())
+                                          : (ActiveStatus.inactive.getLocalizedValue()),
                                       style: context.textTheme.bodyMedium?.copyWith(
-                                        color:
-                                            data.isActive == ActiveStatus.active.value
-                                                ? StatusColor.of(context).success.applyOpacity(0.6)
-                                                : context.colorScheme.error.applyOpacity(0.6),
+                                        color: data.isActive == ActiveStatus.active.value
+                                            ? StatusColor.of(context).success.applyOpacity(0.6)
+                                            : context.colorScheme.error.applyOpacity(0.6),
                                       ),
                                     ),
                                   ],
@@ -201,25 +179,25 @@ class SiteItemView extends StatelessWidget {
                               icon: Icons.phone,
                               text: data.mobile ?? '',
                               color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
+                              textColor: colorScheme.onSurface,
                             ),
                             iconTextRow(
                               icon: Icons.email,
                               text: data.email ?? '',
                               color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
+                              textColor: colorScheme.onSurface,
                             ),
                             iconTextRow(
                               icon: Icons.access_time,
                               text: data.createdAt?.toLocalString('yyyy-MM-dd') ?? '',
                               color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
+                              textColor: colorScheme.onSurface,
                             ),
                             iconTextRow(
                               icon: Icons.location_pin,
                               text: data.address?.fullAddress ?? '',
                               color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
+                              textColor: colorScheme.onSurface,
                             ),
                           ],
                         ),
@@ -236,14 +214,14 @@ class SiteItemView extends StatelessWidget {
                   onPressed: onTapActiveInactive,
                   child: Text(
                     data.isActive == ActiveStatus.active.value
-                        ? (ActiveStatus.inactive.title)
-                        : (ActiveStatus.active.title),
+                        ? (ActiveStatus.inactive.getLocalizedValue())
+                        : (ActiveStatus.active.getLocalizedValue()),
                     style: context.textTheme.bodyMedium?.copyWith(
                       color: data.isActive == 1 ? context.colorScheme.error : StatusColor.of(context).success,
                     ),
                   ),
                 ),
-                if(showEditButton||showDeleteButton)const CommonDivider(paddingSize: Spacing.none),
+                if (showEditButton || showDeleteButton) const CommonDivider(paddingSize: Spacing.none),
                 Row(
                   children: [
                     if (showEditButton)
@@ -252,20 +230,23 @@ class SiteItemView extends StatelessWidget {
                           style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
                           onPressed: onTapEdit,
                           child: Text(
-                            AppLocalizations.of(context).edit,
+                            l10n.edit,
                             style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                           ),
                         ),
                       ),
                     if (showDeleteButton && showEditButton)
-                      const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                      SizedBox(
+                        height: 48,
+                        child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1)),
+                      ),
                     if (showDeleteButton)
                       Expanded(
                         child: TextButton(
                           style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
                           onPressed: onTapDelete,
                           child: Text(
-                            AppLocalizations.of(context).delete,
+                            l10n.delete,
                             style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
                           ),
                         ),

@@ -1,26 +1,86 @@
+import 'dart:async';
+
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/model/site_list_model.dart';
+import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/task_repository.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/logic/complaint_list_event.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
 base class ComplaintListBloc extends PaginationListBloc<ComplaintResponseData> {
-  ComplaintListBloc(super.initialState, {required this.taskRepository, required this.loadingHandler}) {
+  ComplaintListBloc(
+    super.initialState, {
+    required this.taskRepository,
+    required this.loadingHandler,
+    required this.companyRepository,
+  }) {
     on<DeleteComplaintList>(onDeleteComplain);
+    on<SearchComplainList>(_onSearchComplainList);
+    on<DebouncedSearchComplainList>(_performSearch);
+    on<OnApplyFilterEvent>(_onApplyFilterEvent);
+    on<GetSiteList>(_getSiteList);
+    on<ClearComplaintFilters>(_onClearComplaintFilters);
   }
 
   final TaskRepository taskRepository;
   final LoadingHandler loadingHandler;
+  final CompanyRepository companyRepository;
+
+  Timer? _debounce;
+  String? search;
+  TasksStatus? selectStatus = TasksStatus.all;
+  List<SiteData>? siteList;
+  SiteData? selectSite;
+
+  @override
+  Future<List<ComplaintResponseData>> fetchListData(int page) => _getList(page);
+
+  Future<List<ComplaintResponseData>> _getList(int page) async {
+    return taskRepository.getComplaintList(
+      page: page,
+      search: search,
+      status: selectStatus?.value,
+      siteId: selectSite?.id,
+    );
+  }
+
+  Future<void> _getSiteList(GetSiteList event, Emitter<PaginationListState<ComplaintResponseData>> emit) async {
+    try {
+      final result = await processRequest(companyRepository.getSiteList);
+      if (result != null) {
+        siteList = result;
+      }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+  }
+
+  bool get isFilterApplied {
+    return search?.isNotEmpty == true ||
+        (selectStatus != null && selectStatus != TasksStatus.all) ||
+        selectSite != null;
+  }
+
+  void deleteData(Emitter<PaginationListState> emit, String id) {
+    final List<ComplaintResponseData> list = List.from(state.data);
+    list.removeWhere((element) => element.id == id);
+    emit(state.copyWith(data: list));
+  }
 
   Future<void> onDeleteComplain(
     DeleteComplaintList event,
     Emitter<PaginationListState<ComplaintResponseData>> emit,
   ) async {
     try {
-      final result = await processRequest(() {
-        return taskRepository.deleteComplain(complainId: event.id);
-      }, loadingHandler: loadingHandler.handleLoading);
+      final result = await processRequest(
+        () => taskRepository.deleteComplain(complainId: event.id),
+        loadingHandler: loadingHandler.handleLoading,
+        throwOnError: true,
+      );
       if (result ?? false) {
         deleteData(emit, event.id);
         event.callback();
@@ -30,14 +90,59 @@ base class ComplaintListBloc extends PaginationListBloc<ComplaintResponseData> {
     }
   }
 
-  @override
-  Future<List<ComplaintResponseData>> fetchListData(int page) async {
-    return await taskRepository.getComplaintList(page: page);
+  void _onSearchComplainList(SearchComplainList event, Emitter<PaginationListState<ComplaintResponseData>> emit) {
+    final searchQuery = event.query.trim().toLowerCase();
+    search = searchQuery;
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      add(const DebouncedSearchComplainList());
+    });
   }
 
-  void deleteData(Emitter<PaginationListState> emit, String id) {
-    final List<ComplaintResponseData> list = List.from(state.data);
-    list.removeWhere((element) => element.id == id);
-    emit(state.copyWith(data: list));
+  Future<void> _performSearch(
+    DebouncedSearchComplainList event,
+    Emitter<PaginationListState<ComplaintResponseData>> emit,
+  ) async {
+    try {
+      emit(state.copyWith(loading: true, error: null));
+      final result = await _getList(1);
+      emit(PaginationListState(data: result, reachAtEnd: result.length < pageSize, loading: false));
+    } catch (e, st) {
+      handleError(e, st);
+      emit(state.copyWith(loading: false, error: e));
+    }
+  }
+
+  FutureOr<void> _onApplyFilterEvent(
+    OnApplyFilterEvent event,
+    Emitter<PaginationListState<ComplaintResponseData>> emit,
+  ) {
+    if (!event.selectStatus.isNullOrEmpty) {
+      selectStatus =
+          TasksStatus.values.firstWhereOrNull(
+            (element) =>
+                element.name ==
+                TasksStatus.values
+                    .firstWhereOrNull((element) => element.getLocalizedValue() == event.selectStatus)
+                    ?.name,
+          ) ??
+          TasksStatus.all;
+    }
+    if (!event.selectSite.isNullOrEmpty) {
+      selectSite = siteList?.firstWhereOrNull((element) => element.name == event.selectSite);
+    }
+
+    add(const DebouncedSearchComplainList());
+  }
+
+  FutureOr<void> _onClearComplaintFilters(
+    ClearComplaintFilters event,
+    Emitter<PaginationListState<ComplaintResponseData>> emit,
+  ) {
+    search = null;
+    selectStatus = TasksStatus.all;
+    selectSite = null;
+
+    add(const DebouncedSearchComplainList());
   }
 }

@@ -28,15 +28,14 @@ class CreateTicketView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => TicketConversationCubit(
-            supportRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-            userRepository: RepositoryProvider.of(context),
-            environment: DependencyHelper.instance.get(),
-            socketClientService: DependencyHelper.instance.get(),
-            localStorageService: DependencyHelper.instance.get(),
-          ),
+      create: (context) => TicketConversationCubit(
+        supportRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+        userRepository: RepositoryProvider.of(context),
+        environment: DependencyHelper.instance.get(),
+        socketClientService: DependencyHelper.instance.get(),
+        localStorageService: DependencyHelper.instance.get(),
+      ),
       child: BlocListener<TicketConversationCubit, TicketConversationState>(
         listener: _onStatusChanged,
         listenWhen: (previous, current) => previous.progressStatus != current.progressStatus,
@@ -59,23 +58,22 @@ class _CreateTicketViewState extends State<_CreateTicketView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return Scaffold(
-      appBar: CustomAppBar(title: AppLocalizations.of(context).createNewTicket),
+      appBar: CustomAppBar(title: l10n.createNewTicket),
       bottomNavigationBar: BottomButtonView(
         child: BlocSelector<TicketConversationCubit, TicketConversationState, bool>(
           selector: (state) => state.isValid,
           builder: (context, isValid) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  isValid
-                      ? () {
-                        cubit.onCreateTicket(subject: titleController.text);
-                        // cubit.submitSupportTicket
-                      }
-                      : null,
+              onPressed: isValid
+                  ? () {
+                      cubit.onCreateTicket(subject: titleController.text);
+                    }
+                  : null,
               child: Text(
-                AppLocalizations.of(context).submit,
+                l10n.submit,
                 style: context.textTheme.bodyMedium?.copyWith(
                   color: context.colorScheme.onPrimary,
                   fontWeight: FontWeight.w600,
@@ -105,6 +103,7 @@ class _CreateTicketContentState extends State<_CreateTicketContent> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return BlocBuilder<TicketConversationCubit, TicketConversationState>(
       builder: (context, state) {
         return Padding(
@@ -121,14 +120,14 @@ class _CreateTicketContentState extends State<_CreateTicketContent> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(AppLocalizations.of(context).ticketTitle),
+                        Text(l10n.ticketTitle),
                         const Gap(Spacing.medium),
                         BlocSelector<TicketConversationCubit, TicketConversationState, ExtraInput>(
                           selector: (state) => state.title,
                           builder: (context, title) {
                             return CommonTextField(
                               controller: widget.titleController,
-                              hintText: AppLocalizations.of(context).pleaseEnterTicketTitle,
+                              hintText: l10n.pleaseEnterTicketTitle,
                               textInputAction: TextInputAction.next,
                               maxLength: 100,
                               onChanged: (p0) => cubit.titleOnChange(p0),
@@ -145,7 +144,7 @@ class _CreateTicketContentState extends State<_CreateTicketContent> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Gap(Spacing.normal),
-                        Text(AppLocalizations.of(context).writeMessage),
+                        Text(l10n.writeMessage),
                         const Gap(Spacing.medium),
                         BlocSelector<TicketConversationCubit, TicketConversationState, ExtraInput>(
                           selector: (state) => state.subTitle,
@@ -153,7 +152,7 @@ class _CreateTicketContentState extends State<_CreateTicketContent> {
                             return CommonTextField(
                               textInputAction: TextInputAction.done,
                               controller: widget.messageController,
-                              hintText: AppLocalizations.of(context).pleaseEnterMessageHere,
+                              hintText: l10n.pleaseEnterMessageHere,
                               maxLines: 8,
                               maxLength: 500,
                               onChanged: (p0) => cubit.subTitleOnChange(p0),
@@ -267,7 +266,7 @@ class BuildFileGrid extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           SvgImageFromAsset(
-                            SvgIcons.playFilled,
+                            SvgIcons.icnPlayFill,
                             color: context.colorScheme.primary,
                             width: 30,
                             height: 30,
@@ -312,6 +311,7 @@ class AddMoreFileButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return InkWell(
       borderRadius: ShapeBorderRadius.normal,
       onTap: onSubmitPressed,
@@ -326,12 +326,12 @@ class AddMoreFileButton extends StatelessWidget {
           children: [
             SvgImageFromAsset.square(
               size: 30,
-              SvgIcons.imageUpload,
+              SvgIcons.icnUploadImage,
               fit: BoxFit.cover,
               color: context.colorScheme.onSurface,
             ),
             const Gap(Spacing.small),
-            Text(AppLocalizations.of(context).uploadFile, maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(l10n.uploadFile, maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ),
       ),
@@ -346,25 +346,23 @@ class UploadFileButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return SliverToBoxAdapter(
       child: ListTile(
-        tileColor: context.colorScheme.surface,
+        tileColor: context.colorScheme.surfaceContainerHighest,
         onTap: onSubmitPressed,
         shape: OutlineInputBorder(
           borderSide: BorderSide(color: context.colorScheme.outline),
           borderRadius: ShapeBorderRadius.small,
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
-        leading: SvgImageFromAsset(SvgIcons.icnPdfUpload, color: context.colorScheme.primary),
-        title: Text(
-          AppLocalizations.of(context).uploadFile,
-          style: context.textTheme.bodyMedium?.copyWith(fontSize: 16),
-        ),
+        leading: SvgImageFromAsset(SvgIcons.icnUploadDocument, color: context.colorScheme.primary),
+        title: Text(l10n.uploadFile, style: context.textTheme.bodyMedium?.copyWith(fontSize: 16)),
         subtitle: Padding(
           padding: const EdgeInsetsDirectional.only(top: Spacing.xSmall),
           child: Text(
-            AppLocalizations.of(context).uploadPdfJpegPngJpgWebpMp4MovOrMkv,
-            style: context.textTheme.labelSmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+            l10n.uploadPdfJpegPngJpgWebpMp4MovOrMkv,
+            style: context.textTheme.labelSmall?.copyWith(color: context.colorScheme.onSurface),
           ),
         ),
       ),

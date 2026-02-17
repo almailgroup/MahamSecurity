@@ -52,13 +52,16 @@ class _LeaveSettingFormState extends State<LeaveSettingForm> {
       GetData((data) {
         if (!mounted) return;
         if (data != null) {
-          _annualPaidLeaveDayController.text =
-              data.annualPaidLeave != null ? (data.annualPaidLeave).toRound.toString() : '';
+          _annualPaidLeaveDayController.text = data.annualPaidLeave != null
+              ? (data.annualPaidLeave).toRound.toString()
+              : '';
           _annualUnpaidLeaveDayController.text = '';
-          _annualCompOffLeaveDayController.text =
-              data.annualCompOffsLeave != null ? (data.annualCompOffsLeave).toRound.toString() : '';
-          _annualFloaterLeaveDayController.text =
-              data.annualFloaterLeave != null ? (data.annualFloaterLeave).toRound.toString() : '';
+          _annualCompOffLeaveDayController.text = data.annualCompOffsLeave != null
+              ? (data.annualCompOffsLeave).toRound.toString()
+              : '';
+          _annualFloaterLeaveDayController.text = data.annualFloaterLeave != null
+              ? (data.annualFloaterLeave).toRound.toString()
+              : '';
 
           if (data.annualPaidLeave != null) bloc.add(OnAnnualPaidLeaveChanged(_annualPaidLeaveDayController.text));
           if (data.annualCompOffsLeave != null) {

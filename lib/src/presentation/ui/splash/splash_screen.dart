@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/core/helper/notification_helper.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -44,7 +45,8 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     _timer ??= Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
 
-      _shouldNavigate();
+      if (!NotificationHelper.isNavigateFromNotification) _shouldNavigate();
+      NotificationHelper.isNavigateFromNotification = false;
     });
   }
 
@@ -56,7 +58,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 
   void _shouldNavigate() {
-    // context.read<AppVersionBloc>().add(const FetchAppVersion());
     context.go('/intro');
   }
 
@@ -69,7 +70,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
         statusBarIconBrightness: Brightness.dark,
         systemNavigationBarColor: Colors.transparent,
         systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarIconBrightness: Brightness.light,
         systemNavigationBarContrastEnforced: false,
         systemStatusBarContrastEnforced: false,
       ),
@@ -79,7 +80,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           builder: (context, child) {
             // Calculate text position and opacity based on circle animation
             final textOpacity = _calculateTextOpacity(_circleAnimation.value);
-
+            final l10n = context.localizations;
             return CustomPaint(
               painter: _CirclePainter(color: context.colorScheme.surface, radius: _circleAnimation.value),
               child: Center(
@@ -95,12 +96,9 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(AppLocalizations.of(context).appName, style: context.textTheme.headlineMedium),
+                          Text(l10n.appName, style: context.textTheme.headlineMedium),
                           const Gap(Spacing.xSmall),
-                          Text(
-                            AppLocalizations.of(context).securingTheWorldDigitally,
-                            style: context.textTheme.bodyMedium,
-                          ),
+                          Text(l10n.securingTheWorldDigitally, style: context.textTheme.bodyMedium),
                         ],
                       ),
                     ),

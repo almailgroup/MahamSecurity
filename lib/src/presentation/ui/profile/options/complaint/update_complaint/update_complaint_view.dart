@@ -21,23 +21,19 @@ class UpdateComplaintView extends StatelessWidget {
 
   void _onStatusChanged(BuildContext context, UpdateComplaintState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
-      showSuccessMessage(context: context, content: AppLocalizations.of(context).complaintUpdatedSuccessfully);
-      if (context.mounted) {
-        context.go('/home/profile/complaint');
-      }
+      context.pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => UpdateComplaintCubit(
-            args: args,
-            userRepository: RepositoryProvider.of(context),
-            taskRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => UpdateComplaintCubit(
+        args: args,
+        userRepository: RepositoryProvider.of(context),
+        taskRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<UpdateComplaintCubit, UpdateComplaintState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
         listener: _onStatusChanged,
@@ -72,12 +68,17 @@ class _UpdateComplaintViewState extends State<_UpdateComplaintView> {
           builder: (context, isValid) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !isValid
-                      ? null
-                      : () async {
-                        await context.read<UpdateComplaintCubit>().updateComplaint();
-                      },
+              onPressed: !isValid
+                  ? null
+                  : () async {
+                      await context.read<UpdateComplaintCubit>().updateComplaint(() {
+                        showSuccessMessage(
+                          context: context,
+                          content: AppLocalizations.of(context).complaintUpdatedSuccessfully,
+                        );
+                        context.pop(true);
+                      });
+                    },
               child: Text(localizations.update, style: TextStyle(color: context.colorScheme.onPrimary)),
             );
           },

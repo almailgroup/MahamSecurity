@@ -33,11 +33,10 @@ class SosScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => SosBloc(
-            guardRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => SosBloc(
+        guardRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<SosBloc, SosState>(
         listenWhen: (previous, current) => previous.fetchCurrentLocationStatus != current.fetchCurrentLocationStatus,
         listener: _onStatusChanged,
@@ -71,9 +70,10 @@ class _SosScreenState extends State<_SosScreen> {
   }
 
   void _onStatusChanged(BuildContext context, SosState state) {
+    final l10n = context.localizations;
     _timer?.cancel();
     if (state.status case ProgressStatusSuccess<bool>()) {
-      showSuccessMessage(context: context, content: AppLocalizations.of(context).sosAlertDesc);
+      showSuccessMessage(context: context, content: l10n.sosAlertDesc);
     } else if (state.status case ProgressStatusProcessing()) {
       _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
         if (timer.tick == 5) {
@@ -96,7 +96,10 @@ class _SosScreenState extends State<_SosScreen> {
           action: [
             FloatingTooltip(
               message: l10n.sosInfoDesc,
-              child: const Padding(padding: EdgeInsets.only(right: Spacing.large), child: SvgIcon(SvgIcons.icnInfo)),
+              child: Padding(
+                padding: const EdgeInsets.only(right: Spacing.large, left: Spacing.large),
+                child: SvgIcon(SvgIcons.icnInfo, color: context.colorScheme.primary),
+              ),
             ),
           ],
         ),
@@ -121,12 +124,7 @@ class _SosScreenState extends State<_SosScreen> {
                       ),
                     ),
                     const Gap(Spacing.large),
-                    Text(AppLocalizations.of(context).notePleaseTapOnSosButtonToCancelEmergencyAlert),
-                    // ElevatedButton(
-                    //   onPressed: () => context.read<SosBloc>().add(StopSos()),
-                    //   style: ElevatedButtonSecondaryStyle(context, expanded: false),
-                    //   child: Text(l10n.cancel),
-                    // ),
+                    Text(l10n.notePleaseTapOnSosButtonToCancelEmergencyAlert),
                     const Gap(Spacing.xxxLarge),
                   ] else ...[
                     const Gap(Spacing.xxxLarge + Spacing.medium),

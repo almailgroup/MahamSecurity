@@ -128,66 +128,65 @@ class _UpdateComplaintFormState extends State<UpdateComplaintForm> {
               final filePathList = stateData.filePathList;
               return InputFieldDecoration(
                 labelText: localizations.taskDocuments,
-                child:
-                    filePathList.isNotEmpty
-                        ? BuildFileGrid(
-                          onDocumentTap: (filePath) {
-                            context.push('${context.currentPath}/document-view', extra: filePath);
-                          },
-                          onRemoveFile: (index) {
-                            context.read<UpdateComplaintCubit>().removeFile(index);
-                          },
-                          selectImageList: filePathList,
-                          onAddMoreDocuments: () {
-                            if (filePathList.length < 6) {
-                              storagePermission(context, () async {
-                                List<dynamic>? files = await pickFiles(
-                                  context: context,
-                                  allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
-                                  allowMultiple: true,
-                                  maxFileSizeMb: 30,
-                                  maxFilesCount: 6,
-                                  currentFileCount: filePathList.length,
-                                );
-                                if (context.mounted) {
-                                  context.read<UpdateComplaintCubit>().addToFiles(files);
-                                  FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
-                                }
-                              });
-                            } else {
-                              showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
-                            }
-                          },
-                        )
-                        : CommonTextField(
-                          controller: _documentController,
-                          focusNode: _documentFocusNode,
-                          readOnly: true,
-                          hintText: localizations.uploadDocuments,
-                          suffixIcon: SvgImageFromAsset(
-                            SvgIcons.imageUpload,
-                            color: context.colorScheme.onSurfaceVariant,
-                            height: 20,
-                            width: 20,
-                          ),
-                          onTap: () async {
+                child: filePathList.isNotEmpty
+                    ? BuildFileGrid(
+                        onDocumentTap: (filePath) {
+                          context.push('${context.currentPath}/document-view', extra: filePath);
+                        },
+                        onRemoveFile: (index) {
+                          context.read<UpdateComplaintCubit>().removeFile(index);
+                        },
+                        selectImageList: filePathList,
+                        onAddMoreDocuments: () {
+                          if (filePathList.length < 6) {
                             storagePermission(context, () async {
                               List<dynamic>? files = await pickFiles(
                                 context: context,
-                                allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
+                                allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
                                 allowMultiple: true,
                                 maxFileSizeMb: 30,
                                 maxFilesCount: 6,
                                 currentFileCount: filePathList.length,
                               );
-                              if (context.mounted && (files).isNotEmpty) {
+                              if (context.mounted) {
                                 context.read<UpdateComplaintCubit>().addToFiles(files);
                                 FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                               }
                             });
-                          },
-                          textInputAction: TextInputAction.done,
+                          } else {
+                            showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
+                          }
+                        },
+                      )
+                    : CommonTextField(
+                        controller: _documentController,
+                        focusNode: _documentFocusNode,
+                        readOnly: true,
+                        hintText: localizations.uploadDocuments,
+                        suffixIcon: SvgImageFromAsset(
+                          SvgIcons.icnUploadImage,
+                          color: context.colorScheme.onSurface,
+                          height: 20,
+                          width: 20,
                         ),
+                        onTap: () async {
+                          storagePermission(context, () async {
+                            List<dynamic>? files = await pickFiles(
+                              context: context,
+                              allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
+                              allowMultiple: true,
+                              maxFileSizeMb: 30,
+                              maxFilesCount: 6,
+                              currentFileCount: filePathList.length,
+                            );
+                            if (context.mounted && (files).isNotEmpty) {
+                              context.read<UpdateComplaintCubit>().addToFiles(files);
+                              FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
+                            }
+                          });
+                        },
+                        textInputAction: TextInputAction.done,
+                      ),
               );
             },
           ),

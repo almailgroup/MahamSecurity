@@ -36,14 +36,13 @@ class AddTaskView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AddTaskCubit(
-            args: args,
-            guardRepository: RepositoryProvider.of(context),
-            userRepository: RepositoryProvider.of(context),
-            taskRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => AddTaskCubit(
+        args: args,
+        guardRepository: RepositoryProvider.of(context),
+        userRepository: RepositoryProvider.of(context),
+        taskRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<AddTaskCubit, AddTaskState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
         listener: _onStatusChanged,
@@ -82,16 +81,15 @@ class _AddTaskViewState extends State<_AddTaskView> {
           builder: (context, isValid) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !isValid
-                      ? null
-                      : () async {
-                        if (state.args?.moduleType == FormActionType.add.value) {
-                          await context.read<AddTaskCubit>().addTask();
-                        } else {
-                          await context.read<AddTaskCubit>().updateTask();
-                        }
-                      },
+              onPressed: !isValid
+                  ? null
+                  : () async {
+                      if (state.args?.moduleType == FormActionType.add.value) {
+                        await context.read<AddTaskCubit>().addTask();
+                      } else {
+                        await context.read<AddTaskCubit>().updateTask();
+                      }
+                    },
               child: Text(
                 state.args?.moduleType == FormActionType.add.value ? localizations.create : localizations.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),

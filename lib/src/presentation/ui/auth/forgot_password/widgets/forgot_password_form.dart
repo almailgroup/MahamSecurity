@@ -73,11 +73,10 @@ class _ForgotPasswordFormState extends State<ForgotPasswordForm> {
                   hintText: localizations.emailPhoneNumberHint,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.done,
-                  onChanged:
-                      (value) => context.read<ForgotPasswordCubit>().onEmailAddressChanged(
-                        value,
-                        _mobileNumberController.country.phoneDetail,
-                      ),
+                  onChanged: (value) => context.read<ForgotPasswordCubit>().onEmailAddressChanged(
+                    value,
+                    _mobileNumberController.country.phoneDetail,
+                  ),
                   errorText: emailAddressInput.displayError?.getErrorMessage(context),
                   isoCode: _mobileNumberController.country.isoCode,
                 );

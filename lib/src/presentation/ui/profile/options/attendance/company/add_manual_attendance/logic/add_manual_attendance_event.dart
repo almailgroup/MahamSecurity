@@ -19,7 +19,6 @@ final class ChangeGuard extends AddManualAttendanceEvent {
 
 final class ChangeSchedule extends AddManualAttendanceEvent {
   final ScheduleResponseData? value;
-
   ChangeSchedule({required this.value});
 }
 

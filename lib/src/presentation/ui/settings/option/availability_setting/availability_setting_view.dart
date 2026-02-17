@@ -31,11 +31,10 @@ class AvailabilitySettingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AvailabilitySettingBloc(
-            companyRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => AvailabilitySettingBloc(
+        companyRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<AvailabilitySettingBloc, AvailabilitySettingState>(
         listener: _onUpdateAvailabilitySetting,
         listenWhen: (previous, current) => previous.status != current.status,
@@ -63,24 +62,23 @@ class _AvailabilitySettingViewState extends State<_AvailabilitySettingView> {
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
-    bool isPermission =
-        {UserType.supervisor}.contains(userType)
-            ? (rolePermissionList.contains(RolePermissionEnum.availabilitySettingUpdate.key))
-            : true;
+    bool isPermission = {UserType.supervisor}.contains(userType)
+        ? (rolePermissionList.contains(RolePermissionEnum.availabilitySettingUpdate.key))
+        : true;
 
     /// available fetch from api
     final daysAvailable = context.select<AvailabilitySettingBloc, List<int>>((value) => value.state.data);
 
     /// locally show all days
     List<AvailabilityDayModel> days = List.generate(7, (index) {
-      const dayData = [
-        AvailabilityDayModel(name: 'Sunday', short: 'Sun', color: Colors.purple),
-        AvailabilityDayModel(name: 'Monday', short: 'Mon', color: Colors.blue),
-        AvailabilityDayModel(name: 'Tuesday', short: 'Tue', color: Colors.green),
-        AvailabilityDayModel(name: 'Wednesday', short: 'Wed', color: Colors.orange),
-        AvailabilityDayModel(name: 'Thursday', short: 'Thu', color: Colors.redAccent),
-        AvailabilityDayModel(name: 'Friday', short: 'Fri', color: Colors.red),
-        AvailabilityDayModel(name: 'Saturday', short: 'Sat', color: Colors.pink),
+      final dayData = [
+        AvailabilityDayModel(name: l10n.sunday, short: l10n.sun, color: Colors.purple),
+        AvailabilityDayModel(name: l10n.monday, short: l10n.mon, color: Colors.blue),
+        AvailabilityDayModel(name: l10n.tuesday, short: l10n.tue, color: Colors.green),
+        AvailabilityDayModel(name: l10n.wednesday, short: l10n.wed, color: Colors.orange),
+        AvailabilityDayModel(name: l10n.thursday, short: l10n.thu, color: Colors.redAccent),
+        AvailabilityDayModel(name: l10n.friday, short: l10n.fri, color: Colors.red),
+        AvailabilityDayModel(name: l10n.saturday, short: l10n.sat, color: Colors.pink),
       ];
       return AvailabilityDayModel(
         name: dayData[index].name,

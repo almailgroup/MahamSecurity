@@ -23,12 +23,11 @@ class SecurityLeaveScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => LeaveHistoryBloc(
-            const LeaveHistoryState(),
-            leaveRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => LeaveHistoryBloc(
+        const LeaveHistoryState(),
+        leaveRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: const _SecurityLeaveScreen(),
     );
   }
@@ -74,12 +73,11 @@ class _SecurityLeaveScreenState extends State<_SecurityLeaveScreen> {
                               splashColor: context.colorScheme.primary,
                               overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
                               borderRadius: ShapeBorderRadius.medium,
-                              onTap:
-                                  () => context.push('${context.currentPath}/apply-leave').then((value) {
-                                    if (context.mounted && value == true) {
-                                      context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
-                                    }
-                                  }),
+                              onTap: () => context.push('${context.currentPath}/apply-leave').then((value) {
+                                if (context.mounted && value == true) {
+                                  context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
+                                }
+                              }),
                               child: Container(
                                 constraints: const BoxConstraints(minHeight: 150),
                                 decoration: BoxDecoration(
@@ -93,7 +91,7 @@ class _SecurityLeaveScreenState extends State<_SecurityLeaveScreen> {
                                     spacing: Spacing.xMedium,
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const SvgImageFromAsset(SvgIcons.leave),
+                                      SvgImageFromAsset(SvgIcons.icnLeave, color: context.colorScheme.onSurface),
                                       Text(localizations.applyLeave, style: context.textTheme.titleMedium),
                                       Text(localizations.applyForYourNextLeaveHere, style: context.textTheme.bodySmall),
                                     ],
@@ -109,12 +107,11 @@ class _SecurityLeaveScreenState extends State<_SecurityLeaveScreen> {
                               splashColor: context.colorScheme.primary,
                               overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
                               borderRadius: ShapeBorderRadius.medium,
-                              onTap:
-                                  () => context.push('${context.currentPath}/leave-balance').then((value) {
-                                    if (context.mounted) {
-                                      context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
-                                    }
-                                  }),
+                              onTap: () => context.push('${context.currentPath}/leave-balance').then((value) {
+                                if (context.mounted) {
+                                  context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
+                                }
+                              }),
                               child: Container(
                                 constraints: const BoxConstraints(minHeight: 150),
                                 decoration: BoxDecoration(
@@ -128,7 +125,7 @@ class _SecurityLeaveScreenState extends State<_SecurityLeaveScreen> {
                                     spacing: Spacing.xMedium,
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const SvgImageFromAsset(SvgIcons.leave),
+                                      SvgImageFromAsset(SvgIcons.icnLeave, color: context.colorScheme.onSurface),
                                       Text(localizations.leaveBalances, style: context.textTheme.titleMedium),
                                       Text(
                                         localizations.viewYourLeaveBalancesAndHistory,
@@ -167,54 +164,74 @@ class _LeaveHistoryView extends StatelessWidget {
     final localizations = context.localizations;
 
     return (list.isEmpty || state.loading)
-        ? EmptyStateView<LeaveHistoryBloc>(
-          loadingWidget: ListView.separated(
-            separatorBuilder: (context, index) {
-              return const Gap(Spacing.large);
-            },
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.normal),
-            itemCount: 20,
-            physics: const NeverScrollableScrollPhysics(),
-            shrinkWrap: true,
-            itemBuilder: (_, __) => const LeaveBalanceItemShimmer(),
-          ),
-          onRetry: () => context.read<LeaveHistoryBloc>().add(const FetchPaginationList()),
-          placeholder: EmptyDataView(
-            icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
-            title: localizations.noLeaveListFound,
-          ),
-        )
-        : LoadMoreListener(
-          onScrollToEnd: () => context.read<LeaveHistoryBloc>().add(const LoadMorePaginationList()),
-          child: CustomScrollView(
-            slivers: [
-              SliverLeaveBalance(
-                itemCount: list.length,
-                itemBuilder:
-                    (context, index) => LeaveBalanceItemView(
-                      data: list[index],
-                      onTapViewInfo: () {
-                        context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
-                      },
-                      onTapCancelLeave: () {
-                        onCancelLeave(
-                          context,
-                          onTap: () {
-                            context.pop();
-                            context.read<LeaveHistoryBloc>().add(CancelLeave(list[index].id ?? '',() {
-                              showSuccessMessage(
-                                context: context,
-                                content: localizations.leaveCancelledSuccessfully,
-                              );
-                            },));
-                          },
-                        );
-                      },
-                    ),
+        ? SafeArea(
+            child: EmptyStateView<LeaveHistoryBloc>(
+              loadingWidget: ListView.separated(
+                separatorBuilder: (context, index) {
+                  return const Gap(Spacing.large);
+                },
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+                itemCount: 20,
+                physics: const NeverScrollableScrollPhysics(),
+                shrinkWrap: true,
+                itemBuilder: (c, _) => const LeaveBalanceItemShimmer(),
               ),
-              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-            ],
-          ),
-        );
+              onRetry: () => context.read<LeaveHistoryBloc>().add(const FetchPaginationList()),
+              placeholder: EmptyDataView(
+                icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
+                title: localizations.noLeaveListFound,
+              ),
+            ),
+          )
+        : LoadMoreListener(
+            onScrollToEnd: () => context.read<LeaveHistoryBloc>().add(const LoadMorePaginationList()),
+            child: CustomScrollView(
+              slivers: [
+                SliverLeaveList(
+                  itemCount: list.length,
+                  itemBuilder: (context, index) => LeaveBalanceItemView(
+                    data: list[index],
+                    onTapViewInfo: () {
+                      context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
+                    },
+                    onTapCancelLeave: () {
+                      onCancelLeave(
+                        context,
+                        onTap: () {
+                          context.pop();
+                          context.read<LeaveHistoryBloc>().add(
+                            CancelLeave(list[index].id ?? '', () {
+                              showSuccessMessage(context: context, content: localizations.leaveCancelledSuccessfully);
+                            }),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+                Builder(
+                  builder: (context) {
+                    final loading = context.select<LeaveHistoryBloc, bool>((value) => value.state.loading);
+                    final reachAtEnd = context.select<LeaveHistoryBloc, bool>((value) => value.state.reachAtEnd);
+
+                    final showLoaderMore = loading && !reachAtEnd && list.isNotEmpty;
+
+                    return SliverVisibility(
+                      visible: showLoaderMore,
+                      sliver: const SliverMainAxisGroup(
+                        slivers: [
+                          SliverPadding(
+                            padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                            sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+              ],
+            ),
+          );
   }
 }

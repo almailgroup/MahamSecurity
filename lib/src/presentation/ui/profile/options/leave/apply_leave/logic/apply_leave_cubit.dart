@@ -7,6 +7,8 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/data/repository/leave_repository.dart';
 import 'package:security_saas/src/data/services/network/request/leave_request.dart';
+import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
+import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
@@ -15,6 +17,7 @@ import 'apply_leave_state.dart';
 
 base class LeaveCubit extends BaseCubit<LeaveState> {
   LeaveCubit({
+    this.args,
     required LoadingHandler loadingHandler,
     required LeaveRepository leaveRepository,
     required UserRepository userRepository,
@@ -24,13 +27,64 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
        _loadingHandler = loadingHandler,
        _guardRepository = guardRepository,
        super(
-         LeaveState(fromCustomHalfDay: LeaveOptions.firstHalf.title, toCustomHalfDay: LeaveOptions.secondHalf.title),
+         LeaveState(
+           args: args,
+           fromCustomHalfDay: LeaveOptions.firstHalf.title,
+           toCustomHalfDay: LeaveOptions.secondHalf.title,
+         ),
        );
-
+  final LeaveResponseData? args;
   final UserRepository _userRepository;
   final LeaveRepository _leaveRepository;
   final LoadingHandler _loadingHandler;
   final GuardRepository _guardRepository;
+
+  void setData({
+    required BuildContext context,
+    required String guard,
+    required String note,
+    required String leaveStartDate,
+    required String leaveEndDate,
+    required double leaveDaysCount,
+    required LeaveRequestType leaveType,
+    required List<dynamic> selectImageList,
+    required List<LeaveDate> leaveDate,
+    required List<DocumentResponseModel> leaveDocuments,
+    required TextEditingController leaveTypeController,
+  }) {
+    final dailyDurations = <DateTime, String>{};
+
+    for (final leave in leaveDate) {
+      final date = DateTime.parse(leave.date.toString()).toLocalString('yyy-MM-dd HH:mm:ss.SSS');
+      final durationType = leave.durationType;
+      final option = LeaveOptions.values.firstWhere((e) => e.value == durationType, orElse: () => LeaveOptions.fullDay);
+      dailyDurations[DateTime.parse(date)] = option.getLocalizedValue();
+    }
+
+    final hasHalfDay = (leaveDate).any((e) => e.durationType != 3);
+
+    final startDate = DateTime.parse(args?.leaveDate?[0].date ?? '').toLocal();
+    final endDate = DateTime.parse(args?.leaveDate?[(args?.leaveDate?.length ?? 1) - 1].date ?? '').toLocal();
+    final days = calculateDaysBetween(startDate.toString(), endDate.toString());
+
+    setStartDate(startDate, leaveTypeController: leaveTypeController, context: context);
+    setEndDate(endDate, days.toDouble(), leaveTypeController: leaveTypeController, context: context);
+
+    emit(
+      state.copyWith(
+        guard: ExtraInput.pure(guard),
+        selectImageList: selectImageList,
+        leaveDocuments: leaveDocuments,
+        note: ExtraInput.pure(note),
+        leaveDaysCount: leaveDaysCount,
+        leaveType: ExtraInput.pure(leaveType.name),
+        startDate: ExtraInput.pure(leaveStartDate),
+        endDate: ExtraInput.pure(leaveEndDate),
+        selectedIndex: hasHalfDay ? 1 : 0,
+        dailyDurations: dailyDurations,
+      ),
+    );
+  }
 
   Future<void> getAvailableLeaves({String? guardId}) async {
     try {
@@ -66,9 +120,9 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     emit(state.copyWith(leaveType: ExtraInput.dirty(value)));
   }
 
-  void initDailyDurations(DateTime start, DateTime end) {
+  void initDailyDurations(DateTime start, DateTime end, BuildContext context) {
     final days = getDateRange(start, end);
-    final defaultMap = {for (final day in days) day: LeaveOptions.fullDay.title};
+    final defaultMap = {for (final day in days) day: LeaveOptions.fullDay.getLocalizedValue()};
     emit(state.copyWith(dailyDurations: defaultMap));
   }
 
@@ -83,7 +137,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
   }
 
   void onNoteChanged(String value) {
-    emit(state.copyWith(note: ExtraInput.dirty(value, maxLength: 300,atleastOneLetter: true)));
+    emit(state.copyWith(note: ExtraInput.dirty(value, maxLength: 300, atleastOneLetter: true)));
   }
 
   void onGuardChanged(String value) {
@@ -108,12 +162,6 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     emit(state.copyWith(selectImageList: photoList));
   }
 
-  void setDate({DateTime? startDate, DateTime? endDate}) {
-    emit(
-      state.copyWith(startDate: ExtraInput.dirty(startDate.toString()), endDate: ExtraInput.dirty(endDate.toString())),
-    );
-  }
-
   void addToFiles(List<dynamic> paths) {
     if (state.selectImageList.isNotEmpty) {
       emit(state.copyWith(selectImageList: List.from(state.selectImageList)..addAll(paths)));
@@ -122,32 +170,37 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     }
   }
 
-  void setStartDate(DateTime date, {required TextEditingController leaveTypeController}) {
+  void setStartDate(
+    DateTime date, {
+    required TextEditingController leaveTypeController,
+    required BuildContext context,
+  }) {
     emit(state.copyWith(startDate: ExtraInput.dirty(date.toString())));
 
     if (state.endDate.value.isNotEmpty) {
-      initDailyDurations(DateTime.parse(state.startDate.value), DateTime.parse(state.endDate.value));
+      initDailyDurations(DateTime.parse(state.startDate.value), DateTime.parse(state.endDate.value), context);
     } else {
-      initDailyDurations(DateTime.parse(state.startDate.value), date);
+      initDailyDurations(DateTime.parse(state.startDate.value), date, context);
     }
     if (leaveTypeController.text.isNotEmpty || state.leaveType.value.isNotEmpty) {
       recalculateLeaveDaysCount(leaveTypeController: leaveTypeController);
     }
   }
 
-  void setLeaveDaysCount(double days) {
-    emit(state.copyWith(leaveDaysCount: days));
-  }
-
-  void setEndDate(DateTime date, double days, {required TextEditingController leaveTypeController}) {
+  void setEndDate(
+    DateTime date,
+    double days, {
+    required TextEditingController leaveTypeController,
+    required BuildContext context,
+  }) {
     emit(state.copyWith(endDate: ExtraInput.dirty(date.toString()), leaveDaysCount: days));
-    initDailyDurations(DateTime.parse(state.startDate.value), date);
+    initDailyDurations(DateTime.parse(state.startDate.value), date, context);
     if (leaveTypeController.text.isNotEmpty || state.leaveType.value.isNotEmpty) {
       recalculateLeaveDaysCount(leaveTypeController: leaveTypeController);
     }
   }
 
-  void onSelectedIndexChanged(int value) {
+  void onSelectedIndexChanged(int value, BuildContext context) {
     double newLeaveDaysCount = state.leaveDaysCount;
     String fromHalfDay = state.fromCustomHalfDay;
     String toHalfDay = state.toCustomHalfDay;
@@ -156,7 +209,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     if (value == LeaveType.fullDay.value) {
       newLeaveDaysCount = calculateDaysBetween(state.startDate.value, state.endDate.value).toDouble();
       if (state.endDate.value.isNotEmpty) {
-        initDailyDurations(DateTime.parse(state.startDate.value), DateTime.parse(state.endDate.value));
+        initDailyDurations(DateTime.parse(state.startDate.value), DateTime.parse(state.endDate.value), context);
       }
     }
 
@@ -224,7 +277,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
       await uploadLeaveDocuments(uploadList);
     }
 
-    final matchedLeaveType = LeaveRequestType.values.firstWhere((e) => e.name == state.leaveType.value);
+    final matchedLeaveType = LeaveRequestType.values.firstWhere((e) => e.getLocalizedValue() == state.leaveType.value);
 
     final leaveDate = convertMapToLeaveDates(state.dailyDurations);
     try {
@@ -286,12 +339,101 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
       final durationLabel = entry.value;
 
       final matchingOption = LeaveOptions.values.firstWhere(
-        (e) => e.title == durationLabel,
+        (e) => e.getLocalizedValue() == durationLabel,
         orElse: () => LeaveOptions.fullDay,
       );
 
       return LeaveDate(date: date.toLocalString('yyyy-MM-dd'), durationType: matchingOption.value);
     }).toList();
+  }
+
+  void removeImagesIdListUpdate() {
+    final removeSelectedIds = state.leaveDocuments
+        .where((doc) => state.removeSelectImageList.contains(doc.fileUrl))
+        .map((doc) => doc.id)
+        .toList();
+
+    emit(state.copyWith(removeSelectImageList: removeSelectedIds));
+  }
+
+  bool isLeaveDataEdited() {
+    final original = state.args;
+    if (original == null) return false;
+
+    bool changed(bool condition) {
+      return condition;
+    }
+
+    final bool noteChanged = changed(original.reason != state.note.value);
+    final bool leaveTypeChanged = changed(original.leaveType?.name != state.leaveType.value);
+    final bool leaveDaysCountChanged = changed(original.totalDays != state.leaveDaysCount);
+    final bool leaveStartChanged = changed(
+      DateTime.parse(original.leaveDate?.first.date ?? '').toLocalString('yyyy-MM-dd HH:mm:ss.SSS') !=
+          state.startDate.value,
+    );
+    final bool leaveEndChanged = changed(
+      DateTime.parse(original.leaveDate?.last.date ?? '').toLocalString('yyyy-MM-dd HH:mm:ss.SSS') !=
+          state.endDate.value,
+    );
+
+    final bool documentsChanged = changed(
+      state.selectImageList.any((e) => e is! String) ||
+          state.selectImageList.length != (original.documents?.length ?? 0),
+    );
+
+    return noteChanged ||
+        leaveTypeChanged ||
+        leaveDaysCountChanged ||
+        leaveStartChanged ||
+        leaveEndChanged ||
+        documentsChanged;
+  }
+
+  Future<void> updateCompanyLeave() async {
+    if (state.isNotValid) return;
+    emit(state.copyWith(status: const ProgressStatus.processing()));
+
+    if (isLeaveDataEdited()) {
+      final matchedLeaveType = LeaveRequestType.values.firstWhere((e) => e.name == state.leaveType.value);
+
+      final guardId = state.guardList.firstWhere((e) => e.name == state.guard.value).id;
+
+      final leaveDate = convertMapToLeaveDates(state.dailyDurations);
+
+      if (state.selectImageList.isNotEmpty) {
+        final uploadList = state.selectImageList.where((e) => e.runtimeType != String).toList();
+        if (uploadList.isNotEmpty) {
+          await uploadLeaveDocuments(uploadList);
+        }
+      }
+
+      if (state.removeSelectImageList.isNotEmpty) {
+        removeImagesIdListUpdate();
+      }
+
+      try {
+        final result = await processRequest(
+          () => _leaveRepository.updateLeave(
+            id: args?.id ?? '',
+            guardId: guardId,
+            leaveType: matchedLeaveType.value,
+            leaveDate: leaveDate,
+            reason: state.note.value,
+            attachments: state.leaveDocument ?? [],
+            removeAttachments: state.removeSelectImageList,
+          ),
+          loadingHandler: _loadingHandler.handleLoading,
+        );
+        if (result != null) {
+          emit(state.copyWith(status: const ProgressStatus.success(true)));
+        }
+      } catch (error, stackTrace) {
+        emit(state.copyWith(status: ProgressStatus.failed(error)));
+        handleError(error, stackTrace);
+      }
+    } else {
+      emit(state.copyWith(status: const ProgressStatus.success(true)));
+    }
   }
 
   void clearDates() {

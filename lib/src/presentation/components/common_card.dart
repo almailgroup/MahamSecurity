@@ -3,19 +3,29 @@ import 'package:flutter/material.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
 class CommonCard extends StatelessWidget {
-  const CommonCard({super.key, required this.child, this.color, this.border, this.borderRadius, this.padding});
+  const CommonCard({
+    super.key,
+    required this.child,
+    this.color,
+    this.border,
+    this.borderRadius,
+    this.padding,
+    this.width,
+  });
 
   final Widget child;
   final Color? color;
   final BoxBorder? border;
   final BorderRadiusGeometry? borderRadius;
   final EdgeInsetsGeometry? padding;
+  final double? width;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     return Container(
       padding: padding,
+      width: width,
       decoration: BoxDecoration(
         borderRadius: borderRadius ?? ShapeBorderRadius.medium,
         color: color ?? colorScheme.surfaceContainerHighest.applyOpacity(0.7),

@@ -30,19 +30,17 @@ class LeaveBalanceScreen extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider<LeaveHistoryBloc>(
-          create:
-              (context) => LeaveHistoryBloc(
-                const LeaveHistoryState(),
-                leaveRepository: RepositoryProvider.of(context),
-                loadingHandler: LoadingDialogHandler(context: context),
-              ),
+          create: (context) => LeaveHistoryBloc(
+            const LeaveHistoryState(),
+            leaveRepository: RepositoryProvider.of(context),
+            loadingHandler: LoadingDialogHandler(context: context),
+          ),
         ),
         BlocProvider<LeaveBalanceBloc>(
-          create:
-              (context) => LeaveBalanceBloc(
-                leaveRepository: RepositoryProvider.of(context),
-                loadingHandler: LoadingDialogHandler(context: context),
-              )..add(LeaveBalanceData()),
+          create: (context) => LeaveBalanceBloc(
+            leaveRepository: RepositoryProvider.of(context),
+            loadingHandler: LoadingDialogHandler(context: context),
+          )..add(LeaveBalanceData()),
         ),
       ],
       child: const _LeaveBalanceView(),
@@ -75,7 +73,10 @@ class _LeaveBalanceViewState extends State<_LeaveBalanceView> with TickerProvide
       body: Column(
         children: [
           FillTabBar(
-            tabs: [Tab(text: localizations.leaveBalance), Tab(text: localizations.leaveHistory)],
+            tabs: [
+              Tab(text: localizations.leaveBalance),
+              Tab(text: localizations.leaveHistory),
+            ],
             controller: _tabController,
             onTap: (index) => _tabController.animateTo(index),
           ),
@@ -102,34 +103,34 @@ class _LeaveBalanceTabView extends StatelessWidget {
       builder: (context, leaveData) {
         final leaves = [
           {
-            'title': LeaveRequestType.paid.name,
+            'title': LeaveRequestType.paid.getLocalizedValue(),
             'consumed': (leaveData?.useingLeave?.annualPaidLeave ?? 0),
             'available': leaveData?.remaining?.annualPaidLeave,
             'annualQuota': leaveData?.allowed?.annualPaidLeave,
           },
           {
-            'title': LeaveRequestType.unpaid.name,
+            'title': LeaveRequestType.unpaid.getLocalizedValue(),
             'consumed': (leaveData?.useingLeave?.annualUnpaidLeave ?? 0),
             'available': '∞',
             'annualQuota': '∞',
           },
           {
-            'title': LeaveRequestType.compOff.name,
+            'title': LeaveRequestType.compOff.getLocalizedValue(),
             'consumed': (leaveData?.useingLeave?.annualCompOffsLeave ?? 0),
             'available': leaveData?.remaining?.annualCompOffsLeave,
             'annualQuota': leaveData?.allowed?.annualCompOffsLeave,
           },
           {
-            'title': LeaveRequestType.floater.name,
+            'title': LeaveRequestType.floater.getLocalizedValue(),
             'consumed': (leaveData?.useingLeave?.annualFloaterLeave ?? 0),
             'available': leaveData?.remaining?.annualFloaterLeave,
             'annualQuota': leaveData?.allowed?.annualFloaterLeave,
           },
         ];
         return ListView.separated(
-          padding: const EdgeInsets.all(Spacing.normal),
+          padding: PaddingValue.large,
           itemCount: leaves.length,
-          separatorBuilder: (_, __) => const Divider(height: 1, color: AppColors.dividerColor),
+          separatorBuilder: (c, _) => Divider(height: 1, color: context.colorScheme.outline.applyOpacity(0.1)),
           itemBuilder: (context, index) {
             final leave = leaves[index];
             String formatNumber(dynamic value) {
@@ -145,14 +146,13 @@ class _LeaveBalanceTabView extends StatelessWidget {
                 showModalBottomSheet<void>(
                   context: context,
                   backgroundColor: Colors.transparent,
-                  builder:
-                      (_) => LeaveBalanceDetailBottomSheet(
-                        leaveType: leave['title'] as String,
-                        available: formatNumber(leave['available']),
-                        consumed: formatNumber(leave['consumed']),
-                        annualQuota: formatNumber(leave['annualQuota']),
-                        ctx: context,
-                      ),
+                  builder: (_) => LeaveBalanceDetailBottomSheet(
+                    leaveType: leave['title'] as String,
+                    available: formatNumber(leave['available']),
+                    consumed: formatNumber(leave['consumed']),
+                    annualQuota: formatNumber(leave['annualQuota']),
+                    ctx: context,
+                  ),
                 );
               },
             );
@@ -176,67 +176,87 @@ class _LeaveHistoryTabView extends StatelessWidget {
     final localizations = context.localizations;
 
     return (list.isEmpty || state.loading)
-        ? EmptyStateView<LeaveHistoryBloc>(
-          loadingWidget: ListView.separated(
-            separatorBuilder: (context, index) {
-              return const Gap(Spacing.large);
-            },
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: 14),
-            itemCount: 20,
-            physics: const NeverScrollableScrollPhysics(),
-            shrinkWrap: true,
-            itemBuilder: (_, __) => const LeaveBalanceItemShimmer(),
-          ),
-          onRetry: () => context.read<LeaveHistoryBloc>().add(const FetchPaginationList()),
-          placeholder: EmptyDataView(
-            icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
-            title: localizations.noLeaveHistoryFound,
-          ),
-        )
-        : RefreshIndicator(
-          displacement: mediaQueryPadding.top + Spacing.small,
-          onRefresh: () {
-            context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
-
-            return Future.value();
-          },
-          child: LoadMoreListener(
-            onScrollToEnd: () => context.read<LeaveHistoryBloc>().add(const LoadMorePaginationList()),
-            child: SafeArea(
-              child: CustomScrollView(
-                slivers: [
-                  const SliverGap(Spacing.normal),
-                  SliverLeaveBalance(
-                    itemCount: list.length,
-                    itemBuilder:
-                        (context, index) => LeaveBalanceItemView(
-                          data: list[index],
-                          onTapViewInfo: () {
-                            context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
-                          },
-                          onTapCancelLeave: () {
-                            onCancelLeave(
-                              context,
-                              onTap: () {
-                                context.pop();
-                                context.read<LeaveHistoryBloc>().add(
-                                  CancelLeave(list[index].id ?? '', () {
-                                    showSuccessMessage(
-                                      context: context,
-                                      content: localizations.leaveCancelledSuccessfully,
-                                    );
-                                  }),
-                                );
-                              },
-                            );
-                          },
-                        ),
-                  ),
-                  SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                ],
+        ? SafeArea(
+            child: EmptyStateView<LeaveHistoryBloc>(
+              loadingWidget: ListView.separated(
+                separatorBuilder: (context, index) {
+                  return const Gap(Spacing.large);
+                },
+                padding: PaddingValue.large,
+                itemCount: 20,
+                physics: const NeverScrollableScrollPhysics(),
+                shrinkWrap: true,
+                itemBuilder: (c, _) => const LeaveBalanceItemShimmer(),
+              ),
+              onRetry: () => context.read<LeaveHistoryBloc>().add(const FetchPaginationList()),
+              placeholder: EmptyDataView(
+                icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
+                title: localizations.noLeaveHistoryFound,
               ),
             ),
-          ),
-        );
+          )
+        : RefreshIndicator(
+            displacement: mediaQueryPadding.top + Spacing.small,
+            onRefresh: () {
+              context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
+
+              return Future.value();
+            },
+            child: LoadMoreListener(
+              onScrollToEnd: () => context.read<LeaveHistoryBloc>().add(const LoadMorePaginationList()),
+              child: SafeArea(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverLeaveBalance(
+                      itemCount: list.length,
+                      itemBuilder: (context, index) => LeaveBalanceItemView(
+                        data: list[index],
+                        onTapViewInfo: () {
+                          context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
+                        },
+                        onTapCancelLeave: () {
+                          onCancelLeave(
+                            context,
+                            onTap: () {
+                              context.pop();
+                              context.read<LeaveHistoryBloc>().add(
+                                CancelLeave(list[index].id ?? '', () {
+                                  showSuccessMessage(
+                                    context: context,
+                                    content: localizations.leaveCancelledSuccessfully,
+                                  );
+                                }),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                    Builder(
+                      builder: (context) {
+                        final loading = context.select<LeaveHistoryBloc, bool>((value) => value.state.loading);
+                        final reachAtEnd = context.select<LeaveHistoryBloc, bool>((value) => value.state.reachAtEnd);
+
+                        final showLoaderMore = loading && !reachAtEnd && list.isNotEmpty;
+
+                        return SliverVisibility(
+                          visible: showLoaderMore,
+                          sliver: const SliverMainAxisGroup(
+                            slivers: [
+                              SliverPadding(
+                                padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                                sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                  ],
+                ),
+              ),
+            ),
+          );
   }
 }

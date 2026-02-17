@@ -62,21 +62,19 @@ class _AddMobileEmailViewState extends State<_AddMobileEmailView> {
             selector: (state) => (isValid: state.isValid, emailMobileInput: state.emailMobileInput),
             builder: (context, state) {
               return ElevatedButton(
-                onPressed:
-                    (!state.isValid)
-                        ? null
-                        : () {
-                          context.push(
-                            '${context.currentPath}/verify-otp',
-                            extra: AuthNavigationDataModel(
-                              resetByMobile: isOnlyDigit(state.emailMobileInput.value),
-                              emailMobileInput:
-                                  isOnlyDigit(state.emailMobileInput.value)
-                                      ? '+${state.emailMobileInput.phoneDetail?.code} ${state.emailMobileInput.value}'
-                                      : state.emailMobileInput.value,
-                            ),
-                          );
-                        },
+                onPressed: (!state.isValid)
+                    ? null
+                    : () {
+                        context.push(
+                          '${context.currentPath}/verify-otp',
+                          extra: AuthNavigationDataModel(
+                            resetByMobile: isOnlyDigit(state.emailMobileInput.value),
+                            emailMobileInput: isOnlyDigit(state.emailMobileInput.value)
+                                ? '+${state.emailMobileInput.phoneDetail?.code} ${state.emailMobileInput.value}'
+                                : state.emailMobileInput.value,
+                          ),
+                        );
+                      },
                 style: ElevatedButtonPrimaryStyle(context),
                 child: Text(l10n.verify, style: TextStyle(color: context.colorScheme.onPrimary)),
               );
@@ -97,21 +95,19 @@ class _AddMobileEmailViewState extends State<_AddMobileEmailView> {
             const Gap(Spacing.xxxLarge),
             BlocSelector<AddMobileEmailBloc, AddMobileEmailState, EmailMobileInput>(
               selector: (state) => state.emailMobileInput,
-              builder:
-                  (context, emailAddressInput) => MobileNumberField(
-                    isMobileField: true,
-                    onChanged:
-                        (value) => context.read<AddMobileEmailBloc>().add(
-                          OnValidate(value, _mobileNumberController.country.phoneDetail),
-                        ),
-                    hintText: l10n.pleaseEnterMobileNumber,
-                    errorText: emailAddressInput.displayError?.getErrorMessage(context),
-                    isoCode: _mobileNumberController.country.isoCode,
-                    keyboardType: TextInputType.number,
-                    controller: _mobileNumberController,
-                    label: l10n.mobileNumber,
-                    inputFormatter: [FilteringTextInputFormatter.digitsOnly],
-                  ),
+              builder: (context, emailAddressInput) => MobileNumberField(
+                isMobileField: true,
+                onChanged: (value) => context.read<AddMobileEmailBloc>().add(
+                  OnValidate(value, _mobileNumberController.country.phoneDetail),
+                ),
+                hintText: l10n.pleaseEnterMobileNumber,
+                errorText: emailAddressInput.displayError?.getErrorMessage(context),
+                isoCode: _mobileNumberController.country.isoCode,
+                keyboardType: TextInputType.number,
+                controller: _mobileNumberController,
+                label: l10n.mobileNumber,
+                inputFormatter: [FilteringTextInputFormatter.digitsOnly],
+              ),
             ),
           ],
         ),

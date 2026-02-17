@@ -8,14 +8,16 @@ final class SecurityAttendanceState extends ListState<GuardAttendanceData> {
   final int selectMonthTab;
   final List<GuardAttendanceData>? guardAttendanceList;
   final bool isLoading;
+  final String selectedYear;
 
   @override
-  List<Object?> get props => [shiftList, monthsList, selectMonthTab, guardAttendanceList, isLoading];
+  List<Object?> get props => [shiftList, monthsList, selectMonthTab, guardAttendanceList, isLoading, selectedYear];
 
   const SecurityAttendanceState({
     this.shiftList,
     this.monthsList,
     this.selectMonthTab = 0,
+    this.selectedYear = '',
     this.guardAttendanceList,
     this.isLoading = true,
     super.data,
@@ -28,6 +30,7 @@ final class SecurityAttendanceState extends ListState<GuardAttendanceData> {
     List<ShiftModel>? shiftList,
     List<String>? monthsList,
     int? selectMonthTab,
+    String? selectedYear,
     List<GuardAttendanceData>? guardAttendanceList,
     bool? isLoading,
     List<GuardAttendanceData>? data,
@@ -38,6 +41,7 @@ final class SecurityAttendanceState extends ListState<GuardAttendanceData> {
       shiftList: shiftList ?? this.shiftList,
       monthsList: monthsList ?? this.monthsList,
       selectMonthTab: selectMonthTab ?? this.selectMonthTab,
+      selectedYear: selectedYear ?? this.selectedYear,
       guardAttendanceList: guardAttendanceList ?? this.guardAttendanceList,
       isLoading: isLoading ?? this.isLoading,
       data: data ?? this.data,

@@ -70,9 +70,8 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
       if (result != null) {
         emit(
           state.copyWith(
-            list:
-                forceRefresh ? result : List.from(state.list)
-                  ..addAll(result),
+            list: forceRefresh ? result : List.from(state.list)
+              ..addAll(result),
             reachAtEnd: result.length < 50,
             status: state.args?.status,
             isLoading: false,
@@ -127,7 +126,9 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
                         if (index != -1) {
                           tempList[index] = tempList[index].copyWith(status: SupportTicketType.closed.value);
                           emit(state.copyWith(list: tempList));
-                          context.pop();
+                          if (context.mounted) {
+                            context.pop();
+                          }
                         }
                       }
                     } catch (error, stackTrace) {
@@ -334,10 +335,14 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
     final newMessage = TicketListModel.fromJson(ticketObj);
 
     emit(state.copyWith(list: [newMessage, ...state.list]));
-
     final isFromCompany = newMessage.userData?.userType == UserType.company.value;
+    final isFromSite = newMessage.userData?.userType == UserType.sites.value;
     final isAdmin = newMessage.userData?.userType == UserType.admin.value;
-    if (isFromCompany && args?.userType == UserType.guard.value || isAdmin) {
+
+    if (isFromCompany && args?.userType == UserType.guard.value ||
+        isFromCompany && args?.userType == UserType.sites.value ||
+        (isFromSite && args?.userType == UserType.company.value) ||
+        isAdmin) {
       if (state.status != SupportTicketType.responded.value) {
         _fireTicketStatus(SupportTicketType.responded);
       }

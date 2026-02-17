@@ -13,7 +13,7 @@ base class LogsState extends PaginationListState<ScheduleTaskResponse> {
   final ProgressStatus<bool> status;
 
   @override
-  List<Object?> get props => super.props..add([ status]);
+  List<Object?> get props => super.props..add([status]);
 
   @override
   LogsState copyWith({

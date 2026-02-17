@@ -6,11 +6,14 @@ final class SecurityInstructionState extends Equatable {
   final bool loading;
 
   @override
-  List<Object?> get props => [instructionList,loading];
+  List<Object?> get props => [instructionList, loading];
 
   const SecurityInstructionState({this.instructionList, this.loading = false});
 
   SecurityInstructionState copyWith({List<InstructionModel>? instructionList, bool? loading}) {
-    return SecurityInstructionState(instructionList: instructionList ?? this.instructionList, loading: loading ?? this.loading);
+    return SecurityInstructionState(
+      instructionList: instructionList ?? this.instructionList,
+      loading: loading ?? this.loading,
+    );
   }
 }

@@ -5,14 +5,13 @@ import 'package:security_saas/src/presentation/ui/common/location_provider/widge
 
 final class LocationProviderState extends Equatable {
   final GoogleMapController? mapController;
-  final Position? currentPosition;
   final Set<Marker>? markers;
   final LocationArgs? args;
 
   @override
-  List<Object?> get props => [mapController, currentPosition, markers, args];
+  List<Object?> get props => [mapController, markers, args];
 
-  const LocationProviderState({this.mapController, this.currentPosition, this.markers, this.args});
+  const LocationProviderState({this.mapController, this.markers, this.args});
 
   LocationProviderState copyWith({
     GoogleMapController? mapController,
@@ -22,7 +21,6 @@ final class LocationProviderState extends Equatable {
   }) {
     return LocationProviderState(
       mapController: mapController ?? this.mapController,
-      currentPosition: currentPosition ?? this.currentPosition,
       markers: markers ?? this.markers,
       args: args ?? this.args,
     );

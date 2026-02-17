@@ -1,7 +1,9 @@
 import 'package:common_extensions/common_extensions.dart';
+import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -161,6 +163,7 @@ class _CommonTextFieldState extends State<CommonTextField> {
           maxLines: widget.maxLines,
           maxLength: widget.maxLength,
           maxLengthEnforcement: MaxLengthEnforcement.truncateAfterCompositionEnds,
+
           decoration: InputDecoration(
             hoverColor: widget.hoverColor,
             counterText: widget.counterText,
@@ -178,10 +181,9 @@ class _CommonTextFieldState extends State<CommonTextField> {
             disabledBorder: widget.disabledBorder,
             constraints: widget.constraints,
             errorText: widget.errorText,
-            suffixIcon:
-                widget.suffixIcon != null
-                    ? Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: widget.suffixIcon)
-                    : null,
+            suffixIcon: widget.suffixIcon != null
+                ? Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: widget.suffixIcon)
+                : null,
             prefixIconConstraints: widget.prefixIconConstraints ?? const BoxConstraints(minWidth: 48, maxHeight: 40),
             suffixIconConstraints: widget.suffixIconConstraints ?? const BoxConstraints(minWidth: 48, maxHeight: 40),
           ),
@@ -249,7 +251,7 @@ class _PasswordTextFieldState extends State<PasswordTextField> {
       onEditingComplete: widget.onEditingComplete,
       inputFormatters: [
         FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9!@#$%^&*_,.?’:;"]')),
-        LengthLimitingTextInputFormatter(widget.maxLength??20),
+        LengthLimitingTextInputFormatter(widget.maxLength ?? 20),
       ],
       labelText: widget.labelText,
       hintText: widget.hintText,
@@ -260,9 +262,43 @@ class _PasswordTextFieldState extends State<PasswordTextField> {
             _isPasswordVisible = !_isPasswordVisible;
           });
         },
-        icon: SvgIcon(_isPasswordVisible ? SvgIcons.eye : SvgIcons.eyeSlash),
+        icon: SvgIcon(_isPasswordVisible ? SvgIcons.icnEye : SvgIcons.icnEyeSlash),
       ),
       suffixIconConstraints: const BoxConstraints(maxWidth: 48, maxHeight: 40),
+    );
+  }
+}
+
+class SearchTextField extends StatelessWidget {
+  final TextEditingController controller;
+  final FocusNode? focusNode;
+  final ValueChanged<String>? onChanged;
+  final VoidFunction? onTapFilter;
+
+  const SearchTextField({super.key, required this.controller, this.focusNode, this.onChanged, this.onTapFilter});
+
+  @override
+  Widget build(BuildContext context) {
+    return CommonTextField(
+      controller: controller,
+      focusNode: focusNode,
+      hintText: context.localizations.search,
+      textInputAction: TextInputAction.search,
+      onChanged: onChanged,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: ShapeBorderRadius.small,
+        borderSide: BorderSide(color: context.colorScheme.outline.applyOpacity(0.1)),
+      ),
+      prefixIcon: const SvgImageFromAsset.square(SvgIcons.icnSearch, size: 20),
+      suffixIcon: Visibility(
+        visible: onTapFilter != null,
+        child: IconButton(
+          visualDensity: VisualDensity.compact,
+          onPressed: onTapFilter,
+          onLongPress: () {},
+          icon: const SvgImageFromAsset.square(SvgIcons.icnFilter, size: 20),
+        ),
+      ),
     );
   }
 }

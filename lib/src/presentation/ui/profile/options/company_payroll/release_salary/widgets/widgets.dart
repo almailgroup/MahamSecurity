@@ -4,7 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/no_data_widget.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -27,14 +28,8 @@ class ReleaseSalaryArgs {
   }
 }
 
-// List<String> getMonthsBetween(int? joinMonth, int nowMonth) {
-//   if (joinMonth == null || joinMonth >= nowMonth) return [];
-//
-//   return List.generate(nowMonth - joinMonth, (index) => DateFormat.MMMM().format(DateTime(0, joinMonth + index)));
-// }
-
-List<String> getMonthsBetween(DateTime joinDate, int selectedYear) {
-  final now = DateTime.now();
+List<String> getMonthsBetween(DateTime joinDate, int selectedYear, DateTime nowDate) {
+  final now = nowDate;
 
   // If selected year is before join year or after current year, return empty
   if (selectedYear < joinDate.year || selectedYear > now.year) return [];
@@ -71,6 +66,7 @@ class ReleaseSalaryContain extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return Column(
       children: [
         Row(
@@ -79,45 +75,64 @@ class ReleaseSalaryContain extends StatelessWidget {
             BlocSelector<
               ReleaseSalaryBloc,
               ReleaseSalaryState,
-              ({String month, MonthlyPayrollSummaryData? data, String year})
+              ({
+                String month,
+                MonthlyPayrollSummaryData? data,
+                String year,
+                GuardResponseData? guardResponseData,
+                bool? isLoading,
+              })
             >(
-              selector:
-                  (state) => (
-                    month: state.monthValue ?? '',
-                    data: state.monthlyPayrollSummaryData,
-                    year: state.yearValue.toString(),
-                  ),
+              selector: (state) => (
+                month: state.monthValue ?? '',
+                data: state.monthlyPayrollSummaryData,
+                year: state.yearValue.toString(),
+                guardResponseData: state.guardResponseData,
+                isLoading: state.isLoading,
+              ),
               builder: (context, state) {
-                final joinDate = state.data?.guard?.guardDetails?.joinDate;
+                final joinDate = state.guardResponseData?.guard?.joinDate;
+                final deleteDate = state.data?.deletedAt;
                 final now = DateTime.now();
                 DateTime currentDateOnly = DateTime(now.year, now.month, now.day);
                 DateTime joinDateOnly = DateTime(joinDate?.year ?? 0, joinDate?.month ?? 0, joinDate?.day ?? 0);
                 DateTime previousMonthStart = DateTime(now.year, now.month - 1, 1);
-
-                if (joinDateOnly.isAfter(currentDateOnly)) {
+                if ((joinDateOnly.isAfter(currentDateOnly) &&
+                    state.guardResponseData?.isDeleted == 1 &&
+                    state.guardResponseData?.deletedAt != null)) {
+                  return const SizedBox.shrink();
+                } else if (joinDateOnly.isAfter(currentDateOnly)) {
                   return const SizedBox.shrink();
                 } else if (joinDateOnly.isAfter(previousMonthStart)) {
                   return const SizedBox.shrink();
                 }
                 final joinMonth = state.data?.guard?.guardDetails?.joinDate;
-                final monthList = getMonthsBetween(joinMonth ?? now, state.year.toInt());
+                final isDeleted = state.data?.isDeleted;
+                final isDeletedDate = DateTime(deleteDate?.year ?? 0, deleteDate?.month ?? 0, deleteDate?.day ?? 0);
 
+                final monthList = getMonthsBetween(
+                  joinMonth ?? now,
+                  state.year.toInt(),
+                  (isDeleted != 1 && deleteDate == null) ? DateTime.now() : isDeletedDate,
+                );
+                if (state.isLoading ?? false) return const SizedBox.shrink();
                 return Expanded(
                   child: CustomDropDown(
                     key: ValueKey(monthList.length),
-                    labelText: AppLocalizations.of(context).month,
+                    labelText: l10n.month,
                     dropDownPadding: false,
                     items: monthList,
                     value: state.month,
                     onChanged: (value) {
                       context.read<ReleaseSalaryBloc>().add(MonthEvent(value.toString()));
-                      final month =
-                          Month.values.firstWhereOrNull((element) => element.label.toString() == value)?.value;
+                      final month = Month.values
+                          .firstWhereOrNull((element) => element.label.toString() == value)
+                          ?.value;
                       context.read<ReleaseSalaryBloc>().add(
                         GetMonthlyPayrollEvent(month: month, year: state.year.toInt()),
                       );
                     },
-                    hintText: AppLocalizations.of(context).selectMonth,
+                    hintText: l10n.selectMonth,
                   ),
                 );
               },
@@ -126,22 +141,32 @@ class ReleaseSalaryContain extends StatelessWidget {
             BlocSelector<
               ReleaseSalaryBloc,
               ReleaseSalaryState,
-              ({String yearValue, MonthlyPayrollSummaryData? data, String month})
+              ({
+                String yearValue,
+                MonthlyPayrollSummaryData? data,
+                String month,
+                GuardResponseData? guardResponseData,
+                bool? isLoading,
+              })
             >(
-              selector:
-                  (state) => (
-                    yearValue: state.yearValue ?? '',
-                    data: state.monthlyPayrollSummaryData,
-                    month: state.monthValue.toString(),
-                  ),
+              selector: (state) => (
+                yearValue: state.yearValue ?? '',
+                data: state.monthlyPayrollSummaryData,
+                month: state.monthValue.toString(),
+                guardResponseData: state.guardResponseData,
+                isLoading: state.isLoading,
+              ),
               builder: (context, state) {
-                final joinDate = state.data?.guard?.guardDetails?.joinDate;
+                final joinDate = state.guardResponseData?.guard?.joinDate;
                 final now = DateTime.now();
                 DateTime currentDateOnly = DateTime(now.year, now.month, now.day);
                 DateTime joinDateOnly = DateTime(joinDate?.year ?? 0, joinDate?.month ?? 0, joinDate?.day ?? 0);
                 DateTime previousMonthStart = DateTime(now.year, now.month - 1, 1);
-
-                if (joinDateOnly.isAfter(currentDateOnly)) {
+                if (joinDateOnly.isAfter(currentDateOnly) &&
+                    state.guardResponseData?.isDeleted == 1 &&
+                    state.guardResponseData?.deletedAt != null) {
+                  return const SizedBox.shrink();
+                } else if (joinDateOnly.isAfter(currentDateOnly)) {
                   return const SizedBox.shrink();
                 } else if (joinDateOnly.isAfter(previousMonthStart)) {
                   return const SizedBox.shrink();
@@ -149,20 +174,22 @@ class ReleaseSalaryContain extends StatelessWidget {
                 final joinYear = state.data?.guard?.guardDetails?.joinDate?.year;
                 final nowYear = DateTime.now().year;
                 final yearList = getYearsBetween(joinYear, nowYear);
+                if (state.isLoading ?? false) return const SizedBox.shrink();
                 return Expanded(
                   child: CustomDropDown(
                     key: ValueKey(yearList.length),
-                    labelText: AppLocalizations.of(context).year,
+                    labelText: l10n.year,
                     dropDownPadding: false,
                     items: yearList,
                     value: state.yearValue,
                     onChanged: (value) {
                       context.read<ReleaseSalaryBloc>().add(YearEvent(value.toString()));
-                      final month =
-                          Month.values.firstWhereOrNull((element) => element.label.toString() == state.month)?.value;
+                      final month = Month.values
+                          .firstWhereOrNull((element) => element.label.toString() == state.month)
+                          ?.value;
                       context.read<ReleaseSalaryBloc>().add(GetMonthlyPayrollEvent(month: month, year: value.toInt()));
                     },
-                    hintText: AppLocalizations.of(context).selectYear,
+                    hintText: l10n.selectYear,
                   ),
                 );
               },
@@ -174,46 +201,113 @@ class ReleaseSalaryContain extends StatelessWidget {
         BlocSelector<
           ReleaseSalaryBloc,
           ReleaseSalaryState,
-          ({String yearValue, MonthlyPayrollSummaryData? data, String month, bool isLoading})
+          ({
+            String yearValue,
+            MonthlyPayrollSummaryData? data,
+            String month,
+            bool isLoading,
+            GuardResponseData? guardResponseData,
+          })
         >(
-          selector:
-              (state) => (
-                yearValue: state.yearValue ?? '',
-                data: state.monthlyPayrollSummaryData,
-                month: state.monthValue.toString(),
-                isLoading: state.isLoading ?? true,
-              ),
+          selector: (state) => (
+            yearValue: state.yearValue ?? '',
+            data: state.monthlyPayrollSummaryData,
+            month: state.monthValue.toString(),
+            isLoading: state.isLoading ?? true,
+            guardResponseData: state.guardResponseData,
+          ),
           builder: (context, state) {
-            if (state.data == null) {
-              if (state.isLoading) {
-                return const PaySlipShimmer();
-              }
-              return  Center(child: NoDataWidget(title: AppLocalizations.of(context).noPaySlipFound));
+            if (state.isLoading) {
+              return const PaySlipShimmer();
             }
-            final joinDate = state.data?.guard?.guardDetails?.joinDate;
+            if (state.data == null) {
+              return Center(child: NoDataWidget(title: l10n.noPaySlipFound));
+            }
+            final joinDate = state.guardResponseData?.guard?.joinDate;
             final now = DateTime.now();
             DateTime currentDateOnly = DateTime(now.year, now.month, now.day);
             DateTime joinDateOnly = DateTime(joinDate?.year ?? 0, joinDate?.month ?? 0, joinDate?.day ?? 0);
             DateTime previousMonthStart = DateTime(now.year, now.month - 1, 1);
-
-            if (joinDateOnly.isAfter(currentDateOnly)) {
-              return Center(
-                child: Column(
-                  children: [
-                    Gap(context.height / 5.5),
-                    NoDataWidget(title: AppLocalizations.of(context).theUserIsNotCurrentlyJoined),
-                  ],
-                ),
-              );
-            } else if (joinDateOnly.isAfter(previousMonthStart)) {
-              return Center(
-                child: Column(
-                  children: [
-                    Gap(context.height / 5.5),
-                    NoDataWidget(title: AppLocalizations.of(context).salarySlipNotFound),
-                  ],
-                ),
-              );
+            if (!(state.data?.isSalaryGiven ?? false)) {
+              if (joinDateOnly.isAfter(currentDateOnly) &&
+                  state.guardResponseData?.isDeleted == 1 &&
+                  state.guardResponseData?.deletedAt != null) {
+                return Center(
+                  child: Column(
+                    children: [
+                      Gap(context.height / 5.5),
+                      NoSalaryDataWidgets(
+                        title: l10n.noSalaryData,
+                        subTitle: l10n.guardJoiningDateIsAfterTodayDateDesc(
+                          '${state.guardResponseData?.deletedAt?.toLocalString('MMM dd, yyyy')}',
+                          '${state.guardResponseData?.guard?.joinDate?.toLocalString('MMM dd, yyyy')}',
+                        ),
+                        guardName: state.guardResponseData?.name ?? '',
+                        guardEmail: state.guardResponseData?.email ?? '',
+                        joinDate: state.guardResponseData?.guard?.joinDate?.toLocalString('dd MMM, yyyy') ?? '',
+                      ),
+                    ],
+                  ),
+                );
+              } else if (joinDateOnly.isAfter(currentDateOnly)) {
+                return Center(
+                  child: Column(
+                    children: [
+                      Gap(context.height / 5.5),
+                      NoSalaryDataWidgets(
+                        title: l10n.noSalaryData,
+                        subTitle: l10n.thisGuardHasNotJoinedYetSoNoSalaryData(
+                          '${state.guardResponseData?.guard?.joinDate?.toLocalString('MMM dd, yyyy')}',
+                        ),
+                        guardName: state.guardResponseData?.name ?? '',
+                        guardEmail: state.guardResponseData?.email ?? '',
+                        joinDate: state.guardResponseData?.guard?.joinDate?.toLocalString('dd MMM, yyyy') ?? '',
+                      ),
+                    ],
+                  ),
+                );
+              } else if (joinDateOnly.isAfter(previousMonthStart)) {
+                return Center(
+                  child: Column(
+                    children: [
+                      Gap(context.height / 5.5),
+                      NoDataWidget(
+                        title: l10n.salarySlipNotFound,
+                        subTitle: l10n.thisGuardJoinedRecentlySoNoSalaryDataIsAvailable,
+                      ),
+                    ],
+                  ),
+                );
+              } else if (!(state.data?.isEligibleForSalary ?? false) &&
+                  (state.data?.salarySetting?.days != null) &&
+                  state.data?.deletedDayOfMonth != null) {
+                return Center(
+                  child: Column(
+                    children: [
+                      Gap(context.height / 5.5),
+                      NoSalaryDataWidgets(
+                        title: l10n.noPaySlipFound,
+                        subTitle: l10n.theGuardWasDeletedAfterCompletingJustStatedDataDeletedDayOfMonthOf(
+                          state.data?.deletedDayOfMonth ?? 0,
+                          state.data?.salarySetting?.days ?? 0,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              } else {
+                return Center(
+                  child: Column(
+                    children: [
+                      Gap(context.height / 5.5),
+                      NoSalaryDataWidgets(
+                        title: l10n.noPaySlipFound,
+                        subTitle: l10n.payslipWillBeAvailableOnceTheSalaryIsReleased,
+                      ),
+                    ],
+                  ),
+                );
+              }
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -224,7 +318,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${AppLocalizations.of(context).payslip} ${state.month} ${state.yearValue}',
+                        '${l10n.payslip} ${state.month} ${state.yearValue}',
                         style: context.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const Gap(Spacing.large),
@@ -238,13 +332,13 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).empNumber,
+                              title: l10n.empNumber,
                               subTitle: state.data?.guard?.guardDetails?.guardNumber ?? '',
                             ),
                           ),
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).dateJoined,
+                              title: l10n.dateJoined,
                               subTitle: state.data?.guard?.guardDetails?.joinDate?.toLocalString('yyyy-MM-dd') ?? '',
                             ),
                           ),
@@ -256,21 +350,25 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).jobTitle,
+                              title: l10n.jobTitle,
                               subTitle: state.data?.guard?.guardDetails?.guardType?.title ?? '',
                             ),
                           ),
-                          Expanded(child: GuardColumn(title: AppLocalizations.of(context).email, subTitle: state.data?.guard?.email ?? '')),
+                          Expanded(
+                            child: GuardColumn(title: l10n.email, subTitle: state.data?.guard?.email ?? ''),
+                          ),
                         ],
                       ),
                       const Gap(Spacing.small),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Expanded(child: GuardColumn(title: AppLocalizations.of(context).mobile, subTitle: state.data?.guard?.mobile ?? '')),
+                          Expanded(
+                            child: GuardColumn(title: l10n.mobile, subTitle: state.data?.guard?.mobile ?? ''),
+                          ),
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).accountHolder,
+                              title: l10n.accountHolder,
                               subTitle: state.data?.payrollSetting?.bankDetails?.accountHolderName ?? '',
                             ),
                           ),
@@ -282,13 +380,13 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).bankName,
+                              title: l10n.bankName,
                               subTitle: state.data?.payrollSetting?.bankDetails?.bankName ?? '',
                             ),
                           ),
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).bankSwiftCode,
+                              title: l10n.bankSwiftCode,
                               subTitle: state.data?.payrollSetting?.bankDetails?.swiftCode ?? '',
                             ),
                           ),
@@ -296,12 +394,12 @@ class ReleaseSalaryContain extends StatelessWidget {
                       ),
                       const Gap(Spacing.small),
                       GuardColumn(
-                        title: AppLocalizations.of(context).accountNo,
+                        title: l10n.accountNo,
                         subTitle: state.data?.payrollSetting?.bankDetails?.accountNumber ?? '',
                       ),
                       const CommonDivider(paddingSize: Spacing.medium),
                       Text(
-                        AppLocalizations.of(context).salaryDetails,
+                        l10n.salaryDetails,
                         style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const CommonDivider(paddingSize: Spacing.medium),
@@ -310,22 +408,14 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).totalWorkingDays,
+                              title: l10n.totalWorkingDays,
                               subTitle: '${state.data?.summary?.totalWorkingDays ?? ''}',
-                              style: context.textTheme.bodyMedium?.copyWith(
-                                color: context.colorScheme.surfaceContainerHigh,
-                              ),
-                              subTitleStyle: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                             ),
                           ),
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).holidays,
+                              title: l10n.holidays,
                               subTitle: '${state.data?.summary?.totalHolidays ?? ''}',
-                              style: context.textTheme.bodyMedium?.copyWith(
-                                color: context.colorScheme.surfaceContainerHigh,
-                              ),
-                              subTitleStyle: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
@@ -335,56 +425,66 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).totalPresentDays,
+                              title: l10n.totalPresentDays,
                               subTitle: '${state.data?.summary?.totalPresentDays ?? ''}',
-                              style: context.textTheme.bodyMedium?.copyWith(
-                                color: context.colorScheme.surfaceContainerHigh,
-                              ),
-                              subTitleStyle: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                             ),
                           ),
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).lossOfPayDays,
+                              title: l10n.lossOfPayDays,
                               subTitle: '${state.data?.summary?.leaves?.unpaid ?? ''}',
-                              style: context.textTheme.bodyMedium?.copyWith(
-                                color: context.colorScheme.surfaceContainerHigh,
-                              ),
-                              subTitleStyle: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
                       ),
                       const CommonDivider(paddingSize: Spacing.medium),
-                      Text(AppLocalizations.of(context).earnings, style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                      Text(l10n.earnings, style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                       const CommonDivider(paddingSize: Spacing.medium),
-                      EarningRow(title: AppLocalizations.of(context).basicWage, subTitle: '${state.data?.payrollSetting?.basicWage ?? ' - '}'),
-                      EarningRow(title: AppLocalizations.of(context).grossWage, subTitle: '${state.data?.payrollSetting?.grossWage ?? ''}'),
-                      EarningRow(title: AppLocalizations.of(context).netWage, subTitle: '${state.data?.payrollSetting?.netWage ?? ''}'),
                       EarningRow(
-                        title: AppLocalizations.of(context).presentdaysWage,
-                        subTitle: '${state.data?.payrollSummary?.presentDaysWage ?? ''}',
+                        title: l10n.basicWage,
+                        style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        subTitle: '${state.data?.payrollSetting?.basicWage ?? '0'}',
                       ),
                       EarningRow(
-                        title: AppLocalizations.of(context).overtimeAmount,
-                        subTitle: '${state.data?.payrollSummary?.overTimeAmount ?? ''}',
+                        title: l10n.grossWage,
+                        style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        subTitle: '${state.data?.payrollSetting?.grossWage ?? '0'}',
                       ),
-                      EarningRow(title: AppLocalizations.of(context).bonus, subTitle: '${state.data?.bonus ?? ''}'),
                       EarningRow(
-                        title: AppLocalizations.of(context).unpaidLeaveCut,
-                        subTitle: '${state.data?.payrollSummary?.unpaidLeaveCut ?? ''}',
+                        title: l10n.netWage,
+                        style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        subTitle: '${state.data?.payrollSetting?.netWage ?? '0'}',
+                      ),
+                      EarningRow(
+                        title: l10n.presentdaysWage,
+                        style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        subTitle: '${state.data?.payrollSummary?.presentDaysWage ?? '0'}',
+                      ),
+                      EarningRow(
+                        title: l10n.overtimeAmount,
+                        style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        subTitle: '${state.data?.payrollSummary?.overTimeAmount ?? '0'}',
+                      ),
+                      EarningRow(
+                        title: l10n.bonus,
+                        style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        subTitle: '${state.data?.bonus ?? '0'}',
+                      ),
+                      EarningRow(
+                        title: l10n.unpaidLeaveCut,
+                        style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        subTitle: '${state.data?.payrollSummary?.unpaidLeaveCut ?? '0'}',
                       ),
                       const Gap(Spacing.medium),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          
                           Text(
-                            '${AppLocalizations.of(context).payableSalary}:',
+                            '${l10n.payableSalary}:',
                             style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           Text(
-                            '\$${state.data?.payrollSummary?.netSalary ?? ''}',
+                            '\$${state.data?.payrollSummary?.netSalary ?? '0'}',
                             style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                           ),
                         ],
@@ -396,15 +496,15 @@ class ReleaseSalaryContain extends StatelessWidget {
                 LinkText(
                   spans: [
                     TextSpan(
-                      text: '*${AppLocalizations.of(context).note}: ',
+                      text: '*${l10n.note}: ',
                       style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     TextSpan(
-                      text: '${AppLocalizations.of(context).allAmountsDisplayedInThisPayslipAreIn} ',
+                      text: '${l10n.allAmountsDisplayedInThisPayslipAreIn} ',
                       style: context.textTheme.bodyMedium,
                     ),
                     TextSpan(
-                      text: AppLocalizations.of(context).usd,
+                      text: l10n.usd,
                       style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -413,28 +513,6 @@ class ReleaseSalaryContain extends StatelessWidget {
             );
           },
         ),
-      ],
-    );
-  }
-}
-
-class SalaryRow extends StatelessWidget {
-  final String title;
-  final String subTitle;
-
-  const SalaryRow({super.key, required this.title, required this.subTitle});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            '$title: ',
-            style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.surfaceContainerHigh),
-          ),
-        ),
-        Expanded(child: Text(subTitle)),
       ],
     );
   }
@@ -574,15 +652,16 @@ class PaySlipShimmer extends StatelessWidget {
 class EarningRow extends StatelessWidget {
   final String title;
   final String subTitle;
+  final TextStyle? style;
 
-  const EarningRow({super.key, required this.title, required this.subTitle});
+  const EarningRow({super.key, required this.title, required this.subTitle, this.style});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Flexible(child: Text('$title:', style: context.textTheme.bodyMedium)),
+        Flexible(child: Text('$title:', style: style ?? context.textTheme.bodyMedium)),
         Flexible(child: Text('\$$subTitle')),
       ],
     );
@@ -605,6 +684,99 @@ class GuardColumn extends StatelessWidget {
         Text('$title:', style: style ?? context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
         Text(subTitle, style: subTitleStyle),
       ],
+    );
+  }
+}
+
+class NoSalaryDataWidgets extends StatelessWidget {
+  final String title;
+  final String subTitle;
+  final String? guardName;
+  final String? guardEmail;
+  final String? joinDate;
+
+  const NoSalaryDataWidgets({
+    super.key,
+    required this.title,
+    required this.subTitle,
+    this.guardName,
+    this.guardEmail,
+    this.joinDate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.localizations;
+    return Container(
+      padding: PaddingValue.medium,
+      decoration: BoxDecoration(
+        borderRadius: ShapeBorderRadius.medium,
+        color: context.colorScheme.primary.applyOpacity(0.04),
+        border: Border.all(color: context.colorScheme.primary.applyOpacity(0.1)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsetsDirectional.all(Spacing.normal),
+            decoration: BoxDecoration(borderRadius: ShapeBorderRadius.xxLarge, color: context.colorScheme.onPrimary),
+            child: SvgImageFromAsset(SvgIcons.icnInfo, color: context.colorScheme.primary, height: 30),
+          ),
+          const Gap(Spacing.medium),
+          Text(title, style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const Gap(Spacing.medium),
+          Padding(
+            padding: const EdgeInsetsGeometry.symmetric(horizontal: Spacing.medium),
+            child: LinkText(
+              textAlign: TextAlign.center,
+              spans: [
+                TextSpan(
+                  text: subTitle,
+                  style: TextStyle(
+                    height: 1.5,
+                    color: context.colorScheme.outline,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w300,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (guardName != null) ...[
+            const Gap(Spacing.small),
+            Text(
+              guardName ?? '',
+              style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.primary, fontSize: 12),
+            ),
+          ],
+          if (guardEmail != null) ...[
+            const Gap(Spacing.xSmall),
+            Text(
+              '($guardEmail)',
+              style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.primary, fontSize: 12),
+            ),
+          ],
+          if (joinDate != null) ...[
+            const Gap(Spacing.small),
+            Container(
+              padding: const EdgeInsetsGeometry.symmetric(vertical: Spacing.small, horizontal: Spacing.normal),
+              decoration: BoxDecoration(borderRadius: ShapeBorderRadius.small, color: context.colorScheme.onPrimary),
+              child: LinkText(
+                textAlign: TextAlign.center,
+                spans: [
+                  TextSpan(
+                    text: l10n.guardJoiningDate,
+                    style: TextStyle(color: context.colorScheme.onSurface, fontWeight: FontWeight.w500, fontSize: 11),
+                  ),
+                  TextSpan(
+                    text: joinDate,
+                    style: TextStyle(color: context.colorScheme.primary, fontWeight: FontWeight.w500, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

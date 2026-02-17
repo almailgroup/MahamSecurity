@@ -11,6 +11,7 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 Widget iconTextRow({
   required IconData icon,
@@ -20,6 +21,7 @@ Widget iconTextRow({
   required BuildContext context,
   bool isReadMore = false,
 }) {
+  final l10n = context.localizations;
   return Padding(
     padding: const EdgeInsets.only(top: 4),
     child: Row(
@@ -33,15 +35,17 @@ Widget iconTextRow({
               text,
               trimMode: TrimMode.Line,
               trimLines: 2,
-              trimCollapsedText: AppLocalizations.of(context).readMore,
-              trimExpandedText: AppLocalizations.of(context).readLess,
+              trimCollapsedText: l10n.readMore,
+              trimExpandedText: l10n.readLess,
               style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
               lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
               moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
             ),
           ),
         ] else ...[
-          Expanded(child: Text(text, style: TextStyle(color: textColor))),
+          Expanded(
+            child: Text(text, style: TextStyle(color: textColor)),
+          ),
         ],
       ],
     ),
@@ -59,7 +63,7 @@ class SliverGuardList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
-      // minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,
@@ -92,33 +96,32 @@ class GuardItemView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
-
+    final l10n = context.localizations;
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-          child: CommonCard(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: Spacing.normal,
-                    end: Spacing.normal,
-                    top: Spacing.normal,
-                    bottom: Spacing.normal,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: Spacing.normal,
-                    children: [
-                      data.profileImage.isNullOrEmpty
-                          ? CircleAvatar(
-                            radius: 30,
-                            backgroundColor: Colors.blueAccent,
-                            child: SvgImageFromAsset.square(SvgIcons.visitor, size: 30, color: colorScheme.surface),
-                          )
-                          : Container(
+        child: CommonCard(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: Spacing.normal,
+                  end: Spacing.normal,
+                  top: Spacing.normal,
+                  bottom: Spacing.normal,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Spacing.normal,
+                  children: [
+                    data.profileImage.isNullOrEmpty
+                        ? const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnProfile)
+                        /*CircleAvatar(
+                      radius: 30,
+                      backgroundColor: Colors.blueAccent,
+                      child: SvgImageFromAsset.square(SvgIcons.icnProfile, size: 30, color: colorScheme.surfaceContainerHighest),
+                    )*/
+                        : Container(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(color: colorScheme.onSecondaryContainer),
@@ -127,142 +130,148 @@ class GuardItemView extends StatelessWidget {
                               child: NetworkImageBuilder(
                                 imageUrl: '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${data.profileImage}',
                                 fit: BoxFit.cover,
-                                height: 60,
-                                width: 60,
+                                height: 48,
+                                width: 48,
                                 placeholderBuilder: (context) => const UserAvatar(),
                               ),
                             ),
                           ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(child: Text(data.name ?? '', style: context.textTheme.titleMedium)),
-                                const Gap(Spacing.xSmall),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      height: 8,
-                                      width: 8,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color:
-                                            data.isActive == ActiveStatus.active.value
-                                                ? StatusColor.of(context).success
-                                                : context.colorScheme.error,
-                                      ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: Text(data.name ?? '', style: context.textTheme.titleMedium)),
+                              const Gap(Spacing.xSmall),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    height: 8,
+                                    width: 8,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: data.isActive == ActiveStatus.active.value
+                                          ? StatusColor.of(context).success
+                                          : context.colorScheme.error,
                                     ),
+                                  ),
+                                  const Gap(Spacing.xSmall),
+                                  Text(
+                                    data.isActive == ActiveStatus.active.value
+                                        ? ActiveStatus.active.getLocalizedValue()
+                                        : ActiveStatus.inactive.getLocalizedValue(),
+                                    style: context.textTheme.bodyMedium?.copyWith(
+                                      color: data.isActive == ActiveStatus.active.value
+                                          ? StatusColor.of(context).success.applyOpacity(0.6)
+                                          : context.colorScheme.error.applyOpacity(0.6),
+                                    ),
+                                  ),
+                                  if (showInfoButton) ...[
                                     const Gap(Spacing.xSmall),
-                                    Text(
-                                      data.isActive == ActiveStatus.active.value
-                                          ? ActiveStatus.active.title
-                                          : ActiveStatus.inactive.title,
-                                      style: context.textTheme.bodyMedium?.copyWith(
-                                        color:
-                                            data.isActive == ActiveStatus.active.value
-                                                ? StatusColor.of(context).success.applyOpacity(0.6)
-                                                : context.colorScheme.error.applyOpacity(0.6),
+                                    GestureDetector(
+                                      onTap: () {
+                                        context.push('${context.currentPath}/guard-details', extra: data);
+                                      },
+                                      child: SvgImageFromAsset.square(
+                                        SvgIcons.icnInfo,
+                                        size: 20,
+                                        color: colorScheme.primary,
                                       ),
                                     ),
-                                    if (showInfoButton) ...[
-                                      const Gap(Spacing.xSmall),
-                                      GestureDetector(
-                                        onTap: () => context.push('${context.currentPath}/guard-details', extra: data),
-                                        child: const Icon(Icons.info_outline),
-                                      ),
-                                    ],
                                   ],
-                                ),
-                              ],
-                            ),
-                            CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
-                            iconTextRow(
-                              icon: Icons.phone,
-                              text: data.mobile ?? '',
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
-                              context: context,
-                            ),
-                            iconTextRow(
-                              icon: Icons.email,
-                              text: data.email ?? '',
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
-                              context: context,
-                            ),
-                            iconTextRow(
-                              isReadMore: true,
-                              icon: Icons.info,
-                              text: (data.guard?.notes ?? '').toString(),
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
-                              context: context,
-                            ),
-                            iconTextRow(
-                              icon: Icons.access_time,
-                              text: (data.guard?.joinDate ?? DateTime.now()).toLocalString('yyyy-MM-dd'),
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
-                              context: context,
-                            ),
-                          ],
+                                ],
+                              ),
+                            ],
+                          ),
+                          CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
+                          iconTextRow(
+                            icon: Icons.phone,
+                            text: data.mobile ?? '',
+                            color: colorScheme.primary,
+                            textColor: colorScheme.onSurface,
+                            context: context,
+                          ),
+                          iconTextRow(
+                            icon: Icons.email,
+                            text: data.email ?? '',
+                            color: colorScheme.primary,
+                            textColor: colorScheme.onSurface,
+                            context: context,
+                          ),
+                          iconTextRow(
+                            isReadMore: true,
+                            icon: Icons.info,
+                            text: (data.guard?.notes ?? '').toString(),
+                            color: colorScheme.primary,
+                            textColor: colorScheme.onSurface,
+                            context: context,
+                          ),
+                          iconTextRow(
+                            icon: Icons.access_time_filled,
+                            text: (data.guard?.joinDate ?? DateTime.now()).toLocalString('yyyy-MM-dd'),
+                            color: colorScheme.primary,
+                            textColor: colorScheme.onSurface,
+                            context: context,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const CommonDivider(paddingSize: Spacing.none),
+              TextButton(
+                style: ButtonStyle(
+                  overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+                  fixedSize: WidgetStatePropertyAll(Size(context.width, 40)),
+                ),
+                onPressed: onTapActiveInactive,
+                child: Text(
+                  data.isActive == ActiveStatus.active.value
+                      ? ActiveStatus.inactive.getLocalizedValue()
+                      : ActiveStatus.active.getLocalizedValue(),
+                  style: context.textTheme.bodyMedium?.copyWith(
+                    color: data.isActive == 1 ? context.colorScheme.error : StatusColor.of(context).success,
+                  ),
+                ),
+              ),
+              if (showDeleteButton || showEditButton) ...[
+                const CommonDivider(paddingSize: Spacing.none),
+                Row(
+                  children: [
+                    if (showEditButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onTapEdit,
+                          child: Text(
+                            l10n.edit,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const CommonDivider(paddingSize: Spacing.none),
-                TextButton(
-                  style: ButtonStyle(
-                    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-                    fixedSize: WidgetStatePropertyAll(Size(context.width, 40)),
-                  ),
-                  onPressed: onTapActiveInactive,
-                  child: Text(
-                    data.isActive == ActiveStatus.active.value
-                        ? ActiveStatus.inactive.title
-                        : ActiveStatus.active.title,
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: data.isActive == 1 ? context.colorScheme.error : StatusColor.of(context).success,
-                    ),
-                  ),
-                ),
-                if (showDeleteButton || showEditButton) ...[
-                  const CommonDivider(paddingSize: Spacing.none),
-                  Row(
-                    children: [
-                      if (showEditButton)
-                        Expanded(
-                          child: TextButton(
-                            style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                            onPressed: onTapEdit,
-                            child: Text(
-                              AppLocalizations.of(context).edit,
-                              style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                            ),
+                    if (showDeleteButton && showEditButton)
+                      SizedBox(
+                        height: 48,
+                        child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1)),
+                      ),
+                    if (showDeleteButton)
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onTapDelete,
+                          child: Text(
+                            l10n.delete,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
                           ),
                         ),
-                      if (showDeleteButton && showEditButton)
-                        const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                      if (showDeleteButton)
-                        Expanded(
-                          child: TextButton(
-                            style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                            onPressed: onTapDelete,
-                            child: Text(
-                              AppLocalizations.of(context).delete,
-                              style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
+                      ),
+                  ],
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ),
@@ -278,10 +287,10 @@ class GuardItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const CommonCard(
+        child: CommonCard(
           child: Column(
             children: [
-              Padding(
+              const Padding(
                 padding: EdgeInsets.all(Spacing.normal),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,14 +323,14 @@ class GuardItemShimmer extends StatelessWidget {
                   ],
                 ),
               ),
-              CommonDivider(paddingSize: Spacing.none),
-              Padding(padding: EdgeInsets.symmetric(vertical: 16), child: TextShimmer(width: 100)),
-              CommonDivider(paddingSize: Spacing.none),
+              const CommonDivider(paddingSize: Spacing.none),
+              const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: TextShimmer(width: 100)),
+              const CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  Expanded(child: Center(child: TextShimmer(width: 100))),
-                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  const Expanded(child: Center(child: TextShimmer(width: 100))),
                 ],
               ),
             ],

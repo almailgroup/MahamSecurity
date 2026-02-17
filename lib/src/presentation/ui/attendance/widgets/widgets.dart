@@ -1,57 +1,17 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/data/repository/common_repository.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/common/location_provider/widgets/widgets.dart';
-
-void showTimeLogDialog({required BuildContext context, required DateTime date, DateTime? checkIn, DateTime? checkOut}) {
-  showDialog<void>(
-    context: context,
-    builder: (context) {
-      return CustomAlertDialog(
-        title: AppLocalizations.of(context).timeLogs,
-        descriptionWidget: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const CommonDivider(paddingSize: Spacing.none),
-            const Gap(Spacing.small),
-            Text(AppLocalizations.of(context).checkin),
-            const Gap(Spacing.small),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    SvgImageFromAsset(SvgIcons.icnArrowDownLeft, color: StatusColor.of(context).success, height: 18),
-                    const Gap(Spacing.xSmall),
-                    Text(checkIn?.toLocalString('HH:mm:ss') ?? ''),
-                  ],
-                ),
-                Row(
-                  children: [
-                    SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: context.colorScheme.error, height: 18),
-                    const Gap(Spacing.xSmall),
-                    Text(checkOut?.toLocalString('HH:mm:ss') ?? ''),
-                  ],
-                ),
-              ],
-            ),
-            // const Gap(Spacing.small),
-          ],
-        ),
-
-        description:
-            '${AppLocalizations.of(context).generalShift} (${date.toLocalString('MMM d')})\n 9:00 AM - 11:00 AM',
-      );
-    },
-  );
-}
+import 'package:security_saas/src/utils/enum.dart';
 
 class AttendanceArgs {
   final String? attendanceId;
@@ -75,7 +35,14 @@ class AttendanceInfoContain extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = context.textTheme;
+    final l10n = context.localizations;
     final colorScheme = context.colorScheme;
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final shiftingTypeEnum = ShiftingTypeEnum.values
+        .firstWhereOrNull(
+          (element) => element.title.toLowerCase() == guardAttendanceInfoData.shifting?.shiftName?.toLowerCase(),
+        )
+        ?.getLocalizedValue();
     return Column(
       children: [
         Padding(
@@ -83,18 +50,20 @@ class AttendanceInfoContain extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(guardAttendanceInfoData.date?.toLocalString('d MMM EEEE') ?? ''),
+              Text(
+                guardAttendanceInfoData.date?.toLocalString('d MMM EEEE', commonRepo.getLanguageCode() ?? 'en') ?? '',
+              ),
               const Gap(Spacing.xSmall),
               if (guardAttendanceInfoData.shifting?.startTime?.isNotEmpty ?? false)
                 Text(
-                  '${guardAttendanceInfoData.shifting?.shiftName} Shift (${convertTo12HourFormat(guardAttendanceInfoData.shifting?.startTime ?? '')} - ${convertTo12HourFormat(guardAttendanceInfoData.shifting?.endTime ?? '')})',
+                  '$shiftingTypeEnum ${context.localizations.shift} (${convertTo12HourFormat(guardAttendanceInfoData.shifting?.startTime ?? '')} - ${convertTo12HourFormat(guardAttendanceInfoData.shifting?.endTime ?? '')})',
                 ),
               const Gap(Spacing.medium),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(AppLocalizations.of(context).clockIn, style: textTheme.labelMedium),
-                  Text(AppLocalizations.of(context).clockOut, style: textTheme.labelMedium),
+                  Text(l10n.clockIn, style: textTheme.labelMedium),
+                  Text(l10n.clockOut, style: textTheme.labelMedium),
                 ],
               ),
               const Gap(Spacing.small),
@@ -102,13 +71,21 @@ class AttendanceInfoContain extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    guardAttendanceInfoData.attendances?.first.checkIn?.toLocalString('hh:mm a') ?? '',
+                    guardAttendanceInfoData.attendances?.first.checkIn?.toLocalString(
+                          'hh:mm a',
+                          commonRepo.getLanguageCode() ?? '',
+                        ) ??
+                        '',
                     style: textTheme.bodyMedium?.copyWith(color: context.colorScheme.error),
                   ),
                   Text(
                     guardAttendanceInfoData.attendances?.last.checkOut != null
-                        ? (guardAttendanceInfoData.attendances?.last.checkOut?.toLocalString('hh:mm a') ?? '')
-                        : AppLocalizations.of(context).missing,
+                        ? (guardAttendanceInfoData.attendances?.last.checkOut?.toLocalString(
+                                'hh:mm a',
+                                commonRepo.getLanguageCode() ?? '',
+                              ) ??
+                              '')
+                        : l10n.missing,
                     style: textTheme.bodyMedium?.copyWith(color: context.colorScheme.error),
                   ),
                 ],
@@ -118,7 +95,7 @@ class AttendanceInfoContain extends StatelessWidget {
         ),
         const CommonDivider(paddingSize: Spacing.none),
         const Gap(Spacing.medium),
-        Text(AppLocalizations.of(context).timeLogs),
+        Text(l10n.timeLogs),
         const Gap(Spacing.small),
         SizedBox(
           height: context.height,
@@ -159,7 +136,11 @@ class AttendanceInfoContain extends StatelessWidget {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            list?[index].checkIn?.toLocalString('hh:mm:ss a') ?? '',
+                                            list?[index].checkIn?.toLocalString(
+                                                  'hh:mm:ss a',
+                                                  commonRepo.getLanguageCode() ?? '',
+                                                ) ??
+                                                '',
                                             style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
                                           ),
                                           Text(
@@ -215,7 +196,11 @@ class AttendanceInfoContain extends StatelessWidget {
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              list?[index].checkOut?.toLocalString('hh:mm:ss a') ?? '',
+                                              list?[index].checkOut?.toLocalString(
+                                                    'hh:mm:ss a',
+                                                    commonRepo.getLanguageCode() ?? '',
+                                                  ) ??
+                                                  '',
                                               style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
                                             ),
                                             Text(
@@ -263,7 +248,7 @@ class AttendanceInfoContain extends StatelessWidget {
                                 SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: colorScheme.error),
                                 const Gap(Spacing.small),
                                 Text(
-                                  AppLocalizations.of(context).outMissing,
+                                  l10n.outMissing,
                                   style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
                                 ),
                               ],

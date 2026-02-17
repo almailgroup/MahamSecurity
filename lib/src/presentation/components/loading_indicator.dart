@@ -1,5 +1,4 @@
 import 'dart:math';
-
 import 'package:flutter/material.dart';
 
 class LoadingIndicator extends StatefulWidget {
@@ -61,10 +60,9 @@ class _LoadingCirclePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint =
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.fill;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
 
     final center = Offset(size.width / 2, size.height / 2);
     final outerCircleRadius = (size.shortestSide / 2) * scaleAnimation.value;
@@ -72,12 +70,11 @@ class _LoadingCirclePainter extends CustomPainter {
 
     canvas.drawCircle(center, innerCircleRadius, paint);
 
-    final strokePaint =
-        Paint()
-          ..color = strokeColor
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = size.shortestSide / 8
-          ..style = PaintingStyle.stroke;
+    final strokePaint = Paint()
+      ..color = strokeColor
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = size.shortestSide / 8
+      ..style = PaintingStyle.stroke;
 
     double sweepAngle = (pi / 180) * 120;
     final outerCircleRect = Rect.fromCircle(center: center, radius: outerCircleRadius);

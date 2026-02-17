@@ -4,11 +4,13 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
+import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/services/network/response/supervisor_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 class SupervisorListItemView extends StatelessWidget {
   const SupervisorListItemView({
@@ -51,11 +53,23 @@ class SupervisorListItemView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: Spacing.normal,
                   children: [
-                    CircleAvatar(
-                      radius: 30,
-                      backgroundColor: colorScheme.primary,
-                      child: SvgImageFromAsset.square(SvgIcons.icnProfile, size: 24, color: colorScheme.onPrimary),
-                    ),
+                    data.profileImage.isNullOrEmpty
+                        ? const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnProfile)
+                        : Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: colorScheme.onSecondaryContainer),
+                            ),
+                            child: ClipOval(
+                              child: NetworkImageBuilder(
+                                imageUrl: '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${data.profileImage}',
+                                fit: BoxFit.cover,
+                                height: 48,
+                                width: 48,
+                                placeholderBuilder: (context) => const UserAvatar(),
+                              ),
+                            ),
+                          ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,22 +85,20 @@ class SupervisorListItemView extends StatelessWidget {
                                     width: 8,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color:
-                                          data.isActive == ActiveStatus.active.value
-                                              ? StatusColor.of(context).success
-                                              : colorScheme.error,
+                                      color: data.isActive == ActiveStatus.active.value
+                                          ? StatusColor.of(context).success
+                                          : colorScheme.error,
                                     ),
                                   ),
                                   const Gap(Spacing.xSmall),
                                   Text(
                                     data.isActive == ActiveStatus.active.value
-                                        ? ActiveStatus.active.title
-                                        : ActiveStatus.inactive.title,
+                                        ? ActiveStatus.active.getLocalizedValue()
+                                        : ActiveStatus.inactive.getLocalizedValue(),
                                     style: textTheme.bodyMedium?.copyWith(
-                                      color:
-                                          data.isActive == ActiveStatus.active.value
-                                              ? StatusColor.of(context).success.applyOpacity(0.6)
-                                              : colorScheme.error.applyOpacity(0.6),
+                                      color: data.isActive == ActiveStatus.active.value
+                                          ? StatusColor.of(context).success.applyOpacity(0.6)
+                                          : colorScheme.error.applyOpacity(0.6),
                                     ),
                                   ),
                                 ],
@@ -99,7 +111,7 @@ class SupervisorListItemView extends StatelessWidget {
                               icon: Icons.phone,
                               text: data.mobile!,
                               color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
+                              textColor: colorScheme.onSurface,
                               context: context,
                             ),
                           if (data.email?.isNotEmpty ?? false)
@@ -107,7 +119,7 @@ class SupervisorListItemView extends StatelessWidget {
                               icon: Icons.email,
                               text: data.email!,
                               color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
+                              textColor: colorScheme.onSurface,
                               context: context,
                             ),
                           if (data.roleId?.roleName?.isNotEmpty ?? false)
@@ -115,7 +127,7 @@ class SupervisorListItemView extends StatelessWidget {
                               icon: Icons.badge,
                               text: data.roleId!.roleName!,
                               color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
+                              textColor: colorScheme.onSurface,
                               context: context,
                             ),
                         ],
@@ -132,12 +144,13 @@ class SupervisorListItemView extends StatelessWidget {
                 ),
                 onPressed: onTapActiveInactive,
                 child: Text(
-                  data.isActive == ActiveStatus.active.value ? ActiveStatus.inactive.title : ActiveStatus.active.title,
+                  data.isActive == ActiveStatus.active.value
+                      ? ActiveStatus.inactive.getLocalizedValue()
+                      : ActiveStatus.active.getLocalizedValue(),
                   style: textTheme.bodyMedium?.copyWith(
-                    color:
-                        data.isActive == ActiveStatus.active.value
-                            ? colorScheme.error
-                            : StatusColor.of(context).success,
+                    color: data.isActive == ActiveStatus.active.value
+                        ? colorScheme.error
+                        : StatusColor.of(context).success,
                   ),
                 ),
               ),
@@ -157,7 +170,10 @@ class SupervisorListItemView extends StatelessWidget {
                         ),
                       ),
                     if (showEditButton && showDeleteButton)
-                      const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                      SizedBox(
+                        height: 48,
+                        child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1)),
+                      ),
                     if (showDeleteButton)
                       Expanded(
                         child: TextButton(
@@ -193,12 +209,12 @@ class SupervisorListItemShimmer extends StatelessWidget {
           child: Column(
             children: [
               // Top section with avatar and content
-              Row(
+              const Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Avatar shimmer
-                  const IconShimmer(size: 60),
-                  const Gap(Spacing.normal),
+                  IconShimmer(),
+                  Gap(Spacing.normal),
                   // Text info section
                   Expanded(
                     child: Column(
@@ -208,27 +224,21 @@ class SupervisorListItemShimmer extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const TextShimmer(width: 120),
-                            const Gap(Spacing.xSmall),
+                            TextShimmer(width: 120),
+                            Gap(Spacing.xSmall),
                             // Status shimmer
-                            Row(
-                              children: [
-                                CircleAvatar(radius: 4, backgroundColor: context.colorScheme.surfaceContainer),
-                                const Gap(Spacing.xSmall),
-                                const TextShimmer(width: 60),
-                              ],
-                            ),
+                            Row(children: [IconShimmer(size: 12), Gap(Spacing.xSmall), TextShimmer(width: 60)]),
                           ],
                         ),
-                        const CommonDivider(paddingSize: Spacing.xSmall),
+                        CommonDivider(paddingSize: Spacing.xSmall),
                         // Mobile shimmer
-                        const TextShimmer(width: 140),
-                        const Gap(Spacing.xSmall),
+                        TextShimmer(width: 140),
+                        Gap(Spacing.xSmall),
                         // Email shimmer
-                        const TextShimmer(width: 180),
-                        const Gap(Spacing.xSmall),
+                        TextShimmer(width: 180),
+                        Gap(Spacing.xSmall),
                         // Role shimmer
-                        const TextShimmer(width: 100),
+                        TextShimmer(width: 100),
                       ],
                     ),
                   ),
@@ -241,11 +251,11 @@ class SupervisorListItemShimmer extends StatelessWidget {
               const SizedBox(height: 50, child: Center(child: TextShimmer(width: 100))),
               const CommonDivider(paddingSize: Spacing.none),
               // Edit/Delete Buttons shimmer
-              const Row(
+              Row(
                 children: [
-                  Expanded(child: Center(child: TextShimmer(width: 48))),
-                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(child: Center(child: TextShimmer(width: 48))),
+                  const Expanded(child: Center(child: TextShimmer(width: 48))),
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  const Expanded(child: Center(child: TextShimmer(width: 48))),
                 ],
               ),
             ],
@@ -264,6 +274,7 @@ Widget iconTextRow({
   required BuildContext context,
   bool isReadMore = false,
 }) {
+  final l10n = AppLocalizations.of(context);
   return Padding(
     padding: const EdgeInsets.only(top: Spacing.xSmall),
     child: Row(
@@ -277,15 +288,17 @@ Widget iconTextRow({
               text,
               trimMode: TrimMode.Line,
               trimLines: 2,
-              trimCollapsedText: AppLocalizations.of(context).readMore,
-              trimExpandedText: AppLocalizations.of(context).readLess,
+              trimCollapsedText: l10n.readMore,
+              trimExpandedText: l10n.readLess,
               style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
               lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
               moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
             ),
           ),
         ] else ...[
-          Expanded(child: Text(text, style: TextStyle(color: textColor))),
+          Expanded(
+            child: Text(text, style: TextStyle(color: textColor)),
+          ),
         ],
       ],
     ),
@@ -303,7 +316,7 @@ class SliverSupervisorList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
-      minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,

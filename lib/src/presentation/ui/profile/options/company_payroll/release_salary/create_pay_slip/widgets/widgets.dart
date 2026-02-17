@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/common_input_field.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/create_pay_slip/logic/create_pay_slip_cubit.dart';
@@ -65,21 +65,22 @@ class _CreatePaySlipFormState extends State<CreatePaySlipForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return AutofillGroup(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: Spacing.medium,
         children: [
-           Text(AppLocalizations.of(context).updateReleaseSalary),
+          Text(l10n.updateReleaseSalary),
           const Gap(Spacing.xSmall),
           InputFieldDecoration(
-            labelText: AppLocalizations.of(context).overtimeMinutes,
+            labelText: l10n.overtimeMinutes,
             child: BlocSelector<CreatePaySlipCubit, CreatePaySlipState, ExtraInput>(
               selector: (state) => state.overTimeMinutes,
               builder: (context, overTimeMinutes) {
                 return CommonTextField(
                   controller: _overTimeMinutes,
-                  hintText: AppLocalizations.of(context).pleaseEnterOvertimeMinutes,
+                  hintText: l10n.pleaseEnterOvertimeMinutes,
                   onChanged: context.read<CreatePaySlipCubit>().overTimeOnChange,
                   errorText: overTimeMinutes.getErrorMessage(context),
                   keyboardType: TextInputType.number,
@@ -88,14 +89,14 @@ class _CreatePaySlipFormState extends State<CreatePaySlipForm> {
             ),
           ),
           InputFieldDecoration(
-            labelText: AppLocalizations.of(context).bonus,
+            labelText: l10n.bonus,
             child: BlocSelector<CreatePaySlipCubit, CreatePaySlipState, ExtraInput>(
               selector: (state) => state.bonus,
               builder: (context, bonus) {
                 return CommonTextField(
                   controller: _bonus,
                   keyboardType: TextInputType.number,
-                  hintText: AppLocalizations.of(context).pleaseEnterBonus,
+                  hintText: l10n.pleaseEnterBonus,
                   onChanged: context.read<CreatePaySlipCubit>().bonusOnChange,
                   errorText: bonus.getErrorMessage(context),
                 );
@@ -106,10 +107,10 @@ class _CreatePaySlipFormState extends State<CreatePaySlipForm> {
             selector: (state) => state.accountNumber,
             builder: (context, accountNumber) {
               return InputFieldDecoration(
-                labelText: AppLocalizations.of(context).accountNumber,
+                labelText: l10n.accountNumber,
                 child: CommonTextField(
                   controller: _accountNumber,
-                  hintText: AppLocalizations.of(context).pleaseEnterAccountNumber,
+                  hintText: l10n.pleaseEnterAccountNumber,
                   onChanged: context.read<CreatePaySlipCubit>().accountNumberOnChange,
                   errorText: accountNumber.getErrorMessage(context),
                 ),
@@ -120,10 +121,10 @@ class _CreatePaySlipFormState extends State<CreatePaySlipForm> {
             selector: (state) => state.accountHolderName,
             builder: (context, accountHolderName) {
               return InputFieldDecoration(
-                labelText: AppLocalizations.of(context).accountHolderName,
+                labelText: l10n.accountHolderName,
                 child: CommonTextField(
                   controller: _accountHolderName,
-                  hintText: AppLocalizations.of(context).pleaseEnterAccountHolderName,
+                  hintText: l10n.pleaseEnterAccountHolderName,
                   onChanged: context.read<CreatePaySlipCubit>().accountHolderOnChange,
                   errorText: accountHolderName.getErrorMessage(context),
                 ),
@@ -134,10 +135,10 @@ class _CreatePaySlipFormState extends State<CreatePaySlipForm> {
             selector: (state) => state.bankName,
             builder: (context, bankName) {
               return InputFieldDecoration(
-                labelText: AppLocalizations.of(context).bankName,
+                labelText: l10n.bankName,
                 child: CommonTextField(
                   controller: _bankName,
-                  hintText: AppLocalizations.of(context).pleaseEnterBankName,
+                  hintText: l10n.pleaseEnterBankName,
                   onChanged: context.read<CreatePaySlipCubit>().bankOnChange,
                   errorText: bankName.getErrorMessage(context),
                 ),
@@ -148,11 +149,11 @@ class _CreatePaySlipFormState extends State<CreatePaySlipForm> {
             selector: (state) => state.swiftCode,
             builder: (context, swiftCode) {
               return InputFieldDecoration(
-                labelText: AppLocalizations.of(context).swiftCode,
+                labelText: l10n.swiftCode,
                 child: CommonTextField(
                   textInputAction: TextInputAction.done,
                   controller: _swiftCode,
-                  hintText: AppLocalizations.of(context).pleaseEnterSwiftCode,
+                  hintText: l10n.pleaseEnterSwiftCode,
                   onChanged: context.read<CreatePaySlipCubit>().swiftCodeOnChange,
                   errorText: swiftCode.getErrorMessage(context),
                 ),
@@ -160,9 +161,9 @@ class _CreatePaySlipFormState extends State<CreatePaySlipForm> {
             },
           ),
           const Gap(Spacing.xSmall),
-           Text(AppLocalizations.of(context).summary),
+          Text(l10n.summary),
           const IgnorePointer(ignoring: true, child: SummaryView()),
-           Text(AppLocalizations.of(context).earning),
+          Text(l10n.earning),
           const IgnorePointer(ignoring: true, child: EarningView()),
         ],
       ),
@@ -175,6 +176,7 @@ class SummaryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return BlocBuilder<CreatePaySlipCubit, CreatePaySlipState>(
       builder: (context, state) {
         return Column(
@@ -184,24 +186,24 @@ class SummaryView extends StatelessWidget {
               children: [
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).totalGrossTime,
+                    labelText: l10n.totalGrossTime,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.payrollSetting?.grossWage ?? ''}',
                       ),
-                      hintText: AppLocalizations.of(context).pleaseEnterTotalGrossTime,
+                      hintText: l10n.pleaseEnterTotalGrossTime,
                     ),
                   ),
                 ),
                 const Gap(Spacing.small),
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).totalEffectiveHours,
+                    labelText: l10n.totalEffectiveHours,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.summary?.totalEffectiveMinutes ?? ''}',
                       ),
-                      hintText: AppLocalizations.of(context).pleaseEnterTotalEffectiveHours,
+                      hintText: l10n.pleaseEnterTotalEffectiveHours,
                     ),
                   ),
                 ),
@@ -212,7 +214,7 @@ class SummaryView extends StatelessWidget {
               children: [
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).overtimeHours,
+                    labelText: l10n.overtimeHours,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.summary?.overtimeMinutes ?? ''}',
@@ -224,12 +226,12 @@ class SummaryView extends StatelessWidget {
                 const Gap(Spacing.small),
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).totalWorkingDays,
+                    labelText: l10n.totalWorkingDays,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.summary?.totalWorkingDays ?? ''}',
                       ),
-                      hintText: AppLocalizations.of(context).pleaseEnterTotalWorkingDays,
+                      hintText: l10n.pleaseEnterTotalWorkingDays,
                     ),
                   ),
                 ),
@@ -240,36 +242,36 @@ class SummaryView extends StatelessWidget {
               children: [
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).totalPresentDays,
+                    labelText: l10n.totalPresentDays,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.summary?.totalPresentDays ?? ''}',
                       ),
-                      hintText: AppLocalizations.of(context).pleaseEnterTotalPresentDays,
+                      hintText: l10n.pleaseEnterTotalPresentDays,
                     ),
                   ),
                 ),
                 const Gap(Spacing.small),
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).totalLeave,
+                    labelText: l10n.totalLeave,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.summary?.totalLeaves ?? ''}',
                       ),
-                      hintText: AppLocalizations.of(context).pleaseEnterTotalLeave,
+                      hintText: l10n.pleaseEnterTotalLeave,
                     ),
                   ),
                 ),
               ],
             ),
             InputFieldDecoration(
-              labelText: AppLocalizations.of(context).totalHolidays,
+              labelText: l10n.totalHolidays,
               child: CommonTextField(
                 controller: TextEditingController(
                   text: '${state.monthlyPayrollSummaryData?.summary?.totalHolidays ?? ''}',
                 ),
-                hintText: AppLocalizations.of(context).pleaseEnterTotalHolidays,
+                hintText: l10n.pleaseEnterTotalHolidays,
               ),
             ),
           ],
@@ -284,6 +286,7 @@ class EarningView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return BlocBuilder<CreatePaySlipCubit, CreatePaySlipState>(
       builder: (context, state) {
         return Column(
@@ -293,7 +296,7 @@ class EarningView extends StatelessWidget {
               children: [
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).presentDaysWage,
+                    labelText: l10n.presentDaysWage,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.payrollSummary?.presentDaysWage ?? ''}',
@@ -305,7 +308,7 @@ class EarningView extends StatelessWidget {
                 const Gap(Spacing.small),
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).overtimeWage,
+                    labelText: l10n.overtimeWage,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.payrollSetting?.overTimeWage ?? ''}',
@@ -320,7 +323,7 @@ class EarningView extends StatelessWidget {
               children: [
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).hourlyWage,
+                    labelText: l10n.hourlyWage,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.payrollSetting?.hourlyWage ?? ''}',
@@ -332,7 +335,7 @@ class EarningView extends StatelessWidget {
                 const Gap(Spacing.small),
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).overtimeAmount,
+                    labelText: l10n.overtimeAmount,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.payrollSummary?.overTimeAmount ?? ''}',
@@ -348,7 +351,7 @@ class EarningView extends StatelessWidget {
               children: [
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).unpaidLeaveCut,
+                    labelText: l10n.unpaidLeaveCut,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.payrollSummary?.unpaidLeaveCut ?? ''}',
@@ -360,7 +363,7 @@ class EarningView extends StatelessWidget {
                 const Gap(Spacing.small),
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).bonus,
+                    labelText: l10n.bonus,
                     child: CommonTextField(
                       controller: TextEditingController(text: '${state.monthlyPayrollSummaryData?.bonus ?? ''}'),
                       hintText: '-',
@@ -374,7 +377,7 @@ class EarningView extends StatelessWidget {
               children: [
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).basicWage,
+                    labelText: l10n.basicWage,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.payrollSetting?.basicWage ?? ''}',
@@ -386,7 +389,7 @@ class EarningView extends StatelessWidget {
                 const Gap(Spacing.small),
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).grossWage,
+                    labelText: l10n.grossWage,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.payrollSetting?.grossWage ?? ''}',
@@ -402,7 +405,7 @@ class EarningView extends StatelessWidget {
               children: [
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).netWage,
+                    labelText: l10n.netWage,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.payrollSetting?.netWage ?? ''}',
@@ -414,7 +417,7 @@ class EarningView extends StatelessWidget {
                 const Gap(Spacing.small),
                 Expanded(
                   child: InputFieldDecoration(
-                    labelText: AppLocalizations.of(context).netSalary,
+                    labelText: l10n.netSalary,
                     child: CommonTextField(
                       controller: TextEditingController(
                         text: '${state.monthlyPayrollSummaryData?.payrollSummary?.netSalary ?? ''}',

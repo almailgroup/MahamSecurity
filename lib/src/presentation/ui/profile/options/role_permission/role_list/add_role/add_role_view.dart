@@ -32,12 +32,11 @@ class AddRoleView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AddRoleBloc(
-            args: args,
-            loadingHandler: LoadingDialogHandler(context: context),
-            rolePermissionRepository: RepositoryProvider.of(context),
-          )..add(FetchPermissionList()),
+      create: (context) => AddRoleBloc(
+        args: args,
+        loadingHandler: LoadingDialogHandler(context: context),
+        rolePermissionRepository: RepositoryProvider.of(context),
+      )..add(FetchPermissionList()),
       child: BlocListener<AddRoleBloc, AddRoleState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: _onStatusChanged,
@@ -61,16 +60,15 @@ class _AddRoleView extends StatelessWidget {
           return BottomButtonView(
             child: ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !data.isValid || data.selectPermissionList.isNullOrEmpty
-                      ? null
-                      : () {
-                        if (state.args?.moduleType == RoleActionType.add.value) {
-                          context.read<AddRoleBloc>().add(OnAddRole());
-                        } else {
-                          context.read<AddRoleBloc>().add(OnUpdateRole());
-                        }
-                      },
+              onPressed: !data.isValid || data.selectPermissionList.isNullOrEmpty
+                  ? null
+                  : () {
+                      if (state.args?.moduleType == RoleActionType.add.value) {
+                        context.read<AddRoleBloc>().add(OnAddRole());
+                      } else {
+                        context.read<AddRoleBloc>().add(OnUpdateRole());
+                      }
+                    },
               child: Text(
                 state.args?.moduleType == RoleActionType.add.value ? localizations.create : localizations.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),

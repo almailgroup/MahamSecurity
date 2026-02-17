@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -11,7 +10,7 @@ import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/shifting_repository.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
-
+import 'package:security_saas/src/utils/enum.dart';
 import 'create_shifting_event.dart';
 import 'create_shifting_state.dart';
 
@@ -26,27 +25,28 @@ base class CreateShiftingBloc extends BaseBloc<CreateShiftingEvent, CreateShifti
        _loadingHandler = loadingHandler,
        super(
          CreateShiftingState(
-           selectShiftingType: args?.selectShiftingType,
-           fromTime:
-               (args?.fromTime.isNullOrEmpty ?? true)
-                   ? null
-                   : args?.fromTime?.convertToHHmmFormat(
-                     inputFormat: DateFormat('HH:mm'),
-                     outputFormat: DateFormat('h:mm a'),
-                   ),
-           toTime:
-               (args?.toTime.isNullOrEmpty ?? true)
-                   ? null
-                   : args?.toTime?.convertToHHmmFormat(
-                     inputFormat: DateFormat('HH:mm'),
-                     outputFormat: DateFormat('h:mm a'),
-                   ),
+           selectShiftingType: ShiftingTypeEnum.values.firstWhereOrNull((element) {
+             return element.title.toLowerCase() == args?.selectShiftingType?.toLowerCase();
+           })?.getLocalizedValue(),
+           fromTime: (args?.fromTime.isNullOrEmpty ?? true)
+               ? null
+               : args?.fromTime?.convertToHHmmFormat(
+                   inputFormat: DateFormat('HH:mm', 'en_US'),
+                   outputFormat: DateFormat('h:mm a', 'en_US'),
+                 ),
+           toTime: (args?.toTime.isNullOrEmpty ?? true)
+               ? null
+               : args?.toTime?.convertToHHmmFormat(
+                   inputFormat: DateFormat('HH:mm', 'en_US'),
+                   outputFormat: DateFormat('h:mm a', 'en_US'),
+                 ),
            createShiftingType:
                CreateShiftingType.values.firstWhereOrNull(
                  (element) => element.name.contains(args?.createShiftingType ?? ''),
                ) ??
                CreateShiftingType.create,
            shiftingId: args?.shiftingId,
+           siteId: args?.siteId,
          ),
        ) {
     on<SetCreateShiftingList>(_createShiftingList);
@@ -62,7 +62,10 @@ base class CreateShiftingBloc extends BaseBloc<CreateShiftingEvent, CreateShifti
   final LoadingHandler _loadingHandler;
 
   Future<void> _getSitesList(GetSitesList event, Emitter<CreateShiftingState> emit) async {
-    final result = await processRequest(() => _companyRepository.getSiteList(limit: 0, page: 0));
+    final result = await processRequest(
+      () => _companyRepository.getSiteList(limit: 0, page: 0),
+      loadingHandler: _loadingHandler.handleLoading,
+    );
     if (result != null) {
       final selectSite = result.firstWhereOrNull((e) => e.id == event.siteId);
       emit(state.copyWith(sitesList: result, selectSite: selectSite));
@@ -70,7 +73,7 @@ base class CreateShiftingBloc extends BaseBloc<CreateShiftingEvent, CreateShifti
   }
 
   void _createShiftingList(SetCreateShiftingList event, Emitter<CreateShiftingState> emit) {
-    final shiftingTypeList = ShiftingTypeEnum.values.map((e) => e.title).toList();
+    final shiftingTypeList = ShiftingTypeEnum.values.map((e) => e.getLocalizedValue()).toList();
     final selectShiftingType = shiftingTypeList.firstWhereOrNull((e) => e.toLowerCase() == event.shiftName);
     emit(state.copyWith(shiftingTypeList: shiftingTypeList, selectShiftingType: selectShiftingType));
   }
@@ -92,25 +95,33 @@ base class CreateShiftingBloc extends BaseBloc<CreateShiftingEvent, CreateShifti
   }
 
   Future<void> _createShift(CreateShift event, Emitter<CreateShiftingState> emit) async {
+    final shiftName = ShiftingTypeEnum.values
+        .firstWhereOrNull(
+          (element) => element.getLocalizedValue().toLowerCase() == state.selectShiftingType?.toLowerCase(),
+        )
+        ?.title
+        .capitalize;
     emit(state.copyWith(status: const ProgressStatus.processing()));
 
     final request = ShiftingRequest(
       shiftingId: event.type == CreateShiftingType.edit ? state.shiftingId : null,
       siteId: state.selectSite?.id,
-      shiftName: state.selectShiftingType,
+      shiftName: shiftName,
       startTime: state.fromTime?.convertToHHmmFormat(
-        inputFormat: DateFormat('h:mm a'),
-        outputFormat: DateFormat('HH:mm'),
+        inputFormat: DateFormat('h:mm a', 'en_US'),
+        outputFormat: DateFormat('HH:mm', 'en_US'),
       ),
-      endTime: state.toTime?.convertToHHmmFormat(inputFormat: DateFormat('h:mm a'), outputFormat: DateFormat('HH:mm')),
+      endTime: state.toTime?.convertToHHmmFormat(
+        inputFormat: DateFormat('h:mm a', 'en_US'),
+        outputFormat: DateFormat('HH:mm', 'en_US'),
+      ),
     );
 
     try {
       final result = await processRequest(
-        () =>
-            event.type == CreateShiftingType.create
-                ? _shiftingRepository.addShifting(request: request)
-                : _shiftingRepository.updateShifting(request: request),
+        () => event.type == CreateShiftingType.create
+            ? _shiftingRepository.addShifting(request: request)
+            : _shiftingRepository.updateShifting(request: request),
         loadingHandler: _loadingHandler.handleLoading,
       );
 

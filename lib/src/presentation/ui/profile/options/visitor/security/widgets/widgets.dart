@@ -9,6 +9,7 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/visitor_entry/widgets/visitor_entry_form.dart';
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 Widget iconTextRow({
   IconData? icon,
@@ -25,30 +26,12 @@ Widget iconTextRow({
       children: [
         if (icon != null) Icon(icon, size: 16, color: color) else if (iconWidget != null) iconWidget,
         const Gap(Spacing.small),
-        Expanded(child: Text(text, style: TextStyle(color: textColor))),
+        Expanded(
+          child: Text(text, style: TextStyle(color: textColor)),
+        ),
       ],
     ),
   );
-}
-
-class SliverVisitorList extends StatelessWidget {
-  const SliverVisitorList({super.key, required this.itemCount, required this.itemBuilder});
-
-  final int itemCount;
-  final NullableIndexedWidgetBuilder itemBuilder;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverSafeArea(
-      top: false,
-      bottom: false,
-      sliver: SliverList.separated(
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
-        separatorBuilder: (context, index) => const Gap(Spacing.large),
-      ),
-    );
-  }
 }
 
 class VisitorItemView extends StatelessWidget {
@@ -60,114 +43,105 @@ class VisitorItemView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     final ThemeData(:colorScheme) = context.theme;
     final purpose = VisitOfPurpose.values.firstWhereOrNull((element) => element.type == data.purpose)?.value ?? '';
     return Center(
-      child: ConstrainedBox(
-        constraints: LayoutConstraints.medium,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
-          child: CommonCard(
-            child: Column(
-              children: [
-                Padding(
-                  padding: PaddingValue.medium,
-                  child: Column(
+      child: CommonCard(
+        child: Column(
+          children: [
+            Padding(
+              padding: PaddingValue.medium,
+              child: Column(
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    spacing: Spacing.normal,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        spacing: Spacing.normal,
-                        children: [
-                          CircleAvatar(
-                            radius: 20,
-                            backgroundColor: colorScheme.primary,
-                            child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
+                      const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnVisitorLog),
+
+                      /*CircleAvatar(
+                        radius: 20,
+                        backgroundColor: colorScheme.primary,
+                        child: SvgImageFromAsset.square(
+                          SvgIcons.icnVisitorLog,
+                          size: 24,
+                          color: colorScheme.surfaceContainerHighest,
+                        ),
+                      ),*/
+                      Text(data.name ?? '', style: context.textTheme.titleMedium),
+                    ],
+                  ),
+                  const Gap(Spacing.small),
+                  VisitorRow(title: '${l10n.mobile}: ', subTitle: data.mobile ?? ''),
+                  VisitorRow(
+                    title: '${l10n.checkin}: ',
+                    subTitle: data.checkIn?.toLocal().dateFormat('yyyy-MM-dd hh:mm a') ?? '',
+                  ),
+                  if (data.checkOut != null)
+                    VisitorRow(
+                      title: '${l10n.checkout}: ',
+                      subTitle: data.checkOut?.toLocal().dateFormat('yyyy-MM-dd hh:mm a') ?? '',
+                    ),
+                  VisitorRow(title: '${l10n.vehicleNo}: ', subTitle: data.vehicleNo ?? ''),
+
+                  VisitorRow(title: '${l10n.purpose}: ', subTitle: purpose),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisSize: MainAxisSize.max,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${l10n.notes}: ',
+                          style: context.textTheme.bodyMedium?.copyWith(
+                            color: context.colorScheme.outline.applyOpacity(0.5),
                           ),
-                          Text(data.name ?? '', style: context.textTheme.titleMedium),
-                        ],
+                        ),
                       ),
                       const Gap(Spacing.small),
-                      VisitorRow(title: '${AppLocalizations.of(context).mobile}: ', subTitle: data.mobile ?? ''),
-                      VisitorRow(title: '${AppLocalizations.of(context).checkin}: ',
-                              subTitle: data.checkIn?.toLocalString('yyyy-MM-dd') ?? '',),
-                      if (data.checkOut != null)
-                        VisitorRow(
-                          title: '${AppLocalizations.of(context).checkout}: ',
-                          subTitle: data.checkOut?.toLocalString('yyyy-MM-dd') ?? '',
+                      Expanded(
+                        flex: 2,
+                        child: ReadMoreText(
+                          isExpandable: true,
+                          data.notes ?? '',
+                          trimMode: TrimMode.Line,
+                          trimLines: 2,
+                          trimCollapsedText: l10n.readMore,
+                          trimExpandedText: l10n.readLess,
+                          style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                          lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
+                          moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
                         ),
-                      VisitorRow(title: '${AppLocalizations.of(context).vehicleNo}: ',
-                              subTitle: data.vehicleNo ?? '',
-                      ),
-
-                            VisitorRow(title: '${AppLocalizations.of(context).purpose}: ', subTitle: purpose),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        mainAxisSize: MainAxisSize.max,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              '${AppLocalizations.of(context).notes}: ',
-                              style: context.textTheme.bodyMedium?.copyWith(
-                                color: context.colorScheme.outline.applyOpacity(0.5),
-                              ),
-                            ),
-                          ),
-                          const Gap(Spacing.small),
-                          Expanded(
-                            flex: 2,
-                            child: ReadMoreText(
-                              isExpandable: true,
-                              data.notes ?? '',
-                              trimMode: TrimMode.Line,
-                              trimLines: 2,
-                              trimCollapsedText: AppLocalizations.of(context).readMore,
-                              trimExpandedText: AppLocalizations.of(context).readLess,
-                              style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                              lessStyle: context.textTheme.bodyMedium?.copyWith(
-                                color: context.colorScheme.primary,
-                              ),
-                              moreStyle: context.textTheme.bodyMedium?.copyWith(
-                                color: context.colorScheme.primary,
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                     ],
                   ),
+                ],
+              ),
+            ),
+            const CommonDivider(paddingSize: Spacing.none),
+
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                    onPressed: onTapEdit,
+                    child: Text(l10n.edit, style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary)),
+                  ),
                 ),
-                const CommonDivider(paddingSize: Spacing.none),
+                SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                Expanded(
+                  child: TextButton(
+                    style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                    onPressed: onTapDelete,
 
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapEdit,
-                        child: Text(
-                          AppLocalizations.of(context).edit,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapDelete,
-
-                        child: Text(
-                          AppLocalizations.of(context).delete,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                        ),
-                      ),
-                    ),
-                  ],
+                    child: Text(l10n.delete, style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error)),
+                  ),
                 ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -179,74 +153,103 @@ class VisitorItemShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const CommonCard(
+        child: CommonCard(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
+              const Padding(
                 padding: PaddingValue.medium,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    /// Icon + Name
+                    // Icon + Name
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        IconShimmer(size: 40),
+                        IconShimmer(),
                         Gap(Spacing.normal),
-                        Expanded(child: TextShimmer(width: 140)), // Name
+                        Expanded(child: TextShimmer(width: 140)),
                       ],
                     ),
                     Gap(Spacing.small),
 
-                    /// Mobile
-                    TextShimmer(width: 200),
-                    Gap(Spacing.xSmall),
+                    // VisitorRow: Mobile
+                    _ShimmerVisitorRow(titleWidth: 60, subtitleWidth: 140),
 
-                    /// Check-in
-                    TextShimmer(width: 180),
-                    Gap(Spacing.xSmall),
+                    // VisitorRow: Check-in
+                    _ShimmerVisitorRow(titleWidth: 60, subtitleWidth: 120),
 
-                    /// Check-out
-                    TextShimmer(width: 180),
-                    Gap(Spacing.xSmall),
+                    // VisitorRow: Check-out
+                    _ShimmerVisitorRow(titleWidth: 60, subtitleWidth: 120),
 
-                    /// Vehicle no
-                    TextShimmer(width: 160),
-                    Gap(Spacing.xSmall),
+                    // VisitorRow: Vehicle No
+                    _ShimmerVisitorRow(titleWidth: 60, subtitleWidth: 100),
 
-                    /// Purpose
-                    TextShimmer(width: 140),
-                    Gap(Spacing.xSmall),
+                    // VisitorRow: Purpose
+                    _ShimmerVisitorRow(titleWidth: 60, subtitleWidth: 100),
 
-                    /// Notes (simulate ReadMore)
-                    TextShimmer(width: double.infinity),
-                    Gap(Spacing.xSmall),
-                    TextShimmer(width: double.infinity),
+                    // Notes
+                    Gap(Spacing.small),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Flexible(child: TextShimmer(width: 80)), // Notes:
+                        Gap(Spacing.small),
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            children: [
+                              TextShimmer(width: double.infinity),
+                              Gap(Spacing.xSmall),
+                              TextShimmer(width: double.infinity),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
 
-              /// Divider + Buttons
-              CommonDivider(paddingSize: Spacing.none),
+              const CommonDivider(paddingSize: Spacing.none),
+
+              // Action buttons
               Row(
                 children: [
-                  Expanded(
-                    child: Center(child: TextShimmer(width: 60)), // Edit
-                  ),
-                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(
-                    child: Center(child: TextShimmer(width: 60)), // Delete
-                  ),
+                  const Expanded(child: Center(child: TextShimmer(width: 60))),
+                  SizedBox(height: 48, child: VerticalDivider(color: scheme.outline.applyOpacity(0.1))),
+                  const Expanded(child: Center(child: TextShimmer(width: 60))),
                 ],
               ),
-              Gap(Spacing.medium),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ShimmerVisitorRow extends StatelessWidget {
+  final double titleWidth;
+  final double subtitleWidth;
+
+  const _ShimmerVisitorRow({required this.titleWidth, required this.subtitleWidth});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Spacing.xSmall),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Flexible(child: TextShimmer(width: titleWidth)),
+          const Gap(Spacing.small),
+          Expanded(flex: 2, child: TextShimmer(width: subtitleWidth)),
+        ],
       ),
     );
   }
@@ -263,6 +266,7 @@ class VisitorSiteList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,

@@ -3,20 +3,55 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/shifting_list/create_shifting/logic/create_shifting_bloc.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/shifting_list/create_shifting/logic/create_shifting_event.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/shifting_list/create_shifting/logic/create_shifting_state.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
-import '../logic/create_shifting_bloc.dart';
-import '../logic/create_shifting_event.dart';
-import '../logic/create_shifting_state.dart';
-
 Future<TimeOfDay?> onTimePickerOpen(BuildContext context) async {
+  LocalStorageService pref = DependencyHelper.instance<LocalStorageService>();
   final TimeOfDay now = TimeOfDay.now();
-  return await showTimePicker(context: context, initialTime: now, initialEntryMode: TimePickerEntryMode.dialOnly);
+  return await showTimePicker(
+    context: context,
+    initialTime: now,
+    initialEntryMode: TimePickerEntryMode.dialOnly,
+    builder: (context, child) {
+      return MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
+        child: Theme(
+          data: pref.themeMode == ThemeMode.light
+              ? ThemeData.light(useMaterial3: false).copyWith(
+                  primaryColor: Colors.blueAccent,
+                  colorScheme: ColorScheme.light(primary: context.colorScheme.primary),
+                  textButtonTheme: TextButtonThemeData(
+                    style: TextButton.styleFrom(foregroundColor: context.colorScheme.primary),
+                  ),
+                  timePickerTheme: TimePickerThemeData(
+                    dialBackgroundColor: context.colorScheme.primary.applyOpacity(0.1),
+                  ),
+                )
+              : ThemeData.dark(useMaterial3: false).copyWith(
+                  primaryColor: Colors.blueAccent,
+                  colorScheme: ColorScheme.dark(primary: context.colorScheme.primary),
+                  textButtonTheme: TextButtonThemeData(
+                    style: TextButton.styleFrom(foregroundColor: context.colorScheme.primary),
+                  ),
+                  timePickerTheme: TimePickerThemeData(
+                    dialBackgroundColor: context.colorScheme.primary.applyOpacity(0.1),
+                  ),
+                ),
+          child: child!,
+        ),
+      );
+    },
+  );
 }
 
 class CreateShiftingForm extends StatefulWidget {
@@ -80,28 +115,31 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
         BlocSelector<
           CreateShiftingBloc,
           CreateShiftingState,
-          ({SiteData? selectSite, List<SiteData> sitesList, CreateShiftingType createShiftingType})
+          ({SiteData? selectSite, List<SiteData> sitesList, CreateShiftingType createShiftingType, String? siteId})
         >(
-          selector:
-              (state) => (
-                selectSite: state.selectSite,
-                sitesList: state.sitesList,
-                createShiftingType: state.createShiftingType,
-              ),
+          selector: (state) => (
+            selectSite: state.selectSite,
+            sitesList: state.sitesList,
+            createShiftingType: state.createShiftingType,
+            siteId: state.siteId,
+          ),
           builder: (context, state) {
             return CustomDropDown(
               key: ValueKey(state.sitesList.length),
               labelText: l10n.site,
-              items:
-                  state.sitesList
-                      .where((e) => e.isActive == ActiveStatus.active.value)
-                      .map((e) => (e.name ?? ''))
-                      .toList(),
+              items: state.sitesList
+                  .where((e) => e.isActive == ActiveStatus.active.value)
+                  .map((e) => (e.name ?? ''))
+                  .toList(),
               value: state.selectSite?.name,
               dropDownPadding: false,
-              isReadOnly: state.createShiftingType == CreateShiftingType.edit,
+              isReadOnly: state.createShiftingType == CreateShiftingType.edit
+                  ? !state.sitesList.where((e) => e.id == state.siteId).toList().isNullOrEmpty
+                  : false,
               onChanged: (value) {
-                SiteData data = state.sitesList.firstWhere((e) => e.name == value);
+                SiteData data = state.sitesList.firstWhere(
+                  (e) => (e.name == value && e.isActive == ActiveStatus.active.value),
+                );
                 context.read<CreateShiftingBloc>().add(
                   ChangeDropdownValue(type: data, shiftingDropdownType: ShiftingDropdownType.site),
                 );
@@ -122,13 +160,21 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
                     child: InputFieldDecoration(
                       labelText: l10n.fromTime,
                       child: CommonTextField(
+                        constraints: const BoxConstraints(minHeight: 55),
                         controller: _fromTimeController,
                         readOnly: true,
-                        onTap:
-                            () =>
-                                _onPickTime(context: context, timeController: _fromTimeController, type: TimeType.from),
+                        onTap: () => _onPickTime(
+                          context: context,
+                          timeController: _fromTimeController,
+                          type: TimeType.from,
+                          l10n: l10n,
+                        ),
                         hintText: l10n.fromTime,
-                        suffixIcon: const SvgImageFromAsset.square(SvgIcons.icnClock, size: 20),
+                        suffixIcon: SvgImageFromAsset.square(
+                          SvgIcons.icnShift,
+                          size: 20,
+                          color: context.colorScheme.onSurface,
+                        ),
                       ),
                     ),
                   ),
@@ -142,9 +188,17 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
                         child: CommonTextField(
                           controller: _toTimeController,
                           readOnly: true,
-                          suffixIcon: const SvgImageFromAsset.square(SvgIcons.icnClock, size: 20),
-                          onTap:
-                              () => _onPickTime(context: context, timeController: _toTimeController, type: TimeType.to),
+                          suffixIcon: SvgImageFromAsset.square(
+                            SvgIcons.icnShift,
+                            size: 20,
+                            color: context.colorScheme.onSurface,
+                          ),
+                          onTap: () => _onPickTime(
+                            context: context,
+                            timeController: _toTimeController,
+                            type: TimeType.to,
+                            l10n: l10n,
+                          ),
                           hintText: l10n.toTime,
                         ),
                       ),
@@ -163,10 +217,10 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
     required BuildContext context,
     required TextEditingController timeController,
     required TimeType type,
+    required AppLocalizations l10n,
   }) async {
     final picked = await onTimePickerOpen(context);
     if (picked == null) return;
-    final l10n = context.localizations;
     final now = DateTime.now();
     final pickedDateTime = DateTime(now.year, now.month, now.day, picked.hour, picked.minute);
 
@@ -179,21 +233,20 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
 
     if (otherTimeText.isNotEmpty && context.mounted) {
       try {
-        final otherTime = DateFormat('h:mm a').parse(otherTimeText);
+        final otherTime = DateFormat('h:mm a', 'en_US').parse(otherTimeText);
         final otherDateTime = DateTime(now.year, now.month, now.day, otherTime.hour, otherTime.minute);
 
         final isSame = pickedDateTime.isAtSameMomentAs(otherDateTime);
-        final isFrom = type == TimeType.from;
+        // final isFrom = type == TimeType.from;
 
         if (isSame) {
           _showError(context, l10n.fromAndToTimeCannotBeTheSame);
           return;
         }
-
-        if (!isFrom && pickedDateTime.isBefore(otherDateTime)) {
-          _showError(context, l10n.toTimeMustBeLaterThanFromTime);
-          return;
-        }
+        // if (!isFrom && pickedDateTime.isBefore(otherDateTime)) {
+        //   _showError(context, l10n.toTimeMustBeLaterThanFromTime);
+        //   return;
+        // }
         if (type == TimeType.from) {
           _toTimeController.clear();
         }
@@ -202,7 +255,7 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
       }
     }
 
-    timeController.text = DateFormat('h:mm a').format(pickedDateTime);
+    timeController.text = DateFormat('h:mm a', 'en_US').format(pickedDateTime);
 
     if (context.mounted) {
       context.read<CreateShiftingBloc>().add(ChangeTime(value: timeController.text, type: type));

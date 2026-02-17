@@ -8,6 +8,7 @@ import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/logic/create_guard_type_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/logic/create_guard_type_event.dart';
@@ -16,20 +17,18 @@ import 'package:security_saas/src/presentation/ui/profile/options/create_guard_t
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
-import '../../../../logic/user_profile/user_profile_bloc.dart';
-
 class CreateGuardTypeView extends StatelessWidget {
   const CreateGuardTypeView({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => CreateGuardTypeBloc(
-            const CreateGuardTypeState(),
-            companyRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => CreateGuardTypeBloc(
+        const CreateGuardTypeState(),
+        companyRepository: RepositoryProvider.of(context),
+        guardRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: const _CreateGuardTypeListView(),
     );
   }
@@ -43,153 +42,185 @@ class _CreateGuardTypeListView extends StatefulWidget {
 }
 
 class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    _searchController = TextEditingController();
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = context.select<CreateGuardTypeBloc, List<GuardType>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
-    final state = context.read<CreateGuardTypeBloc>().state;
     final l10n = context.localizations;
     final ThemeData(:colorScheme) = context.theme;
     final ThemeData(:textTheme) = context.theme;
+    final loading = context.select<CreateGuardTypeBloc, bool>((value) => value.state.loading);
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final bloc = context.read<CreateGuardTypeBloc>();
+    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.guardTypeList.key);
+    final canAdd = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.guardTypeAdd.key);
+    final canEdit = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.guardTypeUpdate.key);
+    final canDelete = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.guardTypeDelete.key);
+
+    Widget buildBody() {
+      if (!canView) {
+        return const SizedBox.shrink();
+      }
+      return RefreshIndicator(
+        displacement: mediaQueryPadding.top + Spacing.small,
+        onRefresh: () {
+          bloc.add(const RefreshPaginationList());
+          return Future.value();
+        },
+        child: LoadMoreListener(
+          onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
+                child: SearchTextField(
+                  controller: _searchController,
+                  onChanged: (value) => bloc.add(SearchGuardType(value)),
+                  onTapFilter: () async {
+                    final result = await commonFilterStatusDialog(
+                      context: context,
+                      selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                    );
+                    if (result == null) return;
+                    bloc.add(ChangeStatusEvent(selectStatus: result));
+                  },
+                ),
+              ),
+              Expanded(
+                child: Builder(
+                  builder: (_) {
+                    if (loading && list.isEmpty) {
+                      return _buildLoadingShimmerList();
+                    } else if (list.isEmpty) {
+                      return _buildEmptyPlaceholder(l10n);
+                    } else {
+                      return Scrollbar(
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverGuardTypeList(
+                              itemCount: list.length,
+                              itemBuilder: (context, index) {
+                                final item = list[index];
+                                final isActive = item.isActive == ActiveStatus.active.value;
+                                return GuardTypeView(
+                                  data: item,
+                                  isActiveBool: isActive,
+                                  textTheme: textTheme,
+                                  l10n: l10n,
+                                  colorScheme: colorScheme,
+                                  showEditButton: canEdit,
+                                  showDeleteButton: canDelete,
+                                  onTapEdit: () =>
+                                      createOrUpdateGuardTypeDialog(context: context, existingType: item, index: index),
+                                  onTapDelete: () {
+                                    context.pop();
+                                    bloc.add(
+                                      DeleteGuardTypeList(item.id ?? '', () {
+                                        showSuccessMessage(
+                                          context: context,
+                                          content: context.localizations.guardTypeDeletedSuccessfully,
+                                        );
+                                      }),
+                                    );
+                                  },
+                                  onTapActiveInactive: () {
+                                    onActiveInActiveGuardType(
+                                      l10n: l10n,
+                                      context: context,
+                                      onTap: () {
+                                        context.pop();
+                                        bloc.add(ActiveDeActiveGuardTypeList(item.id ?? '', index));
+                                      },
+                                      isActive: isActive,
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                            _buildBottomLoader(list),
+                            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                          ],
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: CustomAppBar(title: l10n.guardTypeTitle),
-      body:
-          {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.guardTypeList.key))
-              ? const SizedBox.shrink()
-              : (list.isEmpty || state.loading)
-              ? SafeArea(
-                child: EmptyStateView<CreateGuardTypeBloc>(
-                  loadingWidget: ListView.separated(
-                    padding: PaddingValue.large,
-                    itemCount: 10,
-                    physics: const NeverScrollableScrollPhysics(),
-                    shrinkWrap: true,
-                    itemBuilder: (_, __) => const GuardTypeItemShimmer(),
-                    separatorBuilder: (context, index) {
-                      return const Gap(Spacing.large);
-                    },
-                  ),
-                  onRetry: () => context.read<CreateGuardTypeBloc>().add(const FetchPaginationList()),
-                  placeholder: SafeArea(
-                    minimum: const EdgeInsets.all(Spacing.xLarge),
-                    child: EmptyDataView(
-                      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                      title: l10n.noGuardTypeYet,
-                      description: l10n.addGuardTypeUsingTheBottomRightButton,
-                    ),
-                  ),
-                ),
-              )
-              : SafeArea(
-                top: false,
-                child: Scrollbar(
-                  child: RefreshIndicator(
-                    displacement: mediaQueryPadding.top + Spacing.small,
-                    onRefresh: () {
-                      context.read<CreateGuardTypeBloc>().add(const RefreshPaginationList());
-                      return Future.value();
-                    },
-                    child: LoadMoreListener(
-                      onScrollToEnd: () => context.read<CreateGuardTypeBloc>().add(const LoadMorePaginationList()),
-                      child: Builder(
-                        builder: (context) {
-                          return CustomScrollView(
-                            slivers: [
-                              const SliverGap(Spacing.large),
-                              Builder(
-                                builder: (context) {
-                                  final loading = state.loading;
+      body: SafeArea(top: false, child: buildBody()),
+      floatingActionButton: canAdd
+          ? CommonFloatingButton(
+              onPressed: () async {
+                final isRefresh = await createOrUpdateGuardTypeDialog(context: context);
+                if (isRefresh && context.mounted) {
+                  bloc.add(const RefreshPaginationList());
+                }
+              },
+            )
+          : null,
+    );
+  }
 
-                                  return SliverVisibility(
-                                    visible: loading,
-                                    sliver: SliverMainAxisGroup(
-                                      slivers: <Widget>[
-                                        if (list.isNotEmpty) const SliverGap(Spacing.normal),
-                                        SliverGuardTypeList(
-                                          itemCount: 10,
-                                          itemBuilder: (context, index) => const GuardTypeShimmer(),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                              SliverGuardTypeList(
-                                itemCount: list.length,
-                                itemBuilder: (context, index) {
-                                  return GuardTypeView(
-                                    showDeleteButton:
-                                        {UserType.supervisor}.contains(userType)
-                                            ? (rolePermissionList.contains(RolePermissionEnum.guardTypeDelete.key))
-                                            : true,
-                                    showEditButton:
-                                        {UserType.supervisor}.contains(userType)
-                                            ? (rolePermissionList.contains(RolePermissionEnum.guardTypeUpdate.key))
-                                            : true,
-                                    textTheme: textTheme,
-                                    l10n: l10n,
-                                    colorScheme: colorScheme,
-                                    isActiveBool: list[index].isActive == ActiveStatus.active.value,
-                                    data: list[index],
-                                    onTapEdit:
-                                        () => createOrUpdateGuardTypeDialog(
-                                          context: context,
-                                          existingType: list[index],
-                                          index: index,
-                                        ),
-                                    onTapDelete: () {
-                                      context.pop();
-                                      context.read<CreateGuardTypeBloc>().add(
-                                        DeleteGuardTypeList(list[index].id ?? '', () {
-                                          showSuccessMessage(
-                                            context: context,
-                                            content: context.localizations.guardTypeDeletedSuccessfully,
-                                          );
-                                        }),
-                                      );
-                                    },
-                                    onTapActiveInactive: () {
-                                      onActiveInActiveGuardType(
-                                        l10n: l10n,
-                                        context: context,
-                                        onTap: () {
-                                          context.pop();
-                                          context.read<CreateGuardTypeBloc>().add(
-                                            ActiveDeActiveGuardTypeList(list[index].id ?? '', index),
-                                          );
-                                        },
-                                        isActive: list[index].isActive == 1 ? true : false,
-                                      );
-                                    },
-                                  );
-                                },
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+  Widget _buildLoadingShimmerList() {
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+      itemCount: 10,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      itemBuilder: (c, _) => const GuardTypeItemShimmer(),
+      separatorBuilder: (c, _) => const Gap(Spacing.large),
+    );
+  }
 
-      floatingActionButton:
-          {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.guardTypeAdd.key))
-              ? null
-              : CommonFloatingButton(
-                onPressed: () async {
-                  var isRefresh = await createOrUpdateGuardTypeDialog(context: context);
-                  if (isRefresh && context.mounted) {
-                    context.read<CreateGuardTypeBloc>().add(const RefreshPaginationList());
-                  }
-                },
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+    return EmptyDataView(
+      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+      title: l10n.noGuardTypeYet,
+      description: l10n.addGuardTypeUsingTheBottomRightButton,
+    );
+  }
+
+  Widget _buildBottomLoader(List<GuardType> list) {
+    return Builder(
+      builder: (context) {
+        final reachAtEnd = context.select<CreateGuardTypeBloc, bool>((value) => value.state.reachAtEnd);
+        final showLoaderMore = !reachAtEnd && list.isNotEmpty;
+        return SliverVisibility(
+          visible: showLoaderMore,
+          sliver: const SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
               ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

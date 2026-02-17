@@ -1,8 +1,7 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:security_saas/src/presentation/resources/assets.dart';
-
-import '../resources/size.dart';
+import 'package:security_saas/src/presentation/resources/size.dart';
 import 'components.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -38,10 +37,9 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBar(
       surfaceTintColor: Colors.transparent,
-      leading:
-          showLeading
-              ? leadingWidget ?? BackIcon(onPressed: onPressed ?? context.navigator.pop)
-              : const SizedBox.shrink(),
+      leading: showLeading
+          ? leadingWidget ?? BackIcon(onPressed: onPressed ?? context.navigator.pop)
+          : const SizedBox.shrink(),
       centerTitle: centerTitle,
       leadingWidth: leadingWidth ?? (showLeading || centerTitle ? 56 : Spacing.large),
       backgroundColor: color ?? context.colorScheme.surfaceContainerHighest,
@@ -65,7 +63,7 @@ class BackIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return CommonIcon(
       onTap: onPressed ?? context.navigator.pop,
-      icon: SvgIcons.icnBack,
+      icon: SvgIcons.icnArrowLeft,
       iconColor: context.colorScheme.onSurface,
     );
   }

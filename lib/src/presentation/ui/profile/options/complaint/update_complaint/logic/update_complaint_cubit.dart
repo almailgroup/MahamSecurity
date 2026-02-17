@@ -72,8 +72,8 @@ base class UpdateComplaintCubit extends BaseCubit<UpdateComplaintState> {
   bool isComplaintDataChanged() {
     final original = state.args;
 
-    final statusChanged = original?.status?.name != state.complaintStatus.value;
-    final replyChanged = original?.reply != state.reply.value;
+    final statusChanged = original?.status?.name.toLowerCase() != state.complaintStatus.value.toLowerCase();
+    final replyChanged = original?.reply?.toLowerCase() != state.reply.value.toLowerCase();
 
     final documentsChanged =
         state.selectImageList.any((e) => e is! String) ||
@@ -100,16 +100,15 @@ base class UpdateComplaintCubit extends BaseCubit<UpdateComplaintState> {
   }
 
   void removeImagesIdListUpdate() {
-    final removeSelectedIds =
-        state.taskDocuments
-            .where((doc) => state.removeSelectImageList.contains(doc.fileUrl))
-            .map((doc) => doc.id)
-            .toList();
+    final removeSelectedIds = state.taskDocuments
+        .where((doc) => state.removeSelectImageList.contains(doc.fileUrl))
+        .map((doc) => doc.id)
+        .toList();
 
     emit(state.copyWith(removeSelectImageList: removeSelectedIds));
   }
 
-  Future<void> updateComplaint() async {
+  Future<void> updateComplaint(VoidCallback onTap) async {
     if (state.isNotValid) return;
 
     emit(state.copyWith(status: const ProgressStatus.processing()));
@@ -142,7 +141,7 @@ base class UpdateComplaintCubit extends BaseCubit<UpdateComplaintState> {
           loadingHandler: _loadingHandler.handleLoading,
         );
         if (result ?? false) {
-          emit(state.copyWith(status: const ProgressStatus.success(true)));
+          onTap.call();
         }
       } catch (error, stackTrace) {
         emit(state.copyWith(status: ProgressStatus.failed(error)));

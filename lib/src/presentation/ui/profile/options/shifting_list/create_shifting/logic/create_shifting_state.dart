@@ -9,6 +9,7 @@ final class CreateShiftingState extends Equatable {
   final String? fromTime;
   final String? toTime;
   final String? shiftingId;
+  final String? siteId;
   final List<SiteData> sitesList;
   final SiteData? selectSite;
   final bool isValid;
@@ -26,6 +27,7 @@ final class CreateShiftingState extends Equatable {
     createShiftingType,
     status,
     shiftingId,
+    siteId,
   ];
 
   const CreateShiftingState({
@@ -36,6 +38,7 @@ final class CreateShiftingState extends Equatable {
     this.toTime,
     this.selectSite,
     this.shiftingId,
+    this.siteId,
     this.createShiftingType = CreateShiftingType.create,
     this.isValid = false,
     this.status,
@@ -47,6 +50,7 @@ final class CreateShiftingState extends Equatable {
     String? fromTime,
     String? toTime,
     String? shiftingId,
+    String? siteId,
     List<SiteData>? sitesList,
     SiteData? selectSite,
     bool? isValid,
@@ -58,9 +62,10 @@ final class CreateShiftingState extends Equatable {
       selectShiftingType: selectShiftingType ?? this.selectShiftingType,
       fromTime: fromTime ?? this.fromTime,
       toTime: toTime ?? this.toTime,
+      shiftingId: shiftingId ?? this.shiftingId,
+      siteId: siteId ?? this.siteId,
       sitesList: sitesList ?? this.sitesList,
       selectSite: selectSite ?? this.selectSite,
-      shiftingId: shiftingId ?? this.shiftingId,
       isValid: isValid ?? this.isValid,
       createShiftingType: createShiftingType ?? this.createShiftingType,
       status: status ?? this.status,

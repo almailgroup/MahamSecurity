@@ -5,6 +5,7 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/attendance_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -14,6 +15,7 @@ import 'package:security_saas/src/presentation/ui/profile/options/attendance/com
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
 class AttendanceItemView extends StatelessWidget {
   const AttendanceItemView({super.key});
@@ -23,6 +25,9 @@ class AttendanceItemView extends StatelessWidget {
     final l10n = context.localizations;
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     return BlocBuilder<ViewAttendanceInfoBloc, ViewAttendanceInfoState>(
       builder: (context, state) {
@@ -103,7 +108,10 @@ class AttendanceItemView extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Align(alignment: Alignment.center, child: Text(l10n.checkIn, style: textTheme.titleLarge)),
+                      child: Align(
+                        alignment: Alignment.center,
+                        child: Text(l10n.checkIn, style: textTheme.titleLarge),
+                      ),
                     ),
                     Expanded(
                       child: Align(
@@ -150,27 +158,31 @@ class AttendanceItemView extends StatelessWidget {
                                             fontFeatures: [const FontFeature.tabularFigures()],
                                           ),
                                         ),
-                                        const Gap(Spacing.small),
-                                        Expanded(
-                                          child: Align(
-                                            alignment: Alignment.centerRight,
-                                            child: GestureDetector(
-                                              onTap:
-                                                  () => updateAttendanceDialog(
-                                                    context: context,
-                                                    type: CheckTimeType.checkIn,
-                                                    addTimeValue:
-                                                        data.attendances?[index].checkOut?.toLocalString('hh:mm a') ??
-                                                        '',
-                                                    attendanceId: data.attendances?[index].id ?? '',
-                                                    dateController: TextEditingController(
-                                                      text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
-                                                    ),
+                                        if ({UserType.supervisor}.contains(userType)
+                                            ? (rolePermissionList.contains(
+                                                RolePermissionEnum.attendanceUpsertManual.key,
+                                              ))
+                                            : true) ...[
+                                          const Gap(Spacing.small),
+                                          Expanded(
+                                            child: Align(
+                                              alignment: Alignment.centerRight,
+                                              child: GestureDetector(
+                                                onTap: () => updateAttendanceDialog(
+                                                  context: context,
+                                                  type: CheckTimeType.checkIn,
+                                                  addTimeValue:
+                                                      data.attendances?[index].checkOut?.toLocalString('hh:mm a') ?? '',
+                                                  attendanceId: data.attendances?[index].id ?? '',
+                                                  dateController: TextEditingController(
+                                                    text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
                                                   ),
-                                              child: Icon(Icons.edit, color: colorScheme.primary, size: 18),
+                                                ),
+                                                child: Icon(Icons.edit, color: colorScheme.primary, size: 18),
+                                              ),
                                             ),
                                           ),
-                                        ),
+                                        ],
                                       ],
                                     ),
                                   ),
@@ -201,54 +213,61 @@ class AttendanceItemView extends StatelessWidget {
                                             fontFeatures: [const FontFeature.tabularFigures()],
                                           ),
                                         ),
-                                        const Gap(Spacing.small),
-                                        Expanded(
-                                          child: Align(
-                                            alignment: Alignment.centerRight,
-                                            child: GestureDetector(
-                                              onTap:
-                                                  () => updateAttendanceDialog(
-                                                    context: context,
-                                                    type: CheckTimeType.checkOut,
-                                                    addTimeValue:
-                                                        data.attendances?[index].checkIn?.toLocalString('hh:mm a') ??
-                                                        '',
-                                                    attendanceId: data.attendances?[index].id ?? '',
-                                                    dateController: TextEditingController(
-                                                      text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
-                                                    ),
+                                        if ({UserType.supervisor}.contains(userType)
+                                            ? (rolePermissionList.contains(
+                                                RolePermissionEnum.attendanceUpsertManual.key,
+                                              ))
+                                            : true) ...[
+                                          const Gap(Spacing.small),
+                                          Expanded(
+                                            child: Align(
+                                              alignment: Alignment.centerRight,
+                                              child: GestureDetector(
+                                                onTap: () => updateAttendanceDialog(
+                                                  context: context,
+                                                  type: CheckTimeType.checkOut,
+                                                  addTimeValue:
+                                                      data.attendances?[index].checkIn?.toLocalString('hh:mm a') ?? '',
+                                                  attendanceId: data.attendances?[index].id ?? '',
+                                                  dateController: TextEditingController(
+                                                    text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
                                                   ),
-                                              child: Icon(Icons.edit, color: colorScheme.primary, size: 18),
+                                                ),
+                                                child: Icon(Icons.edit, color: colorScheme.primary, size: 18),
+                                              ),
                                             ),
                                           ),
-                                        ),
+                                        ],
                                       ],
                                     ),
                                   ),
                                 ),
                               ),
-                              const Gap(Spacing.medium),
-                              InkWell(
-                                onTap:
-                                    () => onDeleteCheckInOutTime(
-                                      context,
-                                      onTap: () {
-                                        context.pop();
-                                        context.read<ViewAttendanceInfoBloc>().add(
-                                          DeleteManualAttendance(id: data.attendances?[index].id ?? ''),
-                                        );
-                                      },
-                                    ),
-                                child: Container(
-                                  width: 28,
-                                  height: 28,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: colorScheme.error.applyOpacity(0.2),
+                              if ({UserType.supervisor}.contains(userType)
+                                  ? (rolePermissionList.contains(RolePermissionEnum.attendanceDelete.key))
+                                  : true) ...[
+                                const Gap(Spacing.medium),
+                                InkWell(
+                                  onTap: () => onDeleteCheckInOutTime(
+                                    context,
+                                    onTap: () {
+                                      context.pop();
+                                      context.read<ViewAttendanceInfoBloc>().add(
+                                        DeleteManualAttendance(id: data.attendances?[index].id ?? ''),
+                                      );
+                                    },
                                   ),
-                                  child: Icon(Icons.delete, color: colorScheme.error, size: 18),
+                                  child: Container(
+                                    width: 28,
+                                    height: 28,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: colorScheme.error.applyOpacity(0.2),
+                                    ),
+                                    child: Icon(Icons.delete, color: colorScheme.error, size: 18),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                         );
@@ -315,7 +334,7 @@ Future<bool> updateAttendanceDialog({
       return CustomAlertDialog(
         title: '${l10n.edit} ${type == CheckTimeType.checkIn ? l10n.checkinTime : l10n.checkoutTime}',
         descriptionWidget: Padding(
-          padding: const EdgeInsets.only(top: Spacing.small + 2),
+          padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
           child: Column(
             spacing: Spacing.small,
             mainAxisSize: MainAxisSize.min,
@@ -336,15 +355,14 @@ Future<bool> updateAttendanceDialog({
                 child: CommonTextField(
                   controller: timeController,
                   readOnly: true,
-                  onTap:
-                      () => onPickTime(
-                        context: context,
-                        timeController: timeController,
-                        type: type,
-                        addTimeValue: addTimeValue,
-                      ),
+                  onTap: () => onPickTime(
+                    context: context,
+                    timeController: timeController,
+                    type: type,
+                    addTimeValue: addTimeValue,
+                  ),
                   hintText: l10n.selectTime,
-                  suffixIcon: const SvgImageFromAsset.square(SvgIcons.icnClock, size: 20),
+                  suffixIcon: const SvgImageFromAsset.square(SvgIcons.icnShift, size: 20),
                 ),
               ),
             ],

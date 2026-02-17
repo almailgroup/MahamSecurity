@@ -31,12 +31,11 @@ class AddHolidayView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AddHolidayCubit(
-            args: args,
-            companyRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => AddHolidayCubit(
+        args: args,
+        companyRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<AddHolidayCubit, AddHolidayState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
         listener: _onStatusChanged,
@@ -66,12 +65,11 @@ class _AddHolidayViewState extends State<_AddHolidayView> {
           builder: (context, isValid) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !isValid
-                      ? null
-                      : () async {
-                        await context.read<AddHolidayCubit>().addHoliday();
-                      },
+              onPressed: !isValid
+                  ? null
+                  : () async {
+                      await context.read<AddHolidayCubit>().addHoliday();
+                    },
               child: Text(localizations.continueLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
             );
           },

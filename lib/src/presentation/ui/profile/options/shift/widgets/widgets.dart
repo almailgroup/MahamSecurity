@@ -1,11 +1,15 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/widget.dart';
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 class GuardShiftItemView extends StatelessWidget {
   const GuardShiftItemView({super.key, required this.data, required this.onTapViewInfo});
@@ -22,93 +26,81 @@ class GuardShiftItemView extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
-          child: CommonCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Gap(Spacing.xSmall),
+        child: CommonCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Gap(Spacing.xSmall),
 
-                /// Visitor
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: Spacing.normal,
-                    end: Spacing.normal,
-                    top: Spacing.normal,
-                    bottom: Spacing.medium,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: colorScheme.primary,
-                        child: SvgImageFromAsset.square(SvgIcons.shift, size: 20, color: colorScheme.surface),
-                      ),
-                      const SizedBox(width: Spacing.normal),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${data.shift?.shiftName ?? ''} ${l10n.shift}', style: context.textTheme.labelLarge),
-                            CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
-                            ShiftRow(
-                              title: '${l10n.shift}: ',
-                              subTitle:
-                                  '${convertTo12HourFormat(data.shift?.startTime ?? '')} to ${convertTo12HourFormat(data.shift?.endTime ?? '')}',
-                              titleWidth: commonWidth,
-                            ),
-                            ShiftRow(title: '${l10n.name}: ', subTitle: data.site?.name ?? '', titleWidth: commonWidth),
-                            ShiftRow(
-                              title: '${l10n.email}: ',
-                              subTitle: data.site?.email ?? '',
-
-                              titleWidth: commonWidth,
-                            ),
-                            ShiftRow(
-                              title: '${l10n.mobile} ',
-                              subTitle: data.site?.mobile ?? '',
-                              titleWidth: commonWidth,
-                            ),
-                            ShiftRow(
-                              title: '${l10n.fromDate}: ',
-                              subTitle: data.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
-                              titleWidth: commonWidth,
-                            ),
-                            ShiftRow(
-                              title: '${l10n.toDate}: ',
-                              subTitle: data.toDate?.toLocalString('yyyy-MM-dd') ?? '',
-                              titleWidth: commonWidth,
-                            ),
-                            ShiftRow(
-                              title: '${l10n.address}: ',
-                              subTitle: data.site?.address?.fullAddress ?? '',
-                              titleWidth: commonWidth,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+              /// Visitor
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: Spacing.normal,
+                  end: Spacing.normal,
+                  top: Spacing.normal,
+                  bottom: Spacing.medium,
                 ),
-                CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
-                Row(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnShift),
+                    const Gap(Spacing.normal),
                     Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapViewInfo,
-                        child: Text(
-                          l10n.viewInfo,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${data.shift?.shiftName ?? ''} ${l10n.shift}', style: context.textTheme.labelLarge),
+                          CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
+                          ShiftRow(
+                            title: '${l10n.shift}: ',
+                            subTitle:
+                                '${convertTo12HourFormat(data.shift?.startTime ?? '')} to ${convertTo12HourFormat(data.shift?.endTime ?? '')}',
+                            titleWidth: commonWidth,
+                          ),
+                          ShiftRow(title: '${l10n.name}: ', subTitle: data.site?.name ?? '', titleWidth: commonWidth),
+                          ShiftRow(title: '${l10n.email}: ', subTitle: data.site?.email ?? '', titleWidth: commonWidth),
+                          ShiftRow(
+                            title: '${l10n.mobile} ',
+                            subTitle: data.site?.mobile ?? '',
+                            titleWidth: commonWidth,
+                          ),
+                          ShiftRow(
+                            title: '${l10n.fromDate}: ',
+                            subTitle: data.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
+                            titleWidth: commonWidth,
+                          ),
+                          ShiftRow(
+                            title: '${l10n.toDate}: ',
+                            subTitle: data.toDate?.toLocalString('yyyy-MM-dd') ?? '',
+                            titleWidth: commonWidth,
+                          ),
+                          ShiftRow(
+                            title: '${l10n.address}: ',
+                            subTitle: data.site?.address?.fullAddress ?? '',
+                            titleWidth: commonWidth,
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                      onPressed: onTapViewInfo,
+                      child: Text(
+                        l10n.viewInfo,
+                        style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -159,7 +151,11 @@ class GuardShiftItemShimmer extends StatelessWidget {
                 padding: EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [SizedBox(height: 40), Center(child: TextShimmer(width: 100)), SizedBox(height: 40)],
+                  children: [
+                    SizedBox(height: 40),
+                    Center(child: TextShimmer(width: 100)),
+                    SizedBox(height: 40),
+                  ],
                 ),
               ),
             ],
@@ -215,4 +211,138 @@ class ShiftRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// filter shift dialog
+Future<Map<String, String?>?> filterShiftDialog({
+  required BuildContext context,
+  required List<String> siteList,
+  required String? selectSite,
+  required TextEditingController fromDateController,
+  required TextEditingController toDateController,
+  required DateTime joinDate,
+}) async {
+  final l10n = context.localizations;
+  DateTime now = DateTime.now();
+  return await showDialog<Map<String, String?>>(
+    context: context,
+    builder: (_) {
+      return CustomAlertDialog(
+        title: l10n.filter,
+        descriptionWidget: Padding(
+          padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
+          child: Column(
+            spacing: Spacing.small,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                spacing: Spacing.small,
+                children: [
+                  Expanded(
+                    child: ValueListenableBuilder(
+                      valueListenable: fromDateController,
+                      builder: (context, value, child) => InputFieldDecoration(
+                        labelText: l10n.fromDate,
+                        child: CommonTextField(
+                          controller: fromDateController,
+                          hintText: l10n.select,
+                          readOnly: true,
+                          suffixIcon: fromDateController.text.isNullOrEmpty
+                              ? const Icon(Icons.calendar_month)
+                              : IconButton(
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => fromDateController.clear(),
+                                  onLongPress: () {},
+                                ),
+                          onTap: () async {
+                            await pickDate(
+                              context: context,
+                              initialDate: fromDateController.text.isNullOrEmpty
+                                  ? now
+                                  : DateTime.parse(fromDateController.text),
+                              controller: fromDateController,
+                              firstDate: joinDate,
+                              lastDate: now.copyWith(year: now.year + 5),
+                              onChanged: (date) {
+                                fromDateController.text = date;
+                                if (!toDateController.text.isNullOrEmpty) {
+                                  if (DateTime.parse(
+                                    toDateController.text,
+                                  ).isBefore(DateTime.parse(fromDateController.text))) {
+                                    toDateController.clear();
+                                  }
+                                }
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ValueListenableBuilder(
+                      valueListenable: toDateController,
+                      builder: (context, value, child) => InputFieldDecoration(
+                        labelText: l10n.toDate,
+                        child: CommonTextField(
+                          controller: toDateController,
+                          hintText: l10n.select,
+                          readOnly: true,
+                          suffixIcon: toDateController.text.isNullOrEmpty
+                              ? const Icon(Icons.calendar_month)
+                              : IconButton(
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => toDateController.clear(),
+                                  onLongPress: () {},
+                                ),
+                          onTap: () async {
+                            final fromDateText = fromDateController.text;
+                            DateTime? fromDate;
+                            if (fromDateText.isNotEmpty) {
+                              try {
+                                fromDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
+                              } catch (_) {}
+                            }
+                            await pickDate(
+                              context: context,
+                              controller: toDateController,
+                              initialDate: () {
+                                if (toDateController.text.isNullOrEmpty) {
+                                  return (fromDate != null && fromDate.isAfter(now)) ? fromDate : now;
+                                } else {
+                                  return DateTime.parse(toDateController.text);
+                                }
+                              }(),
+                              firstDate: fromDate ?? joinDate,
+                              lastDate: now.copyWith(year: now.year + 5),
+                              onChanged: (date) => toDateController.text = date,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        action: ElevatedButton(
+          onPressed: () async {
+            if (context.mounted) {
+              context.pop({
+                'selectSite': selectSite,
+                'fromDate': fromDateController.text,
+                'toDate': toDateController.text,
+              });
+            }
+          },
+          style: ElevatedButtonPrimaryStyle(context),
+          child: Text(l10n.apply),
+        ),
+        // description: '------------------------------------',
+        descriptionTextAlign: AlignmentDirectional.center,
+      );
+    },
+  );
 }

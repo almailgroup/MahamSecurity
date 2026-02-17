@@ -98,7 +98,6 @@ class _OtpVerificationViewState extends State<_OtpVerificationView> {
     final localizations = context.localizations;
 
     return Scaffold(
-      // appBar: AppBar(leading: BackIconButton(onPressed: () => context.navigator.pop()),backgroundColor: context.colorScheme.surface,),
       appBar: CustomAppBar(color: context.colorScheme.surface),
       body: SafeArea(
         top: false,

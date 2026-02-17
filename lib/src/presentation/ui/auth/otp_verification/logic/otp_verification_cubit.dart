@@ -69,14 +69,11 @@ base class OtpVerificationCubit extends BaseCubit<OtpVerificationState> {
     _startTimer();
     try {
       final result = await processRequest(
-            () => _authRepository.resendOtp(
-          token: state.token,
-          type: type,
-        ),
+        () => _authRepository.resendOtp(token: state.token, type: type),
         loadingHandler: _loadingHandler.handleLoading,
       );
-      if(result!=null){
-        emit(state.copyWith(token:result ));
+      if (result != null) {
+        emit(state.copyWith(token: result));
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);

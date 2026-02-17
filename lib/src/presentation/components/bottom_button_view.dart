@@ -11,14 +11,18 @@ class BottomButtonView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: context.colorScheme.onPrimary,
+      color: context.colorScheme.surfaceContainerHighest,
       padding: EdgeInsets.only(
         top: Spacing.small,
         right: Spacing.large,
         left: Spacing.large,
         bottom: context.mediaQuery.padding.bottom + Spacing.small,
       ),
-      child: IntrinsicHeight(child: Center(child: ConstrainedBox(constraints: LayoutConstraints.forms, child: child))),
+      child: IntrinsicHeight(
+        child: Center(
+          child: ConstrainedBox(constraints: LayoutConstraints.forms, child: child),
+        ),
+      ),
     );
   }
 }

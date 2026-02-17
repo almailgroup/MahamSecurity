@@ -28,7 +28,7 @@ class _LoginFormState extends State<LoginForm> {
     super.initState();
     final state = context.read<LoginCubit>().state;
     _mobileNumberController = MobileNumberController(text: state.emailMobileInput.value);
-    _passwordController = TextEditingController(text:state.passwordInput.value);
+    _passwordController = TextEditingController(text: state.passwordInput.value);
     _passwordFocusNode = FocusNode();
   }
 

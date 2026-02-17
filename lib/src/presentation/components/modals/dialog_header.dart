@@ -29,7 +29,7 @@ class ModalDialogHeader extends StatelessWidget implements PreferredSizeWidget {
       trailing = IconButton(
         onPressed: () => context.navigator.pop(),
         color: colorScheme.onSurfaceVariant.withValues(alpha: 0.75),
-        icon: const SvgIcon(SvgIcons.closeCircle),
+        icon: SvgIcon(SvgIcons.icnCloseCircle, color: colorScheme.onSurface),
       );
     }
 
@@ -38,11 +38,7 @@ class ModalDialogHeader extends StatelessWidget implements PreferredSizeWidget {
       child: NavigationToolbar(
         centerMiddle: centerTitle,
         middle: DefaultTextStyle.merge(style: textTheme.titleLarge, textAlign: TextAlign.center, child: title),
-        trailing: IconButton(
-          onPressed: () => context.navigator.pop(),
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.75),
-          icon: const SvgIcon(SvgIcons.closeCircle),
-        ),
+        trailing: trailing,
       ),
     );
   }

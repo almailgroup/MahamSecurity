@@ -5,6 +5,7 @@ import 'package:gap/gap.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/presentation/logic/main_navigation.dart';
 import 'package:security_saas/src/utils/enum.dart';
+
 import '../logic/user_profile/user_profile_bloc.dart';
 import '../resources/resources.dart';
 import 'components.dart';
@@ -21,8 +22,8 @@ class AppBottomBar extends StatelessWidget {
       padding: EdgeInsets.only(bottom: context.bottomPadding),
       height: 70 + context.bottomPadding,
       decoration: BoxDecoration(
-        color: context.colorScheme.onPrimary,
-        borderRadius: ShapeBorderRadius.medium,
+        color: context.colorScheme.primary,
+        borderRadius: ShapeBorderRadius.medium.copyWith(bottomRight: RadiusValues.none, bottomLeft: RadiusValues.none),
         boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 50)],
       ),
       child: BlocSelector<MainNavigationBloc, MainNavigationState, ({MainNavDestination destination})>(
@@ -51,26 +52,26 @@ class AppBottomBar extends StatelessWidget {
               ],
               if (userType == UserType.guard) ...[
                 BottomBarMenuGroup(
-                  icon: SvgIcons.shift,
-                  selectIcon: SvgIcons.shift,
+                  icon: SvgIcons.icnShift,
+                  selectIcon: SvgIcons.icnShiftFill,
                   mainDrawerOption: MainNavDestination.shift,
                   currentDrawerOption: state.destination,
                   onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
                 ),
               ],
-              if (userType == UserType.company ||  {UserType.supervisor}.contains(userType)) ...[
+              if (userType == UserType.company || {UserType.supervisor}.contains(userType)) ...[
                 BottomBarMenuGroup(
-                  icon: SvgIcons.icnShifting,
-                  selectIcon: SvgIcons.icnShiftingFill,
+                  icon: SvgIcons.icnShift,
+                  selectIcon: SvgIcons.icnShiftFill,
                   mainDrawerOption: MainNavDestination.shifting,
                   currentDrawerOption: state.destination,
                   onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
                 ),
               ],
-              if (userType == UserType.company ||  {UserType.supervisor}.contains(userType)) ...[
+              if (userType == UserType.company || {UserType.supervisor}.contains(userType)) ...[
                 BottomBarMenuGroup(
-                  icon: SvgIcons.instruction,
-                  selectIcon: SvgIcons.instructionFill,
+                  icon: SvgIcons.icnInstruction,
+                  selectIcon: SvgIcons.icnInstructionFill,
                   mainDrawerOption: MainNavDestination.instruction,
                   currentDrawerOption: state.destination,
                   onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
@@ -117,10 +118,11 @@ class BottomBarMenuGroup extends StatelessWidget {
       child: Container(
         width:
             ((currentDrawerOption.value == MainNavDestination.tasks.value ||
-                        currentDrawerOption.value == MainNavDestination.instruction.value) &&
-                    selected)
-                ? 90
-                : 50,
+                    currentDrawerOption.value == MainNavDestination.instruction.value ||
+                    currentDrawerOption.value == MainNavDestination.shifting.value) &&
+                selected)
+            ? 90
+            : 50,
         height: 70,
         color: Colors.transparent,
         alignment: Alignment.center,
@@ -137,7 +139,7 @@ class BottomBarMenuGroup extends StatelessWidget {
             mainAxisAlignment: selected ? MainAxisAlignment.end : MainAxisAlignment.center,
             children: [
               SvgImageFromAsset.square(
-                color: selected ? context.colorScheme.primary : AppColors.bottomUnselectedIcon,
+                color: context.colorScheme.onPrimary,
                 selected ? selectIcon : icon,
                 size: 24,
                 fit: BoxFit.cover,
@@ -146,8 +148,8 @@ class BottomBarMenuGroup extends StatelessWidget {
                 const Gap(Spacing.xSmall + 1),
                 Flexible(
                   child: Text(
-                    currentDrawerOption.value?.capitalize ?? '',
-                    style: context.theme.textTheme.bodySmall?.copyWith(color: context.colorScheme.primary),
+                    currentDrawerOption.getLocalizedValue().capitalize,
+                    style: context.theme.textTheme.bodySmall?.copyWith(color: context.colorScheme.onPrimary),
                   ),
                 ),
                 const Gap(Spacing.xSmall + 1),
@@ -156,7 +158,7 @@ class BottomBarMenuGroup extends StatelessWidget {
                   width: 14,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: context.colorScheme.primary,
+                    color: context.colorScheme.onPrimary,
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(Spacing.large)),
                   ),
                 ),

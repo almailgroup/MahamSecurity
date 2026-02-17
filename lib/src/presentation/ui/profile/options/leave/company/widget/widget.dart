@@ -1,15 +1,21 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:readmore/readmore.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/widget.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/leave/company/logic/company_leave_list_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
+
+import '../../../../../../../core/core.dart';
 
 class CompanyLeaveItemView extends StatelessWidget {
   const CompanyLeaveItemView({
@@ -34,13 +40,13 @@ class CompanyLeaveItemView extends StatelessWidget {
     final ThemeData(:colorScheme, :textTheme) = context.theme;
     final dateFormat = DateFormat('MMMM d, yyyy');
     final localizations = context.localizations;
-
     final startDate = DateTime.parse(data.leaveDate?[0].date ?? '').toLocal();
     final lastIndex = data.leaveDate?.length ?? 0;
     final endDate = DateTime.parse(data.leaveDate?[lastIndex - 1].date ?? '').toLocal();
     final isSameDate = startDate.isAtSameMomentAs(endDate);
-    final dateRange =
-        isSameDate ? dateFormat.format(startDate) : '${dateFormat.format(startDate)} - ${dateFormat.format(endDate)}';
+    final dateRange = isSameDate
+        ? dateFormat.format(startDate)
+        : '${dateFormat.format(startDate)} - ${dateFormat.format(endDate)}';
     final guardName = data.userId?.name ?? 'Invalid name';
     final leaveType = getLeaveTypeName(data.leaveType?.value);
     final rawTotalDays = data.totalDays?.toDouble() ?? 0;
@@ -55,7 +61,7 @@ class CompanyLeaveItemView extends StatelessWidget {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(
+                  padding: const EdgeInsetsGeometry.only(
                     top: Spacing.medium,
                     left: Spacing.medium,
                     right: Spacing.medium,
@@ -94,16 +100,13 @@ class CompanyLeaveItemView extends StatelessWidget {
                               style: textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
-                                color: colorScheme.onSurfaceVariant,
+                                color: colorScheme.onSurface,
                               ),
                             ),
                           ),
                           Expanded(
                             flex: 2,
-                            child: Text(
-                              leaveType,
-                              style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                            ),
+                            child: Text(leaveType, style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface)),
                           ),
                         ],
                       ),
@@ -118,16 +121,13 @@ class CompanyLeaveItemView extends StatelessWidget {
                               style: textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
-                                color: colorScheme.onSurfaceVariant,
+                                color: colorScheme.onSurface,
                               ),
                             ),
                           ),
                           Expanded(
                             flex: 2,
-                            child: Text(
-                              dateRange,
-                              style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                            ),
+                            child: Text(dateRange, style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface)),
                           ),
                         ],
                       ),
@@ -142,7 +142,7 @@ class CompanyLeaveItemView extends StatelessWidget {
                               style: textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
-                                color: colorScheme.onSurfaceVariant,
+                                color: colorScheme.onSurface,
                               ),
                             ),
                           ),
@@ -150,7 +150,7 @@ class CompanyLeaveItemView extends StatelessWidget {
                             flex: 2,
                             child: Text(
                               totalDays.toString(),
-                              style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                              style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface),
                             ),
                           ),
                         ],
@@ -167,7 +167,7 @@ class CompanyLeaveItemView extends StatelessWidget {
                                 style: textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
-                                  color: colorScheme.onSurfaceVariant,
+                                  color: colorScheme.onSurface,
                                 ),
                               ),
                             ),
@@ -179,7 +179,7 @@ class CompanyLeaveItemView extends StatelessWidget {
                                 trimLines: 2,
                                 trimCollapsedText: localizations.readMore,
                                 trimExpandedText: localizations.readLess,
-                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface),
                                 lessStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                                 moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                               ),
@@ -187,6 +187,7 @@ class CompanyLeaveItemView extends StatelessWidget {
                           ],
                         ),
                       ],
+
                       /// Rejection Reason (only if rejected)
                       if (data.status == LeaveRequestStatus.rejected &&
                           (data.rejectionReason?.toString().trim().isNotEmpty ?? false)) ...[
@@ -212,12 +213,37 @@ class CompanyLeaveItemView extends StatelessWidget {
                     children: [
                       Expanded(
                         child: CommonTileButton(
+                          onTap: () {
+                            context
+                                .push(
+                                  '${context.currentPath}/apply-leave',
+                                  extra: data.copyWith(moduleType: FormActionType.edit.value),
+                                )
+                                .then((value) {
+                                  if (value == true && context.mounted) {
+                                    context.read<CompanyLeaveHistoryBloc>().add(const RefreshPaginationList());
+                                  }
+                                });
+                          },
+                          text: context.localizations.edit,
+                          color: colorScheme.primary,
+                        ),
+                      ),
+                      SizedBox(
+                        height: 48,
+                        child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1)),
+                      ),
+                      Expanded(
+                        child: CommonTileButton(
                           onTap: onTapReject,
                           text: context.localizations.reject,
                           color: colorScheme.error,
                         ),
                       ),
-                      const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                      SizedBox(
+                        height: 48,
+                        child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1)),
+                      ),
                       Expanded(
                         child: CommonTileButton(
                           onTap: onTapApprove,
@@ -246,21 +272,17 @@ class CompanyLeaveItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const CommonCard(
+        child: CommonCard(
           child: Padding(
-            padding: EdgeInsets.only(
-              top: Spacing.medium,
-              left: Spacing.medium,
-              right: Spacing.medium,
-            ),
+            padding: const EdgeInsets.only(top: Spacing.medium, left: Spacing.medium, right: Spacing.medium),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 /// Avatar + Name + Status row
-                Row(
+                const Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    IconShimmer(size: 48),
+                    IconShimmer(),
                     Gap(Spacing.normal),
                     Expanded(
                       child: Column(
@@ -273,58 +295,57 @@ class CompanyLeaveItemShimmer extends StatelessWidget {
                     TextShimmer(width: 80), // Simulated status container
                   ],
                 ),
-                Gap(Spacing.xMedium),
+                const Gap(Spacing.xMedium),
 
                 /// Leave Type
-                Row(
+                const Row(
                   children: [
                     Expanded(child: TextShimmer(width: 80)),
                     Gap(Spacing.small),
                     Expanded(flex: 2, child: TextShimmer(width: 120)),
                   ],
                 ),
-                Gap(Spacing.xSmall),
+                const Gap(Spacing.xSmall),
 
                 /// Date Range
-                Row(
+                const Row(
                   children: [
                     Expanded(child: TextShimmer(width: 80)),
                     Gap(Spacing.small),
                     Expanded(flex: 2, child: TextShimmer(width: 160)),
                   ],
                 ),
-                Gap(Spacing.xSmall),
+                const Gap(Spacing.xSmall),
 
                 /// Total Days
-                Row(
+                const Row(
                   children: [
                     Expanded(child: TextShimmer(width: 80)),
                     Gap(Spacing.small),
                     Expanded(flex: 2, child: TextShimmer(width: 60)),
                   ],
                 ),
-                Gap(Spacing.xSmall),
+                const Gap(Spacing.xSmall),
 
                 /// Reason (1–2 lines)
-                TextShimmer(width: double.infinity),
-                Gap(Spacing.xSmall),
-                TextShimmer(width: double.infinity),
-                Gap(Spacing.medium),
+                const TextShimmer(width: double.infinity),
+                const Gap(Spacing.xSmall),
+                const TextShimmer(width: double.infinity),
+                const Gap(Spacing.medium),
 
                 /// Action buttons
-                CommonDivider(paddingSize: Spacing.none),
+                const CommonDivider(paddingSize: Spacing.none),
                 Row(
                   children: [
-                    Expanded(
+                    const Expanded(
                       child: Center(child: TextShimmer(width: 60)), // Reject
                     ),
-                    SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
+                    SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                    const Expanded(
                       child: Center(child: TextShimmer(width: 60)), // Approve
                     ),
                   ],
                 ),
-                Gap(Spacing.medium),
               ],
             ),
           ),
@@ -345,7 +366,7 @@ class SliverLeaveBalance extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
-      minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,
@@ -443,48 +464,193 @@ class StatusContainer extends StatelessWidget {
 
     switch (status) {
       case LeaveRequestStatus.pending:
-        backgroundColor = context.colorScheme.primary.applyOpacity(0.2);
-        textColor = context.colorScheme.primary;
+        backgroundColor = LeaveRequestStatus.pending.color.applyOpacity(0.2);
+        textColor = LeaveRequestStatus.pending.color;
         break;
       case LeaveRequestStatus.approved:
-        backgroundColor = AppColors.green.applyOpacity(0.2);
-        textColor = AppColors.green;
+        backgroundColor = LeaveRequestStatus.approved.color.applyOpacity(0.2);
+        textColor = LeaveRequestStatus.approved.color;
         break;
       case LeaveRequestStatus.rejected:
-        backgroundColor = Colors.red.applyOpacity(0.2);
+        backgroundColor = context.colorScheme.error.applyOpacity(0.2);
         textColor = context.colorScheme.error;
         break;
       case LeaveRequestStatus.cancelled:
-        backgroundColor = AppColors.orange.applyOpacity(0.2);
-        textColor = AppColors.orange;
+        backgroundColor = LeaveRequestStatus.cancelled.color.applyOpacity(0.2);
+        textColor = LeaveRequestStatus.cancelled.color;
+        break;
+      case LeaveRequestStatus.all:
+        backgroundColor = LeaveRequestStatus.cancelled.color.applyOpacity(0.2);
+        textColor = LeaveRequestStatus.cancelled.color;
         break;
     }
 
     return Container(
       decoration: BoxDecoration(borderRadius: ShapeBorderRadius.small, color: backgroundColor),
       padding: PaddingValue.small,
-      child: Text(status.name.capitalize, style: context.textTheme.labelSmall?.copyWith(color: textColor)),
+      child: Text(
+        status.getLocalizedValue().capitalize,
+        style: context.textTheme.labelSmall?.copyWith(color: textColor),
+      ),
     );
   }
 }
 
-class LeaveColumn extends StatelessWidget {
-  const LeaveColumn({super.key, required this.label, required this.value, this.textStyle});
+/// filter Leave dialog
+Future<Map<String, String?>?> filterLeaveDialog({
+  required BuildContext context,
+  required String? selectStatus,
+  required String? selectLeaveType,
+  required TextEditingController fromDateController,
+  required TextEditingController toDateController,
+  required DateTime joinDate,
+}) async {
+  final l10n = context.localizations;
+  List<String?> statusList = LeaveRequestStatus.values
+      .map((element) => element.getLocalizedValue().toLowerCase().capitalize)
+      .toList();
+  List<String?> leaveTypeList = LeavePolicy.values.map((element) => element.getLocalizedValue()).toList();
+  DateTime now = DateTime.now();
 
-  final String label;
-  final String? value;
-  final TextStyle? textStyle;
-
-  @override
-  Widget build(BuildContext context) {
-    if (value == null) return const SizedBox.shrink();
-
-    return Column(
-      children: [
-        Text(label, style: textStyle),
-        const Gap(Spacing.xSmall),
-        Text(value!, style: context.textTheme.bodySmall),
-      ],
-    );
-  }
+  return await showDialog<Map<String, String?>>(
+    context: context,
+    builder: (_) {
+      return CustomAlertDialog(
+        title: l10n.filter,
+        descriptionWidget: Padding(
+          padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
+          child: Column(
+            spacing: Spacing.small,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InputFieldDecoration(
+                labelText: l10n.selectStatus,
+                child: CustomDropDown(
+                  items: statusList,
+                  value: selectStatus,
+                  dropDownPadding: false,
+                  onChanged: (value) => selectStatus = value,
+                  hintText: l10n.selectStatus,
+                ),
+              ),
+              InputFieldDecoration(
+                labelText: l10n.selectLeaveType,
+                child: CustomDropDown(
+                  dropDownPadding: false,
+                  items: leaveTypeList,
+                  value: selectLeaveType,
+                  onChanged: (value) => selectLeaveType = value,
+                  hintText: l10n.selectLeaveType,
+                ),
+              ),
+              Row(
+                spacing: Spacing.small,
+                children: [
+                  Expanded(
+                    child: ValueListenableBuilder(
+                      valueListenable: fromDateController,
+                      builder: (context, value, child) => InputFieldDecoration(
+                        labelText: l10n.fromDate,
+                        child: CommonTextField(
+                          controller: fromDateController,
+                          hintText: l10n.select,
+                          readOnly: true,
+                          suffixIcon: fromDateController.text.isNullOrEmpty
+                              ? const Icon(Icons.calendar_month)
+                              : IconButton(
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => fromDateController.clear(),
+                                  onLongPress: () {},
+                                ),
+                          onTap: () async {
+                            await pickDate(
+                              context: context,
+                              initialDate: fromDateController.text.isNullOrEmpty
+                                  ? now
+                                  : DateTime.parse(fromDateController.text),
+                              controller: fromDateController,
+                              firstDate: joinDate,
+                              lastDate: now.copyWith(year: now.year + 5),
+                              onChanged: (date) {
+                                fromDateController.text = date;
+                                if (!toDateController.text.isNullOrEmpty) {
+                                  if (DateTime.parse(
+                                    toDateController.text,
+                                  ).isBefore(DateTime.parse(fromDateController.text))) {
+                                    toDateController.clear();
+                                  }
+                                }
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ValueListenableBuilder(
+                      valueListenable: toDateController,
+                      builder: (context, value, child) => InputFieldDecoration(
+                        labelText: l10n.toDate,
+                        child: CommonTextField(
+                          controller: toDateController,
+                          hintText: l10n.select,
+                          readOnly: true,
+                          suffixIcon: toDateController.text.isNullOrEmpty
+                              ? const Icon(Icons.calendar_month)
+                              : IconButton(
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => toDateController.clear(),
+                                  onLongPress: () {},
+                                ),
+                          onTap: () async {
+                            final fromDateText = fromDateController.text;
+                            DateTime? fromDate;
+                            if (fromDateText.isNotEmpty) {
+                              try {
+                                fromDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
+                              } catch (_) {}
+                            }
+                            await pickDate(
+                              context: context,
+                              controller: toDateController,
+                              initialDate: () {
+                                if (toDateController.text.isNullOrEmpty) {
+                                  return (fromDate != null && fromDate.isAfter(now)) ? fromDate : now;
+                                } else {
+                                  return DateTime.parse(toDateController.text);
+                                }
+                              }(),
+                              firstDate: fromDate ?? joinDate,
+                              lastDate: now.copyWith(year: now.year + 5),
+                              onChanged: (date) => toDateController.text = date,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        action: ElevatedButton(
+          onPressed: () async {
+            if (context.mounted) {
+              context.pop({
+                'selectStatus': selectStatus,
+                'selectLeaveType': selectLeaveType,
+                'startDate': fromDateController.text,
+                'endDate': toDateController.text,
+              });
+            }
+          },
+          style: ElevatedButtonPrimaryStyle(context),
+          child: Text(l10n.apply),
+        ),
+        descriptionTextAlign: AlignmentDirectional.center,
+      );
+    },
+  );
 }

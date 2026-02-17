@@ -11,6 +11,7 @@ import 'package:security_saas/src/data/services/network/response/supervisor_resp
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/widget/widget.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/supervisor_list/logic/supervisor_list_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/supervisor_list/logic/supervisor_list_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/supervisor_list/logic/supervisor_list_state.dart';
@@ -26,12 +27,11 @@ class SupervisorListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider<SupervisorListBloc>(
-      create:
-          (context) => SupervisorListBloc(
-            const SupervisorListState(),
-            rolePermissionRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => SupervisorListBloc(
+        const SupervisorListState(),
+        rolePermissionRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: const _SupervisorListView(),
     );
   }
@@ -45,9 +45,18 @@ class _SupervisorListView extends StatefulWidget {
 }
 
 class _SupervisorListViewState extends State<_SupervisorListView> with TickerProviderStateMixin {
+  late final TextEditingController _searchController;
+
   @override
   void initState() {
+    _searchController = TextEditingController();
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -55,62 +64,63 @@ class _SupervisorListViewState extends State<_SupervisorListView> with TickerPro
     final localizations = context.localizations;
     final mediaQueryPadding = context.mediaQueryPadding;
     final list = context.select<SupervisorListBloc, List<SupervisorResponseData>>((value) => value.state.data);
-    final state = context.read<SupervisorListBloc>().state;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
-
-    return Scaffold(
-      appBar: CustomAppBar(title: localizations.supervisorsList),
-      body:
-          {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.supervisorList.key))
-              ? const SizedBox.shrink()
-              : (list.isEmpty || state.loading)
-              ? SafeArea(
-                child: EmptyStateView<SupervisorListBloc>(
-                  loadingWidget: ListView.separated(
-                    separatorBuilder: (context, index) {
-                      return const Gap(Spacing.large);
-                    },
-                    padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: 14),
-                    itemCount: 20,
-                    physics: const NeverScrollableScrollPhysics(),
-                    shrinkWrap: true,
-                    itemBuilder: (_, __) => const SupervisorListItemShimmer(),
-                  ),
-                  onRetry: () => context.read<SupervisorListBloc>().add(const FetchPaginationList()),
-                  placeholder: EmptyDataView(
-                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                    title: localizations.noSupervisorListFound,
-                    description: localizations.noSupervisorDesc,
-                  ),
+    final bloc = context.read<SupervisorListBloc>();
+    final loading = context.select<SupervisorListBloc, bool>((value) => value.state.loading);
+    final l10n = context.localizations;
+    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.supervisorList.key);
+    Widget buildBody() {
+      if (!canView) {
+        return const SizedBox.shrink();
+      }
+      return RefreshIndicator(
+        displacement: mediaQueryPadding.top + Spacing.small,
+        onRefresh: () {
+          bloc.add(const RefreshPaginationList());
+          return Future.value();
+        },
+        child: LoadMoreListener(
+          onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
+                child: SearchTextField(
+                  controller: _searchController,
+                  onChanged: (value) => bloc.add(SearchSupervisorList(value)),
+                  onTapFilter: () async {
+                    final result = await commonFilterStatusDialog(
+                      context: context,
+                      selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                    );
+                    if (result == null) return;
+                    bloc.add(ChangeStatusEvent(selectStatus: result));
+                  },
                 ),
-              )
-              : RefreshIndicator(
-                displacement: mediaQueryPadding.top + Spacing.small,
-                onRefresh: () {
-                  context.read<SupervisorListBloc>().add(const RefreshPaginationList());
-                  return Future.value();
-                },
-                child: LoadMoreListener(
-                  onScrollToEnd: () => context.read<SupervisorListBloc>().add(const LoadMorePaginationList()),
-                  child: SafeArea(
-                    child: CustomScrollView(
-                      slivers: [
-                        const SliverGap(Spacing.normal),
-                        SliverSupervisorList(
-                          itemCount: list.length,
-                          itemBuilder:
-                              (context, index) => SupervisorListItemView(
-                                showDeleteButton:
-                                    {UserType.supervisor}.contains(userType)
-                                        ? (rolePermissionList.contains(RolePermissionEnum.supervisorDelete.key))
-                                        : true,
-                                showEditButton:
-                                    {UserType.supervisor}.contains(userType)
-                                        ? (rolePermissionList.contains(RolePermissionEnum.supervisorUpdate.key))
-                                        : true,
+              ),
+              Expanded(
+                child: Builder(
+                  builder: (_) {
+                    if (loading && list.isEmpty) {
+                      return _buildLoadingShimmerList();
+                    } else if (list.isEmpty) {
+                      return _buildEmptyPlaceholder(l10n);
+                    } else {
+                      return Scrollbar(
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverSupervisorList(
+                              itemCount: list.length,
+                              itemBuilder: (context, index) => SupervisorListItemView(
+                                showDeleteButton: isSupervisor
+                                    ? (rolePermissionList.contains(RolePermissionEnum.supervisorDelete.key))
+                                    : true,
+                                showEditButton: isSupervisor
+                                    ? (rolePermissionList.contains(RolePermissionEnum.supervisorUpdate.key))
+                                    : true,
                                 onTapActiveInactive: () {
                                   onActiveInActiveSupervisor(
                                     context,
@@ -153,30 +163,79 @@ class _SupervisorListViewState extends State<_SupervisorListView> with TickerPro
                                   );
                                 },
                               ),
+                            ),
+
+                            _buildBottomLoader(list),
+                            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                          ],
                         ),
-                        SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                      ],
-                    ),
-                  ),
+                      );
+                    }
+                  },
                 ),
               ),
-      floatingActionButton:
-          {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.supervisorAdd.key))
-              ? null
-              : CommonFloatingButton(
-                onPressed:
-                    () => context
-                        .push(
-                          '${context.currentPath}/add-supervisor',
-                          extra: SupervisorResponseData(moduleType: FormActionType.add.value),
-                        )
-                        .then((value) {
-                          if (value == true && context.mounted) {
-                            context.read<SupervisorListBloc>().add(const RefreshPaginationList());
-                          }
-                        }),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: CustomAppBar(title: localizations.supervisorsList),
+      body: SafeArea(top: false, child: buildBody()),
+      floatingActionButton: isSupervisor && !(rolePermissionList.contains(RolePermissionEnum.supervisorAdd.key))
+          ? null
+          : CommonFloatingButton(
+              onPressed: () => context
+                  .push(
+                    '${context.currentPath}/add-supervisor',
+                    extra: SupervisorResponseData(moduleType: FormActionType.add.value),
+                  )
+                  .then((value) {
+                    if (value == true && context.mounted) {
+                      context.read<SupervisorListBloc>().add(const RefreshPaginationList());
+                    }
+                  }),
+            ),
+    );
+  }
+
+  Widget _buildLoadingShimmerList() {
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+      itemCount: 20,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      itemBuilder: (c, _) => const SupervisorListItemShimmer(),
+      separatorBuilder: (context, index) => const Gap(Spacing.large),
+    );
+  }
+
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+    return EmptyDataView(
+      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+      title: l10n.noSupervisorListFound,
+      description: l10n.noSupervisorDesc,
+    );
+  }
+
+  Widget _buildBottomLoader(List<SupervisorResponseData> list) {
+    return Builder(
+      builder: (context) {
+        final reachAtEnd = context.select<SupervisorListBloc, bool>((value) => value.state.reachAtEnd);
+        final showLoaderMore = !reachAtEnd && list.isNotEmpty;
+        return SliverVisibility(
+          visible: showLoaderMore,
+          sliver: const SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
               ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

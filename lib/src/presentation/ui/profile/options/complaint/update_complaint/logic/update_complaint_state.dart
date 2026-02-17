@@ -11,7 +11,6 @@ final class UpdateComplaintState extends Equatable with FormzMixin {
   final ExtraInput reply;
   final ComplaintResponseData? args;
   final ProgressStatus<bool> status;
-
   final List<dynamic> selectImageList;
   final List<dynamic> removeSelectImageList;
   final List<DocumentResponseModel> taskDocuments;
@@ -30,7 +29,6 @@ final class UpdateComplaintState extends Equatable with FormzMixin {
   });
 
   @override
-  // TODO: implement props
   List<Object?> get props => [
     reply,
     complaintStatus,

@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:common_extensions/common_extensions.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +46,7 @@ class HomeView extends StatelessWidget {
           loadingHandler: LoadingDialogHandler(context: context),
           localStorageService: DependencyHelper.instance.get(),
         );
+        context.read<MainNavigationBloc>().add(const MainSocketConnect());
         homeBloc.add(CurrentLocation({UserType.guard}.contains(userType), position, false));
         if ({UserType.supervisor, UserType.company}.contains(userType)) {
           homeBloc.add(GetDashboardData());
@@ -56,6 +56,7 @@ class HomeView extends StatelessWidget {
           homeBloc.add(GuardAttendanceEvent());
           homeBloc.add(TodayShiftListEvent());
         }
+
         return homeBloc;
       },
       child: BlocListener<HomeBloc, HomeState>(
@@ -81,6 +82,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
   LocalStorageService pref = DependencyHelper.instance<LocalStorageService>();
 
   MainNavigationBloc get cubit => BlocProvider.of(context);
+
   @override
   void initState() {
     WidgetsFlutterBinding.ensureInitialized();
@@ -90,7 +92,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
   }
 
   void _onConnectivityChange(List<ConnectivityResult> event) {
-    final userData = /*context.select<UserProfileBloc, UserData?>((value) => value.state.data)*/ pref.userData;
+    final userData = pref.userData;
     for (final element in event) {
       bool hasInternet = element != ConnectivityResult.none;
       if (hasInternet) {
@@ -102,6 +104,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
           context.read<HomeBloc>().add(const RunningSchedule());
           context.read<HomeBloc>().add(GuardAttendanceEvent());
           context.read<HomeBloc>().add(TodayShiftListEvent());
+          context.read<HomeBloc>().add(const CheckLocationService());
         }
       }
     }
@@ -111,10 +114,13 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
       isFirst = true;
+    } else if (state == AppLifecycleState.inactive) {
+      isFirst = true;
     }
     if (state == AppLifecycleState.resumed && isFirst) {
       location(context);
       isFirst = false;
+      context.read<HomeBloc>().add(const CheckLocationService());
     }
   }
 
@@ -127,6 +133,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final notificationCount = context.select<MainNavigationBloc, int?>((value) => value.state.notificationCount);
     LocalStorageService pref = DependencyHelper.instance<LocalStorageService>();
@@ -136,12 +143,36 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
     final textTheme = context.theme.textTheme;
     final l10n = context.localizations;
     List<CardData> cardItems = [
-      CardData(svgAsset: DrawerOptionEnum.guardType.icon, title: DrawerOptionEnum.guard.title),
-      CardData(svgAsset: DrawerOptionEnum.site.icon, title: DrawerOptionEnum.site.title),
-      CardData(svgAsset: DrawerOptionEnum.shifting.icon, title: DrawerOptionEnum.shifting.title),
-      CardData(svgAsset: DrawerOptionEnum.guardType.icon, title: DrawerOptionEnum.assignGuard.title),
-      CardData(svgAsset: DrawerOptionEnum.task.icon, title: DrawerOptionEnum.task.title),
-      CardData(svgAsset: DrawerOptionEnum.leave.icon, title: DrawerOptionEnum.leave.title),
+      CardData(
+        svgAsset: DrawerOptionEnum.guardType.icon,
+        title: DrawerOptionEnum.guard.getLocalizedValue(context),
+        text: 'Guard',
+      ),
+      CardData(
+        svgAsset: DrawerOptionEnum.site.icon,
+        title: DrawerOptionEnum.site.getLocalizedValue(context),
+        text: 'Site',
+      ),
+      CardData(
+        svgAsset: DrawerOptionEnum.shifting.icon,
+        title: DrawerOptionEnum.shifting.getLocalizedValue(context),
+        text: 'Shifting',
+      ),
+      CardData(
+        svgAsset: DrawerOptionEnum.guardType.icon,
+        title: DrawerOptionEnum.assignGuard.getLocalizedValue(context),
+        text: 'Assign Guard (Scheduling)',
+      ),
+      CardData(
+        svgAsset: DrawerOptionEnum.task.icon,
+        title: DrawerOptionEnum.task.getLocalizedValue(context),
+        text: 'Task',
+      ),
+      CardData(
+        svgAsset: DrawerOptionEnum.leave.icon,
+        title: DrawerOptionEnum.leave.getLocalizedValue(context),
+        text: 'Leave',
+      ),
     ];
 
     if ({UserType.supervisor}.contains(userType)) {
@@ -175,30 +206,29 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
               top: Spacing.xSmall + 2,
               bottom: Spacing.xSmall + 2,
             ),
-            child:
-                userData != null && !userData.profileImage.isNullOrEmpty
-                    ? Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: colorScheme.onSecondaryContainer),
-                      ),
-                      child: ClipOval(
-                        child: NetworkImageBuilder(
-                          imageUrl: '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${userData.profileImage}',
-                          fit: BoxFit.cover,
-                          height: 34,
-                          width: 34,
-                          placeholderBuilder: (context) => const UserAvatar(),
-                        ),
-                      ),
-                    )
-                    : CircleAvatar(
-                      radius: 34,
-                      child: Text(
-                        (userData?.name ?? '').toDefaultProfile(),
-                        style: TextStyle(color: colorScheme.onPrimary),
+            child: userData != null && !userData.profileImage.isNullOrEmpty
+                ? Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colorScheme.onSecondaryContainer),
+                    ),
+                    child: ClipOval(
+                      child: NetworkImageBuilder(
+                        imageUrl: '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${userData.profileImage}',
+                        fit: BoxFit.cover,
+                        height: 34,
+                        width: 34,
+                        placeholderBuilder: (context) => const UserAvatar(),
                       ),
                     ),
+                  )
+                : CircleAvatar(
+                    radius: 34,
+                    child: Text(
+                      (userData?.name ?? '').toDefaultProfile(),
+                      style: TextStyle(color: colorScheme.onPrimary),
+                    ),
+                  ),
           ),
         ),
         leadingWidth: 74,
@@ -235,11 +265,11 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
           GestureDetector(
             onTap: () => context.push('${context.currentPath}/notification-screen'),
             child: Badge(
-              offset: const Offset(-3, 2),
-              isLabelVisible: true,
+              offset: const Offset(-8, 3),
+              isLabelVisible: (notificationCount ?? 0) > 0,
               label: Text(
-                '$notificationCount',
-                style: textTheme.headlineSmall?.copyWith(color: colorScheme.surface, fontSize: 8),
+                (notificationCount ?? 0) > 99 ? '99+' : '$notificationCount',
+                style: textTheme.headlineSmall?.copyWith(color: colorScheme.onPrimary, fontSize: 12),
                 textAlign: TextAlign.center,
               ),
               child: const CommonCircularIcon(icon: SvgIcons.icnNotification, iconSize: 26),
@@ -260,7 +290,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                       }
                     });
                   },
-                  child: CommonCircularIcon(icon: SvgIcons.sos, foregroundColor: colorScheme.error, iconSize: 32),
+                  child: CommonCircularIcon(icon: SvgIcons.icnSos, foregroundColor: colorScheme.error, iconSize: 32),
                 );
               },
             ),
@@ -270,13 +300,14 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
       ),
       body: RefreshIndicator(
         onRefresh: () {
-          if ( {UserType.supervisor, UserType.company}.contains(userType)) {
+          if ({UserType.supervisor, UserType.company}.contains(userType)) {
             context.read<HomeBloc>().add(GetDashboardData());
           }
           if ({UserType.guard}.contains(userType)) {
             context.read<HomeBloc>().add(const RunningSchedule());
             context.read<HomeBloc>().add(GuardAttendanceEvent());
             context.read<HomeBloc>().add(TodayShiftListEvent());
+            context.read<HomeBloc>().add(const CheckLocationService());
           }
           return Future.value();
         },
@@ -284,8 +315,14 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
           builder: (context, state) {
             if ({UserType.supervisor, UserType.company}.contains(userType)) {
               if ({UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.companyDashboard.key) )) {
-                return const SizedBox.shrink();
+                  !(rolePermissionList.contains(RolePermissionEnum.companyDashboard.key))) {
+                return SafeArea(
+                  child: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.permission, fit: BoxFit.contain, height: 100),
+                    title: l10n.sorryYouDontHavePermissionToViewTheDashboard,
+                    description: '',
+                  ),
+                );
               }
               return ListView(
                 padding: PaddingValue.large,
@@ -293,23 +330,23 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                 shrinkWrap: true,
                 children: [
                   DashboardCardView(
-                    color: StatusColor.of(context).pending,
                     title: l10n.totalSites,
                     todayTitle: l10n.todaySites,
                     totalCount: state.dashboardData?.sites?.totalSites ?? 0,
                     todayCount: state.dashboardData?.sites?.todaySites ?? 0,
-                    image: DashboardIcons.siteIcon,
+                    image: SvgIcons.icnSiteFill,
                   ),
                   const Gap(Spacing.large),
                   DashboardCardView(
-                    color: colorScheme.error,
                     title: l10n.totalGuards,
                     todayTitle: l10n.todayGuards,
                     totalCount: state.dashboardData?.guard?.totalGuards ?? 0,
                     todayCount: state.dashboardData?.guard?.todayGuards ?? 0,
-                    image: DashboardIcons.guardIcon,
+                    image: SvgIcons.icnMultiPersonFill,
                   ),
-                  const Gap(Spacing.large),
+                  const Gap(Spacing.normal),
+                  Text(l10n.mainFeatures, style: context.textTheme.bodyLarge),
+                  const Gap(Spacing.normal),
                   WrapContainersView(rolePermissionList: rolePermissionList, userType: userType, cardItems: cardItems),
                   Gap(context.bottomPadding),
                 ],
@@ -323,7 +360,9 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                 CommonCard(
                   padding: PaddingValue.large,
                   child: Stack(
-                    alignment: Alignment.topRight,
+                    alignment: commonRepository.getLanguageCode() == Language.english.languageCode
+                        ? Alignment.topRight
+                        : Alignment.topLeft,
                     children: [
                       if (state.attendanceId.isNotEmpty) ...[
                         Material(
@@ -334,18 +373,17 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                             splashColor: colorScheme.primary.applyOpacity(0.5),
                             splashFactory: InkSplash.splashFactory,
                             highlightColor: colorScheme.primary.applyOpacity(0.5),
-                            onTap:
-                                () => context.push(
-                                  '${context.currentPath}/attendance-info',
-                                  extra: AttendanceArgs(attendanceId: state.guardAttendanceList?.first.id),
-                                ),
+                            onTap: () => context.push(
+                              '${context.currentPath}/attendance-info',
+                              extra: AttendanceArgs(attendanceId: state.guardAttendanceList?.first.id),
+                            ),
                             child: SizedBox(
                               height: 25,
                               width: 25,
                               child: SvgImageFromAsset(
-                                SvgIcons.icnArrowForward,
+                                SvgIcons.icnArrowRight,
                                 color: colorScheme.onPrimaryContainer,
-                                height: 20,
+                                height: 18,
                                 fit: BoxFit.scaleDown,
                               ),
                             ),
@@ -358,9 +396,9 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                           Row(
                             spacing: Spacing.xSmall,
                             children: [
-                              const Icon(Icons.calendar_month),
+                              Icon(Icons.calendar_month, color: colorScheme.onSurface),
                               Text(
-                                DateTime.now().toLocalString('EEEE d, MMM y'),
+                                DateTime.now().toLocalString('EEEE d, MMM y', commonRepository.getLanguageCode() ?? ''),
                                 style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w500),
                               ),
                             ],
@@ -370,7 +408,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                           Container(
                             padding: PaddingValue.large,
                             decoration: BoxDecoration(
-                              border: Border.all(color: AppColors.dividerColor),
+                              border: Border.all(color: context.colorScheme.outline.applyOpacity(0.1)),
                               borderRadius: ShapeBorderRadius.medium,
                             ),
                             child: const Center(child: LiveClock()),
@@ -386,50 +424,51 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                             ],
                           ),
                           const Gap(Spacing.medium),
-                          ElevatedButton(
-                            onPressed:
-                                !(pref.userAlreadyCheckIn ?? false)
-                                    ? null
-                                    : () {
-                                      if (state.runningScheduleData?.id.isNullOrEmpty ?? false) {
-                                        return showErrorMessage(
-                                          context: context,
-                                          content: l10n.youDoNotHaveAnActiveScheduleAtTheMoment,
-                                        );
-                                      }
-                                      locationPermission(
-                                        context,
-                                        () => showCheckInDialog(
-                                          context,
-                                          onTap: () {
-                                            context.pop();
-                                            if (!state.isCheckIn) {
-                                              context.read<HomeBloc>().add(const GuardCheckIn());
-                                            } else {
-                                              context.read<HomeBloc>().add(const GuardCheckOut());
-                                            }
-                                          },
-                                          isCheckIn: state.isCheckIn,
-                                        ),
+                          !(pref.userAlreadyCheckIn ?? false)
+                              ? const SizedBox.shrink()
+                              : ElevatedButton(
+                                  onPressed: () {
+                                    if (state.runningScheduleData?.id.isNullOrEmpty ?? false) {
+                                      return showErrorMessage(
+                                        context: context,
+                                        content: l10n.youDoNotHaveAnActiveScheduleAtTheMoment,
                                       );
-                                    },
-                            style: ElevatedButtonPrimaryStyle(
-                              context,
-                              buttonColor: state.isCheckIn ? colorScheme.error : null,
-                            ),
-                            child: Row(
-                              spacing: Spacing.medium,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.access_time_outlined),
-                                Text(
-                                  (state.isCheckIn)
-                                      ? AppLocalizations.of(context).checkout
-                                      : AppLocalizations.of(context).checkin,
+                                    }
+                                    if (!(state.isLocationService ?? false)) {
+                                      return showErrorMessage(
+                                        context: context,
+                                        content: l10n.pleaseEnableLocationServicesInSettings,
+                                      );
+                                    }
+                                    locationPermission(
+                                      context,
+                                      () => showCheckInDialog(
+                                        outerContext: context,
+                                        isCheckIn: state.isCheckIn,
+                                        onTap: () {
+                                          context.pop();
+                                          if (!state.isCheckIn) {
+                                            context.read<HomeBloc>().add(const GuardCheckIn());
+                                          } else {
+                                            context.read<HomeBloc>().add(const GuardCheckOut());
+                                          }
+                                        },
+                                      ),
+                                    );
+                                  },
+                                  style: ElevatedButtonPrimaryStyle(
+                                    context,
+                                    buttonColor: state.isCheckIn ? colorScheme.error : null,
+                                  ),
+                                  child: Row(
+                                    spacing: Spacing.medium,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(Icons.access_time_outlined),
+                                      Text((state.isCheckIn) ? l10n.checkout : l10n.checkin),
+                                    ],
+                                  ),
                                 ),
-                              ],
-                            ),
-                          ),
                         ],
                       ),
                     ],
@@ -439,30 +478,26 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                 Row(
                   spacing: Spacing.small,
                   children: [
-                    _DashboardButton(
-                      icon: Icons.task,
+                    DashboardButton(
+                      icon: SvgIcons.icnTask,
                       text: l10n.tasksAndnlogs,
                       backgroundColor: AppColors.dashboard1,
-                      // light blue
                       iconColor: AppColors.blue,
-                      onTap:
-                          () => context.read<MainNavigationBloc>().add(
-                            const MainNavigationDestinationChanged(MainNavDestination.tasks),
-                          ),
+                      onTap: () => context.read<MainNavigationBloc>().add(
+                        const MainNavigationDestinationChanged(MainNavDestination.tasks),
+                      ),
                     ),
-                    _DashboardButton(
-                      icon: Icons.calendar_month,
+                    DashboardButton(
+                      icon: SvgIcons.icnLeave,
                       text: l10n.applynleave,
                       backgroundColor: AppColors.dashboard2,
-                      // light green
                       iconColor: AppColors.green,
                       onTap: () => context.push('${context.currentPath}/leave'),
                     ),
-                    _DashboardButton(
-                      icon: Icons.person,
+                    DashboardButton(
+                      icon: SvgIcons.icnProfile,
                       text: l10n.visitornlog,
                       backgroundColor: AppColors.dashboard3,
-                      // light purple
                       iconColor: AppColors.purple,
                       onTap: () => context.push('${context.currentPath}/visitor-log'),
                     ),
@@ -483,17 +518,17 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                         final error = context.select<HomeBloc, Object?>((value) => value.state.error);
                         return (error != null && error == const NetworkConnectionException())
                             ? EmptyDataView(
-                              icon: LottieBuilder.asset(LottieFiles.noInternet, fit: BoxFit.contain, height: 80),
-                              title: l10n.internetErrorTitle,
-                              description: l10n.internetErrorDescription,
-                            )
+                                icon: LottieBuilder.asset(LottieFiles.noInternet, fit: BoxFit.contain, height: 80),
+                                title: l10n.internetErrorTitle,
+                                description: l10n.internetErrorDescription,
+                              )
                             : SafeArea(
-                              minimum: const EdgeInsets.all(Spacing.xLarge),
-                              child: EmptyDataView(
-                                icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                                title: l10n.noScheduleFoundForToday,
-                              ),
-                            );
+                                minimum: const EdgeInsets.all(Spacing.xLarge),
+                                child: EmptyDataView(
+                                  icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                                  title: l10n.noScheduleFoundForToday,
+                                ),
+                              );
                       }
 
                       if (data.isEmpty) {
@@ -503,7 +538,6 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                         );
                       }
 
-                      // ✅ Main content
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
@@ -534,7 +568,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: data.length,
-                            separatorBuilder: (_, __) => const CommonDivider(),
+                            separatorBuilder: (c, _) => const CommonDivider(),
                             itemBuilder: (context, index) {
                               final shift = data[index].shift;
                               final site = data[index].site;
@@ -596,7 +630,7 @@ class _ScheduleItem extends StatelessWidget {
             spacing: Spacing.xSmall,
             children: [
               Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-              Text(subtitle, style: TextStyle(fontSize: 13, color: Colors.grey.shade700)),
+              Text(subtitle, style: const TextStyle(fontSize: 13)),
             ],
           ),
         ),
@@ -605,19 +639,22 @@ class _ScheduleItem extends StatelessWidget {
   }
 }
 
-class _DashboardButton extends StatelessWidget {
-  final IconData icon;
+class DashboardButton extends StatelessWidget {
+  final String icon;
   final String text;
   final Color backgroundColor;
   final Color iconColor;
-  final VoidCallback onTap;
+  final Color? textColor;
+  final VoidCallback? onTap;
 
-  const _DashboardButton({
+  const DashboardButton({
+    super.key,
     required this.icon,
     required this.text,
     required this.backgroundColor,
     required this.iconColor,
-    required this.onTap,
+    this.onTap,
+    this.textColor,
   });
 
   @override
@@ -627,7 +664,7 @@ class _DashboardButton extends StatelessWidget {
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
-            color: backgroundColor.applyOpacity(0.4),
+            color: context.colorScheme.surfaceContainerHighest,
             borderRadius: ShapeBorderRadius.medium,
             border: Border.all(color: iconColor.withAlpha(60)),
           ),
@@ -636,10 +673,14 @@ class _DashboardButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: Spacing.small,
             children: [
-              Icon(icon, size: 28, color: iconColor),
+              SvgImageFromAsset(icon, color: iconColor, height: 28),
               Text(
                 text,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: textColor ?? context.colorScheme.onSurface,
+                ),
                 textAlign: TextAlign.center,
               ),
             ],

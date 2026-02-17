@@ -1,6 +1,5 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
@@ -10,13 +9,11 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_cubit.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_state.dart';
 import 'package:security_saas/src/utils/enum.dart';
-import 'package:security_saas/src/utils/form_inputs.dart';
 import 'package:security_saas/src/utils/permission_delegate.dart';
 
 Widget addBtn(BuildContext context) {
+  final l10n = context.localizations;
   return GestureDetector(
     onTap: () => context.push('${context.currentPath}/add-mobile-email'),
     child: Container(
@@ -24,10 +21,7 @@ Widget addBtn(BuildContext context) {
       width: 60,
       decoration: BoxDecoration(color: context.colorScheme.primary, borderRadius: ShapeBorderRadius.small),
       alignment: Alignment.center,
-      child: Text(
-        AppLocalizations.of(context).add,
-        style: context.theme.textTheme.bodySmall?.copyWith(color: context.colorScheme.onPrimary),
-      ),
+      child: Text(l10n.add, style: context.theme.textTheme.bodySmall?.copyWith(color: context.colorScheme.onPrimary)),
     ),
   );
 }
@@ -63,30 +57,23 @@ Future<void> onPickPhotos(
   required VoidCallback onTapCamera,
   required VoidCallback onTapGallery,
 }) async {
+  final l10n = context.localizations;
   await showDialog<void>(
     context: context,
     builder: (context) {
       return CommonAlertDialog(
-        title: AppLocalizations.of(context).editProfilePicture,
+        title: l10n.editProfilePicture,
         customContent: Padding(
           padding: const EdgeInsetsDirectional.only(top: Spacing.medium),
           child: IntrinsicHeight(
             child: Row(
               children: [
                 Expanded(
-                  child: CommonPickImageContain(
-                    onTap: onTapCamera,
-                    icon: SvgIcons.icnCamera,
-                    title: AppLocalizations.of(context).camera,
-                  ),
+                  child: CommonPickImageContain(onTap: onTapCamera, icon: SvgIcons.icnCamera, title: l10n.camera),
                 ),
                 const VerticalDivider(),
                 Expanded(
-                  child: CommonPickImageContain(
-                    onTap: onTapGallery,
-                    icon: SvgIcons.icnGallery,
-                    title: AppLocalizations.of(context).gallery,
-                  ),
+                  child: CommonPickImageContain(onTap: onTapGallery, icon: SvgIcons.icnGallery, title: l10n.gallery),
                 ),
               ],
             ),
@@ -117,128 +104,6 @@ Future<void> cameraPermission(BuildContext context, VoidCallback onTap) async {
   onTap.call();
 }
 
-class EditProfileFrom extends StatefulWidget {
-  const EditProfileFrom({super.key});
-
-  @override
-  State<EditProfileFrom> createState() => _EditProfileFromState();
-}
-
-class _EditProfileFromState extends State<EditProfileFrom> {
-  late final TextEditingController _firstNameController;
-  late final TextEditingController _lastNameController;
-  late final TextEditingController _emailController;
-  late final MobileNumberController _mobileController;
-
-  @override
-  void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
-    _emailController.dispose();
-    _mobileController.dispose();
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    final state = context.read<EditProfileCubit>().state;
-    _firstNameController = TextEditingController(text: state.firstName.value);
-    _lastNameController = TextEditingController(text: state.lastName.value);
-    _emailController = TextEditingController(text: state.emailInput.value);
-    _mobileController = MobileNumberController(text: state.mobileInput.value);
-    super.initState();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.localizations;
-    // final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
-    //
-    // _firstNameController = TextEditingController(text: userData?.name ?? '');
-    // _lastNameController = TextEditingController(text: userData?.name ?? '');
-    // _emailController = TextEditingController(text: userData?.email ?? '');
-    // _mobileController = TextEditingController(text: userData?.mobile ?? '');
-    return Column(
-      children: [
-        InputFieldDecoration(
-          labelText: l10n.firstName,
-          child: BlocSelector<EditProfileCubit, EditProfileState, UserNameInput>(
-            selector: (state) => state.firstName,
-            builder: (context, firstName) {
-              return CommonTextField(
-                controller: _firstNameController,
-                hintText: l10n.pleaseEnterFirstName,
-                textInputAction: TextInputAction.next,
-                inputFormatters: [LengthLimitingTextInputFormatter(20)],
-                errorText: firstName.displayError?.getErrorMessage(context),
-                onChanged: (value) => context.read<EditProfileCubit>().onFirstNameChanged(value),
-              );
-            },
-          ),
-        ),
-        const Gap(Spacing.medium),
-        InputFieldDecoration(
-          labelText: l10n.lastName,
-          child: BlocSelector<EditProfileCubit, EditProfileState, UserNameInput>(
-            selector: (state) => state.lastName,
-            builder: (context, lastName) {
-              return CommonTextField(
-                controller: _lastNameController,
-                hintText: l10n.pleaseEnterLastName,
-                textInputAction: TextInputAction.next,
-                inputFormatters: [LengthLimitingTextInputFormatter(20)],
-                errorText: lastName.displayError?.getErrorMessage(context),
-                onChanged: (value) => context.read<EditProfileCubit>().onLastNameChanged(value),
-              );
-            },
-          ),
-        ),
-        const Gap(Spacing.medium),
-        InputFieldDecoration(
-          labelText: l10n.emailAddress,
-          child: BlocSelector<EditProfileCubit, EditProfileState, EmailAddressInput>(
-            selector: (state) => state.emailInput,
-            builder: (context, emailInput) {
-              return CommonTextField(
-                controller: _emailController,
-                hintText: l10n.pleaseEnterEmailAddress,
-                contentPadding: const EdgeInsets.symmetric(vertical: Spacing.medium, horizontal: Spacing.normal),
-                readOnly: true,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                errorText: emailInput.displayError?.getErrorMessage(context),
-                onChanged: (value) => context.read<EditProfileCubit>().onEmailChanged(value),
-              );
-            },
-          ),
-        ),
-        const Gap(Spacing.medium),
-        InputFieldDecoration(
-          labelText: l10n.mobileNumber,
-          child: BlocSelector<EditProfileCubit, EditProfileState, MobileInput>(
-            selector: (state) => state.mobileInput,
-            builder: (context, mobileInput) {
-              return MobileNumberField(
-                controller: _mobileController,
-                hintText: l10n.pleaseEnterMobileNumber,
-                contentPadding: const EdgeInsets.symmetric(vertical: Spacing.medium, horizontal: Spacing.normal),
-                readOnly: true,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                suffixIcon: _mobileController.controller.text.isEmpty ? addBtn(context) : const SizedBox.shrink(),
-                errorText: mobileInput.displayError?.getErrorMessage(context),
-                onChanged:
-                    (value) =>
-                        context.read<EditProfileCubit>().onMobileChanged(value, _mobileController.country.phoneDetail),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class UserDetailsView extends StatelessWidget {
   const UserDetailsView({super.key});
 
@@ -250,11 +115,12 @@ class UserDetailsView extends StatelessWidget {
       orElse: () => Language.english,
     );
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final l10n = context.localizations;
     return Column(
       children: [
         Container(
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.dividerColor),
+            border: Border.all(color: context.colorScheme.outline.applyOpacity(0.1)),
             borderRadius: ShapeBorderRadius.small,
           ),
           child: Column(
@@ -267,44 +133,30 @@ class UserDetailsView extends StatelessWidget {
                   top: Spacing.small,
                   bottom: Spacing.small,
                 ),
-                child: Text(AppLocalizations.of(context).personalDetails, style: context.textTheme.labelLarge),
+                child: Text(l10n.personalDetails, style: context.textTheme.labelLarge),
               ),
 
-              DetailsWidget(title: '${AppLocalizations.of(context).fullName}:', subTitle: userData?.name ?? '-'),
+              DetailsWidget(title: '${l10n.fullName}:', subTitle: userData?.name ?? '-'),
               if (userType == UserType.guard) ...[
                 DetailsWidget(
-                  title: '${AppLocalizations.of(context).dateOfBirth}:',
+                  title: '${l10n.dateOfBirth}:',
                   subTitle: DateTime.parse(userData?.guardDetails?.dateOfBirth ?? '').toLocalString('MMMM dd, yyyy'),
                 ),
 
-                DetailsWidget(
-                  title: '${AppLocalizations.of(context).gender}:',
-                  subTitle: userData?.guardDetails?.gender ?? '-',
-                ),
+                DetailsWidget(title: '${l10n.gender}:', subTitle: userData?.guardDetails?.gender ?? '-'),
               ],
-
-              /*if (userType == UserType.company ||  {UserType.supervisor}.contains(userType)) ...[
-                DetailsWidget(
-                  title: '${AppLocalizations.of(context).dateOfBirth}:',
-                  subTitle: (userData?.dateOfBirth ?? '-').toString(),
-                ),
-                DetailsWidget(title: '${AppLocalizations.of(context).gender}:', subTitle: userData?.gender ?? '-'),
-              ],*/
               if (userType == UserType.guard) ...[
-                DetailsWidget(
-                  title: '${AppLocalizations.of(context).address}:',
-                  subTitle: userData?.address?.fullAddress ?? '-',
-                ),
+                DetailsWidget(title: '${l10n.address}:', subTitle: userData?.address?.fullAddress ?? '-'),
               ],
-              DetailsWidget(title: '${AppLocalizations.of(context).phoneNumber}:', subTitle: userData?.mobile ?? '-'),
-              DetailsWidget(title: '${AppLocalizations.of(context).email}:', subTitle: userData?.email ?? '-'),
+              DetailsWidget(title: '${l10n.phoneNumber}:', subTitle: userData?.mobile ?? '-'),
+              DetailsWidget(title: '${l10n.email}:', subTitle: userData?.email ?? '-'),
             ],
           ),
         ),
         const Gap(Spacing.xLarge),
         Container(
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.dividerColor),
+            border: Border.all(color: context.colorScheme.outline.applyOpacity(0.1)),
             borderRadius: ShapeBorderRadius.small,
           ),
           child: Column(
@@ -317,33 +169,19 @@ class UserDetailsView extends StatelessWidget {
                   top: Spacing.small,
                   bottom: Spacing.small,
                 ),
-                child: Text(AppLocalizations.of(context).accountDetails, style: context.textTheme.labelLarge),
+                child: Text(l10n.accountDetails, style: context.textTheme.labelLarge),
               ),
 
-              DetailsWidget(title: '${AppLocalizations.of(context).displayName}:', subTitle: userData?.name ?? '-'),
+              DetailsWidget(title: '${l10n.displayName}:', subTitle: userData?.name ?? '-'),
               if (userType == UserType.guard) ...[
                 DetailsWidget(
-                  title: '${AppLocalizations.of(context).joinDate}:',
+                  title: '${l10n.joinDate}:',
                   subTitle: DateTime.parse(userData?.guardDetails?.joinDate ?? '').toLocalString('MMMM dd, yyyy'),
                 ),
               ],
-              /*if (userType == UserType.company ||  {UserType.supervisor}.contains(userType)) ...[
-                DetailsWidget(
-                  title: '${AppLocalizations.of(context).joinDate}:',
-                  subTitle: (userData?.joinDate ?? '-').toString(),
-                ),
-              ],
-
-              DetailsWidget(
-                title: '${AppLocalizations.of(context).lastLogin}:',
-                subTitle: userData?.lastLogin?.toLocalString('MMMM dd, yyyy') ?? '-',
-              ),*/
-              DetailsWidget(title: '${AppLocalizations.of(context).userRole}:', subTitle: userType?.name ?? '-'),
-              DetailsWidget(title: '${AppLocalizations.of(context).accountVerification}:', isVerified: true),
-              DetailsWidget(
-                title: '${AppLocalizations.of(context).languagePreference}:',
-                subTitle: preferenceLanguage.name,
-              ),
+              DetailsWidget(title: '${l10n.userRole}:', subTitle: userType?.name ?? '-'),
+              DetailsWidget(title: '${l10n.accountVerification}:', isVerified: true),
+              DetailsWidget(title: '${l10n.languagePreference}:', subTitle: preferenceLanguage.name),
             ],
           ),
         ),
@@ -362,6 +200,7 @@ class DetailsWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return Column(
       children: [
         const CommonDivider(paddingSize: Spacing.none),
@@ -383,10 +222,7 @@ class DetailsWidget extends StatelessWidget {
               ),
               if (isVerified) ...[
                 Flexible(
-                  child: UserTypeButtonView(
-                    buttonColor: StatusColor.of(context).success,
-                    text: AppLocalizations.of(context).verified,
-                  ),
+                  child: UserTypeButtonView(buttonColor: StatusColor.of(context).success, text: l10n.verified),
                 ),
               ] else ...[
                 Expanded(child: Text(subTitle)),

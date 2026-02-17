@@ -40,7 +40,11 @@ class RolePermissionView extends StatelessWidget {
                     context.push('${context.currentPath}/supervisor-list');
                   },
                   title: Text(l10n.supervisorList, style: textTheme.titleMedium),
-                  trailing: SvgImageFromAsset(SvgIcons.icnArrowForward, color: colorScheme.onSurface),
+                  trailing: SvgImageFromAsset.square(
+                    SvgIcons.icnArrowRight,
+                    size: 18,
+                    color: context.colorScheme.onSurface,
+                  ),
                 ),
               ),
               const Gap(Spacing.medium),
@@ -53,7 +57,11 @@ class RolePermissionView extends StatelessWidget {
                 child: ListTile(
                   onTap: () => context.push('${context.currentPath}/role-list'),
                   title: Text(l10n.roleList, style: textTheme.titleMedium),
-                  trailing: SvgImageFromAsset(SvgIcons.icnArrowForward, color: colorScheme.onSurface),
+                  trailing: SvgImageFromAsset.square(
+                    SvgIcons.icnArrowRight,
+                    size: 18,
+                    color: context.colorScheme.onSurface,
+                  ),
                 ),
               ),
             ],

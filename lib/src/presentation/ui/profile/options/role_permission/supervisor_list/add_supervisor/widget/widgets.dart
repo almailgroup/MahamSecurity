@@ -196,10 +196,9 @@ class _AddSupervisorFormState extends State<AddSupervisorForm> {
                   return PasswordTextField(
                     controller: _passwordController,
                     focusNode: _passwordFocusNode,
-                    hintText:
-                        context.read<AddSupervisorCubit>().state.args?.moduleType == FormActionType.add.value
-                            ? localizations.enterPassword
-                            : localizations.enterPasswordLeaveEmptyIfUnchanged,
+                    hintText: context.read<AddSupervisorCubit>().state.args?.moduleType == FormActionType.add.value
+                        ? localizations.enterPassword
+                        : localizations.enterPasswordLeaveEmptyIfUnchanged,
                     textInputAction: TextInputAction.next,
                     onChanged: (value) => context.read<AddSupervisorCubit>().onPasswordChanged(value),
                     onEditingComplete: () => _roleFocusNode.requestFocus(),
@@ -213,30 +212,28 @@ class _AddSupervisorFormState extends State<AddSupervisorForm> {
           ///guardType
           InputFieldDecoration(
             labelText: localizations.role,
-            child:
-                BlocSelector<AddSupervisorCubit, AddSupervisorState, ({ExtraInput role, List<dynamic> roleList})>(
-                  selector: (state) => (role: state.role, roleList: state.roleList),
+            child: BlocSelector<AddSupervisorCubit, AddSupervisorState, ({ExtraInput role, List<dynamic> roleList})>(
+              selector: (state) => (role: state.role, roleList: state.roleList),
 
-                  builder: (context, value) {
-                    final role = value.role;
-                    final roleList = value.roleList;
-                    final items =
-                        roleList
-                            .map((e) => e.roleName?.toString() ?? '')
-                            .where((title) => title.isNotEmpty)
-                            .toList();
-                    return CustomDropDown(
-                      key: ValueKey(items.length),
-                      items: items,
-                      focus: _roleFocusNode,
-                      value: role.value,
-                      onChanged: (value) {
-                        context.read<AddSupervisorCubit>().onRoleChanged(value ?? '');
-                      },
-                      hintText: localizations.selectRole,
-                    );
+              builder: (context, value) {
+                final role = value.role;
+                final roleList = value.roleList;
+                final items = roleList
+                    .map((e) => e.roleName?.toString() ?? '')
+                    .where((title) => title.isNotEmpty)
+                    .toList();
+                return CustomDropDown(
+                  key: ValueKey(items.length),
+                  items: items,
+                  focus: _roleFocusNode,
+                  value: role.value,
+                  onChanged: (value) {
+                    context.read<AddSupervisorCubit>().onRoleChanged(value ?? '');
                   },
-                ),
+                  hintText: localizations.selectRole,
+                );
+              },
+            ),
           ),
         ],
       ),

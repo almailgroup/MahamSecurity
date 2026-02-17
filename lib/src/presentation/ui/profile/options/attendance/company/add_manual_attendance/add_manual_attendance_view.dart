@@ -2,6 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -10,18 +11,41 @@ import 'package:security_saas/src/presentation/ui/profile/options/attendance/com
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/add_manual_attendance/logic/add_manual_attendance_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/add_manual_attendance/logic/add_manual_attendance_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/add_manual_attendance/widget/widget.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/view_attendance_info_screen.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 enum CheckTimeType { checkIn, checkOut }
 
 class AddManualAttendanceView extends StatelessWidget {
-  const AddManualAttendanceView({super.key});
+  const AddManualAttendanceView({super.key, this.args});
+
+  final ViewAttendanceInfoArgs? args;
 
   void _onAddAttendance(BuildContext context, AddManualAttendanceState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
       showSuccessMessage(context: context, content: AppLocalizations.of(context).manualAttendanceCreatedSuccessfully);
       if (context.mounted) {
-        context.pop(true);
+        context.pop(
+          state.args?.moduleType == AttendanceActionType.fromViewInfo.value
+              ? {
+                  'checkIn': convertToIso(
+                    state.selectDate.value,
+                    state.checkInTime.value.convertToHHmmFormat(
+                      inputFormat: DateFormat('h:mm a'),
+                      outputFormat: DateFormat('HH:mm'),
+                    ),
+                  ),
+                  'checkOut': convertToIso(
+                    state.selectDate.value,
+                    state.checkOutTime.value.convertToHHmmFormat(
+                      inputFormat: DateFormat('h:mm a'),
+                      outputFormat: DateFormat('HH:mm'),
+                    ),
+                  ),
+                  'attendanceId': state.attendanceId,
+                }
+              : null,
+        );
       }
     }
   }
@@ -29,13 +53,13 @@ class AddManualAttendanceView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AddManualAttendanceBloc(
-            loadingHandler: LoadingDialogHandler(context: context),
-            attendanceRepository: RepositoryProvider.of(context),
-            guardRepository: RepositoryProvider.of(context),
-            companyRepository: RepositoryProvider.of(context),
-          )..add(FetchGuardList()),
+      create: (context) => AddManualAttendanceBloc(
+        loadingHandler: LoadingDialogHandler(context: context),
+        attendanceRepository: RepositoryProvider.of(context),
+        guardRepository: RepositoryProvider.of(context),
+        companyRepository: RepositoryProvider.of(context),
+        args: args,
+      )..add(FetchGuardList()),
       child: BlocListener<AddManualAttendanceBloc, AddManualAttendanceState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: _onAddAttendance,

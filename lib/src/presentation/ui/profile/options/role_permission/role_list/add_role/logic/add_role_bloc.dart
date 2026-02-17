@@ -27,6 +27,7 @@ final class AddRoleBloc extends BaseBloc<AddRoleEvent, AddRoleState> {
     on<OnChangeRoleName>(_onChangeRoleName);
     on<OnChangeSelectPermission>(_onChangeSelectPermission);
     on<OnSelectAllPermission>(_onSelectAllPermission);
+    on<OnToggleModuleSelection>(_onToggleModuleSelection);
   }
 
   final LoadingHandler _loadingHandler;
@@ -141,5 +142,22 @@ final class AddRoleBloc extends BaseBloc<AddRoleEvent, AddRoleState> {
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }
+  }
+
+  FutureOr<void> _onToggleModuleSelection(OnToggleModuleSelection event, Emitter<AddRoleState> emit) {
+    final modulePermissions = state.permissionListResponse?[event.module] ?? [];
+    final moduleIds = modulePermissions.map((item) => item['_id'] as String).toList();
+
+    List<String> updatedList = List.from(state.selectPermissionList);
+
+    if (event.isSelected) {
+      for (final id in moduleIds) {
+        if (!updatedList.contains(id)) updatedList.add(id);
+      }
+    } else {
+      updatedList.removeWhere(moduleIds.contains);
+    }
+
+    emit(state.copyWith(selectPermissionList: updatedList, isSelectAll: updatedList.length == getAllIds().length));
   }
 }

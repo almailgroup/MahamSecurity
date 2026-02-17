@@ -5,7 +5,6 @@ import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/repository/user_repository.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'edit_profile_state.dart';
 
 base class EditProfileCubit extends BaseCubit<EditProfileState> {
@@ -17,7 +16,6 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
   final LoadingHandler _loadingHandler;
 
   Future<void> onPickImageRequested(ImageSource source, String profileImage) async {
-    Log.debug('this is called');
     try {
       emit(state.copyWith(isLoading: true));
 
@@ -37,8 +35,6 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
         );
 
         if (croppedFile != null) {
-          Log.debug('new called00');
-
           if (profileImage.isNotEmpty) {
             onRemovePreviousProfilePicture(profileImage);
           }
@@ -50,7 +46,6 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
         emit(state.copyWith(isLoading: false));
       }
     } catch (e) {
-      Log.error('e====>$e');
       emit(state.copyWith(isLoading: false));
     }
   }

@@ -26,7 +26,6 @@ final class AttachNotesDocumentsState extends Equatable with FormzMixin {
   });
 
   @override
-  // TODO: implement props
   List<Object?> get props => [notes, status, selectImageList, removeSelectImageList, taskDocuments, taskDocument, args];
 
   @override

@@ -9,14 +9,17 @@ import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/notification_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/notifications/logic/notification_list_event.dart';
 import 'package:security_saas/src/presentation/ui/notifications/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
 import 'logic/notification_list_bloc.dart';
 
 class NotificationListScreen extends StatelessWidget {
@@ -44,68 +47,83 @@ class _NotificationListView extends StatelessWidget {
     final mediaQueryPadding = context.mediaQueryPadding;
     final localizations = context.localizations;
 
-    bool showPlaceholders = context.select<NotificationListBloc, bool>(
-      (value) => !value.state.loading && !value.state.hasData,
-    );
-    final data = context.select<NotificationListBloc, List<NotificationData>>((value) => value.state.data);
+    final notifications = context.select<NotificationListBloc, List<NotificationData>>((value) => value.state.data);
+    final state = context.read<NotificationListBloc>().state;
+
     return Scaffold(
       appBar: CustomAppBar(
         title: localizations.notificationScreenTitle,
         action: [
-          data.isNullOrEmpty
+          notifications.isNullOrEmpty
               ? const SizedBox.shrink()
               : PopupMenuButton(
-                offset: const Offset(1, 40),
-                menuPadding: PaddingValue.small,
-                padding: PaddingValue.zero,
-                onSelected: (value) {
-                  if (value == localizations.readallValue) {
-                    context.read<NotificationListBloc>().add(
-                      ReadAllNotificationEvent(() {
-                        showSuccessMessage(context: context, content: localizations.allNotificationReadSuccessfully);
-                      }),
-                    );
-                  } else {
-                    onDeleteNotification(
-                      isAllNotificationDelete: true,
-                      context,
-                      onTap: () {
-                        context.pop();
-                        context.read<NotificationListBloc>().add(
-                          DeleteAllNotificationEvent(() {
-                            showSuccessMessage(
-                              context: context,
-                              content: localizations.allNotificationDeleteSuccessfully,
-                            );
-                          }),
-                        );
-                      },
-                    );
-                  }
-                },
-                borderRadius: ShapeBorderRadius.small,
-                style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.zero)),
-                itemBuilder: (context) {
-                  return [
-                    PopupMenuItem(
-                      value: localizations.readallValue,
-                      height: 40,
-                      child: Text(localizations.readAllLabel, style: context.textTheme.bodyMedium),
-                    ),
-                    PopupMenuItem(
-                      value: localizations.deleteallValue,
-                      height: 40,
-                      child: Text(localizations.deleteAllLabel, style: context.textTheme.bodyMedium),
-                    ),
-                  ];
-                },
-              ),
+                  offset: const Offset(1, 40),
+                  menuPadding: PaddingValue.small,
+                  padding: PaddingValue.zero,
+                  iconColor: context.colorScheme.onSurface,
+                  color: context.colorScheme.surfaceContainerHighest,
+                  onSelected: (value) {
+                    if (value == localizations.readallValue) {
+                      context.read<NotificationListBloc>().add(
+                        ReadAllNotificationEvent(() {
+                          showSuccessMessage(context: context, content: localizations.allNotificationReadSuccessfully);
+                        }),
+                      );
+                    } else {
+                      onDeleteNotification(
+                        isAllNotificationDelete: true,
+                        context,
+                        onTap: () {
+                          context.pop();
+                          context.read<NotificationListBloc>().add(
+                            DeleteAllNotificationEvent(() {
+                              showSuccessMessage(
+                                context: context,
+                                content: localizations.allNotificationDeleteSuccessfully,
+                              );
+                            }),
+                          );
+                        },
+                      );
+                    }
+                  },
+                  borderRadius: ShapeBorderRadius.small,
+                  style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.zero)),
+                  itemBuilder: (context) {
+                    return [
+                      PopupMenuItem(
+                        value: localizations.readallValue,
+                        height: 40,
+                        child: Text(
+                          localizations.readAllLabel,
+                          style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.onSurface),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: localizations.deleteallValue,
+                        height: 40,
+                        child: Text(
+                          localizations.deleteAllLabel,
+                          style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.onSurface),
+                        ),
+                      ),
+                    ];
+                  },
+                ),
         ],
       ),
-      body:
-          showPlaceholders
-              ? EmptyStateView<NotificationListBloc>(
-                onRetry: () {},
+      body: (notifications.isEmpty || state.loading)
+          ? SafeArea(
+              child: EmptyStateView<NotificationListBloc>(
+                loadingWidget: ListView.separated(
+                  separatorBuilder: (context, index) => const Gap(Spacing.large),
+                  padding: PaddingValue.large,
+                  itemCount: 20,
+                  physics: const NeverScrollableScrollPhysics(),
+                  shrinkWrap: true,
+                  itemBuilder: (c, _) => const _NotificationItemShimmer(),
+                ),
+                onRetry: () => context.read<NotificationListBloc>().add(const FetchPaginationList()),
                 placeholder: SafeArea(
                   minimum: const EdgeInsets.all(Spacing.xLarge),
                   child: EmptyDataView(
@@ -114,90 +132,110 @@ class _NotificationListView extends StatelessWidget {
                     description: localizations.emptyNotificationsDescription,
                   ),
                 ),
-              )
-              : SafeArea(
-                child: Scrollbar(
-                  child: RefreshIndicator(
-                    displacement: mediaQueryPadding.top + Spacing.small,
-                    onRefresh: () {
-                      context.read<NotificationListBloc>().add(const RefreshPaginationList());
-                      return Future.value();
-                    },
-                    child: LoadMoreListener(
-                      onScrollToEnd: () => context.read<NotificationListBloc>().add(const LoadMorePaginationList()),
-                      child: Builder(
-                        builder: (context) {
-                          final notifications = context.select<NotificationListBloc, List<NotificationData>>(
-                            (value) => value.state.data,
-                          );
-
-                          return CustomScrollView(
-                            slivers: [
-                              const SliverGap(Spacing.normal),
-                              _SliverNotificationList(
-                                itemCount: notifications.length,
-                                itemBuilder:
-                                    (context, index) => _NotificationItemView(data: notifications[index], index: index),
+              ),
+            )
+          : SafeArea(
+              child: Scrollbar(
+                child: RefreshIndicator(
+                  displacement: mediaQueryPadding.top + Spacing.small,
+                  onRefresh: () {
+                    context.read<NotificationListBloc>().add(const RefreshPaginationList());
+                    return Future.value();
+                  },
+                  child: LoadMoreListener(
+                    onScrollToEnd: () => context.read<NotificationListBloc>().add(const LoadMorePaginationList()),
+                    child: Builder(
+                      builder: (context) {
+                        final groupedList = groupNotifications(notifications);
+                        return CustomScrollView(
+                          slivers: [
+                            const SliverGap(Spacing.large),
+                            for (final group in groupedList) ...[
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: const EdgeInsetsGeometry.symmetric(
+                                    horizontal: Spacing.large,
+                                    vertical: Spacing.xSmall,
+                                  ),
+                                  child: Text(group.label, style: context.textTheme.labelLarge),
+                                ),
                               ),
-                              Builder(
-                                builder: (context) {
-                                  final loading = context.select<NotificationListBloc, bool>(
-                                    (value) => value.state.loading,
-                                  );
-
-                                  return SliverVisibility(
-                                    visible: loading,
-                                    sliver: SliverMainAxisGroup(
-                                      slivers: <Widget>[
-                                        if (notifications.isNotEmpty) const SliverGap(Spacing.normal),
-                                        _SliverNotificationList(
-                                          itemCount: 10,
-                                          itemBuilder: (context, index) => const _NotificationItemShimmer(),
-                                        ),
-                                      ],
+                              SliverList.builder(
+                                itemCount: group.items.length,
+                                itemBuilder: (context, index) {
+                                  final data = group.items[index];
+                                  final timeAgo = data.createdAt?.toLocalString().timeAgoLabel ?? '';
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: Spacing.large,
+                                      vertical: Spacing.xSmall,
                                     ),
+                                    child: _NotificationItemView(data: data, index: index, timeAgo: timeAgo),
                                   );
                                 },
                               ),
-                              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
                             ],
-                          );
-                        },
-                      ),
+                            Builder(
+                              builder: (context) {
+                                final loading = context.select<NotificationListBloc, bool>(
+                                  (value) => value.state.loading,
+                                );
+                                final reachAtEnd = context.select<NotificationListBloc, bool>(
+                                  (value) => value.state.reachAtEnd,
+                                );
+
+                                final showLoaderMore = loading && !reachAtEnd && notifications.isNotEmpty;
+
+                                return SliverVisibility(
+                                  visible: showLoaderMore,
+                                  sliver: const SliverMainAxisGroup(
+                                    slivers: [
+                                      SliverPadding(
+                                        padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                                        sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                            const SliverGap(Spacing.normal),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
               ),
+            ),
     );
   }
 }
 
-class _SliverNotificationList extends StatelessWidget {
-  const _SliverNotificationList({required this.itemCount, required this.itemBuilder});
+class NotificationGroup {
+  final String label;
+  final List<NotificationData> items;
 
-  final int itemCount;
-  final NullableIndexedWidgetBuilder itemBuilder;
+  NotificationGroup({required this.label, required this.items});
+}
 
-  @override
-  Widget build(BuildContext context) {
-    return SliverSafeArea(
-      top: false,
-      bottom: false,
-      minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
-      sliver: SliverList.separated(
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
-        separatorBuilder: (context, index) => const Gap(Spacing.normal),
-      ),
-    );
+List<NotificationGroup> groupNotifications(List<NotificationData> notifications) {
+  final grouped = <String, List<NotificationData>>{};
+
+  for (final notification in notifications) {
+    final label = notification.createdAt?.toLocalString().creationLabel ?? '';
+    grouped.putIfAbsent(label, () => []).add(notification);
   }
+
+  return grouped.entries.map((e) => NotificationGroup(label: e.key, items: e.value)).toList();
 }
 
 class _NotificationItemView extends StatelessWidget {
-  const _NotificationItemView({required this.data, required this.index});
+  const _NotificationItemView({required this.data, required this.index, required this.timeAgo});
 
   final NotificationData data;
   final int index;
+  final String timeAgo;
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +243,9 @@ class _NotificationItemView extends StatelessWidget {
     final notificationType = NotificationType.values.firstWhereOrNull(
       (element) => element.value == data.notificationType,
     );
-    final tasksStatus = TasksStatus.values.firstWhereOrNull((element) => element.value == data.taskStatus);
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     String getNotificationTitle(int? type) {
       switch (type) {
         case 1:
@@ -215,153 +255,209 @@ class _NotificationItemView extends StatelessWidget {
         case 3:
           return l10n.taskStatusUpdated;
         case 4:
-          return 'Leave Applied';
+          return l10n.leaveApplied;
         case 5:
-          return 'Leave Approved';
+          return l10n.leaveApproved;
         case 6:
-          return 'Leave Rejected';
+          return l10n.leaveRejected;
         case 7:
-          return 'Scheduling Created';
+          return l10n.schedulingCreated;
+        case 8:
+          return l10n.complaintAdded;
+        case 10:
+          return l10n.support;
+        case 12:
+          return l10n.supportTicketClosed;
+        case 13:
+          return l10n.leaveAssigned;
         default:
-          return notificationType?.title ?? '';
+          return notificationType?.getLocalizedValue() ?? '';
       }
-    }
-
-    String dateRange = '';
-    if (data.notificationType == NotificationType.leaveApplied.value ||
-        data.notificationType == NotificationType.approveLeave.value ||
-        data.notificationType == NotificationType.rejectLeave.value) {
-      final dateFormat = DateFormat('MMMM dd, yyyy');
-      final startDate = DateTime.parse(data.leaves?.leaveDate?[0].date ?? '').toLocal();
-      final lastIndex = data.leaves?.leaveDate?.length ?? 0;
-      final endDate = DateTime.parse(data.leaves?.leaveDate?[lastIndex - 1].date ?? '').toLocal();
-      final isSameDate = startDate.isAtSameMomentAs(endDate);
-      dateRange =
-          isSameDate
-              ? dateFormat.format(startDate)
-              : '${dateFormat.format(startDate)} to ${dateFormat.format(endDate)}';
-    }
-    if (data.notificationType == NotificationType.taskSchedule.value) {
-      final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
-      final startDate = data.scheduledTask?.startDate?.toLocal() ?? DateTime.now();
-      final endDate = data.scheduledTask?.endDate?.toLocal() ?? DateTime.now();
-      final isSameDate = startDate.isAtSameMomentAs(endDate);
-      dateRange =
-          isSameDate
-              ? dateFormat.format(startDate)
-              : '${dateFormat.format(startDate)} to ${dateFormat.format(endDate)}';
     }
 
     String getNotificationMessage(NotificationData data, int? type) {
       switch (type) {
         case 1:
-          return 'Guard ${data.sender?.name} sent an emergency alert at ${data.address?.fullAddress}.';
+          return context.localizations.sosAlertAddress(
+            data.sender?.name ?? '',
+            data.message ?? '',
+            data.address?.fullAddress ?? context.localizations.unknownLocation,
+          );
         case 2:
-          return '${data.scheduledTask?.task?.title} task has been assign for you on $dateRange. Make sure to report before shift start.';
+          final dateFormat = DateFormat('dd-MM-yyyy', commonRepo.getLanguageCode());
+          final schedulingDate = dateFormat.format(data.scheduledTask?.startDate?.toLocal() ?? DateTime.now());
+          return context.localizations.assignedTheTask(
+            data.sender?.name?.capitalize ?? '',
+            data.scheduledTask?.task?.title ?? '',
+            data.scheduledTask?.task?.description ?? '',
+            schedulingDate,
+          );
         case 3:
-          return '${data.scheduledTask?.task?.title} by ${data.sender?.name} was marked as ${tasksStatus?.name} on ${data.createdAt?.toLocal().dateFormat('yyyy-MM-dd hh:mm a')}.';
+          final statusCode = data.taskStatus ?? data.scheduledTask?.status ?? 1;
+          final TasksStatus? statusText = TasksStatus.values.firstWhereOrNull((e) => e.value == statusCode);
+          return context.localizations.taskUpdatedByUser(
+            data.scheduledTask?.task?.title ?? '',
+            (statusText?.name) ?? context.localizations.updated,
+            data.sender?.name ?? '',
+          );
         case 4:
-          return '${data.sender?.name} have applied for leave from $dateRange. Waiting for approval.';
+          final totalDays = data.leaves?.totalDays.toRound ?? 0;
+          if (userType == UserType.sites) {
+            return context.localizations.leaveRequestSubmitted(data.sender?.name?.capitalize ?? '', totalDays);
+          } else {
+            return context.localizations.totalDaysLeaveRequestSubmitted(data.sender?.name?.capitalize ?? '', totalDays);
+          }
         case 5:
-          return 'Your leave request from $dateRange has been approved.';
+          return context.localizations.leaveApprovedBy(data.leaves?.approvedBy?.name ?? '');
         case 6:
-          return 'Your leave request from $dateRange has been rejected.';
+          return context.localizations.leaveRejectedBy(data.leaves?.approvedBy?.name ?? '');
         case 7:
-          return 'Your duty has been scheduled on ${data.schedulings?.fromDate?.toLocalString('yyyy-MM-dd')} to ${data.schedulings?.toDate?.toLocalString('yyyy-MM-dd')} at ${data.schedulings?.site?.name ?? ''}.';
+          final fromDate = data.schedulings?.fromDate?.toLocalString('dd-MM-yyyy', commonRepo.getLanguageCode() ?? '');
+          final toDate = data.schedulings?.toDate?.toLocalString('dd-MM-yyyy', commonRepo.getLanguageCode() ?? '');
+          return context.localizations.schedulingAssigned(fromDate ?? '', toDate ?? '');
+        case 8:
+          return context.localizations.raisedAComplaint(
+            data.sender?.name?.capitalize ?? '',
+            data.complains?.subject ?? '',
+          );
+        case 10:
+          return context.localizations.supportTicketCreated(
+            data.sender?.name ?? '',
+            '${data.supportTicketDetails?.subject}',
+          );
+        case 12:
+          return context.localizations.supportTicketHasBeenClosed(
+            '${data.supportTicketDetails?.subject}',
+            data.sender?.name ?? '',
+          );
+        case 13:
+          final totalDays = data.leaves?.totalDays.toRound ?? 0;
+          return context.localizations.leaveOnYourBehalf(data.sender?.name ?? '', totalDays);
         default:
-          return notificationType?.title ?? '';
+          return notificationType?.getLocalizedValue() ?? '';
       }
     }
 
     final ThemeData(:colorScheme) = context.theme;
     return Center(
-      child: CommonCard(
-        borderRadius: ShapeBorderRadius.medium,
-        child: ClipRRect(
+      child: ConstrainedBox(
+        constraints: LayoutConstraints.medium,
+        child: CommonCard(
           borderRadius: ShapeBorderRadius.medium,
-          child: Slidable(
-            endActionPane: ActionPane(
-              extentRatio: 0.3,
-              motion: const ScrollMotion(),
-              children: [
-                SlidableAction(
-                  flex: 1,
-                  onPressed: (_) {
-                    onDeleteNotification(
-                      isAllNotificationDelete: false,
-                      context,
-                      onTap: () {
-                        context.pop();
-                        context.read<NotificationListBloc>().add(
-                          DeleteSingleNotificationEvent(() {
-                            showSuccessMessage(
-                              context: context,
-                              content: AppLocalizations.of(context).notificationDeleteSuccessfully,
-                            );
-                          }, data.id ?? ''),
-                        );
-                      },
-                    );
-                  },
-                  backgroundColor: colorScheme.error,
-                  foregroundColor: colorScheme.onPrimary,
-                  icon: Icons.delete,
-                  label: AppLocalizations.of(context).delete,
-                ),
-              ],
-            ),
-            child: ListTile(
-              onTap: () {
-                onTap(context);
-                if (!(data.isRead ?? false)) {
-                  context.read<NotificationListBloc>().add(
-                    ReadSingleNotificationEvent(data.id ?? '', () {
-                      showSuccessMessage(
-                        context: context,
-                        content: AppLocalizations.of(context).notificationReadSuccessfully,
+          child: ClipRRect(
+            borderRadius: ShapeBorderRadius.medium,
+            child: Slidable(
+              endActionPane: ActionPane(
+                extentRatio: 0.3,
+                motion: const ScrollMotion(),
+                children: [
+                  SlidableAction(
+                    flex: 1,
+                    onPressed: (_) {
+                      onDeleteNotification(
+                        isAllNotificationDelete: false,
+                        context,
+                        onTap: () {
+                          context.pop();
+                          context.read<NotificationListBloc>().add(
+                            DeleteSingleNotificationEvent(() {
+                              showSuccessMessage(context: context, content: l10n.notificationDeleteSuccessfully);
+                            }, data.id ?? ''),
+                          );
+                        },
                       );
-                    }, index),
-                  );
-                }
-              },
-              leading:
-                  data.sender?.profileImage != null && !data.sender!.profileImage.isNullOrEmpty
-                      ? Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: colorScheme.onSecondaryContainer),
-                        ),
-                        child: ClipOval(
-                          child: NetworkImageBuilder(
-                            imageUrl:
-                                '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${data.sender?.profileImage}',
-                            fit: BoxFit.cover,
-                            height: 48,
-                            width: 48,
-                            placeholderBuilder: (context) => const UserAvatar(),
+                    },
+                    backgroundColor: colorScheme.error,
+                    foregroundColor: colorScheme.onPrimary,
+                    icon: Icons.delete,
+                    label: l10n.delete,
+                  ),
+                ],
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  border: !(data.isRead ?? false)
+                      ? Border(
+                          right: BorderSide(
+                            color: colorScheme.primary, // or Colors.blue
+                            width: 4.0,
+                          ),
+                        )
+                      : null,
+                ),
+                child: InkWell(
+                  onTap: () {
+                    onTap(context);
+                    if (!(data.isRead ?? false)) {
+                      context.read<NotificationListBloc>().add(
+                        ReadSingleNotificationEvent(data.id ?? '', () {}, index),
+                      );
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Spacing.medium, vertical: Spacing.small),
+                    child: Row(
+                      children: [
+                        data.sender?.profileImage != null && !data.sender!.profileImage.isNullOrEmpty
+                            ? Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: colorScheme.onSecondaryContainer),
+                                ),
+                                child: ClipOval(
+                                  child: NetworkImageBuilder(
+                                    imageUrl:
+                                        '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${data.sender?.profileImage}',
+                                    fit: BoxFit.cover,
+                                    height: 48,
+                                    width: 48,
+                                    placeholderBuilder: (context) => const UserAvatar(),
+                                  ),
+                                ),
+                              )
+                            : CircleAvatar(
+                                radius: 24,
+                                child: Text(
+                                  (data.sender?.name ?? '').toDefaultProfile(),
+                                  style: TextStyle(color: colorScheme.onPrimary),
+                                ),
+                              ),
+                        const Gap(Spacing.medium),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(getNotificationTitle(notificationType?.value), style: context.textTheme.titleMedium),
+                              const Gap(Spacing.xSmall),
+                              ReadMoreText(
+                                getNotificationMessage(data, notificationType?.value),
+                                trimMode: TrimMode.Line,
+                                trimLines: 2,
+                                trimCollapsedText: l10n.readMore,
+                                trimExpandedText: l10n.readLess,
+                                style: TextStyle(color: colorScheme.onPrimaryContainer),
+                                lessStyle: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                                moreStyle: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                                readOnTap: () {
+                                  if (!(data.isRead ?? false)) {
+                                    context.read<NotificationListBloc>().add(
+                                      ReadSingleNotificationEvent(data.id ?? '', () {}, index),
+                                    );
+                                  }
+                                },
+                              ),
+                            ],
                           ),
                         ),
-                      )
-                      : CircleAvatar(
-                        radius: 24,
-                        child: Text(
-                          (data.sender?.name ?? '').toDefaultProfile(),
-                          style: TextStyle(color: colorScheme.onPrimary),
+                        const Gap(Spacing.small),
+                        Text(
+                          data.createdAt?.toLocalString().timeAgoLabel ?? '',
+                          style: context.textTheme.bodySmall?.copyWith(color: colorScheme.onSurface, fontSize: 11),
                         ),
-                      ),
-              trailing: (data.isRead ?? false) ? null : CircleAvatar(radius: 4, backgroundColor: colorScheme.primary),
-              contentPadding: const EdgeInsets.symmetric(horizontal: Spacing.medium, vertical: Spacing.none),
-              titleAlignment: ListTileTitleAlignment.titleHeight,
-              title: Text(getNotificationTitle(notificationType?.value), style: context.textTheme.titleMedium),
-              subtitle: ReadMoreText(
-                getNotificationMessage(data, notificationType?.value),
-                trimMode: TrimMode.Line,
-                trimLines: 2,
-                trimCollapsedText: AppLocalizations.of(context).readMore,
-                trimExpandedText: AppLocalizations.of(context).readLess,
-                style: TextStyle(color: colorScheme.onPrimaryContainer),
-                lessStyle: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                moreStyle: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -391,8 +487,20 @@ class _NotificationItemView extends StatelessWidget {
       case NotificationType.rejectLeave:
         context.push('${context.currentPath}/leave');
         break;
+      case NotificationType.leaveAppliedOnBehalf:
+        context.push('${context.currentPath}/leave');
+        break;
       case NotificationType.schedulingCreated:
         context.push('${context.currentPath}/shift-list');
+        break;
+      case NotificationType.createSupportTicket:
+        context.push('${context.currentPath}/ticket-list');
+      case NotificationType.complain:
+        context.push('${context.currentPath}/complaint');
+
+      case NotificationType.supportTicketChat:
+      case NotificationType.supportTicketClose:
+        context.push('${context.currentPath}/ticket-list');
         break;
     }
   }

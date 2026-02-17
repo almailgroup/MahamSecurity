@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:common_extensions/common_extensions.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,30 +6,34 @@ import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/logic/release_salary_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/logic/release_salary_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 base class ReleaseSalaryBloc extends BaseBloc<ReleaseSalaryEvent, ReleaseSalaryState> {
   ReleaseSalaryBloc({
     required UserRepository userRepository,
+    required GuardRepository guardRepository,
     required LocalStorageService localStorageService,
     required AppEnvironment appEnvironment,
     this.args,
   }) : _userRepository = userRepository,
        _localStorageService = localStorageService,
        _appEnvironment = appEnvironment,
+       _guardRepository = guardRepository,
        super(ReleaseSalaryState(args: args)) {
     on<GetMonthlyPayrollEvent>(getMonthlyPayroll);
     on<MonthEvent>(monthOnChanges);
     on<YearEvent>(yearOnChanges);
     on<MonthYearEvent>(monthYearSelected);
     on<DownloadPaySlipEvent>(transactionInvoice);
+    on<GetOneGuardEvent>(getGuardOne);
   }
 
   final UserRepository _userRepository;
+  final GuardRepository _guardRepository;
   final ReleaseSalaryArgs? args;
   late final Dio _dio = Dio();
   final LocalStorageService _localStorageService;
@@ -51,6 +54,19 @@ base class ReleaseSalaryBloc extends BaseBloc<ReleaseSalaryEvent, ReleaseSalaryS
     }
   }
 
+  Future<void> getGuardOne(GetOneGuardEvent event, Emitter<ReleaseSalaryState> emit) async {
+    emit(state.copyWith(isLoading: true));
+    try {
+      final result = await processRequest(() => _guardRepository.getGuardOne(guardId: args?.guardId ?? ''));
+      if (result != null) {
+        emit(state.copyWith(guardResponseData: result,isLoading: false));
+      }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+      emit(state.copyWith(isLoading: false));
+    }
+  }
+
   void monthOnChanges(MonthEvent event, Emitter<ReleaseSalaryState> emit) {
     emit(state.copyWith(monthValue: event.value));
   }
@@ -61,7 +77,6 @@ base class ReleaseSalaryBloc extends BaseBloc<ReleaseSalaryEvent, ReleaseSalaryS
 
   void monthYearSelected(MonthYearEvent event, Emitter<ReleaseSalaryState> emit) {
     final month = Month.values.firstWhereOrNull((element) => element.value == DateTime.now().month - 1)?.label;
-    Log.debug('month222===>$month');
     emit(state.copyWith(yearValue: DateTime.now().year.toString(), monthValue: month));
   }
 

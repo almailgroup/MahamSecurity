@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:security_saas/src/data/model/slips_details_model.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/no_data_widget.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -50,14 +50,20 @@ class PaySlipDetailsRow extends StatelessWidget {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Text(title, style: context.textTheme.labelLarge), Text(titleValue)],
+            children: [
+              Text(title, style: context.textTheme.labelLarge),
+              Text(titleValue),
+            ],
           ),
         ),
         const Gap(Spacing.xSmall),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Text(subTitle, style: context.textTheme.labelLarge), Text(subTitleValue)],
+            children: [
+              Text(subTitle, style: context.textTheme.labelLarge),
+              Text(subTitleValue),
+            ],
           ),
         ),
       ],
@@ -70,6 +76,7 @@ class ReleaseSalaryContain extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return Column(
       children: [
         BlocSelector<
@@ -85,7 +92,10 @@ class ReleaseSalaryContain extends StatelessWidget {
               }
               return Center(
                 child: Column(
-                  children: [Gap(context.height / 4), NoDataWidget(title: AppLocalizations.of(context).noPaySlipFound)],
+                  children: [
+                    Gap(context.height / 4),
+                    NoDataWidget(title: l10n.noPayslipsData, subTitle: l10n.thePayslipForThisMonthIsNotAvailable),
+                  ],
                 ),
               );
             }
@@ -99,7 +109,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${AppLocalizations.of(context).payslip} $month ${state.args?.year}',
+                        '${l10n.payslip} $month ${state.args?.year}',
                         style: context.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       // const CommonDivider(paddingSize: Spacing.medium),
@@ -112,10 +122,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Expanded(
-                            child: GuardColumn(
-                              title: AppLocalizations.of(context).email,
-                              subTitle: state.data?.guard?.email ?? '',
-                            ),
+                            child: GuardColumn(title: l10n.email, subTitle: state.data?.guard?.email ?? ''),
                           ),
                         ],
                       ),
@@ -124,14 +131,11 @@ class ReleaseSalaryContain extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Expanded(
-                            child: GuardColumn(
-                              title: AppLocalizations.of(context).mobile,
-                              subTitle: state.data?.guard?.mobile ?? '',
-                            ),
+                            child: GuardColumn(title: l10n.mobile, subTitle: state.data?.guard?.mobile ?? ''),
                           ),
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).accountHolder,
+                              title: l10n.accountHolder,
                               subTitle: state.data?.bankDetails?.accountHolderName ?? '',
                             ),
                           ),
@@ -142,27 +146,21 @@ class ReleaseSalaryContain extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Expanded(
-                            child: GuardColumn(
-                              title: AppLocalizations.of(context).bankName,
-                              subTitle: state.data?.bankDetails?.bankName ?? '',
-                            ),
+                            child: GuardColumn(title: l10n.bankName, subTitle: state.data?.bankDetails?.bankName ?? ''),
                           ),
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).bankSwiftCode,
+                              title: l10n.bankSwiftCode,
                               subTitle: state.data?.bankDetails?.swiftCode ?? '',
                             ),
                           ),
                         ],
                       ),
                       const Gap(Spacing.small),
-                      GuardColumn(
-                        title: AppLocalizations.of(context).accountNo,
-                        subTitle: state.data?.bankDetails?.accountNumber ?? '',
-                      ),
+                      GuardColumn(title: l10n.accountNo, subTitle: state.data?.bankDetails?.accountNumber ?? ''),
                       const CommonDivider(paddingSize: Spacing.medium),
                       Text(
-                        AppLocalizations.of(context).salaryDetails,
+                        l10n.salaryDetails,
                         style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const CommonDivider(paddingSize: Spacing.medium),
@@ -171,7 +169,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).actualPayableDays,
+                              title: l10n.actualPayableDays,
                               subTitle: '${state.data?.totalPresentDays ?? ''}',
                               style: context.textTheme.bodyMedium?.copyWith(
                                 color: context.colorScheme.surfaceContainerHigh,
@@ -182,7 +180,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                           const Gap(Spacing.xSmall),
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).holidays,
+                              title: l10n.holidays,
                               subTitle: '${state.data?.totalHolidays ?? ''}',
                               style: context.textTheme.bodyMedium?.copyWith(
                                 color: context.colorScheme.surfaceContainerHigh,
@@ -197,7 +195,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).totalWorkingDays,
+                              title: l10n.totalWorkingDays,
                               subTitle: '${state.data?.totalWorkingDays ?? ''}',
                               style: context.textTheme.bodyMedium?.copyWith(
                                 color: context.colorScheme.surfaceContainerHigh,
@@ -208,7 +206,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                           const Gap(Spacing.xSmall),
                           Expanded(
                             child: GuardColumn(
-                              title: AppLocalizations.of(context).lossOfPayDays,
+                              title: l10n.lossOfPayDays,
                               subTitle: '${state.data?.leaves?.unpaid ?? ''}',
                               style: context.textTheme.bodyMedium?.copyWith(
                                 color: context.colorScheme.surfaceContainerHigh,
@@ -219,39 +217,21 @@ class ReleaseSalaryContain extends StatelessWidget {
                         ],
                       ),
                       const CommonDivider(paddingSize: Spacing.medium),
-                      Text(
-                        AppLocalizations.of(context).earnings,
-                        style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                      ),
+                      Text(l10n.earnings, style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                       const CommonDivider(paddingSize: Spacing.medium),
-                      EarningRow(
-                        title: AppLocalizations.of(context).basicWage,
-                        subTitle: '${state.data?.basicWage ?? ' - '}',
-                      ),
-                      EarningRow(
-                        title: AppLocalizations.of(context).grossWage,
-                        subTitle: '${state.data?.grossWage ?? ''}',
-                      ),
-                      EarningRow(title: AppLocalizations.of(context).netWage, subTitle: '${state.data?.netWage ?? ''}'),
-                      EarningRow(
-                        title: AppLocalizations.of(context).presentdaysWage,
-                        subTitle: '${state.data?.presentDaysWage ?? ''}',
-                      ),
-                      EarningRow(
-                        title: AppLocalizations.of(context).overtimeAmount,
-                        subTitle: '${state.data?.overtimeAmount ?? ''}',
-                      ),
-                      EarningRow(title: AppLocalizations.of(context).bonus, subTitle: '${state.data?.bonus ?? ''}'),
-                      EarningRow(
-                        title: AppLocalizations.of(context).leaveDeduction,
-                        subTitle: '${state.data?.leaveDeductions ?? ''}',
-                      ),
+                      EarningRow(title: l10n.basicWage, subTitle: '${state.data?.basicWage ?? ' - '}'),
+                      EarningRow(title: l10n.grossWage, subTitle: '${state.data?.grossWage ?? ''}'),
+                      EarningRow(title: l10n.netWage, subTitle: '${state.data?.netWage ?? ''}'),
+                      EarningRow(title: l10n.presentdaysWage, subTitle: '${state.data?.presentDaysWage ?? ''}'),
+                      EarningRow(title: l10n.overtimeAmount, subTitle: '${state.data?.overtimeAmount ?? ''}'),
+                      EarningRow(title: l10n.bonus, subTitle: '${state.data?.bonus ?? ''}'),
+                      EarningRow(title: l10n.leaveDeduction, subTitle: '${state.data?.leaveDeductions ?? ''}'),
                       const Gap(Spacing.medium),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '${AppLocalizations.of(context).payableSalary}:',
+                            '${l10n.payableSalary}:',
                             style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           Text(
@@ -267,15 +247,15 @@ class ReleaseSalaryContain extends StatelessWidget {
                 LinkText(
                   spans: [
                     TextSpan(
-                      text: '*${AppLocalizations.of(context).note}: ',
+                      text: '*${l10n.note}: ',
                       style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     TextSpan(
-                      text: '${AppLocalizations.of(context).allAmountsDisplayedInThisPayslipAreIn} ',
+                      text: '${l10n.allAmountsDisplayedInThisPayslipAreIn} ',
                       style: context.textTheme.bodyMedium,
                     ),
                     TextSpan(
-                      text: AppLocalizations.of(context).usd,
+                      text: l10n.usd,
                       style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                     ),
                   ],

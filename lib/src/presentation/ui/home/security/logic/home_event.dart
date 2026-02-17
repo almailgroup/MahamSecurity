@@ -4,10 +4,6 @@ sealed class HomeEvent {
   const HomeEvent();
 }
 
-class TimerTicked extends HomeEvent {
-  const TimerTicked();
-}
-
 class CurrentLocation extends HomeEvent {
   final bool isGuardType;
   final Position? position;
@@ -38,4 +34,12 @@ final class TodayShiftListEvent extends HomeEvent {
 
 final class GetDashboardData extends HomeEvent {
   GetDashboardData();
+}
+
+class IsLocationPermission extends HomeEvent {
+  const IsLocationPermission();
+}
+
+class CheckLocationService extends HomeEvent {
+  const CheckLocationService();
 }

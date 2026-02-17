@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
@@ -154,20 +155,26 @@ class _AddPayrollFormState extends State<AddPayrollForm> {
                   readOnly: true,
                   hintText: localizations.selectGuard,
                   onTap: () async {
-                    context
-                        .push(
-                          '${context.currentPath}/common-list',
-                          extra: CommonListArgs(data: items, title: AppLocalizations.of(context).guardList, selectedItem: guardValue.value),
-                        )
-                        .then((value) async {
-                          if (value != null) {
-                            if (context.mounted) {
-                              _basicWageFocusNode.requestFocus();
-                              context.read<AddPayrollCubit>().onGuardChanged(value.toString());
-                              _guardController.text = value.toString();
+                    if (widget.args.moduleType != FormActionType.edit.value) {
+                      context
+                          .push(
+                            '${context.currentPath}/common-list',
+                            extra: CommonListArgs(
+                              data: items,
+                              title: AppLocalizations.of(context).guardList,
+                              selectedItem: guardValue.value,
+                            ),
+                          )
+                          .then((value) async {
+                            if (value != null) {
+                              if (context.mounted) {
+                                _basicWageFocusNode.requestFocus();
+                                context.read<AddPayrollCubit>().onGuardChanged(value.toString());
+                                _guardController.text = value.toString();
+                              }
                             }
-                          }
-                        });
+                          });
+                    }
                   },
 
                   textInputAction: TextInputAction.next,
@@ -180,177 +187,173 @@ class _AddPayrollFormState extends State<AddPayrollForm> {
           /// Basic Wage
           BlocSelector<AddPayrollCubit, AddPayrollState, ExtraInput>(
             selector: (state) => state.basicWage,
-            builder:
-                (context, basicWage) => InputFieldDecoration(
-                  labelText: localizations.basicWageTitle,
-                  child: CommonTextField(
-                    controller: _basicWageController,
-                    focusNode: _basicWageFocusNode,
-                    hintText: localizations.pleaseEnterBasicWage,
-                    textInputAction: TextInputAction.next,
-                    keyboardType: TextInputType.number,
-                    errorText: basicWage.getErrorMessage(context),
-                    onChanged: (value) => context.read<AddPayrollCubit>().onBasicWageChanged(value),
-                    onEditingComplete: () => _grossWageFocusNode.requestFocus(),
-                  ),
-                ),
+            builder: (context, basicWage) => InputFieldDecoration(
+              labelText: localizations.basicWageTitle,
+              child: CommonTextField(
+                controller: _basicWageController,
+                focusNode: _basicWageFocusNode,
+                hintText: localizations.pleaseEnterBasicWage,
+                textInputAction: TextInputAction.next,
+                keyboardType: TextInputType.number,
+                inputFormatters: [LengthLimitingTextInputFormatter(8)],
+                errorText: basicWage.getErrorMessage(context),
+                onChanged: (value) => context.read<AddPayrollCubit>().onBasicWageChanged(value),
+                onEditingComplete: () => _grossWageFocusNode.requestFocus(),
+              ),
+            ),
           ),
 
           /// Gross Wage
           BlocSelector<AddPayrollCubit, AddPayrollState, ExtraInput>(
             selector: (state) => state.grossWage,
-            builder:
-                (context, grossWage) => InputFieldDecoration(
-                  labelText: localizations.grossWageTitle,
-                  child: CommonTextField(
-                    controller: _grossWageController,
-                    focusNode: _grossWageFocusNode,
-                    hintText: localizations.pleaseEnterGrossWage,
-                    textInputAction: TextInputAction.next,
-                    keyboardType: TextInputType.number,
-                    errorText: grossWage.getErrorMessage(context),
-                    onChanged: (value) => context.read<AddPayrollCubit>().onGrossWageChanged(value),
+            builder: (context, grossWage) => InputFieldDecoration(
+              labelText: localizations.grossWageTitle,
+              child: CommonTextField(
+                controller: _grossWageController,
+                focusNode: _grossWageFocusNode,
+                hintText: localizations.pleaseEnterGrossWage,
+                textInputAction: TextInputAction.next,
+                keyboardType: TextInputType.number,
+                inputFormatters: [LengthLimitingTextInputFormatter(8)],
+                errorText: grossWage.getErrorMessage(context),
+                onChanged: (value) => context.read<AddPayrollCubit>().onGrossWageChanged(value),
 
-                    onEditingComplete: () => _netWageFocusNode.requestFocus(),
-                  ),
-                ),
+                onEditingComplete: () => _netWageFocusNode.requestFocus(),
+              ),
+            ),
           ),
 
           /// Net Wage
           BlocSelector<AddPayrollCubit, AddPayrollState, ExtraInput>(
             selector: (state) => state.netWage,
-            builder:
-                (context, netWage) => InputFieldDecoration(
-                  labelText: localizations.netWageTitle,
-                  child: CommonTextField(
-                    controller: _netWageController,
-                    focusNode: _netWageFocusNode,
-                    hintText: localizations.pleaseEnterNetWage,
-                    textInputAction: TextInputAction.next,
-                    keyboardType: TextInputType.number,
-                    errorText: netWage.getErrorMessage(context),
-                    onChanged: (value) => context.read<AddPayrollCubit>().onNetWageChanged(value),
+            builder: (context, netWage) => InputFieldDecoration(
+              labelText: localizations.netWageTitle,
+              child: CommonTextField(
+                controller: _netWageController,
+                focusNode: _netWageFocusNode,
+                inputFormatters: [LengthLimitingTextInputFormatter(8)],
+                hintText: localizations.pleaseEnterNetWage,
+                textInputAction: TextInputAction.next,
+                keyboardType: TextInputType.number,
+                errorText: netWage.getErrorMessage(context),
+                onChanged: (value) => context.read<AddPayrollCubit>().onNetWageChanged(value),
 
-                    onEditingComplete: () => _hourlyWageFocusNode.requestFocus(),
-                  ),
-                ),
+                onEditingComplete: () => _hourlyWageFocusNode.requestFocus(),
+              ),
+            ),
           ),
 
           /// Hourly Wage
           BlocSelector<AddPayrollCubit, AddPayrollState, ExtraInput>(
             selector: (state) => state.hourlyWage,
-            builder:
-                (context, hourlyWage) => InputFieldDecoration(
-                  labelText: localizations.hourlyWage,
-                  child: CommonTextField(
-                    controller: _hourlyWageController,
-                    focusNode: _hourlyWageFocusNode,
-                    hintText: localizations.pleaseEnterHourlyWage,
-                    textInputAction: TextInputAction.next,
-                    keyboardType: TextInputType.number,
-                    errorText: hourlyWage.getErrorMessage(context),
-                    onChanged: (value) => context.read<AddPayrollCubit>().onHourlyWageChanged(value),
+            builder: (context, hourlyWage) => InputFieldDecoration(
+              labelText: localizations.hourlyWage,
+              child: CommonTextField(
+                controller: _hourlyWageController,
+                focusNode: _hourlyWageFocusNode,
+                inputFormatters: [LengthLimitingTextInputFormatter(8)],
+                hintText: localizations.pleaseEnterHourlyWage,
+                textInputAction: TextInputAction.next,
+                keyboardType: TextInputType.number,
+                errorText: hourlyWage.getErrorMessage(context),
+                onChanged: (value) => context.read<AddPayrollCubit>().onHourlyWageChanged(value),
 
-                    onEditingComplete: () => _overTimeWageFocusNode.requestFocus(),
-                  ),
-                ),
+                onEditingComplete: () => _overTimeWageFocusNode.requestFocus(),
+              ),
+            ),
           ),
 
           /// Overtime Wage
           BlocSelector<AddPayrollCubit, AddPayrollState, ExtraInput>(
             selector: (state) => state.overTimeWage,
-            builder:
-                (context, overTimeWage) => InputFieldDecoration(
-                  labelText: localizations.overTimeWageTitle,
-                  child: CommonTextField(
-                    controller: _overTimeWageController,
-                    focusNode: _overTimeWageFocusNode,
-                    hintText: localizations.pleaseEnterOvertimeWage,
-                    textInputAction: TextInputAction.next,
-                    keyboardType: TextInputType.number,
-                    errorText: overTimeWage.getErrorMessage(context),
-                    onChanged: (value) => context.read<AddPayrollCubit>().onOverTimeWageChanged(value),
-                    onEditingComplete: () => _bankAccountNumberFocusNode.requestFocus(),
-                  ),
-                ),
+            builder: (context, overTimeWage) => InputFieldDecoration(
+              labelText: localizations.overTimeWageTitle,
+              child: CommonTextField(
+                controller: _overTimeWageController,
+                focusNode: _overTimeWageFocusNode,
+                hintText: localizations.pleaseEnterOvertimeWage,
+                inputFormatters: [LengthLimitingTextInputFormatter(8)],
+                textInputAction: TextInputAction.next,
+                keyboardType: TextInputType.number,
+                errorText: overTimeWage.getErrorMessage(context),
+                onChanged: (value) => context.read<AddPayrollCubit>().onOverTimeWageChanged(value),
+                onEditingComplete: () => _bankAccountNumberFocusNode.requestFocus(),
+              ),
+            ),
           ),
 
           /// Bank Account Number
           BlocSelector<AddPayrollCubit, AddPayrollState, ExtraInput>(
             selector: (state) => state.bankAccountNumber,
-            builder:
-                (context, bankAccountNumber) => InputFieldDecoration(
-                  labelText: localizations.bankAccountNumber,
-                  child: CommonTextField(
-                    controller: _bankAccountNumberController,
-                    focusNode: _bankAccountNumberFocusNode,
-                    hintText: localizations.pleaseEnterBankAccountNumber,
-                    textInputAction: TextInputAction.next,
-                    keyboardType: TextInputType.text,
-                    // inputFormatters: [LengthLimitingTextInputFormatter(16)],
-                    errorText: bankAccountNumber.getErrorMessage(context),
-                    onChanged: (value) => context.read<AddPayrollCubit>().onBankAccountNumberChanged(value),
-                    onEditingComplete: () => _bankAccountHolderNameFocusNode.requestFocus(),
-                  ),
-                ),
+            builder: (context, bankAccountNumber) => InputFieldDecoration(
+              labelText: localizations.bankAccountNumber,
+              child: CommonTextField(
+                controller: _bankAccountNumberController,
+                focusNode: _bankAccountNumberFocusNode,
+                hintText: localizations.pleaseEnterBankAccountNumber,
+                textInputAction: TextInputAction.next,
+                keyboardType: TextInputType.text,
+                // inputFormatters: [LengthLimitingTextInputFormatter(16)],
+                errorText: bankAccountNumber.getErrorMessage(context),
+                onChanged: (value) => context.read<AddPayrollCubit>().onBankAccountNumberChanged(value),
+                onEditingComplete: () => _bankAccountHolderNameFocusNode.requestFocus(),
+              ),
+            ),
           ),
 
           /// Bank Account Holder Name
           BlocSelector<AddPayrollCubit, AddPayrollState, ExtraInput>(
             selector: (state) => state.bankAccountHolderName,
-            builder:
-                (context, bankAccountHolderName) => InputFieldDecoration(
-                  labelText: localizations.bankAccountHolderName,
-                  child: CommonTextField(
-                    controller: _bankAccountHolderNameController,
-                    focusNode: _bankAccountHolderNameFocusNode,
-                    hintText: localizations.pleaseEnterAccountHolderName,
-                    textInputAction: TextInputAction.next,
-                    keyboardType: TextInputType.text,
-                    errorText: bankAccountHolderName.getErrorMessage(context),
-                    onChanged: (value) => context.read<AddPayrollCubit>().onBankAccountHolderNameChanged(value),
+            builder: (context, bankAccountHolderName) => InputFieldDecoration(
+              labelText: localizations.bankAccountHolderName,
+              child: CommonTextField(
+                controller: _bankAccountHolderNameController,
+                focusNode: _bankAccountHolderNameFocusNode,
+                hintText: localizations.pleaseEnterAccountHolderName,
+                textInputAction: TextInputAction.next,
+                keyboardType: TextInputType.text,
+                errorText: bankAccountHolderName.getErrorMessage(context),
+                onChanged: (value) => context.read<AddPayrollCubit>().onBankAccountHolderNameChanged(value),
 
-                    onEditingComplete: () => _bankNameFocusNode.requestFocus(),
-                  ),
-                ),
+                onEditingComplete: () => _bankNameFocusNode.requestFocus(),
+              ),
+            ),
           ),
 
           /// Bank Name
           BlocSelector<AddPayrollCubit, AddPayrollState, ExtraInput>(
             selector: (state) => state.bankName,
-            builder:
-                (context, bankName) => InputFieldDecoration(
-                  labelText: localizations.bankNameTitle,
-                  child: CommonTextField(
-                    controller: _bankNameController,
-                    focusNode: _bankNameFocusNode,
-                    hintText: localizations.pleaseEnterBankName,
-                    textInputAction: TextInputAction.next,
-                    keyboardType: TextInputType.text,
-                    errorText: bankName.getErrorMessage(context),
-                    onChanged: (value) => context.read<AddPayrollCubit>().onBankNameChanged(value),
-                    onEditingComplete: () => _swiftCodeFocusNode.requestFocus(),
-                  ),
-                ),
+            builder: (context, bankName) => InputFieldDecoration(
+              labelText: localizations.bankNameTitle,
+              child: CommonTextField(
+                controller: _bankNameController,
+                focusNode: _bankNameFocusNode,
+                hintText: localizations.pleaseEnterBankName,
+                textInputAction: TextInputAction.next,
+                keyboardType: TextInputType.text,
+                errorText: bankName.getErrorMessage(context),
+                onChanged: (value) => context.read<AddPayrollCubit>().onBankNameChanged(value),
+                onEditingComplete: () => _swiftCodeFocusNode.requestFocus(),
+              ),
+            ),
           ),
 
           /// Swift Code
           BlocSelector<AddPayrollCubit, AddPayrollState, ExtraInput>(
             selector: (state) => state.swiftCode,
-            builder:
-                (context, swiftCode) => InputFieldDecoration(
-                  labelText: localizations.swiftCode,
-                  child: CommonTextField(
-                    controller: _swiftCodeController,
-                    focusNode: _swiftCodeFocusNode,
-                    hintText: localizations.pleaseEnterSwiftCode,
-                    textInputAction: TextInputAction.done,
-                    // inputFormatters: [LengthLimitingTextInputFormatter(16)],
-                    onChanged: (value) => context.read<AddPayrollCubit>().onSwiftCodeChanged(value),
-                    errorText: swiftCode.getErrorMessage(context),
-                    keyboardType: TextInputType.text,
-                  ),
-                ),
+            builder: (context, swiftCode) => InputFieldDecoration(
+              labelText: localizations.swiftCode,
+              child: CommonTextField(
+                controller: _swiftCodeController,
+                focusNode: _swiftCodeFocusNode,
+                hintText: localizations.pleaseEnterSwiftCode,
+                textInputAction: TextInputAction.done,
+                // inputFormatters: [LengthLimitingTextInputFormatter(16)],
+                onChanged: (value) => context.read<AddPayrollCubit>().onSwiftCodeChanged(value),
+                errorText: swiftCode.getErrorMessage(context),
+                keyboardType: TextInputType.text,
+              ),
+            ),
           ),
         ],
       ),

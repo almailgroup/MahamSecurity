@@ -8,6 +8,7 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 class RoleItemShimmer extends StatelessWidget {
   const RoleItemShimmer({super.key});
@@ -17,29 +18,27 @@ class RoleItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const CommonCard(
+        child: CommonCard(
           child: Column(
             children: [
-              Padding(
+              const Padding(
                 padding: EdgeInsets.all(Spacing.normal),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Expanded(
-                      child: Row(children: [IconShimmer(size: 40), Gap(Spacing.normal), TextShimmer(width: 100)]),
-                    ),
+                    Expanded(child: Row(children: [IconShimmer(), Gap(Spacing.normal), TextShimmer(width: 100)])),
                     TextShimmer(width: 70),
                   ],
                 ),
               ),
-              CommonDivider(paddingSize: Spacing.none),
+              const CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  Expanded(child: Center(child: TextShimmer(width: 50))),
-                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(child: Center(child: TextShimmer(width: 50))),
-                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(child: Center(child: TextShimmer(width: 50))),
+                  const Expanded(child: Center(child: TextShimmer(width: 50))),
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  const Expanded(child: Center(child: TextShimmer(width: 50))),
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  const Expanded(child: Center(child: TextShimmer(width: 50))),
                 ],
               ),
             ],
@@ -61,6 +60,7 @@ class SliverRoleList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,
@@ -98,125 +98,108 @@ class RoleItemView extends StatelessWidget {
 
     return ConstrainedBox(
       constraints: LayoutConstraints.medium,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
-        child: CommonCard(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: Spacing.normal,
-                  end: Spacing.normal,
-                  top: Spacing.normal,
-                  bottom: Spacing.normal,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: colorScheme.primary,
-                      child: SvgImageFromAsset.square(SvgIcons.icnGuardType, size: 24, color: colorScheme.surface),
-                    ),
-                    const SizedBox(width: Spacing.normal),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  data.roleName ?? '',
-                                  style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w500),
-                                ),
-                              ),
-                              const Gap(Spacing.xSmall),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    height: 8,
-                                    width: 8,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color:
-                                          data.status == ActiveStatus.active.value
-                                              ? StatusColor.of(context).success
-                                              : colorScheme.error,
-                                    ),
-                                  ),
-                                  const Gap(Spacing.xSmall),
-                                  Text(
-                                    data.status == ActiveStatus.active.value
-                                        ? (ActiveStatus.active.title)
-                                        : (ActiveStatus.inactive.title),
-                                    style: textTheme.bodyMedium?.copyWith(
-                                      color:
-                                          data.status == ActiveStatus.active.value
-                                              ? StatusColor.of(context).success.applyOpacity(0.6)
-                                              : colorScheme.error.applyOpacity(0.6),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+      child: CommonCard(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: Spacing.normal,
+                end: Spacing.normal,
+                top: Spacing.normal,
+                bottom: Spacing.normal,
               ),
-              const CommonDivider(paddingSize: Spacing.none),
-              Row(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnPrivacyPolicy),
+                  const Gap(Spacing.normal),
                   Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed: onTapActiveInactive,
-                      child: Text(
-                        data.status == ActiveStatus.active.value
-                            ? (ActiveStatus.inactive.title)
-                            : (ActiveStatus.active.title),
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: data.status == 1 ? colorScheme.error : StatusColor.of(context).success,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                data.roleName ?? '',
+                                style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w500),
+                              ),
+                            ),
+                            const Gap(Spacing.xSmall),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.start,
+                              children: [
+                                Container(
+                                  height: 8,
+                                  width: 8,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: data.status == ActiveStatus.active.value
+                                        ? StatusColor.of(context).success
+                                        : colorScheme.error,
+                                  ),
+                                ),
+                                const Gap(Spacing.xSmall),
+                                Text(
+                                  data.status == ActiveStatus.active.value
+                                      ? (ActiveStatus.active.getLocalizedValue())
+                                      : (ActiveStatus.inactive.getLocalizedValue()),
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    color: data.status == ActiveStatus.active.value
+                                        ? StatusColor.of(context).success.applyOpacity(0.6)
+                                        : colorScheme.error.applyOpacity(0.6),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const CommonDivider(paddingSize: Spacing.none),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                    onPressed: onTapActiveInactive,
+                    child: Text(
+                      data.status == ActiveStatus.active.value
+                          ? (ActiveStatus.inactive.getLocalizedValue())
+                          : (ActiveStatus.active.getLocalizedValue()),
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: data.status == 1 ? colorScheme.error : StatusColor.of(context).success,
                       ),
                     ),
                   ),
-                  if (showEditButton) ...[
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapEdit,
-                        child: Text(l10n.edit, style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary)),
-                      ),
+                ),
+                if (showEditButton) ...[
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  Expanded(
+                    child: TextButton(
+                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                      onPressed: onTapEdit,
+                      child: Text(l10n.edit, style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary)),
                     ),
-                  ],
-                  if (showDeleteButton) ...[
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed:
-                            () => onDeleteRole(
-                              l10n: l10n,
-                              context: context,
-                              onTap: onTapDelete,
-                              /*data.status == ActiveStatus.active.value
-                              ? () => onDeleteRole(l10n: l10n, context: context, onTap: onTapDelete)
-                              : () => showErrorMessage(context: context, content: l10n.pleaseActiveRoleToDelete*/
-                            ),
-                        child: Text(l10n.delete, style: textTheme.bodyMedium?.copyWith(color: colorScheme.error)),
-                      ),
-                    ),
-                  ],
+                  ),
                 ],
-              ),
-            ],
-          ),
+                if (showDeleteButton) ...[
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  Expanded(
+                    child: TextButton(
+                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                      onPressed: () => onDeleteRole(l10n: l10n, context: context, onTap: onTapDelete),
+                      child: Text(l10n.delete, style: textTheme.bodyMedium?.copyWith(color: colorScheme.error)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
         ),
       ),
     );

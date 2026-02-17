@@ -55,8 +55,6 @@ class VisitorEntryState extends Equatable with FormzMixin {
     vehicleNumber,
     notes,
     checkInTime,
-    // checkOutDate,
-    // checkOutTime,
   ];
 
   VisitorEntryState copyWith({

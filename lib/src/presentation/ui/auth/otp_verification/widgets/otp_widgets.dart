@@ -35,7 +35,7 @@ class OtpInputField extends StatelessWidget {
     final decoration = PinTheme(
       textStyle: TextStyle(fontSize: 20, color: colorScheme.onSurface, fontWeight: FontWeight.w600, height: 1.5),
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      decoration: BoxDecoration(color: colorScheme.surfaceContainer, borderRadius: ShapeBorderRadius.small),
+      decoration: BoxDecoration(color: colorScheme.surfaceContainerHighest, borderRadius: ShapeBorderRadius.small),
     );
 
     return Pinput(
@@ -61,7 +61,7 @@ class OtpInputField extends StatelessWidget {
   }
 }
 
-Future<void> onOtpVerified(BuildContext context,{required VoidCallback onTap}) async {
+Future<void> onOtpVerified(BuildContext context, {required VoidCallback onTap}) async {
   await showDialog<void>(
     context: context,
     barrierDismissible: false,

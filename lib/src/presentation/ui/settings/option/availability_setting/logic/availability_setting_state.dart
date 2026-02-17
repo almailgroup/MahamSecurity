@@ -1,6 +1,5 @@
 part of 'availability_setting_bloc.dart';
 
-
 class AvailabilitySettingState extends Equatable {
   final bool loading;
   final List<int> data;
@@ -13,12 +12,7 @@ class AvailabilitySettingState extends Equatable {
     this.error,
   });
 
-  AvailabilitySettingState copyWith({
-    bool? loading,
-    List<int>? data,
-    Object? error,
-    ProgressStatus<bool>? status,
-  }) {
+  AvailabilitySettingState copyWith({bool? loading, List<int>? data, Object? error, ProgressStatus<bool>? status}) {
     return AvailabilitySettingState(
       loading: loading ?? this.loading,
       data: data ?? this.data,
@@ -28,5 +22,5 @@ class AvailabilitySettingState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [loading, data, error,status];
+  List<Object?> get props => [loading, data, error, status];
 }

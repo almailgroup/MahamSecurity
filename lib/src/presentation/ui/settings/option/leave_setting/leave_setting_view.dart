@@ -6,6 +6,7 @@ import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/leave_setting/logic/leave_setting_bloc.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/leave_setting/logic/leave_setting_event.dart';
@@ -13,8 +14,6 @@ import 'package:security_saas/src/presentation/ui/settings/option/leave_setting/
 import 'package:security_saas/src/presentation/ui/settings/option/leave_setting/widget/widget.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-
-import '../../../../presentation.dart';
 
 class LeaveSettingView extends StatelessWidget {
   const LeaveSettingView({super.key});
@@ -29,11 +28,10 @@ class LeaveSettingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (_) => LeaveSettingBloc(
-            settingRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (_) => LeaveSettingBloc(
+        settingRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<LeaveSettingBloc, LeaveSettingState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: _onStatusChanged,
@@ -62,31 +60,30 @@ class _LeaveSettingViewState extends State<_LeaveSettingView> {
     return Scaffold(
       bottomNavigationBar:
           {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.leaveSettingUpdate.key))
-              ? const SizedBox.shrink()
-              : BlocSelector<LeaveSettingBloc, LeaveSettingState, bool>(
-                selector: (state) => state.isValid,
-                builder: (context, isValid) {
-                  return BottomButtonView(
-                    child: ElevatedButton(
-                      style: ElevatedButtonPrimaryStyle(context),
-                      onPressed: isValid ? () => context.read<LeaveSettingBloc>().add(SaveLeaveSetting()) : null,
-                      child: Text(l10n.save, style: TextStyle(color: colorScheme.onPrimary)),
-                    ),
-                  );
-                },
-              ),
+              !(rolePermissionList.contains(RolePermissionEnum.leaveSettingUpdate.key))
+          ? const SizedBox.shrink()
+          : BlocSelector<LeaveSettingBloc, LeaveSettingState, bool>(
+              selector: (state) => state.isValid,
+              builder: (context, isValid) {
+                return BottomButtonView(
+                  child: ElevatedButton(
+                    style: ElevatedButtonPrimaryStyle(context),
+                    onPressed: isValid ? () => context.read<LeaveSettingBloc>().add(SaveLeaveSetting()) : null,
+                    child: Text(l10n.save, style: TextStyle(color: colorScheme.onPrimary)),
+                  ),
+                );
+              },
+            ),
       appBar: CustomAppBar(title: l10n.leaveSetting),
       body: SingleChildScrollView(
         padding: PaddingValue.large,
         child: BlocBuilder<LeaveSettingBloc, LeaveSettingState>(
-          builder:
-              (context, state) => IgnorePointer(
-                ignoring:
-                    {UserType.supervisor}.contains(userType) &&
-                    !(rolePermissionList.contains(RolePermissionEnum.leaveSettingUpdate.key)),
-                child: LeaveSettingForm(data: state.data),
-              ),
+          builder: (context, state) => IgnorePointer(
+            ignoring:
+                {UserType.supervisor}.contains(userType) &&
+                !(rolePermissionList.contains(RolePermissionEnum.leaveSettingUpdate.key)),
+            child: LeaveSettingForm(data: state.data),
+          ),
         ),
       ),
     );

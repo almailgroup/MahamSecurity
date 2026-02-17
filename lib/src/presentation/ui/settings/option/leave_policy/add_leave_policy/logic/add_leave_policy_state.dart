@@ -9,7 +9,6 @@ final class AddLeavePolicyState extends Equatable with FormzMixin {
   final ExtraInput leavePolicy;
   final LeavePolicyRequest? args;
   final quill.QuillController leavePolicyQuillController;
-
   final ProgressStatus<bool> status;
 
   const AddLeavePolicyState({
@@ -20,7 +19,6 @@ final class AddLeavePolicyState extends Equatable with FormzMixin {
   });
 
   @override
-  // TODO: implement props
   List<Object?> get props => [leavePolicy, status, args, leavePolicyQuillController];
 
   @override

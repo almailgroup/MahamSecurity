@@ -36,14 +36,13 @@ class GuardEntryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => GuardEntryCubit(
-            args: args,
-            userRepository: RepositoryProvider.of(context),
-            guardRepository: RepositoryProvider.of(context),
-            commonRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => GuardEntryCubit(
+        args: args,
+        userRepository: RepositoryProvider.of(context),
+        guardRepository: RepositoryProvider.of(context),
+        commonRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<GuardEntryCubit, GuardEntryState>(
         listenWhen: (prev, curr) => prev.loadingStatus != curr.loadingStatus,
         listener: _onStatusChanged,
@@ -75,25 +74,22 @@ class _GuardEntryViewState extends State<_GuardEntryView> {
   @override
   Widget build(BuildContext context) {
     final state = context.read<GuardEntryCubit>().state;
-
     final localizations = context.localizations;
-
     return Scaffold(
       bottomNavigationBar: BottomButtonView(
         child: BlocBuilder<GuardEntryCubit, GuardEntryState>(
           builder: (context, state) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !state.isValid
-                      ? null
-                      : () async {
-                        if (state.args?.moduleType == FormActionType.add.value) {
-                          await context.read<GuardEntryCubit>().submitEntry();
-                        } else {
-                          await context.read<GuardEntryCubit>().onUpdateGuard();
-                        }
-                      },
+              onPressed: !state.isValid
+                  ? null
+                  : () async {
+                      if (state.args?.moduleType == FormActionType.add.value) {
+                        await context.read<GuardEntryCubit>().submitEntry(context);
+                      } else {
+                        await context.read<GuardEntryCubit>().onUpdateGuard(context);
+                      }
+                    },
               child: Text(
                 state.args?.moduleType == FormActionType.add.value ? localizations.create : localizations.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),

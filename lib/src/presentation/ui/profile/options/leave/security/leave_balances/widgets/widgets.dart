@@ -10,6 +10,7 @@ import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 class LeaveBalanceItemView extends StatelessWidget {
   const LeaveBalanceItemView({
@@ -23,8 +24,10 @@ class LeaveBalanceItemView extends StatelessWidget {
   final VoidCallback onTapCancelLeave;
   final VoidCallback onTapViewInfo;
 
-  String getLeaveTypeName(int? type) {
-    return LeaveRequestType.values.firstWhere((e) => e.value == type, orElse: () => LeaveRequestType.unpaid).name;
+  String getLeaveTypeName(int? type, BuildContext context) {
+    return LeaveRequestType.values
+        .firstWhere((e) => e.value == type, orElse: () => LeaveRequestType.unpaid)
+        .getLocalizedValue();
   }
 
   @override
@@ -35,10 +38,11 @@ class LeaveBalanceItemView extends StatelessWidget {
     final lastIndex = data.leaveDate?.length ?? 0;
     final endDate = DateTime.parse(data.leaveDate?[lastIndex - 1].date ?? '').toLocal();
     final isSameDate = startDate.isAtSameMomentAs(endDate);
-    final dateRange =
-        isSameDate ? dateFormat.format(startDate) : '${dateFormat.format(startDate)} - ${dateFormat.format(endDate)}';
+    final dateRange = isSameDate
+        ? dateFormat.format(startDate)
+        : '${dateFormat.format(startDate)} - ${dateFormat.format(endDate)}';
 
-    final leaveType = getLeaveTypeName(data.leaveType?.value);
+    final leaveType = getLeaveTypeName(data.leaveType?.value, context);
     final rawTotalDays = data.totalDays?.toDouble() ?? 0;
     final totalDays = rawTotalDays % 1 == 0 ? rawTotalDays.toInt() : rawTotalDays;
 
@@ -56,10 +60,7 @@ class LeaveBalanceItemView extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        CircleAvatar(
-                          radius: 24,
-                          child: SvgImageFromAsset.square(SvgIcons.calendar, size: 24, color: colorScheme.surface),
-                        ),
+                        const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnCalendar),
                         const Gap(Spacing.normal),
                         Expanded(
                           child: Column(
@@ -67,14 +68,16 @@ class LeaveBalanceItemView extends StatelessWidget {
                             children: [
                               Text(leaveType, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                               const Gap(Spacing.xSmall),
-                              Text(
-                                dateRange,
-                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                              ),
+                              Text(dateRange, style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface)),
                               Text(
                                 context.localizations.totalDaysData(totalDays),
-                                style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
+                                style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurface),
                               ),
+                              if (data.status == LeaveRequestStatus.rejected && (data.rejectionReason ?? '').isNotEmpty)
+                                Text(
+                                  context.localizations.reasonRejection(data.rejectionReason ?? ''),
+                                  style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                                ),
                             ],
                           ),
                         ),
@@ -87,16 +90,20 @@ class LeaveBalanceItemView extends StatelessWidget {
               if (data.status == LeaveRequestStatus.approved ||
                   data.status == LeaveRequestStatus.rejected ||
                   data.status == LeaveRequestStatus.cancelled) ...[
-                CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
+                CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
                 CommonTileButton(onTap: onTapViewInfo, text: context.localizations.viewInfo),
               ],
               if (data.status == LeaveRequestStatus.pending) ...[
-                CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
+                CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
                 Row(
                   children: [
-                    Expanded(child: CommonTileButton(onTap: onTapCancelLeave, text: context.localizations.cancelLeave)),
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(child: CommonTileButton(onTap: onTapViewInfo, text: context.localizations.viewInfo)),
+                    Expanded(
+                      child: CommonTileButton(onTap: onTapCancelLeave, text: context.localizations.cancelLeave),
+                    ),
+                    SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                    Expanded(
+                      child: CommonTileButton(onTap: onTapViewInfo, text: context.localizations.viewInfo),
+                    ),
                   ],
                 ),
               ],
@@ -116,12 +123,12 @@ class LeaveBalanceItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const CommonCard(
-          padding: EdgeInsets.only(left: Spacing.small, right: Spacing.small, top: Spacing.normal),
+        child: CommonCard(
+          padding: const EdgeInsets.only(left: Spacing.small, right: Spacing.small, top: Spacing.normal),
           child: Column(
             children: [
               // Top row with icon, details and status
-              Row(
+              const Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   IconShimmer(size: 50),
@@ -141,15 +148,15 @@ class LeaveBalanceItemShimmer extends StatelessWidget {
                   TextShimmer(width: 60), // Status badge
                 ],
               ),
-              Gap(Spacing.normal),
-              CommonDivider(paddingSize: Spacing.xSmall),
+              const Gap(Spacing.normal),
+              const CommonDivider(paddingSize: Spacing.none),
 
               // Simulate conditional buttons (cancel + view)
               Row(
                 children: [
-                  Expanded(child: Center(child: TextShimmer(width: 100))),
-                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  const Expanded(child: Center(child: TextShimmer(width: 100))),
                 ],
               ),
             ],
@@ -187,12 +194,19 @@ class StatusContainer extends StatelessWidget {
         backgroundColor = AppColors.orange.applyOpacity(0.2);
         textColor = AppColors.orange;
         break;
+      case LeaveRequestStatus.all:
+        backgroundColor = AppColors.orange.applyOpacity(0.2);
+        textColor = AppColors.orange;
+        break;
     }
 
     return Container(
       decoration: BoxDecoration(borderRadius: ShapeBorderRadius.small, color: backgroundColor),
       padding: PaddingValue.small,
-      child: Text(status.name.capitalize, style: context.textTheme.labelSmall?.copyWith(color: textColor)),
+      child: Text(
+        status.getLocalizedValue().capitalize,
+        style: context.textTheme.labelSmall?.copyWith(color: textColor),
+      ),
     );
   }
 }
@@ -298,7 +312,7 @@ class LeaveBalanceDetailBottomSheet extends StatelessWidget {
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: colorScheme.onPrimary),
               ),
               GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
+                onTap: () => context.pop(),
                 child: Icon(Icons.close, color: colorScheme.onPrimary),
               ),
             ],
@@ -322,7 +336,10 @@ class LeaveBalanceDetailBottomSheet extends StatelessWidget {
             onPressed: () {
               context.pop();
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                ctx.push('${ctx.currentPath}/apply-leave');
+                ctx.push(
+                  '${ctx.currentPath}/apply-leave',
+                  extra: LeaveResponseData(moduleType: FormActionType.add.value),
+                );
               });
             },
             child: Text(localizations.applyLeave, style: TextStyle(color: context.colorScheme.primary)),
@@ -344,7 +361,10 @@ class LeaveStat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.colorScheme.onPrimary)),
+        Text(
+          value,
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.colorScheme.onPrimary),
+        ),
         const Gap(Spacing.xSmall),
         Text(label, style: TextStyle(fontSize: 13, color: context.colorScheme.onPrimary)),
       ],
@@ -396,7 +416,28 @@ class SliverLeaveBalance extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
-      minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.large),
+      sliver: SliverList.separated(
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
+        separatorBuilder: (context, index) => const Gap(Spacing.normal),
+      ),
+    );
+  }
+}
+
+class SliverLeaveList extends StatelessWidget {
+  const SliverLeaveList({super.key, required this.itemCount, required this.itemBuilder});
+
+  final int itemCount;
+  final NullableIndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverSafeArea(
+      top: false,
+      bottom: false,
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,

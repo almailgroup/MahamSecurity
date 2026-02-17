@@ -16,14 +16,11 @@ class LinkText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final effectiveTextStyle = DefaultTextStyle.of(context).style
-        .copyWith(color: theme.colorScheme.onSurfaceVariant)
-        .merge(style);
+    final effectiveTextStyle = DefaultTextStyle.of(
+      context,
+    ).style.copyWith(color: theme.colorScheme.onSurfaceVariant).merge(style);
 
-    final linkTextStyle = effectiveTextStyle.copyWith(
-      color: theme.colorScheme.primary,
-      fontWeight: FontWeight.w600,
-    );
+    final linkTextStyle = effectiveTextStyle.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w600);
 
     return RichText(
       textAlign: textAlign ?? TextAlign.start,
@@ -39,10 +36,7 @@ class LinkText extends StatelessWidget {
                 splashFactory: InkSplash.splashFactory,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  child: Text(
-                    span.text ?? '',
-                    style: linkTextStyle.merge(span.style),
-                  ),
+                  child: Text(span.text ?? '', style: linkTextStyle.merge(span.style)),
                 ),
               ),
             );
@@ -54,4 +48,3 @@ class LinkText extends StatelessWidget {
     );
   }
 }
-

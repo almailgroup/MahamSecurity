@@ -2,13 +2,17 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/widget.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
+import 'package:security_saas/src/utils/quill_read_more_view.dart';
 
 Widget iconTextRow({required IconData icon, required String text, required Color color, required Color textColor}) {
   return Padding(
@@ -18,31 +22,12 @@ Widget iconTextRow({required IconData icon, required String text, required Color
       children: [
         Icon(icon, size: 16, color: color),
         const Gap(Spacing.small),
-        Expanded(child: Text(text, style: TextStyle(color: textColor))),
+        Expanded(
+          child: Text(text, style: TextStyle(color: textColor)),
+        ),
       ],
     ),
   );
-}
-
-class SliverScheduleList extends StatelessWidget {
-  const SliverScheduleList({super.key, required this.itemCount, required this.itemBuilder});
-
-  final int itemCount;
-  final NullableIndexedWidgetBuilder itemBuilder;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverSafeArea(
-      top: false,
-      bottom: false,
-      // minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
-      sliver: SliverList.separated(
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
-        separatorBuilder: (context, index) => const Gap(Spacing.large),
-      ),
-    );
-  }
 }
 
 class ScheduleItemView extends StatelessWidget {
@@ -68,156 +53,196 @@ class ScheduleItemView extends StatelessWidget {
     final ThemeData(:colorScheme) = context.theme;
     final localizations = context.localizations;
     CancelStatus status = CancelStatus.values.firstWhere((e) => e.value == data.isCancel);
+    bool isEditOrCancelSchedule =
+        !(data.site?.isDeleted == 1 || data.guard?.isDeleted == 1 || data.shift?.isDeleted == 1);
+    bool isEditSchedule =
+        !(data.site?.isActive == ActiveStatus.inactive.value ||
+            data.guard?.isActive == ActiveStatus.inactive.value ||
+            data.shift?.isActive == ActiveStatus.inactive.value);
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-          child: CommonCard(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.medium),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: Spacing.normal,
-                    children: [
-                      CircleAvatar(
-                        radius: 30,
-                        backgroundColor: Colors.blueAccent,
-                        child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
+        child: CommonCard(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.medium),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: Spacing.normal,
+                  children: [
+                    const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnProfile),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        children: [
+                          Text(data.guard?.name ?? '', style: context.textTheme.titleMedium),
+                          iconTextRow(
+                            icon: Icons.phone,
+                            text: data.guard?.mobile ?? '',
+                            color: colorScheme.primary,
+                            textColor: colorScheme.onSurface,
+                          ),
+                        ],
                       ),
-                      Expanded(
+                    ),
+                    if (status == CancelStatus.cancel) ...[
+                      const Gap(Spacing.small),
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: ShapeBorderRadius.small,
+                          color: colorScheme.error.applyOpacity(0.2),
+                        ),
+                        padding: PaddingValue.xSmall,
+                        child: Text(
+                          status.getLocalizedValue(),
+                          style: context.textTheme.labelSmall?.copyWith(color: colorScheme.error),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const CommonDivider(paddingSize: Spacing.none),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(localizations.siteDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
+                    iconTextRow(
+                      icon: Icons.place,
+                      text: data.site?.name ?? '',
+                      color: colorScheme.primary,
+                      textColor: colorScheme.onSurface,
+                    ),
+                    iconTextRow(
+                      icon: Icons.phone,
+                      text: data.site?.mobile ?? '',
+                      color: colorScheme.primary,
+                      textColor: colorScheme.onSurface,
+                    ),
+                  ],
+                ),
+              ),
+              const CommonDivider(paddingSize: Spacing.none),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(localizations.shiftDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
+                    iconTextRow(
+                      icon: Icons.sunny,
+                      text: data.shift?.shiftName ?? '',
+                      color: colorScheme.primary,
+                      textColor: colorScheme.onSurface,
+                    ),
+                    iconTextRow(
+                      icon: Icons.access_time_outlined,
+                      text:
+                          '${convertTo12HourFormat(data.shift?.startTime ?? '')}-${convertTo12HourFormat(data.shift?.endTime ?? '')}',
+                      color: colorScheme.primary,
+                      textColor: colorScheme.onSurface,
+                    ),
+                    iconTextRow(
+                      icon: Icons.calendar_month_outlined,
+                      text:
+                          '${data.fromDate?.toLocalString('yyyy-MM-dd') ?? ''} To ${data.toDate?.toLocalString('yyyy-MM-dd') ?? ''}',
+                      color: colorScheme.primary,
+                      textColor: colorScheme.onSurface,
+                    ),
+                  ],
+                ),
+              ),
+              if (data.instructions!.isNotEmpty) ...[
+                const CommonDivider(paddingSize: Spacing.none),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(localizations.instruction, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
+                      const Gap(Spacing.small),
+                      CommonCard(
+                        padding: PaddingValue.medium,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          children: [
-                            Text(data.guard?.name ?? '', style: context.textTheme.titleMedium),
-                            iconTextRow(
-                              icon: Icons.phone,
-                              text: data.guard?.mobile ?? '',
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
-                            ),
-                          ],
+                          children: List.generate(data.instructions?.length ?? 0, (index) {
+                            final instruction = data.instructions![index];
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: Spacing.medium),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: Spacing.xSmall),
+                                    child: Text(
+                                      '${index + 1}. ${instruction.title ?? ''}',
+                                      style: context.textTheme.titleSmall,
+                                    ),
+                                  ),
+                                  IgnorePointer(
+                                    ignoring: true,
+                                    child: QuillReadMoreViewer(rawDescription: instruction.description ?? ''),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
                         ),
-                      ),
-                      if (status == CancelStatus.cancel) ...[
-                        const Gap(Spacing.small),
-                        Container(
-                          decoration: BoxDecoration(
-                            borderRadius: ShapeBorderRadius.small,
-                            color: colorScheme.error.applyOpacity(0.2),
-                          ),
-                          padding: PaddingValue.xSmall,
-                          child: Text(
-                            status.title,
-                            style: context.textTheme.labelSmall?.copyWith(color: colorScheme.error),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const CommonDivider(paddingSize: Spacing.none),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(localizations.siteDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
-                      iconTextRow(
-                        icon: Icons.place,
-                        text: data.site?.name ?? '',
-                        color: colorScheme.primary,
-                        textColor: colorScheme.onSurfaceVariant,
-                      ),
-                      iconTextRow(
-                        icon: Icons.phone,
-                        text: data.site?.mobile ?? '',
-                        color: colorScheme.primary,
-                        textColor: colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ),
                 ),
-                const CommonDivider(paddingSize: Spacing.none),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(localizations.shiftDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
-                      iconTextRow(
-                        icon: Icons.sunny,
-                        text: data.shift?.shiftName ?? '',
-                        color: colorScheme.primary,
-                        textColor: colorScheme.onSurfaceVariant,
-                      ),
-                      iconTextRow(
-                        icon: Icons.access_time_outlined,
-                        text: '${convertTo12HourFormat(data.shift?.startTime ?? '')}-${convertTo12HourFormat(data.shift?.endTime ?? '')}',
-                        color: colorScheme.primary,
-                        textColor: colorScheme.onSurfaceVariant,
-                      ),
-                      iconTextRow(
-                        icon: Icons.calendar_month_outlined,
-                        text:
-                            '${data.fromDate?.toLocalString('yyyy-MM-dd') ?? ''} To ${data.toDate?.toLocalString('yyyy-MM-dd') ?? ''}',
-                        color: colorScheme.primary,
-                        textColor: colorScheme.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                ),
-                const CommonDivider(paddingSize: Spacing.none),
-                Row(
-                  children: [
-                    if (showEditButton)
-                      Expanded(
-                        child: TextButton(
-                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                          onPressed: onTapEdit,
-                          child: Text(
-                            AppLocalizations.of(context).edit,
-                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                          ),
+              ],
+              const CommonDivider(paddingSize: Spacing.none),
+              Row(
+                children: [
+                  if (showEditButton && isEditOrCancelSchedule && isEditSchedule)
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                        onPressed: onTapEdit,
+                        child: Text(
+                          localizations.edit,
+                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                         ),
                       ),
-                    if (showDeleteButton && showEditButton)
-                      const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    if (showDeleteButton)
-                      Expanded(
-                        child: TextButton(
-                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                          onPressed: onTapDelete,
-                          child: Text(
-                            AppLocalizations.of(context).delete,
-                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                          ),
+                    ),
+                  if (showDeleteButton && showEditButton && isEditOrCancelSchedule && isEditSchedule)
+                    SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  if (showDeleteButton)
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                        onPressed: onTapDelete,
+                        child: Text(
+                          localizations.delete,
+                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
                         ),
                       ),
-                    if (showDeleteButton || showEditButton)
-                      const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    ),
+                  if ((showDeleteButton || showEditButton) && isEditOrCancelSchedule)
+                    SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  if (isEditOrCancelSchedule)
                     Expanded(
                       child: TextButton(
                         style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
                         onPressed: onTapCancel,
                         child: Text(
-                          status == CancelStatus.cancel
-                              ? AppLocalizations.of(context).active
-                              : AppLocalizations.of(context).cancel,
+                          status == CancelStatus.cancel ? localizations.active : localizations.cancel,
                           style: context.textTheme.bodyMedium?.copyWith(
                             color: status == CancelStatus.cancel ? StatusColor.of(context).success : colorScheme.error,
                           ),
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -233,17 +258,18 @@ class ScheduleItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const CommonCard(
+        child: CommonCard(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               /// Guard Section Shimmer
-              Padding(
+              const Padding(
                 padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.medium),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    IconShimmer(size: 50),
+                    IconShimmer(),
                     // CircleAvatar shimmer (radius 30 = 60px diameter)
                     Gap(Spacing.medium),
                     Expanded(
@@ -264,8 +290,8 @@ class ScheduleItemShimmer extends StatelessWidget {
               ),
 
               /// Site Details Section Shimmer
-              CommonDivider(paddingSize: Spacing.none),
-              Padding(
+              const CommonDivider(paddingSize: Spacing.none),
+              const Padding(
                 padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,13 +300,14 @@ class ScheduleItemShimmer extends StatelessWidget {
                     Gap(Spacing.small),
                     _IconTextRowShimmer(), // Site name
                     _IconTextRowShimmer(), // Site mobile
+                    _IconTextRowShimmer(), // Site time
                   ],
                 ),
               ),
 
               /// Shift Details Section Shimmer
-              CommonDivider(paddingSize: Spacing.none),
-              Padding(
+              const CommonDivider(paddingSize: Spacing.none),
+              const Padding(
                 padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,24 +321,24 @@ class ScheduleItemShimmer extends StatelessWidget {
               ),
 
               /// Action Buttons Shimmer
-              CommonDivider(paddingSize: Spacing.none),
+              const CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  Expanded(
+                  const Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Center(child: TextShimmer(width: 40)), // Edit button
                     ),
                   ),
-                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  const Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Center(child: TextShimmer(width: 50)), // Delete button
                     ),
                   ),
-                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  const Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Center(child: TextShimmer(width: 50)), // Cancel/Active button
@@ -436,36 +463,174 @@ Future<void> onDeleteSchedule(BuildContext context, {required VoidCallback onTap
   );
 }
 
-Future<void> onEditSchedule(BuildContext context, {required VoidCallback onTap}) async {
-  final localizations = context.localizations;
-  await showDialog<void>(
+/// filter Schedule dialog
+Future<Map<String, String?>?> filterScheduleDialog({
+  required BuildContext context,
+  required String? selectStatus,
+  required List<String> siteList,
+  required List<String> guardList,
+  required String? selectSite,
+  required String? selectGuard,
+  required TextEditingController fromDateController,
+  required TextEditingController toDateController,
+  required DateTime joinDate,
+}) async {
+  final l10n = context.localizations;
+  List<String?> statusList = CancelStatus.values.map((element) => element.getLocalizedValue()).toList();
+  DateTime now = DateTime.now();
+
+  return await showDialog<Map<String, String?>>(
     context: context,
-    builder: (context) {
+    builder: (_) {
       return CustomAlertDialog(
-        // icon: LottieBuilder.asset(LottieFiles., fit: BoxFit.cover),
-        title: localizations.edit,
-        description: localizations.editDesc,
-        action: Row(
-          spacing: Spacing.small,
-          children: [
-            Flexible(
-              child: ElevatedButton(
-                onPressed: () {
-                  context.pop();
-                },
-                style: ElevatedButtonSecondaryStyle(context),
-                child: Text(localizations.cancel),
+        title: l10n.filter,
+        descriptionWidget: Padding(
+          padding: const EdgeInsetsGeometry.only(top: Spacing.small + 2),
+          child: Column(
+            spacing: Spacing.small,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InputFieldDecoration(
+                labelText: l10n.selectStatus,
+                child: CustomDropDown(
+                  items: statusList,
+                  value: selectStatus,
+                  dropDownPadding: false,
+                  onChanged: (value) => selectStatus = value,
+                  hintText: l10n.selectStatus,
+                ),
               ),
-            ),
-            Flexible(
-              child: ElevatedButton(
-                onPressed: onTap,
-                style: ElevatedButtonPrimaryStyle(context),
-                child: Text(localizations.edit),
+              InputFieldDecoration(
+                labelText: l10n.selectSite,
+                child: CustomDropDown(
+                  dropDownPadding: false,
+                  items: siteList,
+                  value: selectSite,
+                  noDataText: l10n.noSiteAvailable,
+                  onChanged: (value) => selectSite = value,
+                  hintText: l10n.selectSite,
+                ),
               ),
-            ),
-          ],
+              InputFieldDecoration(
+                labelText: l10n.selectGuard,
+                child: CustomDropDown(
+                  dropDownPadding: false,
+                  items: guardList,
+                  value: selectGuard,
+                  noDataText: l10n.noGuardAvailable,
+                  onChanged: (value) => selectGuard = value,
+                  hintText: l10n.selectGuard,
+                ),
+              ),
+              Row(
+                spacing: Spacing.small,
+                children: [
+                  Expanded(
+                    child: ValueListenableBuilder(
+                      valueListenable: fromDateController,
+                      builder: (context, value, child) => InputFieldDecoration(
+                        labelText: l10n.fromDate,
+                        child: CommonTextField(
+                          controller: fromDateController,
+                          hintText: l10n.select,
+                          readOnly: true,
+                          suffixIcon: fromDateController.text.isNullOrEmpty
+                              ? const Icon(Icons.calendar_month)
+                              : IconButton(
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => fromDateController.clear(),
+                                  onLongPress: () {},
+                                ),
+                          onTap: () async {
+                            await pickDate(
+                              context: context,
+                              initialDate: fromDateController.text.isNullOrEmpty
+                                  ? now
+                                  : DateTime.parse(fromDateController.text),
+                              controller: fromDateController,
+                              firstDate: joinDate,
+                              lastDate: now.copyWith(year: now.year + 5),
+                              onChanged: (date) {
+                                fromDateController.text = date;
+                                if (!toDateController.text.isNullOrEmpty) {
+                                  if (DateTime.parse(
+                                    toDateController.text,
+                                  ).isBefore(DateTime.parse(fromDateController.text))) {
+                                    toDateController.clear();
+                                  }
+                                }
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ValueListenableBuilder(
+                      valueListenable: toDateController,
+                      builder: (context, value, child) => InputFieldDecoration(
+                        labelText: l10n.toDate,
+                        child: CommonTextField(
+                          controller: toDateController,
+                          hintText: l10n.select,
+                          readOnly: true,
+                          suffixIcon: toDateController.text.isNullOrEmpty
+                              ? const Icon(Icons.calendar_month)
+                              : IconButton(
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => toDateController.clear(),
+                                  onLongPress: () {},
+                                ),
+                          onTap: () async {
+                            final fromDateText = fromDateController.text;
+                            DateTime? fromDate;
+                            if (fromDateText.isNotEmpty) {
+                              try {
+                                fromDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
+                              } catch (_) {}
+                            }
+                            await pickDate(
+                              context: context,
+                              controller: toDateController,
+                              initialDate: () {
+                                if (toDateController.text.isNullOrEmpty) {
+                                  return (fromDate != null && fromDate.isAfter(now)) ? fromDate : now;
+                                } else {
+                                  return DateTime.parse(toDateController.text);
+                                }
+                              }(),
+                              firstDate: fromDate ?? joinDate,
+                              lastDate: now.copyWith(year: now.year + 5),
+                              onChanged: (date) => toDateController.text = date,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
+        action: ElevatedButton(
+          onPressed: () async {
+            if (context.mounted) {
+              context.pop({
+                'selectStatus': selectStatus,
+                'selectSite': selectSite,
+                'selectGuard': selectGuard,
+                'fromDate': fromDateController.text,
+                'toDate': toDateController.text,
+              });
+            }
+          },
+          style: ElevatedButtonPrimaryStyle(context),
+          child: Text(l10n.apply),
+        ),
+        // description: '------------------------------------',
+        descriptionTextAlign: AlignmentDirectional.center,
       );
     },
   );

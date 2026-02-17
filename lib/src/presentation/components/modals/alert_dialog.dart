@@ -25,6 +25,7 @@ class CustomAlertDialog extends StatelessWidget {
     final ThemeData(:colorScheme, :textTheme) = context.theme;
 
     return Dialog(
+      backgroundColor: colorScheme.surface,
       child: ConstrainedBox(
         constraints: LayoutConstraints.modalDialog,
         child: Padding(

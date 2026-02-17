@@ -1,6 +1,5 @@
 part of 'availability_setting_bloc.dart';
 
-
 abstract class AvailabilitySettingEvent extends Equatable {
   const AvailabilitySettingEvent();
 

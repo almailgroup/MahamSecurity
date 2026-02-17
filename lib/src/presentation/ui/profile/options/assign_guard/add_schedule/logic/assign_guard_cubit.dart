@@ -74,7 +74,7 @@ base class AssignGuardCubit extends BaseCubit<AssignGuardState> {
   Future<void> getSiteList() async {
     try {
       final result = await processRequest(
-        () => _companyRepository.getSiteList(page: 1),
+        _companyRepository.getSiteList,
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {
@@ -144,7 +144,7 @@ base class AssignGuardCubit extends BaseCubit<AssignGuardState> {
           emit(
             state.copyWith(
               fromDate: ExtraInput.dirty(value),
-              toDate: const ExtraInput.dirty(''), // clear toDate
+              toDate: const ExtraInput.dirty(''),
             ),
           );
           return;

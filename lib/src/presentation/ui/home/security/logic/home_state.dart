@@ -5,7 +5,7 @@ import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/services/network/response/dashboard_data_model.dart';
 import 'package:security_saas/src/data/services/network/response/visitor.dart';
-import 'package:security_saas/src/presentation/logic/main_navigation/main_navigation_state.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
 final class HomeState extends ListState<GuardShiftData> {
   final MainNavDestination destination;
@@ -27,6 +27,8 @@ final class HomeState extends ListState<GuardShiftData> {
   final List<GuardShiftData>? guardShiftList;
   final bool shiftLoading;
   final DashboardDataModel? dashboardData;
+  final bool? isLocationPermission;
+  final bool? isLocationService;
 
   const HomeState({
     required this.destination,
@@ -38,6 +40,7 @@ final class HomeState extends ListState<GuardShiftData> {
     this.runningScheduleData,
     this.position,
     this.city = '',
+    this.isLocationPermission,
     this.state = '',
     this.country = '',
     this.postalCode = '',
@@ -48,6 +51,7 @@ final class HomeState extends ListState<GuardShiftData> {
     this.guardShiftList,
     this.shiftLoading = true,
     this.dashboardData,
+    this.isLocationService,
     super.data,
     super.error,
     super.loading,
@@ -57,6 +61,7 @@ final class HomeState extends ListState<GuardShiftData> {
   List<Object?> get props => [
     ...super.props,
     destination,
+    isLocationPermission,
     isCheckIn,
     lastCheckInTime,
     fullAddress,
@@ -75,11 +80,13 @@ final class HomeState extends ListState<GuardShiftData> {
     guardShiftList,
     shiftLoading,
     dashboardData,
+    isLocationService,
   ];
 
   HomeState checkOut() {
     return HomeState(
       destination: destination,
+      isLocationPermission: isLocationPermission,
       isCheckIn: isCheckIn,
       lastCheckInTime: null,
       fullAddress: fullAddress,
@@ -98,6 +105,7 @@ final class HomeState extends ListState<GuardShiftData> {
       guardShiftList: guardShiftList,
       shiftLoading: shiftLoading,
       dashboardData: dashboardData,
+      isLocationService: isLocationService,
     );
   }
 
@@ -110,6 +118,7 @@ final class HomeState extends ListState<GuardShiftData> {
     Position? position,
     String? city,
     String? state,
+    bool? isLocationPermission,
     String? country,
     String? postalCode,
     String? street,
@@ -124,6 +133,7 @@ final class HomeState extends ListState<GuardShiftData> {
     List<GuardShiftData>? data,
     Object? Function()? error,
     bool? loading,
+    bool? isLocationService,
   }) {
     return HomeState(
       destination: destination ?? this.destination,
@@ -133,6 +143,7 @@ final class HomeState extends ListState<GuardShiftData> {
       runningScheduleData: runningScheduleData ?? this.runningScheduleData,
       position: position ?? this.position,
       city: city ?? this.city,
+      isLocationPermission: isLocationPermission ?? this.isLocationPermission,
       state: state ?? this.state,
       country: country ?? this.country,
       postalCode: postalCode ?? this.postalCode,
@@ -148,6 +159,7 @@ final class HomeState extends ListState<GuardShiftData> {
       data: data ?? this.data,
       error: error != null ? error() : this.error,
       loading: loading ?? this.loading,
+      isLocationService: isLocationService ?? this.isLocationService,
     );
   }
 }

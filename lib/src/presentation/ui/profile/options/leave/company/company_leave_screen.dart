@@ -26,12 +26,11 @@ class CompanyLeaveScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => CompanyLeaveHistoryBloc(
-            const CompanyLeaveHistoryState(),
-            leaveRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => CompanyLeaveHistoryBloc(
+        const CompanyLeaveHistoryState(),
+        leaveRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: const _CompanyLeaveScreen(),
     );
   }
@@ -46,72 +45,102 @@ class _CompanyLeaveScreen extends StatefulWidget {
 
 class _CompanyLeaveScreenState extends State<_CompanyLeaveScreen> {
   late final TextEditingController rejectReasonController;
+  late final TextEditingController _searchController;
+  late DateTime joinDate;
+  final userData = DependencyHelper.instance<LocalStorageService>().userData;
 
   @override
   void initState() {
     rejectReasonController = TextEditingController();
+    _searchController = TextEditingController();
+    joinDate = DateTime.parse(userData?.createdAt?.toLocalString('yyyy-MM-dd') ?? '');
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    rejectReasonController.dispose();
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final mediaQueryPadding = context.mediaQueryPadding;
     final list = context.select<CompanyLeaveHistoryBloc, List<LeaveResponseData>>((value) => value.state.data);
-    final state = context.read<CompanyLeaveHistoryBloc>().state;
     final localizations = context.localizations;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final bloc = context.read<CompanyLeaveHistoryBloc>();
+    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.leaveList.key);
+    final loading = context.select<CompanyLeaveHistoryBloc, bool>((value) => value.state.loading);
 
-    return Scaffold(
-      appBar: CustomAppBar(title: localizations.leaveList),
-      body:
-          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.leaveList.key))
-              ? const SizedBox.shrink()
-              : (list.isEmpty || state.loading)
-              ? SafeArea(
-                child: EmptyStateView<CompanyLeaveHistoryBloc>(
-                  loadingWidget: ListView.separated(
-                    separatorBuilder: (context, index) => const Gap(Spacing.large),
-                    padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: 14),
-                    itemCount: 20,
-                    physics: const NeverScrollableScrollPhysics(),
-                    shrinkWrap: true,
-                    itemBuilder: (_, __) => const CompanyLeaveItemShimmer(),
-                  ),
-                  onRetry: () => context.read<CompanyLeaveHistoryBloc>().add(const FetchPaginationList()),
-                  placeholder: EmptyDataView(
-                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                    title: localizations.noLeaveListFound,
-                    description: localizations.addLeaveUsingTheBottomRightButton,
-                  ),
+    Widget buildBody() {
+      if (!canView) {
+        return const SizedBox.shrink();
+      }
+      return RefreshIndicator(
+        displacement: mediaQueryPadding.top + Spacing.small,
+        onRefresh: () {
+          bloc.add(const RefreshPaginationList());
+          return Future.value();
+        },
+        child: LoadMoreListener(
+          onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
+                child: SearchTextField(
+                  controller: _searchController,
+                  onChanged: (value) => bloc.add(SearchLeaveList(value)),
+                  onTapFilter: () async {
+                    Map<String, String?>? result = await filterLeaveDialog(
+                      context: context,
+                      selectStatus: bloc.selectStatus?.getLocalizedValue().toLowerCase().capitalize,
+                      fromDateController: TextEditingController(text: bloc.fromDate),
+                      toDateController: TextEditingController(text: bloc.toDate),
+                      joinDate: joinDate,
+                      selectLeaveType: bloc.selectLeaveType?.getLocalizedValue(),
+                    );
+                    if (result == null) return;
+                    bloc.add(
+                      OnApplyFilterEvent(
+                        selectStatus: result['selectStatus'],
+                        selectLeaveType: result['selectLeaveType'],
+                        startDate: result['startDate'],
+                        endDate: result['endDate'],
+                      ),
+                    );
+                  },
                 ),
-              )
-              : RefreshIndicator(
-                displacement: mediaQueryPadding.top + Spacing.small,
-                onRefresh: () {
-                  context.read<CompanyLeaveHistoryBloc>().add(const RefreshPaginationList());
-                  return Future.value();
-                },
-                child: LoadMoreListener(
-                  onScrollToEnd: () => context.read<CompanyLeaveHistoryBloc>().add(const LoadMorePaginationList()),
-                  child: SafeArea(
-                    child: CustomScrollView(
-                      slivers: [
-                        const SliverGap(Spacing.normal),
-                        SliverLeaveBalance(
-                          itemCount: list.length,
-                          itemBuilder:
-                              (context, index) => CompanyLeaveItemView(
+              ),
+              Expanded(
+                child: Builder(
+                  builder: (_) {
+                    if (loading) {
+                      return _buildLoadingShimmerList();
+                    } else if (list.isEmpty) {
+                      return _buildEmptyPlaceholder(localizations);
+                    } else {
+                      return Scrollbar(
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverLeaveBalance(
+                              itemCount: list.length,
+                              itemBuilder: (context, index) => CompanyLeaveItemView(
                                 data: list[index],
                                 onLeaveTap: () {
-                                  if ({UserType.supervisor}.contains(userType)
+                                  if (isSupervisor
                                       ? rolePermissionList.contains(RolePermissionEnum.leaveView.key)
                                       : true) {
                                     context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
                                   }
                                 },
                                 onTapReject: () {
+                                  rejectReasonController.clear();
                                   onRejectLeave(
                                     context,
                                     onTap: () {
@@ -147,25 +176,101 @@ class _CompanyLeaveScreenState extends State<_CompanyLeaveScreen> {
                                   );
                                 },
                               ),
+                            ),
+                            _buildBottomLoader(list),
+                            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                          ],
                         ),
-                        SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                      ],
-                    ),
-                  ),
+                      );
+                    }
+                  },
                 ),
               ),
-      floatingActionButton:
-          {UserType.supervisor}.contains(userType) && !(rolePermissionList.contains(RolePermissionEnum.leaveAdd.key))
-              ? null
-              : CommonFloatingButton(
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: localizations.leaveList,
+        action: [
+          BlocBuilder<CompanyLeaveHistoryBloc, PaginationListState<LeaveResponseData>>(
+            builder: (context, state) {
+              final bloc = context.read<CompanyLeaveHistoryBloc>();
+              if (!bloc.isFilterApplied) {
+                return const SizedBox.shrink();
+              }
+              return TextButton(
                 onPressed: () {
-                  context.push('${context.currentPath}/apply-leave').then((value) {
-                    if (value == true && context.mounted) {
-                      context.read<CompanyLeaveHistoryBloc>().add(const RefreshPaginationList());
-                    }
-                  });
+                  context.read<CompanyLeaveHistoryBloc>().add(const ClearLeaveFilters());
                 },
+                child: Text(
+                  context.localizations.clearFilters,
+                  style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.primary),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+      body: SafeArea(top: false, child: buildBody()),
+      floatingActionButton: isSupervisor && !(rolePermissionList.contains(RolePermissionEnum.leaveAdd.key))
+          ? null
+          : CommonFloatingButton(
+              onPressed: () {
+                context
+                    .push(
+                      '${context.currentPath}/apply-leave',
+                      extra: LeaveResponseData(moduleType: FormActionType.add.value),
+                    )
+                    .then((value) {
+                      if (value == true && context.mounted) {
+                        context.read<CompanyLeaveHistoryBloc>().add(const RefreshPaginationList());
+                      }
+                    });
+              },
+            ),
+    );
+  }
+
+  Widget _buildLoadingShimmerList() {
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+      itemCount: 10,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      itemBuilder: (c, _) => const CompanyLeaveItemShimmer(),
+      separatorBuilder: (c, _) => const Gap(Spacing.large),
+    );
+  }
+
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+    return EmptyDataView(
+      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+      title: l10n.noLeaveListFound,
+      description: l10n.addLeaveUsingTheBottomRightButton,
+    );
+  }
+
+  Widget _buildBottomLoader(List<LeaveResponseData> list) {
+    return Builder(
+      builder: (context) {
+        final reachAtEnd = context.select<CompanyLeaveHistoryBloc, bool>((value) => value.state.reachAtEnd);
+        final showLoaderMore = !reachAtEnd && list.isNotEmpty;
+        return SliverVisibility(
+          visible: showLoaderMore,
+          sliver: const SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
               ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

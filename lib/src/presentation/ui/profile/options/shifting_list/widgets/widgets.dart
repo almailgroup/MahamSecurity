@@ -10,6 +10,7 @@ import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 class ShiftingItemShimmer extends StatelessWidget {
   const ShiftingItemShimmer({super.key});
@@ -19,10 +20,10 @@ class ShiftingItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const CommonCard(
+        child: CommonCard(
           child: Column(
             children: [
-              Padding(
+              const Padding(
                 padding: EdgeInsets.all(Spacing.normal),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,18 +50,15 @@ class ShiftingItemShimmer extends StatelessWidget {
                   ],
                 ),
               ),
-              CommonDivider(paddingSize: Spacing.none),
-              Padding(padding: EdgeInsets.symmetric(vertical: 12), child: TextShimmer(width: 100)),
-              CommonDivider(paddingSize: Spacing.none),
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Expanded(child: Center(child: TextShimmer(width: 100))),
-                    SizedBox(height: 30, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(child: Center(child: TextShimmer(width: 100))),
-                  ],
-                ),
+              const CommonDivider(paddingSize: Spacing.none),
+              const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: TextShimmer(width: 100)),
+              const CommonDivider(paddingSize: Spacing.none),
+              Row(
+                children: [
+                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                ],
               ),
             ],
           ),
@@ -81,28 +79,8 @@ class SliverShiftingList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large),
       sliver: SliverList.separated(
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
-        separatorBuilder: (context, index) => const Gap(Spacing.large),
-      ),
-    );
-  }
-}
-
-class ShiftingList extends StatelessWidget {
-  const ShiftingList({super.key, required this.itemCount, required this.itemBuilder});
-
-  final int itemCount;
-  final NullableIndexedWidgetBuilder itemBuilder;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      bottom: false,
-      child: ListView.separated(
-        padding: const EdgeInsetsDirectional.only(top: Spacing.large),
         itemCount: itemCount,
         itemBuilder: itemBuilder,
         separatorBuilder: (context, index) => const Gap(Spacing.large),
@@ -132,86 +110,77 @@ class ShiftingItemView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
+    bool isEditOrCancelSchedule = !(data.site?.isDeleted == 1);
+    bool isSiteActive = data.site?.isActive == ActiveStatus.active.value;
 
-    return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
-      child: CommonCard(
-        child: Column(
-          children: [
-            Padding(
-              padding: PaddingValue.normal,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CircleAvatar(
-                    radius: 30,
-                    backgroundColor: colorScheme.primary,
-                    child: SvgImageFromAsset.square(SvgIcons.icnAddShifting, size: 24, color: colorScheme.surface),
-                  ),
-                  const SizedBox(width: Spacing.normal),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(child: Text(data.shiftName ?? '', style: context.textTheme.titleMedium)),
-                            const Gap(Spacing.xSmall),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  height: 8,
-                                  width: 8,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color:
-                                        data.isActive == ActiveStatus.active.value
-                                            ? StatusColor.of(context).success
-                                            : context.colorScheme.error,
-                                  ),
+    return CommonCard(
+      child: Column(
+        children: [
+          Padding(
+            padding: PaddingValue.normal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnShift),
+                const SizedBox(width: Spacing.normal),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: Text(data.shiftName ?? '', style: context.textTheme.titleMedium)),
+                          const Gap(Spacing.xSmall),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                height: 8,
+                                width: 8,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: data.isActive == ActiveStatus.active.value
+                                      ? StatusColor.of(context).success
+                                      : context.colorScheme.error,
                                 ),
-                                const Gap(Spacing.xSmall),
-                                Text(
-                                  data.isActive == ActiveStatus.active.value
-                                      ? (ActiveStatus.active.title)
-                                      : (ActiveStatus.inactive.title),
-                                  style: context.textTheme.bodyMedium?.copyWith(
-                                    color:
-                                        data.isActive == ActiveStatus.active.value
-                                            ? StatusColor.of(context).success.applyOpacity(0.6)
-                                            : context.colorScheme.error.applyOpacity(0.6),
-                                  ),
+                              ),
+                              const Gap(Spacing.xSmall),
+                              Text(
+                                data.isActive == ActiveStatus.active.value
+                                    ? (ActiveStatus.active.getLocalizedValue())
+                                    : (ActiveStatus.inactive.getLocalizedValue()),
+                                style: context.textTheme.bodyMedium?.copyWith(
+                                  color: data.isActive == ActiveStatus.active.value
+                                      ? StatusColor.of(context).success.applyOpacity(0.6)
+                                      : context.colorScheme.error.applyOpacity(0.6),
                                 ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
-                        iconTextRow(
-                          iconWidget: SvgImageFromAsset.square(SvgIcons.icnClock, size: 16, color: colorScheme.primary),
-                          text:
-                              '${convertTo12HourFormat(data.startTime ?? '')} - ${convertTo12HourFormat(data.endTime ?? '')}',
-                          color: colorScheme.primary,
-                          textColor: colorScheme.onSurfaceVariant,
-                        ),
-                        iconTextRow(
-                          iconWidget: SvgImageFromAsset.square(
-                            SvgIcons.icnAddShifting,
-                            size: 16,
-                            color: colorScheme.primary,
+                              ),
+                            ],
                           ),
-                          text: data.site?.name ?? '',
-                          color: colorScheme.primary,
-                          textColor: colorScheme.onSurfaceVariant,
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                      CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
+                      iconTextRow(
+                        iconWidget: SvgImageFromAsset.square(SvgIcons.icnShift, size: 16, color: colorScheme.primary),
+                        text:
+                            '${convertTo12HourFormat(data.startTime ?? '')} - ${convertTo12HourFormat(data.endTime ?? '')}',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurface,
+                      ),
+                      iconTextRow(
+                        iconWidget: SvgImageFromAsset.square(SvgIcons.icnSite, size: 16, color: colorScheme.primary),
+                        text: data.site?.name ?? '',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurface,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ),
+          if (isEditOrCancelSchedule) ...[
             const CommonDivider(paddingSize: Spacing.none),
             TextButton(
               style: ButtonStyle(
@@ -223,62 +192,62 @@ class ShiftingItemView extends StatelessWidget {
               onPressed: onTapActiveInactive,
               child: Text(
                 data.isActive == ActiveStatus.active.value
-                    ? (ActiveStatus.inactive.title)
-                    : (ActiveStatus.active.title),
+                    ? (ActiveStatus.inactive.getLocalizedValue())
+                    : (ActiveStatus.active.getLocalizedValue()),
                 style: context.textTheme.bodyMedium?.copyWith(
-                  color:
-                      data.isActive == ActiveStatus.active.value
-                          ? context.colorScheme.error
-                          : StatusColor.of(context).success,
+                  color: data.isActive == ActiveStatus.active.value
+                      ? context.colorScheme.error
+                      : StatusColor.of(context).success,
                 ),
               ),
             ),
-            if (showDeleteButton || showEditButton) ...[
-              const CommonDivider(paddingSize: Spacing.none),
-              IntrinsicHeight(
-                child: Row(
-                  children: [
-                    if (showEditButton)
-                      Expanded(
-                        child: TextButton(
-                          style: const ButtonStyle(
-                            overlayColor: WidgetStatePropertyAll(Colors.transparent),
-                            visualDensity: VisualDensity.comfortable,
-                          ),
-                          onPressed: onTapEdit,
-                          child: Text(
-                            AppLocalizations.of(context).edit,
-                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                          ),
+          ],
+          if (showDeleteButton || showEditButton) ...[
+            const CommonDivider(paddingSize: Spacing.none),
+            IntrinsicHeight(
+              child: Row(
+                children: [
+                  if (showEditButton && isEditOrCancelSchedule && isSiteActive)
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(
+                          overlayColor: WidgetStatePropertyAll(Colors.transparent),
+                          visualDensity: VisualDensity.comfortable,
+                        ),
+                        onPressed: onTapEdit,
+                        child: Text(
+                          AppLocalizations.of(context).edit,
+                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                         ),
                       ),
-                    if (showDeleteButton && showEditButton) const VerticalDivider(color: AppColors.dividerColor),
-                    if (showDeleteButton)
-                      Expanded(
-                        child: TextButton(
-                          style: const ButtonStyle(
-                            overlayColor: WidgetStatePropertyAll(Colors.transparent),
-                            visualDensity: VisualDensity.comfortable,
-                          ),
-                          onPressed:
-                              /*data.isActive == 1
+                    ),
+                  if (showDeleteButton && showEditButton && isEditOrCancelSchedule && isSiteActive)
+                    VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1)),
+                  if (showDeleteButton)
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(
+                          overlayColor: WidgetStatePropertyAll(Colors.transparent),
+                          visualDensity: VisualDensity.comfortable,
+                        ),
+                        onPressed:
+                            /*data.isActive == 1
                               ?*/
-                              onTapDelete,
-                          /*: () {
+                            onTapDelete,
+                        /*: () {
                                 showErrorMessage(context: context, content: 'Please active Shifting to delete.');
                               }*/
-                          child: Text(
-                            AppLocalizations.of(context).delete,
-                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                          ),
+                        child: Text(
+                          AppLocalizations.of(context).delete,
+                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -353,9 +322,10 @@ Future<void> onActiveInActiveShift(BuildContext context, {required VoidCallback 
 }
 
 String convertTo12HourFormat(String time24) {
-  final inputFormat = DateFormat.Hm();
-  final outputFormat = DateFormat.jm();
-
-  final dateTime = inputFormat.parse(time24);
-  return outputFormat.format(dateTime);
+  try {
+    final dateTime = DateFormat('HH:mm').parse(time24);
+    return DateFormat('hh:mm a').format(dateTime);
+  } catch (e) {
+    return time24;
+  }
 }

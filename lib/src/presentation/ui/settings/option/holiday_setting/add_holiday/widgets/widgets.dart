@@ -71,7 +71,7 @@ class _AddHolidayFormState extends State<AddHolidayForm> {
                       focusNode: _holidayDateFocusNode,
                       hintText: localizations.selectDate,
                       readOnly: true,
-                      suffixIcon: const Icon(Icons.calendar_month),
+                      suffixIcon: Icon(Icons.calendar_month, color: context.colorScheme.onSurface),
                       onTap: () async {
                         await pickDate(
                           context: context,
@@ -144,11 +144,10 @@ Future<void> pickDate({
 
   final DateTime? pickedDate = await showDialog<DateTime>(
     context: context,
-    builder:
-        (_) => BlocProvider.value(
-          value: context.read<AddHolidayCubit>(),
-          child: _CalendarDialog(unavailableDates: unavailableDates, initialDate: initialDate),
-        ),
+    builder: (_) => BlocProvider.value(
+      value: context.read<AddHolidayCubit>(),
+      child: _CalendarDialog(unavailableDates: unavailableDates, initialDate: initialDate),
+    ),
   );
 
   if (pickedDate != null) {
@@ -301,14 +300,16 @@ class _CalendarDialogState extends State<_CalendarDialog> {
                 builder: (context, selectedDay) {
                   return Row(
                     children: [
-                      Expanded(child: TextButton(onPressed: () => context.pop(), child: Text(localizations.cancel))),
+                      Expanded(
+                        child: TextButton(onPressed: () => context.pop(), child: Text(localizations.cancel)),
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed:
-                              selectedDay != null && !_isUnavailable(selectedDay)
-                                  ? () => context.pop(selectedDay)
-                                  : null,
+                          style: ElevatedButtonPrimaryStyle(context),
+                          onPressed: selectedDay != null && !_isUnavailable(selectedDay)
+                              ? () => context.pop(selectedDay)
+                              : null,
                           child: Text(localizations.select),
                         ),
                       ),

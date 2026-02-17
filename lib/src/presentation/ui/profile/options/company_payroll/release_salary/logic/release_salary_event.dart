@@ -27,6 +27,10 @@ final class MonthYearEvent extends ReleaseSalaryEvent {
   const MonthYearEvent();
 }
 
+final class GetOneGuardEvent extends ReleaseSalaryEvent {
+  const GetOneGuardEvent();
+}
+
 final class DownloadPaySlipEvent extends ReleaseSalaryEvent {
   VoidCallback onTapSuccess;
   VoidCallback onTapFailed;

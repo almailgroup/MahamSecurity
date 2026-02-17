@@ -6,14 +6,13 @@ import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/common_circle_icon.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/logic/user_profile.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/payslips/logic/payslips_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/payslips/payslips_details/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
-
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 class PayrollScreen extends StatelessWidget {
   const PayrollScreen({super.key});
@@ -52,7 +51,9 @@ class _PayrollViewState extends State<_PayrollView> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       body: SafeArea(
         child: Scrollbar(
-          child: CustomScrollView(slivers: [_commonGap(), _buildCurrentYearTitle(context), _commonGap(),_buildMonthList(context)]),
+          child: CustomScrollView(
+            slivers: [_commonGap(), _buildCurrentYearTitle(context), _commonGap(), _buildMonthList(context)],
+          ),
         ),
       ),
     );
@@ -73,7 +74,7 @@ class _PayrollViewState extends State<_PayrollView> {
             children: [
               Text('${localization.payslipsFor} $selectedYear', style: textTheme.titleLarge),
               const Gap(Spacing.xSmall),
-              const SvgImageFromAsset(SvgIcons.icnDropDown),
+              SvgImageFromAsset(SvgIcons.icnArrowDown, color: context.colorScheme.onSurface),
             ],
           ),
         ),
@@ -88,17 +89,17 @@ class _PayrollViewState extends State<_PayrollView> {
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
         final month = months[index];
-
         return Column(
           children: [
             const Gap(Spacing.xSmall),
-            ListTile(trailing: const SvgImageFromAsset(SvgIcons.icnArrowForward),
-              leading: CommonCircularIcon(
-                backgroundColor: context.colorScheme.primary.applyOpacity(0.15),
-                foregroundColor: context.colorScheme.primary,
-                icon: SvgIcons.payslip,
+            ListTile(
+              trailing: SvgImageFromAsset.square(
+                SvgIcons.icnArrowRight,
+                size: 18,
+                color: context.colorScheme.onSurface,
               ),
-              title: Text(month.label, style: context.textTheme.titleSmall),
+              leading: const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnPay),
+              title: Text(month.getLocalizedValue(), style: context.textTheme.titleSmall),
               onTap: () {
                 context.push(
                   '${context.currentPath}/payroll-details',
@@ -126,56 +127,58 @@ class _PayrollViewState extends State<_PayrollView> {
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       isScrollControlled: true,
-      builder:
-          (context) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Gap(Spacing.medium),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Gap(Spacing.medium),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(localization.selectYear, style: context.textTheme.titleMedium),
+                  IconButton(
+                    icon: Icon(Icons.close, color: context.colorScheme.onSurface),
+                    onPressed: () => context.pop(),
+                  ),
+                ],
+              ),
+            ),
+            const Gap(Spacing.small),
+            ...years.map((year) {
+              final isSelected = year == selectedYear;
+              return InkWell(
+                onTap: () {
+                  setState(() {
+                    selectedYear = year;
+                  });
+                  context.pop();
+                },
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: Spacing.medium, horizontal: Spacing.large),
+                  color: isSelected ? context.colorScheme.primary.applyOpacity(0.08) : Colors.transparent,
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(localization.selectYear, style: context.textTheme.titleMedium),
-                      IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop()),
+                      Expanded(
+                        child: Text(
+                          year.toString(),
+                          style: context.textTheme.bodyLarge?.copyWith(
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                      if (isSelected) Icon(Icons.check_circle, color: context.colorScheme.primary),
                     ],
                   ),
                 ),
-                const Gap(Spacing.small),
-                ...years.map((year) {
-                  final isSelected = year == selectedYear;
-                  return InkWell(
-                    onTap: () {
-                      setState(() {
-                        selectedYear = year;
-                      });
-                      context.pop();
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: Spacing.medium, horizontal: Spacing.large),
-                      color: isSelected ? context.colorScheme.primary.applyOpacity(0.08) : Colors.transparent,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              year.toString(),
-                              style: context.textTheme.bodyLarge?.copyWith(
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                              ),
-                            ),
-                          ),
-                          if (isSelected) Icon(Icons.check_circle, color: context.colorScheme.primary),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-                const Gap(Spacing.large),
-              ],
-            ),
-          ),
+              );
+            }),
+            const Gap(Spacing.large),
+          ],
+        ),
+      ),
     );
   }
 

@@ -9,6 +9,7 @@ import 'package:security_saas/src/presentation/components/bottom_button_view.dar
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/create_pay_slip/widgets/widgets.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
 import 'logic/create_pay_slip_cubit.dart';
 import 'logic/create_pay_slip_state.dart';
 
@@ -26,12 +27,11 @@ class CreatePaySlipView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider<CreatePaySlipCubit>(
-      create:
-          (context) => CreatePaySlipCubit(
-            loadingHandler: LoadingDialogHandler(context: context),
-            userRepository: RepositoryProvider.of(context),
-            args: args,
-          ),
+      create: (context) => CreatePaySlipCubit(
+        loadingHandler: LoadingDialogHandler(context: context),
+        userRepository: RepositoryProvider.of(context),
+        args: args,
+      ),
       child: BlocListener<CreatePaySlipCubit, CreatePaySlipState>(
         listener: _onStatusChanged,
         listenWhen: (previous, current) => previous.status != current.status,
@@ -52,7 +52,7 @@ class _CreatePaySlipViewState extends State<_CreatePaySlipView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar:  CustomAppBar(title: AppLocalizations.of(context).createPaySlip),
+      appBar: CustomAppBar(title: AppLocalizations.of(context).createPaySlip),
       bottomNavigationBar: BottomButtonView(
         child: BlocSelector<CreatePaySlipCubit, CreatePaySlipState, bool>(
           selector: (state) => state.isValid,
@@ -68,7 +68,10 @@ class _CreatePaySlipViewState extends State<_CreatePaySlipView> {
           },
         ),
       ),
-      body: const SingleChildScrollView(padding: PaddingValue.large, child: Form(child: CreatePaySlipForm())),
+      body: const SingleChildScrollView(
+        padding: PaddingValue.large,
+        child: Form(child: CreatePaySlipForm()),
+      ),
     );
   }
 }

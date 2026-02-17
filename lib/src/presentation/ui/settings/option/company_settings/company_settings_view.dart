@@ -27,12 +27,11 @@ class CompanySettingsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (_) => CompanySettingsCubit(
-            companyRepository: RepositoryProvider.of(context),
-            commonRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (_) => CompanySettingsCubit(
+        companyRepository: RepositoryProvider.of(context),
+        commonRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<CompanySettingsCubit, CompanySettingsState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: _onStatusChanged,
@@ -63,20 +62,20 @@ class _CompanySettingViewState extends State<_CompanySettingView> {
     return Scaffold(
       bottomNavigationBar:
           {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.companySettingUpdate.key))
-              ? null
-              : BlocSelector<CompanySettingsCubit, CompanySettingsState, bool>(
-                selector: (state) => state.isValid,
-                builder: (context, isValid) {
-                  return BottomButtonView(
-                    child: ElevatedButton(
-                      style: ElevatedButtonPrimaryStyle(context),
-                      onPressed: !isValid ? null : () => context.read<CompanySettingsCubit>().onCreateCompanyProfile(),
-                      child: Text(l10n.update, style: TextStyle(color: context.colorScheme.onPrimary)),
-                    ),
-                  );
-                },
-              ),
+              !(rolePermissionList.contains(RolePermissionEnum.companySettingUpdate.key))
+          ? null
+          : BlocSelector<CompanySettingsCubit, CompanySettingsState, bool>(
+              selector: (state) => state.isValid,
+              builder: (context, isValid) {
+                return BottomButtonView(
+                  child: ElevatedButton(
+                    style: ElevatedButtonPrimaryStyle(context),
+                    onPressed: !isValid ? null : () => context.read<CompanySettingsCubit>().onCreateCompanyProfile(),
+                    child: Text(l10n.update, style: TextStyle(color: context.colorScheme.onPrimary)),
+                  ),
+                );
+              },
+            ),
       appBar: CustomAppBar(title: l10n.companySettings),
       body: SingleChildScrollView(
         padding: PaddingValue.large,
@@ -94,21 +93,7 @@ class _CompanySettingViewState extends State<_CompanySettingView> {
               zipCode: state.zipCode.value,
             ),
           ),
-        ) /*BlocBuilder<CompanySettingsCubit, CompanySettingsState>(
-          builder: (context, state) {
-            */ /*if (state.isLoading) {
-              return SizedBox.shrink();
-            }*/ /*
-            return CompanySettingsForm(
-              state: state.state.value,
-              address: state.address.value,
-              city: state.city.value,
-              country: state.country.value,
-              name: state.name.value,
-              zipCode: state.zipCode.value,
-            );
-          },
-        ),*/,
+        ),
       ),
     );
   }

@@ -1,17 +1,20 @@
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cached_pdfview/flutter_cached_pdfview.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/assets.dart';
+import 'package:security_saas/src/utils/log.dart';
 
 class DocumentView extends StatelessWidget {
-  const DocumentView({super.key, required this.filePath});
+  const DocumentView({super.key, required this.filePath, this.isPdfFromStorage = false});
 
   final String filePath;
+  final bool isPdfFromStorage;
 
   bool get isPdf => filePath.toLowerCase().endsWith('.pdf');
 
@@ -42,27 +45,29 @@ class DocumentView extends StatelessWidget {
             final isLocal = resolvedPath.startsWith('/');
 
             if (isPdf) {
-              return const PDF().fromUrl(
-                resolvedPath,
-                placeholder: (progress) => const Center(child: CircularProgressIndicator()),
-                errorWidget: (error) => Center(child: Text(AppLocalizations.of(context).failedToLoadPdf)),
-              );
+              return isPdfFromStorage
+                  ? const PDF().fromPath(resolvedPath)
+                  : const PDF().fromUrl(
+                      resolvedPath,
+                      placeholder: (progress) => const Center(child: CircularProgressIndicator()),
+                      errorWidget: (error) => Center(child: Text(AppLocalizations.of(context).failedToLoadPdf)),
+                    );
             } else {
               return Center(
                 child: InteractiveViewer(
                   panEnabled: true,
                   minScale: 0.5,
                   maxScale: 5.0,
-                  child:
-                      isLocal
-                          ? Image.file(File(resolvedPath), fit: BoxFit.contain)
-                          : CachedNetworkImage(
-                            imageUrl: resolvedPath,
-                            fit: BoxFit.contain,
-                            placeholder:
-                                (context, url) => const ImageFromAsset(AppImages.placeholder, fit: BoxFit.contain),
-                            errorWidget: (context, url, error) => const Icon(Icons.error),
-                          ),
+                  child: isLocal
+                      ? Image.file(File(resolvedPath), fit: BoxFit.contain)
+                      : CachedNetworkImage(
+                          width: context.width,
+                          height: context.height,
+                          imageUrl: resolvedPath,
+                          fit: BoxFit.contain,
+                          placeholder: (context, url) => const ImageFromAsset(AppImages.placeholder, fit: BoxFit.cover),
+                          errorWidget: (context, url, error) => const Icon(Icons.error),
+                        ),
                 ),
               );
             }

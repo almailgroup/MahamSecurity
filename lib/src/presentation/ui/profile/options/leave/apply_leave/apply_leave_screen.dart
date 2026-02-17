@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
@@ -17,11 +18,17 @@ import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 class ApplyLeaveScreen extends StatelessWidget {
-  const ApplyLeaveScreen({super.key});
+  final LeaveResponseData? args;
+
+  const ApplyLeaveScreen({super.key, this.args});
 
   void _onStatusChanged(BuildContext context, LeaveState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
-      showSuccessMessage(context: context, content: context.localizations.leaveAppliedSuccessfully);
+      if ((args?.moduleType ?? FormActionType.add.value) == FormActionType.add.value) {
+        showSuccessMessage(context: context, content: context.localizations.leaveAppliedSuccessfully);
+      } else {
+        showSuccessMessage(context: context, content: context.localizations.leaveUpdatedSuccessfully);
+      }
       context.pop(true);
     }
   }
@@ -29,24 +36,26 @@ class ApplyLeaveScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => LeaveCubit(
-            userRepository: RepositoryProvider.of(context),
-            leaveRepository: RepositoryProvider.of(context),
-            guardRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => LeaveCubit(
+        args: args,
+        userRepository: RepositoryProvider.of(context),
+        leaveRepository: RepositoryProvider.of(context),
+        guardRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<LeaveCubit, LeaveState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
         listener: _onStatusChanged,
-        child: const _LeaveView(),
+        child: _LeaveView(args: args),
       ),
     );
   }
 }
 
 class _LeaveView extends StatelessWidget {
-  const _LeaveView();
+  final LeaveResponseData? args;
+
+  const _LeaveView({this.args});
 
   @override
   Widget build(BuildContext context) {
@@ -56,9 +65,12 @@ class _LeaveView extends StatelessWidget {
 
     Future<void> onApplyLeave() async {
       FocusScope.of(context).unfocus();
-
-      if (userType == UserType.company ||  {UserType.supervisor}.contains(userType)) {
-        await context.read<LeaveCubit>().applyCompanyLeave();
+      if (userType == UserType.company || {UserType.supervisor}.contains(userType)) {
+        if ((args?.moduleType ?? FormActionType.add.value) == FormActionType.add.value) {
+          await context.read<LeaveCubit>().applyCompanyLeave();
+        } else {
+          await context.read<LeaveCubit>().updateCompanyLeave();
+        }
       } else {
         await context.read<LeaveCubit>().submitEntry();
       }
@@ -73,22 +85,29 @@ class _LeaveView extends StatelessWidget {
             child: ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
               onPressed: isValid ? onApplyLeave : null,
-              child: Text(localizations.apply, style: TextStyle(color: context.colorScheme.onPrimary)),
+              child: Text(
+                args?.moduleType == FormActionType.edit.value ? localizations.update : localizations.apply,
+                style: TextStyle(color: context.colorScheme.onPrimary),
+              ),
             ),
           );
         },
       ),
-      appBar: CustomAppBar(title: localizations.applyLeave),
+      appBar: CustomAppBar(
+        title: args?.moduleType == FormActionType.edit.value ? localizations.editLeave : localizations.applyLeave,
+      ),
       body: SingleChildScrollView(
         child: Padding(
-          padding: PaddingValue.normal,
+          padding: PaddingValue.large,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
                 child: ConstrainedBox(
                   constraints: LayoutConstraints.forms,
-                  child: Form(child: LeaveForm(userType: userType)),
+                  child: Form(
+                    child: LeaveForm(userType: userType, args: args ?? LeaveResponseData()),
+                  ),
                 ),
               ),
             ],

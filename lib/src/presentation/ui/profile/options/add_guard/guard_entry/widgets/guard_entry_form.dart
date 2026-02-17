@@ -13,13 +13,16 @@ import 'package:security_saas/src/data/services/network/response/document_respon
 import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/components/image_video_carousel_view.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widgets.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
+import 'package:security_saas/src/utils/log.dart';
 import 'package:security_saas/src/utils/permission_delegate.dart';
 
 class GuardEntryForm extends StatefulWidget {
@@ -77,9 +80,11 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     final state = cubit.state;
     final args = widget.args;
     final isEdit = args.moduleType == FormActionType.edit.value;
-    if (isEdit) {
-      _setEditData(cubit, args);
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (isEdit) {
+        _setEditData(cubit, args);
+      }
+    });
 
     final phoneData = _parsePhoneNumber(args.mobile ?? '');
     _initializeControllers(isEdit, state, args, phoneData);
@@ -89,6 +94,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
   void _setEditData(GuardEntryCubit cubit, GuardResponseData args) {
     final data = _parsePhoneNumber(args.mobile ?? '');
     cubit.setData(
+      context: context,
       guardDocuments: args.guardDocuments ?? [],
       selectImageList: args.guardDocuments?.map((e) => e.fileUrl).toList() ?? [],
       guardCountry: args.address?.country ?? '',
@@ -228,7 +234,11 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
-    List<String> genderList = [localizations.male, localizations.female, localizations.other];
+    List<String> genderList = [
+      GenderType.male.getLocalizedValue(),
+      GenderType.female.getLocalizedValue(),
+      GenderType.other.getLocalizedValue(),
+    ];
     /*final cubit = context.read<GuardEntryCubit>();
     final state = context.read<GuardEntryCubit>().state;*/
     return AutofillGroup(
@@ -325,48 +335,51 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
               ///guard type
               InputFieldDecoration(
                 labelText: localizations.guardType,
-                child: BlocSelector<
-                  GuardEntryCubit,
-                  GuardEntryState,
-                  ({ExtraInput guardType, List<dynamic> guardTypeList})
-                >(
-                  selector: (state) => (guardType: state.guardType, guardTypeList: state.guardTypeList),
+                child:
+                    BlocSelector<
+                      GuardEntryCubit,
+                      GuardEntryState,
+                      ({ExtraInput guardType, List<dynamic> guardTypeList})
+                    >(
+                      selector: (state) => (guardType: state.guardType, guardTypeList: state.guardTypeList),
 
-                  builder: (context, value) {
-                    final guardType = value.guardType;
-                    final guardTypeList = value.guardTypeList;
-                    final items =
-                        guardTypeList.map((e) => e.title?.toString() ?? '').where((title) => title.isNotEmpty).toList();
-                    return CommonTextField(
-                      controller: _guardTypeController,
-                      focusNode: _guardTypeFocusNode,
-                      readOnly: true,
-                      hintText: 'Select guard type',
-                      onTap: () async {
-                        context
-                            .push(
-                              '${context.currentPath}/common-list',
-                              extra: CommonListArgs(
-                                data: items,
-                                title: 'Guard Type List',
-                                selectedItem: guardType.value,
-                              ),
-                            )
-                            .then((value) {
-                              if (value != null) {
-                                if (context.mounted) {
-                                  context.read<GuardEntryCubit>().onGuardTypeChanged(value.toString());
-                                  _guardTypeController.text = value.toString();
-                                }
-                                _genderFocusNode.requestFocus();
-                              }
-                            });
+                      builder: (context, value) {
+                        final guardType = value.guardType;
+                        final guardTypeList = value.guardTypeList;
+                        final items = guardTypeList
+                            .map((e) => e.title?.toString() ?? '')
+                            .where((title) => title.isNotEmpty)
+                            .toList();
+                        return CommonTextField(
+                          controller: _guardTypeController,
+                          focusNode: _guardTypeFocusNode,
+                          readOnly: true,
+                          hintText: 'Select guard type',
+                          onTap: () async {
+                            context
+                                .push(
+                                  '${context.currentPath}/common-list',
+                                  extra: CommonListArgs(
+                                    data: items,
+                                    title: 'Guard Type List',
+                                    selectedItem: guardType.value,
+                                  ),
+                                )
+                                .then((value) {
+                                  if (value != null) {
+                                    if (context.mounted) {
+                                      context.read<GuardEntryCubit>().onGuardTypeChanged(value.toString());
+                                      _guardTypeController.text = value.toString();
+                                    }
+                                    _genderFocusNode.requestFocus();
+                                  }
+                                });
+                          },
+                          textInputAction: TextInputAction.next,
+                          onChanged: (value) => context.read<GuardEntryCubit>().onGuardTypeChanged(value.toString()),
+                        );
                       },
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<GuardEntryCubit>().onGuardTypeChanged(value.toString()),
-                    );
-                  },
-                ),
+                    ),
               ),
 
               ///gender
@@ -401,7 +414,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       focusNode: _dateOfBirthFocusNode,
                       hintText: localizations.dateOfBirth,
                       readOnly: true,
-                      suffixIcon: const Icon(Icons.calendar_month),
+                      suffixIcon: Icon(Icons.calendar_month, color: context.colorScheme.onSurface),
                       onTap: () async {
                         await pickDate(
                           context: context,
@@ -486,7 +499,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       hintText: localizations.hintJoinDate,
                       readOnly: true,
                       focusNode: _joinDateFocusNode,
-                      suffixIcon: const Icon(Icons.calendar_month),
+                      suffixIcon: Icon(Icons.calendar_month, color: context.colorScheme.onSurface),
                       onTap: () async {
                         await pickDate(
                           context: context,
@@ -608,178 +621,180 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
               ///country
               InputFieldDecoration(
                 labelText: localizations.country,
-                child: BlocSelector<
-                  GuardEntryCubit,
-                  GuardEntryState,
-                  ({ExtraInput countryValue, List<CountryModel> countryList})
-                >(
-                  selector: (state) => (countryValue: state.guardCountry, countryList: state.countryList),
-                  builder: (context, value) {
-                    final country = value.countryValue;
-                    final countryList = value.countryList;
-                    final items = countryList.map((e) => e.name ?? '').toList();
-                    return CommonTextField(
-                      controller: _guardCountryController,
-                      focusNode: _guardCountryFocusNode,
-                      readOnly: true,
-                      hintText: localizations.pleaseSelectCountry,
-                      onTap: () async {
-                        context
-                            .push(
-                              '${context.currentPath}/common-list',
-                              extra: CommonListArgs(
-                                data: items,
-                                title: localizations.countryList,
-                                selectedItem: country.value,
-                              ),
-                            )
-                            .then((value) async {
-                              if (value != null) {
-                                if (context.mounted) {
-                                  context.read<GuardEntryCubit>().onCountryChanged(value.toString());
+                child:
+                    BlocSelector<
+                      GuardEntryCubit,
+                      GuardEntryState,
+                      ({ExtraInput countryValue, List<CountryModel> countryList})
+                    >(
+                      selector: (state) => (countryValue: state.guardCountry, countryList: state.countryList),
+                      builder: (context, value) {
+                        final country = value.countryValue;
+                        final countryList = value.countryList;
+                        final items = countryList.map((e) => e.name ?? '').toList();
+                        return CommonTextField(
+                          controller: _guardCountryController,
+                          focusNode: _guardCountryFocusNode,
+                          readOnly: true,
+                          hintText: localizations.pleaseSelectCountry,
+                          onTap: () async {
+                            context
+                                .push(
+                                  '${context.currentPath}/common-list',
+                                  extra: CommonListArgs(
+                                    data: items,
+                                    title: localizations.countryList,
+                                    selectedItem: country.value,
+                                  ),
+                                )
+                                .then((value) async {
+                                  if (value != null) {
+                                    if (context.mounted) {
+                                      context.read<GuardEntryCubit>().onCountryChanged(value.toString());
 
-                                  ///setting the state variable guardCountry
-                                  _guardCountryController.text = value.toString();
+                                      ///setting the state variable guardCountry
+                                      _guardCountryController.text = value.toString();
 
-                                  ///setting the controller text
-                                  context.read<GuardEntryCubit>().onCountryChangeClearData();
+                                      ///setting the controller text
+                                      context.read<GuardEntryCubit>().onCountryChangeClearData();
 
-                                  ///clearing the city and the state list as country changed
-                                  if (_guardStateController.text.isNotEmpty || _guardCityController.text.isNotEmpty) {
-                                    _guardStateController.clear();
-                                    _guardCityController.clear();
+                                      ///clearing the city and the state list as country changed
+                                      if (_guardStateController.text.isNotEmpty ||
+                                          _guardCityController.text.isNotEmpty) {
+                                        _guardStateController.clear();
+                                        _guardCityController.clear();
+                                      }
+
+                                      ///clearing the controllers for it to be empty after country change
+                                      final stateEmpty = await context.read<GuardEntryCubit>().getStateList(
+                                        value.toString(),
+                                      );
+                                      if (stateEmpty) {
+                                        _guardStateController.text = localizations.thisCountryHasNoState;
+                                        _guardCityController.text = localizations.thisStateHasNoCity;
+                                      }
+
+                                      ///state api to be called after country selected
+                                    }
+                                    _guardStateFocusNode.requestFocus();
                                   }
-
-                                  ///clearing the controllers for it to be empty after country change
-                                  final stateEmpty = await context.read<GuardEntryCubit>().getStateList(
-                                    value.toString(),
-                                  );
-                                  if (stateEmpty) {
-                                    _guardStateController.text = AppLocalizations.of(context).thisCountryHasNoState;
-                                    _guardCityController.text = AppLocalizations.of(context).thisStateHasNoCity;
-                                  }
-
-                                  ///state api to be called after country selected
-                                }
-                                _guardStateFocusNode.requestFocus();
-                              }
-                            });
+                                });
+                          },
+                          textInputAction: TextInputAction.next,
+                          onChanged: (value) => context.read<GuardEntryCubit>().onCountryChanged(value),
+                        );
                       },
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<GuardEntryCubit>().onCountryChanged(value),
-                    );
-                  },
-                ),
+                    ),
               ),
               InputFieldDecoration(
                 labelText: localizations.state,
-                child: BlocSelector<
-                  GuardEntryCubit,
-                  GuardEntryState,
-                  ({ExtraInput stateValue, List<StateModel> stateList, ExtraInput countryValue})
-                >(
-                  selector:
-                      (state) => (
-                        stateValue: state.guardState,
-                        stateList: state.stateList,
-                        countryValue: state.guardCountry,
-                      ),
-                  builder: (context, value) {
-                    final stateValue = value.stateValue;
-                    final countryValue = value.countryValue;
-                    final stateList = value.stateList;
-                    final items = stateList.map((e) => e.name ?? '').toList();
-                    return CommonTextField(
-                      controller: _guardStateController,
-                      focusNode: _guardStateFocusNode,
-                      readOnly: true,
-                      hintText: localizations.pleaseSelectState,
-                      onTap: () async {
-                        if (countryValue.value.isEmpty) {
-                          showErrorMessage(context: context, content: localizations.pleaseSelectCountryFirst);
-                          return;
-                        }
-                        context
-                            .push(
-                              '${context.currentPath}/common-list',
-                              extra: CommonListArgs(
-                                data: items,
-                                title: localizations.stateList,
-                                selectedItem: stateValue.value,
-                              ),
-                            )
-                            .then((value) async {
-                              if (value != null) {
-                                if (context.mounted) {
-                                  context.read<GuardEntryCubit>().onStateChanged(value.toString());
-                                  _guardStateController.text = value.toString();
-                                  context.read<GuardEntryCubit>().onStateChangeClearData();
-                                  if (_guardCityController.text.isNotEmpty) {
-                                    _guardCityController.clear();
+                child:
+                    BlocSelector<
+                      GuardEntryCubit,
+                      GuardEntryState,
+                      ({ExtraInput stateValue, List<StateModel> stateList, ExtraInput countryValue})
+                    >(
+                      selector: (state) =>
+                          (stateValue: state.guardState, stateList: state.stateList, countryValue: state.guardCountry),
+                      builder: (context, value) {
+                        final stateValue = value.stateValue;
+                        final countryValue = value.countryValue;
+                        final stateList = value.stateList;
+                        final items = stateList.map((e) => e.name ?? '').toList();
+                        return CommonTextField(
+                          controller: _guardStateController,
+                          focusNode: _guardStateFocusNode,
+                          readOnly: true,
+                          hintText: localizations.pleaseSelectState,
+                          onTap: () async {
+                            if (countryValue.value.isEmpty) {
+                              showErrorMessage(context: context, content: localizations.pleaseSelectCountryFirst);
+                              return;
+                            }
+                            context
+                                .push(
+                                  '${context.currentPath}/common-list',
+                                  extra: CommonListArgs(
+                                    data: items,
+                                    title: localizations.stateList,
+                                    selectedItem: stateValue.value,
+                                  ),
+                                )
+                                .then((value) async {
+                                  if (value != null) {
+                                    if (context.mounted) {
+                                      context.read<GuardEntryCubit>().onStateChanged(value.toString());
+                                      _guardStateController.text = value.toString();
+                                      context.read<GuardEntryCubit>().onStateChangeClearData();
+                                      if (_guardCityController.text.isNotEmpty) {
+                                        _guardCityController.clear();
+                                      }
+                                      bool cityEmpty = await context.read<GuardEntryCubit>().getCityList(
+                                        value.toString(),
+                                      );
+                                      if (cityEmpty) {
+                                        _guardCityController.text = localizations.thisStateHasNoCity;
+                                      }
+                                    }
+                                    _guardCityFocusNode.requestFocus();
                                   }
-                                  bool cityEmpty = await context.read<GuardEntryCubit>().getCityList(value.toString());
-                                  if (cityEmpty) {
-                                    _guardCityController.text = AppLocalizations.of(context).thisStateHasNoCity;
-                                  }
-                                }
-                                _guardCityFocusNode.requestFocus();
-                              }
-                            });
+                                });
+                          },
+                          textInputAction: TextInputAction.next,
+                          onChanged: (value) => context.read<GuardEntryCubit>().onCountryChanged(value),
+                        );
                       },
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<GuardEntryCubit>().onCountryChanged(value),
-                    );
-                  },
-                ),
+                    ),
               ),
               InputFieldDecoration(
                 labelText: localizations.city,
-                child: BlocSelector<
-                  GuardEntryCubit,
-                  GuardEntryState,
-                  ({ExtraInput cityValue, List<CityModel> cityList, ExtraInput stateValue})
-                >(
-                  selector:
-                      (state) => (cityValue: state.guardCity, cityList: state.cityList, stateValue: state.guardState),
-                  builder: (context, value) {
-                    final cityValue = value.cityValue;
-                    final stateValue = value.stateValue;
-                    final cityList = value.cityList;
-                    final items = cityList.map((e) => e.name ?? '').toList();
-                    return CommonTextField(
-                      controller: _guardCityController,
-                      focusNode: _guardCityFocusNode,
-                      readOnly: true,
-                      hintText: localizations.pleaseSelectCity,
-                      onTap: () async {
-                        if (stateValue.value.isEmpty) {
-                          showErrorMessage(context: context, content: localizations.pleaseSelectStateFirst);
-                          return;
-                        }
-                        context
-                            .push(
-                              '${context.currentPath}/common-list',
-                              extra: CommonListArgs(
-                                data: items,
-                                title: localizations.cityList,
-                                selectedItem: cityValue.value,
-                              ),
-                            )
-                            .then((value) {
-                              if (value != null) {
-                                if (context.mounted) {
-                                  context.read<GuardEntryCubit>().onCityChanged(value.toString());
-                                  _guardCityController.text = value.toString();
-                                }
-                                _guardDocumentsFocusNode.requestFocus();
-                              }
-                            });
+                child:
+                    BlocSelector<
+                      GuardEntryCubit,
+                      GuardEntryState,
+                      ({ExtraInput cityValue, List<CityModel> cityList, ExtraInput stateValue})
+                    >(
+                      selector: (state) =>
+                          (cityValue: state.guardCity, cityList: state.cityList, stateValue: state.guardState),
+                      builder: (context, value) {
+                        final cityValue = value.cityValue;
+                        final stateValue = value.stateValue;
+                        final cityList = value.cityList;
+                        final items = cityList.map((e) => e.name ?? '').toList();
+                        return CommonTextField(
+                          controller: _guardCityController,
+                          focusNode: _guardCityFocusNode,
+                          readOnly: true,
+                          hintText: localizations.pleaseSelectCity,
+                          onTap: () async {
+                            if (stateValue.value.isEmpty) {
+                              showErrorMessage(context: context, content: localizations.pleaseSelectStateFirst);
+                              return;
+                            }
+                            context
+                                .push(
+                                  '${context.currentPath}/common-list',
+                                  extra: CommonListArgs(
+                                    data: items,
+                                    title: localizations.cityList,
+                                    selectedItem: cityValue.value,
+                                  ),
+                                )
+                                .then((value) {
+                                  if (value != null) {
+                                    if (context.mounted) {
+                                      context.read<GuardEntryCubit>().onCityChanged(value.toString());
+                                      _guardCityController.text = value.toString();
+                                    }
+                                    _guardDocumentsFocusNode.requestFocus();
+                                  }
+                                });
+                          },
+                          textInputAction: TextInputAction.next,
+                          onChanged: (value) => context.read<GuardEntryCubit>().onCountryChanged(value),
+                        );
                       },
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<GuardEntryCubit>().onCountryChanged(value),
-                    );
-                  },
-                ),
+                    ),
               ),
               BlocSelector<
                 GuardEntryCubit,
@@ -791,53 +806,26 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                   final filePathList = stateData.filePathList;
                   return InputFieldDecoration(
                     labelText: localizations.guardDocuments,
-                    child:
-                        filePathList.isNotEmpty
-                            ? BuildFileGrid(
-                              onDocumentTap: (filePath) {
-                                context.push('${context.currentPath}/document-view', extra: filePath);
-                              },
-                              onRemoveFile: (index) {
-                                context.read<GuardEntryCubit>().removeFile(index);
-                              },
-                              selectImageList: filePathList,
-                              onAddMoreDocuments: () {
-                                if (filePathList.length < 6) {
-                                  storagePermission(context, () async {
-                                    List<dynamic>? files = await pickFiles(
-                                      context: context,
-                                      allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
-                                      allowMultiple: true,
-                                      maxFileSizeMb: 30,
-                                      maxFilesCount: 6,
-                                      currentFileCount: filePathList.length,
-                                    );
-                                    if (context.mounted && (files).isNotEmpty) {
-                                      context.read<GuardEntryCubit>().addToFiles(files);
-                                      FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
-                                    }
-                                  });
-                                } else {
-                                  showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
-                                }
-                              },
-                            )
-                            : CommonTextField(
-                              controller: _guardDocumentsController,
-                              focusNode: _guardDocumentsFocusNode,
-                              readOnly: true,
-                              hintText: localizations.uploadDocuments,
-                              suffixIcon: SvgImageFromAsset(
-                                SvgIcons.imageUpload,
-                                color: context.colorScheme.onSurfaceVariant,
-                                height: 20,
-                                width: 20,
-                              ),
-                              onTap: () async {
+                    child: filePathList.isNotEmpty
+                        ? BuildFileGrid(
+                            onDocumentTap: (filePath) {
+                              // onTapFile(
+                              //   mediaMessage: filePath,
+                              //   context: context,
+                              //   videoBaseUrl: AppEnvironment.fromDartEnvironment().imageBaseUrl,
+                              // );
+                              context.push('${context.currentPath}/document-view', extra: filePath);
+                            },
+                            onRemoveFile: (index) {
+                              context.read<GuardEntryCubit>().removeFile(index);
+                            },
+                            selectImageList: filePathList,
+                            onAddMoreDocuments: () {
+                              if (filePathList.length < 6) {
                                 storagePermission(context, () async {
                                   List<dynamic>? files = await pickFiles(
                                     context: context,
-                                    allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
+                                    allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
                                     allowMultiple: true,
                                     maxFileSizeMb: 30,
                                     maxFilesCount: 6,
@@ -848,10 +836,41 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                                     FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                                   }
                                 });
-                              },
-                              textInputAction: TextInputAction.done,
-                              onChanged: (value) => context.read<GuardEntryCubit>().onNotesChanged(value),
+                              } else {
+                                showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
+                              }
+                            },
+                          )
+                        : CommonTextField(
+                            controller: _guardDocumentsController,
+                            focusNode: _guardDocumentsFocusNode,
+                            readOnly: true,
+                            hintText: localizations.uploadDocuments,
+                            suffixIcon: SvgImageFromAsset(
+                              SvgIcons.icnUploadImage,
+                              color: context.colorScheme.onSurface,
+                              height: 20,
+                              width: 20,
                             ),
+                            onTap: () async {
+                              storagePermission(context, () async {
+                                List<dynamic>? files = await pickFiles(
+                                  context: context,
+                                  allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
+                                  allowMultiple: true,
+                                  maxFileSizeMb: 30,
+                                  maxFilesCount: 6,
+                                  currentFileCount: filePathList.length,
+                                );
+                                if (context.mounted && (files).isNotEmpty) {
+                                  context.read<GuardEntryCubit>().addToFiles(files);
+                                  FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
+                                }
+                              });
+                            },
+                            textInputAction: TextInputAction.done,
+                            onChanged: (value) => context.read<GuardEntryCubit>().onNotesChanged(value),
+                          ),
                   );
                 },
               ),
@@ -860,6 +879,28 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
         ],
       ),
     );
+  }
+
+  Future<void> onTapFile({
+    required String mediaMessage,
+    required BuildContext context,
+    required String videoBaseUrl,
+  }) async {
+    final Widget page = mediaMessage.isImage
+        ? ImageShow(imageUrl: '$videoBaseUrl$mediaMessage')
+        : mediaMessage.isVideo
+        ? ImageVideoCarouselView(
+            carouselList: [mediaMessage],
+            isCarousel: true,
+            videoBaseUrl: videoBaseUrl,
+            height: context.height,
+            initializeOnTap: false,
+            showController: false,
+          )
+        : PdfView(url: mediaMessage, isPdfFromStorage: true);
+    if (context.mounted) {
+      context.navigator.push(MaterialPageRoute<void>(builder: (_) => page));
+    }
   }
 
   Future<void> pickDate({
@@ -872,10 +913,9 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
 
     final firstDate = isDob ? DateTime(1950) : DateTime.now();
 
-    final maxDate =
-        isDob
-            ? DateTime(today.year - 18, today.month, today.day) // 18+ for DOB
-            : DateTime(2100, 1, 1); // Future allowed for join date
+    final maxDate = isDob
+        ? DateTime(today.year - 18, today.month, today.day) // 18+ for DOB
+        : DateTime(2100, 1, 1); // Future allowed for join date
 
     DateTime initialDate;
     if (controller.text.isNotEmpty) {

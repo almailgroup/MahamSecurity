@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 sealed class PayrollHistoryEvent {
   const PayrollHistoryEvent();
 }
+
 class FetchPayrollHistoryList extends PayrollHistoryEvent {
   const FetchPayrollHistoryList();
 }
@@ -15,9 +16,3 @@ class LoadMorePayrollHistoryList extends PayrollHistoryEvent {
 class RefreshPayrollHistoryList extends PayrollHistoryEvent {
   const RefreshPayrollHistoryList();
 }
-
-
-
-
-
-

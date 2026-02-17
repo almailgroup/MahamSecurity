@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/common_input_field.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/add_role/logic/add_role_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/add_role/logic/add_role_event.dart';
@@ -68,13 +68,13 @@ class _RoleFormState extends State<RoleForm> {
               return Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Checkbox(
+                  CustomCheckBox(
                     value: state.isSelectAll,
-                    onChanged: (value) {
+                    onPress: () {
                       context.read<AddRoleBloc>().add(OnSelectAllPermission());
                     },
+                    label: localizations.selectAllPermission,
                   ),
-                  Text(localizations.selectAllPermission),
                 ],
               );
             },
@@ -86,53 +86,112 @@ class _RoleFormState extends State<RoleForm> {
             AddRoleState,
             ({Map<String, List<Map<String, dynamic>>>? permissionListResponse, List<String> selectPermissionList})
           >(
-            selector:
-                (state) => (
-                  permissionListResponse: state.permissionListResponse,
-                  selectPermissionList: state.selectPermissionList,
-                ),
+            selector: (state) => (
+              permissionListResponse: state.permissionListResponse,
+              selectPermissionList: state.selectPermissionList,
+            ),
             builder: (context, state) {
               if (state.permissionListResponse?.isEmpty ?? true) return const SizedBox();
               return ListView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                children:
-                    state.permissionListResponse!.entries.map((entry) {
-                      String module = entry.key;
-                      List<Map<String, dynamic>> items = entry.value;
+                children: state.permissionListResponse!.entries.map((entry) {
+                  String module = entry.key;
+                  List<Map<String, dynamic>> items = entry.value;
 
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(module, style: textTheme.titleLarge),
-                          Wrap(
-                            spacing: Spacing.small,
-                            runSpacing: Spacing.none,
-                            children:
-                                items.map((item) {
-                                  String showName = item['showName'] as String;
-                                  String id = item['_id'] as String;
-                                  bool isSelected = state.selectPermissionList.contains(id);
-                                  return Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Checkbox(
-                                        value: isSelected,
-                                        onChanged: (value) {
-                                          context.read<AddRoleBloc>().add(OnChangeSelectPermission(id));
-                                        },
-                                      ),
-                                      Text(showName),
-                                    ],
-                                  );
-                                }).toList(),
-                          ),
-                        ],
-                      );
-                    }).toList(),
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (items.length > 1)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(module, style: textTheme.titleLarge),
+                            Checkbox(
+                              value: items.every((item) => state.selectPermissionList.contains(item['_id'])),
+                              onChanged: (value) {
+                                context.read<AddRoleBloc>().add(
+                                  OnToggleModuleSelection(module: module, isSelected: value ?? false),
+                                );
+                              },
+                            ),
+                          ],
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsetsGeometry.only(bottom: Spacing.medium),
+                          child: Text(module, style: textTheme.titleLarge),
+                        ),
+                      Wrap(
+                        spacing: Spacing.normal,
+                        runSpacing: Spacing.normal,
+                        children: items.map((item) {
+                          String showName = item['showName'] as String;
+                          String id = item['_id'] as String;
+                          bool isSelected = state.selectPermissionList.contains(id);
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CustomCheckBox(
+                                value: isSelected,
+                                onPress: () {
+                                  context.read<AddRoleBloc>().add(OnChangeSelectPermission(id));
+                                },
+                                label: showName,
+                              ),
+                            ],
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  );
+                }).toList(),
               );
             },
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class CustomCheckBox extends StatelessWidget {
+  final VoidCallback onPress;
+  final bool value;
+  final String label;
+  final TextStyle? style;
+  final double? spacing;
+
+  const CustomCheckBox({
+    super.key,
+    required this.onPress,
+    required this.value,
+    required this.label,
+    this.style,
+    this.spacing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      splashColor: Colors.transparent,
+      onTap: onPress,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            height: 18,
+            width: 18,
+            decoration: BoxDecoration(
+              color: value ? context.colorScheme.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(Spacing.xSmall),
+              border: Border.all(color: value ? Colors.transparent : context.colorScheme.outline, width: 1),
+            ),
+            alignment: Alignment.center,
+            child: value ? SvgImageFromAsset(SvgIcons.icnTick, color: context.colorScheme.onPrimary) : null,
+          ),
+          Gap(spacing ?? Spacing.xSmall),
+          Text(label, style: style ?? context.textTheme.bodyMedium),
         ],
       ),
     );

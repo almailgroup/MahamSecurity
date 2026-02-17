@@ -55,9 +55,8 @@ class CommonListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (_) =>
-              CommonListBloc()..add(InitializeList(args?.data ?? [], args?.selectedItem, args?.multipleSelectedItems)),
+      create: (_) =>
+          CommonListBloc()..add(InitializeList(args?.data ?? [], args?.selectedItem, args?.multipleSelectedItems)),
       child: _CommonListView(title: args?.title ?? '', isMultiSelect: args?.isMultiSelect ?? false),
     );
   }
@@ -96,18 +95,16 @@ class _CommonListViewState extends State<_CommonListView> {
       appBar: CustomAppBar(title: (widget.title ?? '').isNullOrEmpty ? localizations.list : widget.title),
       bottomNavigationBar: BlocBuilder<CommonListBloc, CommonListState>(
         builder: (context, state) {
-          final selectedValue =
-              widget.isMultiSelect
-                  ? (state.multipleSelectedItems.isNotEmpty ? state.multipleSelectedItems : null)
-                  : state.selectedItem;
+          final selectedValue = widget.isMultiSelect
+              ? (state.multipleSelectedItems.isNotEmpty ? state.multipleSelectedItems : null)
+              : state.selectedItem;
 
           return state.filteredItems.isNotEmpty
               ? BottomButtonView(
-                child: ElevatedButton(
-                  style: ElevatedButtonPrimaryStyle(context),
-                  onPressed:
-                      selectedValue != null
-                          ? () {
+                  child: ElevatedButton(
+                    style: ElevatedButtonPrimaryStyle(context),
+                    onPressed: selectedValue != null
+                        ? () {
                             if (widget.isMultiSelect) {
                               final selected = List<String>.from(state.multipleSelectedItems);
                               final sortedSelected = state.allItems.where(selected.contains).toList();
@@ -116,10 +113,10 @@ class _CommonListViewState extends State<_CommonListView> {
                               context.pop(selectedValue);
                             }
                           }
-                          : null,
-                  child: Text(localizations.continueLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
-                ),
-              )
+                        : null,
+                    child: Text(localizations.continueLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
+                  ),
+                )
               : const SizedBox();
         },
       ),
@@ -152,35 +149,34 @@ class _CommonListViewState extends State<_CommonListView> {
                           itemCount: state.filteredItems.length,
                           itemBuilder: (context, index) {
                             final item = state.filteredItems[index];
-                            final selected =
-                                widget.isMultiSelect
-                                    ? state.multipleSelectedItems.contains(item)
-                                    : state.selectedItem == item;
+                            final selected = widget.isMultiSelect
+                                ? state.multipleSelectedItems.contains(item)
+                                : state.selectedItem == item;
 
                             return Container(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(Spacing.small),
                                 border: Border.all(
-                                  color: selected ? context.colorScheme.primary : context.colorScheme.surfaceContainerHigh,
+                                  color: selected
+                                      ? context.colorScheme.primary
+                                      : context.colorScheme.surfaceContainerHigh,
                                 ),
                               ),
                               child: ListTile(
                                 minTileHeight: 50,
                                 horizontalTitleGap: 0,
                                 // shape: Border.all(color: context.colorScheme.surfaceContainerHigh),
-                                contentPadding: EdgeInsets.zero,
+                                contentPadding: EdgeInsetsGeometry.zero,
                                 title: Text(item),
                                 leading: Checkbox(
                                   value: selected,
-                                  onChanged:
-                                      (_) => context.read<CommonListBloc>().add(
-                                        SelectItem(item, isMultiSelect: widget.isMultiSelect),
-                                      ),
+                                  onChanged: (_) => context.read<CommonListBloc>().add(
+                                    SelectItem(item, isMultiSelect: widget.isMultiSelect),
+                                  ),
                                 ),
-                                onTap:
-                                    () => context.read<CommonListBloc>().add(
-                                      SelectItem(item, isMultiSelect: widget.isMultiSelect),
-                                    ),
+                                onTap: () => context.read<CommonListBloc>().add(
+                                  SelectItem(item, isMultiSelect: widget.isMultiSelect),
+                                ),
                               ),
                             );
                           },

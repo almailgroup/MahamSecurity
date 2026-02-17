@@ -1,13 +1,13 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
-import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/widgets/widgets.dart';
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 class PayrollListItemView extends StatelessWidget {
   const PayrollListItemView({
@@ -29,7 +29,10 @@ class PayrollListItemView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme, :textTheme) = context.theme;
     final localizations = context.localizations;
-
+    final isEditPayrollData =
+        ((data.guardDetails?.isDeleted == 1 && !(data.isReleasedAllMonthSalary ?? false) ||
+            data.guardDetails?.isDeleted != 1) &&
+        (data.hasValidWorkPeriod ?? false));
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
@@ -45,11 +48,24 @@ class PayrollListItemView extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        CircleAvatar(
-                          radius: 24,
-                          backgroundColor: colorScheme.primary,
-                          child: SvgImageFromAsset.square(SvgIcons.payroll, size: 24, color: colorScheme.onPrimary),
-                        ),
+                        (data.guardDetails?.profileImage).isNullOrEmpty
+                            ? const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnProfile)
+                            : Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: context.colorScheme.onSecondaryContainer),
+                                ),
+                                child: ClipOval(
+                                  child: NetworkImageBuilder(
+                                    imageUrl:
+                                        '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${(data.guardDetails?.profileImage)}',
+                                    fit: BoxFit.cover,
+                                    height: 48,
+                                    width: 48,
+                                    placeholderBuilder: (context) => const UserAvatar(),
+                                  ),
+                                ),
+                              ),
                         const Gap(Spacing.normal),
                         Expanded(
                           child: Column(
@@ -71,7 +87,7 @@ class PayrollListItemView extends StatelessWidget {
                               showBankDetailsDialog(context: context, data: data.bankDetails!);
                             }
                           },
-                          child: SvgImageFromAsset(SvgIcons.icnBank, height: 22, color: colorScheme.primary),
+                          child: SvgImageFromAsset(SvgIcons.icnBank, height: 22, color: colorScheme.onSurface),
                         ),
                       ],
                     ),
@@ -139,14 +155,16 @@ class PayrollListItemView extends StatelessWidget {
               if (showReleaseSalaryButton || showEditButton) const CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  if (showEditButton) ...[
-                    Expanded(child: CommonTileButton(onTap: onEditTap, text: context.localizations.edit)),
+                  if (showEditButton && isEditPayrollData) ...[
+                    Expanded(
+                      child: CommonTileButton(onTap: onEditTap, text: context.localizations.edit),
+                    ),
                   ],
-                  if (showReleaseSalaryButton && showEditButton)
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                  if (showReleaseSalaryButton && showEditButton && isEditPayrollData)
+                    SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
                   if (showReleaseSalaryButton)
                     Expanded(
-                      child: CommonTileButton(onTap: onReleaseTap, text: AppLocalizations.of(context).releaseSalary),
+                      child: CommonTileButton(onTap: onReleaseTap, text: localizations.payslips),
                     ),
                 ],
               ),
@@ -172,28 +190,28 @@ void showBankDetailsDialog({required BuildContext context, required BankDetails 
         descriptionWidget: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _BankInfoTile(
+            BankInfoTile(
               label: localizations.bankName,
               value: data.bankName ?? '-',
               textTheme: textTheme,
               colorScheme: colorScheme,
             ),
             const Gap(Spacing.xSmall),
-            _BankInfoTile(
+            BankInfoTile(
               label: localizations.accountNumber,
               value: data.accountNumber ?? '-',
               textTheme: textTheme,
               colorScheme: colorScheme,
             ),
             const Gap(Spacing.xSmall),
-            _BankInfoTile(
+            BankInfoTile(
               label: localizations.accountHolderName,
               value: data.accountHolderName ?? '-',
               textTheme: textTheme,
               colorScheme: colorScheme,
             ),
             const Gap(Spacing.xSmall),
-            _BankInfoTile(
+            BankInfoTile(
               label: localizations.swiftCode,
               value: data.swiftCode ?? '-',
               textTheme: textTheme,
@@ -206,8 +224,14 @@ void showBankDetailsDialog({required BuildContext context, required BankDetails 
   );
 }
 
-class _BankInfoTile extends StatelessWidget {
-  const _BankInfoTile({required this.label, required this.value, required this.textTheme, required this.colorScheme});
+class BankInfoTile extends StatelessWidget {
+  const BankInfoTile({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.textTheme,
+    required this.colorScheme,
+  });
 
   final String label;
   final String value;
@@ -220,11 +244,11 @@ class _BankInfoTile extends StatelessWidget {
       spacing: Spacing.small,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: textTheme.labelSmall?.copyWith(color: colorScheme.onSurfaceVariant)),
+        Text(label, style: textTheme.labelSmall?.copyWith(color: colorScheme.onSurface)),
         Container(
           padding: const EdgeInsets.all(Spacing.small),
           decoration: BoxDecoration(
-            color: colorScheme.surfaceContainer,
+            color: colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(Spacing.xSmall.toDouble()),
             border: Border.all(color: colorScheme.outline.applyOpacity(0.1)),
           ),
@@ -240,11 +264,12 @@ class _BankInfoTile extends StatelessWidget {
 }
 
 class WageColumn extends StatelessWidget {
-  const WageColumn({super.key, required this.label, required this.value, this.textStyle});
+  const WageColumn({super.key, required this.label, required this.value, this.textStyle, this.isLoading});
 
   final String label;
   final String? value;
   final TextStyle? textStyle;
+  final bool? isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -253,9 +278,9 @@ class WageColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(label, style: textStyle),
+        Text(label, style: textStyle, textAlign: TextAlign.center),
         const Gap(Spacing.xSmall),
-        Text(value!, style: context.textTheme.bodySmall),
+        (isLoading ?? false) ? const TextShimmer(width: 30) : Text(value!, style: context.textTheme.bodySmall),
       ],
     );
   }
@@ -281,13 +306,14 @@ class PayrollListItemShimmer extends StatelessWidget {
                     const Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        IconShimmer(size: 48), // CircleAvatar shimmer
+                        IconShimmer(),
                         Gap(Spacing.normal),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               TextShimmer(width: 140), // Guard name
+                              TextShimmer(width: 140), // Guard email
                             ],
                           ),
                         ),
@@ -306,11 +332,11 @@ class PayrollListItemShimmer extends StatelessWidget {
                             SizedBox(
                               width: itemWidth,
                               child: const Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  TextShimmer(width: 60), // Label
+                                  TextShimmer(width: 80), // Label
                                   Gap(Spacing.xSmall),
-                                  TextShimmer(width: 80), // Value
+                                  TextShimmer(width: 50), // Value
                                 ],
                               ),
                             ),
@@ -318,11 +344,11 @@ class PayrollListItemShimmer extends StatelessWidget {
                             SizedBox(
                               width: itemWidth,
                               child: const Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  TextShimmer(width: 65), // Label
+                                  TextShimmer(width: 80), // Label
                                   Gap(Spacing.xSmall),
-                                  TextShimmer(width: 75), // Value
+                                  TextShimmer(width: 50), // Value
                                 ],
                               ),
                             ),
@@ -330,11 +356,11 @@ class PayrollListItemShimmer extends StatelessWidget {
                             SizedBox(
                               width: itemWidth,
                               child: const Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  TextShimmer(width: 55), // Label
+                                  TextShimmer(width: 80), // Label
                                   Gap(Spacing.xSmall),
-                                  TextShimmer(width: 70), // Value
+                                  TextShimmer(width: 50), // Value
                                 ],
                               ),
                             ),
@@ -342,23 +368,24 @@ class PayrollListItemShimmer extends StatelessWidget {
                             SizedBox(
                               width: itemWidth,
                               child: const Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  TextShimmer(width: 75), // Label
+                                  TextShimmer(width: 80), // Label
                                   Gap(Spacing.xSmall),
-                                  TextShimmer(width: 65), // Value
+                                  TextShimmer(width: 50), // Value
                                 ],
                               ),
                             ),
+
                             // Hourly Wage shimmer
                             SizedBox(
                               width: itemWidth,
                               child: const Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  TextShimmer(width: 70), // Label
+                                  TextShimmer(width: 80), // Label
                                   Gap(Spacing.xSmall),
-                                  TextShimmer(width: 60), // Value
+                                  TextShimmer(width: 50), // Value
                                 ],
                               ),
                             ),
@@ -371,10 +398,14 @@ class PayrollListItemShimmer extends StatelessWidget {
               ),
               const Gap(Spacing.normal),
               const CommonDivider(paddingSize: Spacing.none),
-              const Padding(
-                padding: PaddingValue.small,
-                child: Center(child: TextShimmer(width: 48)),
-              ), // Edit button shimmer
+              Row(
+                children: [
+                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                  SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                  const Expanded(child: Center(child: TextShimmer(width: 100))),
+                ],
+              ),
+              // Edit button shimmer
             ],
           ),
         ),
@@ -394,7 +425,7 @@ class SliverPayrollList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
-      minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,
@@ -402,39 +433,4 @@ class SliverPayrollList extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<void> onDeleteTask(BuildContext context, {required VoidCallback onTap}) async {
-  final localizations = context.localizations;
-  await showDialog<void>(
-    context: context,
-    builder: (context) {
-      return CustomAlertDialog(
-        icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
-        title: localizations.delete,
-        description: localizations.deleteDesc,
-        action: Row(
-          spacing: Spacing.small,
-          children: [
-            Flexible(
-              child: ElevatedButton(
-                onPressed: () {
-                  context.pop();
-                },
-                style: ElevatedButtonSecondaryStyle(context),
-                child: Text(localizations.cancel),
-              ),
-            ),
-            Flexible(
-              child: ElevatedButton(
-                onPressed: onTap,
-                style: ElevatedButtonPrimaryStyle(context),
-                child: Text(localizations.delete),
-              ),
-            ),
-          ],
-        ),
-      );
-    },
-  );
 }

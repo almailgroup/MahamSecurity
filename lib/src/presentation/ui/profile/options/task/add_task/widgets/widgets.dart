@@ -110,6 +110,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
+    final isEdit = widget.args.moduleType == FormActionType.edit.value;
 
     return AutofillGroup(
       child: Column(
@@ -141,11 +142,10 @@ class _AddTaskFormState extends State<AddTaskForm> {
               selector: (state) => (guard: state.guard, guardList: state.guardList),
               builder: (context, value) {
                 final guard = value.guard;
-                final guardList =
-                    value.guardList
-                        .where((e) => e.isActive == ActiveStatus.active.value)
-                        .map((e) => e.name ?? '')
-                        .toList();
+                final guardList = value.guardList
+                    .where((e) => e.isActive == ActiveStatus.active.value)
+                    .map((e) => e.name ?? '')
+                    .toList();
                 return CommonTextField(
                   controller: _guardController,
                   focusNode: _guardFocusNode,
@@ -185,7 +185,10 @@ class _AddTaskFormState extends State<AddTaskForm> {
               selector: (state) => state.taskType,
               builder: (context, taskType) {
                 return CustomDropDown(
-                  items: TaskType.values.map((e) => e.name.toLowerCase().capitalize).toList(),
+                  items: TaskType.values
+                      .where((e) => e.value != null)
+                      .map((e) => e.name.toLowerCase().capitalize)
+                      .toList(),
                   focus: _taskTypeFocusNode,
                   dropDownPadding: false,
                   value: taskType.value,
@@ -214,15 +217,19 @@ class _AddTaskFormState extends State<AddTaskForm> {
                         focusNode: _fromDateFocusNode,
                         hintText: localizations.selectFromDate,
                         readOnly: true,
-                        suffixIcon: const Icon(Icons.calendar_month),
+                        suffixIcon: Icon(Icons.calendar_month, color: context.colorScheme.onSurface),
                         onTap: () async {
                           final fromDateText = _fromDateController.text;
-                          DateTime? fromDate;
-                          if (fromDateText.isNotEmpty) {
-                            try {
-                              fromDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
-                            } catch (_) {}
+                          if (!fromDateText.isNullOrEmpty && isEdit) {
+                            final startDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
+                            if (startDate.isBefore(DateTime.now())) {
+                              return showErrorMessage(
+                                context: context,
+                                content: localizations.dateNotChangeText(localizations.task.toLowerCase()),
+                              );
+                            }
                           }
+                          DateTime? fromDate;
                           await pickDate(
                             context: context,
                             controller: _fromDateController,
@@ -260,7 +267,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                         focusNode: _toDateFocusNode,
                         hintText: localizations.selectToDate,
                         readOnly: true,
-                        suffixIcon: const Icon(Icons.calendar_month),
+                        suffixIcon: Icon(Icons.calendar_month, color: context.colorScheme.onSurface),
                         onTap: () async {
                           final fromDateText = _fromDateController.text;
                           DateTime? fromDate;
@@ -320,66 +327,65 @@ class _AddTaskFormState extends State<AddTaskForm> {
               final filePathList = stateData.filePathList;
               return InputFieldDecoration(
                 labelText: localizations.taskDocuments,
-                child:
-                    filePathList.isNotEmpty
-                        ? BuildFileGrid(
-                          onDocumentTap: (filePath) {
-                            context.push('${context.currentPath}/document-view', extra: filePath);
-                          },
-                          onRemoveFile: (index) {
-                            context.read<AddTaskCubit>().removeFile(index);
-                          },
-                          selectImageList: filePathList,
-                          onAddMoreDocuments: () {
-                            if (filePathList.length < 6) {
-                              storagePermission(context, () async {
-                                List<dynamic>? files = await pickFiles(
-                                  context: context,
-                                  allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
-                                  allowMultiple: true,
-                                  maxFileSizeMb: 30,
-                                  maxFilesCount: 6,
-                                  currentFileCount: filePathList.length,
-                                );
-                                if (context.mounted) {
-                                  context.read<AddTaskCubit>().addToFiles(files);
-                                  FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
-                                }
-                              });
-                            } else {
-                              showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
-                            }
-                          },
-                        )
-                        : CommonTextField(
-                          controller: _documentController,
-                          focusNode: _documentFocusNode,
-                          readOnly: true,
-                          hintText: localizations.uploadDocuments,
-                          suffixIcon: SvgImageFromAsset(
-                            SvgIcons.imageUpload,
-                            color: context.colorScheme.onSurfaceVariant,
-                            height: 20,
-                            width: 20,
-                          ),
-                          onTap: () async {
+                child: filePathList.isNotEmpty
+                    ? BuildFileGrid(
+                        onDocumentTap: (filePath) {
+                          context.push('${context.currentPath}/document-view', extra: filePath);
+                        },
+                        onRemoveFile: (index) {
+                          context.read<AddTaskCubit>().removeFile(index);
+                        },
+                        selectImageList: filePathList,
+                        onAddMoreDocuments: () {
+                          if (filePathList.length < 6) {
                             storagePermission(context, () async {
                               List<dynamic>? files = await pickFiles(
                                 context: context,
-                                allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
+                                allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
                                 allowMultiple: true,
                                 maxFileSizeMb: 30,
                                 maxFilesCount: 6,
                                 currentFileCount: filePathList.length,
                               );
-                              if (context.mounted && (files).isNotEmpty) {
+                              if (context.mounted) {
                                 context.read<AddTaskCubit>().addToFiles(files);
                                 FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                               }
                             });
-                          },
-                          textInputAction: TextInputAction.done,
+                          } else {
+                            showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
+                          }
+                        },
+                      )
+                    : CommonTextField(
+                        controller: _documentController,
+                        focusNode: _documentFocusNode,
+                        readOnly: true,
+                        hintText: localizations.uploadDocuments,
+                        suffixIcon: SvgImageFromAsset(
+                          SvgIcons.icnUploadImage,
+                          color: context.colorScheme.onSurface,
+                          height: 20,
+                          width: 20,
                         ),
+                        onTap: () async {
+                          storagePermission(context, () async {
+                            List<dynamic>? files = await pickFiles(
+                              context: context,
+                              allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
+                              allowMultiple: true,
+                              maxFileSizeMb: 30,
+                              maxFilesCount: 6,
+                              currentFileCount: filePathList.length,
+                            );
+                            if (context.mounted && (files).isNotEmpty) {
+                              context.read<AddTaskCubit>().addToFiles(files);
+                              FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
+                            }
+                          });
+                        },
+                        textInputAction: TextInputAction.done,
+                      ),
               );
             },
           ),

@@ -12,11 +12,8 @@ class CommonShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     return Shimmer.fromColors(
-      baseColor: colorScheme.surfaceContainerHighest,
-      highlightColor: Color.alphaBlend(
-        colorScheme.inverseSurface.withValues(alpha: 0.1),
-        colorScheme.surfaceContainerHighest,
-      ),
+      baseColor: colorScheme.surface,
+      highlightColor: Color.alphaBlend(colorScheme.inverseSurface.withValues(alpha: 0.1), colorScheme.surface),
       child: child,
     );
   }
@@ -62,6 +59,7 @@ class TextShimmer extends StatelessWidget {
     );
   }
 }
+
 class IconShimmer extends StatelessWidget {
   const IconShimmer({
     super.key,
@@ -74,14 +72,16 @@ class IconShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasRadius = radius != null;
+
     return CommonShimmer(
       child: Container(
         height: size,
         width: size,
         decoration: BoxDecoration(
           color: Colors.white, // Base material color (doesn't matter much due to shimmer)
-          shape: BoxShape.circle,
-          borderRadius: radius != null ? BorderRadius.circular(radius!) : null,
+          shape: hasRadius ? BoxShape.rectangle : BoxShape.circle,
+          borderRadius: hasRadius ? BorderRadius.circular(radius!) : null,
         ),
       ),
     );
@@ -89,12 +89,7 @@ class IconShimmer extends StatelessWidget {
 }
 
 class BoxShimmer extends StatelessWidget {
-  const BoxShimmer({
-    super.key,
-    required this.width,
-    required this.height,
-    this.radius = 8,
-  });
+  const BoxShimmer({super.key, required this.width, required this.height, this.radius = 8});
 
   final double width;
   final double height;
@@ -106,10 +101,7 @@ class BoxShimmer extends StatelessWidget {
       child: Container(
         width: width,
         height: height,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(radius),
-        ),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(radius)),
       ),
     );
   }

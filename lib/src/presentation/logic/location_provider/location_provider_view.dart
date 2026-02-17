@@ -9,7 +9,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:google_places_flutter/google_places_flutter.dart';
 import 'package:google_places_flutter/model/place_type.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/logic/location_provider/location_provider_cubit.dart';
 import 'package:security_saas/src/presentation/logic/location_provider/location_provider_state.dart';
@@ -43,6 +43,7 @@ class _LocationViewState extends State<_LocationView> {
   Widget build(BuildContext context) {
     final cubit = context.read<LocationCubit>();
     final screenLayout = ScreenLayout.of(context);
+    final l10n = context.localizations;
     return SafeArea(
       maintainBottomViewPadding: false,
       bottom: true,
@@ -50,7 +51,7 @@ class _LocationViewState extends State<_LocationView> {
       top: false,
       left: false,
       child: Scaffold(
-        appBar: CustomAppBar(title: AppLocalizations.of(context).selectLocation),
+        appBar: CustomAppBar(title: l10n.selectLocation),
         body: BlocBuilder<LocationCubit, LocationState>(
           builder: (_, state) {
             if (state.latLong != null) {
@@ -125,7 +126,7 @@ class _LocationViewState extends State<_LocationView> {
                                 },
                               );
                             },
-                            child: Text(AppLocalizations.of(context).addMoreLocationDetails),
+                            child: Text(l10n.addMoreLocationDetails),
                           ),
                         ),
                       ],
@@ -167,7 +168,7 @@ class _LocationViewState extends State<_LocationView> {
                               placeType: PlaceType.geocode,
                               debounceTime: 300,
                               inputDecoration: InputDecoration(
-                                hintText: AppLocalizations.of(context).searchLocation,
+                                hintText: l10n.searchLocation,
                                 fillColor: context.colorScheme.surfaceContainerHighest,
                                 border: const OutlineInputBorder(
                                   borderRadius: ShapeBorderRadius.small,
@@ -205,55 +206,53 @@ class _MoreLocationView extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final textTheme = context.textTheme;
     final state = context.watch<LocationCubit>().state;
+    final l10n = context.localizations;
     return SafeArea(
       child: PointerInterceptor(
         child: ValueListenableBuilder(
           valueListenable: state.streetNameCtr,
-          builder:
-              (_, value, child) => ListView(
-                padding: PaddingValue.large,
-                shrinkWrap: true,
+          builder: (_, value, child) => ListView(
+            padding: PaddingValue.large,
+            shrinkWrap: true,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      SvgImageFromAsset(SvgIcons.location, color: colorScheme.primary),
-                      const Gap(Spacing.small),
-                      Text(state.fullAddress.split(',').first, style: textTheme.titleLarge),
-                    ],
-                  ),
+                  SvgImageFromAsset(SvgIcons.icnLocation, color: colorScheme.primary),
                   const Gap(Spacing.small),
-                  Text(state.fullAddress),
-                  const Gap(Spacing.large),
-                  CommonTextField(
-                    controller: state.streetNameCtr,
-                    hintText: 'Additional information about location...',
-                    textInputAction: TextInputAction.done,
-                    fillColor: colorScheme.onSurfaceVariant.withValues(alpha: 0.1),
-                    suffixIcon: SvgImageFromAsset(
-                      SvgIcons.location,
-                      color: colorScheme.onSurfaceVariant,
-                      fit: BoxFit.scaleDown,
-                    ),
-                  ),
-                  const Gap(Spacing.xxxLarge),
-                  ElevatedButton(
-                    onPressed: () {
-                      context.pop();
-                      context.pop({
-                        'fullAddress':
-                            state.streetNameCtr.text.isEmpty
-                                ? state.fullAddress
-                                : '${state.streetNameCtr.text}, ${state.fullAddress}',
-                        'latitude': state.latLong?.latitude,
-                        'longitude': state.latLong?.longitude,
-                        'streetName': state.streetNameCtr.text,
-                      });
-                    },
-                    child: const Text('Save'),
-                  ),
-                  // Gap(context.bottomPadding),
+                  Text(state.fullAddress.split(',').first, style: textTheme.titleLarge),
                 ],
               ),
+              const Gap(Spacing.small),
+              Text(state.fullAddress),
+              const Gap(Spacing.large),
+              CommonTextField(
+                controller: state.streetNameCtr,
+                hintText: 'Additional information about location...',
+                textInputAction: TextInputAction.done,
+                fillColor: colorScheme.onSurfaceVariant.withValues(alpha: 0.1),
+                suffixIcon: SvgImageFromAsset(
+                  SvgIcons.icnLocation,
+                  color: colorScheme.onSurfaceVariant,
+                  fit: BoxFit.scaleDown,
+                ),
+              ),
+              const Gap(Spacing.xxxLarge),
+              ElevatedButton(
+                onPressed: () {
+                  context.pop();
+                  context.pop({
+                    'fullAddress': state.streetNameCtr.text.isEmpty
+                        ? state.fullAddress
+                        : '${state.streetNameCtr.text}, ${state.fullAddress}',
+                    'latitude': state.latLong?.latitude,
+                    'longitude': state.latLong?.longitude,
+                    'streetName': state.streetNameCtr.text,
+                  });
+                },
+                child: Text(l10n.save),
+              ),
+            ],
+          ),
         ),
       ),
     );

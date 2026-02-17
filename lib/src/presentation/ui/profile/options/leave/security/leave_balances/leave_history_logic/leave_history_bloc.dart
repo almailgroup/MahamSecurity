@@ -22,7 +22,7 @@ base class LeaveHistoryBloc extends PaginationListBloc<LeaveResponseData> {
   Future<void> _cancelLeave(CancelLeave event, Emitter<PaginationListState<LeaveResponseData>> emit) async {
     try {
       await processRequest(
-            () => leaveRepository.cancelLeave(leaveId: event.id),
+        () => leaveRepository.cancelLeave(leaveId: event.id),
         loadingHandler: loadingHandler.handleLoading,
       );
       updateLeaveStatus(emit, event.id, LeaveRequestStatus.cancelled);

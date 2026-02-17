@@ -37,38 +37,34 @@ class _LeavePolicyView extends StatelessWidget {
       MenuListWidget(
         showIcon: false,
         title: localizations.paidLeave,
-        onTap:
-            () => context.push(
-              '${context.currentPath}/add-leave-policy',
-              extra: LeavePolicyRequest(leaveType: LeavePolicy.paid.value),
-            ),
+        onTap: () => context.push(
+          '${context.currentPath}/add-leave-policy',
+          extra: LeavePolicyRequest(leaveType: LeavePolicy.paid.value!),
+        ),
       ),
       MenuListWidget(
         showIcon: false,
         title: localizations.unpaidLeave,
-        onTap:
-            () => context.push(
-              '${context.currentPath}/add-leave-policy',
-              extra: LeavePolicyRequest(leaveType: LeavePolicy.unpaid.value),
-            ),
+        onTap: () => context.push(
+          '${context.currentPath}/add-leave-policy',
+          extra: LeavePolicyRequest(leaveType: LeavePolicy.unpaid.value!),
+        ),
       ),
       MenuListWidget(
         showIcon: false,
         title: localizations.compOffs,
-        onTap:
-            () => context.push(
-              '${context.currentPath}/add-leave-policy',
-              extra: LeavePolicyRequest(leaveType: LeavePolicy.compOff.value),
-            ),
+        onTap: () => context.push(
+          '${context.currentPath}/add-leave-policy',
+          extra: LeavePolicyRequest(leaveType: LeavePolicy.compOff.value!),
+        ),
       ),
       MenuListWidget(
         showIcon: false,
         title: localizations.floaterLeave,
-        onTap:
-            () => context.push(
-              '${context.currentPath}/add-leave-policy',
-              extra: LeavePolicyRequest(leaveType: LeavePolicy.floater.value),
-            ),
+        onTap: () => context.push(
+          '${context.currentPath}/add-leave-policy',
+          extra: LeavePolicyRequest(leaveType: LeavePolicy.floater.value!),
+        ),
       ),
     ];
 
@@ -76,16 +72,16 @@ class _LeavePolicyView extends StatelessWidget {
       appBar: CustomAppBar(title: localizations.leavePolicy),
       body:
           {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.leavePolicyList.key))
-              ? const SizedBox.shrink()
-              : Scrollbar(
-                child: CustomScrollView(
-                  slivers: [
-                    const SliverGap(Spacing.normal),
-                    buildSectionWidget(context: context, title: localizations.leaveTypes, items: leaveTypeWidgets),
-                  ],
-                ),
+              !(rolePermissionList.contains(RolePermissionEnum.leavePolicyList.key))
+          ? const SizedBox.shrink()
+          : Scrollbar(
+              child: CustomScrollView(
+                slivers: [
+                  const SliverGap(Spacing.normal),
+                  buildSectionWidget(context: context, title: localizations.leaveTypes, items: leaveTypeWidgets),
+                ],
               ),
+            ),
     );
   }
 }

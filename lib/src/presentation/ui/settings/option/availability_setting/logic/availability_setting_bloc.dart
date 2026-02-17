@@ -27,11 +27,10 @@ base class AvailabilitySettingBloc extends BaseBloc<AvailabilitySettingEvent, Av
     try {
       var days = await processRequest(
         () {
-          return companyRepository.getAvailabilityDays(request:state.data);
+          return companyRepository.getAvailabilityDays(request: state.data);
         },
         loadingHandler: loadingHandler.handleLoading,
         throwOnError: true,
-
       );
 
       emit(state.copyWith(data: days));

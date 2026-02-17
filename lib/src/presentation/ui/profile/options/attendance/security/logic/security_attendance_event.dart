@@ -1,7 +1,11 @@
+import 'package:flutter/material.dart';
+
 sealed class SecurityAttendanceEvent {}
 
 final class MonthsList extends SecurityAttendanceEvent {
-  MonthsList();
+  final BuildContext context;
+
+  MonthsList(this.context);
 }
 
 final class ChangeMonthTab extends SecurityAttendanceEvent {
@@ -15,4 +19,14 @@ final class GuardAttendanceEvent extends SecurityAttendanceEvent {
   final String? toDate;
 
   GuardAttendanceEvent({this.fromDate, this.toDate});
+}
+
+final class ChangeYear extends SecurityAttendanceEvent {
+  final String value;
+
+  ChangeYear({required this.value});
+}
+
+final class MonthYearEvent extends SecurityAttendanceEvent {
+  MonthYearEvent();
 }

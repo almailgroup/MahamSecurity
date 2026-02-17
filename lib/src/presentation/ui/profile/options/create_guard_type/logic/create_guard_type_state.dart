@@ -13,7 +13,7 @@ base class CreateGuardTypeState extends PaginationListState<GuardType> {
   final ProgressStatus<bool> status;
 
   @override
-  List<Object?> get props => super.props..add([status ,data,error]);
+  List<Object?> get props => super.props..add([status, data, error]);
 
   @override
   CreateGuardTypeState copyWith({

@@ -2,12 +2,14 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/logic/security_attendance_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
 import 'logic/security_attendance_bloc.dart';
 import 'logic/security_attendance_event.dart';
 
@@ -22,14 +24,14 @@ class SecurityAttendanceView extends StatelessWidget {
               SecurityAttendanceBloc(
                   guardRepository: RepositoryProvider.of(context),
                   loadingHandler: LoadingDialogHandler(context: context),
+                  localStorageService: DependencyHelper.instance.get()
                 )
                 ..add(
                   GuardAttendanceEvent(
                     fromDate: DateTime.now().subtract(const Duration(days: 30)).toLocalString('yyyy-MM-dd'),
                     toDate: DateTime.now().toLocalString('yyyy-MM-dd'),
                   ),
-                )
-                ..add(MonthsList()),
+                )..add(MonthsList(context)),
       child: const _SecurityAttendanceView(),
     );
   }
@@ -46,7 +48,6 @@ class _SecurityAttendanceViewState extends State<_SecurityAttendanceView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.localizations;
-
     return Scaffold(
       appBar: CustomAppBar(title: l10n.attendance),
       body: SafeArea(
@@ -82,7 +83,7 @@ class _SecurityAttendanceViewState extends State<_SecurityAttendanceView> {
               monthList: monthsList,
               attendanceList: attendanceList,
               selectMonthTab: selectMonthTab,
-              //isLoading: state.isLoading,
+              isLoading: state.isLoading,
             );
           },
         ),

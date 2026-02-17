@@ -3,7 +3,7 @@ import 'package:security_saas/src/core/logic/pagination_list.dart';
 import 'package:security_saas/src/data/data.dart';
 
 class DeleteGuardTypeList extends PaginationListEvent {
-  const DeleteGuardTypeList(this.id,this.callback);
+  const DeleteGuardTypeList(this.id, this.callback);
 
   final String id;
   final VoidCallback callback;
@@ -35,4 +35,20 @@ class SaveGuardType extends PaginationListEvent {
   final ProgressStatus<bool>? loadingStatus;
 
   const SaveGuardType({required this.guardType, this.index, this.loadingStatus});
+}
+
+class SearchGuardType extends PaginationListEvent {
+  final String query;
+
+  const SearchGuardType(this.query);
+}
+
+class DebouncedSearchGuardType extends PaginationListEvent {
+  const DebouncedSearchGuardType();
+}
+
+class ChangeStatusEvent extends PaginationListEvent {
+  final String? selectStatus;
+
+  const ChangeStatusEvent({required this.selectStatus});
 }

@@ -19,18 +19,10 @@ class AttachDocumentArgs {
   final List<DocumentResponseModel>? scheduledTaskDocuments;
   final String? notes;
 
-  const AttachDocumentArgs({
-    this.taskId,
-    this.scheduledTaskDocuments,
-    this.notes,
-  });
+  const AttachDocumentArgs({this.taskId, this.scheduledTaskDocuments, this.notes});
 
   Map<String, dynamic> toMap() {
-    return {
-      'taskId': this.taskId,
-      'scheduledTaskDocuments': this.scheduledTaskDocuments,
-      'notes': this.notes,
-    };
+    return {'taskId': taskId, 'scheduledTaskDocuments': scheduledTaskDocuments, 'notes': notes};
   }
 
   factory AttachDocumentArgs.fromMap(Map<String, dynamic> map) {
@@ -41,6 +33,7 @@ class AttachDocumentArgs {
     );
   }
 }
+
 class AttachNotesDocumentsForm extends StatefulWidget {
   const AttachNotesDocumentsForm({super.key});
 
@@ -68,26 +61,23 @@ class _AttachNotesDocumentsFormState extends State<AttachNotesDocumentsForm> {
 
   @override
   void initState() {
-    final state = context
-        .read<AttachNotesDocumentsCubit>()
-        .state;
+    final state = context.read<AttachNotesDocumentsCubit>().state;
     _notesController = TextEditingController(text: state.args?.notes);
     _documentController = TextEditingController();
 
     _notesFocusNode = FocusNode();
     _documentFocusNode = FocusNode();
 
-    _setData(context
-        .read<AttachNotesDocumentsCubit>(), state.args ?? const AttachDocumentArgs());
+    _setData(context.read<AttachNotesDocumentsCubit>(), state.args ?? const AttachDocumentArgs());
 
     super.initState();
   }
 
-
   void _setData(AttachNotesDocumentsCubit cubit, AttachDocumentArgs args) {
     cubit.setData(
-        selectImageList: args.scheduledTaskDocuments?.map((e) => e.fileUrl).toList() ?? [],
-        notes: ExtraInput.pure(args.notes)
+      selectImageList: args.scheduledTaskDocuments?.map((e) => e.fileUrl).toList() ?? [],
+      notes: ExtraInput.pure(args.notes),
+      taskDocuments: args.scheduledTaskDocuments ?? [],
     );
   }
 
@@ -131,53 +121,21 @@ class _AttachNotesDocumentsFormState extends State<AttachNotesDocumentsForm> {
               final filePathList = stateData.filePathList;
               return InputFieldDecoration(
                 labelText: localizations.taskDocuments,
-                child:
-                    filePathList.isNotEmpty
-                        ? BuildFileGrid(
-                          onDocumentTap: (filePath) {
-                            context.push('${context.currentPath}/document-view', extra: filePath);
-                          },
-                          onRemoveFile: (index) {
-                            context.read<AttachNotesDocumentsCubit>().removeFile(index);
-                          },
-                          selectImageList: filePathList,
-                          onAddMoreDocuments: () {
-                            if (filePathList.length < 6) {
-                              storagePermission(context, () async {
-                                List<dynamic>? files = await pickFiles(
-                                  context: context,
-                                  allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
-                                  allowMultiple: true,
-                                  maxFileSizeMb: 30,
-                                  maxFilesCount: 6,
-                                  currentFileCount: filePathList.length,
-                                );
-                                if (context.mounted && (files).isNotEmpty) {
-                                  context.read<AttachNotesDocumentsCubit>().addToFiles(files);
-                                  FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
-                                }
-                              });
-                            } else {
-                              showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
-                            }
-                          },
-                        )
-                        : CommonTextField(
-                          controller: _documentController,
-                          readOnly: true,
-                          focusNode: _documentFocusNode,
-                          hintText: localizations.uploadDocuments,
-                          suffixIcon: SvgImageFromAsset(
-                            SvgIcons.imageUpload,
-                            color: context.colorScheme.onSurfaceVariant,
-                            height: 20,
-                            width: 20,
-                          ),
-                          onTap: () async {
+                child: filePathList.isNotEmpty
+                    ? BuildFileGrid(
+                        onDocumentTap: (filePath) {
+                          context.push('${context.currentPath}/document-view', extra: filePath);
+                        },
+                        onRemoveFile: (index) {
+                          context.read<AttachNotesDocumentsCubit>().removeFile(index);
+                        },
+                        selectImageList: filePathList,
+                        onAddMoreDocuments: () {
+                          if (filePathList.length < 6) {
                             storagePermission(context, () async {
                               List<dynamic>? files = await pickFiles(
                                 context: context,
-                                allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
+                                allowedExtensions: ['jpeg', 'jpg', 'png', 'webp', 'pdf'],
                                 allowMultiple: true,
                                 maxFileSizeMb: 30,
                                 maxFilesCount: 6,
@@ -188,9 +146,40 @@ class _AttachNotesDocumentsFormState extends State<AttachNotesDocumentsForm> {
                                 FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                               }
                             });
-                          },
-                          textInputAction: TextInputAction.done,
+                          } else {
+                            showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
+                          }
+                        },
+                      )
+                    : CommonTextField(
+                        controller: _documentController,
+                        readOnly: true,
+                        focusNode: _documentFocusNode,
+                        hintText: localizations.uploadDocuments,
+                        suffixIcon: SvgImageFromAsset(
+                          SvgIcons.icnUploadImage,
+                          color: context.colorScheme.onSurface,
+                          height: 20,
+                          width: 20,
                         ),
+                        onTap: () async {
+                          storagePermission(context, () async {
+                            List<dynamic>? files = await pickFiles(
+                              context: context,
+                              allowedExtensions: ['jpeg', 'jpg', 'png', 'webp'],
+                              allowMultiple: true,
+                              maxFileSizeMb: 30,
+                              maxFilesCount: 6,
+                              currentFileCount: filePathList.length,
+                            );
+                            if (context.mounted && (files).isNotEmpty) {
+                              context.read<AttachNotesDocumentsCubit>().addToFiles(files);
+                              FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
+                            }
+                          });
+                        },
+                        textInputAction: TextInputAction.done,
+                      ),
               );
             },
           ),

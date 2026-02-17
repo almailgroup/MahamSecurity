@@ -39,7 +39,6 @@ final class AssignGuardState extends Equatable with FormzMixin {
   });
 
   @override
-  // TODO: implement props
   List<Object?> get props => [
     site,
     shift,

@@ -17,6 +17,8 @@ import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widget
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
+import '../../../../../../data/repository/common_repository.dart';
+
 class LeaveDetailsScreen extends StatelessWidget {
   const LeaveDetailsScreen({super.key, required this.leaveId});
 
@@ -25,11 +27,10 @@ class LeaveDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => LeaveDetailsBloc(
-            leaveRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          )..add(GetLeaveDetails(leaveId: leaveId)),
+      create: (context) => LeaveDetailsBloc(
+        leaveRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      )..add(GetLeaveDetails(leaveId: leaveId)),
       child: _LeaveDetailsScreen(leaveId: leaveId),
     );
   }
@@ -78,16 +79,17 @@ class _LeaveDetailsScreen extends StatelessWidget {
             );
           }
 
-          final filePathList = data.document?.map((e) => e.fileUrl).toList() ?? [];
+          final filePathList = (data.document ?? data.documents)?.map((e) => e.fileUrl).toList() ?? [];
           final leaveDates = data.leaveDate ?? [];
           final startDate = leaveDates.isNotEmpty ? leaveDates.first.date : '';
           final endDate = leaveDates.isNotEmpty ? leaveDates.last.date : '';
           final start = formattedDate(startDate ?? '');
           final end = formattedDate(endDate ?? '');
-
+          final commonRepo = RepositoryProvider.of<CommonRepository>(context);
           final totalDays = data.totalDays;
-          final formattedDays =
-              totalDays == totalDays?.roundToDouble() ? totalDays?.toInt().toString() : totalDays.toString();
+          final formattedDays = totalDays == totalDays?.roundToDouble()
+              ? totalDays?.toInt().toString()
+              : totalDays.toString();
 
           return Padding(
             padding: PaddingValue.normal,
@@ -99,7 +101,6 @@ class _LeaveDetailsScreen extends StatelessWidget {
                 CommonCard(
                   padding: PaddingValue.normal,
                   child: Column(
-                    spacing: Spacing.normal,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
@@ -108,28 +109,84 @@ class _LeaveDetailsScreen extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             radius: 16,
-                            child: SvgImageFromAsset.square(SvgIcons.calendar, size: 18, color: colorScheme.surface),
+                            child: SvgImageFromAsset.square(
+                              SvgIcons.icnCalendar,
+                              size: 18,
+                              color: colorScheme.onPrimary,
+                            ),
                           ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        (start == end) ? start : '$start - $end',
+                                        style: textTheme.titleMedium?.copyWith(fontSize: 14),
+                                      ),
+                                    ),
+                                    if (start == end && (data.leaveDate?.isNotEmpty ?? false)) ...[
+                                      const Gap(Spacing.small),
+                                      Builder(
+                                        builder: (context) {
+                                          final durationType = data.leaveDate!.first.durationType;
+                                          final leaveOption = LeaveOptions.values.firstWhere(
+                                            (e) => e.value == durationType,
+                                            orElse: () => LeaveOptions.fullDay,
+                                          );
+                                          return Text(
+                                            '(${leaveOption.getLocalizedValue()})',
+                                            style: textTheme.labelMedium?.copyWith(
+                                              color: context.colorScheme.onSurfaceVariant,
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  ],
+                                ),
 
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                (start == end) ? start : '$start - $end',
-                                style: textTheme.titleMedium?.copyWith(fontSize: 14),
-                              ),
-
-                              Text(
-                                '$formattedDays ${AppLocalizations.of(context).daysOf} ${data.leaveType?.name}',
-                                style: textTheme.labelMedium,
-                              ),
-                            ],
+                                Text(
+                                  '$formattedDays ${AppLocalizations.of(context).daysOf} ${data.leaveType?.getLocalizedValue()}',
+                                  style: textTheme.labelMedium,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
+                      if (start != end) ...[
+                        const Gap(Spacing.normal),
+                        Text(localizations.listOfDates, style: context.textTheme.titleMedium),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: (data.leaveDate ?? []).map((leaveDate) {
+                            final parsedDate = DateTime.tryParse(leaveDate.date ?? '');
+                            final dateFormatted = parsedDate != null
+                                ? parsedDate.toLocalString('d MMMM,y') // e.g., 15 July 2025
+                                : '-';
+
+                            final leaveOption = LeaveOptions.values.firstWhere(
+                              (e) => e.value == leaveDate.durationType,
+                              orElse: () => LeaveOptions.fullDay,
+                            );
+
+                            return Padding(
+                              padding: const EdgeInsets.only(top: Spacing.xSmall),
+                              child: Text(
+                                '$dateFormatted (${leaveOption.getLocalizedValue()})',
+                                style: textTheme.titleSmall,
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
                     ],
                   ),
                 ),
+
                 const Gap(Spacing.xSmall),
                 buildDetailsSection(context, data, filePathList),
                 const Gap(Spacing.xSmall),
@@ -138,13 +195,18 @@ class _LeaveDetailsScreen extends StatelessWidget {
                   isLast: false,
                   status: data.status ?? LeaveRequestStatus.pending,
                   approverName: data.approvedBy?.name,
+                  desc: (data.rejectionReason ?? '').isNotEmpty ? data.rejectionReason : '',
                   rejectionReason: data.rejectionReason,
                   approvedAt: data.approvedAt ?? '',
+                  color: data.status == LeaveRequestStatus.rejected ? colorScheme.error : null,
                 ),
                 TimelineTile(
                   title: localizations.leaveRequestRaised,
                   isLast: true,
-                  desc: (data.createdAt ?? DateTime.now()).toLocalString('yyyy-MM-dd, hh:mm a'),
+                  desc: (data.createdAt ?? DateTime.now()).toLocalString(
+                    'yyyy-MM-dd, hh:mm a',
+                    commonRepo.getLanguageCode() ?? 'en',
+                  ),
                   status: data.status ?? LeaveRequestStatus.pending,
                   approverName: data.approvedBy?.name,
                   rejectionReason: data.rejectionReason,
@@ -194,63 +256,6 @@ class _LeaveDetailsScreen extends StatelessWidget {
   }
 }
 
-class StatusContainer extends StatelessWidget {
-  final LeaveRequestStatus status;
-  final String? approverName;
-  final String? approvedAt;
-  final String? rejectionReason;
-
-  const StatusContainer({super.key, required this.status, this.approverName, this.approvedAt, this.rejectionReason});
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = context.textTheme;
-    final colorScheme = context.colorScheme;
-    final localizations = context.localizations;
-
-    late final IconData icon;
-    late final Color iconBgColor;
-    late String displayText;
-
-    switch (status) {
-      case LeaveRequestStatus.approved:
-        icon = Icons.check_circle_outline;
-        iconBgColor = AppColors.green;
-        displayText =
-            !approverName.isNullOrEmpty && !approvedAt.isNullOrEmpty
-                ? '${localizations.approvedBy(approverName!.capitalize)} on ${DateTime.parse(approvedAt ?? '').toLocalString('yyyy-MM-dd, hh:mm a')}'
-                : AppLocalizations.of(context).approved;
-
-        break;
-      case LeaveRequestStatus.rejected:
-        icon = Icons.cancel_outlined;
-        iconBgColor = colorScheme.error;
-        displayText = localizations.rejectionReasonDetail(rejectionReason!);
-
-        break;
-      case LeaveRequestStatus.pending:
-        icon = Icons.schedule;
-        iconBgColor = colorScheme.primary;
-        displayText = localizations.pending;
-        break;
-      case LeaveRequestStatus.cancelled:
-        icon = Icons.cancel_outlined;
-        iconBgColor = AppColors.orange;
-        displayText = localizations.cancelledLeave;
-        break;
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Icon(icon, color: iconBgColor, size: 20),
-        const SizedBox(width: 12),
-        Expanded(child: Text(displayText, style: textTheme.titleSmall?.copyWith(color: iconBgColor))),
-      ],
-    );
-  }
-}
-
 class TimelineTile extends StatelessWidget {
   final String? title;
   final String? desc;
@@ -259,6 +264,7 @@ class TimelineTile extends StatelessWidget {
   final String? approverName;
   final String? approvedAt;
   final String? rejectionReason;
+  final Color? color;
 
   const TimelineTile({
     super.key,
@@ -269,6 +275,7 @@ class TimelineTile extends StatelessWidget {
     this.approverName,
     this.approvedAt,
     this.rejectionReason,
+    this.color,
   });
 
   @override
@@ -278,10 +285,9 @@ class TimelineTile extends StatelessWidget {
 
     switch (status) {
       case LeaveRequestStatus.approved:
-        displayText =
-            !approvedAt.isNullOrEmpty && !approverName.isNullOrEmpty
-                ? '${localizations.approvedBy(approverName!.capitalize)} on ${DateTime.parse(approvedAt ?? '').toLocalString('yyyy-MM-dd, hh:mm a')}'
-                : AppLocalizations.of(context).approved;
+        displayText = !approvedAt.isNullOrEmpty && !approverName.isNullOrEmpty
+            ? '${localizations.approvedBy(approverName!.capitalize)} on ${DateTime.parse(approvedAt ?? '').toLocalString('yyyy-MM-dd, hh:mm a')}'
+            : localizations.approved.capitalize;
 
         break;
       case LeaveRequestStatus.rejected:
@@ -294,6 +300,9 @@ class TimelineTile extends StatelessWidget {
       case LeaveRequestStatus.cancelled:
         displayText = localizations.leaveRequestCancelled;
         break;
+      case LeaveRequestStatus.all:
+        // TODO: Handle this case.
+        throw UnimplementedError();
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -309,7 +318,7 @@ class TimelineTile extends StatelessWidget {
                 child: Container(
                   height: 17,
                   width: 17,
-                  decoration: BoxDecoration(color: context.colorScheme.surface, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: context.colorScheme.surfaceContainerHighest, shape: BoxShape.circle),
                   child: Center(
                     child: Container(
                       height: 8,
@@ -333,7 +342,10 @@ class TimelineTile extends StatelessWidget {
               children: [
                 Text(title ?? displayText, style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 const Gap(Spacing.xSmall),
-                Text(desc ?? '', style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSecondary)),
+                Text(
+                  desc ?? '',
+                  style: context.textTheme.bodySmall?.copyWith(color: color ?? context.colorScheme.onSurface),
+                ),
               ],
             ),
           ),
@@ -341,13 +353,4 @@ class TimelineTile extends StatelessWidget {
       ],
     );
   }
-}
-
-class TimelineStep {
-  final String title;
-
-  final bool isActive;
-  final String date;
-
-  TimelineStep(this.title, {this.isActive = false, this.date = ''});
 }

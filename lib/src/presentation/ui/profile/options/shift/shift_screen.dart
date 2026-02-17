@@ -5,15 +5,18 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
-import 'package:security_saas/src/core/logic/pagination_list/pagination_list_event.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/shift/logic/shift_bloc.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/shift/logic/shift_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/shift/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
 import 'logic/shift_state.dart';
 
 class ShiftModel {
@@ -37,12 +40,12 @@ class ShiftScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => ShiftBloc(
-            const ShiftState(),
-            guardRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => ShiftBloc(
+        const ShiftState(),
+        guardRepository: RepositoryProvider.of(context),
+        companyRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: _ShiftScreen(isShowLeading: args.isShowLeading),
     );
   }
@@ -58,91 +61,137 @@ class _ShiftScreen extends StatefulWidget {
 }
 
 class _ShiftScreenState extends State<_ShiftScreen> {
+  late final TextEditingController _searchController;
+  late DateTime joinDate;
+  final userData = DependencyHelper.instance<LocalStorageService>().userData;
+
+  @override
+  void initState() {
+    _searchController = TextEditingController();
+    joinDate = DateTime.parse(userData?.createdAt?.toLocalString('yyyy-MM-dd') ?? '');
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = context.select<ShiftBloc, List<GuardShiftData>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
-    final state = context.read<ShiftBloc>().state;
     final l10n = context.localizations;
+    final bloc = context.read<ShiftBloc>();
+    final loading = context.select<ShiftBloc, bool>((value) => value.state.loading);
+    Widget buildBody() {
+      return RefreshIndicator(
+        displacement: mediaQueryPadding.top + Spacing.small,
+        onRefresh: () {
+          bloc.add(const RefreshPaginationList());
+          return Future.value();
+        },
+        child: LoadMoreListener(
+          onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
+                child: SearchTextField(
+                  controller: _searchController,
+                  onChanged: (value) => bloc.add(SearchShiftList(value)),
+                  onTapFilter: () async {
+                    Map<String, String?>? result = await filterShiftDialog(
+                      context: context,
+                      selectSite: bloc.selectSite?.name,
+                      siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
+                      fromDateController: TextEditingController(text: bloc.fromDate),
+                      toDateController: TextEditingController(text: bloc.toDate),
+                      joinDate: joinDate,
+                    );
+                    if (result == null) return;
+                    bloc.add(OnApplyFilterEvent(fromDate: result['fromDate'], toDate: result['toDate']));
+                  },
+                ),
+              ),
+              Expanded(
+                child: Builder(
+                  builder: (_) {
+                    if (loading && list.isEmpty) {
+                      return _buildLoadingShimmerList();
+                    } else if (list.isEmpty) {
+                      return _buildEmptyPlaceholder(l10n);
+                    } else {
+                      return Scrollbar(
+                        child: CustomScrollView(
+                          slivers: [
+                            VisitorSiteList(
+                              itemCount: list.length,
+                              itemBuilder: (context, index) {
+                                return GuardShiftItemView(
+                                  data: list[index],
+                                  onTapViewInfo: () =>
+                                      context.push('${context.currentPath}/shift-details', extra: list[index]),
+                                );
+                              },
+                            ),
+                            _buildBottomLoader(list),
+                            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                          ],
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: CustomAppBar(title: l10n.shift, showLeading: widget.isShowLeading),
-      body:
-          (list.isEmpty || state.loading)
-              ? SafeArea(
-                child: EmptyStateView<ShiftBloc>(
-                  loadingWidget: ListView.separated(
-                    padding: PaddingValue.large,
-                    itemCount: 20,
-                    physics: const NeverScrollableScrollPhysics(),
-                    shrinkWrap: true,
-                    itemBuilder: (_, __) => const GuardShiftItemShimmer(),
-                    separatorBuilder: (context, index) {
-                      return const Gap(Spacing.large);
-                    },
-                  ),
-                  onRetry: () => context.read<ShiftBloc>().add(const FetchPaginationList()),
-                  placeholder: EmptyDataView(
-                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                    title: l10n.noShiftListFound,
-                  ),
-                ),
-              )
-              : SafeArea(
-                top: false,
-                child: Scrollbar(
-                  child: RefreshIndicator(
-                    displacement: mediaQueryPadding.top + Spacing.small,
-                    onRefresh: () {
-                      context.read<ShiftBloc>().add(const RefreshPaginationList());
-                      return Future.value();
-                    },
-                    child: LoadMoreListener(
-                      onScrollToEnd: () => context.read<ShiftBloc>().add(const LoadMorePaginationList()),
-                      child: Builder(
-                        builder: (context) {
-                          return CustomScrollView(
-                            slivers: [
-                              const SliverGap(Spacing.large),
-                              VisitorSiteList(
-                                itemCount: list.length,
-                                itemBuilder: (context, index) {
-                                  return GuardShiftItemView(
-                                    data: list[index],
-                                    onTapViewInfo:
-                                        () => context.push('${context.currentPath}/shift-details', extra: list[index]),
-                                  );
-                                },
-                              ),
+      body: SafeArea(top: false, child: buildBody()),
+    );
+  }
 
-                              /// Pagination loader
-                              Builder(
-                                builder: (context) {
-                                  final loading = context.select<ShiftBloc, bool>((value) => value.state.loading);
-                                  final reachAtEnd = context.select<ShiftBloc, bool>((value) => value.state.reachAtEnd);
-                                  final showLoaderMore = loading && !reachAtEnd && list.isNotEmpty;
-                                  return SliverVisibility(
-                                    visible: showLoaderMore,
-                                    sliver: const SliverMainAxisGroup(
-                                      slivers: [
-                                        SliverPadding(
-                                          padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
-                                          sliver: SliverToBoxAdapter(child: LoadingIndicator()),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ),
+  Widget _buildLoadingShimmerList() {
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+      itemCount: 10,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      itemBuilder: (c, _) => const GuardShiftItemShimmer(),
+      separatorBuilder: (c, _) => const Gap(Spacing.large),
+    );
+  }
+
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+    return EmptyDataView(
+      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+      title: l10n.noShiftListFound,
+    );
+  }
+
+  Widget _buildBottomLoader(List<GuardShiftData> list) {
+    return Builder(
+      builder: (context) {
+        final reachAtEnd = context.select<ShiftBloc, bool>((value) => value.state.reachAtEnd);
+        final showLoaderMore = !reachAtEnd && list.isNotEmpty;
+        return SliverVisibility(
+          visible: showLoaderMore,
+          sliver: const SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
               ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

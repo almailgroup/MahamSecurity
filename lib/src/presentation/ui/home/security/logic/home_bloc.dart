@@ -1,18 +1,19 @@
 import 'dart:async';
 import 'package:common_extensions/common_extensions.dart';
-import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geocoding/geocoding.dart';
-import 'package:geolocator/geolocator.dart';
+import 'package:geolocator/geolocator.dart' hide ServiceStatus;
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:security_saas/src/core/base/base_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/core/permission/permission_helper.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
-import 'package:security_saas/src/presentation/logic/main_navigation.dart';
 import 'package:security_saas/src/utils/constants.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
@@ -35,6 +36,8 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
     on<GuardAttendanceEvent>(getGuardAttendance);
     on<TodayShiftListEvent>(todayShiftListData);
     on<GetDashboardData>(_onGetDashboardData);
+    on<IsLocationPermission>(isLocationPermission);
+    on<CheckLocationService>(checkLocationServices);
   }
 
   final GuardRepository _guardRepository;
@@ -106,6 +109,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
       );
       if (result != null) {
         emit(state.copyWithState(attendanceId: result.id, status: const ProgressStatus.success(true)));
+        _localStorageService.isGuardCheckIn = true;
       }
     } catch (error, stackTrace) {
       emit(state.copyWithState(status: ProgressStatus.failed(error)));
@@ -132,6 +136,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
       );
       if (result ?? false) {
         emit(state.copyWithState(status: const ProgressStatus.success(true)));
+        _localStorageService.isGuardCheckIn = false;
       }
     } catch (error, stackTrace) {
       emit(state.copyWithState(status: ProgressStatus.failed(error)));
@@ -164,6 +169,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         final position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
         );
+        add(const IsLocationPermission());
         completer.complete(position);
       } catch (e) {
         final fallbackPosition = await Geolocator.getLastKnownPosition();
@@ -202,6 +208,11 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
     } catch (e) {
       return null;
     }
+  }
+
+  Future<void> isLocationPermission(IsLocationPermission event, Emitter<HomeState> emit) async {
+    final isPermission = await PermissionHelper.location.permission.isGranted;
+    emit(state.copyWithState(isLocationPermission: isPermission));
   }
 
   Future<void> getLocation(CurrentLocation event, Emitter<HomeState> emit) async {
@@ -244,7 +255,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
       if (result != null) {
         final ongoingCheckIn = getOngoingCheckInTime(result);
         final isCheckedIn = ongoingCheckIn != null;
-
+        _localStorageService.isGuardCheckIn = isCheckedIn;
         emit(
           state.copyWithState(
             guardAttendanceList: result,
@@ -271,14 +282,9 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
     return null;
   }
 
-  Future<geocoding.Placemark?> getLocationToAddress({required double latitude, required double longitude}) async {
-    try {
-      List<geocoding.Placemark> placeMarks = await geocoding.placemarkFromCoordinates(latitude, longitude);
-      geocoding.Placemark place = placeMarks[0];
-      return place;
-    } catch (e) {
-      return null;
-    }
+  Future<void> checkLocationServices(CheckLocationService event, Emitter<HomeState> emit) async {
+    final enabled = await Permission.location.serviceStatus == ServiceStatus.enabled;
+    emit(state.copyWithState(isLocationService: enabled));
   }
 
   @override
@@ -287,12 +293,12 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
       attendanceId: json['attendanceId'] as String?,
       guardAttendanceId: json['guardAttendanceId'] as String?,
       isCheckIn: json['isCheckIn'] as bool?,
-      lastCheckInTime:
-          json['lastCheckInTime'] != null ? DateTime.fromMillisecondsSinceEpoch(json['lastCheckInTime'] as int) : null,
-      guardAttendanceList:
-          (json['guardAttendanceList'] as List<dynamic>?)
-              ?.map((e) => GuardAttendanceData.fromJson(e as Map<String, dynamic>))
-              .toList(),
+      lastCheckInTime: json['lastCheckInTime'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(json['lastCheckInTime'] as int)
+          : null,
+      guardAttendanceList: (json['guardAttendanceList'] as List<dynamic>?)
+          ?.map((e) => GuardAttendanceData.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
   }
 

@@ -5,7 +5,6 @@ import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/data/services/network/request/notes.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
-
 import 'add_mark_or_note_state.dart';
 
 final class AddMarkOrNoteCubit extends BaseCubit<AddMarkOrNoteState> {

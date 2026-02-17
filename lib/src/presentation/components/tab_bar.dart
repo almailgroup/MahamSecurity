@@ -15,7 +15,7 @@ class FillTabBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: context.colorScheme.tertiaryContainer,
+      color: context.colorScheme.surface,
       borderRadius: ShapeBorderRadius.medium,
       child: TabBar(
         unselectedLabelColor: context.colorScheme.onSurface,

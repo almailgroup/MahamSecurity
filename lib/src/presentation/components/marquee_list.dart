@@ -346,14 +346,13 @@ class _MarqueeState extends State<Marquee> with SingleTickerProviderStateMixin {
       reverse: widget.textDirection == TextDirection.rtl,
       physics: const NeverScrollableScrollPhysics(),
       itemBuilder: (_, i) {
-        final text =
-            i.isEven
-                ? Text(
-                  widget.text,
-                  style: widget.style,
-                  textScaler: widget.textScaleFactor != null ? TextScaler.linear(widget.textScaleFactor!) : null,
-                )
-                : _buildBlankSpace();
+        final text = i.isEven
+            ? Text(
+                widget.text,
+                style: widget.style,
+                textScaler: widget.textScaleFactor != null ? TextScaler.linear(widget.textScaleFactor!) : null,
+              )
+            : _buildBlankSpace();
         return alignment == null ? text : Align(alignment: alignment, child: text);
       },
     );

@@ -21,9 +21,9 @@ SliverToBoxAdapter buildSectionWidget({
           Text(title, style: context.textTheme.titleSmall),
           const Gap(Spacing.small),
           CommonCard(
-            color: colorScheme.surfaceContainerHighest.applyOpacity(0.5),
+            color: colorScheme.surfaceContainerHighest,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              padding: const EdgeInsets.symmetric(vertical: Spacing.medium),
               child: Column(children: _withDividers(items)),
             ),
           ),

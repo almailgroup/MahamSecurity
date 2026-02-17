@@ -16,8 +16,9 @@ base class HolidayListBloc extends PaginationListBloc<HolidayResponseData> {
   Future<void> _onDeleteHoliday(DeleteHoliday event, Emitter<PaginationListState<HolidayResponseData>> emit) async {
     try {
       await processRequest(
-        () => companyRepository.deleteHoliday( removeHolidays: event.id,),
+        () => companyRepository.deleteHoliday(removeHolidays: event.id),
         loadingHandler: loadingHandler.handleLoading,
+        throwOnError: true,
       );
       deleteData(emit, event.id);
       event.callback();

@@ -13,7 +13,7 @@ base class CompanyLeaveHistoryState extends PaginationListState<LeaveResponseDat
   final ProgressStatus<bool> status;
 
   @override
-  List<Object?> get props => super.props..add([ status]);
+  List<Object?> get props => super.props..add([status]);
 
   @override
   CompanyLeaveHistoryState copyWith({

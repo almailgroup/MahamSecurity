@@ -2,15 +2,14 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/shift/widgets/widgets.dart';
 import 'package:security_saas/src/utils/quill_read_more_view.dart';
-
-import '../widgets/widgets.dart';
 
 class ShiftDetailsView extends StatefulWidget {
   final GuardShiftData? data;
@@ -22,12 +21,12 @@ class ShiftDetailsView extends StatefulWidget {
 }
 
 class _ShiftDetailsViewState extends State<ShiftDetailsView> {
-
   @override
   Widget build(BuildContext context) {
-  double commonWidth = 80;
+    final l10n = context.localizations;
+    double commonWidth = 80;
     return Scaffold(
-      appBar: CustomAppBar(title: AppLocalizations.of(context).shiftDetails),
+      appBar: CustomAppBar(title: l10n.shiftDetails),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: PaddingValue.large,
@@ -43,34 +42,34 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                       spacing: Spacing.small,
                       children: [
                         Icon(Icons.apartment_outlined, color: context.colorScheme.primary, size: 20),
-                        Text(AppLocalizations.of(context).shiftDetails, style: context.textTheme.labelLarge),
+                        Text(l10n.shiftDetails, style: context.textTheme.labelLarge),
                       ],
                     ),
                     const CommonDivider(paddingSize: Spacing.small),
                     ShiftRow(
                       icon: Icons.schedule_outlined,
-                      title: '${AppLocalizations.of(context).shift}: ',
+                      title: '${l10n.shift}: ',
                       subTitle:
                           '${convertTo12HourFormat(widget.data?.shift?.startTime ?? '')} to ${convertTo12HourFormat(widget.data?.shift?.endTime ?? '')}',
                     ),
                     ShiftRow(
                       icon: Icons.badge_outlined,
-                      title: '${AppLocalizations.of(context).shiftName}:',
+                      title: '${l10n.shiftName}:',
                       subTitle: widget.data?.shift?.shiftName?.capitalize ?? '',
                     ),
                     ShiftRow(
                       icon: Icons.calendar_today_outlined,
-                      title: '${AppLocalizations.of(context).fromDate}:',
+                      title: '${l10n.fromDate}:',
                       subTitle: widget.data?.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
                     ),
                     ShiftRow(
                       icon: Icons.calendar_today_outlined,
-                      title: '${AppLocalizations.of(context).toDate}:',
+                      title: '${l10n.toDate}:',
                       subTitle: widget.data?.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
                     ),
                     ShiftRow(
                       icon: Icons.location_on_outlined,
-                      title: '${AppLocalizations.of(context).address}:',
+                      title: '${l10n.address}:',
                       subTitle: widget.data?.site?.address?.fullAddress ?? '',
                     ),
                   ],
@@ -87,29 +86,27 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                       spacing: Spacing.small,
                       children: [
                         Icon(Icons.engineering, color: context.colorScheme.primary, size: 20),
-                        Text(AppLocalizations.of(context).guardDetails, style: context.textTheme.labelLarge),
+                        Text(l10n.guardDetails, style: context.textTheme.labelLarge),
                       ],
                     ),
                     const CommonDivider(paddingSize: Spacing.small),
                     ShiftRow(
                       icon: Icons.person_outline,
-                      title: '${AppLocalizations.of(context).name}:',
+                      title: '${l10n.name}:',
                       subTitle: widget.data?.guard?.name?.capitalize ?? '',
                       titleWidth: commonWidth,
                     ),
                     ShiftRow(
                       icon: Icons.email_outlined,
-                      title: '${AppLocalizations.of(context).email}:',
+                      title: '${l10n.email}:',
                       subTitle: widget.data?.guard?.email?.capitalize ?? '',
                       titleWidth: commonWidth,
-
                     ),
                     ShiftRow(
                       icon: Icons.phone,
-                      title: AppLocalizations.of(context).mobile,
+                      title: l10n.mobile,
                       subTitle: widget.data?.guard?.mobile?.capitalize ?? '',
                       titleWidth: commonWidth,
-
                     ),
                   ],
                 ),
@@ -125,30 +122,27 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                       spacing: Spacing.small,
                       children: [
                         Icon(Icons.apartment_outlined, color: context.colorScheme.primary, size: 20),
-                        Text(AppLocalizations.of(context).siteDetails, style: context.textTheme.labelLarge),
+                        Text(l10n.siteDetails, style: context.textTheme.labelLarge),
                       ],
                     ),
                     const CommonDivider(paddingSize: Spacing.small),
                     ShiftRow(
                       icon: Icons.badge_outlined,
-                      title: '${AppLocalizations.of(context).name}:',
+                      title: '${l10n.name}:',
                       subTitle: widget.data?.site?.name?.capitalize ?? '',
                       titleWidth: commonWidth,
-
                     ),
                     ShiftRow(
                       icon: Icons.email_outlined,
-                      title: '${AppLocalizations.of(context).email}:',
+                      title: '${l10n.email}:',
                       subTitle: widget.data?.site?.email?.capitalize ?? '',
                       titleWidth: commonWidth,
-
                     ),
                     ShiftRow(
                       icon: Icons.phone,
-                      title: AppLocalizations.of(context).mobile,
+                      title: l10n.mobile,
                       subTitle: widget.data?.site?.mobile?.capitalize ?? '',
                       titleWidth: commonWidth,
-
                     ),
                   ],
                 ),
@@ -164,7 +158,7 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                         spacing: Spacing.small,
                         children: [
                           Icon(Icons.description_outlined, color: context.colorScheme.primary, size: 20),
-                          Text(AppLocalizations.of(context).instruction, style: context.textTheme.labelLarge),
+                          Text(l10n.instruction, style: context.textTheme.labelLarge),
                         ],
                       ),
                       const CommonDivider(paddingSize: Spacing.small),
@@ -176,7 +170,7 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                         itemBuilder: (context, index) {
                           return CommonCard(
                             padding: const EdgeInsets.all(Spacing.normal),
-                            color: context.colorScheme.onPrimary.applyOpacity(0.2),
+                            color: context.colorScheme.surfaceContainerHighest,
                             child: Column(
                               children: [
                                 Row(
@@ -185,13 +179,19 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        '${AppLocalizations.of(context).title}: ',
+                                        '${l10n.title}: ',
                                         style: context.textTheme.bodySmall?.copyWith(
                                           color: context.colorScheme.outline.applyOpacity(0.5),
                                         ),
                                       ),
                                     ),
-                                    Expanded(flex: 2, child: Text(widget.data?.instructions?[index].title ?? '',  style: context.textTheme.bodySmall)),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        widget.data?.instructions?[index].title ?? '',
+                                        style: context.textTheme.bodySmall,
+                                      ),
+                                    ),
                                   ],
                                 ),
                                 const Gap(2),
@@ -201,7 +201,7 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        '${AppLocalizations.of(context).description}: ',
+                                        '${l10n.description}: ',
                                         style: context.textTheme.bodySmall?.copyWith(
                                           color: context.colorScheme.outline.applyOpacity(0.5),
                                         ),

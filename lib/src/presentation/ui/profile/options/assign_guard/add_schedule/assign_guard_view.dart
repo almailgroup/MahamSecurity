@@ -36,15 +36,14 @@ class AssignGuardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AssignGuardCubit(
-            args: args,
-            guardRepository: RepositoryProvider.of(context),
-            companyRepository: RepositoryProvider.of(context),
-            shiftingRepository: RepositoryProvider.of(context),
-            instructionRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => AssignGuardCubit(
+        args: args,
+        guardRepository: RepositoryProvider.of(context),
+        companyRepository: RepositoryProvider.of(context),
+        shiftingRepository: RepositoryProvider.of(context),
+        instructionRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<AssignGuardCubit, AssignGuardState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
         listener: _onStatusChanged,
@@ -84,16 +83,15 @@ class _AssignGuardViewState extends State<_AssignGuardView> {
           builder: (context, isValid) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !isValid
-                      ? null
-                      : () async {
-                        if (state.args?.moduleType == FormActionType.add.value) {
-                          await context.read<AssignGuardCubit>().addSchedule();
-                        } else {
-                          await context.read<AssignGuardCubit>().updateSchedule();
-                        }
-                      },
+              onPressed: !isValid
+                  ? null
+                  : () async {
+                      if (state.args?.moduleType == FormActionType.add.value) {
+                        await context.read<AssignGuardCubit>().addSchedule();
+                      } else {
+                        await context.read<AssignGuardCubit>().updateSchedule();
+                      }
+                    },
               child: Text(
                 state.args?.moduleType == FormActionType.add.value ? localizations.create : localizations.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),
@@ -103,10 +101,9 @@ class _AssignGuardViewState extends State<_AssignGuardView> {
         ),
       ),
       appBar: CustomAppBar(
-        title:
-            state.args?.moduleType == FormActionType.add.value
-                ? localizations.addSchedule
-                : localizations.updateSchedule,
+        title: state.args?.moduleType == FormActionType.add.value
+            ? localizations.addSchedule
+            : localizations.updateSchedule,
       ),
 
       body: CustomScrollView(

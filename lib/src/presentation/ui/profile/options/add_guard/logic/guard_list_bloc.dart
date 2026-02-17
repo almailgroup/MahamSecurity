@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
@@ -11,26 +13,36 @@ base class GuardListBloc extends PaginationListBloc<GuardResponseData> {
   GuardListBloc(super.initialState, {required this.guardRepository, required this.loadingHandler}) {
     on<DeleteGuardList>(onDeleteGuard);
     on<ActiveDeActiveGuardList>(activeInactiveGuard);
+    on<SearchGuardList>(_onSearchGuardList);
+    on<DebouncedSearchGuardList>(_performSearch);
+    on<ChangeStatusEvent>(_changeStatusEvent);
   }
 
   final GuardRepository guardRepository;
   final LoadingHandler loadingHandler;
+  Timer? _debounce;
+  String? search;
+  ActiveStatus? selectStatus = ActiveStatus.all;
+
+  @override
+  Future<List<GuardResponseData>> fetchListData(int page) => _getList(page);
+
+  Future<List<GuardResponseData>> _getList(int page) async {
+    return guardRepository.getGuardList(limit: pageSize, page: page, search: search, isActive: selectStatus?.value);
+  }
 
   Future<void> onDeleteGuard(DeleteGuardList event, Emitter<PaginationListState<GuardResponseData>> emit) async {
     try {
-      await processRequest(() {
-        return guardRepository.deleteGuard(guardId: event.id).then((value) => RefreshIndicatorMode.refresh);
-      }, loadingHandler: loadingHandler.handleLoading);
+      await processRequest(
+        () => guardRepository.deleteGuard(guardId: event.id).then((value) => RefreshIndicatorMode.refresh),
+        loadingHandler: loadingHandler.handleLoading,
+        throwOnError: true,
+      );
       deleteData(emit, event.id);
       event.callback();
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }
-  }
-
-  @override
-  Future<List<GuardResponseData>> fetchListData(int page) async {
-    return await guardRepository.getGuardList(limit: pageSize, page: page);
   }
 
   Future<void> activeInactiveGuard(
@@ -61,5 +73,38 @@ base class GuardListBloc extends PaginationListBloc<GuardResponseData> {
       isActive: list[index].isActive == 1 ? ActiveStatus.inactive.value : ActiveStatus.active.value,
     );
     emit(state.copyWith(data: list));
+  }
+
+  void _onSearchGuardList(SearchGuardList event, Emitter<PaginationListState<GuardResponseData>> emit) {
+    final searchQuery = event.query.trim().toLowerCase();
+    search = searchQuery;
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      add(const DebouncedSearchGuardList());
+    });
+  }
+
+  Future<void> _performSearch(
+    DebouncedSearchGuardList event,
+    Emitter<PaginationListState<GuardResponseData>> emit,
+  ) async {
+    try {
+      emit(state.copyWith(loading: true, error: null));
+      final result = await _getList(1);
+      emit(PaginationListState(data: result, reachAtEnd: result.length < pageSize, loading: false));
+    } catch (e, st) {
+      handleError(e, st);
+      emit(state.copyWith(loading: false, error: e));
+    }
+  }
+
+  FutureOr<void> _changeStatusEvent(ChangeStatusEvent event, Emitter<PaginationListState<GuardResponseData>> emit) {
+    if (!event.selectStatus.isNullOrEmpty) {
+      selectStatus =
+          ActiveStatus.values.firstWhereOrNull((element) => element.title == ActiveStatus.values
+              .firstWhere((element) => element.getLocalizedValue() == event.selectStatus)
+              .title) ?? ActiveStatus.all;
+      add(const DebouncedSearchGuardList());
+    }
   }
 }

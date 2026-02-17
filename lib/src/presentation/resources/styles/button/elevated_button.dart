@@ -20,7 +20,7 @@ class ElevatedButtonDefaultStyle extends ButtonStyle with _ButtonExpandedForegro
 
   @override
   WidgetStateProperty<Color?>? get backgroundColor =>
-      _ElevatedButtonColor(colorScheme.primary, colorScheme.onSurfaceVariant.withValues(alpha: 0.25));
+      _ElevatedButtonColor(colorScheme.primary, colorScheme.surfaceContainerHigh.applyOpacity(0.5));
 
   @override
   WidgetStateProperty<Color?>? get foregroundColor =>
@@ -79,7 +79,7 @@ class ElevatedButtonPrimaryStyle extends ButtonStyle with _ButtonExpandedForegro
   WidgetStateProperty<Color?>? get foregroundColor => _ElevatedButtonColor(_colorScheme.onPrimary);
 
   @override
-  WidgetStateProperty<Color?>? get overlayColor => _ButtonOverlayColor(_colorScheme.onPrimary);
+  WidgetStateProperty<Color?>? get overlayColor => _ButtonOverlayColor(_colorScheme.error);
 
   @override
   WidgetStateProperty<Color?>? get iconColor => _ElevatedButtonColor(_colorScheme.onPrimary);
@@ -117,7 +117,7 @@ class ElevatedButtonSecondaryStyle extends ButtonStyle with _ButtonExpandedForeg
 
   @override
   WidgetStateProperty<Color?>? get backgroundColor =>
-      _ElevatedButtonColor(buttonColor ?? _colorScheme.surfaceContainer);
+      _ElevatedButtonColor(buttonColor ?? _colorScheme.surfaceContainerHighest);
 
   @override
   WidgetStateProperty<Color?>? get foregroundColor => _ElevatedButtonColor(_colorScheme.onSurface);

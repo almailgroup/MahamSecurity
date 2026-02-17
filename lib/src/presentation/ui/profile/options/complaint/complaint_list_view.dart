@@ -10,6 +10,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/logic/complaint_list_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/complaint/logic/complaint_list_event.dart';
@@ -18,20 +19,18 @@ import 'package:security_saas/src/presentation/ui/profile/options/complaint/widg
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
-import '../../../../logic/user_profile/user_profile_bloc.dart';
-
 class ComplaintListScreen extends StatelessWidget {
   const ComplaintListScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<ComplaintListBloc>(
-      create:
-          (context) => ComplaintListBloc(
-            const ComplaintListState(),
-            taskRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => ComplaintListBloc(
+        const ComplaintListState(),
+        taskRepository: RepositoryProvider.of(context),
+        companyRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      )..add(const GetSiteList()),
       child: const _ComplaintListView(),
     );
   }
@@ -44,10 +43,19 @@ class _ComplaintListView extends StatefulWidget {
   State<_ComplaintListView> createState() => _ComplaintListViewState();
 }
 
-class _ComplaintListViewState extends State<_ComplaintListView> with TickerProviderStateMixin {
+class _ComplaintListViewState extends State<_ComplaintListView> {
+  late final TextEditingController _searchController;
+
   @override
   void initState() {
+    _searchController = TextEditingController();
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -55,102 +63,184 @@ class _ComplaintListViewState extends State<_ComplaintListView> with TickerProvi
     final localizations = context.localizations;
     final mediaQueryPadding = context.mediaQueryPadding;
     final list = context.select<ComplaintListBloc, List<ComplaintResponseData>>((value) => value.state.data);
-    final state = context.read<ComplaintListBloc>().state;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final bloc = context.read<ComplaintListBloc>();
+    final loading = context.select<ComplaintListBloc, bool>((value) => value.state.loading);
+    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.complaintList.key);
 
-    return Scaffold(
-      appBar: CustomAppBar(title: localizations.complaintList),
-      body:
-          {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.complaintList.key))
-              ? const SizedBox.shrink()
-              : (list.isEmpty || state.loading)
-              ? SafeArea(
-                child: EmptyStateView<ComplaintListBloc>(
-                  loadingWidget: ListView.separated(
-                    separatorBuilder: (context, index) {
-                      return const Gap(Spacing.large);
-                    },
-                    padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: 16),
-                    itemCount: 20,
-                    physics: const NeverScrollableScrollPhysics(),
-                    shrinkWrap: true,
-                    itemBuilder: (_, __) => const ComplaintListItemShimmer(),
-                  ),
-                  onRetry: () => context.read<ComplaintListBloc>().add(const FetchPaginationList()),
-                  placeholder: EmptyDataView(
-                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                    title: localizations.noComplaintListFound,
-                    description: localizations.noComplaintListFoundDesc,
-                  ),
-                ),
-              )
-              : RefreshIndicator(
-                displacement: mediaQueryPadding.top + Spacing.small,
-                onRefresh: () {
-                  context.read<ComplaintListBloc>().add(const RefreshPaginationList());
-                  return Future.value();
-                },
-                child: LoadMoreListener(
-                  onScrollToEnd: () => context.read<ComplaintListBloc>().add(const LoadMorePaginationList()),
-                  child: SafeArea(
-                    child: CustomScrollView(
-                      slivers: [
-                        const SliverGap(Spacing.normal),
-                        SliverComplaintList(
-                          itemCount: list.length,
-                          itemBuilder:
-                              (context, index) => ComplaintListItemView(
-                                data: list[index],
-                                showInfoButton:
-                                    {UserType.supervisor}.contains(userType)
-                                        ? (rolePermissionList.contains(RolePermissionEnum.complaintViewDetails.key))
-                                        : true,
-                                showDeleteButton:
-                                    {UserType.supervisor}.contains(userType)
-                                        ? (rolePermissionList.contains(RolePermissionEnum.complaintDelete.key))
-                                        : true,
-                                showEditButton:
-                                    {UserType.supervisor}.contains(userType)
-                                        ? (rolePermissionList.contains(RolePermissionEnum.complaintReply.key))
-                                        : true,
-                                onInfoIconTap:
-                                    () => context.push('${context.currentPath}/complaint-details', extra: list[index]),
-                                onTapDelete:
-                                    () => onDeleteComplain(
-                                      context,
-                                      onTap: () {
-                                        context.pop();
-                                        context.read<ComplaintListBloc>().add(
-                                          DeleteComplaintList(list[index].id.toString(), () {
-                                            showSuccessMessage(
-                                              context: context,
-                                              content: localizations.complainDeletedSuccessfully,
-                                            );
-                                          }),
-                                        );
-                                      },
-                                    ),
-                                onUpdateTap:
-                                    () => context.push(
-                                      '${context.currentPath}/update-complaint',
-                                      extra: ComplaintResponseData(
-                                        id: list[index].id,
-                                        reply: list[index].reply,
-                                        status: list[index].status,
-                                        replyDocuments: list[index].replyDocuments,
-                                      ),
-                                    ),
-                              ),
-                        ),
-                        SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                      ],
-                    ),
-                  ),
+    Widget buildBody() {
+      if (!canView) {
+        return const SizedBox.shrink();
+      }
+      return RefreshIndicator(
+        displacement: mediaQueryPadding.top + Spacing.small,
+        onRefresh: () {
+          bloc.add(const RefreshPaginationList());
+          return Future.value();
+        },
+        child: LoadMoreListener(
+          onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xMedium),
+                child: SearchTextField(
+                  controller: _searchController,
+                  onChanged: (value) => bloc.add(SearchComplainList(value)),
+                  onTapFilter: () async {
+                    Map<String, String?>? result = await filterComplainDialog(
+                      context: context,
+                      selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                      selectSite: bloc.selectSite?.name,
+                      siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
+                    );
+                    if (result == null) return;
+                    bloc.add(
+                      OnApplyFilterEvent(selectStatus: result['selectStatus'], selectSite: result['selectSite']),
+                    );
+                  },
                 ),
               ),
+              Expanded(
+                child: Builder(
+                  builder: (_) {
+                    if (loading) {
+                      return _buildLoadingShimmerList();
+                    } else if (list.isEmpty) {
+                      return _buildEmptyPlaceholder(localizations);
+                    } else {
+                      return Scrollbar(
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverComplaintList(
+                              itemCount: list.length,
+                              itemBuilder: (context, index) => ComplaintListItemView(
+                                data: list[index],
+                                showInfoButton: isSupervisor
+                                    ? (rolePermissionList.contains(RolePermissionEnum.complaintViewDetails.key))
+                                    : true,
+                                showDeleteButton: isSupervisor
+                                    ? (rolePermissionList.contains(RolePermissionEnum.complaintDelete.key))
+                                    : true,
+                                showEditButton: isSupervisor
+                                    ? (rolePermissionList.contains(RolePermissionEnum.complaintReply.key))
+                                    : true,
+                                onInfoIconTap: () =>
+                                    context.push('${context.currentPath}/complaint-details', extra: list[index]),
+                                onTapDelete: () => onDeleteComplain(
+                                  context,
+                                  onTap: () {
+                                    context.pop();
+                                    context.read<ComplaintListBloc>().add(
+                                      DeleteComplaintList(list[index].id.toString(), () {
+                                        showSuccessMessage(
+                                          context: context,
+                                          content: localizations.complainDeletedSuccessfully,
+                                        );
+                                      }),
+                                    );
+                                  },
+                                ),
+                                onUpdateTap: () {
+                                  context
+                                      .push(
+                                        '${context.currentPath}/update-complaint',
+                                        extra: ComplaintResponseData(
+                                          id: list[index].id,
+                                          reply: list[index].reply,
+                                          status: list[index].status,
+                                          replyDocuments: list[index].replyDocuments,
+                                        ),
+                                      )
+                                      .then((value) {
+                                        if (value != null && context.mounted) {
+                                          context.read<ComplaintListBloc>().add(const RefreshPaginationList());
+                                        }
+                                      });
+                                },
+                              ),
+                            ),
+                            _buildBottomLoader(list),
+                            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                          ],
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: localizations.complaintList,
+        action: [
+          BlocBuilder<ComplaintListBloc, PaginationListState<ComplaintResponseData>>(
+            builder: (context, state) {
+              final bloc = context.read<ComplaintListBloc>();
+              if (!bloc.isFilterApplied) {
+                return const SizedBox.shrink();
+              }
+              return TextButton(
+                onPressed: () {
+                  context.read<ComplaintListBloc>().add(const ClearComplaintFilters());
+                },
+                child: Text(
+                  context.localizations.clearFilters,
+                  style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.primary),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+      body: SafeArea(top: false, child: buildBody()),
+    );
+  }
+
+  Widget _buildLoadingShimmerList() {
+    return ListView.separated(
+      separatorBuilder: (context, index) => const Gap(Spacing.large),
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+      itemCount: 20,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      itemBuilder: (c, _) => const ComplaintListItemShimmer(),
+    );
+  }
+
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+    return EmptyDataView(
+      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+      title: l10n.noComplaintListFound,
+      description: l10n.noComplaintListFoundDesc,
+    );
+  }
+
+  Widget _buildBottomLoader(List<ComplaintResponseData> list) {
+    return Builder(
+      builder: (context) {
+        final reachAtEnd = context.select<ComplaintListBloc, bool>((value) => value.state.reachAtEnd);
+        final showLoaderMore = !reachAtEnd && list.isNotEmpty;
+        return SliverVisibility(
+          visible: showLoaderMore,
+          sliver: const SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

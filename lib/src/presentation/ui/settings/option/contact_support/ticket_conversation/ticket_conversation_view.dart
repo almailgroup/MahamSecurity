@@ -101,16 +101,15 @@ class TicketConversationView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => TicketConversationCubit(
-            supportRepository: RepositoryProvider.of(context),
-            args: args,
-            loadingHandler: LoadingDialogHandler(context: context),
-            userRepository: RepositoryProvider.of(context),
-            environment: DependencyHelper.instance.get(),
-            socketClientService: DependencyHelper.instance.get(),
-            localStorageService: DependencyHelper.instance.get(),
-          ),
+      create: (context) => TicketConversationCubit(
+        supportRepository: RepositoryProvider.of(context),
+        args: args,
+        loadingHandler: LoadingDialogHandler(context: context),
+        userRepository: RepositoryProvider.of(context),
+        environment: DependencyHelper.instance.get(),
+        socketClientService: DependencyHelper.instance.get(),
+        localStorageService: DependencyHelper.instance.get(),
+      ),
       child: const _TicketConversationView(),
     );
   }
@@ -143,16 +142,20 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
 
     return Scaffold(
       appBar: CustomAppBar(
-        titleWidget: Text(cubit.state.args?.subject?.capitalize ?? ''),
+        title: cubit.state.args?.subject?.capitalize ?? '',
+        centerTitle: false,
         action: [
+          const Gap(Spacing.small),
           BlocSelector<TicketConversationCubit, TicketConversationState, ({int? status, List<TicketListModel> list})>(
             builder: (context, state) {
               return state.list.isEmpty || state.status == null
                   ? const SizedBox.shrink()
                   : TicketStatus(
-                    status: SupportTicketType.values.firstWhere((element) => element.value == state.status).name,
-                    supportTicketType: SupportTicketType.values.firstWhere((element) => element.value == state.status),
-                  );
+                      status: SupportTicketType.values.firstWhere((element) => element.value == state.status).name,
+                      supportTicketType: SupportTicketType.values.firstWhere(
+                        (element) => element.value == state.status,
+                      ),
+                    );
             },
             selector: (state) => (status: state.status, list: state.list),
           ),
@@ -163,8 +166,8 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
             TicketConversationState,
             ({int? status, int? userType, String ticketId})
           >(
-            selector:
-                (state) => (status: state.status, userType: state.args?.userType, ticketId: state.args?.ticketId ?? ''),
+            selector: (state) =>
+                (status: state.status, userType: state.args?.userType, ticketId: state.args?.ticketId ?? ''),
             builder: (context, state) {
               if ({UserType.supervisor}.contains(userType) &&
                   !(rolePermissionList.contains(RolePermissionEnum.supervisorSupportTicketClose.key))) {
@@ -179,7 +182,7 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   tooltip: AppLocalizations.of(context).close,
-                  icon: const Icon(Icons.more_vert),
+                  icon: Icon(Icons.more_vert, color: context.colorScheme.onSurface),
                   offset: const Offset(1, 30),
                   padding: EdgeInsets.zero,
                   itemBuilder: (context) {
@@ -191,7 +194,7 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
                           mainAxisSize: MainAxisSize.min,
                           spacing: Spacing.small,
                           children: [
-                            SvgImageFromAsset(SvgIcons.closeCircle, color: colorScheme.error),
+                            SvgImageFromAsset(SvgIcons.icnCloseCircle, color: colorScheme.error),
                             Text(AppLocalizations.of(context).close),
                           ],
                         ),
@@ -224,8 +227,9 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
                   Expanded(
                     child: ListView.separated(
                       controller: cubit.scrollController,
-                      physics:
-                          state.list.isNotEmpty ? const ClampingScrollPhysics() : const NeverScrollableScrollPhysics(),
+                      physics: state.list.isNotEmpty
+                          ? const ClampingScrollPhysics()
+                          : const NeverScrollableScrollPhysics(),
                       itemCount: state.list.length,
                       reverse: true,
                       padding: PaddingValue.medium,
@@ -249,18 +253,18 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
       ),
       bottomNavigationBar:
           {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.supervisorSupportTicketSendMessage.key))
-              ? Container(height: context.bottomPadding)
-              : BlocBuilder<TicketConversationCubit, TicketConversationState>(
-                builder: (context, state) {
-                  if (state.isLoading && state.list.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-                  return (state.status == SupportTicketType.closed.value &&
-                          ({UserType.supervisor, UserType.company}.contains(userType)))
-                      ? Container(height: context.bottomPadding)
-                      : (state.status == SupportTicketType.closed.value && {UserType.guard}.contains(userType))
-                      ? SafeArea(
+              !(rolePermissionList.contains(RolePermissionEnum.supervisorSupportTicketSendMessage.key))
+          ? Container(height: context.bottomPadding)
+          : BlocBuilder<TicketConversationCubit, TicketConversationState>(
+              builder: (context, state) {
+                if (state.isLoading && state.list.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                return (state.status == SupportTicketType.closed.value &&
+                        ({UserType.supervisor, UserType.company}.contains(userType)))
+                    ? Container(height: context.bottomPadding)
+                    : (state.status == SupportTicketType.closed.value && {UserType.guard}.contains(userType))
+                    ? SafeArea(
                         child: Padding(
                           padding: const EdgeInsetsGeometry.symmetric(horizontal: Spacing.medium),
                           child: ElevatedButton(
@@ -270,15 +274,14 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
                           ),
                         ),
                       )
-                      : SafeArea(
+                    : SafeArea(
                         minimum: EdgeInsets.only(
                           left: Spacing.medium,
                           right: Spacing.medium,
                           top: Spacing.small,
-                          bottom:
-                              MediaQuery.of(context).viewInsets == EdgeInsets.zero
-                                  ? 0
-                                  : context.mediaQuery.viewInsets.bottom + 10,
+                          bottom: MediaQuery.of(context).viewInsets == EdgeInsets.zero
+                              ? 0
+                              : context.mediaQuery.viewInsets.bottom + 10,
                         ),
                         child: IntrinsicHeight(
                           child: Column(
@@ -307,8 +310,8 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
                           ),
                         ),
                       );
-                },
-              ),
+              },
+            ),
     );
   }
 }

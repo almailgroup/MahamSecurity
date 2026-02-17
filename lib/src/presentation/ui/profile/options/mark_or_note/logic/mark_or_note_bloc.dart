@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';

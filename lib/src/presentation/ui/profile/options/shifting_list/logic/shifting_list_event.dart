@@ -1,4 +1,4 @@
-import 'package:flutter/animation.dart';
+import 'dart:ui';
 import 'package:security_saas/src/core/logic/pagination_list.dart';
 
 class DeleteShifting extends PaginationListEvent {
@@ -10,6 +10,21 @@ class DeleteShifting extends PaginationListEvent {
 
 class UpdateShifting extends PaginationListEvent {
   const UpdateShifting(this.id);
-
   final String id;
+}
+
+class SearchShiftingList extends PaginationListEvent {
+  final String query;
+
+  const SearchShiftingList(this.query);
+}
+
+class DebouncedSearchShiftingList extends PaginationListEvent {
+  const DebouncedSearchShiftingList();
+}
+
+class ChangeStatusEvent extends PaginationListEvent {
+  final String? selectStatus;
+
+  const ChangeStatusEvent({required this.selectStatus});
 }

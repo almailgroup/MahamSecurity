@@ -1,6 +1,5 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
-import 'package:gap/gap.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -21,18 +20,15 @@ Widget buildLanguageOption(
       color: colorScheme.surfaceContainerHighest.applyOpacity(0.5),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: Spacing.xSmall),
-        child: Row(
-          children: [
-            SizedBox(height: 30, width: 30, child: ImageFromAsset.square(icon)),
-            const Gap(12),
-            Expanded(child: Text(title.name, style: context.textTheme.bodyLarge)),
-            Radio<bool>(
-              value: true,
-              groupValue: isSelected,
-              onChanged: (_) => onTap(),
-              activeColor: colorScheme.primary,
-            ),
-          ],
+        child: RadioListTile<bool>(
+          value: true,
+          controlAffinity: ListTileControlAffinity.trailing,
+          groupValue: isSelected,
+          onChanged: (_) => onTap(),
+          activeColor: colorScheme.primary,
+          title: Text(title.name, style: context.textTheme.bodyLarge),
+          contentPadding: EdgeInsets.zero,
+          secondary: SizedBox(height: 30, width: 30, child: ImageFromAsset.square(icon)),
         ),
       ),
     ),

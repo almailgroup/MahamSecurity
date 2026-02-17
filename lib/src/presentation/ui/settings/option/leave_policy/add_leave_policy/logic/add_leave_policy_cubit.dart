@@ -26,14 +26,14 @@ base class AddLeavePolicyCubit extends BaseCubit<AddLeavePolicyState> {
     emit(state.copyWith(leavePolicy: ExtraInput.dirty(value, minLength: 10)));
   }
 
-  Future<void> getLeavePolicy(int leaveType) async {
+  Future<void> getLeavePolicy(int leaveType, String language) async {
     try {
       final result = await processRequest(
-        () => _companyRepository.getLeavePolicy(leaveType: leaveType),
+        () => _companyRepository.getLeavePolicy(leaveType: leaveType, language: language),
         loadingHandler: _loadingHandler.handleLoading,
       );
 
-      if (result != null) {
+      if (result != null && (result.description?.isNotEmpty ?? false)) {
         final rawHtml = result.description ?? '';
 
         final delta = HtmlToDelta().convert(rawHtml, transformTableAsEmbed: false);
@@ -44,6 +44,14 @@ base class AddLeavePolicyCubit extends BaseCubit<AddLeavePolicyState> {
         );
         final plainText = html_parser.parse(rawHtml).body?.text ?? '';
         emit(state.copyWith(leavePolicy: ExtraInput.pure(plainText), leavePolicyQuillController: controller));
+      } else {
+        final controller = quill.QuillController.basic();
+        controller.addListener(() {
+          final plainText = controller.document.toPlainText().trim();
+          emit(state.copyWith(leavePolicy: ExtraInput.dirty(plainText)));
+        });
+
+        emit(state.copyWith(leavePolicy: const ExtraInput.pure(''), leavePolicyQuillController: controller));
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
@@ -57,11 +65,7 @@ base class AddLeavePolicyCubit extends BaseCubit<AddLeavePolicyState> {
     });
   }
 
-  void setData({required String description}) {
-    emit(state.copyWith(leavePolicy: ExtraInput.pure(description)));
-  }
-
-  Future<void> addLeavePolicy(int leaveType) async {
+  Future<void> addLeavePolicy(int leaveType, String language) async {
     if (!state.isValid) return;
 
     emit(state.copyWith(status: const ProgressStatus.processing()));
@@ -71,7 +75,7 @@ base class AddLeavePolicyCubit extends BaseCubit<AddLeavePolicyState> {
       final converter = QuillDeltaToHtmlConverter(deltaJson, ConverterOptions.forEmail());
       final htmlDescription = converter.convert();
       final result = await processRequest(
-        () => _companyRepository.addLeavePolicy(leaveType: leaveType, leavePolicy: htmlDescription),
+        () => _companyRepository.addLeavePolicy(leaveType: leaveType, leavePolicy: htmlDescription, language: language),
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {

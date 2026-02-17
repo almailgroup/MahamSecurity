@@ -3,11 +3,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/ui/common/location_provider/logic/location_provider_bloc.dart';
 import 'package:security_saas/src/presentation/ui/common/location_provider/logic/location_provider_state.dart';
 import 'package:security_saas/src/presentation/ui/common/location_provider/widgets/widgets.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 import 'logic/location_provider_event.dart';
 
@@ -36,11 +36,10 @@ class _LocationProviderViewState extends State<_LocationProviderView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Location'),
+      appBar: CustomAppBar(title: context.localizations.location),
       body: SafeArea(
         child: BlocBuilder<LocationProviderBloc, LocationProviderState>(
           builder: (context, state) {
-            Log.debug('state.args?.position?.last==>${state.args?.position?.last}');
             return GoogleMap(
               myLocationEnabled: true,
               zoomGesturesEnabled: true,

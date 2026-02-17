@@ -1,25 +1,41 @@
+import 'dart:async';
+
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
+import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/logic/create_guard_type_event.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
 base class CreateGuardTypeBloc extends PaginationListBloc<GuardType> {
-  CreateGuardTypeBloc(super.initialState, {required this.companyRepository, required this.loadingHandler}) {
+  CreateGuardTypeBloc(
+    super.initialState, {
+    required this.companyRepository,
+    required this.loadingHandler,
+    required this.guardRepository,
+  }) {
     on<DeleteGuardTypeList>(_deleteGuardList);
     on<ActiveDeActiveGuardTypeList>(_activeInactiveGuardType);
     on<AddGuardType>(_addGuardType);
     on<UpdateGuardType>(_updateGuardType);
+    on<SearchGuardType>(_onSearchGuardType);
+    on<DebouncedSearchGuardType>(_performSearch);
+    on<ChangeStatusEvent>(_changeStatusEvent);
   }
 
   final CompanyRepository companyRepository;
   final LoadingHandler loadingHandler;
+  final GuardRepository guardRepository;
+  Timer? _debounce;
+  String? search;
+  ActiveStatus? selectStatus = ActiveStatus.all;
 
   /// fetch guard type list
   @override
-  Future<List<GuardType>> fetchListData(int page) => companyRepository.getGuardType(limit: pageSize, page: page);
+  Future<List<GuardType>> fetchListData(int page) => _getList(page);
 
   /// delete guard type from list
   Future<void> _deleteGuardList(DeleteGuardTypeList event, Emitter<PaginationListState<GuardType>> emit) async {
@@ -50,9 +66,7 @@ base class CreateGuardTypeBloc extends PaginationListBloc<GuardType> {
   ) async {
     try {
       await processRequest(
-        () {
-          return companyRepository.activeInactiveGuardType(id: event.id);
-        },
+        () => companyRepository.activeInactiveGuardType(id: event.id),
         loadingHandler: loadingHandler.handleLoading,
         throwOnError: true,
       );
@@ -66,8 +80,9 @@ base class CreateGuardTypeBloc extends PaginationListBloc<GuardType> {
   void activeDeActiveSite(Emitter<PaginationListState> emit, String id, int index) {
     final List<GuardType> list = List.from(state.data);
     list[index] = list[index].copyWith(
-      isActive:
-          list[index].isActive == ActiveStatus.active.value ? ActiveStatus.inactive.value : ActiveStatus.active.value,
+      isActive: list[index].isActive == ActiveStatus.active.value
+          ? ActiveStatus.inactive.value
+          : ActiveStatus.active.value,
     );
     emit(state.copyWith(data: list));
   }
@@ -125,5 +140,44 @@ base class CreateGuardTypeBloc extends PaginationListBloc<GuardType> {
   /// calling update event
   void _updateGuardType(UpdateGuardType event, Emitter<PaginationListState<GuardType>> emit) {
     emit(state.copyWith(data: event.guardTypeList));
+  }
+
+  Future<List<GuardType>> _getList(int page) async {
+    return guardRepository.getGuardType(limit: pageSize, page: page, search: search, isActive: selectStatus?.value);
+  }
+
+  void _onSearchGuardType(SearchGuardType event, Emitter<PaginationListState<GuardType>> emit) {
+    final searchQuery = event.query.trim().toLowerCase();
+    search = searchQuery;
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      add(const DebouncedSearchGuardType());
+    });
+  }
+
+  Future<void> _performSearch(DebouncedSearchGuardType event, Emitter<PaginationListState<GuardType>> emit) async {
+    try {
+      emit(state.copyWith(loading: true, error: null));
+      final result = await _getList(1);
+      emit(PaginationListState(data: result, reachAtEnd: result.length < pageSize, loading: false));
+    } catch (e, st) {
+      handleError(e, st);
+      emit(state.copyWith(loading: false, error: e));
+    }
+  }
+
+  FutureOr<void> _changeStatusEvent(ChangeStatusEvent event, Emitter<PaginationListState<GuardType>> emit) {
+    if (!event.selectStatus.isNullOrEmpty) {
+      selectStatus =
+          ActiveStatus.values.firstWhereOrNull(
+            (element) =>
+                element.title ==
+                ActiveStatus.values
+                    .firstWhere((element) => element.getLocalizedValue() == event.selectStatus)
+                    .title,
+          ) ??
+          ActiveStatus.all;
+      add(const DebouncedSearchGuardType());
+    }
   }
 }

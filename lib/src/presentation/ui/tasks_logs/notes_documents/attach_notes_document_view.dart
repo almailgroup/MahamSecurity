@@ -12,7 +12,6 @@ import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/log
 import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/logic/attach_notes_document_state.dart';
 import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/widgets/widgets.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 class AttachNotesDocumentsView extends StatelessWidget {
   final AttachDocumentArgs? args;
@@ -31,15 +30,13 @@ class AttachNotesDocumentsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Log.debug('args====>${args?.notes}');
     return BlocProvider(
-      create:
-          (context) => AttachNotesDocumentsCubit(
-            attachDocumentArgs: args,
-            userRepository: RepositoryProvider.of(context),
-            taskRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => AttachNotesDocumentsCubit(
+        attachDocumentArgs: args,
+        userRepository: RepositoryProvider.of(context),
+        taskRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<AttachNotesDocumentsCubit, AttachNotesDocumentsState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
         listener: _onStatusChanged,
@@ -70,18 +67,17 @@ class _AttachNotesDocumentsViewState extends State<_AttachNotesDocumentsView> {
           builder: (context, isValid) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !isValid
-                      ? null
-                      : () async {
-                        await context.read<AttachNotesDocumentsCubit>().attachNotesDocuments(taskId: widget.taskId);
-                      },
+              onPressed: !isValid
+                  ? null
+                  : () async {
+                      await context.read<AttachNotesDocumentsCubit>().attachNotesDocuments(taskId: widget.taskId);
+                    },
               child: Text(localizations.attach, style: TextStyle(color: context.colorScheme.onPrimary)),
             );
           },
         ),
       ),
-      appBar:  CustomAppBar(title: localizations.attachNotesAndDocuments),
+      appBar: CustomAppBar(title: localizations.attachNotesAndDocuments),
 
       body: CustomScrollView(
         slivers: [

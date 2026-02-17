@@ -9,11 +9,12 @@ import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/repository/attendance_repository.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
-import 'package:security_saas/src/data/services/network/request/request.dart';
+import 'package:security_saas/src/data/services/network/request/attendance.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/add_manual_attendance/logic/add_manual_attendance_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/add_manual_attendance/logic/add_manual_attendance_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/view_attendance_info_screen.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 
 base class AddManualAttendanceBloc extends BaseBloc<AddManualAttendanceEvent, AddManualAttendanceState> {
@@ -22,11 +23,12 @@ base class AddManualAttendanceBloc extends BaseBloc<AddManualAttendanceEvent, Ad
     required GuardRepository guardRepository,
     required CompanyRepository companyRepository,
     required LoadingHandler loadingHandler,
+    ViewAttendanceInfoArgs? args,
   }) : _attendanceRepository = attendanceRepository,
        _guardRepository = guardRepository,
        _companyRepository = companyRepository,
        _loadingHandler = loadingHandler,
-       super(const AddManualAttendanceState()) {
+       super(AddManualAttendanceState(args: args)) {
     on<FetchGuardList>(getGuardList);
     on<ChangeGuard>(_changeGuard);
     on<ChangeSchedule>(_changeSchedule);
@@ -50,19 +52,19 @@ base class AddManualAttendanceBloc extends BaseBloc<AddManualAttendanceEvent, Ad
             schedulingId: state.scheduling.value,
             date: state.selectDate.value,
             checkInTime: state.checkInTime.value.convertToHHmmFormat(
-              inputFormat: DateFormat('h:mm a'),
-              outputFormat: DateFormat('HH:mm'),
+              inputFormat: DateFormat('h:mm a', 'en_US'),
+              outputFormat: DateFormat('HH:mm', 'en_US'),
             ),
             checkOutTime: state.checkOutTime.value.convertToHHmmFormat(
-              inputFormat: DateFormat('h:mm a'),
-              outputFormat: DateFormat('HH:mm'),
+              inputFormat: DateFormat('h:mm a', 'en_US'),
+              outputFormat: DateFormat('HH:mm', 'en_US'),
             ),
           ),
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
-      if (result ?? false) {
-        emit(state.copyWith(status: const ProgressStatus.success(true)));
+      if (!result.isNullOrEmpty) {
+        emit(state.copyWith(attendanceId: result, status: const ProgressStatus.success(true)));
       }
     } catch (error, stackTrace) {
       emit(state.copyWith(status: ProgressStatus.failed(error)));
@@ -72,8 +74,17 @@ base class AddManualAttendanceBloc extends BaseBloc<AddManualAttendanceEvent, Ad
 
   Future<void> getGuardList(FetchGuardList event, Emitter<AddManualAttendanceState> emit) async {
     try {
-      final result = await _guardRepository.getGuardList(page: 0);
+      final result = await processRequest(
+        () => _guardRepository.getGuardList(page: 0),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
       emit(state.copyWith(guardList: result));
+      if (state.args?.moduleType == AttendanceActionType.fromViewInfo.value) {
+        final selectGuard = state.guardList.firstWhereOrNull(
+          (element) => element.name == state.args?.attendanceResponse?.guard?.name,
+        );
+        add(ChangeGuard(value: selectGuard?.name ?? ''));
+      }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }
@@ -106,6 +117,12 @@ base class AddManualAttendanceBloc extends BaseBloc<AddManualAttendanceEvent, Ad
         guardId: state.guardList.firstWhere((e) => e.name == state.guard.value).id,
       );
       emit(state.copyWith(schedulingList: result));
+      if (state.args?.moduleType == AttendanceActionType.fromViewInfo.value) {
+        ScheduleResponseData? selectSchedule = state.schedulingList.firstWhereOrNull(
+          (element) => element.site?.id == state.args?.attendanceResponse?.site?.id,
+        );
+        add(ChangeSchedule(value: selectSchedule));
+      }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }

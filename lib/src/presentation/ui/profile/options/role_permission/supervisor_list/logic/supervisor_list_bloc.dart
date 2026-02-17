@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
@@ -10,14 +13,21 @@ base class SupervisorListBloc extends PaginationListBloc<SupervisorResponseData>
   SupervisorListBloc(super.initialState, {required this.rolePermissionRepository, required this.loadingHandler}) {
     on<DeleteSupervisor>(onDeleteSupervisor);
     on<ActiveDeActiveSupervisor>(activeInactiveSupervisor);
+    on<SearchSupervisorList>(_onSearchSupervisorList);
+    on<DebouncedSearchSupervisorList>(_performSearch);
+    on<ChangeStatusEvent>(_changeStatusEvent);
   }
 
   final RolePermissionRepository rolePermissionRepository;
   final LoadingHandler loadingHandler;
-
+  Timer? _debounce;
+  String? search;
+  ActiveStatus? selectStatus = ActiveStatus.all;
   @override
-  Future<List<SupervisorResponseData>> fetchListData(int page) async {
-    return await rolePermissionRepository.getSupervisorList(page: page);
+  Future<List<SupervisorResponseData>> fetchListData(int page) => _getList(page);
+
+  Future<List<SupervisorResponseData>> _getList(int page) async {
+    return rolePermissionRepository.getSupervisorList(page: page, search: search, isActive: selectStatus?.value);
   }
 
   Future<void> onDeleteSupervisor(
@@ -25,9 +35,11 @@ base class SupervisorListBloc extends PaginationListBloc<SupervisorResponseData>
     Emitter<PaginationListState<SupervisorResponseData>> emit,
   ) async {
     try {
-      final result = await processRequest(() {
-        return rolePermissionRepository.deleteSupervisor(supervisorId: event.id);
-      }, loadingHandler: loadingHandler.handleLoading);
+      final result = await processRequest(
+        () => rolePermissionRepository.deleteSupervisor(supervisorId: event.id),
+        loadingHandler: loadingHandler.handleLoading,
+        throwOnError: true,
+      );
       if (result ?? false) {
         deleteData(emit, event.id);
         event.callback();
@@ -63,5 +75,47 @@ base class SupervisorListBloc extends PaginationListBloc<SupervisorResponseData>
       isActive: list[index].isActive == 1 ? ActiveStatus.inactive.value : ActiveStatus.active.value,
     );
     emit(state.copyWith(data: list));
+  }
+
+  FutureOr<void> _onSearchSupervisorList(
+    SearchSupervisorList event,
+    Emitter<PaginationListState<SupervisorResponseData>> emit,
+  ) {
+    final searchQuery = event.query.trim().toLowerCase();
+    search = searchQuery;
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      add(const DebouncedSearchSupervisorList());
+    });
+  }
+
+  Future<void> _performSearch(
+    DebouncedSearchSupervisorList event,
+    Emitter<PaginationListState<SupervisorResponseData>> emit,
+  ) async {
+    try {
+      emit(state.copyWith(loading: true, error: null));
+      final result = await _getList(1);
+      emit(PaginationListState(data: result, reachAtEnd: result.length < pageSize, loading: false));
+    } catch (e, st) {
+      handleError(e, st);
+      emit(state.copyWith(loading: false, error: e));
+    }
+  }
+
+  FutureOr<void> _changeStatusEvent(
+    ChangeStatusEvent event,
+    Emitter<PaginationListState<SupervisorResponseData>> emit,
+  ) {
+    if (!event.selectStatus.isNullOrEmpty) {
+      selectStatus =
+          ActiveStatus.values.firstWhereOrNull(
+            (element) =>
+                element.title ==
+                ActiveStatus.values.firstWhere((element) => element.getLocalizedValue() == event.selectStatus).title,
+          ) ??
+          ActiveStatus.all;
+      add(const DebouncedSearchSupervisorList());
+    }
   }
 }

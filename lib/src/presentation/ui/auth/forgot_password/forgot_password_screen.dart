@@ -26,10 +26,9 @@ class ForgotPasswordScreen extends StatelessWidget {
           token: response.token,
           verifyType: response.verifyType,
           resetByMobile: isOnlyDigit(state.emailMobileInput.value),
-          emailMobileInput:
-              isOnlyDigit(state.emailMobileInput.value)
-                  ? '+${state.emailMobileInput.phoneDetail?.code} ${state.emailMobileInput.value}'
-                  : state.emailMobileInput.value,
+          emailMobileInput: isOnlyDigit(state.emailMobileInput.value)
+              ? '+${state.emailMobileInput.phoneDetail?.code} ${state.emailMobileInput.value}'
+              : state.emailMobileInput.value,
         ),
       );
     }

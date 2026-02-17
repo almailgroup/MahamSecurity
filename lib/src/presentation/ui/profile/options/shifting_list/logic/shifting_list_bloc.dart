@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
@@ -12,14 +13,27 @@ base class ShiftingListBloc extends PaginationListBloc<ShiftingModel> {
   ShiftingListBloc(super.initialState, {required this.companyRepository, required this.loadingHandler}) {
     on<DeleteShifting>(_deleteShiftingList);
     on<UpdateShifting>(_updateShiftingList);
+    on<SearchShiftingList>(_onSearchShiftingList);
+    on<DebouncedSearchShiftingList>(_performSearch);
+    on<ChangeStatusEvent>(_changeStatusEvent);
   }
 
   final CompanyRepository companyRepository;
   final LoadingHandler loadingHandler;
+  Timer? _debounce;
+  String? search;
+  ActiveStatus? selectStatus = ActiveStatus.all;
 
   @override
-  Future<List<ShiftingModel>> fetchListData(int page) async {
-    return await companyRepository.getShiftingList(limit: pageSize, page: page);
+  Future<List<ShiftingModel>> fetchListData(int page) => _getList(page);
+
+  Future<List<ShiftingModel>> _getList(int page) async {
+    return companyRepository.getShiftingList(
+      limit: pageSize,
+      page: page,
+      search: search,
+      isActive: selectStatus?.value,
+    );
   }
 
   Future<void> _updateShiftingList(UpdateShifting event, Emitter<PaginationListState<ShiftingModel>> emit) async {
@@ -61,9 +75,45 @@ base class ShiftingListBloc extends PaginationListBloc<ShiftingModel> {
     final List<ShiftingModel> list = List.from(state.data);
     int index = list.indexWhere((element) => element.id == id);
     list[index] = list[index].copyWith(
-      isActive:
-          list[index].isActive == ActiveStatus.active.value ? ActiveStatus.inactive.value : ActiveStatus.active.value,
+      isActive: list[index].isActive == ActiveStatus.active.value
+          ? ActiveStatus.inactive.value
+          : ActiveStatus.active.value,
     );
     emit(state.copyWith(data: list));
+  }
+
+  void _onSearchShiftingList(SearchShiftingList event, Emitter<PaginationListState<ShiftingModel>> emit) {
+    final searchQuery = event.query.trim().toLowerCase();
+    search = searchQuery;
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      add(const DebouncedSearchShiftingList());
+    });
+  }
+
+  Future<void> _performSearch(
+    DebouncedSearchShiftingList event,
+    Emitter<PaginationListState<ShiftingModel>> emit,
+  ) async {
+    try {
+      emit(state.copyWith(loading: true, error: null));
+      final result = await _getList(1);
+      emit(PaginationListState(data: result, reachAtEnd: result.length < pageSize, loading: false));
+    } catch (e, st) {
+      handleError(e, st);
+      emit(state.copyWith(loading: false, error: e));
+    }
+  }
+
+  FutureOr<void> _changeStatusEvent(ChangeStatusEvent event, Emitter<PaginationListState<ShiftingModel>> emit) {
+    if (!event.selectStatus.isNullOrEmpty) {
+      selectStatus =
+          ActiveStatus.values.firstWhereOrNull((element) {
+            return element.title ==
+                ActiveStatus.values.firstWhere((element) => element.getLocalizedValue() == event.selectStatus).title;
+          }) ??
+          ActiveStatus.all;
+      add(const DebouncedSearchShiftingList());
+    }
   }
 }

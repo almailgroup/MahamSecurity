@@ -1,23 +1,26 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
+import 'package:security_saas/src/data/repository/common_repository.dart';
 import 'package:security_saas/src/data/services/network/response/notes.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/utils/form_inputs/circle_avatar.dart';
 
 class MarkOrNoteShimmer extends StatelessWidget {
   const MarkOrNoteShimmer({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const CommonCard(
+    return CommonCard(
       child: Column(
         children: [
-          Padding(
+          const Padding(
             padding: EdgeInsetsDirectional.only(start: Spacing.medium, end: Spacing.medium, top: Spacing.medium),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -31,7 +34,11 @@ class MarkOrNoteShimmer extends StatelessWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [Expanded(child: TextShimmer()), Gap(Spacing.xSmall), TextShimmer(width: 60)],
+                        children: [
+                          Expanded(child: TextShimmer()),
+                          Gap(Spacing.xSmall),
+                          TextShimmer(width: 60),
+                        ],
                       ),
                       Gap(Spacing.xSmall),
                       TextShimmer(width: 200),
@@ -41,18 +48,18 @@ class MarkOrNoteShimmer extends StatelessWidget {
               ],
             ),
           ),
-          Gap(Spacing.small),
-          CommonDivider(paddingSize: Spacing.none),
+          const Gap(Spacing.small),
+          const CommonDivider(paddingSize: Spacing.none),
           Row(
             children: [
-              Expanded(
+              const Expanded(
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: Center(child: TextShimmer(width: 40)),
                 ),
               ),
-              SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-              Expanded(
+              SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+              const Expanded(
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: Center(child: TextShimmer(width: 50)),
@@ -77,6 +84,7 @@ class SliverNoteList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,
@@ -95,109 +103,102 @@ class MarkOrNoteContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
     final colorScheme = context.colorScheme;
     final textTheme = context.textTheme;
+    final l10n = context.localizations;
     return ConstrainedBox(
       constraints: LayoutConstraints.medium,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-        child: CommonCard(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: Spacing.medium,
-                  end: Spacing.medium,
-                  top: Spacing.medium,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SvgImageFromAsset(SvgIcons.mark, height: 28),
-                    const Gap(Spacing.small),
-                    Flexible(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(
-                                child: DefaultTextStyle(
-                                  style:
-                                      context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold) ??
-                                      const TextStyle(fontWeight: FontWeight.bold),
-                                  child: ReadMoreText(
-                                    data.title ?? '',
-                                    trimMode: TrimMode.Line,
-                                    trimLines: 2,
-                                    trimCollapsedText: AppLocalizations.of(context).readMore,
-                                    trimExpandedText: AppLocalizations.of(context).readLess,
-                                    style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                                    lessStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                                    moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                                  ),
+      child: CommonCard(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: Spacing.medium,
+                end: Spacing.medium,
+                top: Spacing.medium,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const CommonCircleAvatarIcon(iconAsset: SvgIcons.icnNote),
+                  const Gap(Spacing.small),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Flexible(
+                              child: DefaultTextStyle(
+                                style:
+                                    context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold) ??
+                                    const TextStyle(fontWeight: FontWeight.bold),
+                                child: ReadMoreText(
+                                  data.title ?? '',
+                                  trimMode: TrimMode.Line,
+                                  trimLines: 2,
+                                  trimCollapsedText: l10n.readMore,
+                                  trimExpandedText: l10n.readLess,
+                                  style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                  lessStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                                  moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                                 ),
                               ),
-                              const Gap(Spacing.xSmall),
-                              Text(
-                                data.date?.toLocalString('dd-MM-yyyy') ?? '',
-                                style: textTheme.bodySmall?.copyWith(color: colorScheme.onPrimaryContainer),
-                              ),
-                            ],
-                          ),
-                          const Gap(Spacing.xSmall),
-                          ReadMoreText(
-                            data.description ?? '',
-                            trimMode: TrimMode.Line,
-                            trimLines: 3,
-                            trimCollapsedText: AppLocalizations.of(context).readMore,
-                            trimExpandedText: AppLocalizations.of(context).readLess,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              height: 1.2,
-                              color: colorScheme.onPrimaryContainer,
                             ),
-                            lessStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                            moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                            const Gap(Spacing.xSmall),
+                            Text(
+                              data.date?.toLocalString('dd-MM-yyyy', commonRepo.getLanguageCode() ?? 'en') ?? '',
+                              style: textTheme.bodySmall?.copyWith(color: colorScheme.onPrimaryContainer),
+                            ),
+                          ],
+                        ),
+                        const Gap(Spacing.xSmall),
+                        ReadMoreText(
+                          data.description ?? '',
+                          trimMode: TrimMode.Line,
+                          trimLines: 3,
+                          trimCollapsedText: l10n.readMore,
+                          trimExpandedText: l10n.readLess,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            height: 1.2,
+                            color: colorScheme.onPrimaryContainer,
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Gap(Spacing.small),
-              const CommonDivider(paddingSize: Spacing.none),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed: onTapEdit,
-                      child: Text(
-                        AppLocalizations.of(context).edit,
-                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(
-                    child: TextButton(
-                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed: onTapDelete,
-                      child: Text(
-                        AppLocalizations.of(context).delete,
-                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                      ),
+                          lessStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                          moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            const Gap(Spacing.small),
+            const CommonDivider(paddingSize: Spacing.none),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                    onPressed: onTapEdit,
+                    child: Text(l10n.edit, style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary)),
+                  ),
+                ),
+                SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
+                Expanded(
+                  child: TextButton(
+                    style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                    onPressed: onTapDelete,
+                    child: Text(l10n.delete, style: textTheme.bodyMedium?.copyWith(color: colorScheme.error)),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

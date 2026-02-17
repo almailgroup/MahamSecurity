@@ -69,7 +69,7 @@ base class LeaveSettingBloc extends BaseBloc<LeaveSettingEvent, LeaveSettingStat
         _settingRepository.getLeaveSetting,
         loadingHandler: _loadingHandler.handleLoading,
       );
-      if(result!=null){
+      if (result != null) {
         event.callback(result);
       }
       return result;

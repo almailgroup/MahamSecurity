@@ -125,10 +125,7 @@ class _CustomSwitchState extends State<CustomSwitch> with SingleTickerProviderSt
                   child: AnimatedScale(
                     duration: const Duration(milliseconds: 100),
                     scale: _interacting ? 0.8 : 1,
-                    child: Material(
-                      type: MaterialType.circle,
-                      color: thumbColor,
-                    ),
+                    child: Material(type: MaterialType.circle, color: thumbColor),
                   ),
                 ),
               ),
@@ -137,10 +134,7 @@ class _CustomSwitchState extends State<CustomSwitch> with SingleTickerProviderSt
               color: ColorTween(begin: inactiveTrackColor, end: activeTrackColor).evaluate(_controller),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_trackHeight / 2)),
               clipBehavior: Clip.none,
-              child: Padding(
-                padding: const EdgeInsets.all(2),
-                child: child,
-              ),
+              child: Padding(padding: const EdgeInsets.all(2), child: child),
             ),
           ),
         ),
@@ -150,10 +144,7 @@ class _CustomSwitchState extends State<CustomSwitch> with SingleTickerProviderSt
 }
 
 class _SwitchThumbSplashPainter extends CustomPainter {
-  _SwitchThumbSplashPainter({
-    required this.color,
-    required this.splashRadius,
-  });
+  _SwitchThumbSplashPainter({required this.color, required this.splashRadius});
 
   final Color color;
   final double splashRadius;
@@ -166,5 +157,6 @@ class _SwitchThumbSplashPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SwitchThumbSplashPainter oldDelegate) => oldDelegate.color != color || oldDelegate.splashRadius != splashRadius;
+  bool shouldRepaint(covariant _SwitchThumbSplashPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.splashRadius != splashRadius;
 }

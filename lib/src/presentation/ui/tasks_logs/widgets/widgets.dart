@@ -22,7 +22,7 @@ class SliverTaskList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
-      minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,
@@ -37,6 +37,7 @@ class TaskLogsItemView extends StatefulWidget {
   final int tabIndex;
   final void Function(String?)? onChanged;
   final void Function()? onAttachNotesDocuments;
+  final bool? isGuardCheckIn;
 
   const TaskLogsItemView({
     super.key,
@@ -44,6 +45,7 @@ class TaskLogsItemView extends StatefulWidget {
     required this.tabIndex,
     this.onChanged,
     this.onAttachNotesDocuments,
+    this.isGuardCheckIn,
   });
 
   @override
@@ -54,11 +56,16 @@ class _TaskLogsItemViewState extends State<TaskLogsItemView> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final taskStatusColor = TasksStatus.values
+        .firstWhereOrNull((element) => element.value == widget.data.status?.value)
+        ?.color;
     final theme = context.textTheme;
+    final l10n = context.localizations;
     final filePathList = widget.data.scheduledTaskDocuments?.map((e) => e.fileUrl).toList() ?? [];
+    final taskDocument = widget.data.taskDocuments?.map((e) => e.fileUrl).toList() ?? [];
     return CommonCard(
       borderRadius: ShapeBorderRadius.medium,
-      color: colorScheme.surface,
+      color: colorScheme.surfaceContainerHighest,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,11 +104,7 @@ class _TaskLogsItemViewState extends State<TaskLogsItemView> {
                     if (widget.tabIndex == TasksReportTabType.tasks.value) ...[
                       GestureDetector(
                         onTap: widget.onAttachNotesDocuments,
-                        child: SvgImageFromAsset(
-                          SvgIcons.icnAddCircle,
-                          height: 22,
-                          color: colorScheme.outline.applyOpacity(0.5),
-                        ),
+                        child: SvgImageFromAsset(SvgIcons.icnAdd, height: 22, color: colorScheme.onSurface),
                       ),
                     ],
                   ],
@@ -111,41 +114,31 @@ class _TaskLogsItemViewState extends State<TaskLogsItemView> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          '${context.localizations.status} :',
-                          style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w400),
-                        ),
-                      ),
+                      Flexible(child: Text('${context.localizations.status}: ', style: context.textTheme.labelMedium)),
                       Expanded(
                         flex: 4,
                         child: Text(
                           widget.data.status?.name ?? '-',
-                          style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                          style: context.textTheme.labelMedium?.copyWith(color: taskStatusColor),
                         ),
                       ),
                     ],
                   ),
                   if ((widget.data.note ?? '').isNotEmpty) ...[
-                    const Gap(Spacing.small),
+                    const Gap(Spacing.xSmall),
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(
-                            '${context.localizations.notes} :',
-                            style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w400),
-                          ),
-                        ),
+                        Flexible(child: Text('${context.localizations.notes}: ', style: context.textTheme.labelMedium)),
                         Expanded(
                           flex: 4,
                           child: ReadMoreText(
                             widget.data.note ?? '',
                             trimMode: TrimMode.Line,
                             trimLines: 2,
-                            trimCollapsedText: AppLocalizations.of(context).readMore,
-                            trimExpandedText: AppLocalizations.of(context).readLess,
-                            style: theme.titleMedium?.copyWith(fontWeight: FontWeight.w500, color: colorScheme.primary),
+                            trimCollapsedText: l10n.readMore,
+                            trimExpandedText: l10n.readLess,
+                            style: const TextStyle(fontSize: 12),
                             lessStyle: theme.labelLarge?.copyWith(color: colorScheme.primary),
                             moreStyle: theme.labelLarge?.copyWith(color: colorScheme.primary),
                           ),
@@ -154,12 +147,13 @@ class _TaskLogsItemViewState extends State<TaskLogsItemView> {
                     ),
                   ],
                   if ((widget.data.scheduledTaskDocuments ?? []).isNotEmpty) ...[
-                    const Gap(Spacing.small),
-                    Text(
-                      '${context.localizations.taskDocuments} :',
-                      style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w400),
+                    Row(
+                      children: [
+                        const Expanded(child: CommonDivider(endIndent: 10)),
+                        Text(context.localizations.taskDocuments, style: context.textTheme.labelMedium),
+                        const Expanded(child: CommonDivider(indent: 10)),
+                      ],
                     ),
-                    const Gap(Spacing.small),
                     BuildFileGrid(
                       showUploadFileButton: false,
                       showRemoveImageButton: false,
@@ -171,20 +165,92 @@ class _TaskLogsItemViewState extends State<TaskLogsItemView> {
                       onAddMoreDocuments: () {},
                     ),
                   ],
-                ] else
+                ] else ...[
+                  if ((widget.data.note ?? '').isNotEmpty) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Flexible(child: Text('${context.localizations.notes}: ', style: context.textTheme.labelMedium)),
+                        Expanded(
+                          flex: 4,
+                          child: ReadMoreText(
+                            widget.data.note ?? '',
+                            trimMode: TrimMode.Line,
+                            trimLines: 2,
+                            trimCollapsedText: l10n.readMore,
+                            trimExpandedText: l10n.readLess,
+                            style: const TextStyle(fontSize: 12),
+                            lessStyle: theme.labelLarge?.copyWith(color: colorScheme.primary),
+                            moreStyle: theme.labelLarge?.copyWith(color: colorScheme.primary),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if ((widget.data.taskDocuments ?? []).isNotEmpty) ...[
+                    Row(
+                      children: [
+                        const Expanded(child: CommonDivider(endIndent: 10)),
+                        Text(context.localizations.taskDocuments, style: context.textTheme.labelMedium),
+                        const Expanded(child: CommonDivider(indent: 10)),
+                      ],
+                    ),
+                    const Gap(Spacing.xSmall),
+                    BuildFileGrid(
+                      showUploadFileButton: false,
+                      showRemoveImageButton: false,
+                      onDocumentTap: (filePath) {
+                        context.push('${context.currentPath}/document-view', extra: filePath);
+                      },
+                      onRemoveFile: (index) {},
+                      selectImageList: taskDocument,
+                      onAddMoreDocuments: () {},
+                    ),
+                  ],
+                  if ((widget.data.scheduledTaskDocuments ?? []).isNotEmpty) ...[
+                    Row(
+                      children: [
+                        const Expanded(child: CommonDivider(endIndent: 10)),
+                        Text(l10n.guardAttachDocument, style: context.textTheme.labelMedium),
+                        const Expanded(child: CommonDivider(indent: 10)),
+                      ],
+                    ),
+                    const Gap(Spacing.xSmall),
+                    BuildFileGrid(
+                      showUploadFileButton: false,
+                      showRemoveImageButton: false,
+                      onDocumentTap: (filePath) {
+                        context.push('${context.currentPath}/document-view', extra: filePath);
+                      },
+                      onRemoveFile: (index) {},
+                      selectImageList: filePathList,
+                      onAddMoreDocuments: () {},
+                    ),
+                  ],
+                  const Gap(Spacing.medium),
                   CustomDropDown(
-                    dropDownFillColor: colorScheme.surfaceContainer,
-                    dropDownListBackgroundColor: colorScheme.surfaceContainer,
-                    items:
-                        TasksStatus.values
-                            .where((e) => e.name != TasksStatus.pending.name) // Exclude 'pending'
-                            .map((e) => e.name ?? '')
-                            .toList(),
-                    value: widget.data.status?.name,
+                    dropDownFillColor: colorScheme.surface,
+                    dropDownListBackgroundColor: colorScheme.surface,
+                    items: TasksStatus.values
+                        .where((e) => e.name != TasksStatus.pending.name && e.value != null)
+                        .map((e) => e.getLocalizedValue())
+                        .toList(),
+                    value: widget.data.status?.getLocalizedValue(),
                     dropDownPadding: false,
                     onChanged: widget.onChanged,
                     hintText: context.localizations.pleaseSelectTaskStatus,
+                    canPick: (widget.isGuardCheckIn ?? false),
+                    isReadOnly: !(widget.isGuardCheckIn ?? false),
+                    onCannotPick: () {
+                      if (!(widget.isGuardCheckIn ?? false)) {
+                        return showErrorMessage(
+                          context: context,
+                          content: l10n.toChangeTaskStatusPleaseEnsureYouHaveCheckedIn,
+                        );
+                      }
+                    },
                   ),
+                ],
               ],
             ),
           ),
@@ -206,7 +272,7 @@ class TaskLogsItemShimmer extends StatelessWidget {
     return CommonCard(
       padding: PaddingValue.medium,
       borderRadius: ShapeBorderRadius.medium,
-      color: colorScheme.surface,
+      color: colorScheme.surfaceContainerHighest,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -237,7 +303,11 @@ class TaskLogsItemShimmer extends StatelessWidget {
                   flex: 4,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [TextShimmer(width: double.infinity), Gap(Spacing.xSmall), TextShimmer(width: 180)],
+                    children: [
+                      TextShimmer(width: double.infinity),
+                      Gap(Spacing.xSmall),
+                      TextShimmer(width: 180),
+                    ],
                   ),
                 ),
               ],
@@ -261,7 +331,7 @@ class TaskLogsItemShimmer extends StatelessWidget {
                         child: Container(
                           margin: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: colorScheme.surfaceContainer.applyOpacity(0.7),
+                            color: colorScheme.surface.applyOpacity(0.7),
                             borderRadius: BorderRadius.circular(6),
                           ),
                         ),
@@ -270,7 +340,7 @@ class TaskLogsItemShimmer extends StatelessWidget {
                         child: Container(
                           margin: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: colorScheme.surfaceContainer.applyOpacity(0.7),
+                            color: colorScheme.surface.applyOpacity(0.7),
                             borderRadius: BorderRadius.circular(6),
                           ),
                         ),
@@ -279,7 +349,7 @@ class TaskLogsItemShimmer extends StatelessWidget {
                         child: Container(
                           margin: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: colorScheme.surfaceContainer.applyOpacity(0.7),
+                            color: colorScheme.surface.applyOpacity(0.7),
                             borderRadius: BorderRadius.circular(6),
                           ),
                         ),
@@ -296,16 +366,16 @@ class TaskLogsItemShimmer extends StatelessWidget {
                 Container(
                   height: 48,
                   decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainer.applyOpacity(0.7),
+                    color: colorScheme.surface,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: colorScheme.outline.applyOpacity(0.2)),
+                    border: Border.all(color: colorScheme.surface),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
                       children: [
                         const Expanded(child: TextShimmer(width: 120)),
-                        Icon(Icons.keyboard_arrow_down, color: colorScheme.outline.applyOpacity(0.3)),
+                        SvgImageFromAsset(SvgIcons.icnArrowDown, color: colorScheme.surfaceContainerHighest),
                       ],
                     ),
                   ),

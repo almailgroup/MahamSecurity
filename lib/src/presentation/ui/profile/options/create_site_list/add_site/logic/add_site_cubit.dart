@@ -64,12 +64,12 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
             .firstWhereOrNull((element) => element.name?.toLowerCase() == state.country.value.toLowerCase())
             ?.id ??
         '';
-    String? stateId =
-        state.stateList
-            .firstWhereOrNull((element) => element.name?.toLowerCase() == state.state.value.toLowerCase())
-            ?.id;
-    String? cityId =
-        state.cityList.firstWhereOrNull((element) => element.name?.toLowerCase() == state.city.value.toLowerCase())?.id;
+    String? stateId = state.stateList
+        .firstWhereOrNull((element) => element.name?.toLowerCase() == state.state.value.toLowerCase())
+        ?.id;
+    String? cityId = state.cityList
+        .firstWhereOrNull((element) => element.name?.toLowerCase() == state.city.value.toLowerCase())
+        ?.id;
 
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
@@ -106,12 +106,12 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
             .firstWhereOrNull((element) => element.name?.toLowerCase() == state.country.value.toLowerCase())
             ?.id ??
         '';
-    String? stateId =
-        state.stateList
-            .firstWhereOrNull((element) => element.name?.toLowerCase() == state.state.value.toLowerCase())
-            ?.id;
-    String? cityId =
-        state.cityList.firstWhereOrNull((element) => element.name?.toLowerCase() == state.city.value.toLowerCase())?.id;
+    String? stateId = state.stateList
+        .firstWhereOrNull((element) => element.name?.toLowerCase() == state.state.value.toLowerCase())
+        ?.id;
+    String? cityId = state.cityList
+        .firstWhereOrNull((element) => element.name?.toLowerCase() == state.city.value.toLowerCase())
+        ?.id;
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
       final result = await processRequest(() {

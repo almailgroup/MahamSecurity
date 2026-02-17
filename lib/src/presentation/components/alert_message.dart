@@ -7,11 +7,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
-void showGeneralMessage({required BuildContext context, required String content}) {
-  final alertMessage = AlertMessage(content: content, leading: const Icon(Icons.info_outline_rounded));
-  showAlertMessage(context, alertMessage);
-}
-
 void showSuccessMessage({required BuildContext context, required String content}) {
   final alertMessage = AlertMessage(
     content: content,
@@ -176,8 +171,13 @@ class _AlertMessageViewState extends State<_AlertMessageView> with SingleTickerP
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (widget.leading != null)
-          IconTheme(data: IconThemeData(color: effectiveForegroundColor), child: widget.leading!),
-        Flexible(child: Text(widget.content, textAlign: TextAlign.start, maxLines: 6, overflow: TextOverflow.ellipsis)),
+          IconTheme(
+            data: IconThemeData(color: effectiveForegroundColor),
+            child: widget.leading!,
+          ),
+        Flexible(
+          child: Text(widget.content, textAlign: TextAlign.start, maxLines: 6, overflow: TextOverflow.ellipsis),
+        ),
       ],
     );
 

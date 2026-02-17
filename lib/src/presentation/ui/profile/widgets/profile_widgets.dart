@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:common_extensions/common_extensions.dart';
 import 'package:file_picker/file_picker.dart';
@@ -10,6 +9,7 @@ import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/utils/permission_delegate.dart';
 
 class BuildFileGrid extends StatelessWidget {
   final VoidCallback onAddMoreDocuments;
@@ -36,12 +36,11 @@ class BuildFileGrid extends StatelessWidget {
       shrinkWrap: true,
       padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount:
-          selectImageList.length >= 6
-              ? 6
-              : !showUploadFileButton
-              ? selectImageList.length
-              : selectImageList.length + 1,
+      itemCount: selectImageList.length >= 6
+          ? 6
+          : !showUploadFileButton
+          ? selectImageList.length
+          : selectImageList.length + 1,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         crossAxisSpacing: 16,
@@ -52,8 +51,9 @@ class BuildFileGrid extends StatelessWidget {
         if (index == selectImageList.length && selectImageList.length < 6 && showUploadFileButton) {
           return AddMoreFileButton(onSubmitPressed: onAddMoreDocuments);
         }
-        final filePath =
-            selectImageList[index].runtimeType == String ? selectImageList[index] : selectImageList[index].path;
+        final filePath = selectImageList[index].runtimeType == String
+            ? selectImageList[index]
+            : selectImageList[index].path;
         bool hasImage = (filePath as String).isImage;
         return Material(
           borderRadius: ShapeBorderRadius.normal,
@@ -62,24 +62,24 @@ class BuildFileGrid extends StatelessWidget {
             child: Stack(
               children: [
                 if (hasImage)
-                  ClipRRect(
-                    borderRadius: ShapeBorderRadius.normal,
-                    child:
-                        selectImageList[index].runtimeType == String
-                            ? CachedNetworkImage(
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: context.colorScheme.outline.applyOpacity(0.4)),
+                      borderRadius: ShapeBorderRadius.medium,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadiusGeometry.circular(11),
+                      child: selectImageList[index].runtimeType == String
+                          ? CachedNetworkImage(
                               imageUrl: '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/$filePath',
                               fit: BoxFit.cover,
                               height: context.height,
                               width: context.width,
-                              placeholder:
-                                  (context, url) => const ImageFromAsset(AppImages.placeholder, fit: BoxFit.contain),
+                              placeholder: (context, url) =>
+                                  const ImageFromAsset(AppImages.placeholder, fit: BoxFit.contain),
                             )
-                            : Image.file(
-                              File(filePath),
-                              width: context.width,
-                              height: context.height,
-                              fit: BoxFit.cover,
-                            ),
+                          : Image.file(File(filePath), width: context.width, height: context.height, fit: BoxFit.cover),
+                    ),
                   )
                 else
                   PickedPdfView(filePath: filePath),
@@ -92,8 +92,8 @@ class BuildFileGrid extends StatelessWidget {
                       onTap: () => onRemoveFile(index),
                       child: Container(
                         padding: PaddingValue.xSmall,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: context.colorScheme.onPrimary),
-                        child: Icon(Icons.clear, size: 16, color: context.colorScheme.onSurface),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: context.colorScheme.primary),
+                        child: Icon(Icons.clear, size: 16, color: context.colorScheme.onPrimary),
                       ),
                     ),
                   ),
@@ -105,6 +105,16 @@ class BuildFileGrid extends StatelessWidget {
       },
     );
   }
+}
+
+Future<void> sosLocationPermission(BuildContext context, VoidCallback onTap) async {
+  final permissionDelegate = LocationPermissionDelegate(context);
+  bool hasPermission = await permissionDelegate.hasPermission;
+  if (!hasPermission) {
+    permissionDelegate.showPermissionDeniedAlert();
+    return;
+  }
+  if (hasPermission) onTap.call();
 }
 
 class AddMoreFileButton extends StatelessWidget {
@@ -128,7 +138,7 @@ class AddMoreFileButton extends StatelessWidget {
           children: [
             SvgImageFromAsset.square(
               size: 30,
-              SvgIcons.imageUpload,
+              SvgIcons.icnUploadImage,
               fit: BoxFit.cover,
               color: context.colorScheme.primary,
             ),
@@ -161,7 +171,7 @@ class PickedPdfView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          SvgImageFromAsset.square(SvgIcons.pdf, size: size ?? 25),
+          SvgImageFromAsset.square(SvgIcons.icnPdf, size: size ?? 25),
           const Gap(Spacing.xSmall),
           Text(filePath.split('/').last.toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
@@ -244,13 +254,11 @@ Future<List<PlatformFile>> pickFiles({
   List<String> allowedExtensions = const ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
   bool allowMultiple = false,
 }) async {
-
   final result = await FilePicker.platform.pickFiles(
     type: FileType.custom,
     allowMultiple: allowMultiple,
     allowedExtensions: allowedExtensions,
     withData: true,
-
   );
 
   if (result == null) return [];

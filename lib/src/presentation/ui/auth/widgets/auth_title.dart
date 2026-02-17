@@ -16,7 +16,7 @@ class AuthTitle extends StatelessWidget {
       spacing: Spacing.xSmall,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: textTheme.headlineMedium?.copyWith(color: colorScheme.onSurface,)),
+        Text(title, style: textTheme.headlineMedium?.copyWith(color: colorScheme.onSurface)),
         if (description != null)
           Text.rich(
             description!,

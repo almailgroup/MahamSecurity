@@ -17,7 +17,9 @@ Widget iconTextRow({required IconData icon, required String text, required Color
       children: [
         Icon(icon, size: 16, color: color),
         const Gap(Spacing.small),
-        Expanded(child: Text(text, style: TextStyle(color: textColor))),
+        Expanded(
+          child: Text(text, style: TextStyle(color: textColor)),
+        ),
       ],
     ),
   );
@@ -67,7 +69,7 @@ class HolidayItemView extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.medium),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
@@ -96,7 +98,9 @@ class HolidayItemView extends StatelessWidget {
                               ),
                             ),
                             const Gap(Spacing.xSmall),
-                            Expanded(child: Center(child: Text(dayNum ?? '', style: context.textTheme.titleLarge))),
+                            Expanded(
+                              child: Center(child: Text(dayNum ?? '', style: context.textTheme.titleLarge)),
+                            ),
                           ],
                         ),
                       ),
@@ -111,13 +115,13 @@ class HolidayItemView extends StatelessWidget {
                               icon: Icons.date_range_outlined,
                               text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
                               color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
+                              textColor: colorScheme.onSurface,
                             ),
                             iconTextRow(
                               icon: Icons.date_range_outlined,
                               text: day,
                               color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
+                              textColor: colorScheme.onSurface,
                             ),
                           ],
                         ),
@@ -126,7 +130,7 @@ class HolidayItemView extends StatelessWidget {
                         const Gap(Spacing.xSmall),
                         IconButton(
                           onPressed: onTapDelete,
-                          icon: SvgImageFromAsset(SvgIcons.deleteIcn, height: 28, width: 28, color: colorScheme.error),
+                          icon: SvgImageFromAsset(SvgIcons.icnDelete, height: 28, width: 28, color: colorScheme.error),
                         ),
                       ],
                     ],

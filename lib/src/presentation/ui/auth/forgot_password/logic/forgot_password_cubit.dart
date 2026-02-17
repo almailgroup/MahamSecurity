@@ -28,10 +28,9 @@ base class ForgotPasswordCubit extends BaseCubit<ForgotPasswordState> {
       final result = await processRequest(
         () => _authRepository.forgotPassword(
           emailAddress: (!isOnlyDigit(state.emailMobileInput.value)) ? state.emailMobileInput.value : null,
-          mobile:
-              isOnlyDigit(state.emailMobileInput.value)
-                  ? '+${state.emailMobileInput.phoneDetail?.code} ${state.emailMobileInput.value}'
-                  : null,
+          mobile: isOnlyDigit(state.emailMobileInput.value)
+              ? '+${state.emailMobileInput.phoneDetail?.code} ${state.emailMobileInput.value}'
+              : null,
           type: (isOnlyDigit(state.emailMobileInput.value)) ? 1 : 2,
         ),
         loadingHandler: _loadingHandler.handleLoading,
@@ -44,8 +43,5 @@ base class ForgotPasswordCubit extends BaseCubit<ForgotPasswordState> {
       emit(state.copyWith(status: ProgressStatus.failed(error)));
       handleError(error, stackTrace);
     }
-    // emit(state.copyWith(status: const ProgressStatus.processing()));
-    // Future<void>.delayed(const Duration(seconds: 2));
-    // emit(state.copyWith(status: const ProgressStatus.success('TOKEN')));
   }
 }

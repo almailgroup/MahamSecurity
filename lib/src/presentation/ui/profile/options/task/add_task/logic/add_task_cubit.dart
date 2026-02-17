@@ -76,7 +76,7 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
   }
 
   void onTitleChanged(String value) {
-    emit(state.copyWith(title: ExtraInput.dirty(value,atleastOneLetter: true)));
+    emit(state.copyWith(title: ExtraInput.dirty(value, atleastOneLetter: true)));
   }
 
   void onFromDateChanged(String value) {
@@ -105,7 +105,7 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
   }
 
   void onDescriptionChanged(String value) {
-    emit(state.copyWith(description: ExtraInput.dirty(value,atleastOneLetter: true)));
+    emit(state.copyWith(description: ExtraInput.dirty(value, atleastOneLetter: true)));
   }
 
   void removeFile(int index) {
@@ -176,26 +176,33 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
   }
 
   void removeImagesIdListUpdate() {
-    final removeSelectedIds =
-        state.taskDocuments
-            .where((doc) => state.removeSelectImageList.contains(doc.fileUrl))
-            .map((doc) => doc.id)
-            .toList();
+    final removeSelectedIds = state.taskDocuments
+        .where((doc) => state.removeSelectImageList.contains(doc.fileUrl))
+        .map((doc) => doc.id)
+        .toList();
 
     emit(state.copyWith(removeSelectImageList: removeSelectedIds));
   }
 
   Future<void> addTask() async {
-    if (!state.isValid) return;
+    if (!state.isValid) {
+      return;
+    }
+
     emit(state.copyWith(status: const ProgressStatus.processing()));
-    final matchedTaskType = TaskType.values.firstWhere(
+
+    // Match TaskType
+    final matchedTaskType = TaskType.values.firstWhereOrNull(
       (e) => e.name.toLowerCase() == state.taskType.value.toLowerCase(),
     );
+
+    // Upload documents if any
     if (state.selectImageList.isNotEmpty) {
       final uploadList = state.selectImageList.where((e) => e.runtimeType != String).toList();
       await uploadLeaveDocuments(uploadList);
-    }
+    } else {}
 
+    // Get guardId
     final guardId = state.guardList.firstWhere((e) => e.name == state.guard.value).id;
 
     try {
@@ -204,7 +211,7 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
           title: state.title.value,
           guardId: guardId ?? '',
           description: state.description.value,
-          type: matchedTaskType.value,
+          type: matchedTaskType?.value,
           startDate: state.fromDate.value,
           endDate: state.toDate.value,
           taskDocument: state.taskDocument ?? [],
@@ -212,6 +219,7 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
+
       if (result != null) {
         emit(state.copyWith(status: const ProgressStatus.success(true)));
       }
@@ -250,7 +258,7 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
             taskId: state.args?.id ?? '',
             title: state.title.value,
             guardId: guardId ?? '',
-            type: matchedTaskType.value,
+            type: matchedTaskType.value!,
             startDate: state.fromDate.value,
             endDate: state.toDate.value,
             description: state.description.value,

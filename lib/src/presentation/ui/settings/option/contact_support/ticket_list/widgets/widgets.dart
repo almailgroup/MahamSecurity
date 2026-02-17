@@ -71,7 +71,7 @@ class TicketStatus extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Spacing.xSmall, horizontal: Spacing.xMedium),
         child: Text(
-          supportTicketType.name.capitalize,
+          supportTicketType.getLocalizedValue().capitalize,
           style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.onPrimary),
         ),
       ),

@@ -23,12 +23,7 @@ base class LocationProviderBloc extends BaseBloc<LocationProviderEvent, Location
 
     if (lat != null && lng != null) {
       Set<Marker> markerSet = {};
-      markerSet.add(
-            Marker(
-              markerId: MarkerId('$lng, $lat'),
-              position: LatLng(lat, lng),
-            ),
-          );
+      markerSet.add(Marker(markerId: MarkerId('$lng, $lat'), position: LatLng(lat, lng)));
       // final marker = Marker(markerId: const MarkerId('selected_location'), position: LatLng(lat, lng));
 
       emit(state.copyWith(markers: markerSet));

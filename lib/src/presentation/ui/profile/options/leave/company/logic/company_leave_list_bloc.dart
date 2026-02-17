@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
@@ -10,14 +12,40 @@ base class CompanyLeaveHistoryBloc extends PaginationListBloc<LeaveResponseData>
   CompanyLeaveHistoryBloc(super.initialState, {required this.leaveRepository, required this.loadingHandler}) {
     on<ApproveLeave>(_approveLeave);
     on<RejectLeave>(_rejectLeave);
+    on<SearchLeaveList>(_onSearchScheduleList);
+    on<DebouncedSearchLeaveList>(_performSearch);
+    on<OnApplyFilterEvent>(_onApplyFilterEvent);
+    on<ClearLeaveFilters>(_onClearLeaveFilters);
   }
 
   final LeaveRepository leaveRepository;
   final LoadingHandler loadingHandler;
+  Timer? _debounce;
+  String? search;
+  LeaveRequestStatus? selectStatus = LeaveRequestStatus.all;
+  LeavePolicy? selectLeaveType = LeavePolicy.all;
+  String? fromDate;
+  String? toDate;
 
   @override
-  Future<List<LeaveResponseData>> fetchListData(int page) async {
-    return await leaveRepository.getLeaveList(page: page);
+  Future<List<LeaveResponseData>> fetchListData(int page) => _getList(page);
+
+  Future<List<LeaveResponseData>> _getList(int page) async {
+    return leaveRepository.getLeaveList(
+      page: page,
+      search: search,
+      status: selectStatus?.value,
+      leaveType: selectLeaveType?.value,
+      startDate: fromDate,
+      endDate: toDate,
+    );
+  }
+
+  bool get isFilterApplied {
+    return (selectStatus != null && selectStatus != LeaveRequestStatus.all) ||
+        (selectLeaveType != null && selectLeaveType != LeavePolicy.all) ||
+        fromDate != null ||
+        toDate != null;
   }
 
   Future<void> _approveLeave(ApproveLeave event, Emitter<PaginationListState<LeaveResponseData>> emit) async {
@@ -34,11 +62,13 @@ base class CompanyLeaveHistoryBloc extends PaginationListBloc<LeaveResponseData>
 
   Future<void> _rejectLeave(RejectLeave event, Emitter<PaginationListState<LeaveResponseData>> emit) async {
     try {
-      await processRequest(
+      bool? data = await processRequest(
         () => leaveRepository.rejectLeave(leaveId: event.id, rejectionReason: event.reason),
         loadingHandler: loadingHandler.handleLoading,
       );
-      updateLeaveStatus(emit, event.id, LeaveRequestStatus.rejected);
+      if (data ?? false) {
+        updateLeaveStatus(emit, event.id, LeaveRequestStatus.rejected);
+      }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }
@@ -53,5 +83,72 @@ base class CompanyLeaveHistoryBloc extends PaginationListBloc<LeaveResponseData>
       list[index] = updatedItem;
       emit(state.copyWith(data: list));
     }
+  }
+
+  FutureOr<void> _onSearchScheduleList(SearchLeaveList event, Emitter<PaginationListState<LeaveResponseData>> emit) {
+    final searchQuery = event.query.trim().toLowerCase();
+    search = searchQuery;
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      add(const DebouncedSearchLeaveList());
+    });
+  }
+
+  Future<void> _performSearch(
+    DebouncedSearchLeaveList event,
+    Emitter<PaginationListState<LeaveResponseData>> emit,
+  ) async {
+    try {
+      emit(state.copyWith(loading: true, error: null));
+      final result = await _getList(1);
+      emit(PaginationListState(data: result, reachAtEnd: result.length < pageSize, loading: false));
+    } catch (e, st) {
+      handleError(e, st);
+      emit(state.copyWith(loading: false, error: e));
+    }
+  }
+
+  FutureOr<void> _onApplyFilterEvent(OnApplyFilterEvent event, Emitter<PaginationListState<LeaveResponseData>> emit) {
+    if (!event.selectStatus.isNullOrEmpty) {
+      selectStatus = LeaveRequestStatus.values.firstWhereOrNull((element) {
+        return element.name.toLowerCase() ==
+            LeaveRequestStatus.values
+                .firstWhere((element) => element.getLocalizedValue() == event.selectStatus)
+                .name
+                .toLowerCase();
+      });
+    }
+    if (!event.selectLeaveType.isNullOrEmpty) {
+      selectLeaveType = LeavePolicy.values.firstWhereOrNull((element) {
+        return element.name ==
+            LeavePolicy.values.firstWhere((element) => element.getLocalizedValue() == event.selectLeaveType).name;
+      });
+    }
+
+    if (event.startDate != null) {
+      if (event.startDate!.isEmpty) {
+        fromDate = null;
+      } else {
+        fromDate = event.startDate;
+      }
+    }
+    if (event.endDate != null) {
+      if (event.endDate!.isEmpty) {
+        toDate = null;
+      } else {
+        toDate = event.endDate;
+      }
+    }
+    add(const DebouncedSearchLeaveList());
+  }
+
+  FutureOr<void> _onClearLeaveFilters(ClearLeaveFilters event, Emitter<PaginationListState<LeaveResponseData>> emit) {
+    search = null;
+    selectStatus = LeaveRequestStatus.all;
+    selectLeaveType = LeavePolicy.all;
+    fromDate = null;
+    toDate = null;
+
+    add(const DebouncedSearchLeaveList());
   }
 }

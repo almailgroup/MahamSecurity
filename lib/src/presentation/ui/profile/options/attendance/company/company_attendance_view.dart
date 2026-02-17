@@ -19,6 +19,7 @@ import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 import '../../../../../presentation.dart';
 import 'logic/company_attendance_bloc.dart';
+import 'logic/company_attendance_event.dart';
 
 class CompanyAttendanceView extends StatelessWidget {
   const CompanyAttendanceView({super.key});
@@ -26,13 +27,16 @@ class CompanyAttendanceView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => CompanyAttendanceBloc(
-            const CompanyAttendanceState(),
-            attendanceRepository: RepositoryProvider.of(context),
-            companyRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) =>
+          CompanyAttendanceBloc(
+              const CompanyAttendanceState(),
+              guardRepository: RepositoryProvider.of(context),
+              attendanceRepository: RepositoryProvider.of(context),
+              companyRepository: RepositoryProvider.of(context),
+              loadingHandler: LoadingDialogHandler(context: context),
+            )
+            ..add(const GetSiteList())
+            ..add(const GetGuardList()),
       child: const _CompanyAttendanceView(),
     );
   }
@@ -46,103 +50,188 @@ class _CompanyAttendanceView extends StatefulWidget {
 }
 
 class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
+  late final TextEditingController _fromDateController;
+  late final TextEditingController _toDateController;
+  late DateTime joinDate;
+
+  @override
+  void initState() {
+    _fromDateController = TextEditingController();
+    _toDateController = TextEditingController();
+    final userData = DependencyHelper.instance<LocalStorageService>().userData;
+    joinDate = DateTime.parse(userData?.createdAt?.toLocalString('yyyy-MM-dd') ?? '');
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _fromDateController.dispose();
+    _toDateController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.localizations;
     final list = context.select<CompanyAttendanceBloc, List<AttendanceResponse>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
-    final state = context.read<CompanyAttendanceBloc>().state;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final bloc = context.read<CompanyAttendanceBloc>();
+    final isSupervisor = {UserType.supervisor}.contains(userType);
+    final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.attendanceList.key);
+    final loading = context.select<CompanyAttendanceBloc, bool>((value) => value.state.loading);
+
+    Widget buildBody() {
+      if (!canView) {
+        return const SizedBox.shrink();
+      }
+      return RefreshIndicator(
+        displacement: mediaQueryPadding.top + Spacing.small,
+        onRefresh: () {
+          bloc.add(const RefreshPaginationList());
+          return Future.value();
+        },
+        child: LoadMoreListener(
+          onScrollToEnd: () => bloc.add(const LoadMorePaginationList()),
+          child: Builder(
+            builder: (_) {
+              if (loading) {
+                return _buildLoadingShimmerList();
+              } else if (list.isEmpty) {
+                return _buildEmptyPlaceholder(l10n);
+              } else {
+                return Scrollbar(
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverAttendanceList(
+                        itemCount: list.length,
+                        itemBuilder: (context, index) => AttendanceItemView(
+                          data: list[index],
+                          viewInfoOnTap: () => context
+                              .push(
+                                '${context.currentPath}/view-attendance-info',
+                                extra: ViewAttendanceInfoArgs(attendanceResponse: list[index]),
+                              )
+                              .then((value) {
+                                if (value == true && context.mounted) {
+                                  context.read<CompanyAttendanceBloc>().add(const RefreshPaginationList());
+                                }
+                              }),
+                        ),
+                      ),
+                      _buildBottomLoader(list),
+                      SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                    ],
+                  ),
+                );
+              }
+            },
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
-      appBar: CustomAppBar(title: l10n.attendance),
-      body:
-          {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.attendanceList.key))
-              ? const SizedBox.shrink()
-              : (list.isEmpty || state.loading)
-              ? SafeArea(
-                child: EmptyStateView<CompanyAttendanceBloc>(
-                  loadingWidget: ListView.separated(
-                    padding: PaddingValue.large,
-                    itemCount: 20,
-                    physics: const NeverScrollableScrollPhysics(),
-                    shrinkWrap: true,
-                    itemBuilder: (_, __) => const AttendanceItemShimmer(),
-                    separatorBuilder: (context, index) {
-                      return const Gap(Spacing.large);
-                    },
-                  ),
-                  onRetry: () => context.read<CompanyAttendanceBloc>().add(const FetchPaginationList()),
-                  placeholder: SafeArea(
-                    minimum: const EdgeInsets.all(Spacing.xLarge),
-                    child: EmptyDataView(
-                      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                      title: l10n.noAttendanceListFound,
-                      description: l10n.addManualAttendanceUsingTheBottomRightButton,
-                    ),
-                  ),
+      appBar: CustomAppBar(
+        title: l10n.attendance,
+        action: [
+          BlocBuilder<CompanyAttendanceBloc, PaginationListState<AttendanceResponse>>(
+            builder: (context, state) {
+              final bloc = context.read<CompanyAttendanceBloc>();
+              if (!bloc.isFilterApplied) {
+                return const SizedBox.shrink();
+              }
+              return TextButton(
+                onPressed: () {
+                  context.read<CompanyAttendanceBloc>().add(const ClearAttendanceFilters());
+                },
+                child: Text(
+                  context.localizations.clearFilters,
+                  style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.primary),
                 ),
-              )
-              : SafeArea(
-                top: false,
-                child: Scrollbar(
-                  child: RefreshIndicator(
-                    displacement: mediaQueryPadding.top + Spacing.small,
-                    onRefresh: () {
-                      context.read<CompanyAttendanceBloc>().add(const RefreshPaginationList());
-                      return Future.value();
-                    },
-                    child: LoadMoreListener(
-                      onScrollToEnd: () => context.read<CompanyAttendanceBloc>().add(const LoadMorePaginationList()),
-                      child: Builder(
-                        builder: (context) {
-                          return CustomScrollView(
-                            slivers: [
-                              const SliverGap(Spacing.large),
-                              SliverAttendanceList(
-                                itemCount: list.length,
-                                itemBuilder:
-                                    (context, index) => AttendanceItemView(
-                                      data: list[index],
-                                      viewInfoOnTap:
-                                          () => context
-                                              .push(
-                                                '${context.currentPath}/view-attendance-info',
-                                                extra: ViewAttendanceInfoArgs(attendanceResponse: list[index]),
-                                              )
-                                              .then((value) {
-                                                if (value == true && context.mounted) {
-                                                  context.read<CompanyAttendanceBloc>().add(
-                                                    const RefreshPaginationList(),
-                                                  );
-                                                }
-                                              }),
-                                    ),
-                              ),
-                              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
+              );
+            },
+          ),
+
+          GestureDetector(
+            onTap: () async {
+              Map<String, String?>? result = await filterAttendanceDialog(
+                context: context,
+                selectSite: bloc.selectSite?.name,
+                selectGuard: bloc.selectGuard?.name,
+                siteList: bloc.siteList?.map((element) => element.name!).toList() ?? [],
+                guardList: bloc.guardList?.map((element) => element.name!).toList() ?? [],
+                fromDateController: TextEditingController(text: bloc.fromDate),
+                toDateController: TextEditingController(text: bloc.toDate),
+                joinDate: joinDate,
+              );
+              if (result == null) return;
+              bloc.add(
+                OnApplyFilterEvent(
+                  fromDate: result['fromDate'],
+                  toDate: result['toDate'],
+                  selectSite: result['selectSite'],
+                  selectGuard: result['selectGuard'],
                 ),
-              ),
+              );
+            },
+            child: const SvgImageFromAsset.square(SvgIcons.icnFilter),
+          ),
+          const Gap(Spacing.small),
+        ],
+      ),
+      body: SafeArea(top: false, child: buildBody()),
       floatingActionButton:
-          {UserType.supervisor}.contains(userType) &&
-                  !(rolePermissionList.contains(RolePermissionEnum.attendanceUpsertManual.key) )
-              ? null
-              : CommonFloatingButton(
-                onPressed:
-                    () => context.push('${context.currentPath}/create-manual-attendance').then((value) {
-                      if (value == true && context.mounted) {
-                        context.read<CompanyAttendanceBloc>().add(const RefreshPaginationList());
-                      }
-                    }),
+          isSupervisor && !(rolePermissionList.contains(RolePermissionEnum.attendanceUpsertManual.key))
+          ? null
+          : CommonFloatingButton(
+              onPressed: () => context.push('${context.currentPath}/create-manual-attendance').then((value) {
+                if (value == true && context.mounted) {
+                  context.read<CompanyAttendanceBloc>().add(const RefreshPaginationList());
+                }
+              }),
+            ),
+    );
+  }
+
+  Widget _buildLoadingShimmerList() {
+    return ListView.separated(
+      padding: const EdgeInsets.all(Spacing.large),
+      itemCount: 10,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      itemBuilder: (c, _) => const AttendanceItemShimmer(),
+      separatorBuilder: (c, _) => const Gap(Spacing.large),
+    );
+  }
+
+  Widget _buildEmptyPlaceholder(AppLocalizations l10n) {
+    return EmptyDataView(
+      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+      title: l10n.noAttendanceListFound,
+      description: l10n.addManualAttendanceUsingTheBottomRightButton,
+    );
+  }
+
+  Widget _buildBottomLoader(List<AttendanceResponse> list) {
+    return Builder(
+      builder: (context) {
+        final reachAtEnd = context.select<CompanyAttendanceBloc, bool>((value) => value.state.reachAtEnd);
+        final showLoaderMore = !reachAtEnd && list.isNotEmpty;
+        return SliverVisibility(
+          visible: showLoaderMore,
+          sliver: const SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                sliver: SliverToBoxAdapter(child: LoadingIndicator(size: 30)),
               ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

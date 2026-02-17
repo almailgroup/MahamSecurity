@@ -13,7 +13,7 @@ base class SupervisorListState extends PaginationListState<SupervisorResponseDat
   final ProgressStatus<bool> status;
 
   @override
-  List<Object?> get props => super.props..add([ status]);
+  List<Object?> get props => super.props..add([status]);
 
   @override
   SupervisorListState copyWith({

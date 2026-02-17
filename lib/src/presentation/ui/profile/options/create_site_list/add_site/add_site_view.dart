@@ -30,13 +30,12 @@ class AddSiteView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AddSiteCubit(
-            args: args,
-            companyRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-            commonRepository: RepositoryProvider.of(context),
-          ),
+      create: (context) => AddSiteCubit(
+        args: args,
+        companyRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+        commonRepository: RepositoryProvider.of(context),
+      ),
       child: BlocListener<AddSiteCubit, AddSiteState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: _onCreateSite,
@@ -73,16 +72,15 @@ class _AddSiteViewState extends State<_AddSiteView> {
           return BottomButtonView(
             child: ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !isValid
-                      ? null
-                      : () {
-                        if (state.args?.moduleType == AddSiteType.add.value) {
-                          context.read<AddSiteCubit>().onCreateSite();
-                        } else {
-                          context.read<AddSiteCubit>().onUpdateSite();
-                        }
-                      },
+              onPressed: !isValid
+                  ? null
+                  : () {
+                      if (state.args?.moduleType == AddSiteType.add.value) {
+                        context.read<AddSiteCubit>().onCreateSite();
+                      } else {
+                        context.read<AddSiteCubit>().onUpdateSite();
+                      }
+                    },
               child: Text(
                 state.args?.moduleType == AddSiteType.add.value ? l10n.create : l10n.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),
@@ -93,7 +91,6 @@ class _AddSiteViewState extends State<_AddSiteView> {
       ),
       appBar: CustomAppBar(title: state.args?.moduleType == AddSiteType.add.value ? l10n.addSite : l10n.editSite),
       body: SingleChildScrollView(
-        padding: PaddingValue.large,
         child: BlocBuilder<AddSiteCubit, AddSiteState>(
           builder: (context, state) {
             return Column(

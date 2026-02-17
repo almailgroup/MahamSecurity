@@ -31,10 +31,9 @@ class ComplaintDetailsView extends StatelessWidget {
           child: ComplaintListItemView(
             isDetailView: true,
             data: args,
-            showEditButton:
-                {UserType.supervisor}.contains(userType)
-                    ? (rolePermissionList.contains(RolePermissionEnum.complaintReply.key))
-                    : true,
+            showEditButton: {UserType.supervisor}.contains(userType)
+                ? (rolePermissionList.contains(RolePermissionEnum.complaintReply.key))
+                : false,
             showDeleteButton: false,
             onUpdateTap: () {
               context.push(

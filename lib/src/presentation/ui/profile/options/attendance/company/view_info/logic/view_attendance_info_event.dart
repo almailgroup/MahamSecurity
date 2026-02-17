@@ -1,3 +1,5 @@
+import 'package:security_saas/src/data/services/network/response/response.dart';
+
 sealed class ViewAttendanceInfoEvent {}
 
 final class EditManualAttendance extends ViewAttendanceInfoEvent {
@@ -11,5 +13,12 @@ final class EditManualAttendance extends ViewAttendanceInfoEvent {
 
 final class DeleteManualAttendance extends ViewAttendanceInfoEvent {
   final String id;
+
   DeleteManualAttendance({required this.id});
+}
+
+final class AddManualAttendance extends ViewAttendanceInfoEvent {
+  final Attendance attendance;
+
+  AddManualAttendance({required this.attendance});
 }

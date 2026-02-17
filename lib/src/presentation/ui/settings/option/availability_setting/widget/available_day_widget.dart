@@ -47,9 +47,13 @@ class AvailableDaysListView extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           CircleAvatar(
-            radius: 20,
+            radius: 24,
             backgroundColor: days.color,
-            child: Text(days.short, style: textTheme.titleMedium?.copyWith(color: colorScheme.onPrimary)),
+            child: Text(
+              days.short,
+              style: textTheme.titleMedium?.copyWith(color: colorScheme.onPrimary),
+              textAlign: TextAlign.center,
+            ),
           ),
           const Gap(Spacing.normal),
           Column(
@@ -57,16 +61,18 @@ class AvailableDaysListView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(days.name, style: textTheme.titleMedium?.copyWith(color: colorScheme.onTertiary)),
+              Text(days.name, style: textTheme.titleMedium?.copyWith(color: colorScheme.onSurface)),
               Text(days.available ? l10n.available : l10n.notAvailable, style: textTheme.bodyMedium),
             ],
           ),
           const Expanded(child: SizedBox()),
           CustomSwitch(
-            thumbColor: colorScheme.onPrimary,
+            thumbColor: days.available ? colorScheme.onPrimary : colorScheme.primary.applyOpacity(0.4),
             activeTrackColor: colorScheme.primary,
             inactiveTrackColor: AppColors.offWhiteColor,
-            onChanged: (val) => context.read<AvailabilitySettingBloc>().add(ToggleDayAvailability(dayIndex: dayIndex, isAvailable: val)),
+            onChanged: (val) => context.read<AvailabilitySettingBloc>().add(
+              ToggleDayAvailability(dayIndex: dayIndex, isAvailable: val),
+            ),
 
             value: days.available,
           ),
@@ -101,7 +107,7 @@ class AvailableDayBottomView extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Text(
-            '$daysAvailable ${AppLocalizations.of(context).daysSelected} • ${7 - daysAvailable} ${AppLocalizations.of(context).daysOff}',
+            '$daysAvailable ${AppLocalizations.of(context).daysSelected} • ${7 - daysAvailable.localized(context).toInt()} ${AppLocalizations.of(context).daysOff}',
             style: textTheme.titleMedium,
           ),
           const Gap(Spacing.xMedium),

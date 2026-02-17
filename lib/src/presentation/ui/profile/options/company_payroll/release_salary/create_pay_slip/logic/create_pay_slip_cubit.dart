@@ -10,13 +10,10 @@ import 'package:security_saas/src/utils/form_inputs.dart';
 import 'create_pay_slip_state.dart';
 
 base class CreatePaySlipCubit extends BaseCubit<CreatePaySlipState> {
-  CreatePaySlipCubit({
-    required UserRepository userRepository,
-    required LoadingHandler loadingHandler,
-    this.args,
-  }) : _userRepository = userRepository,
-       _loadingHandler = loadingHandler,
-       super(CreatePaySlipState(args: args)) {
+  CreatePaySlipCubit({required UserRepository userRepository, required LoadingHandler loadingHandler, this.args})
+    : _userRepository = userRepository,
+      _loadingHandler = loadingHandler,
+      super(CreatePaySlipState(args: args)) {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       getMonthlyPayroll();
     });

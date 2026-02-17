@@ -31,3 +31,10 @@ class OnChangeSelectPermission extends AddRoleEvent {
 class OnSelectAllPermission extends AddRoleEvent {
   OnSelectAllPermission();
 }
+
+class OnToggleModuleSelection extends AddRoleEvent {
+  final String module;
+  final bool isSelected;
+
+  OnToggleModuleSelection({required this.module, required this.isSelected});
+}

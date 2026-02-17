@@ -3,6 +3,7 @@ import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/task_repository.dart';
+import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/logic/attach_notes_document_state.dart';
 import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/widgets/widgets.dart';
@@ -45,8 +46,12 @@ base class AttachNotesDocumentsCubit extends BaseCubit<AttachNotesDocumentsState
     }
   }
 
-  void setData({required List<dynamic> selectImageList, required ExtraInput notes}) {
-    emit(state.copyWith(selectImageList: selectImageList, notes: notes));
+  void setData({
+    required List<dynamic> selectImageList,
+    required ExtraInput notes,
+    required List<DocumentResponseModel> taskDocuments,
+  }) {
+    emit(state.copyWith(selectImageList: selectImageList, notes: notes, taskDocuments: taskDocuments));
   }
 
   void addToFiles(List<dynamic> paths) {
@@ -66,22 +71,43 @@ base class AttachNotesDocumentsCubit extends BaseCubit<AttachNotesDocumentsState
     }
 
     photoList.removeAt(index);
+
     emit(state.copyWith(selectImageList: photoList));
+  }
+
+  void removeImagesIdListUpdate() {
+    final removeSelectedIds = state.taskDocuments
+        .where((doc) {
+          return state.removeSelectImageList.contains(doc.fileUrl);
+        })
+        .map((doc) => doc.id)
+        .toList();
+    emit(state.copyWith(removeSelectImageList: removeSelectedIds));
   }
 
   Future<void> attachNotesDocuments({required String taskId}) async {
     if (!state.isValid) return;
     emit(state.copyWith(status: const ProgressStatus.processing()));
-    if(isGuardDataEdited()){
+    if (isGuardDataEdited()) {
       if (state.selectImageList.isNotEmpty) {
         final uploadList = state.selectImageList.where((e) => e.runtimeType != String).toList();
-        await uploadDocuments(uploadList);
+
+        if (uploadList.isNotEmpty) {
+          await uploadDocuments(uploadList, isEdit: true);
+        }
       }
+
+      if (state.removeSelectImageList.isNotEmpty) {
+        removeImagesIdListUpdate();
+        // await removeMultipleFile(path: state.removeSelectImageList as List<String>);
+      }
+
       try {
         final result = await processRequest(
-              () => _taskRepository.attachNotesDocuments(
+          () => _taskRepository.attachNotesDocuments(
             taskId: taskId,
             scheduleDocument: state.taskDocument,
+            scheduleremoveDocument: state.removeSelectImageList,
             notes: state.notes.value,
           ),
           loadingHandler: _loadingHandler.handleLoading,
@@ -93,7 +119,7 @@ base class AttachNotesDocumentsCubit extends BaseCubit<AttachNotesDocumentsState
         emit(state.copyWith(status: ProgressStatus.failed(error)));
         handleError(error, stackTrace);
       }
-    }else{
+    } else {
       emit(state.copyWith(status: const ProgressStatus.success(true)));
     }
   }

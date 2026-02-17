@@ -81,8 +81,6 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
   }
 
   Future<void> getCompanyProfile() async {
-    // _loadingHandler.startLoading();
-
     try {
       final result = await processRequest(
         _companyRepository.getCompanyProfile,
@@ -98,11 +96,8 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
         emit(state.copyWith(selectedCountryId: result.countryId, selectedStateId: result.stateId));
       }
     } catch (error, stackTrace) {
-      // _loadingHandler.stopLoading();
       handleError(error, stackTrace);
-    } finally {
-      // _loadingHandler.stopLoading();
-    }
+    } finally {}
   }
 
   Future<void> onCreateCompanyProfile() async {
@@ -113,12 +108,12 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
             .firstWhereOrNull((element) => element.name?.toLowerCase() == state.country.value.toLowerCase())
             ?.id ??
         '';
-    String? stateId =
-        state.stateList
-            .firstWhereOrNull((element) => element.name?.toLowerCase() == state.state.value.toLowerCase())
-            ?.id;
-    String? cityId =
-        state.cityList.firstWhereOrNull((element) => element.name?.toLowerCase() == state.city.value.toLowerCase())?.id;
+    String? stateId = state.stateList
+        .firstWhereOrNull((element) => element.name?.toLowerCase() == state.state.value.toLowerCase())
+        ?.id;
+    String? cityId = state.cityList
+        .firstWhereOrNull((element) => element.name?.toLowerCase() == state.city.value.toLowerCase())
+        ?.id;
 
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
@@ -145,7 +140,7 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
     }
   }
 
-  Future<bool> getStateList(String value) async {
+  Future<bool> getStateList(String value, {bool isLoading = false}) async {
     final country = state.countryList.firstWhereOrNull(
       (element) => (element.name?.toLowerCase() ?? '') == value.toLowerCase(),
     );
@@ -158,7 +153,10 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
     }
 
     try {
-      final result = await processRequest(() => _commonRepository.getStateList(countryId: countryId));
+      final result = await processRequest(
+        () => _commonRepository.getStateList(countryId: countryId),
+        loadingHandler: (loading) => _loadingHandler.handleLoading(isLoading),
+      );
       if (result != null) {
         emit(state.copyWith(stateList: result, selectedCountryId: countryId));
         if (state.stateList.isEmpty && state.countryList.isNotEmpty) {
@@ -185,7 +183,7 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
     return false;
   }
 
-  Future<bool> getCityList(String value) async {
+  Future<bool> getCityList(String value, {bool isLoading = false}) async {
     final stateMatch = state.stateList.firstWhereOrNull(
       (element) => (element.name?.toLowerCase() ?? '') == value.toLowerCase(),
     );
@@ -196,7 +194,10 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
     if (state.selectedStateId == stateId && state.cityList.isNotEmpty) return false;
 
     try {
-      final result = await processRequest(() => _commonRepository.getCityList(stateId: stateId));
+      final result = await processRequest(
+        () => _commonRepository.getCityList(stateId: stateId),
+        loadingHandler: (loading) => _loadingHandler.handleLoading(isLoading),
+      );
       if (result != null) {
         emit(state.copyWith(cityList: result, selectedStateId: stateId));
         if (result.isEmpty) {

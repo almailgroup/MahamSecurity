@@ -4,7 +4,6 @@ import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/repository/role_permission_repository.dart';
-import 'package:security_saas/src/data/services/network/response/response.dart';
 import 'package:security_saas/src/data/services/network/response/supervisor_response_data.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/supervisor_list/add_supervisor/logic/add_supervisor_state.dart';
 import 'package:security_saas/src/utils/enum.dart';
@@ -23,10 +22,6 @@ base class AddSupervisorCubit extends BaseCubit<AddSupervisorState> {
   final RolePermissionRepository _rolePermissionRepository;
 
   final LoadingHandler _loadingHandler;
-
-  Future<List<RoleListResponse>> fetchRoleData(int page) async {
-    return await _rolePermissionRepository.getRoleList(page: page);
-  }
 
   Future<void> getRoleList() async {
     try {
@@ -89,10 +84,7 @@ base class AddSupervisorCubit extends BaseCubit<AddSupervisorState> {
     final currentRole = state.role.value.toLowerCase();
     final roleChanged = originalRole != currentRole;
 
-    /*    final passwordChanged = state.password.value.isNotEmpty;
-    Log.debug('Password changed (not empty): ${state.password.value.isNotEmpty}');*/
-
-    final isEdited = nameChanged || emailChanged || mobileChanged || roleChanged /*|| passwordChanged*/;
+    final isEdited = nameChanged || emailChanged || mobileChanged || roleChanged;
 
     return isEdited;
   }

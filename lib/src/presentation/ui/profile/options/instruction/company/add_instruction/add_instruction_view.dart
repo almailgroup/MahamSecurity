@@ -31,13 +31,12 @@ class AddInstructionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AddInstructionCubit(
-            args: args,
-            companyRepository: RepositoryProvider.of(context),
-            instructionRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => AddInstructionCubit(
+        args: args,
+        companyRepository: RepositoryProvider.of(context),
+        instructionRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<AddInstructionCubit, AddInstructionState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: _onAddInstruction,
@@ -74,20 +73,17 @@ class _AddInstructionViewState extends State<_AddInstructionView> {
           return BottomButtonView(
             child: ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !isValid
-                      ? null
-                      : () {
-                        if (state.args?.moduleType == InstructionActionType.add.value) {
-                          context.read<AddInstructionCubit>().onAddInstruction();
-                        } else {
-                          context.read<AddInstructionCubit>().onUpdateInstruction();
-                        }
-                      },
+              onPressed: !isValid
+                  ? null
+                  : () {
+                      if (state.args?.moduleType == InstructionActionType.add.value) {
+                        context.read<AddInstructionCubit>().onAddInstruction();
+                      } else {
+                        context.read<AddInstructionCubit>().onUpdateInstruction();
+                      }
+                    },
               child: Text(
-                state.args?.moduleType == AddSiteType.add.value
-                    ? localizations.create
-                    : localizations.update,
+                state.args?.moduleType == AddSiteType.add.value ? localizations.create : localizations.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),
               ),
             ),
@@ -95,10 +91,9 @@ class _AddInstructionViewState extends State<_AddInstructionView> {
         },
       ),
       appBar: CustomAppBar(
-        title:
-            state.args?.moduleType == AddSiteType.add.value
-                ? localizations.addInstruction
-                : localizations.editInstruction,
+        title: state.args?.moduleType == AddSiteType.add.value
+            ? localizations.addInstruction
+            : localizations.editInstruction,
       ),
       body: SingleChildScrollView(
         padding: PaddingValue.large,

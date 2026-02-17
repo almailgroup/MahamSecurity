@@ -7,12 +7,14 @@ import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/custom_switch.dart';
 import 'package:security_saas/src/presentation/components/menu_list.dart';
+import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/widgets/settings_widgets.dart';
+import 'package:security_saas/src/theme/theme_bloc.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
-import '../../logic/user_profile/user_profile_bloc.dart';
 import 'logic/settings_bloc.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -27,8 +29,21 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-class _SettingsView extends StatelessWidget {
+class _SettingsView extends StatefulWidget {
   const _SettingsView();
+
+  @override
+  State<_SettingsView> createState() => _SettingsViewState();
+}
+
+class _SettingsViewState extends State<_SettingsView> {
+  bool showThemeOptions = false;
+  final List<Map<String, dynamic>> themeOptions = [
+    {'color': AppColors.themeBlue, 'key': 'themeBlue'},
+    {'color': AppColors.themeGreen, 'key': 'themeGreen'},
+    {'color': AppColors.themeRed, 'key': 'themeRed'},
+    {'color': AppColors.themeYellow, 'key': 'themeYellow'},
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -38,45 +53,115 @@ class _SettingsView extends StatelessWidget {
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
-    final appSettingsWidgets = <Widget>[
+    List<Widget> settingWidget = <Widget>[
       MenuListWidget(
-        icon: SvgIcons.language,
+        key: const ValueKey('leave-policy'),
+        icon: SvgIcons.icnPrivacyPolicy,
+        title: localizations.leavePolicy,
+        onTap: () => context.push('${context.currentPath}/leave-policy'),
+      ),
+    ];
+
+    List<Widget> appSettingsWidgets = <Widget>[
+      MenuListWidget(
+        key: const ValueKey('language'),
+        icon: SvgIcons.icnLanguage,
         title: localizations.language,
         onTap: () => context.push('${context.currentPath}/language'),
       ),
-      /*BlocSelector<SettingsBloc, SettingsState, bool>(
-        selector: (state) => state.notificationStatus,
-        builder: (context, notificationStatus) {
-          return MenuListWidget(
-            icon: SvgIcons.icnNotification,
-            title: localizations.notificationScreenTitle,
-            isNotification: true,
-            onTap:
-                () => context.read<SettingsBloc>().add(SettingsNotificationsStatusChanged(status: !notificationStatus)),
-            widget: CustomSwitch(
-              thumbColor: colorScheme.onPrimary,
-              activeTrackColor: colorScheme.primary,
-              inactiveTrackColor: colorScheme.onSurface.applyOpacity(0.2),
-              onChanged: (value) => context.read<SettingsBloc>().add(SettingsNotificationsStatusChanged(status: value)),
-              value: notificationStatus,
-            ),
+      BlocSelector<ThemeBloc, ThemeState, String>(
+        selector: (state) => state.selectedThemeColor,
+        builder: (context, selectedColor) {
+          return Column(
+            children: [
+              MenuListWidget(
+                key: const ValueKey('theme'),
+                icon: SvgIcons.icnTheme,
+                svgIcon: showThemeOptions ? SvgIcons.icnArrowDown : null,
+                title: localizations.changeTheme,
+                onTap: () => setState(() => showThemeOptions = !showThemeOptions),
+              ),
+              if (showThemeOptions)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.medium),
+                  child: Column(
+                    children: [
+                      const Gap(Spacing.medium),
+                      Wrap(
+                        spacing: Spacing.medium,
+                        runSpacing: Spacing.medium,
+                        children: themeOptions.map((theme) {
+                          final isSelected = selectedColor == theme['key'];
+                          return GestureDetector(
+                            onTap: () {
+                              context.read<ThemeBloc>().add(ThemeColorChanged(theme['key'].toString()));
+                            },
+                            child: Container(
+                              width: 60,
+                              height: 60,
+                              decoration: BoxDecoration(
+                                color: theme['color'] as Color,
+                                borderRadius: ShapeBorderRadius.small,
+                              ),
+                              child: isSelected ? const Icon(Icons.check, color: AppColors.offWhiteColor) : null,
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const Gap(Spacing.small),
+                      BlocSelector<ThemeBloc, ThemeState, ThemeMode>(
+                        selector: (state) => state.themeMode,
+                        builder: (context, themeMode) {
+                          return Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            spacing: Spacing.small,
+                            children: [
+                              Text(localizations.darkMode, style: context.textTheme.bodyMedium),
+                              CustomSwitch(
+                                value: themeMode == ThemeMode.dark,
+                                thumbColor: context.colorScheme.onPrimary,
+                                activeTrackColor: context.colorScheme.primary,
+                                inactiveTrackColor: context.colorScheme.onSurface.applyOpacity(0.2),
+                                onChanged: (value) {
+                                  final newTheme = value ? ThemeMode.dark : ThemeMode.light;
+                                  context.read<ThemeBloc>().add(ThemeChanged(themeMode: newTheme));
+                                },
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           );
         },
-      ),*/
-    ];
-
-    final helpAndLegalWidgets = <Widget>[
-      MenuListWidget(
-        icon: SvgIcons.icnCustomerSupport,
-        title: localizations.support,
-        onTap: () {
-          context.push('${context.currentPath}/ticket-list');
-        },
       ),
-      MenuListWidget(icon: SvgIcons.legal, title: localizations.legal, onTap: () {}),
     ];
 
-    final companyWidgets = <Widget>[
+    List<Widget> helpAndLegalWidgets = <Widget>[
+      MenuListWidget(
+        key: const ValueKey('support'),
+        icon: SvgIcons.icnSupport,
+        title: localizations.support,
+        onTap: () => context.push('${context.currentPath}/ticket-list'),
+      ),
+      MenuListWidget(
+        key: const ValueKey('legal'),
+        icon: SvgIcons.icnLegal,
+        title: localizations.legal,
+        onTap: () => context.push('${context.currentPath}/legal'),
+      ),
+    ];
+
+    List<Widget> companyWidgets = <Widget>[
+      MenuListWidget(
+        key: const ValueKey('common-setting'),
+        icon: SvgIcons.icnSetting,
+        title: localizations.commonSetting,
+        onTap: () => context.push('${context.currentPath}/common-setting'),
+      ),
       MenuListWidget(
         key: const ValueKey('company-setting'),
         icon: SvgIcons.icnSetting,
@@ -84,26 +169,20 @@ class _SettingsView extends StatelessWidget {
         onTap: () => context.push('${context.currentPath}/company-settings'),
       ),
       MenuListWidget(
-        key: const ValueKey('leave-policy'),
-        icon: SvgIcons.icnPrivatePolicy,
-        title: localizations.leavePolicy,
-        onTap: () => context.push('${context.currentPath}/leave-policy'),
-      ),
-      MenuListWidget(
         key: const ValueKey('leave-setting'),
-        icon: SvgIcons.leave,
+        icon: SvgIcons.icnLeave,
         title: localizations.leaveSetting,
         onTap: () => context.push('${context.currentPath}/leave-setting'),
       ),
       MenuListWidget(
         key: const ValueKey('holiday-setting'),
-        icon: SvgIcons.icnClock,
+        icon: SvgIcons.icnShift,
         title: localizations.holidaySetting,
         onTap: () => context.push('${context.currentPath}/holiday-setting'),
       ),
       MenuListWidget(
         key: const ValueKey('availability-setting'),
-        icon: SvgIcons.calendar,
+        icon: SvgIcons.icnCalendar,
         title: localizations.availabilitySetting,
         onTap: () => context.push('${context.currentPath}/availability-setting'),
       ),
@@ -112,11 +191,13 @@ class _SettingsView extends StatelessWidget {
     if (userType == UserType.supervisor) {
       final rolePermissions = rolePermissionList;
       final permissionToKeyMap = {
+        RolePermissionEnum.leavePolicyList.key: const ValueKey('leave-policy'),
         RolePermissionEnum.availabilitySettingView.key: const ValueKey('availability-setting'),
         RolePermissionEnum.leaveSettingView.key: const ValueKey('leave-setting'),
         RolePermissionEnum.holidaySettingView.key: const ValueKey('holiday-setting'),
         RolePermissionEnum.companySettingView.key: const ValueKey('company-setting'),
-        RolePermissionEnum.leavePolicyList.key: const ValueKey('leave-policy'),
+        RolePermissionEnum.companyCmsPageView.key: const ValueKey('legal'),
+        RolePermissionEnum.supervisorSupportTicketList.key: const ValueKey('support'),
       };
 
       companyWidgets.removeWhere(
@@ -124,10 +205,17 @@ class _SettingsView extends StatelessWidget {
           (entry) => widget.key == entry.value && !rolePermissions.contains(entry.key),
         ),
       );
-
-
+      settingWidget.removeWhere(
+        (widget) => permissionToKeyMap.entries.any(
+          (entry) => widget.key == entry.value && !rolePermissions.contains(entry.key),
+        ),
+      );
+      helpAndLegalWidgets.removeWhere(
+        (widget) => permissionToKeyMap.entries.any(
+          (entry) => widget.key == entry.value && !rolePermissions.contains(entry.key),
+        ),
+      );
     }
-
     return Scaffold(
       appBar: CustomAppBar(title: context.localizations.settings, showLeading: false),
       body: Scrollbar(
@@ -135,20 +223,25 @@ class _SettingsView extends StatelessWidget {
           slivers: [
             if (userType == UserType.guard) ...[
               const SliverGap(Spacing.normal),
-              buildSectionWidget(context: context, title: localizations.appSettings, items: appSettingsWidgets),
+              buildSectionWidget(
+                context: context,
+                title: localizations.appSettings,
+                items: settingWidget + appSettingsWidgets,
+              ),
               const SliverGap(Spacing.large),
               buildSectionWidget(context: context, title: localizations.helpLegal, items: helpAndLegalWidgets),
               SliverGap(mediaQueryPadding.bottom + Spacing.normal),
             ],
-            if (userType == UserType.company || {UserType.supervisor}.contains(userType)) ...[
+            if ({UserType.supervisor, UserType.company}.contains(userType)) ...[
               const SliverGap(Spacing.normal),
               buildSectionWidget(
                 context: context,
                 title: localizations.appSettings,
-                items: companyWidgets + appSettingsWidgets,
+                items: companyWidgets + settingWidget + appSettingsWidgets,
               ),
               const SliverGap(Spacing.large),
-              buildSectionWidget(context: context, title: localizations.helpLegal, items: helpAndLegalWidgets),
+              if (helpAndLegalWidgets.isNotEmpty)
+                buildSectionWidget(context: context, title: localizations.helpLegal, items: helpAndLegalWidgets),
               SliverGap(mediaQueryPadding.bottom + Spacing.normal),
             ],
           ],

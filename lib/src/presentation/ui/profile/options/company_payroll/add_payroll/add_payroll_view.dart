@@ -36,13 +36,12 @@ class AddPayrollView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => AddPayrollCubit(
-            args: args,
-            guardRepository: RepositoryProvider.of(context),
-            userRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => AddPayrollCubit(
+        args: args,
+        guardRepository: RepositoryProvider.of(context),
+        userRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<AddPayrollCubit, AddPayrollState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
         listener: _onStatusChanged,
@@ -81,16 +80,15 @@ class _AddPayrollViewState extends State<_AddPayrollView> {
           builder: (context, isValid) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !isValid
-                      ? null
-                      : () async {
-                        if (state.args?.moduleType == FormActionType.add.value) {
-                          await context.read<AddPayrollCubit>().addPayroll();
-                        } else {
-                          await context.read<AddPayrollCubit>().updateTask();
-                        }
-                      },
+              onPressed: !isValid
+                  ? null
+                  : () async {
+                      if (state.args?.moduleType == FormActionType.add.value) {
+                        await context.read<AddPayrollCubit>().addPayroll();
+                      } else {
+                        await context.read<AddPayrollCubit>().updateTask();
+                      }
+                    },
               child: Text(
                 state.args?.moduleType == FormActionType.add.value ? localizations.create : localizations.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),
@@ -100,8 +98,9 @@ class _AddPayrollViewState extends State<_AddPayrollView> {
         ),
       ),
       appBar: CustomAppBar(
-        title:
-            state.args?.moduleType == FormActionType.add.value ? localizations.addPayroll : localizations.editPayroll,
+        title: state.args?.moduleType == FormActionType.add.value
+            ? localizations.addPayroll
+            : localizations.editPayroll,
       ),
 
       body: CustomScrollView(

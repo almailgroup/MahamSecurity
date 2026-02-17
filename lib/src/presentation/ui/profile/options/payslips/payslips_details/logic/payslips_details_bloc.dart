@@ -57,10 +57,9 @@ base class PayslipsDetailsBloc extends BaseBloc<PayslipsDetailsEvent, PayslipsDe
         ),
         queryParameters: {'guardId': state.args?.guardId, 'month': args?.month, 'year': args?.year},
       );
-      var directory =
-          Platform.isAndroid
-              ? Directory('/storage/emulated/0/Download/Security-Saas')
-              : await getApplicationDocumentsDirectory();
+      var directory = Platform.isAndroid
+          ? Directory('/storage/emulated/0/Download/Security-Saas')
+          : await getApplicationDocumentsDirectory();
 
       if (!await directory.exists()) {
         await directory.create(recursive: true);

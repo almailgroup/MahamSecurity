@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -13,8 +12,8 @@ class BottomPersistenceBar extends StatelessWidget {
     this.minimum,
     this.crossAxisAlignment = CrossAxisAlignment.center,
     this.maintainBottomViewPadding = true,
-  })  : assert(children.length > 0),
-        assert(spacing >= 0);
+  }) : assert(children.length > 0),
+       assert(spacing >= 0);
 
   final List<Widget> children;
   final Axis direction;
@@ -32,9 +31,7 @@ class BottomPersistenceBar extends StatelessWidget {
     EdgeInsets safeAreaPadding = MediaQuery.paddingOf(context);
     if (maintainBottomViewPadding) {
       EdgeInsets viewPadding = MediaQuery.viewPaddingOf(context);
-      safeAreaPadding = safeAreaPadding.copyWith(
-        bottom: math.max(safeAreaPadding.bottom, viewPadding.bottom),
-      );
+      safeAreaPadding = safeAreaPadding.copyWith(bottom: math.max(safeAreaPadding.bottom, viewPadding.bottom));
     }
 
     final TextDirection textDirection = Directionality.of(context);
@@ -66,17 +63,11 @@ class BottomPersistenceBar extends StatelessWidget {
     if (constraints != null) {
       child = Align(
         heightFactor: 1.0,
-        child: ConstrainedBox(
-          constraints: constraints ?? const BoxConstraints(),
-          child: child,
-        ),
+        child: ConstrainedBox(constraints: constraints ?? const BoxConstraints(), child: child),
       );
     }
 
-    return Padding(
-      padding: effectiveSafeAreaPadding,
-      child: child,
-    );
+    return Padding(padding: effectiveSafeAreaPadding, child: child);
   }
 
   @override

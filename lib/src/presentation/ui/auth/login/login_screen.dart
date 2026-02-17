@@ -70,9 +70,12 @@ class _LoginView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Align(alignment: Alignment.center, child: SvgPicture.asset(SvgIcons.logo, height: 100)),
+                    Align(alignment: Alignment.center, child: SvgPicture.asset(SvgIcons.appLogo, height: 100)),
                     Gap(context.height < 650 ? Spacing.xxxLarge : (Spacing.xxxLarge + Spacing.xxxLarge)),
-                    AuthTitle(title: localizations.welcome, description: TextSpan(text: localizations.signInDesc)),
+                    AuthTitle(
+                      title: localizations.welcome,
+                      description: TextSpan(text: localizations.signInDesc),
+                    ),
                     const Gap(Spacing.xxxLarge),
                     Center(
                       child: ConstrainedBox(

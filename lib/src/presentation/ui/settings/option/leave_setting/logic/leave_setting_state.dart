@@ -32,12 +32,7 @@ class LeaveSettingState extends Equatable with FormzMixin {
   ];
 
   @override
-  List<FormzInput<Object, Object?>> get inputs => [
-    annualPaidLeaveDay,
-    // annualUnpaidLeaveDay,
-    annualCompOffLeaveDay,
-    annualFloaterLeaveDay,
-  ];
+  List<FormzInput<Object, Object?>> get inputs => [annualPaidLeaveDay, annualCompOffLeaveDay, annualFloaterLeaveDay];
 
   LeaveSettingState copyWith({
     LeaveInput? annualPaidLeaveDay,

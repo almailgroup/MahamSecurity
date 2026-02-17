@@ -16,7 +16,9 @@ class CommonAlertDialog extends StatelessWidget {
     this.hasCloseButton = false,
     this.customContent,
     this.negativeButtonColor,
-    this.positiveButtonColor, this.negativeButtonTextStyle, this.positiveButtonTextStyle,
+    this.positiveButtonColor,
+    this.negativeButtonTextStyle,
+    this.positiveButtonTextStyle,
   });
 
   final String title;
@@ -71,7 +73,7 @@ class CommonAlertDialog extends StatelessWidget {
                             color: negativeButtonColor,
                             onPressed: negativeButton!.onPressed ?? () => context.navigator.pop(),
                             // label: negativeButton!.label,
-                            child: Text(negativeButton!.label,style: negativeButtonTextStyle,),
+                            child: Text(negativeButton!.label, style: negativeButtonTextStyle),
                           ),
                         ),
                       if (positiveButton != null && negativeButton != null) const Gap(Spacing.normal),
@@ -80,7 +82,7 @@ class CommonAlertDialog extends StatelessWidget {
                           child: MaterialButton(
                             color: positiveButtonColor,
                             onPressed: positiveButton!.onPressed ?? () => context.navigator.pop(),
-                            child: Text(positiveButton!.label,style: positiveButtonTextStyle,),
+                            child: Text(positiveButton!.label, style: positiveButtonTextStyle),
                             // label: positiveButton!.label,
                             // backgroundColor: positiveButton?.backgroundColor,
                           ),

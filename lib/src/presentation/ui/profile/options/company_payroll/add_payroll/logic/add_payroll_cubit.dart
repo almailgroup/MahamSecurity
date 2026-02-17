@@ -25,7 +25,10 @@ base class AddPayrollCubit extends BaseCubit<AddPayrollState> {
 
   Future<void> getGuardList() async {
     try {
-      final result = await _guardRepository.getGuardList(page: 1);
+      final result = await processRequest(
+        () => _guardRepository.getGuardList(page: 1),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
       emit(state.copyWith(guardList: result));
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
@@ -140,7 +143,7 @@ base class AddPayrollCubit extends BaseCubit<AddPayrollState> {
   }
 
   void onSwiftCodeChanged(String value) {
-    emit(state.copyWith(swiftCode: ExtraInput.dirty(value, minLength: 16)));
+    emit(state.copyWith(swiftCode: ExtraInput.dirty(value, minLength: 8)));
   }
 
   Future<void> addPayroll() async {

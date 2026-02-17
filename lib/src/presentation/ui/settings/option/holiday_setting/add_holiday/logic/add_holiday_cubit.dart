@@ -24,18 +24,18 @@ base class AddHolidayCubit extends BaseCubit<AddHolidayState> {
   }
 
   void onTitleChanged(String value) {
-    emit(state.copyWith(title: ExtraInput.dirty(value,atleastOneLetter: true)));
-
+    emit(state.copyWith(title: ExtraInput.dirty(value, atleastOneLetter: true)));
   }
+
   void setSelectedDay(DateTime value) {
     emit(state.copyWith(selectedDay: value));
   }
+
   void setFocusedDay(DateTime value) {
     emit(state.copyWith(focusedDay: value));
   }
 
   Future<void> addHoliday() async {
-    // if (!state.isValid) return;
     final updatedHolidays = <HolidayRequest>[];
     updatedHolidays.add(HolidayRequest(title: state.title.value, date: state.holidayDate.value));
     emit(state.copyWith(status: const ProgressStatus.processing()));

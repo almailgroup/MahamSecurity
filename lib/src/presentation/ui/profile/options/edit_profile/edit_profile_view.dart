@@ -16,21 +16,11 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 class EditProfileView extends StatelessWidget {
   const EditProfileView({super.key});
-
-  // void _onStatusChanged(BuildContext context, EditProfileState state) {
-  //   if (state.status case ProgressStatusSuccess<UserData>(result: UserData userData)) {
-  //     onPickPhotos(context);
-  //     if (userData.isGenreAdded) {
-  //       context.navigator.popUntil(ModalRoute.withName('/'));
-  //     } else {
-  //       context.navigator.pushNamedAndRemoveUntil('/user/preference/genre', ModalRoute.withName('/'));
-  //     }
-  //   }
-  // }
 
   void _onStatusChanged(BuildContext context, EditProfileState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
@@ -41,12 +31,11 @@ class EditProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create:
-          (context) => EditProfileCubit(
-            const EditProfileState(),
-            userRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
+      create: (context) => EditProfileCubit(
+        const EditProfileState(),
+        userRepository: RepositoryProvider.of(context),
+        loadingHandler: LoadingDialogHandler(context: context),
+      ),
       child: BlocListener<EditProfileCubit, EditProfileState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: _onStatusChanged,
@@ -69,6 +58,8 @@ class _EditProfileViewState extends State<_EditProfileView> {
     final colorScheme = context.colorScheme;
     final textTheme = context.theme.textTheme;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
 
     return Scaffold(
       appBar: CustomAppBar(title: AppLocalizations.of(context).userProfile),
@@ -83,137 +74,94 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   Center(
                     child: Stack(
                       children: [
-                        // ClipOval(
-                        //   child:
-                        //       (state.selectedImage is String)
-                        //           ? NetworkImageBuilder(
-                        //             imageUrl: state.selectedImage,
-                        //             height: 96,
-                        //             width: 96,
-                        //             fit: BoxFit.cover,
-                        //             placeholderBuilder: (context) => const SizedBox.shrink(),
-                        //           )
-                        //           : ((state.selectedImage).isNotEmpty)
-                        //           ? FutureBuilder<Uint8List>(
-                        //             future: File(state.selectedImage).readAsBytes(),
-                        //             builder: (context, snapshot) {
-                        //               if (snapshot.connectionState == ConnectionState.waiting) {
-                        //                 return const SizedBox(
-                        //                   height: 96,
-                        //                   width: 96,
-                        //                   child: Center(child: CircularProgressIndicator()),
-                        //                 );
-                        //               }
-                        //               if (snapshot.hasData && snapshot.data != null) {
-                        //                 return Image.memory(snapshot.data!, fit: BoxFit.cover, height: 96, width: 96);
-                        //               }
-                        //               return const SizedBox.shrink();
-                        //             },
-                        //           )
-                        //           : (userData?.profileImage?.isNotEmpty ?? false)
-                        //           ? NetworkImageBuilder(
-                        //             fit: BoxFit.cover,
-                        //             height: 96,
-                        //             width: 96,
-                        //             imageUrl: userData?.profileImage,
-                        //             placeholderBuilder: (context) => const SizedBox.shrink(),
-                        //           )
-                        //           : Container(
-                        //             height: 96,
-                        //             width: 96,
-                        //             color: colorScheme.primary,
-                        //             child: Center(
-                        //               child: Text(
-                        //                 (userData?.name ?? 'Dev patel').toDefaultProfile(),
-                        //                 style: textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
-                        //               ),
-                        //             ),
-                        //           ),
-                        // ),
                         Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(color: colorScheme.onSecondaryContainer),
                           ),
                           child: ClipOval(
-                            child:
-                                (userData?.profileImage ?? '').isNotEmpty
-                                    ? NetworkImageBuilder(
-                                      imageUrl:
-                                          '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/${userData?.profileImage}',
-                                      height: 96,
-                                      width: 96,
-                                      fit: BoxFit.cover,
-                                      placeholderBuilder: (context) => const UserAvatar(),
-                                    )
-                                    : state.selectedImage.isEmpty
-                                    ? Container(
-                                      height: 96,
-                                      width: 96,
-                                      color: colorScheme.primary,
-                                      child: Center(
-                                        child: Text(
-                                          (userData?.name ?? '-').toDefaultProfile(),
-                                          style: textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
-                                        ),
+                            child: (userData?.profileImage ?? '').isNotEmpty
+                                ? NetworkImageBuilder(
+                                    imageUrl:
+                                        '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/${userData?.profileImage}',
+                                    height: 96,
+                                    width: 96,
+                                    fit: BoxFit.cover,
+                                    placeholderBuilder: (context) => const UserAvatar(),
+                                  )
+                                : state.selectedImage.isEmpty
+                                ? Container(
+                                    height: 96,
+                                    width: 96,
+                                    color: colorScheme.primary,
+                                    child: Center(
+                                      child: Text(
+                                        (userData?.name ?? '-').toDefaultProfile(),
+                                        style: textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
                                       ),
-                                    )
-                                    : FutureBuilder<Uint8List>(
-                                      future: File(state.selectedImage).readAsBytes(),
-                                      builder: (context, snapshot) {
-                                        if (snapshot.connectionState == ConnectionState.waiting) {
-                                          return const SizedBox(
-                                            height: 96,
-                                            width: 96,
-                                            child: Center(child: CircularProgressIndicator()),
-                                          );
-                                        }
-                                        if (snapshot.hasData && snapshot.data != null) {
-                                          return Image.memory(snapshot.data!, fit: BoxFit.cover, height: 96, width: 96);
-                                        }
-                                        return const SizedBox.shrink();
-                                      },
                                     ),
+                                  )
+                                : FutureBuilder<Uint8List>(
+                                    future: File(state.selectedImage).readAsBytes(),
+                                    builder: (context, snapshot) {
+                                      if (snapshot.connectionState == ConnectionState.waiting) {
+                                        return const SizedBox(
+                                          height: 96,
+                                          width: 96,
+                                          child: Center(child: CircularProgressIndicator()),
+                                        );
+                                      }
+                                      if (snapshot.hasData && snapshot.data != null) {
+                                        return Image.memory(snapshot.data!, fit: BoxFit.cover, height: 96, width: 96);
+                                      }
+                                      return const SizedBox.shrink();
+                                    },
+                                  ),
                           ),
                         ),
-                        Positioned(
-                          top: 58,
-                          left: 58,
-                          child: InkWell(
-                            onTap: () {
-                              onPickPhotos(
-                                context,
-                                onTapCamera: () {
-                                  context.pop();
-                                  cameraPermission(context, () async {
-                                    await context.read<EditProfileCubit>().onPickImageRequested(
-                                      ImageSource.camera,
-                                      userData?.profileImage ?? '',
-                                    );
-                                  });
-                                },
-                                onTapGallery: () {
-                                  context.pop();
-                                  storagePermission(context, () async {
-                                    await context.read<EditProfileCubit>().onPickImageRequested(
-                                      ImageSource.gallery,
-                                      userData?.profileImage ?? '',
-                                    );
-                                  });
-                                },
-                              );
-                            },
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Colors.transparent,
-                                borderRadius: ShapeBorderRadius.large,
-                                border: Border.all(color: colorScheme.surface, width: 2),
-                              ),
-                              child: CommonCircularIcon(
-                                dimension: 36,
-                                foregroundColor: colorScheme.primary,
-                                backgroundColor: colorScheme.onPrimary,
-                                icon: SvgIcons.icnCamera,
+                        Visibility(
+                          visible: {UserType.supervisor}.contains(userType)
+                              ? (rolePermissionList.contains(RolePermissionEnum.companyProfileUpdate.key))
+                              : true,
+                          child: Positioned(
+                            top: 58,
+                            left: 58,
+                            child: InkWell(
+                              onTap: () {
+                                onPickPhotos(
+                                  context,
+                                  onTapCamera: () {
+                                    context.pop();
+                                    cameraPermission(context, () async {
+                                      await context.read<EditProfileCubit>().onPickImageRequested(
+                                        ImageSource.camera,
+                                        userData?.profileImage ?? '',
+                                      );
+                                    });
+                                  },
+                                  onTapGallery: () {
+                                    context.pop();
+                                    storagePermission(context, () async {
+                                      await context.read<EditProfileCubit>().onPickImageRequested(
+                                        ImageSource.gallery,
+                                        userData?.profileImage ?? '',
+                                      );
+                                    });
+                                  },
+                                );
+                              },
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.transparent,
+                                  borderRadius: ShapeBorderRadius.large,
+                                  border: Border.all(color: colorScheme.surface, width: 2),
+                                ),
+                                child: CommonCircularIcon(
+                                  dimension: 36,
+                                  foregroundColor: colorScheme.primary,
+                                  backgroundColor: colorScheme.onPrimary,
+                                  icon: SvgIcons.icnCamera,
+                                ),
                               ),
                             ),
                           ),
@@ -233,13 +181,6 @@ class _EditProfileViewState extends State<_EditProfileView> {
           );
         },
       ),
-      // bottomNavigationBar: BottomButtonView(
-      //   child: ElevatedButton(
-      //     onPressed: () => context.pop(),
-      //     style: ElevatedButtonPrimaryStyle(context),
-      //     child: Text(AppLocalizations.of(context).saveChanges),
-      //   ),
-      // ),
     );
   }
 }

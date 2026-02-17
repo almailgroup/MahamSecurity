@@ -5,12 +5,7 @@ typedef PaginationRefreshCallback = Future<void> Function(BuildContext context);
 typedef PaginationScrollToEnd = void Function(BuildContext context);
 
 class PaginationListener extends StatelessWidget {
-  const PaginationListener({
-    super.key,
-    this.onRefresh,
-    required this.onScrollToEnd,
-    required this.child,
-  });
+  const PaginationListener({super.key, this.onRefresh, required this.onScrollToEnd, required this.child});
 
   final PaginationRefreshCallback? onRefresh;
   final PaginationScrollToEnd onScrollToEnd;
@@ -29,10 +24,7 @@ class PaginationListener extends StatelessWidget {
       child: child,
     );
     if (onRefresh != null) {
-      return RefreshIndicator.adaptive(
-        onRefresh: () => onRefresh!.call(context),
-        child: child,
-      );
+      return RefreshIndicator.adaptive(onRefresh: () => onRefresh!.call(context), child: child);
     }
     return child;
   }
