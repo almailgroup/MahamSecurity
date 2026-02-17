@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:common_extensions/common_extensions.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';

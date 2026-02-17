@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:security_saas/src/utils/log.dart';
 
@@ -7,7 +6,6 @@ class ConnectivityHelper {
   bool hasInternet = true;
   StreamSubscription<List<ConnectivityResult>>? _subscription;
   StreamController<bool>? _connectivityChangeStreamController;
-  bool appInForeground = true;
 
   static ConnectivityHelper? _instance;
 

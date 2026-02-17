@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:formz/formz.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 
-import '../../localization/generated/l10n.dart';
-
-enum AddressInputError { required , minLength  }
+enum AddressInputError { required, minLength }
 
 class AddressInput extends FormzInput<String, AddressInputError> {
   const AddressInput.pure([String? initialValue]) : super.pure(initialValue ?? '');

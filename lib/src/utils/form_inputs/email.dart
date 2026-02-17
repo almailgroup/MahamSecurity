@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:formz/formz.dart';
-
-import '../../localization/generated/l10n.dart';
-import '../constants.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/utils/constants.dart';
 
 enum EmailAddressInputError { required, invalidFormat }
 

@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 
@@ -53,12 +52,11 @@ abstract interface class AppConstants {
     return deviceIdentifier;
   }
 
-  static String googleMapKey =
-      kIsWeb
-          ? 'AIzaSyCI0iYOMznlX8p5ZMvSk9spIpN4jBmv1JM'
-          : Platform.isAndroid
-          ? 'AIzaSyDfRdEKlka5wSKutPrE4G3QiHQ0fFuRFvY'
-          : 'AIzaSyAnKbHzij1JaG3AVFfeiNkpmKa2aIy44fY';
+  static String googleMapKey = kIsWeb
+      ? 'AIzaSyCI0iYOMznlX8p5ZMvSk9spIpN4jBmv1JM'
+      : Platform.isAndroid
+      ? 'AIzaSyDfRdEKlka5wSKutPrE4G3QiHQ0fFuRFvY'
+      : 'AIzaSyAnKbHzij1JaG3AVFfeiNkpmKa2aIy44fY';
 }
 
 abstract class SupportTicketEvent {
@@ -71,4 +69,5 @@ abstract class SupportTicketEvent {
 abstract class SocketEvent {
   static const String forceLogout = 'forceLogout';
   static const String notificationCount = 'notificationCount';
+  static const String roleUpdated = 'roleUpdated';
 }

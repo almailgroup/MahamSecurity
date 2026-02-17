@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:formz/formz.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/utils/constants.dart';
 
-import '../../localization/generated/l10n.dart';
-import '../constants.dart';
-
-enum UserPasswordInputError { required,  invalidLength }
+enum UserPasswordInputError { required, invalidLength }
 
 class UserPasswordInput extends FormzInput<String, UserPasswordInputError> {
   const UserPasswordInput.pure([String? initialValue]) : super.pure(initialValue ?? '');
@@ -14,9 +13,6 @@ class UserPasswordInput extends FormzInput<String, UserPasswordInputError> {
   @override
   UserPasswordInputError? validator(String value) {
     if (value.isEmpty) return UserPasswordInputError.required;
-    // if (value.length < 8) return UserPasswordInputError.invalidLength;
-    // if (!AppConstants.passwordPatternRegExp.hasMatch(value)) return UserPasswordInputError.invalidPattern;
-
     return null;
   }
 }

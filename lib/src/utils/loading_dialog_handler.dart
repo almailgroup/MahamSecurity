@@ -22,7 +22,10 @@ class LoadingDialogHandler extends LoadingHandler {
       },
       transitionDuration: const Duration(milliseconds: 150),
       transitionBuilder: (context, animation, secondaryAnimation, child) {
-        return FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child);
+        return FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: child,
+        );
       },
     );
   }

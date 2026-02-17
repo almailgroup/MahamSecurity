@@ -2,9 +2,8 @@ import 'package:country_picker/country_picker.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:formz/formz.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/utils/validator.dart';
-
-import '../../localization/generated/l10n.dart';
 
 enum MobileInputError { required, invalidMobileFormat }
 
@@ -25,7 +24,11 @@ class MobileInput extends FormzInput<String, MobileInputError> with EquatableMix
     }
 
     if (phoneDetail != null && isOnlyDigit(trimmedValue)) {
-      final phone = trimmedValue.replaceAll(' ', '');
+      String phone = trimmedValue.replaceAll(' ', '');
+      // Ignore leading 0 for length validation
+      if (phone.startsWith('0')) {
+        phone = phone.substring(1);
+      }
       if (phone.length < phoneDetail.minLength || phone.length > phoneDetail.maxLength) {
         return MobileInputError.invalidMobileFormat;
       }

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:formz/formz.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/utils/validator.dart';
-
-import '../../localization/generated/l10n.dart';
 
 enum ExtraInputError { required, minLength, validInput, maxLength }
 
@@ -11,8 +10,12 @@ class ExtraInput extends FormzInput<String, ExtraInputError> {
   final int maxLength;
   final bool atleastOneLetter;
 
-  const ExtraInput.pure([String? initialValue, this.minLength = 2, this.maxLength = 500, this.atleastOneLetter = false])
-    : super.pure(initialValue ?? '');
+  const ExtraInput.pure([
+    String? initialValue,
+    this.minLength = 2,
+    this.maxLength = 10000,
+    this.atleastOneLetter = false,
+  ]) : super.pure(initialValue ?? '');
 
   const ExtraInput.dirty(super.value, {this.minLength = 2, this.maxLength = 500, this.atleastOneLetter = false})
     : super.dirty();
@@ -33,18 +36,9 @@ class ExtraInput extends FormzInput<String, ExtraInputError> {
     final localizations = AppLocalizations.of(context);
     return switch (error!) {
       ExtraInputError.required => localizations.errorExtraInputRequired,
-      ExtraInputError.minLength => 'Minimum $minLength characters required.',
-      ExtraInputError.maxLength => 'Maximum $maxLength characters only allowed.',
-      ExtraInputError.validInput => 'Please enter a valid input.',
+      ExtraInputError.minLength => AppLocalizations.of(context).minimumMinlengthCharactersRequired(minLength),
+      ExtraInputError.maxLength => AppLocalizations.of(context).maximumMaxlengthCharactersOnlyAllowed(maxLength),
+      ExtraInputError.validInput => AppLocalizations.of(context).pleaseEnterAValidInput,
     };
   }
 }
-
-/*extension ExtraInputExtension on ExtraInputError {
-  String getErrorMessage(BuildContext context) {
-    return switch (this) {
-      ExtraInputError.required => AppLocalizations.current.errorExtraInputRequired,
-      ExtraInputError.tooShort => 'Minimum 2 characters required.'
-    };
-  }
-}*/

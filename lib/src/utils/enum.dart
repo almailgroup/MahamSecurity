@@ -1,6 +1,6 @@
-import 'dart:ui';
-
+import 'package:flutter/material.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/resources/colors.dart';
 
 enum LeaveOptions {
@@ -12,6 +12,17 @@ enum LeaveOptions {
   final String title;
 
   const LeaveOptions(this.value, this.title);
+
+  String getLocalizedValue() {
+    switch (this) {
+      case LeaveOptions.firstHalf:
+        return AppLocalizations.current.firstHalf;
+      case LeaveOptions.secondHalf:
+        return AppLocalizations.current.secondHalf;
+      case LeaveOptions.fullDay:
+        return AppLocalizations.current.fullDay;
+    }
+  }
 }
 
 enum LeaveType {
@@ -21,6 +32,15 @@ enum LeaveType {
   final int value;
 
   const LeaveType(this.value);
+
+  String getLocalizedValue() {
+    switch (this) {
+      case LeaveType.fullDay:
+        return AppLocalizations.current.fullDay;
+      case LeaveType.custom:
+        return AppLocalizations.current.custom;
+    }
+  }
 }
 
 enum UserType {
@@ -37,6 +57,27 @@ enum UserType {
   final String name;
 
   const UserType(this.value, this.name);
+
+  String getLocalizedValue() {
+    switch (this) {
+      case UserType.admin:
+        return AppLocalizations.current.admin;
+      case UserType.subAdmin:
+        return AppLocalizations.current.subAdmin;
+      case UserType.company:
+        return AppLocalizations.current.companyManagement;
+      case UserType.supervisor:
+        return AppLocalizations.current.supervisor;
+      case UserType.guard:
+        return AppLocalizations.current.securityGuard;
+      case UserType.patrolling:
+        return AppLocalizations.current.patrolling;
+      case UserType.maintenance:
+        return AppLocalizations.current.cleaningMaintenance;
+      case UserType.sites:
+        return AppLocalizations.current.sitesManagement;
+    }
+  }
 }
 
 enum NotificationType {
@@ -46,53 +87,136 @@ enum NotificationType {
   leaveApplied(4, 'Leave Applied'),
   approveLeave(5, 'Approve Leave'),
   rejectLeave(6, 'Reject Leave'),
-  schedulingCreated(7, 'Scheduling Created');
+  schedulingCreated(7, 'Scheduling Created'),
+  complain(8, 'Complaint Added'),
+  createSupportTicket(10, 'Support Ticket'),
+  supportTicketChat(11, 'Support Ticket Chat'),
+  supportTicketClose(12, 'Support Ticket Close'),
+  leaveAppliedOnBehalf(13, 'Leave Applied On Behalf');
 
   final int value;
   final String title;
 
   const NotificationType(this.value, this.title);
+
+  String getLocalizedValue() {
+    switch (this) {
+      case NotificationType.sosNotification:
+        return AppLocalizations.current.sosNotification;
+      case NotificationType.taskSchedule:
+        return AppLocalizations.current.taskScheduled;
+      case NotificationType.taskStatusUpdate:
+        return AppLocalizations.current.taskStatusUpdate;
+      case NotificationType.leaveApplied:
+        return AppLocalizations.current.leaveApplied;
+      case NotificationType.approveLeave:
+        return AppLocalizations.current.approveLeave;
+      case NotificationType.rejectLeave:
+        return AppLocalizations.current.rejectLeave;
+      case NotificationType.schedulingCreated:
+        return AppLocalizations.current.schedulingCreated;
+      case NotificationType.complain:
+        return AppLocalizations.current.complaintAdded;
+      case NotificationType.createSupportTicket:
+        return AppLocalizations.current.supportTicket;
+      case NotificationType.supportTicketChat:
+        return AppLocalizations.current.supportTicketChat;
+      case NotificationType.supportTicketClose:
+        return AppLocalizations.current.supportTicketClose;
+      case NotificationType.leaveAppliedOnBehalf:
+        return AppLocalizations.current.leaveAppliedOnBehalf;
+    }
+  }
 }
 
 enum ActiveStatus {
+  all(null, 'All'),
   active(1, 'Active'),
   inactive(2, 'Inactive');
 
-  final int value;
+  final int? value;
   final String title;
 
   const ActiveStatus(this.value, this.title);
+  String getLocalizedValue() {
+    switch (this) {
+      case ActiveStatus.all:
+        return AppLocalizations.current.all;
+      case ActiveStatus.active:
+        return AppLocalizations.current.active;
+      case ActiveStatus.inactive:
+        return AppLocalizations.current.inactive;
+    }
+  }
 }
 
 enum CancelStatus {
+  all(null, 'All'),
   active(1, 'Active'),
   cancel(2, 'Cancelled');
 
-  final int value;
+  final int? value;
   final String title;
 
   const CancelStatus(this.value, this.title);
+  String getLocalizedValue() {
+    switch (this) {
+      case CancelStatus.all:
+        return AppLocalizations.current.all;
+      case CancelStatus.active:
+        return AppLocalizations.current.active;
+      case CancelStatus.cancel:
+        return AppLocalizations.current.cancelled;
+    }
+  }
 }
 
 enum FormActionType {
   add('Add'),
   edit('Edit');
 
-  final String? value;
+  final String value;
 
   const FormActionType(this.value);
 }
 
 enum LeavePolicy {
+  all(null, 'All'),
   paid(1, 'Paid Leave'),
   unpaid(2, 'Unpaid Leave'),
   compOff(3, 'Comp Off'),
   floater(4, 'Floater Leave');
 
-  final int value;
+  final int? value;
   final String name;
 
   const LeavePolicy(this.value, this.name);
+
+  String getLocalizedValue() {
+    switch (this) {
+      case LeavePolicy.all:
+        return AppLocalizations.current.all;
+      case LeavePolicy.paid:
+        return AppLocalizations.current.paidLeave;
+      case LeavePolicy.unpaid:
+        return AppLocalizations.current.unpaidLeave;
+      case LeavePolicy.compOff:
+        return AppLocalizations.current.compOff;
+      case LeavePolicy.floater:
+        return AppLocalizations.current.floaterLeave;
+    }
+  }
+}
+
+enum LegalData {
+  privacyPolicy(1, 'Privacy Policy'),
+  termsAndConditions(2, 'Terms and Conditions'),
+  endUserLicense(3, 'End User License');
+
+  final int value;
+  final String name;
+
+  const LegalData(this.value, this.name);
 }
 
 @JsonEnum(valueField: 'value')
@@ -106,20 +230,77 @@ enum LeaveRequestType {
   final String name;
 
   const LeaveRequestType(this.value, this.name);
+  String getLocalizedValue() {
+    switch (this) {
+      case LeaveRequestType.paid:
+        return AppLocalizations.current.paidLeave;
+      case LeaveRequestType.unpaid:
+        return AppLocalizations.current.unpaidLeave;
+      case LeaveRequestType.compOff:
+        return AppLocalizations.current.compOff;
+      case LeaveRequestType.floater:
+        return AppLocalizations.current.floaterLeave;
+    }
+  }
+}
+
+enum MainNavDestination {
+  home('Home'),
+  tasks('Tasks/Logs'),
+  shift('Shift'),
+  shifting('Shifting'),
+  instruction('Instruction'),
+  setting('Setting');
+
+  final String? value;
+
+  const MainNavDestination(this.value);
+  String getLocalizedValue() {
+    switch (this) {
+      case MainNavDestination.home:
+        return AppLocalizations.current.home;
+      case MainNavDestination.tasks:
+        return AppLocalizations.current.taskslogs;
+      case MainNavDestination.shift:
+        return AppLocalizations.current.shift;
+      case MainNavDestination.shifting:
+        return AppLocalizations.current.shifting;
+      case MainNavDestination.instruction:
+        return AppLocalizations.current.instruction;
+      case MainNavDestination.setting:
+        return AppLocalizations.current.setting;
+    }
+  }
 }
 
 @JsonEnum(valueField: 'value')
 enum LeaveRequestStatus {
-  pending(1, 'PENDING', Color(0xFF008EFB)),
+  all(null, 'ALL', Color(0xFF000000)),
+  pending(1, 'PENDING', Color(0xFFF5AF19)),
   approved(2, 'APPROVED', Color(0xFF00AA73)),
   rejected(3, 'REJECTED', Color(0xFFF1023B)),
-  cancelled(4, 'CANCELED', Color(0xFFF5AF19));
+  cancelled(4, 'CANCELED', Color(0xFF9E9E9E));
 
-  final int value;
+  final int? value;
   final String name;
   final Color color;
 
   const LeaveRequestStatus(this.value, this.name, this.color);
+
+  String getLocalizedValue() {
+    switch (this) {
+      case LeaveRequestStatus.all:
+        return AppLocalizations.current.all;
+      case LeaveRequestStatus.pending:
+        return AppLocalizations.current.pending;
+      case LeaveRequestStatus.approved:
+        return AppLocalizations.current.approve;
+      case LeaveRequestStatus.rejected:
+        return AppLocalizations.current.rejected;
+      case LeaveRequestStatus.cancelled:
+        return AppLocalizations.current.canceled;
+    }
+  }
 }
 
 enum CompanyLeaveDecisionStatus {
@@ -134,17 +315,52 @@ enum CompanyLeaveDecisionStatus {
 
 @JsonEnum(valueField: 'value')
 enum TaskType {
+  all(null, 'All'),
   daily(1, 'DAILY'),
   weekly(2, 'WEEKLY');
 
-  final int value;
+  final int? value;
   final String name;
 
   const TaskType(this.value, this.name);
+  String getLocalizedValue() {
+    switch (this) {
+      case TaskType.all:
+        return AppLocalizations.current.all;
+      case TaskType.daily:
+        return AppLocalizations.current.daily;
+      case TaskType.weekly:
+        return AppLocalizations.current.weekly;
+    }
+  }
+}
+
+@JsonEnum(valueField: 'value')
+enum GenderType {
+  male(1, 'Male'),
+  female(2, 'Female'),
+  other(3, 'Other');
+
+  final int? value;
+  final String name;
+
+  const GenderType(this.value, this.name);
+
+  String getLocalizedValue() {
+    switch (this) {
+      case GenderType.male:
+        return AppLocalizations.current.male;
+      case GenderType.female:
+        return AppLocalizations.current.female;
+      case GenderType.other:
+        return AppLocalizations.current.other;
+    }
+  }
 }
 
 @JsonEnum(valueField: 'value')
 enum TasksStatus {
+  all('All', AppColors.greyColor, null),
   pending('Pending', AppColors.yellowColor, 1),
   inProgress('In-progress', AppColors.blueColor, 2),
   completed('Complete', AppColors.greenColor, 3),
@@ -155,6 +371,45 @@ enum TasksStatus {
   final int? value;
 
   const TasksStatus(this.name, this.color, this.value);
+
+  String getLocalizedValue() {
+    switch (this) {
+      case TasksStatus.all:
+        return AppLocalizations.current.all;
+      case TasksStatus.pending:
+        return AppLocalizations.current.pending;
+      case TasksStatus.inProgress:
+        return AppLocalizations.current.inprogress;
+      case TasksStatus.completed:
+        return AppLocalizations.current.complete;
+      case TasksStatus.cancel:
+        return AppLocalizations.current.cancel;
+    }
+  }
+}
+
+enum ShiftingTypeEnum {
+  morning('Morning'),
+  afternoon('Afternoon'),
+  evening('Evening'),
+  night('Night');
+
+  final String title;
+
+  const ShiftingTypeEnum(this.title);
+
+  String getLocalizedValue() {
+    switch (this) {
+      case ShiftingTypeEnum.morning:
+        return AppLocalizations.current.morning;
+      case ShiftingTypeEnum.afternoon:
+        return AppLocalizations.current.afternoon;
+      case ShiftingTypeEnum.evening:
+        return AppLocalizations.current.evening;
+      case ShiftingTypeEnum.night:
+        return AppLocalizations.current.night;
+    }
+  }
 }
 
 enum ScheduleTaskUpdateType {
@@ -178,11 +433,21 @@ enum TasksReportTabType {
 enum SupportTicketType {
   closed(0),
   pending(1),
-  responded(2); //Admin Response
+  responded(2);
 
   final int value;
 
   const SupportTicketType(this.value);
+  String getLocalizedValue() {
+    switch (this) {
+      case SupportTicketType.closed:
+        return AppLocalizations.current.closed;
+      case SupportTicketType.pending:
+        return AppLocalizations.current.pending;
+      case SupportTicketType.responded:
+        return AppLocalizations.current.responded;
+    }
+  }
 }
 
 enum SupportMsgType {
@@ -227,6 +492,35 @@ enum Month {
   const Month(this.value, this.label);
 
   static Month? fromValue(int val) => Month.values.firstWhere((m) => m.value == val, orElse: () => Month.january);
+
+  String getLocalizedValue() {
+    switch (this) {
+      case Month.january:
+        return AppLocalizations.current.january;
+      case Month.february:
+        return AppLocalizations.current.february;
+      case Month.march:
+        return AppLocalizations.current.march;
+      case Month.april:
+        return AppLocalizations.current.april;
+      case Month.may:
+        return AppLocalizations.current.may;
+      case Month.june:
+        return AppLocalizations.current.june;
+      case Month.july:
+        return AppLocalizations.current.july;
+      case Month.august:
+        return AppLocalizations.current.august;
+      case Month.september:
+        return AppLocalizations.current.september;
+      case Month.october:
+        return AppLocalizations.current.october;
+      case Month.november:
+        return AppLocalizations.current.november;
+      case Month.december:
+        return AppLocalizations.current.december;
+    }
+  }
 }
 
 enum LoginType {
@@ -240,10 +534,10 @@ enum LoginType {
 
 @JsonEnum(valueField: 'value')
 enum ComplaintStatus {
-  pending('Pending', AppColors.redColor, 1),
-  inProgress('In Progress', AppColors.yellowColor, 2),
-  resolved('Resolved', AppColors.greenColor, 3),
-  closed('Closed', AppColors.blueColor, 4);
+  pending('Pending', Color(0xFFF5AF19), 1),
+  inProgress('In Progress', AppColors.blue, 2),
+  resolved('Resolved', Color(0xFF00AA73), 3),
+  closed('Closed', Color(0xFFF1023B), 4);
 
   final String name;
   final Color color;
@@ -329,8 +623,20 @@ enum RolePermissionEnum {
   supervisorSupportTicketList('supervisor_support_ticket_list'),
   supervisorSupportTicketSendMessage('supervisor_support_ticket_send_message'),
   supervisorSupportTicketViewChat('supervisor_support_ticket_view_chat'),
-  supervisorSupportTicketClose('supervisor_support_ticket_close');
+  supervisorSupportTicketClose('supervisor_support_ticket_close'),
+  companyCmsPageView('company_cms_page_view'),
+  companyCmsUpdate('company_cms_update');
 
   final String key;
+
   const RolePermissionEnum(this.key);
+}
+
+enum DetailsType {
+  bankDetails('Bank Details'),
+  bonusOvertimeDetails('Bonus and Overtime');
+
+  final String label;
+
+  const DetailsType(this.label);
 }

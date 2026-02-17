@@ -9,3 +9,12 @@ class UpdateTicketStatus extends Equatable {
   @override
   List<Object?> get props => [status, ticketId];
 }
+
+class LanguageEvent extends Equatable {
+  const LanguageEvent({required this.isEnglish});
+
+  final bool isEnglish;
+
+  @override
+  List<Object?> get props => [isEnglish];
+}
