@@ -62,6 +62,23 @@ const updateGuardTypeValidator = (req: Request) =>
     }
   });
 
+const yearWiseWeekoffDatesValidator = (req: Request) =>
+  z.object({
+    year: z
+      .number({
+        required_error: req.t("validation.weekoff_year_required"),
+        invalid_type_error: req.t("validation.weekoff_year_number"),
+      })
+      .int(),
+    weekoffDates: z
+      .array(
+        z.string().refine((val) => !isNaN(Date.parse(val)), {
+          message: req.t("validation.weekoff_date_invalid"),
+        })
+      )
+      .default([]),
+  });
+
 // Validator for creating or updating Guard
 const guardValidator = (req: Request) =>
   z.object({
@@ -269,6 +286,8 @@ const guardValidator = (req: Request) =>
       .min(2, req.t("validation.notes_min"))
       .max(255, req.t("validation.notes_max")),
 
+    weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
+
     countryId: objectIdValidator(req, "countryId"),
     stateId: objectIdValidator(req, "stateId", true).optional(),
     cityId: objectIdValidator(req, "cityId", true).optional(),
@@ -413,6 +432,8 @@ const guardupdateValidator = (req: Request) =>
         .min(2, req.t("validation.notes_min"))
         .max(255, req.t("validation.notes_max"))
         .optional(),
+
+      weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
 
       // guardDocument: z
       //   .array(

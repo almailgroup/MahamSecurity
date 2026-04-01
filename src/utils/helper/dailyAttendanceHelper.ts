@@ -10,9 +10,9 @@ import { Scheduling } from "../../models/schedulingModel";
 import mongoose from "mongoose";
 import { Attendance } from "../../models/attendanceModel";
 import { HolidaySetting } from "../../models/holidaySettingModel";
-import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import { Leave } from "../../models/leaveModel";
 import { determineAttendanceStatus } from "../../cronjobs/dailyAttendanceCronService";
+import { isGuardUserWeekoffOnDate } from "./weekoffPlanHelper";
 
 export const getAutoAttendanceStatus = async (
     guardId: mongoose.ObjectId | string,
@@ -22,9 +22,9 @@ export const getAutoAttendanceStatus = async (
     const startOfDay = moment(date).startOf("day").toDate();
     const endOfDay = moment(date).endOf("day").toDate();
 
-    const [holiday, availabilitySetting, leave, schedule] = await Promise.all([
+    const [holiday, /*availabilitySetting,*/ leave, schedule] = await Promise.all([
         HolidaySetting.findOne({ user: companyId, date: startOfDay }),
-        AvailabilitySetting.findOne({ user: companyId }),
+        // AvailabilitySetting.findOne({ user: companyId }),
         Leave.findOne({
             userId: guardId,
             leaveDate: {
@@ -44,7 +44,10 @@ export const getAutoAttendanceStatus = async (
         }),
     ]);
 
-    const isCompanyAvailable = availabilitySetting?.days.includes(moment(startOfDay).day()) || false;
+    // const isCompanyAvailable = availabilitySetting?.days.includes(moment(startOfDay).day()) || false;
+
+    const onWeekoff = await isGuardUserWeekoffOnDate(guardId, startOfDay);
+    const isCompanyAvailable = !onWeekoff;
 
     const autoAttendanceStatus = determineAttendanceStatus(
         leave,

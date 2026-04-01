@@ -221,6 +221,23 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
         },
       },
       {
+        $lookup: {
+          from: "guards",
+          localField: "guardId",
+          foreignField: "user",
+          as: "guard",
+        },
+      },
+      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "weekoffplans",
+          localField: "guard._id",
+          foreignField: "guard",
+          as: "weekoffPlans",
+        },
+      },
+      {
         $project: {
           _id: 1,
           date: 1,
@@ -237,6 +254,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           site: { $arrayElemAt: ["$site", 0] },
           shifting: { $arrayElemAt: ["$shifting", 0] },
           attendances: 1,
+          weekoffPlans: 1,
         },
       },
       { $sort: { date: -1 } },
@@ -485,6 +503,23 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
         },
       },
       {
+        $lookup: {
+          from: "guards",
+          localField: "guardId",
+          foreignField: "user",
+          as: "guard",
+        },
+      },
+      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "weekoffplans",
+          localField: "guard._id",
+          foreignField: "guard",
+          as: "weekoffPlans",
+        },
+      },
+      {
         $project: {
           _id: 1,
           date: 1,
@@ -501,6 +536,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           site: { $arrayElemAt: ["$site", 0] },
           shifting: { $arrayElemAt: ["$shifting", 0] },
           attendances: 1,
+          weekoffPlans: 1,
         },
       },
       { $sort: { date: -1 } },
@@ -695,6 +731,23 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
         },
       },
       {
+        $lookup: {
+          from: "guards",
+          localField: "guardId",
+          foreignField: "user",
+          as: "guard",
+        },
+      },
+      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "weekoffplans",
+          localField: "guard._id",
+          foreignField: "guard",
+          as: "weekoffPlans"
+        },
+      },
+      {
         $project: {
           _id: 1,
           date: 1,
@@ -711,6 +764,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           site: { $arrayElemAt: ["$site", 0] },
           shifting: { $arrayElemAt: ["$shifting", 0] },
           attendances: 1,
+          weekoffPlans: 1,
         },
       },
       { $sort: { date: -1 } },

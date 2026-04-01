@@ -34,6 +34,7 @@ import { PayrollSetting } from "../../models/payrollSettingModel";
 import moment from "moment";
 import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
+import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -119,7 +120,8 @@ async function createGuard(req: Request, res: Response) {
       guardNumber,
     };
 
-    await Guard.create(guardPayload);
+    const createdGuard = await Guard.create(guardPayload);
+    await upsertYearWiseWeekoffPlans(createdGuard._id, req.body.weekoffDates);
 
     const payrollDefaults = {
       guard: user._id,
@@ -282,6 +284,14 @@ async function getAllGuards(req: Request, res: Response) {
           ],
         },
       },
+      {
+        $lookup: {
+          from: "weekoffplans",
+          localField: "guard._id",
+          foreignField: "guard",
+          as: "weekoffPlans",
+        },
+      },
 
       // Pagination and formatting
       {
@@ -319,6 +329,7 @@ async function getAllGuards(req: Request, res: Response) {
                     cond: { $eq: ["$$doc.isDeleted", 0] },
                   },
                 },
+                weekoffPlans: 1,
               },
             },
           ],
@@ -557,6 +568,7 @@ async function updateGuard(req: Request, res: Response) {
       guardDocument,
       removeDocument,
       notes,
+      weekoffDates,
     } = req.body;
 
     const trimmedName = name?.trim();
@@ -635,6 +647,13 @@ async function updateGuard(req: Request, res: Response) {
       User.findByIdAndUpdate(guardId, { $set: userUpdateData }),
       Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true }),
     ]);
+
+    if (weekoffDates !== undefined) {
+      const guardDoc = await Guard.findOne({ user: guardId }, { _id: 1 }).lean();
+      if (guardDoc?._id) {
+        await upsertYearWiseWeekoffPlans(guardDoc._id, weekoffDates);
+      }
+    }
 
     // Check for logout condition
     const mobileChanged = mobile && mobile !== originalMobile;

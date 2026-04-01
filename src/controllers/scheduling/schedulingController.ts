@@ -28,6 +28,7 @@ import { HolidaySetting } from "../../models/holidaySettingModel";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import { Leave } from "../../models/leaveModel";
 import { determineAttendanceStatus } from "../../cronjobs/dailyAttendanceCronService";
+import { isGuardUserWeekoffOnDate } from "../../utils/helper/weekoffPlanHelper";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
@@ -634,9 +635,9 @@ async function updateScheduling(req: Request, res: Response) {
         moment(todayStart).isAfter(moment(utcToDate).endOf("day"));
 
       if (isTodayOutsideRange) {
-        const [holiday, availabilitySetting, leave, schedule] = await Promise.all([
+        const [holiday, /*availabilitySetting,*/ leave, schedule] = await Promise.all([
           HolidaySetting.findOne({ user: companyId, date: todayStart }),
-          AvailabilitySetting.findOne({ user: companyId }),
+          // AvailabilitySetting.findOne({ user: companyId }),
           Leave.findOne({
             userId: guardId,
             leaveDate: {
@@ -656,8 +657,11 @@ async function updateScheduling(req: Request, res: Response) {
           }),
         ]);
 
-        const isCompanyAvailable =
-          availabilitySetting?.days.includes(moment(todayStart).day()) || false;
+        // const isCompanyAvailable =
+        //   availabilitySetting?.days.includes(moment(todayStart).day()) || false;
+
+        const onWeekoff = await isGuardUserWeekoffOnDate(guardId, todayStart);
+        const isCompanyAvailable = !onWeekoff;
 
         const autoAttendanceStatus = determineAttendanceStatus(
           leave,

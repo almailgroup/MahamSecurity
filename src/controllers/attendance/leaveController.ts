@@ -23,6 +23,8 @@ import fs from "fs";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import moment from "moment";
+import { Guard } from "../../models/guardModel";
+import { WeekoffPlan } from "../../models/weekoffPlanModel";
 import {
   sendLeaveDecisionNotifications,
   sendLeaveNotifications,
@@ -147,6 +149,36 @@ const applyLeave = async (req: Request, res: Response) => {
         req.t("leave.No_valid_leave_days"),
         StatusCodes.BAD_REQUEST
       );
+    }
+
+    // Guard cannot apply leave on configured weekoff dates.
+    const guardDoc = await Guard.findOne({ user: new mongoose.Types.ObjectId(userId) }, { _id: 1 }).lean();
+    if (guardDoc?._id) {
+      const leaveYears = [...new Set(finalValidDates.map((entry) => entry.date.getUTCFullYear()))];
+      const weekoffPlans = await WeekoffPlan.find({
+        guard: guardDoc._id,
+        year: { $in: leaveYears },
+      }).select("weekoffDates");
+
+      const weekoffDateSet = new Set<string>();
+      for (const plan of weekoffPlans) {
+        for (const date of plan.weekoffDates || []) {
+          weekoffDateSet.add(moment(date).startOf("day").utc().format("YYYY-MM-DD"));
+        }
+      }
+
+      const weekoffConflicts = finalValidDates
+        .map((entry) => moment(entry.date).startOf("day").utc().format("YYYY-MM-DD"))
+        .filter((date) => weekoffDateSet.has(date));
+
+      if (weekoffConflicts.length > 0) {
+        return prepareErrorResponse(
+          req,
+          res,
+          req.t("leave.Cannot_apply_on_weekoff", { dates: [...new Set(weekoffConflicts)].join(", ") }),
+          StatusCodes.BAD_REQUEST
+        );
+      }
     }
 
     // Calculate totalDays
