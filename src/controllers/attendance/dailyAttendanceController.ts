@@ -225,16 +225,62 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           from: "guards",
           localField: "guardId",
           foreignField: "user",
-          as: "guard",
+          as: "guardUser",
         },
       },
-      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
       {
         $lookup: {
           from: "weekoffplans",
-          localField: "guard._id",
+          localField: "guardUser._id",
           foreignField: "guard",
           as: "weekoffPlans",
+        },
+      },
+      {
+        $addFields: {
+          isWeekoffDate: {
+            $gt: [
+              {
+                $size: {
+                  $filter: {
+                    input: {
+                      $reduce: {
+                        input: "$weekoffPlans",
+                        initialValue: [],
+                        in: {
+                          $concatArrays: [
+                            "$$value",
+                            { $ifNull: ["$$this.weekoffDates", []] },
+                          ],
+                        },
+                      },
+                    },
+                    as: "weekoffDate",
+                    cond: {
+                      $eq: [
+                        {
+                          $dateToString: {
+                            format: "%Y-%m-%d",
+                            date: "$$weekoffDate",
+                            timezone: "UTC",
+                          },
+                        },
+                        {
+                          $dateToString: {
+                            format: "%Y-%m-%d",
+                            date: "$date",
+                            timezone: "UTC",
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+              0,
+            ],
+          },
         },
       },
       {
@@ -242,7 +288,9 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           _id: 1,
           date: 1,
           status: 1,
-          autoAttendanceStatus: 1,
+          autoAttendanceStatus: {
+            $cond: ["$isWeekoffDate", 5, "$autoAttendanceStatus"],
+          },
           type: 1,
           notes: 1,
           effectiveMinutes: 1,
@@ -507,16 +555,62 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           from: "guards",
           localField: "guardId",
           foreignField: "user",
-          as: "guard",
+          as: "guardUser",
         },
       },
-      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
       {
         $lookup: {
           from: "weekoffplans",
-          localField: "guard._id",
+          localField: "guardUser._id",
           foreignField: "guard",
           as: "weekoffPlans",
+        },
+      },
+      {
+        $addFields: {
+          isWeekoffDate: {
+            $gt: [
+              {
+                $size: {
+                  $filter: {
+                    input: {
+                      $reduce: {
+                        input: "$weekoffPlans",
+                        initialValue: [],
+                        in: {
+                          $concatArrays: [
+                            "$$value",
+                            { $ifNull: ["$$this.weekoffDates", []] },
+                          ],
+                        },
+                      },
+                    },
+                    as: "weekoffDate",
+                    cond: {
+                      $eq: [
+                        {
+                          $dateToString: {
+                            format: "%Y-%m-%d",
+                            date: "$$weekoffDate",
+                            timezone: "UTC",
+                          },
+                        },
+                        {
+                          $dateToString: {
+                            format: "%Y-%m-%d",
+                            date: "$date",
+                            timezone: "UTC",
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+              0,
+            ],
+          },
         },
       },
       {
@@ -524,7 +618,9 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           _id: 1,
           date: 1,
           status: 1,
-          autoAttendanceStatus: 1,
+          autoAttendanceStatus: {
+            $cond: ["$isWeekoffDate", 5, "$autoAttendanceStatus"],
+          },
           type: 1,
           notes: 1,
           effectiveMinutes: 1,
@@ -735,16 +831,62 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           from: "guards",
           localField: "guardId",
           foreignField: "user",
-          as: "guard",
+          as: "guardUser",
         },
       },
-      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
       {
         $lookup: {
           from: "weekoffplans",
-          localField: "guard._id",
+          localField: "guardUser._id",
           foreignField: "guard",
           as: "weekoffPlans"
+        },
+      },
+      {
+        $addFields: {
+          isWeekoffDate: {
+            $gt: [
+              {
+                $size: {
+                  $filter: {
+                    input: {
+                      $reduce: {
+                        input: "$weekoffPlans",
+                        initialValue: [],
+                        in: {
+                          $concatArrays: [
+                            "$$value",
+                            { $ifNull: ["$$this.weekoffDates", []] },
+                          ],
+                        },
+                      },
+                    },
+                    as: "weekoffDate",
+                    cond: {
+                      $eq: [
+                        {
+                          $dateToString: {
+                            format: "%Y-%m-%d",
+                            date: "$$weekoffDate",
+                            timezone: "UTC",
+                          },
+                        },
+                        {
+                          $dateToString: {
+                            format: "%Y-%m-%d",
+                            date: "$date",
+                            timezone: "UTC",
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+              0,
+            ],
+          },
         },
       },
       {
@@ -752,7 +894,9 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           _id: 1,
           date: 1,
           status: 1,
-          autoAttendanceStatus: 1,
+          autoAttendanceStatus: {
+            $cond: ["$isWeekoffDate", 5, "$autoAttendanceStatus"],
+          },
           type: 1,
           checkIn: 1,
           checkOut: 1,

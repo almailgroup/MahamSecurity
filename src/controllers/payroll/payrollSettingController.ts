@@ -220,102 +220,125 @@ async function getAllPayrollSettings(req: Request, res: Response) {
           },
         },
       },
+      // Replace the $addFields for expectedMonths with this safe version:
       {
         $addFields: {
           expectedMonths: {
-            $let: {
-              vars: {
-                monthsArray: {
-                  $map: {
-                    input: {
-                      $range: [
-                        {
-                          $add: [
-                            { $multiply: [{ $year: "$joinDate" }, 12] },
-                            { $month: "$joinDate" },
-                          ],
-                        },
-                        {
-                          $let: {
-                            vars: {
-                              endDate: {
-                                $cond: [
-                                  {
-                                    $and: [
-                                      { $ifNull: ["$guardDetails.deletedAt", false] },
-                                      { $lt: ["$guardDetails.deletedAt", "$joinDate"] },
+            $cond: [
+              // ✅ Guard: if joinDate is null, skip the whole range calculation
+              { $eq: ["$joinDate", null] },
+              [],
+              {
+                $let: {
+                  vars: {
+                    monthsArray: {
+                      $map: {
+                        input: {
+                          $range: [
+                            {
+                              $add: [
+                                { $multiply: [{ $year: { $ifNull: ["$joinDate", new Date()] } }, 12] },
+                                { $month: { $ifNull: ["$joinDate", new Date()] } },
+                              ],
+                            },
+                            {
+                              $let: {
+                                vars: {
+                                  endDate: {
+                                    $cond: [
+                                      {
+                                        $and: [
+                                          { $ifNull: ["$guardDetails.deletedAt", false] },
+                                          {
+                                            $lt: [
+                                              "$guardDetails.deletedAt",
+                                              { $ifNull: ["$joinDate", new Date()] },
+                                            ],
+                                          },
+                                        ],
+                                      },
+                                      { $ifNull: ["$joinDate", new Date()] },
+                                      { $ifNull: ["$guardDetails.deletedAt", "$$NOW"] },
                                     ],
                                   },
-                                  "$joinDate",
-                                  { $ifNull: ["$guardDetails.deletedAt", "$$NOW"] },
-                                ],
+                                },
+                                in: {
+                                  $add: [
+                                    { $multiply: [{ $year: "$$endDate" }, 12] },
+                                    { $month: "$$endDate" },
+                                    1,
+                                  ],
+                                },
                               },
                             },
-                            in: {
-                              $add: [
-                                { $multiply: [{ $year: "$$endDate" }, 12] },
-                                { $month: "$$endDate" },
-                                1,
-                              ],
+                          ],
+                        },
+                        as: "m",
+                        in: {
+                          year: { $floor: { $divide: ["$$m", 12] } },
+                          month: {
+                            $let: {
+                              vars: { mod: { $mod: ["$$m", 12] } },
+                              in: { $cond: [{ $eq: ["$$mod", 0] }, 12, "$$mod"] },
                             },
                           },
                         },
-                      ],
-                    },
-                    as: "m",
-                    in: {
-                      year: { $floor: { $divide: ["$$m", 12] } },
-                      month: {
-                        $let: {
-                          vars: { mod: { $mod: ["$$m", 12] } },
-                          in: { $cond: [{ $eq: ["$$mod", 0] }, 12, "$$mod"] },
-                        },
                       },
-                    },
-                  },
-                },
-              },
-              in: {
-                $let: {
-                  vars: {
-                    lastMonthObj: {
-                      $arrayElemAt: [
-                        "$$monthsArray",
-                        { $subtract: [{ $size: "$$monthsArray" }, 1] },
-                      ],
                     },
                   },
                   in: {
-                    $cond: [
-                      {
-                        $and: [
-                          { $eq: ["$guardDetails.isDeleted", 1] },
-                          { $ne: ["$deletedDayOfMonth", null] },
-                          { $ne: ["$salarySetting.days", null] },
-                          { $lt: ["$deletedDayOfMonth", "$salarySetting.days"] },
-                          { $eq: [{ $year: "$guardDetails.deletedAt" }, "$$lastMonthObj.year"] },
-                          { $eq: [{ $month: "$guardDetails.deletedAt" }, "$$lastMonthObj.month"] },
-                        ],
+                    $let: {
+                      vars: {
+                        lastMonthObj: {
+                          $arrayElemAt: [
+                            "$$monthsArray",
+                            { $subtract: [{ $size: "$$monthsArray" }, 1] },
+                          ],
+                        },
                       },
-                      {
+                      in: {
                         $cond: [
-                          { $gt: [{ $size: "$$monthsArray" }, 1] },
                           {
-                            $slice: [
-                              "$$monthsArray",
-                              0,
-                              { $subtract: [{ $size: "$$monthsArray" }, 1] },
+                            $and: [
+                              { $eq: ["$guardDetails.isDeleted", 1] },
+                              { $ne: ["$deletedDayOfMonth", null] },
+                              { $ne: ["$salarySetting.days", null] },
+                              { $lt: ["$deletedDayOfMonth", "$salarySetting.days"] },
+                              {
+                                $eq: [
+                                  { $year: "$guardDetails.deletedAt" },
+                                  "$$lastMonthObj.year",
+                                ],
+                              },
+                              {
+                                $eq: [
+                                  { $month: "$guardDetails.deletedAt" },
+                                  "$$lastMonthObj.month",
+                                ],
+                              },
                             ],
                           },
-                          [],
+                          {
+                            $cond: [
+                              { $gt: [{ $size: "$$monthsArray" }, 1] },
+                              {
+                                $slice: [
+                                  "$$monthsArray",
+                                  0,
+                                  { $subtract: [{ $size: "$$monthsArray" }, 1] },
+                                ],
+                              },
+                              [],
+                            ],
+                          },
+                          "$$monthsArray",
                         ],
                       },
-                      "$$monthsArray",
-                    ],
+                    },
                   },
                 },
               },
-            },
+            ],
           },
         },
       },
