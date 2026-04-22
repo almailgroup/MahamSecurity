@@ -138,6 +138,9 @@
     "date_of_birth_invalid": "Ungültiges Datumsformat für Geburtsdatum.",
     "guard_type_id_invalid": "Ungültige Wächtertyp-ID.",
     "join_date_invalid": "Ungültiges Datumsformat für Eintrittsdatum.",
+    "weekoff_year_required": "Jahr ist erforderlich.",
+    "weekoff_year_number": "Jahr muss eine Zahl sein.",
+    "weekoff_date_invalid": "Ungültiges Datum für freien Tag.",
     "title_alpha_only": "Titel darf nur Buchstaben enthalten.",
     "name_no_special_characters": "Name darf keine Sonderzeichen enthalten.",
     "language_required": "Sprache ist erforderlich.",
@@ -741,7 +744,8 @@
     "Approve_successful": "Urlaubsantrag erfolgreich genehmigt.",
     "Reject_successful": "Urlaubsantrag erfolgreich abgelehnt.",
     "leave_pending_error": "Es liegt ein ausstehender Urlaubsantrag für diesen Monat vor. Bitte genehmigen oder lehnen Sie ihn ab, bevor Sie das Gehalt freigeben.",
-    "No_valid_leave_days": "Der Urlaubsantrag enthält arbeitsfreie Tage."
+    "No_valid_leave_days": "Der Urlaubsantrag enthält arbeitsfreie Tage.",
+    "Cannot_apply_on_weekoff": "Urlaub kann für folgende freie Tage nicht beantragt werden: {{dates}}."
   },
   "attendance": {
     "No_active_scheduling": "Planung nicht gefunden.",

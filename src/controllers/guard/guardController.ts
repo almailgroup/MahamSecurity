@@ -34,6 +34,7 @@ import { PayrollSetting } from "../../models/payrollSettingModel";
 import moment from "moment";
 import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
+import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -119,7 +120,8 @@ async function createGuard(req: Request, res: Response) {
       guardNumber,
     };
 
-    await Guard.create(guardPayload);
+    const createdGuard = await Guard.create(guardPayload);
+    await upsertYearWiseWeekoffPlans(createdGuard._id, req.body.weekoffDates);
 
     const payrollDefaults = {
       guard: user._id,
@@ -282,6 +284,14 @@ async function getAllGuards(req: Request, res: Response) {
           ],
         },
       },
+      {
+        $lookup: {
+          from: "weekoffplans",
+          localField: "guard._id",
+          foreignField: "guard",
+          as: "weekoffPlans",
+        },
+      },
 
       // Pagination and formatting
       {
@@ -319,6 +329,7 @@ async function getAllGuards(req: Request, res: Response) {
                     cond: { $eq: ["$$doc.isDeleted", 0] },
                   },
                 },
+                weekoffPlans: 1,
               },
             },
           ],
@@ -477,6 +488,15 @@ async function getGuardById(req: Request, res: Response) {
       },
       { $unwind: { path: "$city", preserveNullAndEmptyArrays: true } },
 
+      {
+        $lookup: {
+          from: "weekoffplans",
+          localField: "guard._id",
+          foreignField: "guard",
+          as: "weekoffPlansRaw",
+        },
+      },
+
       // Project final fields
       {
         $project: {
@@ -513,6 +533,30 @@ async function getGuardById(req: Request, res: Response) {
             title: "$guardType.title",
           },
           guardDocuments: 1,
+          weekoffDates: {
+            $map: {
+              input: "$weekoffPlansRaw",
+              as: "p",
+              in: {
+                year: "$$p.year",
+                weekoffDates: {
+                  $map: {
+                    input: {
+                      $cond: {
+                        if: { $isArray: "$$p.weekoffDates" },
+                        then: "$$p.weekoffDates",
+                        else: [] as unknown as Date[],
+                      },
+                    },
+                    as: "d",
+                    in: {
+                      $dateToString: { format: "%Y-%m-%d", date: "$$d", timezone: "UTC" },
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
       },
     ];
@@ -557,6 +601,7 @@ async function updateGuard(req: Request, res: Response) {
       guardDocument,
       removeDocument,
       notes,
+      weekoffDates,
     } = req.body;
 
     const trimmedName = name?.trim();
@@ -635,6 +680,13 @@ async function updateGuard(req: Request, res: Response) {
       User.findByIdAndUpdate(guardId, { $set: userUpdateData }),
       Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true }),
     ]);
+
+    if (weekoffDates !== undefined) {
+      const guardDoc = await Guard.findOne({ user: guardId }, { _id: 1 }).lean();
+      if (guardDoc?._id) {
+        await upsertYearWiseWeekoffPlans(guardDoc._id, weekoffDates);
+      }
+    }
 
     // Check for logout condition
     const mobileChanged = mobile && mobile !== originalMobile;

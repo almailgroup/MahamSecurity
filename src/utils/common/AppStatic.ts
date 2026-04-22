@@ -31,6 +31,7 @@ const modelConstants = {
   AttendanceModel: "Attendance",
   LeaveModel: "Leave",
   DailyAttendance: "DailyAttendance",
+  WeekoffPlanModel: "WeekoffPlan",
   SosModel: "Sos",
   NotificationModel: "Notification",
   SupportTicketModel: "SupportTicket",

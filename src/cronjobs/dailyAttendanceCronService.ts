@@ -9,6 +9,7 @@ import { DailyAttendance } from "../models/dailyAttendanceModel";
 import { User } from "../models/userModel";
 import moment from "moment";
 import { Salary } from "../models/salaryModel";
+import { isGuardProfileWeekoffOnDate } from "../utils/helper/weekoffPlanHelper";
 
 const calculateBackfillDaysAfterSalaryMonth = async (
   guardId: string,
@@ -36,7 +37,7 @@ export const generateDailyAttendanceRecords = async (fromDate?: Date, toDate?: D
     const end = moment(toDate || start)
       .endOf("day")
       .utc();
-
+    console.log("end", end);
     const dateList: moment.Moment[] = [];
     const current = start.clone();
 
@@ -73,12 +74,12 @@ export const generateDailyAttendanceRecords = async (fromDate?: Date, toDate?: D
         });
 
         // Get availability settings for the company
-        const availabilitySetting = await AvailabilitySetting.findOne({
-          user: company._id,
-        });
+        // const availabilitySetting = await AvailabilitySetting.findOne({
+        //   user: company._id,
+        // });
 
-        const todayDayNumber = moment(today).day(); // 0-6
-        const isCompanyAvailable = availabilitySetting?.days.includes(todayDayNumber) || false;
+        // const todayDayNumber = moment(today).day(); // 0-6
+        // const isCompanyAvailable = availabilitySetting?.days.includes(todayDayNumber) || false;
 
         // Process guards in batches of 100
         const batchSize = 100;
@@ -167,6 +168,9 @@ export const generateDailyAttendanceRecords = async (fromDate?: Date, toDate?: D
                 isCancel: 1,
                 isDeleted: 0,
               });
+
+              const onWeekoff = await isGuardProfileWeekoffOnDate(guardDetails._id, date);
+              const isCompanyAvailable = !onWeekoff;
 
               // Determine attendance status
               const status = determineAttendanceStatus(

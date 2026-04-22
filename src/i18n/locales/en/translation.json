@@ -156,6 +156,9 @@
     "date_of_birth_invalid": "Invalid date format for dateOfBirth",
     "guard_type_id_invalid": "Invalid guard type id.",
     "join_date_invalid": "Invalid date format for joinDate",
+    "weekoff_year_required": "Year is required.",
+    "weekoff_year_number": "Year must be a number.",
+    "weekoff_date_invalid": "Invalid week off date.",
     "title_alpha_only": "Title must contain only alphabetic characters.",
     "name_no_special_characters": "Name must not contain special characters.",
     "language_required": "Language is required.",
@@ -759,7 +762,8 @@
     "Approve_successful": "Leave request approved successfully.",
     "Reject_successful": "Leave request rejected successfully.",
     "leave_pending_error": "There is a pending leave request for this month. Please approve or reject it before releasing salary.",
-    "No_valid_leave_days": "Leave Request includes non-working days."
+    "No_valid_leave_days": "Leave Request includes non-working days.",
+    "Cannot_apply_on_weekoff": "Cannot apply leave on week off date(s): {{dates}}."
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",

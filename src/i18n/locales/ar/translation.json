@@ -156,6 +156,9 @@
     "date_of_birth_invalid": "صيغة تاريخ الميلاد غير صحيحة",
     "guard_type_id_invalid": "معرّف نوع الحارس غير صالح.",
     "join_date_invalid": "صيغة تاريخ الالتحاق غير صحيحة",
+    "weekoff_year_required": "السنة مطلوبة.",
+    "weekoff_year_number": "السنة يجب أن تكون رقماً.",
+    "weekoff_date_invalid": "تاريخ الإجازة الأسبوعية غير صالح.",
     "title_alpha_only": "العنوان يجب أن يحتوي على حروف فقط.",
     "name_no_special_characters": "الاسم يجب ألا يحتوي على رموز خاصة.",
     "language_required": "اللغة مطلوبة.",
@@ -759,7 +762,8 @@
     "Approve_successful": "تمت الموافقة على طلب الإجازة بنجاح",
     "Reject_successful": "تم رفض طلب الإجازة بنجاح",
     "leave_pending_error": "في طلب إجازة معلق لهالشهر، وافق أو ارفض قبل صرف الراتب",
-    "No_valid_leave_days": "طلب الإجازة يتضمن أيام غير عمل"
+    "No_valid_leave_days": "طلب الإجازة يتضمن أيام غير عمل",
+    "Cannot_apply_on_weekoff": "لا يمكن تقديم إجازة في تواريخ يوم الإجازة الأسبوعية: {{dates}}."
   },
   "attendance": {
     "No_active_scheduling": "الجدولة غير موجودة",
