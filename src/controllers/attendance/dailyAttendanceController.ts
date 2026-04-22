@@ -684,7 +684,8 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
     const startDate = fromDate
       ? moment(fromDate).startOf("day").utc().toDate()
       : moment(endDate).subtract(30, "days").startOf("day").utc().toDate();
-
+    console.log({endDate, startDate,fromDate, toDate});
+    console.log(moment(toDate));
     const matchStage: any = {
       guardId: new Types.ObjectId(guardId),
       date: { $gte: startDate, $lte: endDate },
