@@ -488,6 +488,15 @@ async function getGuardById(req: Request, res: Response) {
       },
       { $unwind: { path: "$city", preserveNullAndEmptyArrays: true } },
 
+      {
+        $lookup: {
+          from: "weekoffplans",
+          localField: "guard._id",
+          foreignField: "guard",
+          as: "weekoffPlansRaw",
+        },
+      },
+
       // Project final fields
       {
         $project: {
@@ -524,6 +533,30 @@ async function getGuardById(req: Request, res: Response) {
             title: "$guardType.title",
           },
           guardDocuments: 1,
+          weekoffDates: {
+            $map: {
+              input: "$weekoffPlansRaw",
+              as: "p",
+              in: {
+                year: "$$p.year",
+                weekoffDates: {
+                  $map: {
+                    input: {
+                      $cond: {
+                        if: { $isArray: "$$p.weekoffDates" },
+                        then: "$$p.weekoffDates",
+                        else: [] as unknown as Date[],
+                      },
+                    },
+                    as: "d",
+                    in: {
+                      $dateToString: { format: "%Y-%m-%d", date: "$$d", timezone: "UTC" },
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
       },
     ];
