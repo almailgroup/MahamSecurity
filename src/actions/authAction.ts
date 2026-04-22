@@ -1,6 +1,7 @@
 "use server";
 
 import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import type { YearWiseWeekoffPayload } from "@/lib/weekoffDates";
 import { createAxiosPrivate } from "@/security/useAxios";
 import { cookies } from "next/headers";
 import { deleteCookies } from "./common";
@@ -601,6 +602,8 @@ export interface AddGuardPayload {
     countryId: string;
     stateId: string;
     cityId: string;
+    /** Year-wise ISO dates (YYYY-MM-DD); optional on create */
+    weekoffDates?: YearWiseWeekoffPayload[];
 }
 
 export async function addGuardApi(payload: AddGuardPayload) {
@@ -627,18 +630,17 @@ export interface UpdateGuardPayload {
     dateOfBirth: Date | null;
     height: string;
     weight: string;
-    //   language: string;
-    guard: string;
+    /** Legacy form field; not required by API */
+    guard?: unknown;
     guardType: string;
     joinDate: Date | null;
-    //   street: string;
     city: string;
     state: string;
     country: string;
-    //   zipcode: string;
     address: string;
     notes: string;
-    guardDocument: any[]; // you can replace `any` with a specific file/document type
+    guardDocument: any[];
+    removeDocument?: string[];
     location: {
         type: "Point";
         coordinates: [number, number];
@@ -646,6 +648,8 @@ export interface UpdateGuardPayload {
     countryId: string;
     stateId: string;
     cityId: string;
+    guardId?: string;
+    weekoffDates?: YearWiseWeekoffPayload[];
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {

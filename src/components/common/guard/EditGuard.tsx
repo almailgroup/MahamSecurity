@@ -31,6 +31,8 @@ import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
 import { updateGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { buildWeekoffPayload, flattenWeekoffFromApi } from "@/lib/weekoffDates";
+import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 import React, { useRef } from "react";
@@ -162,7 +164,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldError("joinDate", ""); // Clear error when date is selected or cleared
     };
 
-    const formik = useFormik({
+    const formik = useFormik<UpdateGuardPayload & { weekoffDateKeys: string[] }>({
         enableReinitialize: true,
         initialValues: {
             guardId: guardData?._id ?? "",
@@ -187,6 +189,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             countryId: guardData?.countryId ?? "",
             stateId: guardData?.stateId ?? "",
             cityId: guardData?.cityId ?? "",
+            weekoffDateKeys: flattenWeekoffFromApi(
+                (guardData as { weekoffDates?: { year: number; weekoffDates: string[] }[] } | undefined)?.weekoffDates
+            ),
         },
         validateOnBlur: false,
         validate: createZodValidator(updateGuardSchema),
@@ -220,20 +225,23 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { guard, ...restValues } = values;
+                const { guard, weekoffDateKeys, ...restValues } = values;
 
-                // FIX 1: Ensure we get the actual names for country, state, and city
                 const countryName = getCountryName(values.countryId);
                 const stateName = getStateName(values.stateId);
                 const cityName = getCityName(values.cityId);
 
                 const payload: UpdateGuardPayload = {
-                    ...values,
-                    // Make sure to include the actual names
+                    ...restValues,
                     country: countryName,
                     state: stateName,
                     city: cityName,
                     guardDocument: [...uploadedFileObjects],
+                    weekoffDates: buildWeekoffPayload(
+                        weekoffDateKeys,
+                        (guardData as { weekoffDates?: { year: number; weekoffDates: string[] }[] } | undefined)
+                            ?.weekoffDates
+                    ),
                 };
                 await editGuard(payload);
             } catch (error) {
@@ -659,6 +667,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             />
 
                                             <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
+                                        </div>
+
+                                        <div className="col-span-2">
+                                            <WeekoffDatesField
+                                                value={values.weekoffDateKeys}
+                                                onChange={(next) => setFieldValue("weekoffDateKeys", next)}
+                                                t={t}
+                                            />
                                         </div>
 
                                         {/* Location */}

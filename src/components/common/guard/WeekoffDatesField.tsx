@@ -1,0 +1,265 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useParams } from "next/navigation";
+import { format } from "date-fns";
+import { ar, enUS } from "date-fns/locale";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight, CalendarDays, X } from "lucide-react";
+import { formatIsoDateDisplay } from "@/lib/weekoffDates";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { cn } from "@/lib/utils";
+
+function getMonthCells(year: number, monthIndex: number): ({ day: number; key: string } | null)[] {
+  const first = new Date(year, monthIndex, 1);
+  const startPad = first.getDay();
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const cells: ({ day: number; key: string } | null)[] = [];
+  for (let i = 0; i < startPad; i++) {
+    cells.push(null);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    cells.push({ day: d, key });
+  }
+  return cells;
+}
+
+export type WeekoffDatesFieldProps = {
+  value: string[];
+  onChange: (next: string[]) => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+};
+
+export function WeekoffDatesField({ value, onChange, t }: WeekoffDatesFieldProps) {
+  const params = useParams() as { lng?: string };
+  const lng = params?.lng ?? "en";
+  const locale = lng === "ar" ? ar : enUS;
+
+  const monthLabels = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, monthIndex) =>
+        format(new Date(2000, monthIndex, 1), "LLLL", { locale })
+      ),
+    [locale]
+  );
+
+  const weekDayLabels = useMemo(() => {
+    const refSunday = new Date(2024, 0, 7);
+    const labels: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(refSunday);
+      day.setDate(refSunday.getDate() + i);
+      labels.push(format(day, "EEE", { locale }));
+    }
+    return labels;
+  }, [locale]);
+
+  const selected = useMemo(() => new Set(value), [value]);
+  const [open, setOpen] = useState(false);
+  const [displayYear, setDisplayYear] = useState(() => new Date().getFullYear());
+
+  const sortedList = useMemo(() => [...value].sort(), [value]);
+
+  const toggleKey = (key: string) => {
+    const next = new Set(selected);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    const sorted: string[] = [];
+    next.forEach((k) => sorted.push(k));
+    sorted.sort();
+    onChange(sorted);
+  };
+
+  const clearAll = () => onChange([]);
+
+  const removeDate = (iso: string) => {
+    const next = value.filter((k) => k !== iso);
+    next.sort();
+    onChange(next);
+  };
+
+  return (
+    <div className="w-full space-y-2">
+      <label className="block text-md">{t("guard_module.weekoff_dates")}</label>
+      <p className="text-xs text-muted-foreground">{t("guard_module.weekoff_dates_hint")}</p>
+
+      <Button
+        type="button"
+        variant="outline"
+        className={cn(
+          "w-full justify-start gap-2 h-auto min-h-10 py-2 px-3 text-left font-normal",
+          "hover:bg-background hover:text-foreground dark:hover:bg-card/60"
+        )}
+        onClick={() => {
+          const yFromSelection = value.length
+            ? Math.min(...value.map((k) => parseInt(k.slice(0, 4), 10)))
+            : new Date().getFullYear();
+          setDisplayYear(Number.isFinite(yFromSelection) ? yFromSelection : new Date().getFullYear());
+          setOpen(true);
+        }}
+      >
+        <CalendarDays className="h-4 w-4 shrink-0 text-primary" />
+        <span className="truncate">
+          {value.length === 0
+            ? t("guard_module.weekoff_pick_dates")
+            : t("guard_module.weekoff_selected_count", { count: value.length })}
+        </span>
+      </Button>
+
+      {sortedList.length > 0 && (
+        <ul
+          className={cn(
+            "flex flex-wrap gap-2.5 rounded-xl border border-border/80 p-3 text-sm",
+            "bg-card shadow-sm ring-1 ring-black/[0.04]",
+            "dark:border-border dark:bg-muted/30 dark:shadow-none dark:ring-white/[0.06]"
+          )}
+        >
+          {sortedList.map((iso) => (
+            <li
+              key={iso}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg pl-2.5 pr-1 py-1.5",
+                "border border-border/70 bg-muted/10 text-foreground",
+                "dark:border-border/80 dark:bg-background/40"
+              )}
+            >
+              <span
+                className={cn("text-foreground", lng !== "ar" && "tabular-nums")}
+                dir={lng === "ar" ? "rtl" : "ltr"}
+              >
+                {formatIsoDateDisplay(iso, lng)}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  removeDate(iso);
+                }}
+                className={cn(
+                  "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md",
+                  "text-muted-foreground hover:bg-transparent hover:text-muted-foreground",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                )}
+                aria-label={t("guard_module.weekoff_remove_date")}
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          dir={lng === "ar" ? "rtl" : "ltr"}
+          className="max-w-[min(96vw,1100px)] max-h-[90vh] overflow-y-auto gap-0 p-0"
+        >
+          <DialogHeader className="p-6 pb-2 space-y-4 border-b border-border">
+            <div className="flex items-center justify-center gap-4">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-md"
+                className={cn(
+                  "shrink-0",
+                  "hover:bg-background hover:text-foreground dark:hover:bg-card/60"
+                )}
+                onClick={() => setDisplayYear((y) => y - 1)}
+                aria-label="Previous year"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <DialogTitle
+                className="text-2xl font-semibold tracking-tight text-center flex-1"
+                dir="ltr"
+              >
+                {lng === "ar" ? convertToArabicNumerals(String(displayYear), "ar") : displayYear}
+              </DialogTitle>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-md"
+                className={cn(
+                  "shrink-0",
+                  "hover:bg-background hover:text-foreground dark:hover:bg-card/60"
+                )}
+                onClick={() => setDisplayYear((y) => y + 1)}
+                aria-label="Next year"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </DialogHeader>
+
+          <div className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8">
+            {monthLabels.map((monthName, monthIndex) => {
+              const cells = getMonthCells(displayYear, monthIndex);
+              return (
+                <div key={`m-${monthIndex}`} className="min-w-0">
+                  <h3
+                    className={cn(
+                      "text-center text-xs font-semibold text-primary mb-2 border-b border-border pb-1",
+                      lng !== "ar" && "uppercase tracking-wide"
+                    )}
+                  >
+                    {monthName}
+                  </h3>
+                  <div className="grid grid-cols-7 gap-0.5 text-[10px] sm:text-xs">
+                    {weekDayLabels.map((d, wi) => (
+                      <div
+                        key={`wd-${wi}`}
+                        className="text-center text-muted-foreground font-medium py-0.5"
+                      >
+                        {d}
+                      </div>
+                    ))}
+                    {cells.map((cell, idx) =>
+                      cell ? (
+                        <button
+                          key={cell.key}
+                          type="button"
+                          onClick={() => toggleKey(cell.key)}
+                          dir="ltr"
+                          className={cn(
+                            "aspect-square max-h-8 rounded-sm text-xs",
+                            selected.has(cell.key)
+                              ? "bg-primary text-primary-foreground font-semibold"
+                              : "text-foreground hover:bg-transparent"
+                          )}
+                        >
+                          {lng === "ar"
+                            ? convertToArabicNumerals(String(cell.day), "ar")
+                            : cell.day}
+                        </button>
+                      ) : (
+                        <span key={`pad-${monthIndex}-${idx}`} className="max-h-8" />
+                      )
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <DialogFooter className="flex-row justify-between sm:justify-between gap-2 p-4 border-t border-border bg-muted/20">
+            <Button type="button" variant="ghost" onClick={clearAll}>
+              {t("guard_module.weekoff_clear_all")}
+            </Button>
+            <Button type="button" onClick={() => setOpen(false)}>
+              {t("guard_module.weekoff_done")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

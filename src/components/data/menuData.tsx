@@ -491,6 +491,7 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("settings/attendance-days-setting"),
               icon: <SettingsIcon className="size-5" />,
               submenus: [
+                /* Availability Settings — submenu hidden from sidebar; uncomment to show again
                 ...([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.SUPERVISOR].includes(adminData.userType) &&
                     permissions.includes("availability_setting_view"))
@@ -502,6 +503,7 @@ export function useMenuList(pathname: string): Group[] {
                     },
                   ]
                   : []),
+                */
                 ...([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.SUPERVISOR].includes(adminData.userType) &&
                     permissions.includes("holiday_setting_view"))

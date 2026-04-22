@@ -30,6 +30,8 @@ import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { addGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { buildWeekoffPayload } from "@/lib/weekoffDates";
+import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import FileUploader from "@/components/ui/FileUploader";
@@ -105,7 +107,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    const formik = useFormik<AddGuardPayload>({
+    const formik = useFormik<AddGuardPayload & { weekoffDateKeys: string[] }>({
         enableReinitialize: true,
 
         initialValues: {
@@ -136,6 +138,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             countryId: "",
             stateId: "",
             cityId: "",
+            weekoffDateKeys: [],
         },
 
         validateOnBlur: false,
@@ -169,13 +172,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                // Attach the uploaded file paths to the values object
-                const payload = {
-                    ...values,
-                    guardDocument: uploadedFileObjects, // or any key your API expects
+                const { weekoffDateKeys, ...rest } = values;
+                const weekoffDates = buildWeekoffPayload(weekoffDateKeys, undefined);
+                const payload: AddGuardPayload = {
+                    ...rest,
+                    guardDocument: uploadedFileObjects,
+                    ...(weekoffDates.length > 0 ? { weekoffDates } : {}),
                 };
 
-                // Call the mutation with updated data
                 await addGuard(payload);
             } catch {
                 setBtnLoading(false);
@@ -728,6 +732,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     />
 
                                     <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
+                                </div>
+
+                                <div className="col-span-2">
+                                    <WeekoffDatesField
+                                        value={values.weekoffDateKeys}
+                                        onChange={(next) => setFieldValue("weekoffDateKeys", next)}
+                                        t={t}
+                                    />
                                 </div>
 
                                 <div>
