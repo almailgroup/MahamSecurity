@@ -21,13 +21,13 @@ export function normalizeYearWiseWeekoffPlans(
     }
 
     const normalizedDates = [...new Set(entry.weekoffDates)].map((date: string) => {
-      const d = moment(date).startOf("day").utc().toDate();
+      const d = moment(date).startOf("day").toDate()
       if (isNaN(d.getTime())) {
         throw new Error(`Invalid date format: ${date}`);
       }
-      if (d.getUTCFullYear() !== entry.year) {
-        throw new Error("Each weekoff date must belong to its year");
-      }
+      // if (d.getUTCFullYear() !== entry.year) {
+      //   throw new Error("Each weekoff date must belong to its year");
+      // }
       return d;
     });
 
