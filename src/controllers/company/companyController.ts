@@ -31,7 +31,7 @@ dotenv.config();
 // Create Company
 export const createCompany = async (req: Request, res: Response) => {
     try {
-        const { name, cmpName, email, password, mobile, packageId, expiryDate } = req.body;
+        const { name, cmpName, email, password, mobile, packageId, expiryDate, attendanceTimezone } = req.body;
         // Validate packageId
         const packageExists = await Package.findById(packageId);
         if (!packageExists)
@@ -94,6 +94,7 @@ export const createCompany = async (req: Request, res: Response) => {
             {
                 $set: {
                     companyName: cmpName,
+                    attendanceTimezone: attendanceTimezone || "UTC", // Default timezone for new companies
                 },
             },
             { new: true, upsert: true, runValidators: true }
@@ -224,7 +225,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
 // Update Company
 export const updateCompany = async (req: Request, res: Response) => {
     try {
-        const { userId, name, email, cmpName, mobile, password, packageId, expiryDate } = req.body;
+        const { userId, name, email, cmpName, mobile, password, packageId, expiryDate, attendanceTimezone } = req.body;
 
         if (!userId || !mongoose.Types.ObjectId.isValid(userId))
             return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -360,6 +361,7 @@ export const updateCompany = async (req: Request, res: Response) => {
             {
                 $set: {
                     companyName: cmpName,
+                    ...(attendanceTimezone !== undefined && { attendanceTimezone: attendanceTimezone }),
                 },
             },
             { new: true, upsert: true, runValidators: true }
@@ -523,6 +525,105 @@ export const createGeneralSetting = async (req: Request, res: Response) => {
     }
 };
 
+const getTimezoneFromCountry = (countryName: string): string => {
+    const countryTimezoneMap: Record<string, string> = {
+        // Asia
+        'India': 'Asia/Kolkata',
+        'Pakistan': 'Asia/Karachi',
+        'Bangladesh': 'Asia/Dhaka',
+        'Sri Lanka': 'Asia/Colombo',
+        'Nepal': 'Asia/Kathmandu',
+        'Bhutan': 'Asia/Thimphu',
+        'Maldives': 'Indian/Maldives',
+        'China': 'Asia/Shanghai',
+        'Japan': 'Asia/Tokyo',
+        'South Korea': 'Asia/Seoul',
+        'Singapore': 'Asia/Singapore',
+        'Malaysia': 'Asia/Kuala_Lumpur',
+        'Indonesia': 'Asia/Jakarta',
+        'Thailand': 'Asia/Bangkok',
+        'Vietnam': 'Asia/Ho_Chi_Minh',
+        'Philippines': 'Asia/Manila',
+        'Myanmar': 'Asia/Yangon',
+        'Cambodia': 'Asia/Phnom_Penh',
+        'Laos': 'Asia/Vientiane',
+        'Brunei': 'Asia/Brunei',
+
+        // Middle East
+        'Saudi Arabia': 'Asia/Riyadh',
+        'UAE': 'Asia/Dubai',
+        'United Arab Emirates': 'Asia/Dubai',
+        'Qatar': 'Asia/Qatar',
+        'Kuwait': 'Asia/Kuwait',
+        'Bahrain': 'Asia/Bahrain',
+        'Oman': 'Asia/Muscat',
+        'Jordan': 'Asia/Amman',
+        'Lebanon': 'Asia/Beirut',
+        'Israel': 'Asia/Jerusalem',
+        'Turkey': 'Europe/Istanbul',
+        'Iran': 'Asia/Tehran',
+        'Iraq': 'Asia/Baghdad',
+        'Syria': 'Asia/Damascus',
+        'Yemen': 'Asia/Aden',
+
+        // Europe
+        'United Kingdom': 'Europe/London',
+        'Germany': 'Europe/Berlin',
+        'France': 'Europe/Paris',
+        'Italy': 'Europe/Rome',
+        'Spain': 'Europe/Madrid',
+        'Netherlands': 'Europe/Amsterdam',
+        'Belgium': 'Europe/Brussels',
+        'Switzerland': 'Europe/Zurich',
+        'Austria': 'Europe/Vienna',
+        'Sweden': 'Europe/Stockholm',
+        'Norway': 'Europe/Oslo',
+        'Denmark': 'Europe/Copenhagen',
+        'Finland': 'Europe/Helsinki',
+        'Poland': 'Europe/Warsaw',
+        'Russia': 'Europe/Moscow',
+
+        // North America
+        'United States': 'America/New_York',
+        'Canada': 'America/Toronto',
+        'Mexico': 'America/Mexico_City',
+
+        // South America
+        'Brazil': 'America/Sao_Paulo',
+        'Argentina': 'America/Argentina/Buenos_Aires',
+        'Chile': 'America/Santiago',
+        'Colombia': 'America/Bogota',
+        'Peru': 'America/Lima',
+
+        // Africa
+        'South Africa': 'Africa/Johannesburg',
+        'Egypt': 'Africa/Cairo',
+        'Nigeria': 'Africa/Lagos',
+        'Kenya': 'Africa/Nairobi',
+        'Ghana': 'Africa/Accra',
+        'Morocco': 'Africa/Casablanca',
+        'Tunisia': 'Africa/Tunis',
+        'Algeria': 'Africa/Algiers',
+
+        // Oceania
+        'Australia': 'Australia/Sydney',
+        'New Zealand': 'Pacific/Auckland',
+
+        // Default fallback
+        'default': 'UTC'
+    };
+
+    // Case-insensitive lookup
+    const normalizedCountry = countryName?.trim()?.toLowerCase();
+    for (const [country, timezone] of Object.entries(countryTimezoneMap)) {
+        if (country.toLowerCase() === normalizedCountry) {
+            return timezone;
+        }
+    }
+
+    return countryTimezoneMap.default;
+};
+
 export const createCompanySettigs = async (req: Request, res: Response) => {
     try {
         // const userId = (req.user as UserPayload)._id;
@@ -540,32 +641,46 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
             cityId,
             clientNumberPrefix,
             logo,
+            attendanceTimezone,
         } = req.body;
         const findData = await Company.findOne({ company: companyId });
         if (countryId) await countriesController.getCountryById(countryId);
         if (stateId) await countriesController.getStateById(countryId, stateId);
         if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
 
+        // Auto-determine timezone based on country if not provided
+        let finalAttendanceTimezone = attendanceTimezone;
+        if (!attendanceTimezone && countryId) {
+            const countryData = await countriesController.getCountryById(countryId);
+            finalAttendanceTimezone = getTimezoneFromCountry(countryData.name);
+        }
+
+        const setDoc: Record<string, unknown> = {
+            companyName,
+            address: {
+                fullAddress: address,
+                city,
+                state,
+                country,
+                street,
+                zipCode: zipcode,
+            },
+            countryId: countryId || null,
+            stateId: stateId || null,
+            cityId: cityId || null,
+            clientNumberPrefix,
+            logo,
+        };
+        if (finalAttendanceTimezone !== undefined) {
+            setDoc.attendanceTimezone =
+                typeof finalAttendanceTimezone === "string" && finalAttendanceTimezone.trim()
+                    ? finalAttendanceTimezone.trim()
+                    : null;
+        }
+
         const update = await Company.findOneAndUpdate(
             { company: companyId, isDeleted: 0 },
-            {
-                $set: {
-                    companyName,
-                    address: {
-                        fullAddress: address,
-                        city,
-                        state,
-                        country,
-                        street,
-                        zipCode: zipcode,
-                    },
-                    countryId: countryId || null,
-                    stateId: stateId || null,
-                    cityId: cityId || null,
-                    clientNumberPrefix,
-                    logo,
-                },
-            },
+            { $set: setDoc },
             { new: true, upsert: true, runValidators: true }
         );
 

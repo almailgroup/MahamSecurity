@@ -1,4 +1,4 @@
-import moment from "moment";
+import moment from "moment-timezone";
 import mongoose from "mongoose";
 import { Guard } from "../../models/guardModel";
 import { WeekoffPlan } from "../../models/weekoffPlanModel";
@@ -61,16 +61,24 @@ export async function upsertYearWiseWeekoffPlans(
 
 const utcCalendarDayKey = (d: Date): string => moment.utc(d).format("YYYY-MM-DD");
 
+const calendarDayKeyInZone = (d: Date, timeZone: string): string =>
+  moment.tz(moment(d).valueOf(), timeZone).format("YYYY-MM-DD");
+
 /**
  * Guard profile document _id (Guard collection), not User id.
- * Compares UTC calendar day to stored weekoffDates (UTC).
+ * With `timeZone`, compares calendar day in that zone (matches company local attendance dates).
+ * Without it, uses UTC calendar day (legacy).
  */
 export async function isGuardProfileWeekoffOnDate(
   guardProfileId: mongoose.Types.ObjectId,
-  date: Date
+  date: Date,
+  timeZone?: string
 ): Promise<boolean> {
-  const year = moment.utc(date).year();
-  const dayKey = utcCalendarDayKey(date);
+  const zone = timeZone && moment.tz.zone(timeZone) ? timeZone : undefined;
+  const dayKey = zone ? calendarDayKeyInZone(date, zone) : utcCalendarDayKey(date);
+  const year = zone
+    ? moment.tz(moment(date).valueOf(), zone).year()
+    : moment.utc(date).year();
 
   const plan = await WeekoffPlan.findOne({ guard: guardProfileId, year })
     .select("weekoffDates")
@@ -78,13 +86,19 @@ export async function isGuardProfileWeekoffOnDate(
 
   if (!plan?.weekoffDates?.length) return false;
 
-  return plan.weekoffDates.some((wd) => utcCalendarDayKey(new Date(wd)) === dayKey);
+  return plan.weekoffDates.some((wd) => {
+    const wdKey = zone
+      ? calendarDayKeyInZone(new Date(wd), zone)
+      : utcCalendarDayKey(new Date(wd));
+    return wdKey === dayKey;
+  });
 }
 
 /** Resolves User id → Guard profile, then weekoff plan. */
 export async function isGuardUserWeekoffOnDate(
   guardUserId: mongoose.Types.ObjectId | mongoose.Schema.Types.ObjectId | string,
-  date: Date
+  date: Date,
+  timeZone?: string
 ): Promise<boolean> {
   const userObjectId =
     typeof guardUserId === "string"
@@ -92,5 +106,5 @@ export async function isGuardUserWeekoffOnDate(
       : new mongoose.Types.ObjectId(String(guardUserId));
   const guardDoc = await Guard.findOne({ user: userObjectId }, { _id: 1 }).lean();
   if (!guardDoc?._id) return false;
-  return isGuardProfileWeekoffOnDate(guardDoc._id, date);
+  return isGuardProfileWeekoffOnDate(guardDoc._id, date, timeZone);
 }

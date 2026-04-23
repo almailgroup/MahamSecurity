@@ -5,7 +5,7 @@ import {
     LeaveDurationType,
     LeaveStatus,
 } from "../../utils/enum";
-import moment from "moment";
+import moment from "moment-timezone";
 import { Scheduling } from "../../models/schedulingModel";
 import mongoose from "mongoose";
 import { Attendance } from "../../models/attendanceModel";
@@ -13,17 +13,23 @@ import { HolidaySetting } from "../../models/holidaySettingModel";
 import { Leave } from "../../models/leaveModel";
 import { determineAttendanceStatus } from "../../cronjobs/dailyAttendanceCronService";
 import { isGuardUserWeekoffOnDate } from "./weekoffPlanHelper";
+import { getCompanyAttendanceTimezone } from "./userHelper";
 
 export const getAutoAttendanceStatus = async (
     guardId: mongoose.ObjectId | string,
     companyId: mongoose.ObjectId | string,
     date: Date
 ) => {
-    const startOfDay = moment(date).startOf("day").toDate();
-    const endOfDay = moment(date).endOf("day").toDate();
+    const tz = await getCompanyAttendanceTimezone(companyId);
+    const startOfDay = moment.tz(moment(date).valueOf(), tz).startOf("day").toDate();
+    const endOfDay = moment.tz(moment(date).valueOf(), tz).endOf("day").toDate();
 
     const [holiday, /*availabilitySetting,*/ leave, schedule] = await Promise.all([
-        HolidaySetting.findOne({ user: companyId, date: startOfDay }),
+        HolidaySetting.findOne({
+            user: companyId,
+            date: { $gte: startOfDay, $lte: endOfDay },
+            isDeleted: 0,
+        }),
         // AvailabilitySetting.findOne({ user: companyId }),
         Leave.findOne({
             userId: guardId,
@@ -46,7 +52,7 @@ export const getAutoAttendanceStatus = async (
 
     // const isCompanyAvailable = availabilitySetting?.days.includes(moment(startOfDay).day()) || false;
 
-    const onWeekoff = await isGuardUserWeekoffOnDate(guardId, startOfDay);
+    const onWeekoff = await isGuardUserWeekoffOnDate(guardId, startOfDay, tz);
     const isCompanyAvailable = !onWeekoff;
 
     const autoAttendanceStatus = determineAttendanceStatus(
@@ -69,7 +75,8 @@ export async function createDailyAttendanceRecord(
     companyId: string,
     date: Date = new Date()
 ) {
-    const todayStart = moment(date).startOf("day");
+    const tz = await getCompanyAttendanceTimezone(companyId);
+    const todayStart = moment.tz(moment(date).valueOf(), tz).startOf("day");
     const { autoAttendanceStatus, leave, holiday, schedule } = await getAutoAttendanceStatus(
         guardId,
         companyId,
@@ -109,8 +116,9 @@ export const createDailyAttendanceIfNotExists = async ({
     scheduleId = null,
     attendanceId,
 }: CreateDailyAttendanceOptions) => {
-    const startOfDay = moment(date).startOf("day").toDate();
-    const endOfDay = moment(date).endOf("day").toDate();
+    const tz = await getCompanyAttendanceTimezone(companyId);
+    const startOfDay = moment.tz(moment(date).valueOf(), tz).startOf("day").toDate();
+    const endOfDay = moment.tz(moment(date).valueOf(), tz).endOf("day").toDate();
 
     let dailyAttendance = await DailyAttendance.findOne({
         guardId,

@@ -1,6 +1,7 @@
 import mongoose, { Types, ObjectId } from "mongoose";
 import { UserActivities } from "../../models/userActivitiesModel";
 import { User } from "../../models/userModel";
+import { Company } from "../../models/companyModel";
 import { Guard } from "../../models/guardModel";
 import { UserType } from "../enum";
 import { throwError } from "../handler/errorHandler";
@@ -11,7 +12,7 @@ import { Shifting } from "../../models/shiftingModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { Instruction } from "../../models/instructionModel";
-import moment from "moment";
+import moment from "moment-timezone";
 
 export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
@@ -113,6 +114,25 @@ export async function getCompanyIdFromUserType(req: Request) {
     throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
   }
   return user.companyId || null;
+}
+
+/**
+ * IANA timezone from Company profile (`Company.company` = company user id).
+ * Invalid or missing values fall back to UTC.
+ */
+export async function getCompanyAttendanceTimezone(
+  companyUserId: string | Types.ObjectId | mongoose.Schema.Types.ObjectId
+): Promise<string> {
+  const companyDoc = await Company.findOne({
+    company: new Types.ObjectId(String(companyUserId)),
+    isDeleted: 0,
+  })
+    .select("attendanceTimezone")
+    .lean();
+
+  const raw = companyDoc?.attendanceTimezone;
+  const tz = raw && String(raw).trim() ? String(raw).trim() : "UTC";
+  return moment.tz.zone(tz) ? tz : "UTC";
 }
 
 export async function getCompanyId(req: Request) {
