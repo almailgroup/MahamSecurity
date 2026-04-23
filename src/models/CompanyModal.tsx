@@ -23,6 +23,7 @@ import {
    SelectValue,
 } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { getTimezonesList } from "@/helpers/timezoneHelper";
 import moment from "moment";
 
 interface CompanyData {
@@ -38,6 +39,7 @@ interface CompanyData {
       name?: string; // Optional: if you are also using package name
    };
    expiryDate?: string;
+   attendanceTimezone?: string;
 }
 
 interface Props {
@@ -84,6 +86,7 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
          refetchOnWindowFocus: false,
       }
    );
+   const timezoneData = useMemo(() => getTimezonesList(), []);
 
    const formik = useFormik({
       enableReinitialize: true,
@@ -99,6 +102,7 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
          packageId: editDeviceData?.packageId?._id ?? "",
 
          expiryDate: editDeviceData?.expiryDate ? new Date(editDeviceData.expiryDate) : null,
+         attendanceTimezone: editDeviceData?.attendanceTimezone ?? "",
       },
       validateOnBlur: false,
       // validate: createZodValidator(companySchema),
@@ -313,6 +317,52 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                                     </SelectContent>
                                  </Select>
                                  <ErrorMessage name="packageId" component="span" className="text-red-600 text-sm" />
+                              </div>
+                              <div>
+                                 <label htmlFor="attendanceTimezone" className="block text-sm font-medium">
+                                    Attendance Timezone
+                                    <span className="text-red-600">*</span>
+                                 </label>
+                                 <div className="flex flex-col gap-1 min-w-[130px]">
+                                    <Select
+                                       value={values.attendanceTimezone || ""}
+                                       onOpenChange={(open) => {
+                                          if (!open) setFieldTouched("attendanceTimezone", true);
+                                       }}
+                                       onValueChange={(value) => {
+                                          setFieldValue("attendanceTimezone", value);
+                                          setFieldTouched("attendanceTimezone", true);
+                                       }}
+                                    >
+                                       <SelectTrigger className="input-class text-muted">
+                                          <SelectValue placeholder="Select attendance timezone" />
+                                       </SelectTrigger>
+                                       <SelectContent>
+                                          {timezoneData?.length > 0 ? (
+                                             <SelectGroup>
+                                                <SelectLabel>Timezones</SelectLabel>
+                                                {timezoneData.map((timezone: any) => (
+                                                   <SelectItem
+                                                      key={timezone.value || timezone.name}
+                                                      value={timezone.value}
+                                                   >
+                                                      {timezone.name}
+                                                   </SelectItem>
+                                                ))}
+                                             </SelectGroup>
+                                          ) : (
+                                             <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                No timezone found
+                                             </div>
+                                          )}
+                                       </SelectContent>
+                                    </Select>
+                                    <ErrorMessage
+                                       name="attendanceTimezone"
+                                       component="span"
+                                       className="text-red-600 text-sm"
+                                    />
+                                 </div>
                               </div>
                               <div>
                                  <label htmlFor="expiryDate" className="block text-sm font-medium">

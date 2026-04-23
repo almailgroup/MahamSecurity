@@ -339,6 +339,7 @@ export interface AddCompanyPayload {
     package: string;
     packageId: string;
     expiryDate: Date;
+    attendanceTimezone?: string;
 }
 
 export async function addCompanyApi(payload: AddCompanyPayload) {
@@ -365,6 +366,7 @@ export interface editCompanyPayload {
     package: string;
     packageId: string;
     expiryDate: Date;
+    attendanceTimezone?: string;
 }
 
 export async function editCompanyApi(payload: editCompanyPayload) {

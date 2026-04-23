@@ -208,7 +208,8 @@
     "enterEmail": "Enter Email Address",
     "enterPassword": "Enter Password",
     "selectPackage": "Select Package",
-    "select_package_type": "Select Package Type"
+    "select_package_type": "Select Package Type",
+    "attendance_timezone_required": "Attendance timezone is required"
   },
   "guard_type_module": {
     "guard_type": "Guard Type",
@@ -1476,7 +1477,9 @@
   },
   "language": {
     "english": "English",
-    "arabic": "Arabic"
+    "arabic": "Arabic",
+    "hindi": "Hindi",
+    "urdu": "Urdu"
   },
   "date_time_picker": {
     "clear": "CLEAR",

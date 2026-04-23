@@ -86,6 +86,7 @@
     "company_name_required": "Company name is required.",
     "company_name_min_length": "Company name must be at least 2 characters.",
     "company_name_max_length": "Company name must be less than 100 characters.",
+    "attendance_timezone_required": "Attendance timezone is required.",
     "zipcode_required": "Zip code is required.",
     "zipcode_min": "Zip code must be at least 4 digits.",
     "zipcode_max": "Zip code must not exceed 10 digits."

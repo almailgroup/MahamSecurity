@@ -1,5 +1,10 @@
 "use client";
-import { createCompanySettings, CreateCompanySettingsPayload, getCompanySettings } from "@/actions/profileAction";
+import {
+    createCompanySettings,
+    CreateCompanySettingsPayload,
+    getCompanySettings,
+} from "@/actions/profileAction";
+import { getTimezonesList } from "@/helpers/timezoneHelper";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -92,6 +97,9 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
+    // Get timezones locally from moment-timezone (no API call needed)
+    const timezoneData = useMemo(() => getTimezonesList(), []);
+
     const schema = changeCompanySettingValidationSchema(t);
     const { mutateAsync: createCompanySettingsApi, isLoading: btnLoading } = useMutation(
         async (data: CreateCompanySettingsPayload) => {
@@ -127,6 +135,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
             cityId: companySettingData?.cityId ?? "",
             logo: companySettingData?.logo ?? "",
             zipcode: companySettingData?.address?.zipCode ?? "",
+            attendanceTimezone: companySettingData?.attendanceTimezone ?? "",
         },
         // validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -427,6 +436,38 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             />
 
                                             <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-600 text-sm" />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-md font-medium mb-2">
+                                                Attendance Timezone
+                                            </label>
+                                            <Select
+                                                value={values.attendanceTimezone || ""}
+                                                onValueChange={(value) => {
+                                                    setFieldValue("attendanceTimezone", value);
+                                                }}
+                                            >
+                                                <SelectTrigger className="input-class h-10 text-md">
+                                                    <SelectValue placeholder="Select attendance timezone" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {timezoneData?.map((timezone: any) => (
+                                                        <SelectItem
+                                                            key={timezone.value}
+                                                            value={timezone.value}
+                                                            className="text-md"
+                                                        >
+                                                            {timezone.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <ErrorMessage
+                                                name="attendanceTimezone"
+                                                component="span"
+                                                className="pt-1 text-red-600 text-sm"
+                                            />
                                         </div>
 
                                         <div>

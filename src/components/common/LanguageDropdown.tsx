@@ -16,6 +16,8 @@ export const languages = [
     { code: "en", title: "English", flag: "/public/assets/images/flags/en-flag.svg" },
     // { code: "de", title: "German", flag: "/flags/de.svg" },
     { code: "ar", title: "Arabic", flag: "/flags/ar.svg" },
+    { code: "hi", title: "Hindi", flag: "/flags/in.svg" },
+    { code: "ur", title: "Urdu", flag: "/flags/pk.svg" },
 ];
 
 interface LanguageDropdownProps {
@@ -27,9 +29,10 @@ const LanguageDropdown = ({ currentLang, onLanguageChange }: LanguageDropdownPro
     const params = useParams() as { lng: string; webUser: string };
     const { lng, webUser } = params;
     const { t } = useTranslation(lng, "validations");
+    const isRtlLanguage = currentLang === "ar" || currentLang === "ur";
 
     return (
-        <div className={`absolute top-5 ${currentLang === "ar" ? "left-5" : "right-5"}`}>
+        <div className={`absolute top-5 ${isRtlLanguage ? "left-5" : "right-5"}`}>
             <DropdownMenu>
                 <TooltipProvider disableHoverableContent>
                     <Tooltip delayDuration={100}>
@@ -46,7 +49,7 @@ const LanguageDropdown = ({ currentLang, onLanguageChange }: LanguageDropdownPro
 
                 <DropdownMenuContent
                     className="w-44 border-0 shadow-lg bg-card rounded-lg p-2"
-                    align={currentLang === "ar" ? "start" : "end"}
+                    align={isRtlLanguage ? "start" : "end"}
                     forceMount
                 >
                     <DropdownMenuGroup>

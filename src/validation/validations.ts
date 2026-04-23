@@ -281,6 +281,12 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
                }
             )
       ),
+      attendanceTimezone: z
+         .string({
+            required_error: t("company_module.attendance_timezone_required"),
+         })
+         .trim()
+         .min(1, { message: t("company_module.attendance_timezone_required") }),
    });
 
 export const guardTypeValidationSchema = (t: any, isEdit = false) =>
@@ -1145,6 +1151,12 @@ export const changeCompanySettingValidationSchema = (t: any) =>
          .refine((val) => val !== "", {
             message: t("company_setting.zipcode_required"),
          }),
+      attendanceTimezone: z
+         .string({
+            required_error: t("company_setting.attendance_timezone_required"),
+         })
+         .trim()
+         .min(1, { message: t("company_setting.attendance_timezone_required") }),
    });
 
 export const instructionAddValidationSchema = (t: any) =>

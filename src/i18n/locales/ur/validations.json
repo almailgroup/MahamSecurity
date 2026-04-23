@@ -1,0 +1,192 @@
+{
+  "auth": {
+    "email_or_mobile_required": "ای میل یا موبائل نمبر ضروری ہے",
+    "invalid_email_or_mobile": "درست ای میل یا 8-16 ہندسوں کا موبائل نمبر ہونا چاہیے",
+    "password_required": "پاس ورڈ ضروری ہے"
+  },
+  "change_password": {
+    "current_required": "موجودہ پاس ورڈ ضروری ہے۔",
+    "new_min": "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔",
+    "new_max": "پاس ورڈ زیادہ سے زیادہ 20 حروف کا ہونا چاہیے",
+    "new_format": "نئے پاس ورڈ میں کم از کم ایک بڑا حرف، ایک چھوٹا حرف، ایک عدد اور ایک خاص علامت ہونی چاہیے اور لمبائی 8-20 حروف ہونی چاہیے۔",
+    "confirm_required": "تصدیقی پاس ورڈ ضروری ہے۔",
+    "mismatch": "پاس ورڈ آپس میں مطابقت نہیں رکھتے۔",
+    "same_as_old": "نیا پاس ورڈ موجودہ پاس ورڈ سے مختلف ہونا چاہیے۔",
+    "new_password_required": "نیا پاس ورڈ ضروری ہے۔",
+    "password_format": "پاس ورڈ میں کم از کم ایک بڑا حرف، ایک چھوٹا حرف، ایک عدد اور ایک خاص علامت ہونی چاہیے اور لمبائی 8-20 حروف ہونی چاہیے۔"
+  },
+  "account": {
+    "name_required": "نام ضروری ہے۔",
+    "name_only_letters": "نام میں صرف حروف ہونے چاہئیں۔",
+    "name_min": "نام کم از کم 2 حروف کا ہونا چاہیے۔",
+    "name_max": "نام زیادہ سے زیادہ 50 حروف کا ہونا چاہیے۔",
+    "email_required": "ای میل ضروری ہے۔",
+    "email_invalid": "ای میل درست ہونی چاہیے۔",
+    "mobile_required": "موبائل نمبر ضروری ہے۔",
+    "mobile_min": "موبائل نمبر کم از کم 8 ہندسوں کا ہونا چاہیے۔",
+    "mobile_max": "موبائل نمبر زیادہ سے زیادہ 16 ہندسوں کا ہونا چاہیے۔",
+    "otp_required": "OTP ضروری ہے۔"
+  },
+  "site": {
+    "name_required": "سائٹ کا نام ضروری ہے",
+    "name_min": "سائٹ کا نام کم از کم 2 حروف کا ہونا چاہیے",
+    "name_max": "سائٹ کا نام زیادہ سے زیادہ 100 حروف کا ہونا چاہیے",
+    "site_name_no_special_chars": "سائٹ کے نام میں صرف حروف اور اعداد کی اجازت ہے",
+    "email_required": "ای میل ضروری ہے",
+    "email_invalid": "درست ای میل درج کریں",
+    "mobile_required": "موبائل نمبر ضروری ہے",
+    "mobile_min": "موبائل نمبر کم از کم 8 ہندسوں کا ہونا چاہیے",
+    "mobile_max": "موبائل نمبر زیادہ سے زیادہ 16 ہندسوں کا ہونا چاہیے",
+    "password_required": "پاس ورڈ ضروری ہے",
+    "password_min": "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے",
+    "password_format": "پاس ورڈ میں کم از کم ایک بڑا حرف، ایک چھوٹا حرف، ایک عدد اور ایک خاص علامت ہونی چاہیے اور لمبائی 8-20 حروف ہونی چاہیے۔",
+    "password_max": "پاس ورڈ 20 حروف سے کم ہونا چاہیے۔",
+    "address_required": "پتہ ضروری ہے",
+    "address_min": "پتہ کم از کم 2 حروف کا ہونا چاہیے",
+    "address_max_length": "پتہ 255 حروف سے کم ہونا چاہیے۔",
+    "country_required": "ملک کا انتخاب ضروری ہے",
+    "state_required": "صوبہ/ریاست کا انتخاب ضروری ہے",
+    "city_required": "شہر کا انتخاب ضروری ہے",
+    "site_must_include_letter": "سائٹ کے نام میں کم از کم ایک حرف ہونا چاہیے۔"
+  },
+  "email_setting": {
+    "senderName_required": "بھیجنے والے کا نام ضروری ہے۔",
+    "senderName_max_length": "بھیجنے والے کا نام 100 حروف سے زیادہ نہیں ہو سکتا۔",
+    "senderEmail_required": "بھیجنے والے کا ای میل ضروری ہے۔",
+    "senderEmail_invalid": "بھیجنے والے کا ای میل درست نہیں ہے۔",
+    "smtpDriver_required": "SMTP ڈرائیور ضروری ہے۔",
+    "smtpDriver_max_length": "SMTP ڈرائیور 20 حروف سے زیادہ نہیں ہو سکتا۔",
+    "smtpHost_required": "SMTP ہوسٹ ضروری ہے۔",
+    "smtpHost_max_length": "SMTP ہوسٹ 255 حروف سے زیادہ نہیں ہو سکتا۔",
+    "smtpHost_invalid": "SMTP ہوسٹ کا فارمیٹ درست نہیں ہے۔ مثال: (smtp.gmail.com یا mail.example.com)",
+    "smtpUsername_required": "SMTP صارف نام ضروری ہے۔",
+    "smtpUsername_max_length": "SMTP صارف نام 255 حروف سے زیادہ نہیں ہو سکتا۔",
+    "smtpPassword_required": "SMTP پاس ورڈ ضروری ہے۔",
+    "smtpPassword_max_length": "SMTP پاس ورڈ 128 حروف سے زیادہ نہیں ہو سکتا۔",
+    "smtpEncryption_required": "SMTP انکرپشن ضروری ہے۔",
+    "smtpEncryption_invalid": "SMTP انکرپشن درست نہیں۔ مثال: (Gmail کے لیے 'tls'، محفوظ کنکشن کے لیے 'ssl'، یا بغیر انکرپشن کے لیے 'none' استعمال کریں)",
+    "smtpPort_required": "SMTP پورٹ ضروری ہے۔",
+    "smtpPort_must_be_number": "SMTP پورٹ عدد ہونا چاہیے۔",
+    "smtpPort_max_value": "SMTP پورٹ زیادہ سے زیادہ 65535 ہونا چاہیے۔",
+    "smtpPort_common_ports": "پورٹ نمبر درست نہیں۔ مثال: (TLS کے لیے 587، SSL کے لیے 465، معیاری SMTP کے لیے 25، یا متبادل کے لیے 2525 استعمال کریں)"
+  },
+  "shifting": {
+    "site_required": "سائٹ ضروری ہے",
+    "shift_name_required": "شفٹ کا نام ضروری ہے",
+    "shift_name_min": "شفٹ کا نام کم از کم 2 حروف کا ہونا چاہیے",
+    "shift_name_max": "شفٹ کا نام 100 حروف سے زیادہ نہیں ہو سکتا",
+    "shift_name_no_special_chars": "صرف حروف اور اعداد کی اجازت ہے",
+    "start_time_required": "شروع ہونے کا وقت ضروری ہے",
+    "end_time_required": "اختتامی وقت ضروری ہے",
+    "start_end_time_not_same": "شروع اور اختتامی وقت ایک جیسے نہیں ہو سکتے۔",
+    "description_min": "تفصیل کم از کم 5 حروف کی ہونی چاہیے",
+    "description_max": "تفصیل 500 حروف سے زیادہ نہیں ہو سکتی"
+  },
+  "company_setting": {
+    "company_name_required": "کمپنی کا نام ضروری ہے۔",
+    "company_name_min_length": "کمپنی کا نام کم از کم 2 حروف کا ہونا چاہیے۔",
+    "company_name_max_length": "کمپنی کا نام 100 حروف سے کم ہونا چاہیے۔",
+    "attendance_timezone_required": "اٹینڈنس ٹائم زون ضروری ہے۔",
+    "zipcode_required": "زپ کوڈ ضروری ہے۔",
+    "zipcode_min": "زپ کوڈ کم از کم 4 ہندسوں کا ہونا چاہیے۔",
+    "zipcode_max": "زپ کوڈ 10 ہندسوں سے زیادہ نہیں ہونا چاہیے۔"
+  },
+  "scheduling": {
+    "site_required": "سائٹ ضروری ہے",
+    "shift_required": "شفٹ ضروری ہے",
+    "guard_required": "گارڈ ضروری ہے",
+    "from_date_required": "شروع کی تاریخ ضروری ہے",
+    "to_date_required": "اختتامی تاریخ ضروری ہے"
+  },
+  "leavesetting": {
+    "annualpaidleave_required": "سالانہ تنخواہ دار چھٹی ضروری ہے",
+    "annualpaidleave_min": "سالانہ تنخواہ دار چھٹی کم از کم 1 دن ہونی چاہیے",
+    "annualpaidleave_max": "سالانہ تنخواہ دار چھٹی زیادہ سے زیادہ 365 دن ہونی چاہیے",
+    "annualpaidleave_number_required": "سالانہ تنخواہ دار چھٹی عدد ہونی چاہیے",
+    "annualcompoffsleave_required": "سالانہ کمپنسیٹری آف چھٹی ضروری ہے",
+    "annualcompoffsleave_min": "سالانہ کمپنسیٹری آف چھٹی کم از کم 1 دن ہونی چاہیے",
+    "annualcompoffsleave_max": "سالانہ کمپنسیٹری آف چھٹی زیادہ سے زیادہ 365 دن ہونی چاہیے",
+    "annualcompoffsleave_number_required": "سالانہ کمپنسیٹری آف چھٹی عدد ہونی چاہیے",
+    "annualfloaterleave_required": "سالانہ فلوٹر چھٹی ضروری ہے",
+    "annualfloaterleave_min": "سالانہ فلوٹر چھٹی کم از کم 1 دن ہونی چاہیے",
+    "annualfloaterleave_max": "سالانہ فلوٹر چھٹی زیادہ سے زیادہ 365 دن ہونی چاہیے",
+    "annualfloaterleave_number_required": "سالانہ فلوٹر چھٹی عدد ہونی چاہیے"
+  },
+  "leave": {
+    "rejectionReason_required": "وجہ ضروری ہے",
+    "rejectionReason_min": "وجہ کم از کم 5 حروف کی ہونی چاہیے",
+    "rejectionReason_max": "وجہ زیادہ سے زیادہ 500 حروف کی ہونی چاہیے",
+    "leave_type_required": "چھٹی کی قسم ضروری ہے",
+    "date_required": "تاریخ ضروری ہے",
+    "leaves_must_be_array": "چھٹیاں array میں ہونی چاہئیں۔",
+    "rejectionReason_maxs": "وجہ زیادہ سے زیادہ 100 حروف کی ہونی چاہیے"
+  },
+  "attendance": {
+    "attendanceId_required": "حاضری آئی ڈی ضروری ہے",
+    "time_required": "وقت ضروری ہے",
+    "schedulingId_required": "شیڈول ضروری ہے",
+    "guardId_required": "گارڈ ضروری ہے",
+    "checkInTime_required": "چیک اِن وقت ضروری ہے",
+    "checkOutTime_required": "چیک آؤٹ وقت ضروری ہے",
+    "date_required": "تاریخ ضروری ہے"
+  },
+  "role": {
+    "name": {
+      "min": "رول کا نام کم از کم 5 حروف کا ہونا چاہیے۔",
+      "max": "رول کا نام 100 حروف سے زیادہ نہیں ہو سکتا۔",
+      "required": "رول کا نام ضروری ہے۔",
+      "invalid_format": "صرف حروف اور اعداد کی اجازت ہے۔",
+      "must_include_letter": "رول کے نام میں کم از کم ایک حرف ہونا چاہیے۔"
+    },
+    "permissions": {
+      "required": "کم از کم ایک اجازت منتخب کرنا ضروری ہے۔"
+    }
+  },
+  "ticket": {
+    "subject_min": "موضوع کم از کم 5 حروف کا ہونا چاہیے۔",
+    "subject_max": "موضوع 100 حروف سے زیادہ نہیں ہو سکتا۔",
+    "subject_required": "موضوع ضروری ہے۔",
+    "subject_invalid_format": "موضوع میں صرف حروف اور اعداد ہو سکتے ہیں۔",
+    "subject_must_include_letter": "موضوع میں کم از کم ایک حرف ہونا چاہیے۔",
+    "msg_min": "پیغام کم از کم 5 حروف کا ہونا چاہیے۔",
+    "msg_max": "پیغام 500 حروف سے زیادہ نہیں ہو سکتا۔",
+    "msg_required": "پیغام ضروری ہے۔"
+  },
+  "subadmin": {
+    "name_min": "نام کم از کم 2 حروف کا ہونا چاہیے۔",
+    "name_max": "نام 50 حروف سے زیادہ نہیں ہونا چاہیے۔",
+    "name_required": "نام ضروری ہے۔",
+    "role_required": "رول ضروری ہے۔",
+    "name_must_include_letter": "نام میں کم از کم ایک حرف ہونا چاہیے۔"
+  },
+  "complain": {
+    "description_min": "تفصیل کم از کم 5 حروف کی ہونی چاہیے۔",
+    "description_max": "تفصیل 500 حروف سے زیادہ نہیں ہونی چاہیے۔",
+    "description_required": "تفصیل ضروری ہے۔",
+    "status_required": "حالت ضروری ہے۔",
+    "reply_min": "جواب کم از کم 5 حروف کا ہونا چاہیے۔",
+    "reply_max": "جواب زیادہ سے زیادہ 500 حروف کا ہونا چاہیے۔",
+    "reply_required": "جواب ضروری ہے۔"
+  },
+  "bank_details": {
+    "accountHolderName_min": "اکاؤنٹ ہولڈر کا نام کم از کم 2 حروف کا ہونا چاہیے۔",
+    "accountHolderName_max": "اکاؤنٹ ہولڈر کا نام 55 حروف سے زیادہ نہیں ہونا چاہیے۔",
+    "accountHolderName_required": "اکاؤنٹ ہولڈر کا نام ضروری ہے۔",
+    "accountNumber_min": "اکاؤنٹ نمبر کم از کم 16 حروف کا ہونا چاہیے۔",
+    "accountNumber_max": "اکاؤنٹ نمبر 30 حروف سے زیادہ نہیں ہونا چاہیے۔",
+    "accountNumber_required": "اکاؤنٹ نمبر ضروری ہے۔",
+    "bankName_min": "بینک کا نام کم از کم 2 حروف کا ہونا چاہیے۔",
+    "bankName_max": "بینک کا نام 55 حروف سے زیادہ نہیں ہونا چاہیے۔",
+    "bankName_required": "بینک کا نام ضروری ہے۔",
+    "swiftCode_min": "SWIFT کوڈ کم از کم 8 حروف کا ہونا چاہیے۔",
+    "swiftCode_max": "SWIFT کوڈ 16 حروف سے زیادہ نہیں ہونا چاہیے۔",
+    "swiftCode_required": "SWIFT کوڈ ضروری ہے۔",
+    "guards_must_be_array": "درست بینک تفصیلات کے ساتھ کم از کم ایک گارڈ فراہم کرنا ضروری ہے۔"
+  },
+  "common_setting": {
+    "days_required": "دن ضروری ہیں",
+    "days_min": "دن کم از کم 0 ہونے چاہئیں",
+    "days_max": "دن زیادہ سے زیادہ 27 ہونے چاہئیں",
+    "days_number_required": "دن عدد میں ہونے چاہئیں"
+  }
+}

@@ -75,6 +75,7 @@ export interface CreateCompanySettingsPayload {
     stateId: string;
     cityId: string;
     logo?: string;
+    attendanceTimezone?: string;
 }
 
 export async function createCompanySettings(payload: CreateCompanySettingsPayload) {
