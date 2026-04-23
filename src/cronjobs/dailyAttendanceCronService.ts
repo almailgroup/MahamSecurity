@@ -1,21 +1,25 @@
 import cron from "node-cron";
+import moment from "moment-timezone";
+import mongoose from "mongoose";
 import { Guard } from "../models/guardModel";
 import { HolidaySetting } from "../models/holidaySettingModel";
-import { AvailabilitySetting } from "../models/availabilitySettingModel";
 import { Leave } from "../models/leaveModel";
 import { Scheduling } from "../models/schedulingModel";
 import { DailyAttendanceType, DailyAttendanceStatus, UserType, LeaveStatus } from "../utils/enum";
 import { DailyAttendance } from "../models/dailyAttendanceModel";
 import { User } from "../models/userModel";
-import moment from "moment";
+import { Company } from "../models/companyModel";
 import { Salary } from "../models/salaryModel";
 import { isGuardProfileWeekoffOnDate } from "../utils/helper/weekoffPlanHelper";
 
 const calculateBackfillDaysAfterSalaryMonth = async (
   guardId: string,
+  companyTz: string,
   toDate?: Date
 ): Promise<number> => {
-  const endDate = moment(toDate || new Date()).startOf("day");
+  const endDate = toDate
+    ? moment.tz(moment(toDate).valueOf(), companyTz).startOf("day")
+    : moment.tz(companyTz).startOf("day");
 
   const salary = await Salary.findOne({ guard: guardId, isSalaryGiven: true }).sort({
     createdAt: -1,
@@ -29,37 +33,42 @@ const calculateBackfillDaysAfterSalaryMonth = async (
   return days > 0 ? days : 0;
 };
 
-export const generateDailyAttendanceRecords = async (fromDate?: Date, toDate?: Date) => {
-  try {
-    const start = moment(fromDate || moment().startOf("day"))
-      .startOf("day")
-      .utc();
-    const end = moment(toDate || start)
-      .endOf("day")
-      .utc();
-    console.log("end", end);
-    const dateList: moment.Moment[] = [];
-    const current = start.clone();
+const resolveZone = (tz?: string | null) =>
+  tz && String(tz).trim() && moment.tz.zone(String(tz).trim()) ? String(tz).trim() : "UTC";
 
-    while (current.isSameOrBefore(end, "day")) {
-      dateList.push(current.clone());
-      current.add(1, "day");
-    }
+const loadActiveCompanyUsersWithTimezoneMap = async () => {
+  const companies = await User.find({
+    isActive: 1,
+    isDeleted: 0,
+    userType: UserType.COMPANY,
+  }).select("_id");
 
-    // Get all active companies
-    const companies = await User.find({
-      isActive: 1,
-      isDeleted: 0,
-      userType: UserType.COMPANY,
-    });
+  const companyIds = companies.map((c) => c._id);
+  const profiles = await Company.find({
+    company: { $in: companyIds },
+    isDeleted: 0,
+  })
+    .select("company attendanceTimezone")
+    .lean();
 
-    for (const date of dateList) {
-      const today = moment(date).toDate();
-      const endOfDay = moment(today).endOf("day").toDate();
-      console.log("Generating attendance for UTC date:", today, endOfDay);
+  const tzByCompanyUserId = new Map<string, string | null | undefined>();
+  for (const p of profiles) {
+    tzByCompanyUserId.set(String(p.company), p.attendanceTimezone);
+  }
 
-      for (const company of companies) {
-        // Get all active guards for the company
+  return { companies, tzByCompanyUserId };
+};
+
+/**
+ * Ensures daily attendance rows exist for all guards in a company for every local calendar day
+ * from join/backfill window through `targetLocalDayStart` (inclusive).
+ * `targetLocalDayStart` must be the UTC instant of start-of-day in `zone`.
+ */
+export const generateAttendanceForCompanyUpToLocalDate = async (
+  company: { _id: mongoose.Types.ObjectId },
+  zone: string,
+  targetLocalDayStart: Date
+) => {
         const guards = await User.find({
           companyId: company._id,
           isActive: 1,
@@ -67,86 +76,68 @@ export const generateDailyAttendanceRecords = async (fromDate?: Date, toDate?: D
           userType: UserType.GUARD,
         });
 
-        // Get holidays for the company
-        const holiday = await HolidaySetting.findOne({
-          user: company._id,
-          date: today,
-        });
+  const targetLocal = moment.tz(moment(targetLocalDayStart).valueOf(), zone).startOf("day");
 
-        // Get availability settings for the company
-        // const availabilitySetting = await AvailabilitySetting.findOne({
-        //   user: company._id,
-        // });
+  const batchSize = 100;
+  for (let i = 0; i < guards.length; i += batchSize) {
+    const guardBatch = guards.slice(i, i + batchSize);
+    const attendanceRecords: any[] = [];
 
-        // const todayDayNumber = moment(today).day(); // 0-6
-        // const isCompanyAvailable = availabilitySetting?.days.includes(todayDayNumber) || false;
+    for (const guard of guardBatch) {
+      const guardDetails = await Guard.findOne({ user: guard._id });
+      if (!guardDetails) continue;
 
-        // Process guards in batches of 100
-        const batchSize = 100;
-        for (let i = 0; i < guards.length; i += batchSize) {
-          const guardBatch = guards.slice(i, i + batchSize);
-          const attendanceRecords = [];
+      const joinLocal = moment.tz(moment(guardDetails.joinDate).valueOf(), zone).startOf("day");
+      if (joinLocal.isAfter(targetLocal, "day")) continue;
 
-          for (const guard of guardBatch) {
-            // Get guard details to check join date
-            const guardDetails = await Guard.findOne({ user: guard._id });
+      const daysToBackfill = await calculateBackfillDaysAfterSalaryMonth(
+        guard._id.toString(),
+        zone,
+        targetLocal.toDate()
+      );
 
-            // Skip if guard details not found or join date is after today
-            if (!guardDetails || guardDetails.joinDate > today) continue;
+      const earliestBackfill = targetLocal.clone().subtract(daysToBackfill, "days").startOf("day");
+      const rangeStart = moment.max(joinLocal, earliestBackfill);
 
-            // Limit the check to recent N days only
-            const daysToBackfill = await calculateBackfillDaysAfterSalaryMonth(
-              guard._id.toString()
-            );
-            const joinDate = moment(guardDetails.joinDate).startOf("day").utc();
-            const startDate = moment.max(
-              joinDate,
-              moment().startOf("day").utc().clone().subtract(daysToBackfill, "days")
-            );
-
-            // Get all existing attendance dates for this guard
             const existingAttendances = await DailyAttendance.find({
               guardId: guard._id,
-              date: { $gte: startDate.toDate(), $lte: today },
+              date: { $gte: rangeStart.toDate(), $lte: targetLocal.toDate() },
               isDeleted: 0,
             }).select("date");
 
             const existingDateSet = new Set(
-              existingAttendances.map((a) => moment.utc(a.date).format("YYYY-MM-DD"))
+              existingAttendances.map((a) => moment.tz(moment(a.date).valueOf(), zone).format("YYYY-MM-DD"))
             );
 
-            // Create list of expected dates
             const missingDates: Date[] = [];
-            const current = startDate.clone();
-
-            while (current.isSameOrBefore(today)) {
-              const dateAt1830UTC = current
-                .clone()
-                .utc()
-                .set({ hour: 18, minute: 30, second: 0, millisecond: 0 });
-              const dateStr = dateAt1830UTC.format("YYYY-MM-DD");
-
+            const cursor = rangeStart.clone();
+            while (cursor.isSameOrBefore(targetLocal, "day")) {
+              const dateStr = cursor.format("YYYY-MM-DD");
               if (!existingDateSet.has(dateStr)) {
-                missingDates.push(dateAt1830UTC.toDate());
+                missingDates.push(moment.tz(dateStr, "YYYY-MM-DD", zone).startOf("day").toDate());
+              } else {
+                console.log(`  ✓ Exists: ${dateStr}`);
               }
-              current.add(1, "day");
+              cursor.add(1, "day");
             }
 
             for (const date of missingDates) {
-              const endOfDay = moment(date).endOf("day").toDate();
+              const endOfDay = moment.tz(moment(date).valueOf(), zone).endOf("day").toDate();
 
               const existingAttendance = await DailyAttendance.findOne({
                 guardId: guard._id,
-                date: date,
+                date,
                 isDeleted: 0,
               });
 
-              if (existingAttendance) {
-                console.log(`Attendance record already exists for guard ${guard._id} on `, today);
-                continue;
-              }
+              if (existingAttendance) continue;
 
-              // Check for leaves
+              const holiday = await HolidaySetting.findOne({
+                user: company._id,
+                date: { $gte: date, $lte: endOfDay },
+                isDeleted: 0,
+              });
+
               const leave = await Leave.findOne({
                 userId: guard._id,
                 leaveDate: {
@@ -169,7 +160,7 @@ export const generateDailyAttendanceRecords = async (fromDate?: Date, toDate?: D
                 isDeleted: 0,
               });
 
-              const onWeekoff = await isGuardProfileWeekoffOnDate(guardDetails._id, date);
+              const onWeekoff = await isGuardProfileWeekoffOnDate(guardDetails._id, date, zone);
               const isCompanyAvailable = !onWeekoff;
 
               // Determine attendance status
@@ -197,21 +188,26 @@ export const generateDailyAttendanceRecords = async (fromDate?: Date, toDate?: D
 
           // Bulk insert attendance records if any exist
           if (attendanceRecords.length > 0) {
-            console.log(
-              `Attendance record create for company ${company._id} on`,
-              today,
-              attendanceRecords
-            );
             for (const record of attendanceRecords) {
               const attendance = new DailyAttendance(record);
               await attendance.save();
             }
           }
         }
-      }
+};
+
+/** Runs "today" in each company's `Company.attendanceTimezone` (default UTC). Safe to call hourly (idempotent). */
+export const generateDailyAttendanceRecords = async () => {
+  try {
+    const { companies, tzByCompanyUserId } = await loadActiveCompanyUsersWithTimezoneMap();
+
+    for (const company of companies) {
+      const zone = resolveZone(tzByCompanyUserId.get(String(company._id)));
+      const targetLocalDayStart = moment.tz(zone).startOf("day").toDate();
+      await generateAttendanceForCompanyUpToLocalDate(company, zone, targetLocalDayStart);
     }
 
-    console.log(`✅ Attendance generated from`, start.toDate(), "to", end.toDate());
+    console.log("✅ Attendance generation pass completed (per-company local day)");
   } catch (error) {
     console.log("❌ Error generating daily attendance records:", error);
   }
@@ -219,28 +215,36 @@ export const generateDailyAttendanceRecords = async (fromDate?: Date, toDate?: D
 
 export const runDynamicBackfillIfMissed = async () => {
   try {
-    const today = moment().startOf("day").utc();
+    const { companies, tzByCompanyUserId } = await loadActiveCompanyUsersWithTimezoneMap();
 
-    // Find latest attendance
-    const latestAttendance = await DailyAttendance.findOne({}).sort({ date: -1 }).limit(1);
+    for (const company of companies) {
+      const zone = resolveZone(tzByCompanyUserId.get(String(company._id)));
+      const todayLocalStart = moment.tz(zone).startOf("day");
 
-    const fromDate = latestAttendance?.date
-      ? moment(latestAttendance?.date).add(1, "day").startOf("day")
-      : today;
+      const latestAttendance = await DailyAttendance.findOne({
+        companyId: company._id,
+        isDeleted: 0,
+      })
+        .sort({ date: -1 })
+        .limit(1);
 
-    let daysMissed = 0;
-    if (fromDate.isSameOrBefore(today)) daysMissed = today.diff(fromDate, "days") + 1;
+      let fromLocal = latestAttendance?.date
+        ? moment.tz(moment(latestAttendance.date).valueOf(), zone).startOf("day").add(1, "day")
+        : todayLocalStart.clone();
 
-    if (daysMissed > 0) {
-      console.log(
-        `⚠️ Missed ${daysMissed} days. Backfilling from ${fromDate.format(
-          "YYYY-MM-DD"
-        )} to ${today.format("YYYY-MM-DD")}`
-      );
-      // Only pass the dates as Date objects (UTC start of day and end of day)
-      await generateDailyAttendanceRecords(fromDate.toDate(), today.toDate());
-    } else {
-      console.log("✅ No missed dates found.");
+      if (fromLocal.isAfter(todayLocalStart, "day")) {
+        continue;
+      }
+
+      const daysMissed = todayLocalStart.diff(fromLocal, "days") + 1;
+      if (daysMissed > 0) {
+        console.log(
+          `⚠️ Company ${company._id} (${zone}): backfill ${daysMissed} local day(s) from ${fromLocal.format(
+            "YYYY-MM-DD"
+          )} to ${todayLocalStart.format("YYYY-MM-DD")}`
+        );
+        await generateAttendanceForCompanyUpToLocalDate(company, zone, todayLocalStart.toDate());
+      }
     }
   } catch (error) {
     console.log("❌ Error during dynamic backfill:", error);
@@ -269,11 +273,10 @@ export const determineAttendanceStatus = (
   return DailyAttendanceStatus.ABSENT;
 };
 
-// Initialize cron job to run at UTC midnight
+/** Every 30 minutes UTC at exact half-hour marks for predictable scheduling. */
 export const initializeDailyAttendanceCron = async () => {
   cron.schedule(
-    "0 0 * * *", // Uncomment for real midnight UTC
-    // "*/10 * * * * *", // Every 10 seconds (for testing)
+    "0,30 * * * *",
     async () => {
       try {
         console.log("🚀 Cron started");
@@ -295,7 +298,7 @@ export const initializeDailyAttendanceCron = async () => {
     }
   );
 
-  console.log("✅ Daily attendance cron job initialized to run at UTC midnight");
+  console.log("✅ Daily attendance cron job initialized to run every 30 minutes (UTC)");
 };
 
 // const generateDailyAttendanceRecords = async () => {

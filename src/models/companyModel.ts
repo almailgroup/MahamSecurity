@@ -22,6 +22,8 @@ export interface companyModelDoc {
   lightLogo: string;
   favicon: string;
   salaryUpdateAt: Date;
+  /** IANA zone (e.g. Asia/Kolkata) for daily attendance calendar day and cron. */
+  attendanceTimezone?: string | null;
 }
 
 const companyModelSchema = new Schema<companyModelDoc>(
@@ -55,6 +57,11 @@ const companyModelSchema = new Schema<companyModelDoc>(
     lightLogo: { type: String },
     favicon: { type: String },
     salaryUpdateAt: { type: Date },
+    attendanceTimezone: {
+      type: String,
+      default: null,
+      trim: true,
+    },
   },
   { timestamps: true }
 );

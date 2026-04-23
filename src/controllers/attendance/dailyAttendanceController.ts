@@ -8,12 +8,13 @@ import {
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
-import { getCompanyId } from "../../utils/helper/userHelper";
-import moment from "moment";
+import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import moment from "moment-timezone";
 
 const getDailyAttendanceSummary = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
+    const tz = await getCompanyAttendanceTimezone(companyId);
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
@@ -26,13 +27,18 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
       siteId = req.user._id.toString();
     }
 
-    // Default to last 30 days if no date range provided
     const endDate = toDate
-      ? moment(toDate).endOf("day").utc().toDate()
-      : moment().endOf("day").utc().toDate();
+      ? moment
+          .tz(moment(toDate).format("YYYY-MM-DD"), "YYYY-MM-DD", tz)
+          .endOf("day")
+          .toDate()
+      : moment.tz(tz).endOf("day").toDate();
     const startDate = fromDate
-      ? moment(fromDate).startOf("day").utc().toDate()
-      : moment(endDate).subtract(30, "days").startOf("day").utc().toDate();
+      ? moment
+          .tz(moment(fromDate).format("YYYY-MM-DD"), "YYYY-MM-DD", tz)
+          .startOf("day")
+          .toDate()
+      : moment.tz(moment(endDate).valueOf(), tz).subtract(30, "days").startOf("day").toDate();
 
     const matchStage: any = {
       companyId: new Types.ObjectId(companyId),
@@ -670,6 +676,8 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
 const getGuardDailyAttendance = async (req: Request, res: Response) => {
   try {
     const guardId = req.user._id.toString();
+    const companyId = await getCompanyId(req);
+    const tz = await getCompanyAttendanceTimezone(String(companyId));
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
@@ -677,15 +685,18 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
     const toDate = req.query.toDate as string;
     const status = req.query.status as string;
 
-    // Default to last 30 days if no date range provided
     const endDate = toDate
-      ? moment(toDate).endOf("day").utc().toDate()
-      : moment().endOf("day").utc().toDate();
+      ? moment
+          .tz(moment(toDate).format("YYYY-MM-DD"), "YYYY-MM-DD", tz)
+          .endOf("day")
+          .toDate()
+      : moment.tz(tz).endOf("day").toDate();
     const startDate = fromDate
-      ? moment(fromDate).startOf("day").utc().toDate()
-      : moment(endDate).subtract(30, "days").startOf("day").utc().toDate();
-    console.log({endDate, startDate,fromDate, toDate});
-    console.log(moment(toDate));
+      ? moment
+          .tz(moment(fromDate).format("YYYY-MM-DD"), "YYYY-MM-DD", tz)
+          .startOf("day")
+          .toDate()
+      : moment.tz(moment(endDate).valueOf(), tz).subtract(30, "days").startOf("day").toDate();
     const matchStage: any = {
       guardId: new Types.ObjectId(guardId),
       date: { $gte: startDate, $lte: endDate },
