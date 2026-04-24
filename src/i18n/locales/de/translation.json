@@ -900,7 +900,6 @@
   "permission": {
     "permissionName_required": "Berechtigungsname ist erforderlich!",
     "showName_required": "Anzeigename ist erforderlich!",
-    "moduleName_required": "Modulname ist erforderlich!",
     "Id_required": "ID ist erforderlich.",
     "Id_invalid_type": "ID muss ein String sein.",
     "Id_invalid": "Ungültige ID.",

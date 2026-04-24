@@ -925,7 +925,6 @@
     "Permission_showName_ar_already_exists": "अरबी शो का नाम पहले से मौजूद है!",
     "moduleName_en_required": "अंग्रेज़ी मॉड्यूल नाम आवश्यक है!",
     "moduleName_ar_required": "अरबी मॉड्यूल नाम आवश्यक है!",
-    "moduleName_required": "मॉड्यूल नाम आवश्यक है!",
     "Id_required": "आईडी आवश्यक है.",
     "Id_invalid_type": "आईडी एक स्ट्रिंग होनी चाहिए.",
     "Id_invalid": "अमान्य आईडी.",
