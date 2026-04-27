@@ -86,6 +86,7 @@
     "company_name_required": "اسم الشركة مطلوب",
     "company_name_min_length": "الاسم لازم يكون على الأقل حرفين",
     "company_name_max_length": "الاسم لا يزيد عن ١٠٠ حرف",
+    "attendance_timezone_required": "المنطقة الزمنية للحضور مطلوبة",
     "zipcode_required": "الرمز البريدي مطلوب",
     "zipcode_min": "الرمز البريدي لازم يكون ٤ أرقام على الأقل",
     "zipcode_max": "الرمز البريدي لا يزيد عن ١٠ أرقام"
