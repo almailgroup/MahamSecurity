@@ -10,6 +10,13 @@ import {
 } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
 
+const ymdDateRegex = /^\d{4}-\d{2}-\d{2}$/;
+const isStrictYmdDate = (value: string): boolean => {
+  if (!ymdDateRegex.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
+
 // Validator for creating or updating GuardType
 const guardTypeValidator = (req: Request) =>
   z.object({
@@ -214,18 +221,15 @@ const guardValidator = (req: Request) =>
       .string({
         required_error: req.t("validation.join_date_required"),
       })
-      .refine((val) => !isNaN(Date.parse(val)), {
+      .refine((val) => isStrictYmdDate(val), {
         message: req.t("validation.join_date_invalid"),
       })
       .refine((val) => {
-        const joinDate = new Date(val);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // Set to start of day
-        return joinDate >= today;
+        const todayYmd = new Date().toISOString().slice(0, 10);
+        return val >= todayYmd;
       }, {
         message: req.t("validation.join_date_must_be_future"),
-      })
-      .transform((val) => new Date(val)),
+      }),
 
     address: z
       .string({

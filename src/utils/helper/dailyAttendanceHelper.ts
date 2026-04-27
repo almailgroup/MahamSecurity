@@ -14,6 +14,29 @@ import { Leave } from "../../models/leaveModel";
 import { determineAttendanceStatus } from "../../cronjobs/dailyAttendanceCronService";
 import { isGuardUserWeekoffOnDate } from "./weekoffPlanHelper";
 import { getCompanyAttendanceTimezone } from "./userHelper";
+import {
+    attendanceDayFromAnyInstant,
+    calendarDateKeyInZone,
+    companyLocalDayBoundsFromInstant,
+    resolveAttendanceZone,
+} from "./attendanceDateHelper";
+import { Guard } from "../../models/guardModel";
+
+/** `guardId` is the guard User id (same as `Guard.user`). */
+async function isDailyDateAllowedForJoin(
+    guardUserId: string | mongoose.ObjectId,
+    companyId: string | mongoose.ObjectId,
+    dateUtcStart: Date
+): Promise<boolean> {
+    const guardRow = await Guard.findOne({ user: guardUserId }).select("joinDate").lean<{ joinDate?: Date }>();
+    if (!guardRow?.joinDate) return true;
+    const tz = await getCompanyAttendanceTimezone(companyId);
+    const zone = resolveAttendanceZone(tz);
+    const joinYmd = calendarDateKeyInZone(guardRow.joinDate, zone);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(joinYmd)) return true;
+    const joinUtcFloor = moment.tz(joinYmd, "YYYY-MM-DD", zone).startOf("day").toDate();
+    return dateUtcStart.getTime() >= joinUtcFloor.getTime();
+}
 
 export const getAutoAttendanceStatus = async (
     guardId: mongoose.ObjectId | string,
@@ -76,17 +99,29 @@ export async function createDailyAttendanceRecord(
     date: Date = new Date()
 ) {
     const tz = await getCompanyAttendanceTimezone(companyId);
-    const todayStart = moment.tz(moment(date).valueOf(), tz).startOf("day");
+    const { dateUtcStart } = attendanceDayFromAnyInstant(date, tz);
+    const endOfDay = moment.tz(moment(date).valueOf(), tz).endOf("day").toDate();
+
+    if (!(await isDailyDateAllowedForJoin(guardId, companyId, dateUtcStart))) return;
+
+    const existing = await DailyAttendance.findOne({
+        guardId,
+        companyId,
+        date: { $gte: dateUtcStart, $lte: endOfDay },
+        isDeleted: 0,
+    });
+    if (existing) return;
+
     const { autoAttendanceStatus, leave, holiday, schedule } = await getAutoAttendanceStatus(
         guardId,
         companyId,
-        date
+        dateUtcStart
     );
 
     const attendance = new DailyAttendance({
         guardId,
         companyId,
-        date: todayStart.toDate(),
+        date: dateUtcStart,
         status: autoAttendanceStatus,
         autoAttendanceStatus: autoAttendanceStatus,
         type: DailyAttendanceType.AUTO,
@@ -95,7 +130,6 @@ export async function createDailyAttendanceRecord(
         holidayId: holiday?._id || null,
     });
 
-    // Create daily attendance
     await attendance.save();
 }
 
@@ -117,8 +151,13 @@ export const createDailyAttendanceIfNotExists = async ({
     attendanceId,
 }: CreateDailyAttendanceOptions) => {
     const tz = await getCompanyAttendanceTimezone(companyId);
-    const startOfDay = moment.tz(moment(date).valueOf(), tz).startOf("day").toDate();
+    const { dateUtcStart } = attendanceDayFromAnyInstant(moment(date).toDate(), tz);
+    const startOfDay = dateUtcStart;
     const endOfDay = moment.tz(moment(date).valueOf(), tz).endOf("day").toDate();
+
+    if (!(await isDailyDateAllowedForJoin(guardId, companyId, dateUtcStart))) {
+        return null;
+    }
 
     let dailyAttendance = await DailyAttendance.findOne({
         guardId,
@@ -127,29 +166,30 @@ export const createDailyAttendanceIfNotExists = async ({
         isDeleted: 0,
     });
 
-    if (!dailyAttendance) {
-        const { autoAttendanceStatus, leave, holiday } = await getAutoAttendanceStatus(
-            guardId,
-            companyId,
-            date
-        );
-
-        const attendance = new DailyAttendance({
-            guardId,
-            companyId,
-            date: startOfDay,
-            status,
-            autoAttendanceStatus,
-            type: DailyAttendanceType.AUTO,
-            scheduleId,
-            attendanceIds: attendanceId ? [attendanceId] : [],
-            leaveId: leave?._id,
-            holidayId: holiday?._id,
-        });
-        await attendance.save();
+    if (dailyAttendance) {
+        return dailyAttendance;
     }
 
-    return dailyAttendance;
+    const { autoAttendanceStatus, leave, holiday } = await getAutoAttendanceStatus(
+        guardId,
+        companyId,
+        dateUtcStart
+    );
+
+    const attendance = new DailyAttendance({
+        guardId,
+        companyId,
+        date: startOfDay,
+        status,
+        autoAttendanceStatus,
+        type: DailyAttendanceType.AUTO,
+        scheduleId,
+        attendanceIds: attendanceId ? [attendanceId] : [],
+        leaveId: leave?._id,
+        holidayId: holiday?._id,
+    });
+    await attendance.save();
+    return attendance;
 };
 
 export const updateDailyAttendanceForLeave = async (
@@ -218,8 +258,10 @@ export const updateDailyAttendanceForSchedule = async (
     endDate: Date,
     isCancelled: boolean = false
 ) => {
-    const todayStart = moment().startOf("day").utc().toDate();
-    const todayEnd = moment().endOf("day").utc().toDate();
+    const { startOfDay: todayStart, endOfDay: todayEnd } = await companyLocalDayBoundsFromInstant(
+        companyId,
+        new Date()
+    );
     const scheduleStart = moment(startDate).startOf("day").utc().toDate();
     const scheduleEnd = moment(endDate).endOf("day").utc().toDate();
 

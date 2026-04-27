@@ -11,6 +11,7 @@ import { User } from "../models/userModel";
 import { Company } from "../models/companyModel";
 import { Salary } from "../models/salaryModel";
 import { isGuardProfileWeekoffOnDate } from "../utils/helper/weekoffPlanHelper";
+import { calendarDateKeyUtc } from "../utils/helper/attendanceDateHelper";
 
 const calculateBackfillDaysAfterSalaryMonth = async (
   guardId: string,
@@ -85,9 +86,18 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
 
     for (const guard of guardBatch) {
       const guardDetails = await Guard.findOne({ user: guard._id });
-      if (!guardDetails) continue;
+      if (!guardDetails || !guardDetails.joinDate) continue;
 
-      const joinLocal = moment.tz(moment(guardDetails.joinDate).valueOf(), zone).startOf("day");
+      // Treat joinDate as a calendar date to avoid timezone shifting to previous/next day.
+      const joinYmd = calendarDateKeyUtc(guardDetails.joinDate);
+      if (!moment(joinYmd, "YYYY-MM-DD", true).isValid()) continue;
+
+      const joinUtcFloor = moment.tz(joinYmd, "YYYY-MM-DD", zone).startOf("day").toDate();
+
+      const joinLocal = moment.tz(moment(joinUtcFloor).valueOf(), zone).startOf("day");
+      while (joinLocal.toDate().getTime() < joinUtcFloor.getTime()) {
+        joinLocal.add(1, "day");
+      }
       if (joinLocal.isAfter(targetLocal, "day")) continue;
 
       const daysToBackfill = await calculateBackfillDaysAfterSalaryMonth(
@@ -113,9 +123,10 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
             const cursor = rangeStart.clone();
             while (cursor.isSameOrBefore(targetLocal, "day")) {
               const dateStr = cursor.format("YYYY-MM-DD");
-              if (!existingDateSet.has(dateStr)) {
-                missingDates.push(moment.tz(dateStr, "YYYY-MM-DD", zone).startOf("day").toDate());
-              } else {
+              const localDayStart = moment.tz(dateStr, "YYYY-MM-DD", zone).startOf("day").toDate();
+              if (!existingDateSet.has(dateStr) && localDayStart.getTime() >= joinUtcFloor.getTime()) {
+                missingDates.push(localDayStart);
+              } else if (existingDateSet.has(dateStr)) {
                 console.log(`  ✓ Exists: ${dateStr}`);
               }
               cursor.add(1, "day");
