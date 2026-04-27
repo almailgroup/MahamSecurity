@@ -588,7 +588,7 @@ export interface AddGuardPayload {
     //   language: string;
     guard: string;
     guardType: string;
-    joinDate: Date | null;
+    joinDate: string | Date | null;
     //   street: string;
     city: string;
     state: string;
@@ -635,7 +635,7 @@ export interface UpdateGuardPayload {
     /** Legacy form field; not required by API */
     guard?: unknown;
     guardType: string;
-    joinDate: Date | null;
+    joinDate: string | Date | null;
     city: string;
     state: string;
     country: string;

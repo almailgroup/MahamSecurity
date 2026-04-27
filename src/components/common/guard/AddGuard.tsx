@@ -51,6 +51,12 @@ export interface FileDetail {
 }
 
 const todayDate = new Date().toISOString().split("T")[0];
+const formatDateAsYmd = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+};
 
 const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
@@ -176,6 +182,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 const weekoffDates = buildWeekoffPayload(weekoffDateKeys, undefined);
                 const payload: AddGuardPayload = {
                     ...rest,
+                    joinDate:
+                        values.joinDate instanceof Date
+                            ? formatDateAsYmd(values.joinDate)
+                            : values.joinDate || null,
                     guardDocument: uploadedFileObjects,
                     ...(weekoffDates.length > 0 ? { weekoffDates } : {}),
                 };

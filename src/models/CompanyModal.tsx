@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { Input } from "@/components/ui/input";
 import { InputPassWord } from "@/components/ui/input-password";
-import { FC, useMemo, useState } from "react";
+import { FC, useMemo, useRef, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useQuery, useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
@@ -23,7 +23,7 @@ import {
    SelectValue,
 } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
-import { getTimezonesList } from "@/helpers/timezoneHelper";
+import { filterTimezoneOptions, getTimezonesList, mergeTimezoneSelectedIfMissing } from "@/helpers/timezoneHelper";
 import moment from "moment";
 
 interface CompanyData {
@@ -87,6 +87,8 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
       }
    );
    const timezoneData = useMemo(() => getTimezonesList(), []);
+   const [timezoneSearch, setTimezoneSearch] = useState("");
+   const timezoneSearchInputRef = useRef<HTMLInputElement>(null);
 
    const formik = useFormik({
       enableReinitialize: true,
@@ -179,6 +181,16 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
    };
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
+
+   const filteredTimezones = useMemo(
+      () =>
+         mergeTimezoneSelectedIfMissing(
+            filterTimezoneOptions(timezoneData, timezoneSearch),
+            timezoneData,
+            values.attendanceTimezone
+         ),
+      [timezoneData, timezoneSearch, values.attendanceTimezone]
+   );
 
    const isPackageNotExpired = !!(
       editDeviceData?.expiryDate && moment().startOf("day").isBefore(moment(editDeviceData.expiryDate).startOf("day"))
@@ -327,29 +339,58 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                                     <Select
                                        value={values.attendanceTimezone || ""}
                                        onOpenChange={(open) => {
-                                          if (!open) setFieldTouched("attendanceTimezone", true);
+                                          if (!open) {
+                                             setFieldTouched("attendanceTimezone", true);
+                                             setTimezoneSearch("");
+                                          } else {
+                                             setTimeout(() => timezoneSearchInputRef.current?.focus(), 0);
+                                          }
                                        }}
                                        onValueChange={(value) => {
                                           setFieldValue("attendanceTimezone", value);
                                           setFieldTouched("attendanceTimezone", true);
+                                          setTimezoneSearch("");
                                        }}
                                     >
                                        <SelectTrigger className="input-class text-muted">
                                           <SelectValue placeholder="Select attendance timezone" />
                                        </SelectTrigger>
                                        <SelectContent>
+                                          <div
+                                             className="sticky top-0 z-10 border-b border-border bg-card p-2"
+                                             onPointerDown={(e) => e.stopPropagation()}
+                                          >
+                                             <Input
+                                                ref={timezoneSearchInputRef}
+                                                type="search"
+                                                autoComplete="off"
+                                                placeholder="Search timezones…"
+                                                value={timezoneSearch}
+                                                onChange={(e) => setTimezoneSearch(e.target.value)}
+                                                onPointerDown={(e) => e.stopPropagation()}
+                                                onKeyDown={(e) => e.stopPropagation()}
+                                                onKeyUp={(e) => e.stopPropagation()}
+                                                className="h-8 text-sm"
+                                             />
+                                          </div>
                                           {timezoneData?.length > 0 ? (
-                                             <SelectGroup>
-                                                <SelectLabel>Timezones</SelectLabel>
-                                                {timezoneData.map((timezone: any) => (
-                                                   <SelectItem
-                                                      key={timezone.value || timezone.name}
-                                                      value={timezone.value}
-                                                   >
-                                                      {timezone.name}
-                                                   </SelectItem>
-                                                ))}
-                                             </SelectGroup>
+                                             filteredTimezones.length > 0 ? (
+                                                <SelectGroup>
+                                                   <SelectLabel>Timezones</SelectLabel>
+                                                   {filteredTimezones.map((timezone: any) => (
+                                                      <SelectItem
+                                                         key={timezone.value || timezone.name}
+                                                         value={timezone.value}
+                                                      >
+                                                         {timezone.name}
+                                                      </SelectItem>
+                                                   ))}
+                                                </SelectGroup>
+                                             ) : (
+                                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                   No timezone found
+                                                </div>
+                                             )
                                           ) : (
                                              <div className="px-3 py-2 text-sm text-muted-foreground">
                                                 No timezone found

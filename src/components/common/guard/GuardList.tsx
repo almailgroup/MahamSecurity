@@ -244,7 +244,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             header: t("guard_module.join_date"),
             cell: ({ getValue }) => {
                 const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                return value ? moment(value as string).format("DD-MM-YYYY") : "-";
             },
         },
         {

@@ -43,6 +43,12 @@ import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 const todayDate = new Date().toISOString().split("T")[0];
+const formatDateAsYmd = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+};
 
 const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
@@ -233,6 +239,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const payload: UpdateGuardPayload = {
                     ...restValues,
+                    joinDate:
+                        values.joinDate instanceof Date
+                            ? formatDateAsYmd(values.joinDate)
+                            : values.joinDate || null,
                     country: countryName,
                     state: stateName,
                     city: cityName,

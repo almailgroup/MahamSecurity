@@ -4,34 +4,138 @@ export interface TimezoneOption {
   offset: number;
 }
 
+const REF_DATE = new Date();
+
+/** e.g. `(UTC-10:00)` — matches common Windows-style timezone labels */
+export const formatUtcOffsetWindowsStyle = (offsetMinutesFromUtc: number): string => {
+  const sign = offsetMinutesFromUtc >= 0 ? "+" : "-";
+  const abs = Math.abs(offsetMinutesFromUtc);
+  const hh = Math.floor(abs / 60);
+  const mm = abs % 60;
+  return `(UTC${sign}${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")})`;
+};
+
+const shortOffsetFormatter = (tz: string) =>
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    timeZoneName: "shortOffset",
+  });
+
+/** Offset in minutes east of UTC (e.g. India +330, US Pacific -480 in winter). */
+export const getZoneOffsetMinutesEastOfUtc = (tz: string, at: Date = REF_DATE): number => {
+  const offsetStr =
+    shortOffsetFormatter(tz).formatToParts(at).find((p) => p.type === "timeZoneName")?.value ?? "GMT+0";
+  const match = offsetStr.match(/GMT([+-]\d+(?::\d+)?)?/);
+  const raw = match?.[1] ?? "+0";
+  const sign = raw.startsWith("-") ? -1 : 1;
+  const stripped = raw.replace(/^[+-]/, "");
+  const [hs, ms] = stripped.split(":");
+  const h = Number(hs) || 0;
+  const mPart = ms !== undefined ? Number(ms) : 0;
+  const m = Number.isFinite(mPart) ? mPart : 0;
+  return sign * (Math.abs(h) * 60 + m);
+};
+
+const prettifyIanaTail = (tz: string): string => {
+  const tail = tz.split("/").pop() || tz;
+  return tail.replace(/_/g, " ");
+};
+
 /**
- * Build timezone list with GMT offset labels and sort by offset.
+ * Human-readable zone title (not including the UTC prefix), similar to Windows settings.
+ */
+export const getTimezoneDisplayTitle = (tz: string, at: Date = REF_DATE): string => {
+  try {
+    const DN = (Intl as any).DisplayNames;
+    if (typeof DN === "function") {
+      const dn = new DN("en-US", { type: "timeZone" });
+      const label = dn.of(tz);
+      if (typeof label === "string" && label.trim()) return label.trim();
+    }
+  } catch {
+    /* ignore */
+  }
+
+  for (const timeZoneName of ["longGeneric", "long"] as const) {
+    try {
+      const formatter = new Intl.DateTimeFormat("en-US", {
+        timeZone: tz,
+        timeZoneName,
+      });
+      const part = formatter.formatToParts(at).find((p) => p.type === "timeZoneName")?.value?.trim();
+      if (part && !/^gmt\b/i.test(part)) return part;
+    } catch {
+      /* ignore */
+    }
+  }
+
+  return prettifyIanaTail(tz);
+};
+
+/**
+ * Full list label: `(UTC-10:00) Hawaii` — `value` stays IANA for storage/APIs.
+ */
+export const formatTimezoneListLabel = (tz: string, at: Date = REF_DATE): string => {
+  const offsetMinutes = getZoneOffsetMinutesEastOfUtc(tz, at);
+  const utc = formatUtcOffsetWindowsStyle(offsetMinutes);
+  const title = getTimezoneDisplayTitle(tz, at);
+  return `${utc} ${title}`;
+};
+
+/**
+ * Build timezone list with Windows-style names, sorted by offset then label.
  * Uses Intl.supportedValuesOf("timeZone") so the browser/runtime provides zones.
  */
 export const getTimezonesList = (): TimezoneOption[] => {
   if (typeof Intl === "undefined" || typeof (Intl as any).supportedValuesOf !== "function") {
-    return [{ value: "UTC", name: "UTC (GMT+0)", offset: 0 }];
+    return [{ value: "UTC", name: "(UTC+00:00) Coordinated Universal Time", offset: 0 }];
   }
 
-  return Intl.supportedValuesOf("timeZone")
+  const baseOptions = Intl.supportedValuesOf("timeZone")
     .map((tz) => {
-      const formatter = new Intl.DateTimeFormat("en", {
-        timeZone: tz,
-        timeZoneName: "shortOffset",
-      });
-      const offsetStr =
-        formatter.formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "GMT+0";
-
-      const match = offsetStr.match(/GMT([+-]\d+(?::\d+)?)?/);
-      const [h, m] = (match?.[1] ?? "+0")
-        .replace("+", "")
-        .split(":")
-        .map((part) => Number(part));
-      const totalMinutes = (h || 0) * 60 + (m || 0);
-
-      return { value: tz, name: `${tz} (${offsetStr})`, offset: totalMinutes };
+      const offset = getZoneOffsetMinutesEastOfUtc(tz);
+      return { value: tz, name: formatTimezoneListLabel(tz), offset };
     })
-    .sort((a, b) => a.offset - b.offset);
+    .sort((a, b) => a.offset - b.offset || a.name.localeCompare(b.name));
+
+  // Different IANA zones can share the same human-readable label (e.g. multiple "Eastern Time").
+  // Keep all zones, but disambiguate duplicate labels by appending the IANA id.
+  const nameCounts = new Map<string, number>();
+  for (const option of baseOptions) {
+    nameCounts.set(option.name, (nameCounts.get(option.name) ?? 0) + 1);
+  }
+
+  return baseOptions.map((option) => {
+    if ((nameCounts.get(option.name) ?? 0) <= 1) return option;
+    return {
+      ...option,
+      name: `${option.name} (${option.value})`,
+    };
+  });
+};
+
+/**
+ * Filter timezone options by IANA id or display label (case-insensitive substring).
+ */
+export const filterTimezoneOptions = (options: TimezoneOption[], query: string): TimezoneOption[] => {
+  const q = query.trim().toLowerCase();
+  if (!q) return options;
+  return options.filter(
+    (o) => o.value.toLowerCase().includes(q) || o.name.toLowerCase().includes(q)
+  );
+};
+
+/** If the form value is not in the filtered list, prepend it so Radix Select can render the label. */
+export const mergeTimezoneSelectedIfMissing = (
+  filtered: TimezoneOption[],
+  all: TimezoneOption[],
+  selectedValue: string
+): TimezoneOption[] => {
+  const v = (selectedValue ?? "").trim();
+  if (!v) return filtered;
+  if (filtered.some((t) => t.value === v)) return filtered;
+  const selected = all.find((t) => t.value === v);
+  return selected ? [selected, ...filtered] : filtered;
 };
 
 /**
@@ -42,22 +146,16 @@ export const getTimezoneInfo = (timezone: string) => {
     return null;
   }
 
-  const formatter = new Intl.DateTimeFormat("en", {
-    timeZone: timezone,
-    timeZoneName: "shortOffset",
-  });
-  const offsetStr =
-    formatter.formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "GMT+0";
-  const match = offsetStr.match(/GMT([+-]\d+(?::\d+)?)?/);
-  const [h, m] = (match?.[1] ?? "+0")
-    .replace("+", "")
-    .split(":")
-    .map((part) => Number(part));
-  const offsetMinutes = (h || 0) * 60 + (m || 0);
+  const at = new Date();
+  const offsetMinutes = getZoneOffsetMinutesEastOfUtc(timezone, at);
+  const utcLabel = formatUtcOffsetWindowsStyle(offsetMinutes);
+  const title = getTimezoneDisplayTitle(timezone, at);
 
   return {
-    name: timezone,
-    offset: offsetStr,
+    name: formatTimezoneListLabel(timezone, at),
+    displayTitle: title,
+    offset: utcLabel,
     offsetMinutes,
+    iana: timezone,
   };
 };
