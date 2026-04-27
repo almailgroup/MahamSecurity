@@ -1,9 +1,11 @@
 import { Request } from "express";
 import { z } from "zod";
+import moment from "moment-timezone";
 import { objectIdValidator, validateMinimumAge } from "../common/commonValidator";
 import {
   checkValidGuardType,
   emailExistsForOtherUser,
+  getCompanyAttendanceTimezone,
   getCompanyId,
   mobileExistsForOtherUser,
   someCheckTitleExists,
@@ -15,6 +17,15 @@ const isStrictYmdDate = (value: string): boolean => {
   if (!ymdDateRegex.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
+
+const isIsoDateTime = (value: string): boolean =>
+  moment(value, moment.ISO_8601, true).isValid();
+
+const toJoinYmdInZone = (value: string, zone: string): string | null => {
+  if (isStrictYmdDate(value)) return value;
+  if (!isIsoDateTime(value)) return null;
+  return moment.tz(moment(value).valueOf(), zone).format("YYYY-MM-DD");
 };
 
 // Validator for creating or updating GuardType
@@ -221,12 +232,16 @@ const guardValidator = (req: Request) =>
       .string({
         required_error: req.t("validation.join_date_required"),
       })
-      .refine((val) => isStrictYmdDate(val), {
+      .refine((val) => isStrictYmdDate(val) || isIsoDateTime(val), {
         message: req.t("validation.join_date_invalid"),
       })
-      .refine((val) => {
-        const todayYmd = new Date().toISOString().slice(0, 10);
-        return val >= todayYmd;
+      .refine(async (val) => {
+        const companyId = await getCompanyId(req);
+        const companyTz = await getCompanyAttendanceTimezone(companyId);
+        const joinYmd = toJoinYmdInZone(val, companyTz);
+        if (!joinYmd) return false;
+        const todayYmd = moment.tz(companyTz).format("YYYY-MM-DD");
+        return joinYmd >= todayYmd;
       }, {
         message: req.t("validation.join_date_must_be_future"),
       }),
