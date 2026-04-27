@@ -925,7 +925,6 @@
     "Permission_showName_ar_already_exists": "الريادى موجود بإسم العرض العربى!",
     "moduleName_en_required": "مطلوب وحدة اللغة الإنجليزية!",
     "moduleName_ar_required": "الوحدة العربية مطلوبة!",
-    "moduleName_required": "اسم الوحدة مطلوب",
     "Id_required": "المعرّف مطلوب",
     "Id_invalid_type": "المعرّف لازم يكون نص",
     "Id_invalid": "معرّف غير صالح",

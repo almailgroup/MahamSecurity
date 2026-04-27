@@ -15,8 +15,14 @@ import {
   getCompanyId,
   checkGuardActiveSchedules,
   checkPackageLimits,
+  getCompanyAttendanceTimezone,
 } from "../../utils/helper/userHelper";
+import {
+  normalizeJoinDateToStoredInstant,
+  companyLocalDateKey,
+} from "../../utils/helper/attendanceDateHelper";
 import mongoose, { Types } from "mongoose";
+import moment from "moment-timezone";
 import { deleteGuardPayload } from "../../utils/interface/guard";
 import {
   createDailyAttendanceRecord,
@@ -31,7 +37,6 @@ import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import { sendEmailAndPwdUser } from "../../email";
 import { PayrollSetting } from "../../models/payrollSettingModel";
-import moment from "moment";
 import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
 import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper";
@@ -120,7 +125,9 @@ async function createGuard(req: Request, res: Response) {
       guardNumber,
     };
 
-    const createdGuard = await Guard.create(guardPayload);
+    const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
+    const normalizedJoinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);    
+    const createdGuard = await Guard.create({ ...guardPayload, joinDate: normalizedJoinDate });
     await upsertYearWiseWeekoffPlans(createdGuard._id, req.body.weekoffDates);
 
     const payrollDefaults = {
@@ -143,8 +150,20 @@ async function createGuard(req: Request, res: Response) {
 
     await PayrollSetting.create(payrollDefaults);
 
-    if (moment(joinDate).isSame(moment(), "day")) {
-      await createDailyAttendanceRecord(user._id.toString(), companyIdFromUser.toString());
+    const joinDayYmd =
+      typeof joinDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(joinDate.trim())
+        ? joinDate.trim()
+        : companyLocalDateKey(normalizedJoinDate, attendanceTz);
+    const todayCompanyYmd = companyLocalDateKey(new Date(), attendanceTz);
+    if (joinDayYmd === todayCompanyYmd) {
+      const joinDayReferenceInstant = moment
+        .tz(`${joinDayYmd} 12:00:00`, "YYYY-MM-DD HH:mm:ss", attendanceTz)
+        .toDate();
+      await createDailyAttendanceRecord(
+        user._id.toString(),
+        companyIdFromUser.toString(),
+        joinDayReferenceInstant
+      );
     }
     const findCmp: any = await Company.findOne({
       company: companyIdFromUser,
@@ -670,10 +689,14 @@ async function updateGuard(req: Request, res: Response) {
         weight,
         // language,
         guardType,
-        joinDate,
         notes: trimmedNote,
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
-    );
+    ) as Record<string, unknown>;
+
+    if (joinDate !== undefined && joinDate !== null && joinDate !== "") {
+      const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
+      guardUpdateData.joinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
+    }
 
     // Update guard and user
     await Promise.all([

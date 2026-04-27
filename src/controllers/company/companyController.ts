@@ -8,7 +8,7 @@ import {
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import { Company } from "../../models/companyModel";
 import dotenv from "dotenv";
-import { Timezone } from "../../models/timezoneModel";
+import moment from "moment-timezone";
 import { DateFormat } from "../../models/dateFormatModel";
 import { TimeFormat } from "../../models/timeFormatModel";
 import { throwError } from "../../utils/handler/errorHandler";
@@ -186,6 +186,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
                                 profileImage: 1,
                                 companyId: 1,
                                 cmpName: "$cmpData.companyName",
+                                attendanceTimezone: "$cmpData.attendanceTimezone",
                                 packageId: {
                                     _id: "$packageId._id",
                                     title: "$packageId.title",
@@ -746,10 +747,11 @@ export const getCompanySettings = async (req: Request, res: Response) => {
 
 export const getTimezones = async (req: Request, res: Response) => {
     try {
-        const timezones = await Timezone.find({
-            isActive: 1,
-            isDeleted: 0,
-        }).select("name value");
+        const timezoneNames = moment.tz.names();
+        const timezones = timezoneNames.map((tz) => ({
+            name: tz,
+            value: tz,
+        }));
 
         if (!timezones.length)
             return throwError("companySettings.Timezones_not_found", StatusCodes.NOT_FOUND);
