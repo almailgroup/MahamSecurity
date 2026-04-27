@@ -20,23 +20,27 @@ export function calendarDateKeyInZone(input: Date | string, zoneLike?: string | 
 }
 
 /**
- * Persist join date as UTC instant of company-local midnight for that join day:
- * - If `joinDateInput` is plain `YYYY-MM-DD`, use that date in `companyAttendanceZone`.
- * - Otherwise derive a civil date in `companyAttendanceZone` from the provided instant.
+ * Persist join date as UTC midnight of the selected calendar day:
+ * - If `joinDateInput` is plain `YYYY-MM-DD`, keep that exact day.
+ * - Otherwise derive the calendar day in `companyAttendanceZone` from the provided instant.
+ *
+ * This prevents "selected 27 but stored as 26Z" display confusion.
  */
 export function normalizeJoinDateToStoredInstant(
   joinDateInput: Date | string,
   companyAttendanceZone?: string | null
 ): Date {
   const zone = resolveAttendanceZone(companyAttendanceZone);
+  let ymd: string;
   if (typeof joinDateInput === "string") {
     const t = joinDateInput.trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
-      return moment.tz(t, "YYYY-MM-DD", zone).startOf("day").toDate();
+      ymd = t;
+      return moment.utc(ymd, "YYYY-MM-DD", true).startOf("day").toDate();
     }
   }
-  const ymd = calendarDateKeyInZone(joinDateInput, zone);
-  return moment.tz(ymd, "YYYY-MM-DD", zone).startOf("day").toDate();
+  ymd = calendarDateKeyInZone(joinDateInput, zone);
+  return moment.utc(ymd, "YYYY-MM-DD", true).startOf("day").toDate();
 }
 
 /** Start-of-day UTC instant in the company zone for the local calendar day containing `instant`. */
