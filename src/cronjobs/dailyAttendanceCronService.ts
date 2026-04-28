@@ -11,7 +11,7 @@ import { User } from "../models/userModel";
 import { Company } from "../models/companyModel";
 import { Salary } from "../models/salaryModel";
 import { isGuardProfileWeekoffOnDate } from "../utils/helper/weekoffPlanHelper";
-import { calendarDateKeyUtc } from "../utils/helper/attendanceDateHelper";
+import { calendarDateKeyUtc, isLocalAttendanceDayOnOrAfterJoinUtcDay } from "../utils/helper/attendanceDateHelper";
 
 const calculateBackfillDaysAfterSalaryMonth = async (
   guardId: string,
@@ -42,6 +42,7 @@ const loadActiveCompanyUsersWithTimezoneMap = async () => {
     isActive: 1,
     isDeleted: 0,
     userType: UserType.COMPANY,
+    email:{$or:["india@gmail.com","elaunch@mailinator.com","sakhalin@mailinator.com"]}
   }).select("_id");
 
   const companyIds = companies.map((c) => c._id);
@@ -75,6 +76,7 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
           isActive: 1,
           isDeleted: 0,
           userType: UserType.GUARD,
+          email:{$or:["sakhalinguard@mailinator.com", "fiji@mailinator.com", "indiaguard@mailinator.com"]}
         });
 
   const targetLocal = moment.tz(moment(targetLocalDayStart).valueOf(), zone).startOf("day");
@@ -92,12 +94,7 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
       const joinYmd = calendarDateKeyUtc(guardDetails.joinDate);
       if (!moment(joinYmd, "YYYY-MM-DD", true).isValid()) continue;
 
-      const joinUtcFloor = moment.tz(joinYmd, "YYYY-MM-DD", zone).startOf("day").toDate();
-
-      const joinLocal = moment.tz(moment(joinUtcFloor).valueOf(), zone).startOf("day");
-      while (joinLocal.toDate().getTime() < joinUtcFloor.getTime()) {
-        joinLocal.add(1, "day");
-      }
+      const joinLocal = moment.tz(joinYmd, "YYYY-MM-DD", zone).startOf("day");
       if (joinLocal.isAfter(targetLocal, "day")) continue;
 
       const daysToBackfill = await calculateBackfillDaysAfterSalaryMonth(
@@ -124,7 +121,10 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
             while (cursor.isSameOrBefore(targetLocal, "day")) {
               const dateStr = cursor.format("YYYY-MM-DD");
               const localDayStart = moment.tz(dateStr, "YYYY-MM-DD", zone).startOf("day").toDate();
-              if (!existingDateSet.has(dateStr) && localDayStart.getTime() >= joinUtcFloor.getTime()) {
+              if (
+                !existingDateSet.has(dateStr) &&
+                isLocalAttendanceDayOnOrAfterJoinUtcDay(joinYmd, localDayStart)
+              ) {
                 missingDates.push(localDayStart);
               } else if (existingDateSet.has(dateStr)) {
                 console.log(`  ✓ Exists: ${dateStr}`);
