@@ -11,7 +11,7 @@ import { User } from "../models/userModel";
 import { Company } from "../models/companyModel";
 import { Salary } from "../models/salaryModel";
 import { isGuardProfileWeekoffOnDate } from "../utils/helper/weekoffPlanHelper";
-import { calendarDateKeyUtc, isLocalAttendanceDayOnOrAfterJoinUtcDay } from "../utils/helper/attendanceDateHelper";
+import { isLocalAttendanceDayOnOrAfterJoinUtcDay } from "../utils/helper/attendanceDateHelper";
 
 const calculateBackfillDaysAfterSalaryMonth = async (
   guardId: string,
@@ -88,11 +88,10 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
       const guardDetails = await Guard.findOne({ user: guard._id });
       if (!guardDetails || !guardDetails.joinDate) continue;
 
-      // Treat joinDate as a calendar date to avoid timezone shifting to previous/next day.
-      const joinYmd = calendarDateKeyUtc(guardDetails.joinDate);
-      if (!moment(joinYmd, "YYYY-MM-DD", true).isValid()) continue;
+      const joinStoredInstant = new Date(guardDetails.joinDate);
+      if (isNaN(joinStoredInstant.getTime())) continue;
 
-      const joinLocal = moment.tz(joinYmd, "YYYY-MM-DD", zone).startOf("day");
+      const joinLocal = moment.tz(moment(joinStoredInstant).valueOf(), zone).startOf("day");
       if (joinLocal.isAfter(targetLocal, "day")) continue;
 
       const daysToBackfill = await calculateBackfillDaysAfterSalaryMonth(
@@ -121,7 +120,7 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
               const localDayStart = moment.tz(dateStr, "YYYY-MM-DD", zone).startOf("day").toDate();
               if (
                 !existingDateSet.has(dateStr) &&
-                isLocalAttendanceDayOnOrAfterJoinUtcDay(joinYmd, localDayStart)
+                isLocalAttendanceDayOnOrAfterJoinUtcDay(joinStoredInstant, localDayStart)
               ) {
                 missingDates.push(localDayStart);
               } else if (existingDateSet.has(dateStr)) {

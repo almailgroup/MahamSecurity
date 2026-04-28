@@ -20,11 +20,9 @@ export function calendarDateKeyInZone(input: Date | string, zoneLike?: string | 
 }
 
 /**
- * Persist join date as UTC midnight of the selected calendar day:
- * - If `joinDateInput` is plain `YYYY-MM-DD`, keep that exact day.
+ * Persist join date as UTC instant of the selected company-local day start:
+ * - If `joinDateInput` is plain `YYYY-MM-DD`, interpret it in `companyAttendanceZone`.
  * - Otherwise derive the calendar day in `companyAttendanceZone` from the provided instant.
- *
- * This prevents "selected 27 but stored as 26Z" display confusion.
  */
 export function normalizeJoinDateToStoredInstant(
   joinDateInput: Date | string,
@@ -35,12 +33,10 @@ export function normalizeJoinDateToStoredInstant(
   if (typeof joinDateInput === "string") {
     const t = joinDateInput.trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
-      ymd = t;
-      return moment.utc(ymd, "YYYY-MM-DD", true).startOf("day").toDate();
+      return moment.tz(t, "YYYY-MM-DD", true, zone).startOf("day").utc().toDate();
     }
   }
-  ymd = calendarDateKeyInZone(joinDateInput, zone);
-  return moment.utc(ymd, "YYYY-MM-DD", true).startOf("day").toDate();
+  return moment.tz(joinDateInput, zone).startOf("day").utc().toDate();
 }
 
 /** Start-of-day UTC instant in the company zone for the local calendar day containing `instant`. */
@@ -62,18 +58,17 @@ export function companyLocalDateKey(instant: Date, companyAttendanceZone: string
 }
 
 /**
- * `joinDate` is stored as UTC midnight for the join calendar day (see `normalizeJoinDateToStoredInstant`).
- * Each daily attendance `date` is the UTC instant of **start of that company-local calendar day**.
- * Those local days can start *before* that UTC midnight (e.g. join 26th 00:00Z and Honolulu still on the 25th),
- * which used to create an extra "previous local day" row. Omit local days whose start is still before that UTC floor.
+ * `joinDate` is stored as the UTC instant representing company-local start of the selected join day.
+ * Daily attendance `date` is also stored as UTC instant of company-local day start.
+ * Keep rows only for local days whose start instant is on/after the stored join instant.
  */
 export function isLocalAttendanceDayOnOrAfterJoinUtcDay(
-  joinUtcCalendarYmd: string,
+  joinStoredInstant: Date | string,
   companyLocalDayStartUtc: Date
 ): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(joinUtcCalendarYmd)) return true;
-  const joinUtcMidnightMs = moment.utc(joinUtcCalendarYmd, "YYYY-MM-DD", true).startOf("day").valueOf();
-  return companyLocalDayStartUtc.getTime() >= joinUtcMidnightMs;
+  const joinInstantMs = new Date(joinStoredInstant).getTime();
+  if (isNaN(joinInstantMs)) return true;
+  return companyLocalDayStartUtc.getTime() >= joinInstantMs;
 }
 
 /** Start/end of the company-local day containing `instant`. */
