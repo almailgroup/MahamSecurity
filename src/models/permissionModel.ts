@@ -7,6 +7,8 @@ interface PermissionModelDoc {
   // showName: string;
   en: { showName: string; moduleName: string };
   ar: { showName: string; moduleName: string };
+  hi: { showName: string; moduleName: string };
+  ur: { showName: string; moduleName: string };
   // moduleName: string;
   status: number;
   type: number;
@@ -28,6 +30,26 @@ const permissionModelSchema = new Schema<PermissionModelDoc>(
       },
     },
     ar: {
+      showName: {
+        type: mongoose.Schema.Types.String,
+        require: true,
+      },
+      moduleName: {
+        type: mongoose.Schema.Types.String,
+        require: true,
+      },
+    },
+    hi: {
+      showName: {
+        type: mongoose.Schema.Types.String,
+        require: true,
+      },
+      moduleName: {
+        type: mongoose.Schema.Types.String,
+        require: true,
+      },
+    },
+    ur: {
       showName: {
         type: mongoose.Schema.Types.String,
         require: true,

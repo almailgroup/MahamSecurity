@@ -16,6 +16,12 @@ export const addPermissionValidator = (req: Request) =>
     showName_ar: z
       .string({ required_error: req.t("permission.showName_ar_required") })
       .min(1, req.t("permission.showName_ar_required")),
+    showName_hi: z
+      .string({ required_error: req.t("permission.showName_hi_required") })
+      .min(1, req.t("permission.showName_hi_required")),
+    showName_ur: z
+      .string({ required_error: req.t("permission.showName_ur_required") })
+      .min(1, req.t("permission.showName_ur_required")),
 
     moduleName_en: z
       .string({ required_error: req.t("permission.moduleName_en_required") })
@@ -23,6 +29,12 @@ export const addPermissionValidator = (req: Request) =>
     moduleName_ar: z
       .string({ required_error: req.t("permission.moduleName_ar_required") })
       .min(1, req.t("permission.moduleName_ar_required")),
+    moduleName_hi: z
+      .string({ required_error: req.t("permission.moduleName_hi_required") })
+      .min(1, req.t("permission.moduleName_hi_required")),
+    moduleName_ur: z
+      .string({ required_error: req.t("permission.moduleName_ur_required") })
+      .min(1, req.t("permission.moduleName_ur_required")),
 
     type: z.preprocess(
       val => val === "" ? undefined : Number(val),
@@ -81,6 +93,36 @@ export const addPermissionValidator = (req: Request) =>
         });
       }
     }
+
+    // check duplicate showName_hi + type
+    if (data.type && data.showName_hi) {
+      const exists = await Permission.findOne({
+        "hi.showName": { $regex: `^${data.showName_hi}$`, $options: "i" },
+        type: data.type,
+        isDeleted: 0,
+      });
+      if (exists) {
+        ctx.addIssue({
+          path: ["showName_hi"],
+          message: req.t("permission.Permission_showName_hi_already_exists"),
+        });
+      }
+    }
+
+    // check duplicate showName_ur + type
+    if (data.type && data.showName_ur) {
+      const exists = await Permission.findOne({
+        "ur.showName": { $regex: `^${data.showName_ur}$`, $options: "i" },
+        type: data.type,
+        isDeleted: 0,
+      });
+      if (exists) {
+        ctx.addIssue({
+          path: ["showName_ur"],
+          message: req.t("permission.Permission_showName_ur_already_exists"),
+        });
+      }
+    }
   });
 
 
@@ -102,12 +144,24 @@ export const updatePermissionValidator = (req: Request) =>
     showName_ar: z
       .string({ required_error: req.t("permission.showName_ar_required") })
       .min(1, req.t("permission.showName_ar_required")),
+    showName_hi: z
+      .string({ required_error: req.t("permission.showName_hi_required") })
+      .min(1, req.t("permission.showName_hi_required")),
+    showName_ur: z
+      .string({ required_error: req.t("permission.showName_ur_required") })
+      .min(1, req.t("permission.showName_ur_required")),
     moduleName_en: z
       .string({ required_error: req.t("permission.moduleName_en_required") })
       .min(1, req.t("permission.moduleName_en_required")),
     moduleName_ar: z
       .string({ required_error: req.t("permission.moduleName_ar_required") })
       .min(1, req.t("permission.moduleName_ar_required")),
+    moduleName_hi: z
+      .string({ required_error: req.t("permission.moduleName_hi_required") })
+      .min(1, req.t("permission.moduleName_hi_required")),
+    moduleName_ur: z
+      .string({ required_error: req.t("permission.moduleName_ur_required") })
+      .min(1, req.t("permission.moduleName_ur_required")),
   }).superRefine(async (data, ctx: any) => {
     const permission = await Permission.findOne({ _id: data?.id });
 
@@ -154,6 +208,38 @@ export const updatePermissionValidator = (req: Request) =>
         ctx.addIssue({
           path: ["showName_ar"],
           message: req.t("permission.Permission_showName_ar_already_exists"),
+        });
+      }
+    }
+
+    // showName_hi
+    if (data.id && data.showName_hi) {
+      const exists = await Permission.findOne({
+        _id: { $ne: data.id },
+        type: permission?.type,
+        "hi.showName": { $regex: `^${data.showName_hi}$`, $options: "i" },
+        isDeleted: 0,
+      });
+      if (exists) {
+        ctx.addIssue({
+          path: ["showName_hi"],
+          message: req.t("permission.Permission_showName_hi_already_exists"),
+        });
+      }
+    }
+
+    // showName_ur
+    if (data.id && data.showName_ur) {
+      const exists = await Permission.findOne({
+        _id: { $ne: data.id },
+        type: permission?.type,
+        "ur.showName": { $regex: `^${data.showName_ur}$`, $options: "i" },
+        isDeleted: 0,
+      });
+      if (exists) {
+        ctx.addIssue({
+          path: ["showName_ur"],
+          message: req.t("permission.Permission_showName_ur_already_exists"),
         });
       }
     }

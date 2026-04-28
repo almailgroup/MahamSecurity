@@ -8,7 +8,18 @@ import { UserType } from "../../utils/enum";
 
 async function addPermission(req: Request, res: Response) {
     try {
-        const { permissionName, moduleName_en, moduleName_ar, type, showName_en, showName_ar } =
+        const {
+            permissionName,
+            moduleName_en,
+            moduleName_ar,
+            moduleName_hi,
+            moduleName_ur,
+            type,
+            showName_en,
+            showName_ar,
+            showName_hi,
+            showName_ur,
+        } =
             req.body;
         // await adminActivity(adminId, "permission.permission_add", "permission.permission_success(permissionName)");
         await Permission.create({
@@ -21,6 +32,14 @@ async function addPermission(req: Request, res: Response) {
             ar: {
                 showName: showName_ar || "",
                 moduleName: moduleName_ar || "",
+            },
+            hi: {
+                showName: showName_hi || "",
+                moduleName: moduleName_hi || "",
+            },
+            ur: {
+                showName: showName_ur || "",
+                moduleName: moduleName_ur || "",
             },
         });
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "permission.Permission_created");
@@ -70,15 +89,29 @@ async function listPermission(req: Request, res: Response) {
 
         // Fetch permissions
         const permissions = await Permission.find({ status: 1, type, isDeleted: 0 }).select(
-            "_id permissionName en ar"
+            "_id permissionName en ar hi ur"
         );
 
         // Map permissions to include localized showName
         const mappedPermissions = permissions.map((permission) => ({
             _id: permission._id,
             permissionName: permission.permissionName,
-            showName: lang === "ar" ? permission.ar.showName : permission.en.showName,
-            moduleName: lang === "ar" ? permission.ar.moduleName : permission.en.moduleName,
+            showName:
+                lang === "ar"
+                    ? permission.ar.showName
+                    : lang === "hi"
+                        ? permission.hi.showName
+                        : lang === "ur"
+                            ? permission.ur.showName
+                            : permission.en.showName,
+            moduleName:
+                lang === "ar"
+                    ? permission.ar.moduleName
+                    : lang === "hi"
+                        ? permission.hi.moduleName
+                        : lang === "ur"
+                            ? permission.ur.moduleName
+                            : permission.en.moduleName,
         }));
 
         // Group by moduleName
@@ -110,7 +143,18 @@ async function listPermission(req: Request, res: Response) {
 
 async function editPermission(req: Request, res: Response) {
     try {
-        const { id, permissionName, showName_en, showName_ar, moduleName_en, moduleName_ar } = req.body;
+        const {
+            id,
+            permissionName,
+            showName_en,
+            showName_ar,
+            showName_hi,
+            showName_ur,
+            moduleName_en,
+            moduleName_ar,
+            moduleName_hi,
+            moduleName_ur,
+        } = req.body;
         const { userType } = req.user as UserPayload;
         let type = 0;
 
@@ -136,6 +180,14 @@ async function editPermission(req: Request, res: Response) {
                 ar: {
                     showName: showName_ar || "",
                     moduleName: moduleName_ar || "",
+                },
+                hi: {
+                    showName: showName_hi || "",
+                    moduleName: moduleName_hi || "",
+                },
+                ur: {
+                    showName: showName_ur || "",
+                    moduleName: moduleName_ur || "",
                 },
             },
             { new: true }
