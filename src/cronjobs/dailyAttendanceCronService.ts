@@ -11,6 +11,7 @@ import { User } from "../models/userModel";
 import { Company } from "../models/companyModel";
 import { Salary } from "../models/salaryModel";
 import { isGuardProfileWeekoffOnDate } from "../utils/helper/weekoffPlanHelper";
+import { isLocalAttendanceDayOnOrAfterJoinUtcDay } from "../utils/helper/attendanceDateHelper";
 
 const calculateBackfillDaysAfterSalaryMonth = async (
   guardId: string,
@@ -85,9 +86,12 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
 
     for (const guard of guardBatch) {
       const guardDetails = await Guard.findOne({ user: guard._id });
-      if (!guardDetails) continue;
+      if (!guardDetails || !guardDetails.joinDate) continue;
 
-      const joinLocal = moment.tz(moment(guardDetails.joinDate).valueOf(), zone).startOf("day");
+      const joinStoredInstant = new Date(guardDetails.joinDate);
+      if (isNaN(joinStoredInstant.getTime())) continue;
+
+      const joinLocal = moment.tz(moment(joinStoredInstant).valueOf(), zone).startOf("day");
       if (joinLocal.isAfter(targetLocal, "day")) continue;
 
       const daysToBackfill = await calculateBackfillDaysAfterSalaryMonth(
@@ -113,9 +117,13 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
             const cursor = rangeStart.clone();
             while (cursor.isSameOrBefore(targetLocal, "day")) {
               const dateStr = cursor.format("YYYY-MM-DD");
-              if (!existingDateSet.has(dateStr)) {
-                missingDates.push(moment.tz(dateStr, "YYYY-MM-DD", zone).startOf("day").toDate());
-              } else {
+              const localDayStart = moment.tz(dateStr, "YYYY-MM-DD", zone).startOf("day").toDate();
+              if (
+                !existingDateSet.has(dateStr) &&
+                isLocalAttendanceDayOnOrAfterJoinUtcDay(joinStoredInstant, localDayStart)
+              ) {
+                missingDates.push(localDayStart);
+              } else if (existingDateSet.has(dateStr)) {
                 console.log(`  ✓ Exists: ${dateStr}`);
               }
               cursor.add(1, "day");

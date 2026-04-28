@@ -6,7 +6,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { generateOtpToken } from "../../utils/helper/otpHelper";
-import { checkAvailable, getCompanyId } from "../../utils/helper/userHelper";
+import { checkAvailable, getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { tokenVerificationType } from "../../utils/enum";
 import { ChangeCredentialPayload, UserPayload } from "../../utils/interface/user";
 import redisClient, {
@@ -75,6 +75,8 @@ async function getProfile(req: Request, res: Response) {
                     .lean();
                 if (lastSalary) userData.lastSalary = lastSalary;
                 if (guard) userData.guardDetails = guard;
+                const companyUserId = await getCompanyId(req);
+                userData.attendanceTimezone = await getCompanyAttendanceTimezone(companyUserId);
                 break;
         }
 

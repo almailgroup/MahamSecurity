@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
+import moment from "moment-timezone";
 import { emailExistsForOtherUser, mobileExistsForOtherUser } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
 import { objectIdValidator } from "../common/commonValidator";
@@ -82,7 +83,16 @@ export const companyValidator = (req: Request) =>
         required_error: req.t("validation.expiry_date_required"),
         invalid_type_error: req.t("validation.invalid_expiry_date"),
       })
-    )
+    ),
+    attendanceTimezone: z
+      .string({
+        invalid_type_error: req.t("validation.timezone_string"),
+      })
+      .trim()
+      .refine((value) => !value || !!moment.tz.zone(value), {
+        message: req.t("validation.timezone_invalid"),
+      })
+      .optional()
 
   });
 
@@ -140,7 +150,16 @@ export const updatedcompanyValidator = (req: Request) =>
         required_error: req.t("validation.expiry_date_required"),
         invalid_type_error: req.t("validation.invalid_expiry_date"),
       })
-    )
+    ),
+    attendanceTimezone: z
+      .string({
+        invalid_type_error: req.t("validation.timezone_string"),
+      })
+      .trim()
+      .refine((value) => !value || !!moment.tz.zone(value), {
+        message: req.t("validation.timezone_invalid"),
+      })
+      .optional()
   }).superRefine(async (data, ctx: any) => {
     // Check email exist
     if (data.email && data.userId) {
@@ -225,6 +244,15 @@ export const companySettingsValidator = (req: Request) =>
     countryId: objectIdValidator(req, "countryId"),
     stateId: objectIdValidator(req, "stateId", true).optional(),
     cityId: objectIdValidator(req, "cityId", true).optional(),
+    attendanceTimezone: z
+      .string({
+        invalid_type_error: req.t("validation.timezone_string"),
+      })
+      .trim()
+      .refine((value) => !value || !!moment.tz.zone(value), {
+        message: req.t("validation.timezone_invalid"),
+      })
+      .optional(),
   });
 export default {
   companyValidator,
