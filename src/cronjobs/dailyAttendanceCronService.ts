@@ -42,7 +42,6 @@ const loadActiveCompanyUsersWithTimezoneMap = async () => {
     isActive: 1,
     isDeleted: 0,
     userType: UserType.COMPANY,
-    email:{$or:["india@gmail.com","elaunch@mailinator.com","sakhalin@mailinator.com"]}
   }).select("_id");
 
   const companyIds = companies.map((c) => c._id);
@@ -76,7 +75,6 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
           isActive: 1,
           isDeleted: 0,
           userType: UserType.GUARD,
-          email:{$or:["sakhalinguard@mailinator.com", "fiji@mailinator.com", "indiaguard@mailinator.com"]}
         });
 
   const targetLocal = moment.tz(moment(targetLocalDayStart).valueOf(), zone).startOf("day");
