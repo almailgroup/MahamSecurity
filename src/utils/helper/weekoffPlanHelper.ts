@@ -2,6 +2,7 @@ import moment from "moment-timezone";
 import mongoose from "mongoose";
 import { Guard } from "../../models/guardModel";
 import { WeekoffPlan } from "../../models/weekoffPlanModel";
+import { resolveAttendanceZone } from "./attendanceDateHelper";
 
 export type YearWiseWeekoffInput = {
   year: number;
@@ -13,15 +14,29 @@ export type YearWiseWeekoffInput = {
  * into normalized per-year date arrays (deduped, UTC start-of-day).
  */
 export function normalizeYearWiseWeekoffPlans(
-  entries: YearWiseWeekoffInput[]
+  entries: YearWiseWeekoffInput[],
+  companyAttendanceZone?: string | null
 ): Array<{ year: number; weekoffDates: Date[] }> {
+
+  const zone = resolveAttendanceZone(companyAttendanceZone);
+
   return entries.map((entry) => {
     if (!entry.year || !Array.isArray(entry.weekoffDates)) {
       throw new Error("Invalid weekoffDates format");
     }
 
     const normalizedDates = [...new Set(entry.weekoffDates)].map((date: string) => {
-      const d = moment(date).startOf("day").toDate()
+      const t = date.trim();
+
+      let d: Date;
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
+        // ✅ SAME as joinDate logic
+        d = moment.tz(t, "YYYY-MM-DD", true, zone).startOf("day").utc().toDate();
+      } else {
+        d = moment.tz(date, zone).startOf("day").utc().toDate();
+      }
+
       if (isNaN(d.getTime())) {
         throw new Error(`Invalid date format: ${date}`);
       }
@@ -40,13 +55,17 @@ export function normalizeYearWiseWeekoffPlans(
  */
 export async function upsertYearWiseWeekoffPlans(
   guardObjectId: mongoose.Types.ObjectId,
-  weekoffPlanBody: unknown
+  weekoffPlanBody: unknown,
+  companyAttendanceZone?: string | null
 ): Promise<void> {
   if (!Array.isArray(weekoffPlanBody) || weekoffPlanBody.length === 0) {
     return;
   }
 
-  const plans = normalizeYearWiseWeekoffPlans(weekoffPlanBody as YearWiseWeekoffInput[]);
+  const plans = normalizeYearWiseWeekoffPlans(
+    weekoffPlanBody as YearWiseWeekoffInput[],
+    companyAttendanceZone
+  );
 
   await Promise.all(
     plans.map((plan) =>
