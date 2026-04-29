@@ -126,9 +126,9 @@ async function createGuard(req: Request, res: Response) {
     };
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
-    const normalizedJoinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);    
+    const normalizedJoinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
     const createdGuard = await Guard.create({ ...guardPayload, joinDate: normalizedJoinDate });
-    await upsertYearWiseWeekoffPlans(createdGuard._id, req.body.weekoffDates);
+    await upsertYearWiseWeekoffPlans(createdGuard._id, req.body.weekoffDates, attendanceTz);
 
     const payrollDefaults = {
       guard: user._id,
@@ -693,8 +693,8 @@ async function updateGuard(req: Request, res: Response) {
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     ) as Record<string, unknown>;
 
+    const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
     if (joinDate !== undefined && joinDate !== null && joinDate !== "") {
-      const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
       guardUpdateData.joinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
     }
 
@@ -707,7 +707,7 @@ async function updateGuard(req: Request, res: Response) {
     if (weekoffDates !== undefined) {
       const guardDoc = await Guard.findOne({ user: guardId }, { _id: 1 }).lean();
       if (guardDoc?._id) {
-        await upsertYearWiseWeekoffPlans(guardDoc._id, weekoffDates);
+        await upsertYearWiseWeekoffPlans(guardDoc._id, weekoffDates, attendanceTz);
       }
     }
 
