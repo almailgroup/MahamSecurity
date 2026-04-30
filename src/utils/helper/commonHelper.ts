@@ -4,13 +4,23 @@ import moment from "moment";
 import { UserType } from "../enum";
 import { User } from "../../models/userModel";
 
+// export function checkValidPhoneNumber(phoneNum: string) {
+//   const phoneCheck = phone(phoneNum);
+//   if (phoneCheck.isValid === false) {
+//     return false;
+//   } else {
+//     return true;
+//   }
+// }
+
+
 export function checkValidPhoneNumber(phoneNum: string) {
-  const phoneCheck = phone(phoneNum);
-  if (phoneCheck.isValid === false) {
-    return false;
-  } else {
-    return true;
-  }
+  const trimmed = typeof phoneNum === "string" ? phoneNum.trim() : "";
+  if (!trimmed) return false;
+  // Default phone() only allows “mobile” first-digit rules per country (e.g. KW: 5/6/9).
+  // Guards may use landlines or other valid national ranges; still enforce country + length.
+  const phoneCheck = phone(trimmed, { validateMobilePrefix: false });
+  return phoneCheck.isValid === true;
 }
 
 // Helper function to calculate tax based on tax slabs
