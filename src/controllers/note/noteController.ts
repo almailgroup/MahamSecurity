@@ -9,12 +9,21 @@ import mongoose from "mongoose";
 import { UserPayload } from "../../utils/interface/user";
 import { Note } from "../../models/noteModel";
 import { isEmpty } from "lodash";
+import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import { normalizeJoinDateToStoredInstant } from "../../utils/helper/attendanceDateHelper";
 
 // CREATE NOTE
 export const createAndUpdateNote = async (req: Request, res: Response) => {
     try {
         const { userType, _id: loginUserId } = req.user as UserPayload;
         const { noteId, title, description, date } = req.body;
+
+        let normalizedDate = date;
+        if (date !== undefined && date !== null && date !== "") {
+            const companyIdFromUser = await getCompanyId(req);
+            const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
+            normalizedDate = normalizeJoinDateToStoredInstant(date, attendanceTz);
+        }
 
         if (noteId) {
             const existingNote = await Note.findOne({
@@ -27,7 +36,9 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             }
             existingNote.title = title;
             existingNote.description = description;
-            existingNote.date = date;
+            if (date !== undefined && date !== null && date !== "") {
+                existingNote.date = normalizedDate;
+            }
             await existingNote.save();
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "note.note_updated");
         } else {
@@ -35,7 +46,7 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
                 userId: loginUserId,
                 title,
                 description,
-                date,
+                date: normalizedDate,
             });
             await newNote.save();
             return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "note.note_added");
