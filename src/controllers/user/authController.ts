@@ -31,7 +31,7 @@ import {
 } from "../../utils/helper/notificationHelper";
 import { generateOtpToken, resendOTP, verifyOtpByType } from "../../utils/helper/otpHelper";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
-import { createUserActivity, findUser } from "../../utils/helper/userHelper";
+import { createUserActivity, findUser, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { throwError } from "../../utils/handler/errorHandler";
 import { verify } from "jsonwebtoken";
@@ -140,6 +140,9 @@ async function loginUser(req: Request, res: Response) {
       `Successful sign in from IP "${ipAdd}" and device is "${browserName}"`
     );
 
+    const attendanceTimezone =
+      user.userType === UserType.COMPANY ? await getCompanyAttendanceTimezone(String(user._id)) : undefined;
+
     const responseUserData = {
       _id: user._id,
       name: user.name,
@@ -148,6 +151,7 @@ async function loginUser(req: Request, res: Response) {
       profileImage: user.profileImage,
       userType: user.userType,
       google2faStatus: user.google2faStatus,
+      ...(attendanceTimezone ? { attendanceTimezone } : {}),
     };
 
     // Handle push token (if applicable)
@@ -297,6 +301,9 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         `Successful sign in from IP "${ipAdd}" and device is "${browserName}"`
       );
 
+      const attendanceTimezone =
+        user.userType === UserType.COMPANY ? await getCompanyAttendanceTimezone(String(user._id)) : undefined;
+
       const responseUserData = {
         _id: user._id,
         name: user.name,
@@ -304,6 +311,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         mobile: user.mobile,
         profileImage: user.profileImage,
         userType: user.userType,
+        ...(attendanceTimezone ? { attendanceTimezone } : {}),
       };
 
       return await prepareSuccessResponse(
