@@ -42,6 +42,7 @@ export const createAuthStore = (storageKey: string) => {
                                 mobile: data?.user?.mobile,
                                 profileImage: data?.user?.profileImage,
                                 userType: data?.user?.userType,
+                                attendanceTimezone: data?.user?.attendanceTimezone ?? data?.attendanceTimezone ?? "",
                             },
                             isAuthenticated: true,
                         });
@@ -65,6 +66,7 @@ export const createAuthStore = (storageKey: string) => {
                                 mobile: data?.mobile,
                                 profileImage: data?.profileImage,
                                 userType: data?.userType,
+                                attendanceTimezone: data?.attendanceTimezone ?? "",
                             },
                         });
                     },

@@ -41,6 +41,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const { permissions } = permissionProvider();
     const [filterLeave, setFilterLeave] = useState("");
     const [filterLeaveSite, setFilterLeaveSite] = useState("");
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
 
     // Fixed regular leave list query
     const {
@@ -206,6 +207,32 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 header: t("leave.user_name"),
             };
 
+    const companyDateFormatter = useMemo(() => {
+        if (!companyTimezone) return null;
+        try {
+            return new Intl.DateTimeFormat("en-GB", {
+                timeZone: companyTimezone,
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+            });
+        } catch {
+            return null;
+        }
+    }, [companyTimezone]);
+
+    const formatDateByCompanyTimezone = (dateValue?: string) => {
+        if (!dateValue) return "-";
+        const parsed = new Date(dateValue);
+        if (Number.isNaN(parsed.getTime())) {
+            return moment(dateValue).format("DD-MM-YYYY");
+        }
+        if (companyDateFormatter) {
+            return companyDateFormatter.format(parsed).replace(/\//g, "-");
+        }
+        return moment(parsed).format("DD-MM-YYYY");
+    };
+
     const columns: ColumnDef<LeavePayload>[] = [
         {
             accessorKey: "id",
@@ -232,8 +259,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             header: t("leave.start_date"),
             cell: ({ getValue }) => {
                 const value: any = getValue();
-                const startdate = value[0].date;
-                return value ? moment(startdate).format("DD-MM-YYYY") : "-";
+                const startdate = value?.[0]?.date;
+                return formatDateByCompanyTimezone(startdate);
             },
         },
         {
@@ -241,8 +268,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             header: t("leave.end_date"),
             cell: ({ getValue }) => {
                 const value: any = getValue();
-                const endDate = value[value?.length - 1]?.date;
-                return value ? moment(endDate).format("DD-MM-YYYY") : "-";
+                const endDate = value?.[value?.length - 1]?.date;
+                return formatDateByCompanyTimezone(endDate);
             },
         },
         {

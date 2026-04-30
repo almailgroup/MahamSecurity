@@ -249,6 +249,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
             ),
         [timezoneData, timezoneSearch, values.attendanceTimezone]
     );
+    const isTimezoneLocked = !!companySettingData?.attendanceTimezone;
 
     return (
         <>
@@ -460,6 +461,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             </label>
                                             <Select
                                                 value={values.attendanceTimezone || ""}
+                                                disabled={isTimezoneLocked}
                                                 onOpenChange={(open) => {
                                                     if (!open) setTimezoneSearch("");
                                                     else setTimeout(() => timezoneSearchInputRef.current?.focus(), 0);
@@ -512,6 +514,11 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 component="span"
                                                 className="pt-1 text-red-600 text-sm"
                                             />
+                                            {isTimezoneLocked && (
+                                                <p className="pt-1 text-xs text-muted-foreground">
+                                                    {t("company_module.timezone_locked_message")}
+                                                </p>
+                                            )}
                                         </div>
 
                                         <div>

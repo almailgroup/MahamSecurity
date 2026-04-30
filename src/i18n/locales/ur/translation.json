@@ -209,7 +209,8 @@
     "enterPassword": "پاس ورڈ درج کریں۔",
     "selectPackage": "پیکیج منتخب کریں۔",
     "select_package_type": "پیکیج کی قسم منتخب کریں۔",
-    "attendance_timezone_required": "اٹینڈنس ٹائم زون ضروری ہے"
+    "attendance_timezone_required": "اٹینڈنس ٹائم زون ضروری ہے",
+    "timezone_locked_message": "ٹائم زون شامل کرنے کے بعد آپ اسے تبدیل نہیں کر سکتے۔"
   },
   "guard_type_module": {
     "guard_type": "گارڈ کی قسم",
