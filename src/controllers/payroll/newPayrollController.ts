@@ -1741,8 +1741,9 @@ const updateSalaryForLeave = async (leave: any) => {
       year: leaveYear,
       isDeleted: 0,
     });
+    console.log("Salary doc for leave update:", salaryDoc);
 
-    if (!salaryDoc?.isSalaryGiven) {
+    if (salaryDoc &&!salaryDoc?.isSalaryGiven) {
       const attendanceData = await getMonthlyAttendanceSummaryData(
         salaryDoc.company.toString(),
         salaryDoc.guard.toString(),
@@ -1761,6 +1762,7 @@ const updateSalaryForLeave = async (leave: any) => {
       await salaryDoc.save();
     }
   } catch (error: any) {
+    console.error("Error updating salary for leave:", error);
     return throwError(error.message, StatusCodes.INTERNAL_SERVER_ERROR);
   }
 };
