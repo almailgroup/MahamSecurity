@@ -6,20 +6,31 @@ export type YearWiseWeekoffPayload = {
   weekoffDates: string[];
 };
 
+const padIsoSegment = (value: number) => String(value).padStart(2, "0");
+
+const localIsoDate = (date: Date) =>
+  `${date.getFullYear()}-${padIsoSegment(date.getMonth() + 1)}-${padIsoSegment(date.getDate())}`;
+
 export function flattenWeekoffFromApi(api: YearWiseWeekoffPayload[] | undefined | null): string[] {
   if (!api?.length) return [];
   const keys: string[] = [];
   for (const entry of api) {
     for (const d of entry.weekoffDates || []) {
-      const day = typeof d === "string" ? d.slice(0, 10) : "";
-      if (day) keys.push(day);
+      if (typeof d !== "string") continue;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        keys.push(d);
+        continue;
+      }
+      const parsed = new Date(d);
+      if (isNaN(parsed.getTime())) continue;
+      keys.push(localIsoDate(parsed));
     }
   }
   keys.sort();
   const unique: string[] = [];
-  for (let i = 0; i < keys.length; i++) {
-    if (i === 0 || keys[i] !== keys[i - 1]) unique.push(keys[i]);
-  }
+    for (let i = 0; i < keys.length; i++) {
+      if (i === 0 || keys[i] !== keys[i - 1]) unique.push(keys[i]);
+    }
   return unique;
 }
 
