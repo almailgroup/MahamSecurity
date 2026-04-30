@@ -21,6 +21,7 @@ import {
     resolveAttendanceZone,
 } from "./attendanceDateHelper";
 import { Guard } from "../../models/guardModel";
+import { User } from "../../models/userModel";
 
 /** `guardId` is the guard User id (same as `Guard.user`). */
 async function isDailyDateAllowedForJoin(
@@ -200,8 +201,15 @@ export const updateDailyAttendanceForLeave = async (
     isApproved: boolean,
     durationType: LeaveDurationType
 ) => {
-    const start = moment(startDate).startOf("day").utc().toDate();
-    const end = moment(endDate).endOf("day").utc().toDate();
+    const guardUser = await User.findOne({ _id: new mongoose.Types.ObjectId(String(guardId)) })
+        .select("companyId")
+        .lean<{ companyId?: mongoose.Types.ObjectId }>();
+    const tz = guardUser?.companyId
+        ? await getCompanyAttendanceTimezone(String(guardUser.companyId))
+        : "UTC";
+    const zone = resolveAttendanceZone(tz);
+    const start = moment.tz(moment(startDate).valueOf(), zone).startOf("day").toDate();
+    const end = moment.tz(moment(endDate).valueOf(), zone).endOf("day").toDate();
 
     // Check if guard has scheduling for this date range
     const scheduling = await Scheduling.findOne({
