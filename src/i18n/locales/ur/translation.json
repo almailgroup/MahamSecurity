@@ -656,6 +656,8 @@
     "check_in_time": "چیک ان ٹائم",
     "check_out_time": "چیک آؤٹ ٹائم",
     "select_time": "وقت منتخب کریں۔",
+    "select_start_time": "شروع کا وقت منتخب کریں",
+    "select_end_time": "اختتامی وقت منتخب کریں",
     "create_attendance": "حاضری بنائیں",
     "schedule": "شیڈول",
     "select_schedule": "شیڈول کو منتخب کریں۔",

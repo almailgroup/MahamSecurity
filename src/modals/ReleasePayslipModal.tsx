@@ -8,6 +8,7 @@ import { releaseSalaryValidationSchema } from "@/validation/validations";
 import { Input } from "@/components/ui/input";
 import { releaseSalary } from "@/actions/payrollAction";
 import { useMutation, useQueryClient } from "react-query";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 
 interface ReleasePayslipModalProps {
@@ -156,8 +157,10 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
       }
    }, [isOpen]);
 
+   useHeadlessDialogEscapeClose(isOpen, onClose);
+
    return (
-      <Dialog open={isOpen} onClose={onClose} as="div" className="relative z-20 focus:outline-none">
+      <Dialog open={isOpen} onClose={() => {}} as="div" className="relative z-20 focus:outline-none">
          <DialogBackdrop className="fixed inset-0 bg-black/60" />
          <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
             <div className="flex min-h-full items-center justify-center p-4">

@@ -8,6 +8,7 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useQuery, useQueryClient } from "react-query";
 import { X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import {
    Select,
    SelectContent,
@@ -154,6 +155,9 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       setImagePreviewModal(false);
    };
 
+   useHeadlessDialogEscapeClose(open, handleClose);
+   useHeadlessDialogEscapeClose(imagePreviewModal, handleImageModalClose);
+
    useEffect(() => {
       if (editData?.scheduledTaskDocuments && editData.scheduledTaskDocuments.length > 0) {
          const formattedImages = editData.scheduledTaskDocuments.map((doc: any) => {
@@ -227,7 +231,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
 
    return (
       <>
-         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
+         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
             <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
                <div className="fixed inset-0 flex justify-center items-start mt-10">
@@ -560,7 +564,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
             open={imagePreviewModal}
             as="div"
             className="relative z-50 focus:outline-none"
-            onClose={handleImageModalClose}
+            onClose={() => {}}
          >
             <DialogBackdrop className="fixed inset-0 bg-black/80" />
             <div className="fixed inset-0 z-10 flex items-center justify-center p-4">

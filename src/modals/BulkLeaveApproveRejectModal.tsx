@@ -10,6 +10,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectGr
 import PaginationCard from "@/components/common/PaginationCard";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useMutation, useQuery } from "react-query";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import Loading2 from "@/components/common/loader2";
 import { handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
@@ -389,6 +390,8 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
       setSearchText("");
       setCurrentPage(1);
    };
+
+   useHeadlessDialogEscapeClose(isOpen, handleClose);
 
    return (
       <Dialog open={isOpen} onClose={() => { }} as="div" className="relative z-20 focus:outline-none">

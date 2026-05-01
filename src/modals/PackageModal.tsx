@@ -10,6 +10,7 @@ import { Loader, X } from "lucide-react";
 import { addPackageApi, editPackageApi } from "@/actions/package";
 import { packageValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 
 interface Props {
    open: boolean;
@@ -129,8 +130,10 @@ const PackageModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
       }
    };
 
+   useHeadlessDialogEscapeClose(open, handleClose);
+
    return (
-      <Dialog open={open} as="div" className="!top-10" onClose={handleClose}>
+      <Dialog open={open} as="div" className="!top-10" onClose={() => {}}>
          <DialogBackdrop className="fixed z-20 inset-0 bg-black/60 h-full w-full" />
          <div className="fixed inset-0 z-30 w-screen overflow-y-auto">
             <div className="fixed inset-0 flex justify-center items-start mt-10">

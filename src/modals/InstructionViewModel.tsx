@@ -2,6 +2,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { X } from "lucide-react";
 
 interface Site {
@@ -26,10 +27,12 @@ interface Props {
 }
 
 const InstructionViewModal: React.FC<Props> = ({ open, close, editData, t }) => {
+   useHeadlessDialogEscapeClose(open && !!editData, close);
+
    if (!editData) return null;
 
    return (
-      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={close}>
+      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
          <DialogBackdrop className="fixed inset-0 bg-black/60" />
          <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
             <div className="fixed inset-0 flex justify-center items-start mt-10">

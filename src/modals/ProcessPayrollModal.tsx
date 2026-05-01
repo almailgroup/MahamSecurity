@@ -7,6 +7,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@
 import PaginationCard from "@/components/common/PaginationCard";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useQuery, useQueryClient } from "react-query";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import Loading2 from "@/components/common/loader2";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
@@ -357,6 +358,8 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
       setSearchText("");
       setCurrentPage(1);
    };
+
+   useHeadlessDialogEscapeClose(isOpen, handleClose);
 
    return (
       <Dialog open={isOpen} onClose={() => { }} as="div" className="relative z-20 focus:outline-none">

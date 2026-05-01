@@ -14,6 +14,7 @@ import { toast } from "react-toastify";
 import Loading from "@/components/common/loader";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { formatYear } from "@/utils/numeralUtils";
 
 interface ReviewAllGuardModalProps {
@@ -417,6 +418,8 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
    const handleClose = () => {
       onClose();
    };
+
+   useHeadlessDialogEscapeClose(isOpen, handleClose);
 
    const handleProcessPayroll = () => {
       setUpdatwSalaryBtnLoading(true);

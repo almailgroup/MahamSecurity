@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { approveRejectLeave, approveRejectLeavePayload, LeavePayload } from "@/actions/leaveAction";
 import { leaveRejectValidationSchema } from "@/validation/validations";
 
@@ -74,9 +75,11 @@ const LeaveRejectedModal: FC<Props> = ({ open, close, editData, t }) => {
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
 
+   useHeadlessDialogEscapeClose(open, handleClose);
+
    return (
       <>
-         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
+         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
             <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
                <div className="fixed inset-0 flex justify-center items-start mt-10">

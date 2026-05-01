@@ -14,6 +14,7 @@ import TimeInput from "@/components/ui/TimeInput";
 import moment from "moment";
 import { Input } from "@/components/ui/input";
 import { convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 
 interface Props {
    open: boolean;
@@ -132,6 +133,8 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
 
+   useHeadlessDialogEscapeClose(open, handleClose);
+
    // const handleGuardChange = (guardId: string) => {
    //     setSelectedGuardId(guardId)
    //     setFieldValue("guardId", guardId)
@@ -158,7 +161,7 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
 
    return (
       <>
-         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
+         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
             <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
                <div className="fixed inset-0 flex justify-center items-start mt-10">
@@ -295,14 +298,14 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
 
                               <div>
                                  <label htmlFor="checkInTime" className="block text-sm font-medium mb-1">
-                                    {t("attendance.select_time")}
+                                    {t("attendance.select_start_time")}
                                     <span className="text-red-600">*</span>
                                  </label>
                                  <TimeInput
                                     // label={t("attendance.check_in_time")}
                                     value={values.checkInTime}
                                     onChange={(value) => setFieldValue("checkInTime", value)}
-                                    placeholder={t("attendance.select_time")}
+                                    placeholder={t("attendance.select_start_time")}
                                     t={t}
                                     lng={lng}
                                  />
@@ -315,14 +318,14 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
 
                               <div>
                                  <label htmlFor="checkOutTime" className="block text-sm font-medium mb-1">
-                                    {t("attendance.select_time")}
+                                    {t("attendance.select_end_time")}
                                     <span className="text-red-600">*</span>
                                  </label>
                                  <TimeInput
                                     // label={t("attendance.check_out_time")}
                                     value={values.checkOutTime}
                                     onChange={(value) => setFieldValue("checkOutTime", value)}
-                                    placeholder={t("attendance.select_time")}
+                                    placeholder={t("attendance.select_end_time")}
                                     t={t}
                                     lng={lng}
                                  />

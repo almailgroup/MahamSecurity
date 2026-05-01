@@ -8,6 +8,7 @@ import { FormikProvider, useFormik } from "formik";
 import { Loader, X } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "react-query";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 
 type GoogleAuthenticatorModalProps = {
@@ -75,8 +76,10 @@ export function GoogleAuthenticatorModal({
 
     const { handleSubmit, values, setFieldError } = formik;
 
+    useHeadlessDialogEscapeClose(isOpen, close);
+
     return (
-        <Dialog open={isOpen} as="div" className="relative z-20 focus:outline-none" onClose={close}>
+        <Dialog open={isOpen} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
             <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
                 <div className="flex min-h-full items-center justify-center p-4">

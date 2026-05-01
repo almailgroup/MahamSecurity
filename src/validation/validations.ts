@@ -501,49 +501,31 @@ export const addGuardValidationSchema = (t: any) =>
       //   .array(z.number())
       //   .length(2, { message: t("guard_module.coordinates_length") }),
 
-      height: z
-         .string()
-         .optional()
-         .refine(
-            (val) => {
-               if (!val) return true;
-               return /^\d{1,3}(\.\d{1,2})?$/.test(val);
-            },
-            {
-               message: t("guard_module.height_invalid"),
-            }
-         )
-         .refine(
-            (val) => {
-               if (!val) return true;
-               return Number(val) > 0;
-            },
-            {
-               message: t("guard_module.height_invalid"),
-            }
-         ),
+      height: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const s = String(val).trim();
+            return s === "" ? undefined : s;
+         },
+         z
+            .string({
+               required_error: t("guard_module.height_required"),
+            })
+            .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.height_invalid") })
+      ),
 
-      weight: z
-         .string()
-         .optional()
-         .refine(
-            (val) => {
-               if (!val) return true;
-               return /^\d{1,3}(\.\d{1,2})?$/.test(val);
-            },
-            {
-               message: t("guard_module.weight_invalid"),
-            }
-         )
-         .refine(
-            (val) => {
-               if (!val) return true;
-               return Number(val) > 0;
-            },
-            {
-               message: t("guard_module.weight_invalid"),
-            }
-         ),
+      weight: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const s = String(val).trim();
+            return s === "" ? undefined : s;
+         },
+         z
+            .string({
+               required_error: t("guard_module.weight_required"),
+            })
+            .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.weight_invalid") })
+      ),
       guardDocument: z
          .array(
             z.any().refine(
@@ -768,49 +750,31 @@ export const updateGuardValidationSchema = (t: any) =>
       //   .array(z.number())
       //   .length(2, { message: t("guard_module.coordinates_length") }),
 
-      height: z
-         .string()
-         .optional()
-         .refine(
-            (val) => {
-               if (!val) return true;
-               return /^\d{1,3}(\.\d{1,2})?$/.test(val);
-            },
-            {
-               message: t("guard_module.height_invalid"),
-            }
-         )
-         .refine(
-            (val) => {
-               if (!val) return true;
-               return Number(val) > 0;
-            },
-            {
-               message: t("guard_module.height_invalid"),
-            }
-         ),
+      height: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const s = String(val).trim();
+            return s === "" ? undefined : s;
+         },
+         z
+            .string({
+               required_error: t("guard_module.height_required"),
+            })
+            .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.height_invalid") })
+      ),
 
-      weight: z
-         .string()
-         .optional()
-         .refine(
-            (val) => {
-               if (!val) return true;
-               return /^\d{1,3}(\.\d{1,2})?$/.test(val);
-            },
-            {
-               message: t("guard_module.weight_invalid"),
-            }
-         )
-         .refine(
-            (val) => {
-               if (!val) return true;
-               return Number(val) > 0;
-            },
-            {
-               message: t("guard_module.weight_invalid"),
-            }
-         ),
+      weight: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const s = String(val).trim();
+            return s === "" ? undefined : s;
+         },
+         z
+            .string({
+               required_error: t("guard_module.weight_required"),
+            })
+            .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.weight_invalid") })
+      ),
 
       guardDocument: z
          .array(
