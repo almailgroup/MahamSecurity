@@ -49,7 +49,33 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
 
+    const companyDateFormatter = useMemo(() => {
+        if (!companyTimezone) return null;
+        try {
+            return new Intl.DateTimeFormat("en-GB", {
+                timeZone: companyTimezone,
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+            });
+        } catch {
+            return null;
+        }
+    }, [companyTimezone]);
+
+    const formatDateByCompanyTimezone = (dateValue?: string) => {
+        if (!dateValue) return "-";
+        const parsed = new Date(dateValue);
+        if (Number.isNaN(parsed.getTime())) {
+            return moment(dateValue).format("DD-MM-YYYY");
+        }
+        if (companyDateFormatter) {
+            return companyDateFormatter.format(parsed).replace(/\//g, "-");
+        }
+        return moment(parsed).format("DD-MM-YYYY");
+    };
     const {
         data: taskData,
         isFetching,
@@ -255,16 +281,16 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             accessorKey: "startDate",
             header: t("task.start_date"),
             cell: ({ getValue }) => {
-                const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                const value = getValue() as string | undefined;
+                return formatDateByCompanyTimezone(value);
             },
         },
         {
             accessorKey: "endDate",
             header: t("task.end_date"),
             cell: ({ getValue }) => {
-                const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                const value = getValue() as string | undefined;
+                return formatDateByCompanyTimezone(value);
             },
         },
         {

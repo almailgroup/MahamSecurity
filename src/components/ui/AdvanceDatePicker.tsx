@@ -313,6 +313,8 @@ export function AdvanceDatePicker({
          } else {
             setCalendarMonth(minDate);
          }
+      } else if (maxDate) {
+         setCalendarMonth(maxDate);
       } else if (minDate) {
          setCalendarMonth(minDate);
       } else if (date) {
@@ -322,64 +324,27 @@ export function AdvanceDatePicker({
       }
    }, [minDate, maxDate, date]);
 
-   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = e.target.value;
-      setInputValue(value);
-
-      if (!value || value.trim() === "") {
-         onDateChange(undefined);
-         setLastValidValue("");
-         return;
-      }
-
-      // Convert Arabic numerals to English for parsing
-      const englishValue = convertToEnglishNumerals(value, lng);
-
-      // Only update if it's a valid date
-      if (isValidDateString(englishValue)) {
-         setLastValidValue(value);
-         const parsedDate = parse(englishValue, "dd/MM/yyyy", new Date());
-         if (isValid(parsedDate)) {
-            onDateChange(parsedDate);
-         }
+   const openCalendar = () => {
+      if (!disabled) {
+         setIsCalendarVisible(true);
       }
    };
 
    const handleInputFocus = () => {
       if (!disabled) {
-         setIsEditingInput(true);
-         // Double-check on focus
+         setIsEditingInput(false);
+         openCalendar();
          setTimeout(forceInputSync, 0);
       }
    };
 
    const handleInputBlur = () => {
       setIsEditingInput(false);
-
-      // Force validation on blur
-      setTimeout(() => {
-         const currentValue = inputRef.current?.value || "";
-
-         if (!isValidDateString(currentValue)) {
-            // Restore last valid value
-            const valueToRestore =
-               lastValidValue || (date ? convertToArabicNumerals(format(date, "dd/MM/yyyy", { locale }), lng) : "");
-            setInputValue(valueToRestore);
-            if (inputRef.current) {
-               inputRef.current.value = valueToRestore;
-            }
-         } else if (currentValue !== inputValue) {
-            // Update state with valid value
-            setInputValue(currentValue);
-            setLastValidValue(currentValue);
-         }
-      }, 0);
    };
 
    const toggleCalendar = () => {
-      // Only toggle calendar state, don't validate input
       if (!disabled) {
-         setIsCalendarVisible(!isCalendarVisible);
+         setIsCalendarVisible(true);
       }
    };
 
@@ -517,7 +482,7 @@ export function AdvanceDatePicker({
             <Input
                type="text"
                value={inputValue}
-               onChange={handleInputChange}
+               readOnly
                onFocus={handleInputFocus}
                onBlur={handleInputBlur}
                ref={inputRef}
@@ -542,12 +507,10 @@ export function AdvanceDatePicker({
                title={t("date_format_tooltip")}
                className={`w-full rounded-md px-2 py-2 ${
                   isRTL ? "ps-10" : "pe-10"
-               } focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed`}
+               } focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer`}
                onClick={(e) => {
-                  // Don't open calendar on input click, only on manual typing
-                  if (!isEditingInput && !disabled) {
-                     e.currentTarget.focus();
-                  }
+                  e.preventDefault();
+                  openCalendar();
                }}
             />
             <button
