@@ -185,14 +185,22 @@ const guardValidator = (req: Request) =>
       .transform((val) => new Date(val)),
 
     height: z
-      .string()
-      .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.height_format"))
-      .optional(),
+      .string({
+        required_error: req.t("validation.height_required"),
+        invalid_type_error: req.t("validation.height_required"),
+      })
+      .trim()
+      .min(1, req.t("validation.height_required"))
+      .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.height_format")),
 
     weight: z
-      .string()
-      .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format"))
-      .optional(),
+      .string({
+        required_error: req.t("validation.weight_required"),
+        invalid_type_error: req.t("validation.weight_required"),
+      })
+      .trim()
+      .min(1, req.t("validation.weight_required"))
+      .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format")),
     // guardDocument: z
     //   .array(
     //     z.object({
@@ -365,15 +373,23 @@ const guardupdateValidator = (req: Request) =>
         .transform((val) => new Date(val))
         .optional(),
 
-        height: z
-        .string()
-        .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.height_format"))
-        .optional(),
-  
+      height: z
+        .string({
+          required_error: req.t("validation.height_required"),
+          invalid_type_error: req.t("validation.height_required"),
+        })
+        .trim()
+        .min(1, req.t("validation.height_required"))
+        .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.height_format")),
+
       weight: z
-        .string()
-        .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format"))
-        .optional(),
+        .string({
+          required_error: req.t("validation.weight_required"),
+          invalid_type_error: req.t("validation.weight_required"),
+        })
+        .trim()
+        .min(1, req.t("validation.weight_required"))
+        .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format")),
 
       guardType: objectIdValidator(req, "guardType", true).optional(),
 

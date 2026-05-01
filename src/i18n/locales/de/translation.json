@@ -109,6 +109,8 @@
     "password_complexity": "Passwort muss mindestens einen Großbuchstaben, einen Kleinbuchstaben, eine Zahl, ein Sonderzeichen enthalten und zwischen 8 und 20 Zeichen lang sein.",
     "height_format": "Größe muss eine Zahl mit bis zu 3 Stellen und maximal 2 Dezimalstellen sein.",
     "weight_format": "Gewicht muss eine Zahl mit bis zu 3 Stellen und maximal 2 Dezimalstellen sein.",
+    "height_required": "Größe ist erforderlich.",
+    "weight_required": "Gewicht ist erforderlich.",
     "user_already_exists": "Benutzer existiert bereits.",
     "invalid_user_type": "Ungültiger Benutzertyp.",
     "user_type_required": "Benutzertyp ist erforderlich.",

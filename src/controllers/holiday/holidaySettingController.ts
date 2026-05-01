@@ -6,19 +6,23 @@ import {
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import moment from "moment";
 
 export const upsertHolidaySettings = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
     const { holidays, removeHolidays } = req.body;
-    const today = moment().startOf("day").utc().format("YYYY-MM-DD");
+    const attendanceTz = await getCompanyAttendanceTimezone(companyId);
+    const today = moment.tz(attendanceTz).startOf("day").utc().format("YYYY-MM-DD");
 
-    const upcomingEvents = holidays?.filter(
-      (event: { date: string }) =>
-        moment(event.date).startOf("day").utc().format("YYYY-MM-DD") >= today
-    );
+    const parseHolidayDate = (dateStr: string) =>
+      moment.tz(dateStr, "YYYY-MM-DD", true, attendanceTz).startOf("day").utc().toDate();
+
+    const upcomingEvents = holidays?.filter((event: { date: string }) => {
+      const eventDate = parseHolidayDate(event.date);
+      return moment.utc(eventDate).format("YYYY-MM-DD") >= today;
+    });
 
     if (removeHolidays?.length != 0) {
       await HolidaySetting.deleteMany({
@@ -29,9 +33,7 @@ export const upsertHolidaySettings = async (req: Request, res: Response) => {
     }
 
     if (upcomingEvents?.length != 0) {
-      const dates = upcomingEvents.map((event: { date: string }) =>
-        moment(event.date).startOf("day").utc().toDate()
-      );
+      const dates = upcomingEvents.map((event: { date: string }) => parseHolidayDate(event.date));
 
       const existingHolidays = await HolidaySetting.find({
         user: companyId,
@@ -40,19 +42,19 @@ export const upsertHolidaySettings = async (req: Request, res: Response) => {
       });
 
       const existingDates = existingHolidays.map((holiday) =>
-        moment(holiday.date).startOf("day").utc().format("YYYY-MM-DD")
+        moment.utc(holiday.date).format("YYYY-MM-DD")
       );
 
-      const newEvents = upcomingEvents.filter(
-        (event: { date: string }) =>
-          !existingDates.includes(moment(event.date).startOf("day").utc().format("YYYY-MM-DD"))
-      );
+      const newEvents = upcomingEvents.filter((event: { date: string }) => {
+        const eventDateKey = moment.utc(parseHolidayDate(event.date)).format("YYYY-MM-DD");
+        return !existingDates.includes(eventDateKey);
+      });
 
       if (newEvents.length > 0) {
         await HolidaySetting.insertMany(
           newEvents.map((event: { date: string; title: string; id?: string }) => ({
             ...event,
-            date: moment(event.date).startOf("day").utc().toDate(),
+            date: parseHolidayDate(event.date),
             user: companyId,
           }))
         );
@@ -98,12 +100,13 @@ export const getHolidaySetting = async (req: Request, res: Response) => {
 
     // Optional: filter by date range
     if (startDate || endDate) {
+      const attendanceTz = await getCompanyAttendanceTimezone(companyId);
       query.date = {};
       if (startDate && !isNaN(Date.parse(startDate))) {
-        query.date.$gte = moment(startDate).startOf("day").utc().toDate();
+        query.date.$gte = moment.tz(startDate, "YYYY-MM-DD", true, attendanceTz).startOf("day").utc().toDate();
       }
       if (endDate && !isNaN(Date.parse(endDate))) {
-        query.date.$lte = moment(endDate).endOf("day").utc().toDate();
+        query.date.$lte = moment.tz(endDate, "YYYY-MM-DD", true, attendanceTz).endOf("day").utc().toDate();
       }
     }
 
