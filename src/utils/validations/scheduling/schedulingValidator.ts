@@ -1,7 +1,8 @@
 import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator";
-import moment from "moment";
+import moment from "moment-timezone";
+import { getCompanyAttendanceTimezone, getCompanyId } from "../../helper/userHelper";
 // 🔹 Base Schema
 const baseSchedulingSchema = (req: Request) =>
   z.object({
@@ -15,24 +16,28 @@ const baseSchedulingSchema = (req: Request) =>
     instructions: z.array(objectIdValidator(req, "instructionId")).default([]),
   });
 
-function validateDateRange(
+async function validateDateRange(
   req: Request,
   data: { fromDate?: string; toDate?: string },
   ctx: z.RefinementCtx
 ) {
-  const today = moment().startOf("day").utc().valueOf();
-  const utcFromDate = moment(data.fromDate).startOf("day").utc().toDate();
-  const utcToDate = moment(data.toDate).endOf("day").utc().toDate();
-  const from = utcFromDate ? utcFromDate.getTime() : null;
-  const to = utcToDate ? utcToDate.getTime() : null;
+  const companyId: any = await getCompanyId(req);
+  const companyTimezone = await getCompanyAttendanceTimezone(companyId);
+  const today = moment.tz(companyTimezone).startOf("day").utc().valueOf();
+  const fromValue = data.fromDate
+    ? moment.tz(data.fromDate, companyTimezone).startOf("day").utc().valueOf()
+    : null;
+  const toValue = data.toDate
+    ? moment.tz(data.toDate, companyTimezone).endOf("day").utc().valueOf()
+    : null;
   
-  if (from !== null && isNaN(from)) {
+  if (fromValue !== null && isNaN(fromValue)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: req.t("validation.invalid_date_format"),
       path: ["fromDate"],
     });
-  } else if (from !== null && from < today) {
+  } else if (fromValue !== null && fromValue < today) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: req.t("validation.from_date_must_be_future"),
@@ -40,13 +45,13 @@ function validateDateRange(
     });
   }
 
-  if (to !== null && isNaN(to)) {
+  if (toValue !== null && isNaN(toValue)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: req.t("validation.invalid_date_format"),
       path: ["toDate"],
     });
-  } else if (to !== null && to < today) {
+  } else if (toValue !== null && toValue < today) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: req.t("validation.to_date_must_be_future"),
@@ -54,7 +59,7 @@ function validateDateRange(
     });
   }
 
-  if (from !== null && to !== null && from > to) {
+  if (fromValue !== null && toValue !== null && fromValue > toValue) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: req.t("validation.from_must_be_less_than_to"),
@@ -66,7 +71,7 @@ function validateDateRange(
 //  Create Validator
 const schedulingValidator = (req: Request) =>
   baseSchedulingSchema(req).superRefine(async (data, ctx) => {
-    validateDateRange(req, data, ctx);
+    await validateDateRange(req, data, ctx);
   });
 
 // Update Validator
@@ -79,7 +84,7 @@ const updateSchedulingValidator = (req: Request) =>
     .superRefine(async (data, ctx) => {
       // Only validate if at least one date is present
       if (data.fromDate || data.toDate) {
-        // validateDateRange(req, data, ctx);
+        await validateDateRange(req, data, ctx);
       }
     });
 

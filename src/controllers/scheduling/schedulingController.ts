@@ -5,6 +5,7 @@ import mongoose, { Types } from "mongoose";
 import {
   findActiveUserByCompany,
   findShiftByCompany,
+  getCompanyAttendanceTimezone,
   getCompanyId,
 } from "../../utils/helper/userHelper";
 import {
@@ -18,7 +19,7 @@ import { LeaveStatus, UserType } from "../../utils/enum";
 import { Guard } from "../../models/guardModel";
 import { Instruction } from "../../models/instructionModel";
 import { updateDailyAttendanceForSchedule } from "../../utils/helper/dailyAttendanceHelper";
-import moment from "moment";
+import moment from "moment-timezone";
 import { sendSchedulingNotification } from "../../utils/helper/notificationHelper";
 import { UserPayload } from "../../utils/interface/user";
 import { Shifting } from "../../models/shiftingModel";
@@ -30,32 +31,41 @@ import { Leave } from "../../models/leaveModel";
 import { determineAttendanceStatus } from "../../cronjobs/dailyAttendanceCronService";
 import { isGuardUserWeekoffOnDate } from "../../utils/helper/weekoffPlanHelper";
 
+const toUtcStartOfLocalDay = (dateValue: string | Date, timezone: string) =>
+  moment.tz(dateValue, timezone).startOf("day").utc().toDate();
+
+const toUtcEndOfLocalDay = (dateValue: string | Date, timezone: string) =>
+  moment.tz(dateValue, timezone).endOf("day").utc().toDate();
+
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
     const { shiftId, guardId, siteId, fromDate, toDate, instructions } = req.body;
     const { _id: assignedBy, userType } = req.user as UserPayload;
 
     // Fetch shift details
     const shift = await Shifting.findById(shiftId);
     // Check if scheduling is for today
-    const today = moment().startOf("day");
-    const schedulingDate = moment(fromDate).startOf("day");
+    const now = moment.tz(companyTimezone);    
+    const today = now.clone().startOf("day");
+    const schedulingDate = moment.tz(fromDate, companyTimezone).startOf("day");
     if (schedulingDate.isSame(today, "day")) {
       // Combine today's date with shift start time
-      const shiftStartDateTime = moment(
+      const shiftStartDateTime = moment.tz(
         `${today.format("YYYY-MM-DD")} ${shift.startTime}`,
-        "YYYY-MM-DD HH:mm"
+        "YYYY-MM-DD HH:mm",
+        companyTimezone
       );
-      if (moment().isAfter(shiftStartDateTime)) {
+      if (now.isAfter(shiftStartDateTime)) {
         return throwError("scheduling.Cannot_schedule_for_today", StatusCodes.BAD_REQUEST);
       }
     }
 
     // Convert dates to UTC start of day
-    const utcFromDate = moment(fromDate).startOf("day").utc().toDate();
-    const utcToDate = moment(toDate).endOf("day").utc().toDate();
+    const utcFromDate = toUtcStartOfLocalDay(fromDate, companyTimezone);
+    const utcToDate = toUtcEndOfLocalDay(toDate, companyTimezone);
 
     // validate body
     await validateSchedulingData(companyId, {
@@ -128,6 +138,7 @@ async function createScheduling(req: Request, res: Response) {
 async function getAllScheduling(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
@@ -151,8 +162,8 @@ async function getAllScheduling(req: Request, res: Response) {
     if (isCancel !== undefined && !isNaN(parseInt(isCancel))) match.isCancel = parseInt(isCancel);
     if (fromDate || toDate) {
       match.fromDate = {};
-      if (fromDate) match.fromDate.$gte = moment(fromDate).startOf("day").utc().toDate();
-      if (toDate) match.fromDate.$lte = moment(toDate).endOf("day").utc().toDate();
+      if (fromDate) match.fromDate.$gte = toUtcStartOfLocalDay(fromDate, companyTimezone);
+      if (toDate) match.fromDate.$lte = toUtcEndOfLocalDay(toDate, companyTimezone);
     }
 
     const pipeline: any[] = [
@@ -320,6 +331,8 @@ async function getSchedules(req: Request, res: Response) {
   try {
     const userId = req.user._id;
     const userType = req.user.userType;
+    const companyId: any = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
@@ -330,8 +343,8 @@ async function getSchedules(req: Request, res: Response) {
 
     // Validate fromDate and toDate
     if (fromDate && toDate) {
-      const fromDateObj = moment(fromDate).startOf("day").utc().toDate();
-      const toDateObj = moment(toDate).endOf("day").utc().toDate();
+      const fromDateObj = toUtcStartOfLocalDay(fromDate, companyTimezone);
+      const toDateObj = toUtcEndOfLocalDay(toDate, companyTimezone);
 
       if (fromDateObj > toDateObj) {
         return throwError("scheduling.FromDate_must_be_less_than_ToDate", StatusCodes.BAD_REQUEST);
@@ -353,8 +366,8 @@ async function getSchedules(req: Request, res: Response) {
     // Date range filter
     if (fromDate || toDate) {
       if (fromDate && toDate) {
-        const utcFromDate = moment(fromDate).startOf("day").utc().toDate();
-        const utcToDate = moment(toDate).endOf("day").utc().toDate();
+        const utcFromDate = toUtcStartOfLocalDay(fromDate, companyTimezone);
+        const utcToDate = toUtcEndOfLocalDay(toDate, companyTimezone);
         match.$or = [
           { fromDate: { $gte: utcFromDate, $lte: utcToDate } },
           { toDate: { $gte: utcFromDate, $lte: utcToDate } },
@@ -364,9 +377,9 @@ async function getSchedules(req: Request, res: Response) {
           },
         ];
       } else if (fromDate) {
-        match.fromDate = { $gte: moment(fromDate).startOf("day").utc().toDate() };
+        match.fromDate = { $gte: toUtcStartOfLocalDay(fromDate, companyTimezone) };
       } else if (toDate) {
-        match.toDate = { $lte: moment(toDate).endOf("day").utc().toDate() };
+        match.toDate = { $lte: toUtcEndOfLocalDay(toDate, companyTimezone) };
       }
     }
 
@@ -510,9 +523,10 @@ async function validateRunningSchedulingUpdate(
     fromDate?: Date;
     toDate?: Date;
     isValidDate?: boolean;
-  }
+  },
+  timezone: string
 ): Promise<{ isRunning: boolean; allowedUpdates: Partial<typeof updateData> }> {
-  const today = moment().startOf("day").utc();
+  const today = moment.tz(timezone).startOf("day").utc();
 
   const originalIsRunning =
     moment(scheduling.fromDate).isSameOrBefore(today) && moment(scheduling.toDate).isAfter(today);
@@ -548,26 +562,30 @@ async function validateRunningSchedulingUpdate(
 async function updateScheduling(req: Request, res: Response) {
   try {
     const { schedulingId, siteId, shiftId, guardId, fromDate, toDate, instructions } = req.body;
+    const companyId: any = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
 
     // Fetch shift details
     const shift = await Shifting.findById(shiftId);
     // Check if scheduling is for today
-    const today = moment().startOf("day");
-    const schedulingDate = moment(fromDate).startOf("day");
+    const now = moment.tz(companyTimezone);
+    const today = now.clone().startOf("day");
+    const schedulingDate = moment.tz(fromDate, companyTimezone).startOf("day");
     if (schedulingDate.isSame(today, "day")) {
       // Combine today's date with shift start time
-      const shiftStartDateTime = moment(
+      const shiftStartDateTime = moment.tz(
         `${today.format("YYYY-MM-DD")} ${shift.startTime}`,
-        "YYYY-MM-DD HH:mm"
+        "YYYY-MM-DD HH:mm",
+        companyTimezone
       );
-      if (moment().isAfter(shiftStartDateTime)) {
+      if (now.isAfter(shiftStartDateTime)) {
         return throwError("scheduling.Cannot_schedule_for_today", StatusCodes.BAD_REQUEST);
       }
     }
 
-    const companyId: any = await getCompanyId(req);
-
-    if (fromDate > toDate) {
+    const utcFromDate = fromDate ? toUtcStartOfLocalDay(fromDate, companyTimezone) : undefined;
+    const utcToDate = toDate ? toUtcEndOfLocalDay(toDate, companyTimezone) : undefined;
+    if (utcFromDate && utcToDate && utcFromDate > utcToDate) {
       return throwError("scheduling.FromDate_must_be_less_than_ToDate", StatusCodes.BAD_REQUEST);
     }
 
@@ -584,20 +602,16 @@ async function updateScheduling(req: Request, res: Response) {
     // Validate instructions if provided
     await validateInstructions(instructions, siteId);
 
-    // Convert dates to UTC if provided
-    const utcFromDate = fromDate ? moment(fromDate).startOf("day").utc().toDate() : undefined;
-    const utcToDate = toDate ? moment(toDate).endOf("day").utc().toDate() : undefined;
-
     // Check if it's a running scheduling update
     const { isRunning, allowedUpdates } = await validateRunningSchedulingUpdate(scheduling, {
       shiftId,
       guardId,
       fromDate: utcFromDate,
       toDate: utcToDate,
-    });
+    }, companyTimezone);
     if (isRunning) {
-      const todayStart = moment().startOf("day").utc().toDate();
-      const todayEnd = moment().endOf("day").utc().toDate();
+      const todayStart = moment.tz(companyTimezone).startOf("day").utc().toDate();
+      const todayEnd = moment.tz(companyTimezone).endOf("day").utc().toDate();
 
       // Check if attendance already exists for today
       const attendance = await Attendance.findOne({
@@ -751,16 +765,16 @@ async function updateScheduling(req: Request, res: Response) {
   }
 }
 
-async function hasSameDayCheckIn(schedulingId: string): Promise<boolean> {
+async function hasSameDayCheckIn(schedulingId: string, timezone: string): Promise<boolean> {
   const attendance = await Attendance.find({
     schedulingId: new Types.ObjectId(schedulingId),
     checkIn: { $exists: true, $ne: null },
     isDeleted: 0,
   });
 
-  const today = moment.utc().startOf("day");
+  const today = moment.tz(timezone).startOf("day");
 
-  return attendance.some((att) => moment.utc(att.checkIn).isSame(today, "day"));
+  return attendance.some((att) => moment.tz(att.checkIn, timezone).isSame(today, "day"));
 }
 
 // Cancel Scheduling
@@ -771,6 +785,7 @@ async function cancelScheduling(req: Request, res: Response) {
       return throwError("validation.schedulingId_invalid", StatusCodes.NOT_FOUND);
 
     const companyId: any = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
     const scheduling = await Scheduling.findOne({
       _id: new Types.ObjectId(schedulingId),
       companyId: new Types.ObjectId(companyId),
@@ -816,7 +831,7 @@ async function cancelScheduling(req: Request, res: Response) {
       );
     } else {
       // Check if guard has already checked in and out for this scheduling
-      if (await hasSameDayCheckIn(scheduling._id.toString())) {
+      if (await hasSameDayCheckIn(scheduling._id.toString(), companyTimezone)) {
         return throwError(
           "scheduling.Cannot_deactive_same_day_checkin_checkout",
           StatusCodes.BAD_REQUEST
@@ -863,6 +878,7 @@ async function deleteScheduling(req: Request, res: Response) {
     }
 
     const companyId: any = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
 
     const scheduling = await Scheduling.findOne({
       _id: new Types.ObjectId(schedulingId),
@@ -875,7 +891,7 @@ async function deleteScheduling(req: Request, res: Response) {
     }
 
     // Check if guard has already checked in and out for this scheduling
-    if (await hasSameDayCheckIn(scheduling._id.toString())) {
+    if (await hasSameDayCheckIn(scheduling._id.toString(), companyTimezone)) {
       return throwError(
         "scheduling.Cannot_delete_same_day_checkin_checkout",
         StatusCodes.BAD_REQUEST
@@ -954,10 +970,10 @@ async function validateSchedulingData(
     // Get guard's join date from the database
     const guardDetails = await Guard.findOne({ user: guardId }).select("joinDate").lean();
     if (guardDetails && fromDate && guardDetails.joinDate) {
-      const joinDate = moment(guardDetails.joinDate).startOf("day").utc().toDate();
-      const schedulingDate = moment(fromDate).startOf("day").utc().toDate();
+      const joinDate = new Date(guardDetails.joinDate);
+      const schedulingDate = new Date(fromDate);
 
-      if (schedulingDate < joinDate) {
+      if (!isNaN(joinDate.getTime()) && schedulingDate < joinDate) {
         throwError("scheduling.Cannot_schedule_before_join_date", StatusCodes.BAD_REQUEST);
       }
     }
@@ -988,11 +1004,10 @@ async function validateInstructions(instructions: string[], siteId: string | mon
 async function getRunningScheduleDetails(req: Request, res: Response) {
   try {
     const userId = req.user._id;
-    // const now = moment().utc();
-    // const startOfDay = now.clone().startOf("day").toDate();
-    // const endOfDay = now.clone().endOf("day").toDate();
-    const startOfDay = moment().startOf("day").utc().toDate();
-    const endOfDay = moment().endOf("day").utc().toDate();
+    const companyId: any = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
+    const startOfDay = moment.tz(companyTimezone).startOf("day").utc().toDate();
+    const endOfDay = moment.tz(companyTimezone).endOf("day").utc().toDate();
 
     const pipeline: any[] = [
       {
