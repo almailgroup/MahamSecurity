@@ -158,15 +158,19 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                                     />
                                                 </CardContent>
                                                 <div className="flex justify-end gap-2 mt-4">
-                                                    <Button
-                                                        type="submit"
-                                                        color="primary"
-                                                        disabled={btnLoading}
-                                                        size="sm"
-                                                        style={{ width: "100%" }}
-                                                    >
-                                                        {btnLoading ? <Loader /> : t("common.save")}
-                                                    </Button>
+                                                    {([UserType.COMPANY].includes(adminData.userType) ||
+                                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                            permissions.includes("leave_policy_upsert"))) && (
+                                                            <Button
+                                                                type="submit"
+                                                                color="primary"
+                                                                disabled={btnLoading}
+                                                                size="sm"
+                                                                style={{ width: "100%" }}
+                                                            >
+                                                                {btnLoading ? <Loader /> : t("common.save")}
+                                                            </Button>
+                                                        )}
                                                 </div>
                                             </Form>
                                         </FormikProvider>
