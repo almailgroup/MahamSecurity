@@ -9,10 +9,21 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import uploadHelper from "../../utils/helper/uploadHelper";
-import { findSupervisorsByCompany, getCompanyId } from "../../utils/helper/userHelper";
+import {
+  findSupervisorsByCompany,
+  getCompanyAttendanceTimezone,
+  getCompanyId,
+} from "../../utils/helper/userHelper";
+import {
+  calendarDateKeyInZone,
+  companyLocalDayEndContainingInstant,
+  normalizeCompanyLocalDayEndToStoredInstant,
+  normalizeJoinDateToStoredInstant,
+  resolveAttendanceZone,
+} from "../../utils/helper/attendanceDateHelper";
 import { User } from "../../models/userModel";
 import { NotificationType, UserType, TaskType } from "../../utils/enum";
-import moment from "moment";
+import moment from "moment-timezone";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
@@ -234,6 +245,8 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
     // Get current user's company ID from token
     const companyId: any = await getCompanyId(req);
+    const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
+    const attendanceZone = resolveAttendanceZone(companyAttendanceTz);
 
     const guard = await User.findOne({
       _id: guardId,
@@ -257,19 +270,16 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       if (task.guardId.toString() !== guardId) {
         task.guardId = guardId;
       }
-      const today = moment().startOf("day").utc().toDate();
+      const todayStartCompany = moment.tz(new Date(), attendanceZone).startOf("day").toDate();
 
-      const newStartDate = moment(startDate?.$date || startDate)
-        .startOf("day")
-        .utc()
-        .toDate();
-      const newEndDate = moment(endDate?.$date || endDate)
-        .endOf("day")
-        .utc()
-        .toDate();
-
-      // Allow endDate update if not in the past
-      if (newEndDate < today) {
+      const rawStart = startDate?.$date ?? startDate;
+      const rawEnd = endDate?.$date ?? endDate;
+      const newStartDate = normalizeJoinDateToStoredInstant(rawStart, companyAttendanceTz);
+      const newEndDate = normalizeCompanyLocalDayEndToStoredInstant(rawEnd, companyAttendanceTz);
+      // Allow endDate update if not in the past (company-local calendar)
+      const todayKey = calendarDateKeyInZone(new Date(), attendanceZone);
+      const newEndKey = calendarDateKeyInZone(rawEnd, attendanceZone);
+      if (newEndKey < todayKey) {
         return prepareErrorResponse(
           req,
           res,
@@ -277,27 +287,17 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
           StatusCodes.BAD_REQUEST
         );
       }
-      if (endDate) {
-        if (moment(endDate).isBefore(today)) {
-          return prepareErrorResponse(
-            req,
-            res,
-            "task.end_date_cannot_be_past",
-            StatusCodes.BAD_REQUEST
-          );
-        }
-      }
 
       // Only allow startDate update if existing startDate is today or future
-      const existingStartDate = moment(task.startDate).startOf("day").utc().toDate();
-      const existingEndDate = moment(task.endDate).endOf("day").utc().toDate();
+      const existingStartDate = normalizeJoinDateToStoredInstant(task.startDate, companyAttendanceTz);
+      const existingEndDate = companyLocalDayEndContainingInstant(task.endDate, companyAttendanceTz);
 
-      if (existingStartDate >= today && newStartDate >= today) {
+      if (existingStartDate.getTime() >= todayStartCompany.getTime() && newStartDate.getTime() >= todayStartCompany.getTime()) {
         task.startDate = newStartDate;
       }
 
       // Always update valid endDate
-      if (existingEndDate >= today && newEndDate >= today) {
+      if (existingEndDate.getTime() >= todayStartCompany.getTime() && newEndDate.getTime() >= todayStartCompany.getTime()) {
         task.endDate = newEndDate;
       }
 
@@ -322,12 +322,20 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       // Prevent duplicate task: same guard, overlapping date, same title
       const normalizedTitle = title.trim().toLowerCase();
 
+      const rangeStart = normalizeJoinDateToStoredInstant(
+        startDate?.$date ?? startDate,
+        companyAttendanceTz
+      );
+      const rangeEnd = normalizeCompanyLocalDayEndToStoredInstant(
+        endDate?.$date ?? endDate,
+        companyAttendanceTz
+      );
       const existingTask = await Task.findOne({
         guardId,
         isDeleted: 0,
         title: new RegExp(`^${normalizedTitle}$`, "i"), // case-insensitive match
-        startDate: { $lte: moment(endDate).endOf("day").utc().toDate() },
-        endDate: { $gte: moment(startDate).startOf("day").utc().toDate() },
+        startDate: { $lte: rangeEnd },
+        endDate: { $gte: rangeStart },
       });
 
       if (existingTask) {
@@ -343,8 +351,8 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         guardId,
         title,
         description,
-        startDate: moment(startDate).startOf("day").utc().toDate(),
-        endDate: moment(endDate).endOf("day").utc().toDate(),
+        startDate: rangeStart,
+        endDate: rangeEnd,
         type,
         isDeleted: 0,
       });
@@ -392,6 +400,7 @@ export const getTask = async (req: Request, res: Response) => {
     const endDate = req.query.endDate as string;
     const sortOrder = req.query.sortOrder === "asc" ? 1 : -1;
     const companyId: any = await getCompanyId(req);
+    const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
 
     const matchStage: any = {
       isDeleted: 0,
@@ -405,8 +414,15 @@ export const getTask = async (req: Request, res: Response) => {
     }
     if (startDate || endDate) {
       matchStage.startDate = {};
-      if (startDate) matchStage.startDate.$gte = moment(startDate).startOf("day").utc().toDate();
-      if (endDate) matchStage.startDate.$lte = moment(endDate).endOf("day").utc().toDate();
+      if (startDate) {
+        matchStage.startDate.$gte = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
+      }
+      if (endDate) {
+        matchStage.startDate.$lte = normalizeCompanyLocalDayEndToStoredInstant(
+          endDate,
+          companyAttendanceTz
+        );
+      }
     }
 
     const pipeline: any = [
@@ -549,6 +565,7 @@ export const getTask = async (req: Request, res: Response) => {
 export const getTaskDetails = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
+    const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
     const taskId = req.query.taskId as string;
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
@@ -569,8 +586,12 @@ export const getTaskDetails = async (req: Request, res: Response) => {
 
     if (startDate || endDate) {
       match.startDate = {};
-      if (startDate) match.startDate.$gte = moment(startDate).startOf("day").utc().toDate();
-      if (endDate) match.startDate.$lte = moment(endDate).endOf("day").utc().toDate();
+      if (startDate) {
+        match.startDate.$gte = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
+      }
+      if (endDate) {
+        match.startDate.$lte = normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz);
+      }
     }
     if (type) {
       match.type = +type;
@@ -717,6 +738,9 @@ export const getScheduledTask = async (req: Request, res: Response) => {
     const status = req.query.status as string;
     const type = req.query.type as string;
 
+    const companyId: any = await getCompanyId(req);
+    const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
+
     const match: any = {
       isDeleted: 0,
     };
@@ -734,12 +758,12 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           $and: [
             {
               startDate: {
-                $gte: moment(s.fromDate).startOf("day").utc().toDate(),
+                $gte: normalizeJoinDateToStoredInstant(s.fromDate, companyAttendanceTz),
               },
             },
             {
               endDate: {
-                $lte: moment(s.toDate).endOf("day").utc().toDate(),
+                $lte: normalizeCompanyLocalDayEndToStoredInstant(s.toDate, companyAttendanceTz),
               },
             },
           ],
@@ -760,11 +784,13 @@ export const getScheduledTask = async (req: Request, res: Response) => {
     if (startDate || endDate) {
       if (startDate) {
         match.startDate = {
-          $gte: moment(startDate).startOf("day").utc().toDate(),
+          $gte: normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz),
         };
       }
       if (endDate) {
-        match.endDate = { $lte: moment(endDate).endOf("day").utc().toDate() };
+        match.endDate = {
+          $lte: normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz),
+        };
       }
     }
     if (status) {
