@@ -655,6 +655,8 @@
     "check_in_time": "Check In Time",
     "check_out_time": "Check Out Time",
     "select_time": "Select Time",
+    "select_start_time": "Select Start Time",
+    "select_end_time": "Select End Time",
     "create_attendance": "Create Attendance",
     "schedule": "Schedule",
     "select_schedule": "Select Schedule",

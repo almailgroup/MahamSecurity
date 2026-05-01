@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { FC, useState, useMemo, useRef } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
@@ -212,9 +213,11 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik;
 
+   useHeadlessDialogEscapeClose(open, handleClose);
+
    return (
       <>
-         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
+         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
          <DialogBackdrop className="fixed inset-0 bg-black/60" />
          <div className="fixed inset-0 z-10 w-screen h-screen overflow-y-auto">
                <div className="flex min-h-full justify-center items-center px-4">

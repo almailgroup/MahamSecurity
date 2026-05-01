@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { InputPassWord } from "@/components/ui/input-password";
 import { FC, useMemo, useRef, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { useQuery, useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Calendar, Loader, Mail, X } from "lucide-react";
@@ -196,8 +197,10 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
       editDeviceData?.expiryDate && moment().startOf("day").isBefore(moment(editDeviceData.expiryDate).startOf("day"))
    );
 
+   useHeadlessDialogEscapeClose(open, handleClose);
+
    return (
-      <Dialog open={open} as="div" className="!top-10" onClose={handleClose}>
+      <Dialog open={open} as="div" className="!top-10" onClose={() => {}}>
          <DialogBackdrop className="fixed z-20 inset-0 bg-black/60 h-full w-full" />
          <div className="fixed inset-0 z-30 w-screen overflow-y-auto">
             <div className="fixed inset-0 flex justify-center items-start mt-10">

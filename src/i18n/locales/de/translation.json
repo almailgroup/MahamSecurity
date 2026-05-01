@@ -629,6 +629,8 @@
     "check_in_time": "Anmeldezeit",
     "check_out_time": "Abmeldezeit",
     "select_time": "Zeit auswählen",
+    "select_start_time": "Startzeit auswählen",
+    "select_end_time": "Endzeit auswählen",
     "create_attendance": "Anwesenheit erstellen",
     "schedule": "Dienstplan",
     "select_schedule": "Dienstplan auswählen",

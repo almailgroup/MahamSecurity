@@ -655,6 +655,8 @@
     "check_in_time": "समय पर जांचो",
     "check_out_time": "चेक आउट का समय",
     "select_time": "समय चुनें",
+    "select_start_time": "प्रारंभ समय चुनें",
+    "select_end_time": "समाप्ति समय चुनें",
     "create_attendance": "उपस्थिति बनाएँ",
     "schedule": "अनुसूची",
     "select_schedule": "शेड्यूल चुनें",

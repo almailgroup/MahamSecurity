@@ -4,6 +4,7 @@ import { Dialog, Transition } from "@headlessui/react";
 import { Autocomplete, GoogleMap, Marker, useJsApiLoader } from "@react-google-maps/api";
 import { Libraries } from "@react-google-maps/api/dist/utils/make-load-script-url";
 import { FC, Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 
 interface GoogleMapModalProps {
    open: boolean;
@@ -61,6 +62,8 @@ const GoogleMapModal: FC<GoogleMapModalProps> = ({
       googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!,
       libraries,
    });
+
+   useHeadlessDialogEscapeClose(open, close);
 
    useEffect(() => {
       if (open) {
@@ -259,7 +262,7 @@ const GoogleMapModal: FC<GoogleMapModalProps> = ({
 
    return (
       <Transition appear show={open} as={Fragment}>
-         <Dialog as="div" className="relative z-[99]" onClose={close}>
+         <Dialog as="div" className="relative z-[99]" onClose={() => {}}>
             <Transition.Child
                as={Fragment}
                enter="ease-out duration-300"

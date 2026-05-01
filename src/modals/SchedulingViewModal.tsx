@@ -4,6 +4,7 @@ import { FC } from "react";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { SchedulingPayload } from "@/actions/schedulingAction";
 
 interface Props {
@@ -19,8 +20,10 @@ const SchedulingViewModal: FC<Props> = ({ open, close, editData, t }) => {
    const formattedStart = moment(start, "HH:mm").format("hh:mm A");
    const formattedEnd = moment(end, "HH:mm").format("hh:mm A");
 
+   useHeadlessDialogEscapeClose(open, close);
+
    return (
-      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={close}>
+      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
          <DialogBackdrop className="fixed inset-0 bg-black/60" />
          <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
             <div className="fixed inset-0 flex justify-center items-start mt-10">

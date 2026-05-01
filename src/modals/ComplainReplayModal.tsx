@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { FC, useState, useEffect } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQueryClient } from "react-query";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 import { Loader, Play, X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
@@ -273,8 +274,10 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik;
 
+   useHeadlessDialogEscapeClose(open, handleClose);
+
    return (
-      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
+      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
          <DialogBackdrop className="fixed inset-0 bg-black/60" />
          <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
             <div className="fixed inset-0 flex justify-center items-start mt-10">

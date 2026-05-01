@@ -10,6 +10,7 @@ import CustomInputOtp from "@/components/ui/custom-input-otp-forgot-password";
 import { otpVerifySchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { useParams } from "next/navigation";
 
 interface VerifyOtpModalProps {
@@ -193,8 +194,10 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
       }
    };
 
+   useHeadlessDialogEscapeClose(open, close);
+
    return (
-      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={close}>
+      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
          <DialogBackdrop className="fixed inset-0 bg-black/60" />
          <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
             <div className="flex min-h-full items-center justify-center p-4">

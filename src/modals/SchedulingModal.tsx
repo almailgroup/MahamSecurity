@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { type FC, useState, useMemo, useEffect } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
@@ -20,8 +21,8 @@ import {
    type SchedulingPayload,
 } from "@/actions/schedulingAction";
 import { getGuardList } from "@/actions/authAction";
-import { getInstructionList } from "@/actions/instruction";
-import { MultiSelect } from "@/components/ui/multi-select";
+// import { getInstructionList } from "@/actions/instruction";
+// import { MultiSelect } from "@/components/ui/multi-select";
 import moment from "moment";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 
@@ -113,22 +114,22 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       }
    );
 
-   // Update the instructions data query to use selectedSiteId
-   const { data: instructionsData, isFetching: instructionFetching } = useQuery(
-      useMemo(() => ["instruction-list", selectedSiteId], [selectedSiteId]),
-      async () => {
-         if (selectedSiteId) {
-            const isPermission = true;
-            const response = await getInstructionList({ siteId: selectedSiteId, isPermission: isPermission });
-            return response?.data;
-         }
-         return null;
-      },
-      {
-         enabled: !!selectedSiteId,
-         refetchOnWindowFocus: false,
-      }
-   );
+   // Instructions field hidden on frontend — instruction list fetch commented out
+   // const { data: instructionsData, isFetching: instructionFetching } = useQuery(
+   //    useMemo(() => ["instruction-list", selectedSiteId], [selectedSiteId]),
+   //    async () => {
+   //       if (selectedSiteId) {
+   //          const isPermission = true;
+   //          const response = await getInstructionList({ siteId: selectedSiteId, isPermission: isPermission });
+   //          return response?.data;
+   //       }
+   //       return null;
+   //    },
+   //    {
+   //       enabled: !!selectedSiteId,
+   //       refetchOnWindowFocus: false,
+   //    }
+   // );
 
    const { mutateAsync: addSchedulingApi } = useMutation(
       async (data: AddSchedulingPayload) => {
@@ -275,13 +276,15 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
 
+   useHeadlessDialogEscapeClose(open, handleClose);
+
    return (
       // isFetching || shiftIsFetching || guardFetching || instructionFetching ? (
       //     <Loading2 />
       // ) : (
 
       <>
-         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
+         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
             <div className="fixed inset-0 z-10 w-screen">
                <div className="fixed inset-0 flex justify-center items-center overflow-y-auto pt-10 pb-2">
@@ -412,7 +415,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                     <ErrorMessage name="shiftId" component="p" className="text-red-600 text-sm mt-1" />
                                  </div>
 
-                                 <div>
+                                 {/* Instructions field hidden (frontend only) */}
+                                 {/* <div>
                                     <label htmlFor="instructions" className="block text-sm font-medium mb-1">
                                        {t("scheduling.instructions")}
                                        <span className="text-red-600">*</span>
@@ -423,12 +427,11 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                        value={getFieldProps("instructions").value || []}
                                        onChange={(value) => setFieldValue("instructions", value)}
                                        placeholder={t("scheduling.select_instruction")}
-                                       // disabled={!selectedSiteId || instructionFetching}
                                        className="input-class"
                                        instructionText={t("common.select_site_first")}
                                        showInstruction={!selectedSiteId}
                                     />
-                                 </div>
+                                 </div> */}
 
                                  <div>
                                     <label htmlFor="fromDate" className="block text-sm font-medium mb-1">

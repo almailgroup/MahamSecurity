@@ -10,6 +10,7 @@ import { Loader, X } from "lucide-react";
 import { addGuardTypeApi, AddGuardTypePayload, editGuardTypeApi, EditGuardTypePayload } from "@/actions/authAction";
 import { guardTypeValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 
 interface AddGuardTypeData {
    _id: string;
@@ -105,8 +106,10 @@ const GuardTypeModal: FC<Props> = ({ open, close, editGuardTypeData, t }) => {
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, errors, setFieldTouched } =
       formik;
 
+   useHeadlessDialogEscapeClose(open, handleClose);
+
    return (
-      <Dialog open={open} as="div" className="relative z-20 focus:outline-none !top-10" onClose={handleClose}>
+      <Dialog open={open} as="div" className="relative z-20 focus:outline-none !top-10" onClose={() => {}}>
          <DialogBackdrop className="fixed inset-0 bg-black/60" />
          <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
             {/* <div className="flex min-h-full items-center justify-center p-4"> */}

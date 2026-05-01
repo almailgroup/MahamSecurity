@@ -614,6 +614,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div>
                                     <label htmlFor="height" className="block text-md">
                                         {t("guard_module.height")}
+                                        <span className="text-red-600">*</span>
                                     </label>
                                     <Input
                                         id="height"
@@ -630,6 +631,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div>
                                     <label htmlFor="weight" className="block text-md">
                                         {t("guard_module.weight")}
+                                        <span className="text-red-600">*</span>
                                     </label>
                                     <Input
                                         id="weight"

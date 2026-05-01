@@ -8,6 +8,7 @@ import { changeCredential } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
 import { getNewMobileSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { useMutation } from "react-query";
 import { useAuthStore } from "@/hooks/useAuthStore";
 interface NewMobileModalProps {
@@ -103,8 +104,10 @@ const NewMobileModal: FC<NewMobileModalProps> = ({ open, close, setVerifyOtpModa
 
    const { handleSubmit, setFieldValue, setFieldTouched, setFieldError, values } = formik;
 
+   useHeadlessDialogEscapeClose(open, handleClose);
+
    return (
-      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
+      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
          <DialogBackdrop className="fixed inset-0 bg-black/60" />
          <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
             <div className="flex min-h-full items-center justify-center p-4">
