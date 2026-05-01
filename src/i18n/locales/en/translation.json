@@ -127,6 +127,8 @@
     "password_complexity": "Password must contain at least one uppercase letter, one lowercase letter, one number, one special character, minimum 8 characters and maximum 20 characters.",
     "height_format": "Height must be a number up to 3 digits with max 2 decimals.",
     "weight_format": "Weight must be a number up to 3 digits with max 2 decimals.",
+    "height_required": "Height is required.",
+    "weight_required": "Weight is required.",
     "user_already_exists": "User already exists",
     "invalid_user_type": "Invalid User type",
     "user_type_required": "User type is required",
