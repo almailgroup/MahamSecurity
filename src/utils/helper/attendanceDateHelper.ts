@@ -20,23 +20,61 @@ export function calendarDateKeyInZone(input: Date | string, zoneLike?: string | 
 }
 
 /**
- * Persist join date as UTC instant of the selected company-local day start:
- * - If `joinDateInput` is plain `YYYY-MM-DD`, interpret it in `companyAttendanceZone`.
- * - Otherwise derive the calendar day in `companyAttendanceZone` from the provided instant.
+ * Wall-calendar YYYY-MM-DD from a date-only string, ISO/RFC string with offset (parseZone),
+ * or Date#toString() output. Returns null if parseZone cannot read the input.
+ */
+export function extractWallCalendarYmd(input: Date | string): string | null {
+  if (typeof input === "string") {
+    const t = input.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+    const pz = moment.parseZone(t);
+    if (pz.isValid()) return pz.format("YYYY-MM-DD");
+    return null;
+  }
+  if (input instanceof Date && !isNaN(input.getTime())) {
+    const pz = moment.parseZone(input.toString());
+    if (pz.isValid()) return pz.format("YYYY-MM-DD");
+  }
+  return null;
+}
+
+/**
+ * Persist join date as UTC instant of company-local start of the selected day:
+ * - If a wall date can be extracted, preserve that date.
+ * - Otherwise derive day from the instant in company zone (fallback).
  */
 export function normalizeJoinDateToStoredInstant(
   joinDateInput: Date | string,
   companyAttendanceZone?: string | null
 ): Date {
   const zone = resolveAttendanceZone(companyAttendanceZone);
-  let ymd: string;
-  if (typeof joinDateInput === "string") {
-    const t = joinDateInput.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
-      return moment.tz(t, "YYYY-MM-DD", true, zone).startOf("day").utc().toDate();
-    }
+  const ymd = extractWallCalendarYmd(joinDateInput);
+  if (ymd) {
+    return moment.tz(ymd, "YYYY-MM-DD", true, zone).startOf("day").utc().toDate();
   }
-  return moment.tz(joinDateInput, zone).startOf("day").utc().toDate();
+  return moment.tz(moment(joinDateInput).valueOf(), zone).startOf("day").utc().toDate();
+}
+
+/** UTC instant of company-local end of selected day (same wall-date rules as above). */
+export function normalizeCompanyLocalDayEndToStoredInstant(
+  dateInput: Date | string,
+  companyAttendanceZone?: string | null
+): Date {
+  const zone = resolveAttendanceZone(companyAttendanceZone);
+  const ymd = extractWallCalendarYmd(dateInput);
+  if (ymd) {
+    return moment.tz(ymd, "YYYY-MM-DD", true, zone).endOf("day").utc().toDate();
+  }
+  return moment.tz(moment(dateInput).valueOf(), zone).endOf("day").utc().toDate();
+}
+
+/** End of company-local day containing this instant. */
+export function companyLocalDayEndContainingInstant(
+  instant: Date | string,
+  companyAttendanceZone?: string | null
+): Date {
+  const zone = resolveAttendanceZone(companyAttendanceZone);
+  return moment.tz(moment(instant).valueOf(), zone).endOf("day").utc().toDate();
 }
 
 /** Start-of-day UTC instant in the company zone for the local calendar day containing `instant`. */
