@@ -512,6 +512,7 @@ export const addGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.height_required"),
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.height_invalid") })
+            .refine((val) => Number(val) > 0, { message: t("guard_module.height_invalid") })
       ),
 
       weight: z.preprocess(
@@ -525,6 +526,7 @@ export const addGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.weight_required"),
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.weight_invalid") })
+            .refine((val) => Number(val) > 0, { message: t("guard_module.weight_invalid") })
       ),
       guardDocument: z
          .array(
@@ -761,6 +763,7 @@ export const updateGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.height_required"),
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.height_invalid") })
+            .refine((val) => Number(val) > 0, { message: t("guard_module.height_invalid") })
       ),
 
       weight: z.preprocess(
@@ -774,6 +777,7 @@ export const updateGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.weight_required"),
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.weight_invalid") })
+            .refine((val) => Number(val) > 0, { message: t("guard_module.weight_invalid") })
       ),
 
       guardDocument: z
