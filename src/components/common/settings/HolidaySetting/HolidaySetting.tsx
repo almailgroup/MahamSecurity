@@ -47,8 +47,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
     };
 
     const getFirstDayOfMonth = (month: number, year: number) => {
-        const firstDay = new Date(year, month - 1, 1).getDay();
-        return firstDay === 0 ? 6 : firstDay - 1;
+        return new Date(year, month - 1, 1).getDay();
     };
 
     const handleDateClick = (day: number) => {
@@ -156,7 +155,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
     };
 
     const formatSelectedDate = (selectedDate: SelectedDate) => {
-        return moment(selectedDate.date).format("ddd, MMM YYYY");
+        return moment(selectedDate.date, "YYYY-MM-DD").format("ddd, D MMM YYYY");
     };
 
     const isToday = (day: number) => {
