@@ -25,12 +25,14 @@ import { City, cityModelDoc } from "../../models/citiesModel";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import QRCodeService from "../../services/qrCodeService";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
   try {
     const {
       schedulingId,
+      qrKey,          // optional — if provided, QR-based check-in validation runs
       deviceInfo,
       address,
       city,
@@ -43,9 +45,31 @@ const checkIn = async (req: Request, res: Response) => {
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
 
-    // Resolve company timezone for correct calendar-day boundaries
-    // We need the scheduling first to get companyId, so do a preliminary
-    // broad fetch using a UTC day window, then re-validate with the tz window.
+    // ── QR Key validation (only when qrKey is provided) ───────────────────
+    let qrSiteId: string | null = null;
+    if (qrKey) {
+      // Step 1: Decode siteId from the qrKey (base64url part before ".")
+      const decodedSiteId = QRCodeService.decodeSiteIdFromQRKey(qrKey);
+      console.log("Decoded siteId from qrKey:", decodedSiteId);
+      if (!decodedSiteId) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      // Step 2: Verify qrKey exists in DB (not stale/regenerated)
+      const verification = await QRCodeService.verifyKey(qrKey);
+      if (!verification.valid) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      // Step 3: Tamper check — decoded siteId must match DB siteId
+      if (decodedSiteId !== verification.siteId) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      qrSiteId = verification.siteId!;
+    }
+
+    // ── Resolve company timezone ───────────────────────────────────────────
     const nowUtc = moment.utc();
     const utcDayStart = nowUtc.clone().startOf("day").toDate();
     const utcDayEnd = nowUtc.clone().endOf("day").toDate();
@@ -60,10 +84,14 @@ const checkIn = async (req: Request, res: Response) => {
     });
 
     if (!scheduling) {
+      return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
+    }
+
+    // ── QR site validation: siteId from QR must match scheduling's siteId ─
+    if (qrSiteId && scheduling.siteId?.toString() !== qrSiteId) {
       return prepareErrorResponse(
-        req,
-        res,
-        "attendance.No_active_scheduling",
+        req, res,
+        "qr.Qr_site_does_not_match_schedule",
         StatusCodes.BAD_REQUEST
       );
     }
@@ -84,12 +112,7 @@ const checkIn = async (req: Request, res: Response) => {
     });
 
     if (existingAttendance) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Already_checked_in",
-        StatusCodes.BAD_REQUEST
-      );
+      return prepareErrorResponse(req, res, "attendance.Already_checked_in", StatusCodes.BAD_REQUEST);
     }
     const findCountry = await Country.findOne({
       name: { $regex: new RegExp(`^${country}$`, "i") },
@@ -110,6 +133,11 @@ const checkIn = async (req: Request, res: Response) => {
       checkIn: moment().utc().toDate(), // Use UTC time
       ipAddress,
       deviceInfo,
+      // Set checkInMethod and siteId when QR check-in
+      ...(qrSiteId && {
+        checkInMethod: "qr",
+        siteId: qrSiteId,
+      }),
       checkInLocation: {
         address: {
           fullAddress: address,

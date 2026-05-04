@@ -1075,5 +1075,16 @@
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"
+  },
+  "qr": {
+    "Invalid_or_tampered_qr_code": "QR کوڈ غلط یا چھیڑ چھاڑ شدہ ہے۔",
+    "Qr_site_does_not_match_schedule": "یہ QR کوڈ کسی اور سائٹ کا ہے۔ آپ کا شیڈول اس سائٹ سے متعلق نہیں ہے۔",
+    "No_active_schedule_found_for_this_site": "آج اس سائٹ کے لیے کوئی فعال شیڈول نہیں ملا۔",
+    "Active_checkin_exists": "پہلے سے ایک فعال چیک-ان موجود ہے۔ پہلے چیک-آؤٹ کریں۔",
+    "Checkin_already_recorded": "چیک-ان پہلے ہی درج ہو چکا ہے۔ دوبارہ اسکین کرنے سے پہلے انتظار کریں۔",
+    "No_active_qr_code": "اس سائٹ کے لیے کوئی QR کوڈ نہیں بنایا گیا۔",
+    "Qr_code_fetched": "QR کوڈ کامیابی سے حاصل کیا گیا۔",
+    "Qr_code_regenerated": "QR کوڈ کامیابی سے دوبارہ بنایا گیا۔",
+    "Qr_checkin_successful": "QR چیک-ان کامیابی سے ہو گیا۔"
   }
 }

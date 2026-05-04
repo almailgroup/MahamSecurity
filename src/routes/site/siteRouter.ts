@@ -69,6 +69,27 @@ const siteRoutesArray: RouteProps[] = [
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["site_list", "site_update"] }),
         ],
     },
+    {
+        // Overwrites the site's qrKey with a new one — old key is immediately invalid
+        // Used by Company/Supervisor managing a site from the admin panel
+        method: "post",
+        path: "/regenerate-qr",
+        handler: siteController.regenerateSiteQRCode,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["site_list", "site_qr"] }),
+        ],
+    },
+    {
+        // Self-service: site user generates/regenerates their own QR from the site settings panel
+        // siteId is taken from req.user._id — no body param needed
+        method: "post",
+        path: "/my-qr",
+        handler: siteController.generateMySiteQRCode,
+        middleware: [
+            JwtAuth([UserType.SITES]),
+        ],
+    },
 ];
 
 const router = Router();

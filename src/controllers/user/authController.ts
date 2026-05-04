@@ -142,7 +142,7 @@ async function loginUser(req: Request, res: Response) {
     );
 
     const attendanceTimezone =
-      user.userType === UserType.COMPANY ? await getCompanyAttendanceTimezone(String(user._id)) : undefined;
+      user.userType === UserType.COMPANY || user.userType === UserType.SITES ? await getCompanyAttendanceTimezone(user.userType === UserType.COMPANY ? String(user._id) : String(user.companyId)) : undefined;
 
     const responseUserData = {
       _id: user._id,

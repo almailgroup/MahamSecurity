@@ -23,6 +23,7 @@ import { emitForceLogout } from "../../utils/helper/socketHelper";
 import countriesController from "../common/countriesController";
 import { sendEmailAndPwdUser } from "../../email";
 import { Company } from "../../models/companyModel";
+import QRCodeService from "../../services/qrCodeService";
 
 // Create site
 async function createSite(req: Request, res: Response) {
@@ -68,7 +69,19 @@ async function createSite(req: Request, res: Response) {
             company: companyIdFromUser,
             isDeleted: 0,
         }).populate({ path: "company", select: "email" });
-        await User.create(userPayload);
+        const newSite = await User.create(userPayload);
+
+        // Auto-generate QR key for the new site and store it on the User document.
+        // Wrapped in try/catch so a QR generation failure never rolls back site creation.
+        try {
+            await QRCodeService.generateForSite(
+                newSite._id.toString(),
+                (req.user as UserPayload)._id.toString()
+            );
+        } catch (qrError: any) {
+            console.error(`[QRCodeService] Failed to generate QR key for site ${newSite._id}:`, qrError?.message);
+        }
+
         await sendEmailAndPwdUser(
             email,
             password,
@@ -205,6 +218,9 @@ async function getSiteById(req: Request, res: Response) {
             stateId: 1,
             cityId: 1,
             location: 1,
+            qrKey: 1,
+            qrGeneratedAt: 1,
+            qrGeneratedBy: 1,
         });
 
         if (!site) {
@@ -424,6 +440,55 @@ async function updateSiteStatus(req: Request, res: Response) {
     }
 }
 
+// Regenerate QR code key for a site (overwrites old key — old key immediately invalid)
+async function regenerateSiteQRCode(req: Request, res: Response) {
+    try {
+        const companyIdFromUser = await getCompanyId(req);
+        const { siteId } = req.body;
+
+        if (!siteId || !mongoose.Types.ObjectId.isValid(siteId)) {
+            return throwError("site.Invalid_site_id", StatusCodes.BAD_REQUEST);
+        }
+
+        const result = await QRCodeService.regenerateForSite(
+            siteId,
+            companyIdFromUser.toString(),
+            (req.user as UserPayload)._id.toString()
+        );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "qr.Qr_code_regenerated", result);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+// Self-service: site user generates/regenerates their own QR from the site settings panel
+async function generateMySiteQRCode(req: Request, res: Response) {
+    try {
+        const { _id: siteId } = req.user as UserPayload;
+
+        const result = await QRCodeService.regenerateForSite(
+            siteId.toString(),
+            // companyId not needed for self-service — skip the company check by passing the site's own companyId
+            undefined as any,
+            siteId.toString(),
+            true // selfService flag — skip companyId validation
+        );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "qr.Qr_code_regenerated", result);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
 export default {
     createSite,
     getAllSites,
@@ -431,4 +496,6 @@ export default {
     updateSite,
     deleteSite,
     updateSiteStatus,
+    regenerateSiteQRCode,
+    generateMySiteQRCode,
 };

@@ -78,6 +78,10 @@ async function getProfile(req: Request, res: Response) {
                 const companyUserId = await getCompanyId(req);
                 userData.attendanceTimezone = await getCompanyAttendanceTimezone(companyUserId);
                 break;
+            case UserType.SITES:
+                const siteCompanyId = await getCompanyId(req);
+                userData.attendanceTimezone = await getCompanyAttendanceTimezone(siteCompanyId);
+                break;    
         }
 
         const unreadNotificationCount = await getUnreadNotificationCount(_id.toString());

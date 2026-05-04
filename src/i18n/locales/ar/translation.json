@@ -1075,5 +1075,16 @@
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"
+  },
+  "qr": {
+    "Invalid_or_tampered_qr_code": "رمز QR غير صالح أو تم التلاعب به.",
+    "Qr_site_does_not_match_schedule": "رمز QR هذا يخص موقعاً مختلفاً. جدولك لا ينتمي إلى هذا الموقع.",
+    "No_active_schedule_found_for_this_site": "لا يوجد جدول نشط لهذا الموقع اليوم.",
+    "Active_checkin_exists": "يوجد تسجيل دخول نشط بالفعل. يرجى تسجيل الخروج أولاً.",
+    "Checkin_already_recorded": "تم تسجيل الدخول مسبقاً. يرجى الانتظار قبل المسح مجدداً.",
+    "No_active_qr_code": "لم يتم إنشاء رمز QR لهذا الموقع.",
+    "Qr_code_fetched": "تم جلب رمز QR بنجاح.",
+    "Qr_code_regenerated": "تم إعادة إنشاء رمز QR بنجاح.",
+    "Qr_checkin_successful": "تم تسجيل الدخول بواسطة QR بنجاح."
   }
 }

@@ -1075,5 +1075,16 @@
   },
   "rate_limit": {
     "too_many_requests": "Too many OTP requests. Please try again after some time."
+  },
+  "qr": {
+    "Invalid_or_tampered_qr_code": "Invalid or tampered QR code.",
+    "Qr_site_does_not_match_schedule": "This QR code belongs to a different site. Your schedule is not assigned to this site.",
+    "No_active_schedule_found_for_this_site": "No active schedule found for this site today.",
+    "Active_checkin_exists": "An active check-in already exists. Please check out first.",
+    "Checkin_already_recorded": "Check-in already recorded. Please wait before scanning again.",
+    "No_active_qr_code": "No QR code has been generated for this site.",
+    "Qr_code_fetched": "QR code fetched successfully.",
+    "Qr_code_regenerated": "QR code regenerated successfully.",
+    "Qr_checkin_successful": "QR check-in successful."
   }
 }
