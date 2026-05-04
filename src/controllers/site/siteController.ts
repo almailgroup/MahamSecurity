@@ -24,6 +24,19 @@ import countriesController from "../common/countriesController";
 import { sendEmailAndPwdUser } from "../../email";
 import { Company } from "../../models/companyModel";
 
+function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
+    if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
+        return null;
+    }
+    if (typeof latitude === "string" && latitude.trim() === "") return null;
+    if (typeof longitude === "string" && longitude.trim() === "") return null;
+    const lat = typeof latitude === "number" ? latitude : parseFloat(String(latitude).trim());
+    const lng = typeof longitude === "number" ? longitude : parseFloat(String(longitude).trim());
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { type: "Point", coordinates: [lng, lat] };
+}
+
 // Create site
 async function createSite(req: Request, res: Response) {
     try {
@@ -41,6 +54,8 @@ async function createSite(req: Request, res: Response) {
             countryId,
             stateId,
             cityId,
+            latitude,
+            longitude,
         } = req.body;
 
         if (countryId) await countriesController.getCountryById(countryId);
@@ -48,6 +63,10 @@ async function createSite(req: Request, res: Response) {
         if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
 
         const hashedPassword = bcryptPassword(password);
+        const geo = parseGeoPoint(latitude, longitude);
+        if (!geo) {
+            return throwError("site.Location_required", StatusCodes.BAD_REQUEST);
+        }
         // User creation payload
         const userPayload = {
             name,
@@ -59,10 +78,8 @@ async function createSite(req: Request, res: Response) {
             countryId,
             stateId: stateId || null,
             cityId: cityId || null,
-            // coordinates,
-            // location: { type: "Point", coordinates },
-            // address: { fullAddress: address, city, state, country, street, zipCode: zipcode, },
             address: { fullAddress: address, city, state, country },
+            location: geo,
         };
         const findCmp: any = await Company.findOne({
             company: companyIdFromUser,
@@ -142,6 +159,7 @@ async function getAllSites(req: Request, res: Response) {
                                 mobile: 1,
                                 profileImage: 1,
                                 address: 1,
+                                location: 1,
                                 isActive: 1,
                                 createdAt: 1,
                                 updatedAt: 1,
@@ -238,6 +256,8 @@ async function updateSite(req: Request, res: Response) {
             countryId,
             stateId,
             cityId,
+            latitude,
+            longitude,
         } = req.body;
 
         const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITES);
@@ -282,6 +302,11 @@ async function updateSite(req: Request, res: Response) {
 
         updateData.stateId = stateId || null;
         updateData.cityId = cityId || null;
+
+        const geo = parseGeoPoint(latitude, longitude);
+        if (geo) {
+            updateData.location = geo;
+        }
 
         if (Object.keys(updateData).length) {
             await User.findByIdAndUpdate(siteId, { $set: updateData });
