@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useState, useMemo, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
@@ -23,6 +24,11 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { AuthStoreProps } from "@/context/createAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
+
+const SiteLocationPicker = dynamic(() => import("./SiteLocationPicker"), {
+    ssr: false,
+    loading: () => <div className="h-[320px] w-full animate-pulse rounded-md border border-border bg-muted" />,
+});
 
 const EditSite = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
@@ -133,19 +139,28 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             countryId: "",
             stateId: "",
             cityId: "",
-            // coordinates: [0, 0],
+            latitude: "",
+            longitude: "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
-                const dataToSubmit = {
+                const dataToSubmit: Record<string, unknown> = {
                     ...values,
                     siteId: siteId,
                 };
+                const latStr = String(values.latitude ?? "").trim();
+                const lngStr = String(values.longitude ?? "").trim();
+                if (!latStr || !lngStr) {
+                    delete dataToSubmit.latitude;
+                    delete dataToSubmit.longitude;
+                } else {
+                    dataToSubmit.latitude = Number(latStr);
+                    dataToSubmit.longitude = Number(lngStr);
+                }
                 await editSiteApi(dataToSubmit);
-                setBtnLoading(false);
             } catch (error) {
                 setBtnLoading(false);
                 toast.error("Failed to update site. Please try again.");
@@ -165,6 +180,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
+                    setBtnLoading(false);
                 } else {
                     toast.success(data.message);
                     setBtnLoading(false);
@@ -246,6 +262,15 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             }
             if (siteData.cityId) {
                 setFieldValue("cityId", siteData.cityId);
+            }
+
+            if (site.location?.coordinates?.length >= 2) {
+                const lng = site.location.coordinates[0];
+                const lat = site.location.coordinates[1];
+                if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
+                    setFieldValue("latitude", String(lat));
+                    setFieldValue("longitude", String(lng));
+                }
             }
 
             // Enable location field if address exists
@@ -626,6 +651,53 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                 </SelectContent>
                                             </Select>
                                             <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
+                                        </div>
+
+                                        <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
+                                            <div>
+                                                <label htmlFor="latitude" className="block text-md font-medium mb-2">
+                                                    {t("site.latitude")}
+                                                </label>
+                                                <InputIcon
+                                                    id="latitude"
+                                                    type="text"
+                                                    inputMode="decimal"
+                                                    placeholder={t("site.enter_latitude")}
+                                                    {...getFieldProps("latitude")}
+                                                />
+                                                <ErrorMessage name="latitude" component="p" className="text-red-600 text-md mt-1" />
+                                            </div>
+                                            <div>
+                                                <label htmlFor="longitude" className="block text-md font-medium mb-2">
+                                                    {t("site.longitude")}
+                                                </label>
+                                                <InputIcon
+                                                    id="longitude"
+                                                    type="text"
+                                                    inputMode="decimal"
+                                                    placeholder={t("site.enter_longitude")}
+                                                    {...getFieldProps("longitude")}
+                                                />
+                                                <ErrorMessage name="longitude" component="p" className="text-red-600 text-md mt-1" />
+                                            </div>
+                                        </div>
+
+                                        <div className="md:col-span-2">
+                                            <SiteLocationPicker
+                                                latitude={values.latitude || "22.307158"}
+                                                longitude={values.longitude || "73.181221"}
+                                                onPositionChange={(lat, lng) => {
+                                                    setFieldValue("latitude", lat.toFixed(6));
+                                                    setFieldValue("longitude", lng.toFixed(6));
+                                                }}
+                                                mapTitle={t("site.site_location_map_title")}
+                                                mapHint={t("site.site_location_map_hint")}
+                                                height={320}
+                                                radiusMeters={100}
+                                                searchPlaceholder={t("site.search_map_placeholder")}
+                                                searchNoResults={t("site.search_map_no_results")}
+                                                searchFailed={t("site.search_map_error")}
+                                            />
                                         </div>
                                     </div>
 

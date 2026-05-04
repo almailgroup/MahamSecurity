@@ -1,6 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { useState, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
@@ -16,6 +17,11 @@ import PhoneInput from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { siteValidationSchema } from "@/validation/validations";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+
+const SiteLocationPicker = dynamic(() => import("./SiteLocationPicker"), {
+    ssr: false,
+    loading: () => <div className="h-[320px] w-full animate-pulse rounded-md border border-border bg-muted" />,
+});
 
 const AddSite = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
@@ -83,7 +89,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
             countryId: "",
             stateId: "",
             cityId: "",
-            // coordinates: [0, 0],
+            latitude: "22.307158",
+            longitude: "73.181221",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -100,7 +107,11 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     // Add Site
     const { mutateAsync: addSiteApi } = useMutation(
         async (data: any) => {
-            return await addSite(data);
+            return await addSite({
+                ...data,
+                latitude: Number(data.latitude),
+                longitude: Number(data.longitude),
+            });
         },
         {
             onSuccess: async (data: any) => {
@@ -610,6 +621,55 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         </SelectContent>
                                     </Select>
                                     <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
+                                </div>
+
+                                <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
+                                    <div>
+                                        <label htmlFor="latitude" className="block text-md font-medium mb-2">
+                                            {t("site.latitude")}
+                                            <span className="text-red-600">*</span>
+                                        </label>
+                                        <InputIcon
+                                            id="latitude"
+                                            type="text"
+                                            inputMode="decimal"
+                                            placeholder={t("site.enter_latitude")}
+                                            {...getFieldProps("latitude")}
+                                        />
+                                        <ErrorMessage name="latitude" component="p" className="text-red-600 text-md mt-1" />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="longitude" className="block text-md font-medium mb-2">
+                                            {t("site.longitude")}
+                                            <span className="text-red-600">*</span>
+                                        </label>
+                                        <InputIcon
+                                            id="longitude"
+                                            type="text"
+                                            inputMode="decimal"
+                                            placeholder={t("site.enter_longitude")}
+                                            {...getFieldProps("longitude")}
+                                        />
+                                        <ErrorMessage name="longitude" component="p" className="text-red-600 text-md mt-1" />
+                                    </div>
+                                </div>
+
+                                <div className="md:col-span-2">
+                                    <SiteLocationPicker
+                                        latitude={values.latitude}
+                                        longitude={values.longitude}
+                                        onPositionChange={(lat, lng) => {
+                                            setFieldValue("latitude", lat.toFixed(6));
+                                            setFieldValue("longitude", lng.toFixed(6));
+                                        }}
+                                        mapTitle={t("site.site_location_map_title")}
+                                        mapHint={t("site.site_location_map_hint")}
+                                        height={320}
+                                        radiusMeters={100}
+                                        searchPlaceholder={t("site.search_map_placeholder")}
+                                        searchNoResults={t("site.search_map_no_results")}
+                                        searchFailed={t("site.search_map_error")}
+                                    />
                                 </div>
                             </div>
 

@@ -5,8 +5,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
 import HolidayModal from "@/models/HolidayModal";
 import { CalendarIcon, ChevronLeft, ChevronRight, Loader, Trash2, X } from "lucide-react";
-import moment from "moment";
-import { useEffect, useMemo, useState } from "react";
+import moment from "moment-timezone";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
@@ -34,27 +34,27 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
     const [isHolidayModalOpen, setIsHolidayModalOpen] = useState(false);
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [initialSelectedDates, setInitialSelectedDates] = useState<SelectedDate[]>([]);
+    const [companyTimezone, setCompanyTimezone] = useState<string>("UTC");
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const updatePermission =
         [UserType.COMPANY].includes(adminData.userType) ||
         ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("holiday_setting_update"));
-    const months = moment.months();
-    const days = moment.weekdaysShort();
+    const months: string[] = moment.months();
+    const days: string[] = moment.weekdaysShort();
     const getDaysInMonth = (month: number, year: number) => {
         return new Date(year, month, 0).getDate();
     };
 
     const getFirstDayOfMonth = (month: number, year: number) => {
-        const firstDay = new Date(year, month - 1, 1).getDay();
-        return firstDay === 0 ? 6 : firstDay - 1;
+        return new Date(year, month - 1, 1).getDay();
     };
 
     const handleDateClick = (day: number) => {
-        const dateKey = `${currentYear}-${currentMonth}-${day}`;
-        const today = new Date().toISOString().split("T")[0];
-        const dayKeyFormate = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const dateKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const today = moment.tz(companyTimezone).format("YYYY-MM-DD");
+        const dayKeyFormate = dateKey;
         const existingDate = selectedDates.find((d) => d.date === dateKey);
         if (existingDate) {
             handleDeleteHoliday(existingDate, existingDate?._id);
@@ -102,7 +102,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const handleSubmitLeave = (title: string) => {
         if (selectedDay && title.trim()) {
-            const dateKey = `${currentYear}-${currentMonth}-${selectedDay}`;
+            const dateKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(selectedDay).padStart(2, "0")}`;
             const newDate: SelectedDate = {
                 date: dateKey,
                 title: title.trim(),
@@ -127,12 +127,12 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
     };
 
     const isDateSelected = (day: number) => {
-        const dateKey = `${currentYear}-${currentMonth}-${day}`;
+        const dateKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         return selectedDates.some((d) => d.date === dateKey);
     };
 
     const getDateTitle = (day: number) => {
-        const dateKey = `${currentYear}-${currentMonth}-${day}`;
+        const dateKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         const selectedDate = selectedDates.find((d) => d.date === dateKey);
         return selectedDate?.title || "";
     };
@@ -156,12 +156,16 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
     };
 
     const formatSelectedDate = (selectedDate: SelectedDate) => {
-        return moment(selectedDate.date).format("ddd, MMM YYYY");
+        return moment.tz(selectedDate.date, "YYYY-MM-DD", companyTimezone).format("ddd, D MMM YYYY");
     };
 
     const isToday = (day: number) => {
-        const today = new Date();
-        return today.getDate() === day && today.getMonth() + 1 === currentMonth && today.getFullYear() === currentYear;
+        const today = moment.tz(companyTimezone);
+        return (
+            today.date() === day &&
+            today.month() + 1 === currentMonth &&
+            today.year() === currentYear
+        );
     };
 
     const formatNumber = (num: number, lng: string) => {
@@ -320,25 +324,28 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
     );
 
     const {
-        data: companyHolidaySettingsData,
         isFetching,
         refetch,
     } = useQuery(
-        useMemo(() => ["getCompanyHolidaySettingsApi"], []),
+        ["getCompanyHolidaySettingsApi"],
         async () => {
             const response = await getCompanyHolidaySettings();
             if (response?.status == 2) {
                 handleApiError(response);
             }
+
+            const timezone = response?.meta?.attendanceTimezone || "UTC";
+            setCompanyTimezone(timezone);
+
             if (response?.data?.length != 0) {
                 const transformedObject = response?.data.map((item: any) => {
-                    const localDate = moment(item.date);
+                    const localDate = moment.utc(item.date).tz(timezone);
                     const year = localDate.year();
                     const month = localDate.month() + 1;
                     const day = localDate.date();
 
                     return {
-                        date: `${year}-${month}-${day}`,
+                        date: `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
                         title: item.title,
                         day: day,
                         month: month,
@@ -355,7 +362,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                 setSelectedDates([]);
                 setInitialSelectedDates([]);
             }
-            return response?.data;
+            return response;
         },
         {
             enabled: true,
@@ -369,6 +376,14 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
         setCurrentMonth(currentMonth);
         setCurrentYear(currentYear);
     }, []);
+
+    useEffect(() => {
+        if (companyTimezone) {
+            const now = moment.tz(companyTimezone);
+            setCurrentMonth(now.month() + 1);
+            setCurrentYear(now.year());
+        }
+    }, [companyTimezone]);
 
     return (
         <>

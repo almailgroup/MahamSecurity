@@ -558,6 +558,8 @@ interface guardListPayload {
     limit?: number;
     search?: string;
     isActive?: string;
+    guardTypeId?: string;
+    siteId?: string;
     isPermission?: boolean;
 }
 export async function getGuardList(params: guardListPayload) {
