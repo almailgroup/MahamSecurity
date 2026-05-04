@@ -219,6 +219,22 @@ async function getAllGuards(req: Request, res: Response) {
       }
     }
 
+    const siteIdParam = (req.query.siteId as string)?.trim();
+    let siteFilterObjectId: Types.ObjectId | null = null;
+    if (siteIdParam && Types.ObjectId.isValid(siteIdParam) && userType !== UserType.SITES) {
+      const siteUser = await User.findOne({
+        _id: new Types.ObjectId(siteIdParam),
+        userType: UserType.SITES,
+        companyId,
+        isDeleted: 0,
+      })
+        .select("_id")
+        .lean();
+      if (siteUser) {
+        siteFilterObjectId = new Types.ObjectId(siteIdParam);
+      }
+    }
+
     const matchStage: any = {
       userType: UserType.GUARD,
       companyId: companyId,
@@ -255,6 +271,14 @@ async function getAllGuards(req: Request, res: Response) {
       );
 
       matchStage._id = { $in: guardIds };
+    } else if (siteFilterObjectId) {
+      const guardIdsOnSite = await Scheduling.distinct("guardId", {
+        siteId: siteFilterObjectId,
+        companyId,
+        isDeleted: 0,
+        isCancel: 1,
+      });
+      matchStage._id = { $in: guardIdsOnSite };
     }
     const pipeline: any = [
       { $match: matchStage },
