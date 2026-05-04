@@ -97,6 +97,7 @@ const LoginForm = () => {
     await axios
       .request(config)
       .then(async (response) => {
+        console.log("Login response", response);
         setBtnLoading(false);
         const decryptedData = new Security().decrypt(response.data);
         const message = decryptedData?.message;

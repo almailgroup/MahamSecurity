@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "react-query";
-import { ArrowLeft, Mail, Phone, MapPin, Building2, User, CheckCircle, Star, Calendar, Activity } from "lucide-react";
+import { ArrowLeft, Mail, Phone, MapPin, Building2, User, CheckCircle, Calendar, Activity } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
@@ -13,11 +13,24 @@ import Loading from "../loader";
 import Error404Container from "@/components/Other/Error/Error404";
 import moment from "moment";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import SiteQRSection from "./SiteQRSection";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { AuthStoreProps } from "@/context/createAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { UserType } from "@/actions/clientCommon";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string }) => {
     const { navigateTo } = useAppNavigation();
     const router = useRouter();
+    const useStore = useAuthStore();
+    const { adminData }: AuthStoreProps = useStore();
+    const { permissions } = permissionProvider();
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
+    // Company can always manage QR; Supervisor needs site_qr permission
+    const canManageQR =
+        adminData?.userType === UserType.COMPANY ||
+        (adminData?.userType === UserType.SUPERVISOR && permissions.includes("site_qr"));
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const siteId: any = searchParams.get("id");
     const companyId = searchParams.get("companyId");
@@ -401,6 +414,20 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string 
                                 </div>
                             </div>
                         </div>
+                    </CardContent>
+                </Card>
+
+                {/* QR Code Section */}
+                <Card className="group hover:shadow-2xl transition-all duration-500 border-0 shadow-lg bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm">
+                    <CardContent className="pt-6">
+                        <SiteQRSection
+                            siteId={siteId}
+                            qrKey={site?.qrKey}
+                            qrGeneratedAt={site?.qrGeneratedAt}
+                            t={t}
+                            timezone={companyTimezone}
+                            canManageQR={canManageQR}
+                        />
                     </CardContent>
                 </Card>
             </div>

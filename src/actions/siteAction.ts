@@ -172,3 +172,25 @@ export async function getScheduledTask(params: getScheduledTaskPayload) {
         );
     }
 }
+
+// Single action for both generate and regenerate QR.
+// Pass siteId for admin/supervisor managing a site (hits /site/regenerate-qr).
+// Pass no siteId (selfService=true) for site user managing their own QR (hits /site/my-qr).
+export async function updateSiteQR(siteId?: string) {
+    try {
+        const isSelfService = !siteId;
+        const url = isSelfService ? ADMIN_API_URL.generateMySiteQR : ADMIN_API_URL.regenerateSiteQR;
+        const payload = isSelfService ? {} : { siteId };
+        const response = await createAxiosPrivate().post(url, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}

@@ -5,6 +5,7 @@ import AccountSetting from "./AccountSetting";
 import ChangePassword from "./ChangePassword";
 import EmailSettings from "./EmailSettings";
 import CompanySetting from "./CompanySetting";
+import SiteQRSection from "@/components/common/sites/SiteQRSection";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { AuthStoreProps } from "@/context/createAuthStore";
@@ -110,6 +111,15 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         <span className="me-2">{t("general_module.company_setting")}</span>
                                     </TabsTrigger>
                                 )}
+                            {/* QR Code tab — only visible to site users */}
+                            {[UserType.SITES].includes(adminData.userType) && (
+                                <TabsTrigger
+                                    className="w-full justify-center lg:justify-start px-0 sm:px-2"
+                                    value="qrCode"
+                                >
+                                    <span className="me-2">{t("site.site_qr_code") || "QR Code"}</span>
+                                </TabsTrigger>
+                            )}
                         </TabsList>
                     </CardContent>
                 </Card>
@@ -126,6 +136,24 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     <TabsContent value="companySetting">
                         <CompanySetting t={t} />
                     </TabsContent>
+                    {/* QR Code tab content — only for site users */}
+                    {[UserType.SITES].includes(adminData.userType) && (
+                        <TabsContent value="qrCode">
+                            <Card>
+                                <CardContent className="pt-6">
+                                    <SiteQRSection
+                                        siteId={adminData._id || adminData.id}
+                                        qrKey={adminData.qrKey}
+                                        qrGeneratedAt={adminData.qrGeneratedAt}
+                                        t={t}
+                                        selfService={true}
+                                        timezone={adminData?.attendanceTimezone ?? ""}
+                                        extraInvalidateKeys={[["adminProfile"]]}
+                                    />
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
+                    )}
                 </div>
             </div>
         </Tabs>
