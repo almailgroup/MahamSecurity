@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { getGuardList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
+import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -30,6 +30,10 @@ type Guard = {
     isActive: boolean;
     joinDate: string;
     guardType: string;
+    guard?: {
+        joinDate?: string;
+        guardNumber?: string;
+    };
 };
 
 const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -50,6 +54,33 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const { permissions } = permissionProvider();
 
     const [statusFilter, setStatusFilter] = useState("");
+    const [guardTypeFilter, setGuardTypeFilter] = useState("");
+
+    const { data: guardTypeOptions = [] } = useQuery(
+        useMemo(
+            () => ["guardTypesForGuardListFilter", companyId, adminData.userType],
+            [companyId, adminData.userType]
+        ),
+        async () => {
+            const params: Record<string, string | number> = { page: 1, limit: 500 };
+            if (companyId && [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType)) {
+                params.companyId = companyId;
+            }
+            const response = await getGuardTypeList(params);
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return (response.data as { _id: string; title: string }[]) ?? [];
+        },
+        {
+            enabled: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(
+                adminData.userType
+            ),
+            staleTime: 60_000,
+            refetchOnWindowFocus: false,
+        }
+    );
 
     // Create query key for react-query
     const {
@@ -58,21 +89,25 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["guardList", currentPage, limit, searchText, statusFilter, companyId],
-            [currentPage, limit, searchText, statusFilter, companyId]
+            () => ["guardList", currentPage, limit, searchText, statusFilter, guardTypeFilter, companyId],
+            [currentPage, limit, searchText, statusFilter, guardTypeFilter, companyId]
         ),
         async () => {
             let isActive;
             if (statusFilter === "active") isActive = 1;
             else if (statusFilter === "inactive") isActive = 2;
 
-            const params = {
-                companyId: companyId,
+            const params: Record<string, string | number | undefined> = {
+                companyId: companyId ?? undefined,
                 search: searchText,
                 page: currentPage,
                 limit,
                 isActive: statusFilter,
             };
+            const trimmedGuardType = guardTypeFilter.trim();
+            if (trimmedGuardType) {
+                params.guardTypeId = trimmedGuardType;
+            }
             const response = await getGuardList(params);
             if (response?.status == 2) {
                 handleApiError(response);
@@ -200,6 +235,11 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             cell: ({ row }) => (
                 <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
             ),
+        },
+        {
+            accessorKey: "guard.guardNumber",
+            header: t("guard_module.guard_number"),
+            cell: ({ row }) => <div>{row.original.guard?.guardNumber ?? "-"}</div>,
         },
         // {
         //     accessorKey: "profileImage",
@@ -389,7 +429,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 // title={t("guard_module.guard_list")}
                 columns={columns}
                 data={guardData || []}
-                searchKey="name, email"
+                searchKey="name"
                 searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
@@ -403,24 +443,47 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerFilters={
-                    <Select
-                        value={statusFilter}
-                        onValueChange={(value) => {
-                            setStatusFilter(value.trim());
-                            setCurrentPage(1);
-                        }}
-                    >
-                        <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder={t("common.select_status")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                <SelectItem value="1">{t("common.actived")}</SelectItem>
-                                <SelectItem value="2">{t("common.inactived")}</SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
+                    <>
+                        <Select
+                            value={statusFilter}
+                            onValueChange={(value) => {
+                                setStatusFilter(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[150px]">
+                                <SelectValue placeholder={t("common.select_status")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                    <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                        <Select
+                            value={guardTypeFilter || " "}
+                            onValueChange={(value) => {
+                                setGuardTypeFilter(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[180px]">
+                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value=" ">{t("guard_module.select_guard_type")}</SelectItem>
+                                    {guardTypeOptions.map((gt) => (
+                                        <SelectItem key={gt._id} value={gt._id}>
+                                            {gt.title}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                    </>
                 }
                 headerActions={
                     [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ? (
