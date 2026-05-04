@@ -5,7 +5,7 @@ import type React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import moment from "moment";
+import moment from "moment-timezone";
 import MapViewModal from "@/modals/LeaveMapViewModal";
 import AttendanceUpdateModal from "@/modals/AttendanceUpdateModal";
 import AttendanceCreateModal from "@/modals/AttendanceCreateModal";
@@ -107,6 +107,7 @@ interface AttendancePopoverContentProps {
   onDelete: (data: any) => void;
   adminData: any;
   permissions: string[];
+  attendanceTimezone: string;
 }
 
 const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
@@ -118,7 +119,13 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
   onDelete,
   adminData,
   permissions,
+  attendanceTimezone,
 }) => {
+  const formatInTimezone = (dateStr: string) => {
+    const tz = attendanceTimezone || moment.tz.guess();
+    return moment.tz(dateStr, tz).format("DD/MM/YYYY hh:mm A");
+  };
+
   return (
     <div className="w-auto bg-white dark:bg-background p-0 rounded-lg">
       <div className="bg-gray-100 dark:bg-card p-2 rounded-t-lg flex justify-between items-center gap-2">
@@ -149,7 +156,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                 <span className="flex items-center gap-1 w-full">
                   <ArrowDownLeft className="text-green-400 h-4 w-4" />
                   <span className="text-sm flex-grow">
-                    {moment(attendance.checkIn).format("DD/MM/YYYY hh:mm A")}
+                    {formatInTimezone(attendance.checkIn)}
                   </span>
                   {([UserType.COMPANY].includes(adminData.userType) ||
                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
@@ -174,7 +181,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                     <>
                       <span className="text-sm flex-grow whitespace-nowrap">
                         {attendance.checkOut
-                          ? moment(attendance.checkOut).format("DD/MM/YYYY hh:mm A")
+                          ? formatInTimezone(attendance.checkOut)
                           : "--"}
                       </span>
                     </>
@@ -413,6 +420,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                       onDelete={handleDelete}
                       adminData={adminData}
                       permissions={permissions}
+                      attendanceTimezone={adminData?.attendanceTimezone ?? ""}
                     />
                   </PopoverContent>
                 </Popover>
@@ -443,6 +451,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                       onDelete={handleDelete}
                       adminData={adminData}
                       permissions={permissions}
+                      attendanceTimezone={adminData?.attendanceTimezone ?? ""}
                     />
                   </PopoverContent>
                 </Popover>
@@ -496,6 +505,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                     onDelete={handleDelete}
                     adminData={adminData}
                     permissions={permissions}
+                    attendanceTimezone={adminData?.attendanceTimezone ?? ""}
                   />
                 </PopoverContent>
               </Popover>
