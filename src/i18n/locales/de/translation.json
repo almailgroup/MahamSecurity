@@ -246,6 +246,7 @@
     "profile_image": "Profilbild",
     "guard_name": "Wachenname",
     "select_guard_type": "Wachentyp auswählen",
+    "select_site": "Standort auswählen",
     "select_gender": "Geschlecht auswählen",
     "guard_type": "Wachentyp",
     "guard_email": "Wachen-E-Mail",

@@ -4,6 +4,7 @@ import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
+import { sitesList } from "@/actions/siteAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -55,6 +56,11 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
 
     const [statusFilter, setStatusFilter] = useState("");
     const [guardTypeFilter, setGuardTypeFilter] = useState("");
+    const [siteFilter, setSiteFilter] = useState("");
+
+    const showSiteFilter =
+        adminData?.userType !== UserType.SITES &&
+        (![UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) || !!companyId);
 
     const { data: guardTypeOptions = [] } = useQuery(
         useMemo(
@@ -82,6 +88,34 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         }
     );
 
+    const { data: siteOptions = [] } = useQuery(
+        useMemo(
+            () => ["sitesForGuardListFilter", companyId, adminData.userType],
+            [companyId, adminData.userType]
+        ),
+        async () => {
+            const params: Record<string, string | number> = { page: 1, limit: 500 };
+            if (companyId && [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType)) {
+                params.companyId = companyId;
+            }
+            const response = await sitesList(params);
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return (response.data as { _id: string; name: string }[]) ?? [];
+        },
+        {
+            enabled:
+                showSiteFilter &&
+                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR].includes(
+                    adminData?.userType as UserType
+                ),
+            staleTime: 60_000,
+            refetchOnWindowFocus: false,
+        }
+    );
+
     // Create query key for react-query
     const {
         data: guardData,
@@ -89,8 +123,17 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["guardList", currentPage, limit, searchText, statusFilter, guardTypeFilter, companyId],
-            [currentPage, limit, searchText, statusFilter, guardTypeFilter, companyId]
+            () => [
+                "guardList",
+                currentPage,
+                limit,
+                searchText,
+                statusFilter,
+                guardTypeFilter,
+                siteFilter,
+                companyId,
+            ],
+            [currentPage, limit, searchText, statusFilter, guardTypeFilter, siteFilter, companyId]
         ),
         async () => {
             let isActive;
@@ -107,6 +150,10 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             const trimmedGuardType = guardTypeFilter.trim();
             if (trimmedGuardType) {
                 params.guardTypeId = trimmedGuardType;
+            }
+            const trimmedSite = siteFilter.trim();
+            if (trimmedSite && showSiteFilter) {
+                params.siteId = trimmedSite;
             }
             const response = await getGuardList(params);
             if (response?.status == 2) {
@@ -451,7 +498,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 setCurrentPage(1);
                             }}
                         >
-                            <SelectTrigger className="input-class text-muted w-[150px]">
+                            <SelectTrigger className="input-class text-muted w-[200px] min-w-[200px]">
                                 <SelectValue placeholder={t("common.select_status")} />
                             </SelectTrigger>
                             <SelectContent>
@@ -469,7 +516,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 setCurrentPage(1);
                             }}
                         >
-                            <SelectTrigger className="input-class text-muted w-[180px]">
+                            <SelectTrigger className="input-class text-muted w-[220px] min-w-[220px]">
                                 <SelectValue placeholder={t("guard_module.select_guard_type")} />
                             </SelectTrigger>
                             <SelectContent>
@@ -483,6 +530,29 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
+                        {showSiteFilter && (
+                            <Select
+                                value={siteFilter || " "}
+                                onValueChange={(value) => {
+                                    setSiteFilter(value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted min-w-[220px] max-w-[220px]">
+                                    <SelectValue placeholder={t("guard_module.select_site")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("guard_module.select_site")}</SelectItem>
+                                        {siteOptions.map((site) => (
+                                            <SelectItem key={site._id} value={site._id}>
+                                                {site.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
                     </>
                 }
                 headerActions={
