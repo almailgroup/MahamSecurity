@@ -74,15 +74,16 @@ interface addSitePayload {
     mobile: string;
     password: string;
     address: string;
-    street: string;
+    street?: string;
     city: string;
     state: string;
     country: string;
-    zipcode: string;
+    zipcode?: string;
     countryId: string;
     stateId: string;
     cityId: string;
-    coordinates: [number, number];
+    latitude: number;
+    longitude: number;
 }
 
 export async function addSite(payload: addSitePayload) {
@@ -106,17 +107,18 @@ interface editSitePayload {
     name: string;
     email: string;
     mobile: string;
-    password: string;
+    password?: string;
     address: string;
-    street: string;
+    street?: string;
     city: string;
     state: string;
     country: string;
-    zipcode: string;
+    zipcode?: string;
     countryId: string;
     stateId: string;
     cityId: string;
-    coordinates: [number, number]; // Tuple representing [latitude, longitude]
+    latitude?: number;
+    longitude?: number;
 }
 
 export async function editSite(payload: editSitePayload) {

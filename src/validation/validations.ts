@@ -1004,6 +1004,21 @@ export const siteValidationSchema = (t: any) =>
 
       countryId: z.string().nonempty({ message: t("site.country_required") }),
 
+      latitude: z
+         .string()
+         .trim()
+         .refine((val) => val !== "", { message: t("site.latitude_required") })
+         .refine((val) => !Number.isNaN(Number(val)) && Number(val) >= -90 && Number(val) <= 90, {
+            message: t("site.latitude_invalid"),
+         }),
+      longitude: z
+         .string()
+         .trim()
+         .refine((val) => val !== "", { message: t("site.longitude_required") })
+         .refine((val) => !Number.isNaN(Number(val)) && Number(val) >= -180 && Number(val) <= 180, {
+            message: t("site.longitude_invalid"),
+         }),
+
       // stateId: z
       //   .string()
       //   .nonempty({ message: t("site.state_required") }),
@@ -1058,6 +1073,9 @@ export const siteEditValidationSchema = (t: any) =>
 
       countryId: z.string().nonempty({ message: t("site.country_required") }),
 
+      latitude: z.string().optional(),
+      longitude: z.string().optional(),
+
       // stateId: z
       //   .string()
       //   .nonempty({ message: t("site.state_required") }),
@@ -1065,7 +1083,39 @@ export const siteEditValidationSchema = (t: any) =>
       // cityId: z
       //   .string()
       //   .nonempty({ message: t("site.city_required") }),
-   });
+   })
+      .superRefine((data, ctx) => {
+         const latStr = (data.latitude ?? "").trim();
+         const lngStr = (data.longitude ?? "").trim();
+         const hasLat = latStr !== "";
+         const hasLng = lngStr !== "";
+         if (hasLat !== hasLng) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message: t("site.latitude_longitude_both"),
+               path: ["latitude"],
+            });
+            return;
+         }
+         if (hasLat && hasLng) {
+            const lat = Number(latStr);
+            const lng = Number(lngStr);
+            if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("site.latitude_invalid"),
+                  path: ["latitude"],
+               });
+            }
+            if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("site.longitude_invalid"),
+                  path: ["longitude"],
+               });
+            }
+         }
+      });
 
 export const shiftingAddValidationSchema = (t: any) =>
    z
