@@ -25,8 +25,18 @@ const guardRoutesArray: RouteProps[] = [
         path: "/get-guard-types",
         handler: guardTypeController.getGuardTypes,
         middleware: [
-            JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list"] }),
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.SUPERVISOR,
+                UserType.COMPANY,
+                UserType.GUARD,
+                UserType.SITES,
+            ]),
+            checkUserPermissionMiddleware({
+                [UserType.SUB_ADMIN]: ["company_list", "company_guard_list"],
+                [UserType.SUPERVISOR]: ["guard_type_list"],
+            }),
         ],
     },
     {
