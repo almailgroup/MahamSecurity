@@ -424,7 +424,13 @@
     "search_map_placeholder": "Gebiet, Adresse oder Ort suchen…",
     "search_map": "Suchen",
     "search_map_no_results": "Kein Ort gefunden. Bitte andere Suche.",
-    "search_map_error": "Suche fehlgeschlagen. Bitte erneut versuchen."
+    "search_map_error": "Suche fehlgeschlagen. Bitte erneut versuchen.",
+    "allowed_radius": "Erlaubter Radius (km)",
+    "kilometers_abbr": "km",
+    "enter_allowed_radius": "Kilometer eingeben",
+    "allowed_radius_hint": "Entfernung vom Standortzentrum in Kilometern (Pflicht). Zulässiger Bereich: 0,001 km bis 100 km.",
+    "allowed_radius_required": "Erlaubter Radius ist erforderlich",
+    "allowed_radius_invalid": "Geben Sie einen gültigen Radius zwischen 0,001 km und 100 km ein"
   },
   "shifting": {
     "shift_list": "Schichtenliste",

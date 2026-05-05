@@ -444,7 +444,13 @@
     "search_map_placeholder": "علاقہ، پتہ یا جگہ تلاش کریں…",
     "search_map": "تلاش",
     "search_map_no_results": "کوئی مقام نہیں ملا۔ دوسری تلاش کریں۔",
-    "search_map_error": "تلاش ناکام۔ دوبارہ کوشش کریں۔"
+    "search_map_error": "تلاش ناکام۔ دوبارہ کوشش کریں۔",
+    "allowed_radius": "اجازت شدہ رداس (کلومیٹر)",
+    "kilometers_abbr": "کلومیٹر",
+    "enter_allowed_radius": "کلومیٹر درج کریں",
+    "allowed_radius_hint": "سائٹ مرکز سے فاصلہ کلومیٹر میں (ضروری)۔ درست حد: 0.001 کلومیٹر سے 100 کلومیٹر تک۔",
+    "allowed_radius_required": "اجازت شدہ رداس ضروری ہے",
+    "allowed_radius_invalid": "0.001 سے 100 کلومیٹر کے درمیان درست رداس درج کریں"
   },
   "shifting": {
     "shift_list": "فہرست کو تبدیل کرنا",

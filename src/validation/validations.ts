@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
 
 export const loginEmailValidationSchema = (t: any) =>
@@ -1019,6 +1020,19 @@ export const siteValidationSchema = (t: any) =>
             message: t("site.longitude_invalid"),
          }),
 
+      allowedRadius: z
+         .string()
+         .trim()
+         .refine((val) => val !== "", {
+            message: t("site.allowed_radius_required"),
+         })
+         .refine((val) => {
+            const km = Number(val.replace(",", "."));
+            return Number.isFinite(km) && km >= MIN_RADIUS_KM && km <= MAX_RADIUS_KM;
+         }, {
+            message: t("site.allowed_radius_invalid"),
+         }),
+
       // stateId: z
       //   .string()
       //   .nonempty({ message: t("site.state_required") }),
@@ -1075,6 +1089,19 @@ export const siteEditValidationSchema = (t: any) =>
 
       latitude: z.string().optional(),
       longitude: z.string().optional(),
+
+      allowedRadius: z
+         .string()
+         .trim()
+         .refine((val) => val !== "", {
+            message: t("site.allowed_radius_required"),
+         })
+         .refine((val) => {
+            const km = Number(val.replace(",", "."));
+            return Number.isFinite(km) && km >= MIN_RADIUS_KM && km <= MAX_RADIUS_KM;
+         }, {
+            message: t("site.allowed_radius_invalid"),
+         }),
 
       // stateId: z
       //   .string()
