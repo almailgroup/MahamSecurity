@@ -31,6 +31,7 @@ import {
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 import { Scheduling } from "../../models/schedulingModel";
+import { GuardType } from "../../models/guardTypeModel";
 import { UserPayload } from "../../utils/interface/user";
 import countriesController from "../common/countriesController";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
@@ -203,6 +204,36 @@ async function getAllGuards(req: Request, res: Response) {
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
     const isActive = req.query.isActive as string;
+    const guardTypeIdParam = (req.query.guardTypeId as string)?.trim();
+    let guardTypeFilter: Types.ObjectId | null = null;
+    if (guardTypeIdParam && Types.ObjectId.isValid(guardTypeIdParam)) {
+      const gt = await GuardType.findOne({
+        _id: new Types.ObjectId(guardTypeIdParam),
+        company: companyId,
+        isDeleted: 0,
+      })
+        .select("_id")
+        .lean();
+      if (gt) {
+        guardTypeFilter = new Types.ObjectId(guardTypeIdParam);
+      }
+    }
+
+    const siteIdParam = (req.query.siteId as string)?.trim();
+    let siteFilterObjectId: Types.ObjectId | null = null;
+    if (siteIdParam && Types.ObjectId.isValid(siteIdParam) && userType !== UserType.SITES) {
+      const siteUser = await User.findOne({
+        _id: new Types.ObjectId(siteIdParam),
+        userType: UserType.SITES,
+        companyId,
+        isDeleted: 0,
+      })
+        .select("_id")
+        .lean();
+      if (siteUser) {
+        siteFilterObjectId = new Types.ObjectId(siteIdParam);
+      }
+    }
 
     const matchStage: any = {
       userType: UserType.GUARD,
@@ -240,6 +271,14 @@ async function getAllGuards(req: Request, res: Response) {
       );
 
       matchStage._id = { $in: guardIds };
+    } else if (siteFilterObjectId) {
+      const guardIdsOnSite = await Scheduling.distinct("guardId", {
+        siteId: siteFilterObjectId,
+        companyId,
+        isDeleted: 0,
+        isCancel: 1,
+      });
+      matchStage._id = { $in: guardIdsOnSite };
     }
     const pipeline: any = [
       { $match: matchStage },
@@ -280,11 +319,14 @@ async function getAllGuards(req: Request, res: Response) {
                 { "address.country": regex },
                 { "address.street": regex },
                 { "guardType.title": regex },
+                { "guard.guardNumber": regex },
               ],
             },
           },
         ]
         : []),
+
+      ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
 
       // Lookup documents associated with the user
       {
@@ -336,6 +378,7 @@ async function getAllGuards(req: Request, res: Response) {
                   weight: "$guard.weight",
                   joinDate: "$guard.joinDate",
                   notes: "$guard.notes",
+                  guardNumber: "$guard.guardNumber",
                 },
                 guardType: {
                   _id: "$guardType._id",
