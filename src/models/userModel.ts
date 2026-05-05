@@ -39,6 +39,10 @@ export interface userModelDoc {
   countryId: mongoose.ObjectId;
   stateId: mongoose.ObjectId;
   cityId: mongoose.ObjectId;
+  // QR fields — only populated for userType = SITES
+  qrKey: string | null;
+  qrGeneratedAt: Date | null;
+  qrGeneratedBy: mongoose.ObjectId | null;
 }
 
 const userModelSchema = new Schema<userModelDoc>(
@@ -116,11 +120,27 @@ const userModelSchema = new Schema<userModelDoc>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.CityModel,
     },
+    // QR fields — only populated for userType = SITES
+    qrKey: {
+      type: String,
+      default: null,
+      sparse: true,   // sparse index: only indexes documents where qrKey is not null
+    },
+    qrGeneratedAt: {
+      type: Date,
+      default: null,
+    },
+    qrGeneratedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      default: null,
+    },
   },
   { timestamps: true }
 );
 
 userModelSchema.index({ location: "2dsphere" });
+userModelSchema.index({ qrKey: 1 }, { sparse: true });
 
 // Handles save() and create()
 userModelSchema.pre("save", function (next) {

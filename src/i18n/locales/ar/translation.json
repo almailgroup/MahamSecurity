@@ -158,6 +158,11 @@
     "date_of_birth_invalid": "صيغة تاريخ الميلاد غير صحيحة",
     "guard_type_id_invalid": "معرّف نوع الحارس غير صالح.",
     "join_date_invalid": "صيغة تاريخ الالتحاق غير صحيحة",
+    "latitude_invalid": "خط العرض غير صالح.",
+    "longitude_invalid": "خط الطول غير صالح.",
+    "latitude_range": "يجب أن يكون خط العرض بين -90 و 90.",
+    "longitude_range": "يجب أن يكون خط الطول بين -180 و 180.",
+    "latitude_longitude_both": "أدخل خط العرض وخط الطول معًا، أو اتركهما فارغين.",
     "weekoff_year_required": "السنة مطلوبة.",
     "weekoff_year_number": "السنة يجب أن تكون رقماً.",
     "weekoff_date_invalid": "تاريخ الإجازة الأسبوعية غير صالح.",
@@ -229,6 +234,7 @@
     "guard_type_string": "نوع الحارس لازم يكون نص",
     "join_date_required": "تاريخ الالتحاق مطلوب",
     "join_date_must_be_future": "تاريخ الالتحاق لازم يكون اليوم أو تاريخ مستقبلي",
+    "join_date_out_of_range": "تاريخ الالتحاق لازم يكون من 1 يناير 1950 إلى 31 ديسمبر من السنة الحالية زائد خمس سنوات",
     "dateOfBirth_required": "تاريخ الميلاد مطلوب",
     "dateOfBirth_invalid": "تاريخ الميلاد لازم يكون تاريخ صحيح",
     "dateOfBirth_invalid_type": "تاريخ الميلاد لازم يكون نص",
@@ -627,6 +633,7 @@
   },
   "site": {
     "Site_created": "تم إنشاء الموقع بنجاح",
+    "Location_required": "خط العرض وخط الطول مطلوبان.",
     "Invalid_site_id": "معرّف الموقع غير صالح",
     "Site_not_found": "الموقع غير موجود",
     "Site_fetched": "تم جلب الموقع بنجاح",
@@ -1075,5 +1082,16 @@
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"
+  },
+  "qr": {
+    "Invalid_or_tampered_qr_code": "رمز QR غير صالح أو تم التلاعب به.",
+    "Qr_site_does_not_match_schedule": "رمز QR هذا يخص موقعاً مختلفاً. جدولك لا ينتمي إلى هذا الموقع.",
+    "No_active_schedule_found_for_this_site": "لا يوجد جدول نشط لهذا الموقع اليوم.",
+    "Active_checkin_exists": "يوجد تسجيل دخول نشط بالفعل. يرجى تسجيل الخروج أولاً.",
+    "Checkin_already_recorded": "تم تسجيل الدخول مسبقاً. يرجى الانتظار قبل المسح مجدداً.",
+    "No_active_qr_code": "لم يتم إنشاء رمز QR لهذا الموقع.",
+    "Qr_code_fetched": "تم جلب رمز QR بنجاح.",
+    "Qr_code_regenerated": "تم إعادة إنشاء رمز QR بنجاح.",
+    "Qr_checkin_successful": "تم تسجيل الدخول بواسطة QR بنجاح."
   }
 }

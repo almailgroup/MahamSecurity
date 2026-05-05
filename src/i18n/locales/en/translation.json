@@ -158,6 +158,11 @@
     "date_of_birth_invalid": "Invalid date format for dateOfBirth",
     "guard_type_id_invalid": "Invalid guard type id.",
     "join_date_invalid": "Invalid date format for joinDate",
+    "latitude_invalid": "Invalid latitude.",
+    "longitude_invalid": "Invalid longitude.",
+    "latitude_range": "Latitude must be between -90 and 90.",
+    "longitude_range": "Longitude must be between -180 and 180.",
+    "latitude_longitude_both": "Provide both latitude and longitude, or leave both empty.",
     "weekoff_year_required": "Year is required.",
     "weekoff_year_number": "Year must be a number.",
     "weekoff_date_invalid": "Invalid week off date.",
@@ -229,6 +234,7 @@
     "guard_type_string": "Guard type must be a string.",
     "join_date_required": "Join date is required.",
     "join_date_must_be_future": "Join date must be today or a future date.",
+    "join_date_out_of_range": "Join date must be between 1 January 1950 and 31 December of five years after the current year.",
     "dateOfBirth_required": "Date of birth is required.",
     "dateOfBirth_invalid": "Date of birth must be a valid date.",
     "dateOfBirth_invalid_type": "Date of birth must be a string.",
@@ -627,6 +633,7 @@
   },
   "site": {
     "Site_created": "Site created successfully.",
+    "Location_required": "Latitude and longitude are required.",
     "Invalid_site_id": "Invalid site id.",
     "Site_not_found": "Site not found.",
     "Site_fetched": "Site fetched successfully.",
@@ -1075,5 +1082,16 @@
   },
   "rate_limit": {
     "too_many_requests": "Too many OTP requests. Please try again after some time."
+  },
+  "qr": {
+    "Invalid_or_tampered_qr_code": "Invalid or tampered QR code.",
+    "Qr_site_does_not_match_schedule": "This QR code belongs to a different site. Your schedule is not assigned to this site.",
+    "No_active_schedule_found_for_this_site": "No active schedule found for this site today.",
+    "Active_checkin_exists": "An active check-in already exists. Please check out first.",
+    "Checkin_already_recorded": "Check-in already recorded. Please wait before scanning again.",
+    "No_active_qr_code": "No QR code has been generated for this site.",
+    "Qr_code_fetched": "QR code fetched successfully.",
+    "Qr_code_regenerated": "QR code regenerated successfully.",
+    "Qr_checkin_successful": "QR check-in successful."
   }
 }
