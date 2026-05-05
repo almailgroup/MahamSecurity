@@ -56,6 +56,7 @@ async function createSite(req: Request, res: Response) {
             cityId,
             latitude,
             longitude,
+            allowedRadius,
         } = req.body;
 
         if (countryId) await countriesController.getCountryById(countryId);
@@ -67,7 +68,7 @@ async function createSite(req: Request, res: Response) {
         if (!geo) {
             return throwError("site.Location_required", StatusCodes.BAD_REQUEST);
         }
-        // User creation payload
+        // User creation payload (allowedRadius stored in kilometers)
         const userPayload = {
             name,
             email,
@@ -80,6 +81,7 @@ async function createSite(req: Request, res: Response) {
             cityId: cityId || null,
             address: { fullAddress: address, city, state, country },
             location: geo,
+            allowedRadius: typeof allowedRadius === "number" ? allowedRadius : Number(allowedRadius),
         };
         const findCmp: any = await Company.findOne({
             company: companyIdFromUser,
@@ -160,6 +162,7 @@ async function getAllSites(req: Request, res: Response) {
                                 profileImage: 1,
                                 address: 1,
                                 location: 1,
+                                allowedRadius: 1,
                                 isActive: 1,
                                 createdAt: 1,
                                 updatedAt: 1,
@@ -223,6 +226,7 @@ async function getSiteById(req: Request, res: Response) {
             stateId: 1,
             cityId: 1,
             location: 1,
+            allowedRadius: 1,
         });
 
         if (!site) {
@@ -258,6 +262,7 @@ async function updateSite(req: Request, res: Response) {
             cityId,
             latitude,
             longitude,
+            allowedRadius,
         } = req.body;
 
         const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITES);
@@ -306,6 +311,14 @@ async function updateSite(req: Request, res: Response) {
         const geo = parseGeoPoint(latitude, longitude);
         if (geo) {
             updateData.location = geo;
+        }
+
+        if (allowedRadius !== undefined && allowedRadius !== null && allowedRadius !== "") {
+            const r =
+                typeof allowedRadius === "number" ? allowedRadius : parseFloat(String(allowedRadius).trim());
+            if (Number.isFinite(r)) {
+                updateData.allowedRadius = r;
+            }
         }
 
         if (Object.keys(updateData).length) {

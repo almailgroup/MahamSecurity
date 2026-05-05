@@ -136,6 +136,14 @@ const siteValidator = (req: Request) =>
       .min(-180, req.t("validation.longitude_range"))
       .max(180, req.t("validation.longitude_range")),
 
+    allowedRadius: z.coerce
+      .number({
+        invalid_type_error: req.t("validation.allowed_radius_invalid"),
+        required_error: req.t("validation.allowed_radius_required"),
+      })
+      .min(0.001, req.t("validation.allowed_radius_min"))
+      .max(100, req.t("validation.allowed_radius_max")),
+
     // coordinates: z
     //   .array(z.number(), {
     //     required_error: req.t("validation.coordinates_required"),
@@ -226,6 +234,14 @@ const siteUpdateValidator = (req: Request) =>
 
       latitude: z.union([z.number(), z.string()]).optional(),
       longitude: z.union([z.number(), z.string()]).optional(),
+
+      allowedRadius: z.coerce
+        .number({
+          invalid_type_error: req.t("validation.allowed_radius_invalid"),
+        })
+        .min(0.001, req.t("validation.allowed_radius_min"))
+        .max(100, req.t("validation.allowed_radius_max"))
+        .optional(),
 
       // coordinates: z
       //   .array(z.number(), {

@@ -39,6 +39,8 @@ export interface userModelDoc {
   countryId: mongoose.ObjectId;
   stateId: mongoose.ObjectId;
   cityId: mongoose.ObjectId;
+  /** Geofence radius from site center, in kilometers. Legacy rows may still hold meter-scale numbers until migrated. */
+  allowedRadius?: number;
 }
 
 const userModelSchema = new Schema<userModelDoc>(
@@ -115,6 +117,11 @@ const userModelSchema = new Schema<userModelDoc>(
     cityId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.CityModel,
+    },
+    allowedRadius: {
+      type: Number,
+      default: null,
+      comment: "Geofence radius in kilometers",
     },
   },
   { timestamps: true }
