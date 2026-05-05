@@ -1220,7 +1220,11 @@
     "new_orders_today": "آج کے نئے آرڈرز",
     "total_users": "کل صارفین",
     "today": "آج",
-    "new_visitors_today": "آج کے نئے زائرین"
+    "new_visitors_today": "آج کے نئے زائرین",
+    "on_time_guards": "وقت پر گارڈز",
+    "not_in_guards": "غیر حاضر گارڈز",
+    "late_guards": "دیر سے آنے والے گارڈز",
+    "leave_guards": "چھٹی پر گارڈز"
   },
   "common": {
     "failedToUpdate": "اسٹیٹس کو اپ ڈیٹ کرنے میں ناکام",

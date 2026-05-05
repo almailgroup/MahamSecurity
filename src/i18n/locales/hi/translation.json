@@ -1220,7 +1220,11 @@
     "new_orders_today": "नये ऑर्डर आज",
     "total_users": "कुल उपयोगकर्ता",
     "today": "आज",
-    "new_visitors_today": "आज नये आगंतुक"
+    "new_visitors_today": "आज नये आगंतुक",
+    "on_time_guards": "समय पर गार्ड",
+    "not_in_guards": "अनुपस्थित गार्ड",
+    "late_guards": "देर से आए गार्ड",
+    "leave_guards": "छुट्टी पर गार्ड"
   },
   "common": {
     "failedToUpdate": "स्थिति अपडेट करने में विफल",

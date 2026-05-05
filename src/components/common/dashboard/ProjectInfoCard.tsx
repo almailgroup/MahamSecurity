@@ -30,6 +30,9 @@ export default function ProjectInfoCard({
     text,
     href,
 }: projectInfoCardProps) {
+    const hasBadgeCount = badgeCount !== null && badgeCount !== undefined && String(badgeCount).trim() !== "";
+    const hasText = text !== null && text !== undefined && String(text).trim() !== "";
+
     return (
         <Card className={cn(`border-s-4 border-s-solid`, className)}>
             <CardContent className="card-body p-3 xxl:p-4">
@@ -40,12 +43,16 @@ export default function ProjectInfoCard({
                             <H2 className={cn(countClassName)} data-count={count}>
                                 {count}
                             </H2>
-                            <div className="flex flex-wrap items-center gap-2 mt-2">
-                                <Badge variant={badgeVariant} className="flex-shrink-0">
-                                    {badgeCount}
-                                </Badge>
-                                <p className="text-sm text-muted truncate flex-grow">{text}</p>
-                            </div>
+                            {hasBadgeCount || hasText ? (
+                                <div className="flex flex-wrap items-center gap-2 mt-2">
+                                    {hasBadgeCount ? (
+                                        <Badge variant={badgeVariant} className="flex-shrink-0">
+                                            {badgeCount}
+                                        </Badge>
+                                    ) : null}
+                                    {hasText ? <p className="text-sm text-muted truncate flex-grow">{text}</p> : null}
+                                </div>
+                            ) : null}
                         </div>
                         <div
                             className={cn(

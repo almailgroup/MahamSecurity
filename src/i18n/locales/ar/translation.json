@@ -1219,7 +1219,11 @@
     "new_orders_today": "طلبات جديدة اليوم",
     "total_users": "إجمالي المستخدمين",
     "today": "اليوم",
-    "new_visitors_today": "زوار جدد اليوم"
+    "new_visitors_today": "زوار جدد اليوم",
+    "on_time_guards": "الحراس في الوقت المحدد",
+    "not_in_guards": "الحراس غير الموجودين",
+    "late_guards": "الحراس المتأخرون",
+    "leave_guards": "الحراس في إجازة"
   },
   "common": {
     "failedToUpdate": "فشل تحديث الحالة",

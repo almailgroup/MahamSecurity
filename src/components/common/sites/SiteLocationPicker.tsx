@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, Circle, useMapEvents } from "react-leaflet";
 import L from "leaflet";
+// @ts-ignore: CSS import without type declarations
 import "leaflet/dist/leaflet.css";
 import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";

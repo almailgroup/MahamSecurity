@@ -26,6 +26,7 @@ const AUTH_API_URL = {
 const ADMIN_API_URL = {
    // uploadFile: path(BASE_URL, "/upload-file"),
    dashboardCards: path(BASE_URL, "/dashboard/get-dashboard"),
+   attendanceCounts: path(BASE_URL, "/dashboard/attendance-counts"),
    packageRevenue: path(BASE_URL, "/package/package-revenue-graph"),
 
    // company Module

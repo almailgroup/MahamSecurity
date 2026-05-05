@@ -1220,7 +1220,11 @@
     "new_orders_today": "New Orders Today",
     "total_users": "Total Users",
     "today": "Today",
-    "new_visitors_today": "New Visitors Today"
+    "new_visitors_today": "New Visitors Today",
+    "on_time_guards": "On Time Guards",
+    "not_in_guards": "Not In Guards",
+    "late_guards": "Late Guards",
+    "leave_guards": "Leave Guards"
   },
   "common": {
     "failedToUpdate": "Failed to update status",
