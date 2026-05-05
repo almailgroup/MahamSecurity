@@ -208,7 +208,8 @@
     "enterEmail": "أدخل البريد الإلكتروني",
     "enterPassword": "أدخل كلمة المرور",
     "selectPackage": "اختر الباقة",
-    "select_package_type": "اختر نوع الباقة"
+    "select_package_type": "اختر نوع الباقة",
+    "timezone_locked_message": "لا يمكنك تغيير المنطقة الزمنية بعد إضافتها."
   },
   "guard_type_module": {
     "guard_type": "نوع الحارس",

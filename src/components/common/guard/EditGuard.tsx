@@ -57,6 +57,12 @@ const formatDateAsYmd = (date: Date) => {
     const day = String(date.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
 };
+const getAdultMaxBirthDate = () => {
+    const date = new Date();
+    date.setFullYear(date.getFullYear() - 18);
+    date.setHours(23, 59, 59, 999);
+    return date;
+};
 
 const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
@@ -159,8 +165,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     );
 
     const handleFromDateChange = (date: Date | undefined) => {
-        // Fix: Handle undefined/cleared dates properly
+        const maxBirthDate = getAdultMaxBirthDate();
         if (date) {
+            if (date > maxBirthDate) {
+                setFieldValue("dateOfBirth", null);
+                setFieldTouched("dateOfBirth", true, false);
+                setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
+                return;
+            }
             setFieldValue("dateOfBirth", date); // Store as Date object for validation
         } else {
             setFieldValue("dateOfBirth", null); // Store as null for validation
@@ -208,6 +220,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             ),
         },
         validateOnBlur: false,
+        validateOnChange: false,
         validate: createZodValidator(updateGuardSchema),
         onSubmit: async (values) => {
             try {
@@ -412,6 +425,16 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     }, [guardData]);
 
+    useEffect(() => {
+        if (!values.dateOfBirth) return;
+        const maxBirthDate = getAdultMaxBirthDate();
+        const dob = values.dateOfBirth instanceof Date ? values.dateOfBirth : new Date(values.dateOfBirth);
+        if (!Number.isNaN(dob.getTime()) && dob > maxBirthDate) {
+            setFieldTouched("dateOfBirth", true, false);
+            setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
+        }
+    }, [values.dateOfBirth, setFieldError, setFieldTouched, t]);
+
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const handleFileChange = async (files: File[]) => {
@@ -595,8 +618,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 date={values.dateOfBirth || undefined}
                                                 onDateChange={handleFromDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
-                                                // minDate={new Date(todayDate)}
-                                                disabledFuture={true}
+                                                maxDate={getAdultMaxBirthDate()}
                                             />
                                             <ErrorMessage
                                                 name="dateOfBirth"

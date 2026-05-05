@@ -36,12 +36,16 @@ export const createAuthStore = (storageKey: string) => {
                         set({
                             adminData: {
                                 id: data?.user?._id,
+                                _id: data?.user?._id,
                                 name: data?.user?.name,
                                 email: data?.user?.email,
                                 google2faStatus: data?.user?.google2faStatus,
                                 mobile: data?.user?.mobile,
                                 profileImage: data?.user?.profileImage,
                                 userType: data?.user?.userType,
+                                attendanceTimezone: data?.user?.attendanceTimezone ?? data?.attendanceTimezone ?? "",
+                                qrKey: data?.user?.qrKey ?? null,
+                                qrGeneratedAt: data?.user?.qrGeneratedAt ?? null,
                             },
                             isAuthenticated: true,
                         });
@@ -59,12 +63,16 @@ export const createAuthStore = (storageKey: string) => {
                         set({
                             adminData: {
                                 id: data?._id,
+                                _id: data?._id,
                                 name: data?.name,
                                 email: data?.email,
                                 google2faStatus: data?.google2faStatus,
                                 mobile: data?.mobile,
                                 profileImage: data?.profileImage,
                                 userType: data?.userType,
+                                attendanceTimezone: data?.attendanceTimezone ?? data?.companyDetails?.attendanceTimezone ?? "",
+                                qrKey: data?.qrKey ?? null,
+                                qrGeneratedAt: data?.qrGeneratedAt ?? null,
                             },
                         });
                     },

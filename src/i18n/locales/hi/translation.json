@@ -209,7 +209,8 @@
     "enterPassword": "पास वर्ड दर्ज करें",
     "selectPackage": "पैकेज चुनें",
     "select_package_type": "पैकेज प्रकार चुनें",
-    "attendance_timezone_required": "अटेंडेंस टाइमज़ोन आवश्यक है"
+    "attendance_timezone_required": "अटेंडेंस टाइमज़ोन आवश्यक है",
+    "timezone_locked_message": "टाइमज़ोन जोड़ने के बाद आप इसे बदल नहीं सकते।"
   },
   "guard_type_module": {
     "guard_type": "गार्ड प्रकार",

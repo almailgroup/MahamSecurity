@@ -196,6 +196,7 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
    const isPackageNotExpired = !!(
       editDeviceData?.expiryDate && moment().startOf("day").isBefore(moment(editDeviceData.expiryDate).startOf("day"))
    );
+   const isEditMode = !!editDeviceData?._id;
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -341,6 +342,7 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                                  <div className="flex flex-col gap-1 min-w-[130px]">
                                     <Select
                                        value={values.attendanceTimezone || ""}
+                                       disabled={isEditMode}
                                        onOpenChange={(open) => {
                                           if (!open) {
                                              setFieldTouched("attendanceTimezone", true);
@@ -406,6 +408,11 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                                        component="span"
                                        className="text-red-600 text-sm"
                                     />
+                                    {isEditMode && (
+                                       <p className="text-xs text-muted-foreground">
+                                          {t("company_module.timezone_locked_message")}
+                                       </p>
+                                    )}
                                  </div>
                               </div>
                               <div>

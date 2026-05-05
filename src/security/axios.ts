@@ -65,6 +65,8 @@ const ADMIN_API_URL = {
    deleteSite: path(BASE_URL, "/site/delete-site"),
    getSiteDetails: path(BASE_URL, "/site/get-site"),
    getSitesByCompany: path(BASE_URL, "/site/site-list"),
+   regenerateSiteQR: path(BASE_URL, "/site/regenerate-qr"),
+   generateMySiteQR: path(BASE_URL, "/site/my-qr"),
 
    // Scheduled Task
    getScheduledTask: path(BASE_URL, "/task/get-scheduled-task"),

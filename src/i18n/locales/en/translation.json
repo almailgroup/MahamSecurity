@@ -209,7 +209,8 @@
     "enterPassword": "Enter Password",
     "selectPackage": "Select Package",
     "select_package_type": "Select Package Type",
-    "attendance_timezone_required": "Attendance timezone is required"
+    "attendance_timezone_required": "Attendance timezone is required",
+    "timezone_locked_message": "You can't change timezone after adding the timezone."
   },
   "guard_type_module": {
     "guard_type": "Guard Type",

@@ -392,13 +392,14 @@ export const addGuardValidationSchema = (t: any) =>
             .refine((val) => val < new Date(), {
                message: t("guard_module.dateOfBirth_must_be_past"),
             })
-         // .refine((val) => {
-         //   const now = new Date();
-         //   const age = now.getFullYear() - val.getFullYear();
-         //   return age >= 18;
-         // }, {
-         //   message: t("guard_module.dateOfBirth_must_be_18"),
-         // })
+            .refine((val) => {
+               const threshold = new Date();
+               threshold.setHours(23, 59, 59, 999);
+               threshold.setFullYear(threshold.getFullYear() - 18);
+               return val <= threshold;
+            }, {
+               message: t("guard_module.dateOfBirth_must_be_18"),
+            })
       ),
 
       address: z.preprocess(
@@ -512,6 +513,7 @@ export const addGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.height_required"),
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.height_invalid") })
+            .refine((val) => Number(val) > 0, { message: t("guard_module.height_invalid") })
       ),
 
       weight: z.preprocess(
@@ -525,6 +527,7 @@ export const addGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.weight_required"),
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.weight_invalid") })
+            .refine((val) => Number(val) > 0, { message: t("guard_module.weight_invalid") })
       ),
       guardDocument: z
          .array(
@@ -645,13 +648,14 @@ export const updateGuardValidationSchema = (t: any) =>
             .refine((val) => val < new Date(), {
                message: t("guard_module.dateOfBirth_must_be_past"),
             })
-         // .refine((val) => {
-         //   const now = new Date();
-         //   const age = now.getFullYear() - val.getFullYear();
-         //   return age >= 18;
-         // }, {
-         //   message: t("guard_module.dateOfBirth_must_be_18"),
-         // })
+            .refine((val) => {
+               const threshold = new Date();
+               threshold.setHours(23, 59, 59, 999);
+               threshold.setFullYear(threshold.getFullYear() - 18);
+               return val <= threshold;
+            }, {
+               message: t("guard_module.dateOfBirth_must_be_18"),
+            })
       ),
 
       address: z.preprocess(
@@ -760,6 +764,7 @@ export const updateGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.height_required"),
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.height_invalid") })
+            .refine((val) => Number(val) > 0, { message: t("guard_module.height_invalid") })
       ),
 
       weight: z.preprocess(
@@ -773,6 +778,7 @@ export const updateGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.weight_required"),
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.weight_invalid") })
+            .refine((val) => Number(val) > 0, { message: t("guard_module.weight_invalid") })
       ),
 
       guardDocument: z

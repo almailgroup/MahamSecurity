@@ -65,6 +65,12 @@ const formatDateAsYmd = (date: Date) => {
     const day = String(date.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
 };
+const getAdultMaxBirthDate = () => {
+    const date = new Date();
+    date.setFullYear(date.getFullYear() - 18);
+    date.setHours(23, 59, 59, 999);
+    return date;
+};
 
 const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
@@ -286,8 +292,13 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     };
 
     const handleFromDateChange = (date: Date | undefined) => {
-        // Fix: Handle undefined/cleared dates properly
+        const maxBirthDate = getAdultMaxBirthDate();
         if (date) {
+            if (date > maxBirthDate) {
+                setFieldValue("dateOfBirth", null);
+                setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
+                return;
+            }
             setFieldValue("dateOfBirth", date); // Store as Date object for validation
         } else {
             setFieldValue("dateOfBirth", null); // Store as null for validation
@@ -612,8 +623,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         date={values.dateOfBirth || undefined}
                                         onDateChange={handleFromDateChange}
                                         placeholder={t("date_time_picker.placeholder")}
-                                        // minDate={new Date(todayDate)}
-                                        disabledFuture={true}
+                                        maxDate={getAdultMaxBirthDate()}
                                     />
                                     <ErrorMessage name="dateOfBirth" component="div" className="text-red-500 text-sm mt-1" />
                                 </div>

@@ -20,6 +20,11 @@ import Loading from "../loader";
 import Error404Container from "@/components/Other/Error/Error404";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { kmInputToMetersForMapPreview, parseKmInputToStoredKm, storedKmToInputString } from "@/lib/siteRadius";
+import SiteQRSection from "./SiteQRSection";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { AuthStoreProps } from "@/context/createAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { UserType } from "@/actions/clientCommon";
 
 const SiteLocationPicker = dynamic(() => import("./SiteLocationPicker"), {
     ssr: false,
@@ -29,6 +34,13 @@ const SiteLocationPicker = dynamic(() => import("./SiteLocationPicker"), {
 const EditSite = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient();
+    const useStore = useAuthStore();
+    const { adminData }: AuthStoreProps = useStore();
+    const { permissions } = permissionProvider();
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
+    const canManageQR =
+        adminData?.userType === UserType.COMPANY ||
+        (adminData?.userType === UserType.SUPERVISOR && permissions.includes("site_qr"));
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
@@ -727,15 +739,22 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                         </div>
 
                         {/* Google Map Modal */}
-                        {/* <GoogleMapModal
-                            open={isModalOpen}
-                            close={() => setIsModalOpen(false)}
-                            handleClickLocationData={handleClickLocationData}
-                            locationData={allLocationData}
-                            isDisable={false}
-                            userProfileData={siteData}
-                        /> */}
+                        {/* <GoogleMapModal ... /> */}
                     </CardContent>
+
+                    {/* QR Code Section */}
+                    {!siteFetching && (
+                        <CardContent className="px-4 xl:px-6 pb-6 pt-0 border-t border-slate-100 dark:border-slate-700">
+                            <SiteQRSection
+                                        siteId={siteId}
+                                        qrKey={siteData?.qrKey}
+                                        qrGeneratedAt={siteData?.qrGeneratedAt}
+                                        t={t}
+                                        timezone={companyTimezone}
+                                        canManageQR={canManageQR}
+                                    />
+                        </CardContent>
+                    )}
                 </Card>
             )}
         </>

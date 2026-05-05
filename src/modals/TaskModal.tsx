@@ -141,9 +141,9 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       initialValues: {
          taskId: editData?._id ?? "",
          guardId: editData?.guard?._id ?? "",
-         startDate: editData?.startDate ?? "",
+         startDate: editData?.startDate ? moment(editData.startDate).format("YYYY-MM-DD") : "",
          title: editData?.title ?? "",
-         endDate: editData?.endDate ?? "",
+         endDate: editData?.endDate ? moment(editData.endDate).format("YYYY-MM-DD") : "",
          type: editData?.type ? editData.type.toString() : "2",
          description: editData?.description ?? "",
          taskDocument: editData?.taskDocument ?? [],

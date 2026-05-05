@@ -200,7 +200,8 @@
     "enterEmail": "E-Mail-Adresse eingeben",
     "enterPassword": "Passwort eingeben",
     "selectPackage": "Paket auswählen",
-    "select_package_type": "Pakettyp auswählen"
+    "select_package_type": "Pakettyp auswählen",
+    "timezone_locked_message": "Nach dem Hinzufugen der Zeitzone konnen Sie sie nicht mehr andern."
   },
   "guard_type_module": {
     "guard_type": "Wachentyp",
