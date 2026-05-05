@@ -377,7 +377,7 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string 
                         </div>
 
                         {/* Location Grid */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
                             {/* Country */}
                             <div className="space-y-3 group/item">
                                 <label className="text-sm font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide">
@@ -410,6 +410,24 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string 
                                 <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-slate-50 to-cyan-50/50 dark:from-slate-700 dark:to-slate-600 p-4 border border-slate-200/50 dark:border-slate-600/50 group-hover/item:shadow-md group-hover/item:scale-105 transition-all duration-300">
                                     <span className="font-semibold text-lg text-slate-700 dark:text-slate-200">
                                         {getCityName(site?.cityId) || address?.city || "-"}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Allowed radius */}
+                            <div className="space-y-3 group/item">
+                                <label className="text-sm font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide">
+                                    {t("site.allowed_radius")}
+                                </label>
+                                <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-slate-50 to-amber-50/50 dark:from-slate-700 dark:to-slate-600 p-4 border border-slate-200/50 dark:border-slate-600/50 group-hover/item:shadow-md group-hover/item:scale-105 transition-all duration-300">
+                                    <span className="font-semibold text-lg text-slate-700 dark:text-slate-200">
+                                        {site?.allowedRadius != null &&
+                                        site?.allowedRadius !== undefined &&
+                                        Number.isFinite(Number(site.allowedRadius))
+                                            ? `${Number(site.allowedRadius).toLocaleString(undefined, {
+                                                  maximumFractionDigits: 6,
+                                              })} ${t("site.kilometers_abbr")}`
+                                            : "—"}
                                     </span>
                                 </div>
                             </div>

@@ -445,7 +445,13 @@
     "search_map_placeholder": "Search area, address, or place…",
     "search_map": "Search",
     "search_map_no_results": "No location found. Try a different search.",
-    "search_map_error": "Search failed. Please try again."
+    "search_map_error": "Search failed. Please try again.",
+    "allowed_radius": "Allowed radius (km)",
+    "kilometers_abbr": "km",
+    "enter_allowed_radius": "Enter kilometers",
+    "allowed_radius_hint": "Distance from the site center in kilometers (required). Valid range: 0.001 km to 100 km.",
+    "allowed_radius_required": "Allowed radius is required",
+    "allowed_radius_invalid": "Enter a valid radius between 0.001 km and 100 km"
   },
   "shifting": {
     "shift_list": "Shifting List",

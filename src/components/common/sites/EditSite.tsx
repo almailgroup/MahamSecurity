@@ -19,6 +19,7 @@ import { siteEditValidationSchema } from "@/validation/validations";
 import Loading from "../loader";
 import Error404Container from "@/components/Other/Error/Error404";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { kmInputToMetersForMapPreview, parseKmInputToStoredKm, storedKmToInputString } from "@/lib/siteRadius";
 import SiteQRSection from "./SiteQRSection";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { AuthStoreProps } from "@/context/createAuthStore";
@@ -141,6 +142,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             cityId: "",
             latitude: "",
             longitude: "",
+            allowedRadius: "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -160,6 +162,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                     dataToSubmit.latitude = Number(latStr);
                     dataToSubmit.longitude = Number(lngStr);
                 }
+                dataToSubmit.allowedRadius = parseKmInputToStoredKm(values.allowedRadius);
+
                 await editSiteApi(dataToSubmit);
             } catch (error) {
                 setBtnLoading(false);
@@ -271,6 +275,12 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                     setFieldValue("latitude", String(lat));
                     setFieldValue("longitude", String(lng));
                 }
+            }
+
+            if (site.allowedRadius != null && site.allowedRadius !== undefined && Number.isFinite(Number(site.allowedRadius))) {
+                setFieldValue("allowedRadius", storedKmToInputString(site.allowedRadius));
+            } else {
+                setFieldValue("allowedRadius", "");
             }
 
             // Enable location field if address exists
@@ -654,18 +664,35 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
-                                            <div>
-                                                <label htmlFor="latitude" className="block text-md font-medium mb-2">
-                                                    {t("site.latitude")}
-                                                </label>
-                                                <InputIcon
-                                                    id="latitude"
-                                                    type="text"
-                                                    inputMode="decimal"
-                                                    placeholder={t("site.enter_latitude")}
-                                                    {...getFieldProps("latitude")}
-                                                />
-                                                <ErrorMessage name="latitude" component="p" className="text-red-600 text-md mt-1" />
+                                            <div className="space-y-5">
+                                                <div>
+                                                    <label htmlFor="latitude" className="block text-md font-medium mb-2">
+                                                        {t("site.latitude")}
+                                                    </label>
+                                                    <InputIcon
+                                                        id="latitude"
+                                                        type="text"
+                                                        inputMode="decimal"
+                                                        placeholder={t("site.enter_latitude")}
+                                                        {...getFieldProps("latitude")}
+                                                    />
+                                                    <ErrorMessage name="latitude" component="p" className="text-red-600 text-md mt-1" />
+                                                </div>
+                                                <div>
+                                                    <label htmlFor="allowedRadius" className="block text-md font-medium mb-2">
+                                                        {t("site.allowed_radius")}
+                                                        <span className="text-red-600">*</span>
+                                                    </label>
+                                                    <InputIcon
+                                                        id="allowedRadius"
+                                                        type="text"
+                                                        inputMode="decimal"
+                                                        placeholder={t("site.enter_allowed_radius")}
+                                                        {...getFieldProps("allowedRadius")}
+                                                    />
+                                                    <p className="text-muted-foreground text-sm mt-1">{t("site.allowed_radius_hint")}</p>
+                                                    <ErrorMessage name="allowedRadius" component="p" className="text-red-600 text-md mt-1" />
+                                                </div>
                                             </div>
                                             <div>
                                                 <label htmlFor="longitude" className="block text-md font-medium mb-2">
@@ -693,7 +720,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                 mapTitle={t("site.site_location_map_title")}
                                                 mapHint={t("site.site_location_map_hint")}
                                                 height={320}
-                                                radiusMeters={100}
+                                                radiusMeters={kmInputToMetersForMapPreview(values.allowedRadius)}
                                                 searchPlaceholder={t("site.search_map_placeholder")}
                                                 searchNoResults={t("site.search_map_no_results")}
                                                 searchFailed={t("site.search_map_error")}

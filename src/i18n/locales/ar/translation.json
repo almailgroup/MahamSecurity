@@ -444,7 +444,13 @@
     "search_map_placeholder": "ابحث عن المنطقة أو العنوان أو المكان…",
     "search_map": "بحث",
     "search_map_no_results": "لم يتم العثور على موقع. جرّب بحثًا آخر.",
-    "search_map_error": "فشل البحث. حاول مرة أخرى."
+    "search_map_error": "فشل البحث. حاول مرة أخرى.",
+    "allowed_radius": "نصف القطر المسموح (كم)",
+    "kilometers_abbr": "كم",
+    "enter_allowed_radius": "أدخل الكيلومترات",
+    "allowed_radius_hint": "المسافة من مركز الموقع بالكيلومترات (مطلوب). النطاق الصالح: من 0.001 كم إلى 100 كم.",
+    "allowed_radius_required": "نصف القطر المسموح مطلوب",
+    "allowed_radius_invalid": "أدخل نصف قطرًا صالحًا بين 0.001 كم و 100 كم"
   },
   "shifting": {
     "shift_list": "قائمة الورديات",

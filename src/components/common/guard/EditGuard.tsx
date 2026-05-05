@@ -43,6 +43,14 @@ import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 const todayDate = new Date().toISOString().split("T")[0];
+
+/** Join date only — AdvanceDatePicker year list uses min/max date bounds. */
+const GUARD_JOIN_DATE_MIN = new Date(1950, 0, 1);
+const getGuardJoinDateMax = () => {
+    const y = new Date().getFullYear() + 5;
+    return new Date(y, 11, 31);
+};
+
 const formatDateAsYmd = (date: Date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -694,7 +702,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 onDateChange={handleJoinDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
                                                 // disabled={shouldDisableFields}
-                                                minDate={new Date(todayDate)}
+                                                minDate={GUARD_JOIN_DATE_MIN}
+                                                maxDate={getGuardJoinDateMax()}
                                                 disabled={true}
                                             />
 

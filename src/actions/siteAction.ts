@@ -84,6 +84,8 @@ interface addSitePayload {
     cityId: string;
     latitude: number;
     longitude: number;
+    /** Geofence radius from site center in kilometers (API / DB). */
+    allowedRadius: number;
 }
 
 export async function addSite(payload: addSitePayload) {
@@ -119,6 +121,8 @@ interface editSitePayload {
     cityId: string;
     latitude?: number;
     longitude?: number;
+    /** Kilometers */
+    allowedRadius?: number;
 }
 
 export async function editSite(payload: editSitePayload) {

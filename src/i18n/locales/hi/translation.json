@@ -445,7 +445,13 @@
     "search_map_placeholder": "क्षेत्र, पता या स्थान खोजें…",
     "search_map": "खोजें",
     "search_map_no_results": "कोई स्थान नहीं मिला। दूसरी खोज आज़माएँ।",
-    "search_map_error": "खोज विफल। पुनः प्रयास करें।"
+    "search_map_error": "खोज विफल। पुनः प्रयास करें।",
+    "allowed_radius": "अनुमत त्रिज्या (किमी)",
+    "kilometers_abbr": "किमी",
+    "enter_allowed_radius": "किलोमीटर दर्ज करें",
+    "allowed_radius_hint": "साइट केंद्र से दूरी किलोमीटर में (आवश्यक)। वैध सीमा: 0.001 किमी से 100 किमी तक।",
+    "allowed_radius_required": "अनुमत त्रिज्या आवश्यक है",
+    "allowed_radius_invalid": "0.001 किमी से 100 किमी के बीच एक मान्य त्रिज्या दर्ज करें"
   },
   "shifting": {
     "shift_list": "स्थानांतरण सूची",
