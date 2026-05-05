@@ -17,7 +17,7 @@ import { Scheduling } from "../../models/schedulingModel";
 export const createVisitor = async (req: Request, res: Response) => {
   try {
     const userId = (req.user as UserPayload)._id;
-    const { site, name, mobile, vehicleNo, purpose, notes } = req.body;
+    const { site, name, mobile, vehicleNo, purpose, notes, civilId, passportNumber } = req.body;
     const currentDate = new Date();
     const startOfDay = new Date(currentDate.setHours(0, 0, 0, 0));
     const endOfDay = new Date(currentDate.setHours(23, 59, 59, 999));
@@ -88,6 +88,12 @@ export const createVisitor = async (req: Request, res: Response) => {
       notes,
       guard: userId,
       site,
+      ...(typeof civilId === "string" && civilId.trim() !== ""
+        ? { civilId: civilId.trim() }
+        : {}),
+      ...(typeof passportNumber === "string" && passportNumber.trim() !== ""
+        ? { passportNumber: passportNumber.trim() }
+        : {}),
     });
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created", {
@@ -165,6 +171,8 @@ export const getVisitor = async (req: Request, res: Response) => {
         { name: { $regex: search, $options: "i" } },
         { mobile: { $regex: search, $options: "i" } },
         { vehicleNo: { $regex: search, $options: "i" } },
+        { civilId: { $regex: search, $options: "i" } },
+        { passportNumber: { $regex: search, $options: "i" } },
         { notes: { $regex: search, $options: "i" } },
       ];
     }
@@ -254,7 +262,18 @@ export const getVisitor = async (req: Request, res: Response) => {
 
 export const updateVisitor = async (req: Request, res: Response) => {
   try {
-    const { visitorId, name, mobile, checkIn, checkOut, vehicleNo, purpose, notes } = req.body;
+    const {
+      visitorId,
+      name,
+      mobile,
+      checkIn,
+      checkOut,
+      vehicleNo,
+      purpose,
+      notes,
+      civilId,
+      passportNumber,
+    } = req.body;
     const userId = (req.user as UserPayload)._id;
 
     const visitor = await Visitor.findOne({ _id: visitorId, guard: userId });
@@ -323,6 +342,16 @@ export const updateVisitor = async (req: Request, res: Response) => {
     if (vehicleNo !== undefined) visitor.vehicleNo = vehicleNo;
     if (purpose !== undefined) visitor.purpose = purpose;
     if (notes !== undefined) visitor.notes = notes;
+    if (civilId !== undefined) {
+      visitor.civilId =
+        typeof civilId === "string" && civilId.trim() !== "" ? civilId.trim() : undefined;
+    }
+    if (passportNumber !== undefined) {
+      visitor.passportNumber =
+        typeof passportNumber === "string" && passportNumber.trim() !== ""
+          ? passportNumber.trim()
+          : undefined;
+    }
     await visitor.save();
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_updated", {
       visitor,

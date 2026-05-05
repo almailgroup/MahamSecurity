@@ -77,7 +77,23 @@ export const visitorValidator = (req: Request) =>
       })
         .min(2, req.t("validation.notes_min"))
         .max(255, req.t("validation.notes_max"))
-    )
+    ),
+    civilId: z.preprocess(
+      preprocessEmptyToUndefined,
+      z
+        .string()
+        .min(10, req.t("validation.civil_id_min"))
+        .max(15, req.t("validation.civil_id_max"))
+        .optional()
+    ),
+    passportNumber: z.preprocess(
+      preprocessEmptyToUndefined,
+      z
+        .string()
+        .min(6, req.t("validation.passport_number_min"))
+        .max(9, req.t("validation.passport_number_max"))
+        .optional()
+    ),
   });
 
 export const visitorUpdateValidator = (req: Request) =>
@@ -138,7 +154,23 @@ export const visitorUpdateValidator = (req: Request) =>
       })
         .min(2, req.t("validation.notes_min"))
         .max(255, req.t("validation.notes_max"))
-    )
+    ),
+    civilId: z.preprocess(
+      preprocessEmptyToUndefined,
+      z
+        .string()
+        .min(10, req.t("validation.civil_id_min"))
+        .max(15, req.t("validation.civil_id_max"))
+        .optional()
+    ),
+    passportNumber: z.preprocess(
+      preprocessEmptyToUndefined,
+      z
+        .string()
+        .min(6, req.t("validation.passport_number_min"))
+        .max(9, req.t("validation.passport_number_max"))
+        .optional()
+    ),
   });
 
 export default {
