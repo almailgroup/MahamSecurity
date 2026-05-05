@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import mongoose, { Types } from "mongoose";
 import { GuardType } from "../../models/guardTypeModel";
 import {
     prepareErrorResponse,
@@ -8,8 +9,9 @@ import {
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { Guard } from "../../models/guardModel";
-import { Types } from "mongoose";
 import { getCompanyId } from "../../utils/helper/userHelper";
+import { UserType } from "../../utils/enum";
+import { UserPayload } from "../../utils/interface/user";
 
 // CREATE GuardType
 export const createGuardType = async (req: Request, res: Response) => {
@@ -45,13 +47,23 @@ export const createGuardType = async (req: Request, res: Response) => {
 // READ all GuardTypes (not deleted) with Pagination
 export const getGuardTypes = async (req: Request, res: Response) => {
     try {
+        const { userType } = req.user as UserPayload;
+        const companyqueryId = (req.query.companyId as string)?.trim();
+
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = req.query.search as string;
         const isActive = req.query.isActive as string;
 
-        const companyId: any = await getCompanyId(req);
+        let companyId: any = await getCompanyId(req);
+        if (
+            (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) &&
+            companyqueryId &&
+            mongoose.Types.ObjectId.isValid(companyqueryId)
+        ) {
+            companyId = new mongoose.Types.ObjectId(companyqueryId);
+        }
 
         const query: any = {
             isDeleted: 0,

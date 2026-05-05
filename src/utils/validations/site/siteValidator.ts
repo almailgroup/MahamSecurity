@@ -123,6 +123,19 @@ const siteValidator = (req: Request) =>
     stateId: objectIdValidator(req, "stateId", true),
     cityId: objectIdValidator(req, "cityId", true),
 
+    latitude: z.coerce
+      .number({
+        invalid_type_error: req.t("validation.latitude_invalid"),
+      })
+      .min(-90, req.t("validation.latitude_range"))
+      .max(90, req.t("validation.latitude_range")),
+    longitude: z.coerce
+      .number({
+        invalid_type_error: req.t("validation.longitude_invalid"),
+      })
+      .min(-180, req.t("validation.longitude_range"))
+      .max(180, req.t("validation.longitude_range")),
+
     // coordinates: z
     //   .array(z.number(), {
     //     required_error: req.t("validation.coordinates_required"),
@@ -211,6 +224,9 @@ const siteUpdateValidator = (req: Request) =>
       stateId: objectIdValidator(req, "stateId", true).optional(),
       cityId: objectIdValidator(req, "cityId", true).optional(),
 
+      latitude: z.union([z.number(), z.string()]).optional(),
+      longitude: z.union([z.number(), z.string()]).optional(),
+
       // coordinates: z
       //   .array(z.number(), {
       //     invalid_type_error: req.t("validation.coordinates_array_invalid"),
@@ -251,6 +267,38 @@ const siteUpdateValidator = (req: Request) =>
           ctx.addIssue({
             path: ["mobile"],
             message: req.t("validation.mobile_invalid"),
+          });
+        }
+      }
+
+      const latRaw = (data as { latitude?: unknown; longitude?: unknown }).latitude;
+      const lngRaw = (data as { latitude?: unknown; longitude?: unknown }).longitude;
+      const hasLat =
+        latRaw !== undefined &&
+        latRaw !== null &&
+        !(typeof latRaw === "string" && String(latRaw).trim() === "");
+      const hasLng =
+        lngRaw !== undefined &&
+        lngRaw !== null &&
+        !(typeof lngRaw === "string" && String(lngRaw).trim() === "");
+      if (hasLat !== hasLng) {
+        ctx.addIssue({
+          path: ["latitude"],
+          message: req.t("validation.latitude_longitude_both"),
+        });
+      } else if (hasLat && hasLng) {
+        const lat = typeof latRaw === "number" ? latRaw : parseFloat(String(latRaw));
+        const lng = typeof lngRaw === "number" ? lngRaw : parseFloat(String(lngRaw));
+        if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+          ctx.addIssue({
+            path: ["latitude"],
+            message: req.t("validation.latitude_invalid"),
+          });
+        }
+        if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+          ctx.addIssue({
+            path: ["longitude"],
+            message: req.t("validation.longitude_invalid"),
           });
         }
       }
