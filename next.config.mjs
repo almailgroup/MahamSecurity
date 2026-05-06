@@ -78,11 +78,11 @@ const nextConfig = {
             key: "Content-Security-Policy",
             value: `
               default-src 'self';
-              script-src 'self' 'unsafe-inline' 'unsafe-eval' *.google.com *.googleapis.com *.gstatic.com maps.googleapis.com;
+              script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com *.google.com *.googleapis.com *.gstatic.com maps.googleapis.com;
               style-src 'self' 'unsafe-inline' *.googleapis.com *.gstatic.com;
-              img-src 'self' data: blob: https://cdnjs.cloudflare.com https://unpkg.com *.google.com *.googleapis.com *.gstatic.com *.ggpht.com maps.gstatic.com csi.gstatic.com ${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || ""};
+              img-src 'self' data: blob: https://cdnjs.cloudflare.com https://unpkg.com https://*.tile.openstreetmap.org *.google.com *.googleapis.com *.gstatic.com *.ggpht.com maps.gstatic.com csi.gstatic.com ${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || ""};
               font-src 'self' data: *.gstatic.com;
-              connect-src 'self' *.google.com *.googleapis.com maps.googleapis.com ${process.env.NEXT_PUBLIC_API_BASE_URL || ""} ${process.env.NEXT_PUBLIC_SOCKET_URL || ""} blob:;
+              connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com *.google.com *.googleapis.com maps.googleapis.com ${process.env.NEXT_PUBLIC_API_BASE_URL || ""} ${process.env.NEXT_PUBLIC_SOCKET_URL || ""} blob:;
               frame-src 'self' *.google.com maps.google.com www.google.com/maps;
               child-src 'self' *.google.com;
               form-action 'self';
