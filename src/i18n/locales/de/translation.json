@@ -507,7 +507,7 @@
     "instruction_name_max": "Anweisung darf höchstens 100 Zeichen lang sein",
     "instruction_name_required": "Titel erforderlich",
     "description_required": "Beschreibung erforderlich",
-    "description_min": "Beschreibung muss mindestens 2 Zeichen lang sein",
+    "description_min": "Beschreibung muss mindestens 10 Zeichen lang sein",
     "description_max": "Beschreibung darf höchstens 500 Zeichen lang sein",
     "enter_description": "Beschreibung eingeben",
     "enter_instruction": "Anweisung eingeben",

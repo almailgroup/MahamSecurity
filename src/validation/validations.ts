@@ -1265,11 +1265,11 @@ export const instructionAddValidationSchema = (t: any) =>
                   code: z.ZodIssueCode.custom,
                   message: t("instruction.description_required"),
                });
-            } else if (clean.length < 2) {
+            } else if (clean.length < 10) {
                ctx.addIssue({
                   code: z.ZodIssueCode.too_small,
                   type: "string",
-                  minimum: 2,
+                  minimum: 10,
                   inclusive: true,
                   message: t("instruction.description_min"),
                });
@@ -1299,11 +1299,11 @@ export const instructionEditValidationSchema = (t: any) =>
                   code: z.ZodIssueCode.custom,
                   message: t("instruction.description_required"),
                });
-            } else if (clean.length < 2) {
+            } else if (clean.length < 10) {
                ctx.addIssue({
                   code: z.ZodIssueCode.too_small,
                   type: "string",
-                  minimum: 2,
+                  minimum: 10,
                   inclusive: true,
                   message: t("instruction.description_min"),
                });

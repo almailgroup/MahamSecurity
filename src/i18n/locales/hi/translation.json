@@ -527,7 +527,7 @@
     "instruction_name_max": "निर्देश अधिकतम 100 अक्षर लंबा होना चाहिए",
     "instruction_name_required": "शीर्षक आवश्यक",
     "description_required": "विवरण आवश्यक है",
-    "description_min": "विवरण कम से कम 2 अक्षर लंबा होना चाहिए",
+    "description_min": "विवरण कम से कम 10 अक्षर लंबा होना चाहिए",
     "description_max": "विवरण अधिकतम 500 अक्षर लंबा होना चाहिए",
     "enter_description": "विवरण दर्ज करें",
     "enter_instruction": "निर्देश दर्ज करें",
