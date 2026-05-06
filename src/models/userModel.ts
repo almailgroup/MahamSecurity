@@ -30,6 +30,7 @@ export interface userModelDoc {
   };
   address: {
     fullAddress: string;
+    displayAddress: string;
     country: string;
     state: string;
     city: string;
@@ -109,6 +110,7 @@ const userModelSchema = new Schema<userModelDoc>(
       city: String,
       street: String,
       zipCode: String,
+      displayAddress: String,
     },
     countryId: {
       type: mongoose.Types.ObjectId,
