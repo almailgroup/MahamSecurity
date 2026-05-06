@@ -114,6 +114,8 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                     <Image
                                                         src={`${BASE_URL || "your-base-url"}/${guardData.profileImage}`}
                                                         alt="Guard Profile"
+                                                        width={64}
+                                                        height={64}
                                                         className="w-full h-full object-cover"
                                                     />
                                                 ) : (
