@@ -18,6 +18,8 @@ export interface visitorModelDoc {
     checkIn: Date;
     checkOut?: Date;
     vehicleNo?: string;
+    civilId?: string;
+    passportNumber?: string;
     purpose: number;
     notes?: string;
     isDeleted: number;
@@ -40,6 +42,8 @@ const VisitorSchema = new Schema<visitorModelDoc>(
         checkIn: { type: Date },
         checkOut: { type: Date },
         vehicleNo: { type: String },
+        civilId: { type: String },
+        passportNumber: { type: String },
         purpose: {
             type: Number,
             enum: Purpose,
