@@ -24,6 +24,13 @@ const attendanceRoutesArray: RouteProps[] = [
   },
   {
     method: "post",
+    path: "/selfie-verification",
+    handler: attendanceController.uploadSelfieVerification,
+    validation: validation("selfieVerificationValidator"),
+    middleware: [JwtAuth([UserType.GUARD])],
+  },
+  {
+    method: "post",
     path: "/manual/update",
     handler: attendanceController.manualAttendance,
     validation: validation("manualAttendanceUpdateValidator"),

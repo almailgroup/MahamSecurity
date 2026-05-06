@@ -122,6 +122,26 @@ const checkOutValidator = (req: Request) =>
       .optional(),
   });
 
+const selfieVerificationValidator = (req: Request) =>
+  z.object({
+    attendanceId: objectIdValidator(req, "attendanceId"),
+    selfieImage: z
+      .string({
+        required_error: req.t("validation.selfie_image_required"),
+        invalid_type_error: req.t("validation.selfie_image_string"),
+      })
+      .min(1, req.t("validation.selfie_image_required"))
+      .max(1024),
+    latitude: z.number({
+      required_error: req.t("validation.latitude_required"),
+      invalid_type_error: req.t("validation.latitude_number"),
+    }),
+    longitude: z.number({
+      required_error: req.t("validation.longitude_required"),
+      invalid_type_error: req.t("validation.longitude_number"),
+    }),
+  });
+
 // Validator for updating existing attendance
 export const manualAttendanceUpdateValidator = (req: Request) =>
     z
@@ -261,6 +281,7 @@ export const manualAttendanceCreateValidator = (req: Request) =>
 export default {
   checkInValidator,
   checkOutValidator,
+  selfieVerificationValidator,
   manualAttendanceUpdateValidator,
   manualAttendanceCreateValidator,
 };
