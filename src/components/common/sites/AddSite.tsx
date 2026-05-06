@@ -17,7 +17,7 @@ import PhoneInput from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { siteValidationSchema } from "@/validation/validations";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
-import { kmInputToMetersForMapPreview, parseKmInputToStoredKm } from "@/lib/siteRadius";
+import { kmInputToMetersForMapPreview, parseKmInputToStoredKm, sanitizeKmRadiusInput } from "@/lib/siteRadius";
 
 const SiteLocationPicker = dynamic(() => import("./SiteLocationPicker"), {
     ssr: false,
@@ -653,6 +653,9 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                                 inputMode="decimal"
                                                 placeholder={t("site.enter_allowed_radius")}
                                                 {...getFieldProps("allowedRadius")}
+                                                onChange={(e) =>
+                                                    setFieldValue("allowedRadius", sanitizeKmRadiusInput(e.target.value))
+                                                }
                                             />
                                             <p className="text-muted-foreground text-sm mt-1">{t("site.allowed_radius_hint")}</p>
                                             <ErrorMessage name="allowedRadius" component="p" className="text-red-600 text-md mt-1" />

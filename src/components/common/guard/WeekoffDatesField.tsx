@@ -232,7 +232,7 @@ export function WeekoffDatesField({ value, onChange, t }: WeekoffDatesFieldProps
                           className={cn(
                             "aspect-square max-h-8 rounded-sm text-xs",
                             selected.has(cell.key)
-                              ? "bg-primary text-primary-foreground font-semibold"
+                              ? "bg-primary font-semibold !text-white hover:bg-primary hover:!text-white"
                               : "text-foreground hover:bg-transparent"
                           )}
                         >

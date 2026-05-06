@@ -146,6 +146,7 @@
     "rejectionReason_min": "السبب لازم يكون على الأقل ٥ أحرف",
     "rejectionReason_max": "السبب لا يزيد عن ٥٠٠ حرف",
     "leave_type_required": "نوع الإجازة مطلوب",
+    "from_date_within_three_months": "لا يمكن أن يكون تاريخ البدء بعد آخر يوم من الشهر الثالث بعد الشهر الحالي.",
     "date_required": "التاريخ مطلوب",
     "leaves_must_be_array": "الإجازة لازم تكون مصفوفة",
     "rejectionReason_maxs": "السبب لا يزيد عن ١٠٠ حرف"
