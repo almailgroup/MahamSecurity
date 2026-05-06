@@ -806,7 +806,10 @@
     "Check_out_time_must_be_after_check_in": "چیک آؤٹ کا وقت چیک ان ٹائم کے بعد ہونا چاہیے۔",
     "Total_attendance_duration_cannot_exceed_24_hours": "افوہ! دن کے لیے ریکارڈ کردہ کام کا کل وقت 24 گھنٹے سے زیادہ ہے۔ براہ کرم اپنے چیک ان اور چیک آؤٹ کے اوقات کو چیک کریں۔",
     "Scheduling_not_started": "آپ مقررہ وقت سے پہلے چیک ان نہیں کر سکتے۔",
-    "Scheduling_not_update": "آپ مقررہ وقت سے پہلے حاضری کو اپ ڈیٹ نہیں کر سکتے۔"
+    "Scheduling_not_update": "آپ مقررہ وقت سے پہلے حاضری کو اپ ڈیٹ نہیں کر سکتے۔",
+    "Profile_image_required_before_checkin": "چیک اِن سے پہلے پروفائل تصویر اپ لوڈ کریں۔",
+    "Site_location_or_allowed_radius_not_configured": "سائٹ لوکیشن یا اجازت شدہ ریڈیئس کنفیگر نہیں ہے۔",
+    "Not_in_site_location": "آپ سائٹ لوکیشن میں نہیں ہیں۔"
   },
   "holidaySetting": {
     "Duplicate_in_request": "درخواست میں چھٹیوں کی نقل۔",

@@ -46,6 +46,19 @@ const checkIn = async (req: Request, res: Response) => {
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
 
+    // Guard must upload profile image before check-in.
+    const guardUser = await User.findOne({ _id: userId, userType: UserType.GUARD, isDeleted: 0 })
+      .select("profileImage")
+      .lean();
+    if (!guardUser?.profileImage || !String(guardUser.profileImage).trim()) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Profile_image_required_before_checkin",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
     // ── QR Key validation (only when qrKey is provided) ───────────────────
     let qrSiteId: string | null = null;
     if (qrKey) {
@@ -378,7 +391,7 @@ const uploadSelfieVerification = async (req: Request, res: Response) => {
       return await prepareErrorResponse(
         req,
         res,
-        "Site location or allowed radius is not configured.",
+        "attendance.Site_location_or_allowed_radius_not_configured",
         StatusCodes.BAD_REQUEST
       );
     }
@@ -395,7 +408,7 @@ const uploadSelfieVerification = async (req: Request, res: Response) => {
       return await prepareErrorResponse(
         req,
         res,
-        "You are not in site location.",
+        "attendance.Not_in_site_location",
         StatusCodes.BAD_REQUEST
       );
     }
