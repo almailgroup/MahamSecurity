@@ -53,6 +53,7 @@ export interface attendanceModelDoc {
         longitude: number;
         capturedAt: Date;
     };
+    selfieReminderSentAt?: Date | null;
     isDeleted: number;
 }
 
@@ -173,20 +174,19 @@ const attendanceModelSchema = new Schema<attendanceModelDoc>(
         selfieVerifications: {
             imageUrl: {
                 type: String,
-                required: true,
             },
             latitude: {
                 type: Number,
-                required: true,
             },
             longitude: {
-                type: Number,
-                required: true,
+                type: Number
             },
             capturedAt: {
                 type: Date,
-                required: true,
             },
+        },
+        selfieReminderSentAt: {
+            type: Date,
         },
         isDeleted: {
             type: Number,
