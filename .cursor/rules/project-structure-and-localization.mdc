@@ -1,0 +1,21 @@
+---
+description: Enforce project structure, sub-component extraction, and localization
+alwaysApply: true
+---
+
+# Project Structure and Localization Rules
+
+- Follow the existing project structure and place new code in the correct domain folders (for example: `src/controllers`, `src/routes`, `src/models`, `src/utils`, `src/i18n/locales`).
+- Do not put multiple sub-components in one file when they can be separated. Create a separate file for each reusable sub-component and keep imports clean.
+- Prefer small, focused files. If a file grows with mixed responsibilities, split by concern instead of extending the same file.
+- For user-facing messages, always use localization keys (`req.t(...)`) instead of hardcoded strings.
+- When adding a new localization key, update all locale files used in this project, not only English (`en`, `ar`, `de`, `hi`, `ur`).
+- Do not leave localization or sub-component extraction as prompt-only notes. Apply the change directly in code/files during implementation.
+
+# Quick Examples
+
+- Bad: hardcoded `"Please upload profile image"` in controller.
+- Good: `req.t("attendance.Profile_image_required_before_checkin")` with keys added across all locale JSON files.
+
+- Bad: defining multiple independent UI/sub-components in one file.
+- Good: move each sub-component into its own file and import it.
