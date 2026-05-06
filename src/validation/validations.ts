@@ -1884,10 +1884,13 @@ export const taskAddValidationSchema = (t: any) =>
       })
       .refine(
          (data) => {
-            if (data.startDate && data.endDate) {
-               return data.endDate >= data.startDate;
-            }
-            return true;
+            if (!data.startDate?.trim() || !data.endDate?.trim()) return true;
+            const start = new Date(data.startDate);
+            const end = new Date(data.endDate);
+            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return true;
+            start.setHours(0, 0, 0, 0);
+            end.setHours(0, 0, 0, 0);
+            return end.getTime() >= start.getTime();
          },
          {
             message: t("task.end_date_must_be_after_start_date"),
