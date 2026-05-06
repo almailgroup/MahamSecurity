@@ -287,7 +287,7 @@
     "companyName_max_length": "Company name cannot exceed 100 characters.",
     "description_required": "Description is required.",
     "description_max_length": "Description cannot exceed 255 characters.",
-    "description_min_length": "Description must be at least 2 characters long.",
+    "description_min_length": "Description must be at least 10 characters long.",
     "id_required": "Instruction id is required.",
     "checkIn_required": "Check in is required.",
     "purpose_required": "Purpose is required.",

@@ -269,7 +269,7 @@
     "companyName_max_length": "Firmenname darf maximal 100 Zeichen lang sein.",
     "description_required": "Beschreibung ist erforderlich.",
     "description_max_length": "Beschreibung darf maximal 255 Zeichen lang sein.",
-    "description_min_length": "Beschreibung muss mindestens 2 Zeichen lang sein.",
+    "description_min_length": "Beschreibung muss mindestens 10 Zeichen lang sein.",
     "id_required": "Anweisungs-ID ist erforderlich.",
     "checkIn_required": "Check-in ist erforderlich.",
     "purpose_required": "Zweck ist erforderlich.",

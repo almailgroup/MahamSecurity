@@ -22,7 +22,7 @@ export const instructionValidator = (req: Request) =>
         val => (val === "" ? undefined : val),
         z
           .string({ required_error: req.t("validation.description_required") })
-          .min(2, req.t("validation.description_min_length"))
+          .min(10, req.t("validation.description_min_length"))
       ),
     })
     .superRefine(async (data, ctx) => {
@@ -61,7 +61,7 @@ export const updateInstructionValidator = (req: Request) =>
         val => (val === "" ? undefined : val),
         z
           .string({ required_error: req.t("validation.description_required") })
-          .min(2, req.t("validation.description_min_length"))
+          .min(10, req.t("validation.description_min_length"))
       ),
     })
     .superRefine(async (data, ctx) => {

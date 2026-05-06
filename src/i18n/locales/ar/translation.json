@@ -287,7 +287,7 @@
     "companyName_max_length": "اسم الشركة ما يتجاوز 100 حرف",
     "description_required": "الوصف مطلوب",
     "description_max_length": "الوصف ما يتجاوز 255 حرف",
-    "description_min_length": "الوصف لازم يكون حرفين على الأقل",
+    "description_min_length": "الوصف لازم يكون 10 أحرف على الأقل",
     "id_required": "معرّف التعليمات مطلوب",
     "checkIn_required": "تسجيل الدخول مطلوب",
     "purpose_required": "الغرض مطلوب",
