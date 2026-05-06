@@ -19,7 +19,12 @@ import { siteEditValidationSchema } from "@/validation/validations";
 import Loading from "../loader";
 import Error404Container from "@/components/Other/Error/Error404";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
-import { kmInputToMetersForMapPreview, parseKmInputToStoredKm, storedKmToInputString } from "@/lib/siteRadius";
+import {
+    kmInputToMetersForMapPreview,
+    parseKmInputToStoredKm,
+    sanitizeKmRadiusInput,
+    storedKmToInputString,
+} from "@/lib/siteRadius";
 import SiteQRSection from "./SiteQRSection";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { AuthStoreProps } from "@/context/createAuthStore";
@@ -689,6 +694,12 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                         inputMode="decimal"
                                                         placeholder={t("site.enter_allowed_radius")}
                                                         {...getFieldProps("allowedRadius")}
+                                                        onChange={(e) =>
+                                                            setFieldValue(
+                                                                "allowedRadius",
+                                                                sanitizeKmRadiusInput(e.target.value)
+                                                            )
+                                                        }
                                                     />
                                                     <p className="text-muted-foreground text-sm mt-1">{t("site.allowed_radius_hint")}</p>
                                                     <ErrorMessage name="allowedRadius" component="p" className="text-red-600 text-md mt-1" />

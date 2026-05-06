@@ -144,6 +144,7 @@
         "rejectionReason_min": "Grund muss mindestens 5 Zeichen haben",
         "rejectionReason_max": "Grund darf höchstens 500 Zeichen haben",
         "leave_type_required": "Urlaubsart ist erforderlich",
+        "from_date_within_three_months": "Das Startdatum darf nicht nach dem letzten Tag des dritten Monats ab dem aktuellen Monat liegen.",
         "date_required": "Datum ist erforderlich"
     },
     "attendance": {

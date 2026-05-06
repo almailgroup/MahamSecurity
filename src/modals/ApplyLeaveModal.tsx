@@ -420,6 +420,15 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
    // Handle fromDate change with validation
    const handleFromDateChange = (value: Date | undefined) => {
+      if (value) {
+         // Last day of (current month + 3 calendar months), e.g. May → Aug 31
+         const maxEnd = moment().add(3, "months").endOf("month").startOf("day");
+         if (moment(value).startOf("day").isAfter(maxEnd)) {
+            toast.error(t("leave.from_date_within_three_months"));
+            return;
+         }
+      }
+
       setFromDate(value);
 
       // If fromDate is greater than toDate, clear toDate
@@ -448,6 +457,12 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       }
       return null;
    }, [guardData, selectedGuardId]);
+
+   /** Last calendar day of (current month + 3 months), e.g. May → Aug 31. */
+   const leaveFromMaxDate = useMemo(
+      () => moment().add(3, "months").endOf("month").startOf("day").toDate(),
+      [open]
+   );
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -522,6 +537,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                        placeholder={t("leave.select_date")}
                                        // minDate={moment().startOf("day").toDate()}
                                        minDate={moment(selectedGuardData?.guard?.joinDate).startOf("day").toDate()}
+                                       maxDate={leaveFromMaxDate}
                                     />
                                     <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
                                  </div>

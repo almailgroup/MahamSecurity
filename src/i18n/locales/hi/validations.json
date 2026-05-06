@@ -146,6 +146,7 @@
     "rejectionReason_min": "कारण कम से कम 5 अक्षरों का होना चाहिए",
     "rejectionReason_max": "कारण अधिकतम 500 अक्षरों का होना चाहिए",
     "leave_type_required": "लीव प्रकार आवश्यक है",
+    "from_date_within_three_months": "आरंभ तिथि वर्तमान माह के बाद तीसरे माह के अंतिम दिन के बाद की नहीं हो सकती।",
     "date_required": "तारीख आवश्यक है",
     "leaves_must_be_array": "लीव ऐरे में होना चाहिए।",
     "rejectionReason_maxs": "कारण अधिकतम 100 अक्षरों का होना चाहिए"
