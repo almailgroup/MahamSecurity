@@ -17,6 +17,7 @@ let isSelfieReminderCronRunning = false;
 
 const processSelfieReminderNotifications = async () => {
   if (isSelfieReminderCronRunning) {
+    console.log("Selfie reminder cron skipped: previous run still in progress");
     return;
   }
 
@@ -27,7 +28,7 @@ const processSelfieReminderNotifications = async () => {
       isDeleted: 0,
       checkIn: { $ne: null },
       checkOut: null,
-      selfieReminderSentAt: null,
+      selfieReminderSentAt: { $exists: false },
       $or: [
         { selfieVerifications: { $exists: false } },
         { "selfieVerifications.imageUrl": { $exists: false } },
@@ -72,7 +73,7 @@ const processSelfieReminderNotifications = async () => {
       const claimedAttendance = await Attendance.findOneAndUpdate(
         {
           _id: attendance._id,
-          selfieReminderSentAt: null,
+          selfieReminderSentAt: { $exists: false },
         },
         {
           $set: { selfieReminderSentAt: claimAt },

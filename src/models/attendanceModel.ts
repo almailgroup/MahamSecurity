@@ -54,6 +54,7 @@ export interface attendanceModelDoc {
         capturedAt: Date;
     };
     selfieReminderSentAt?: Date | null;
+    selfieAbsentMarkedAt?: Date | null;
     isDeleted: number;
 }
 
@@ -186,6 +187,9 @@ const attendanceModelSchema = new Schema<attendanceModelDoc>(
             },
         },
         selfieReminderSentAt: {
+            type: Date,
+        },
+        selfieAbsentMarkedAt: {
             type: Date,
         },
         isDeleted: {
