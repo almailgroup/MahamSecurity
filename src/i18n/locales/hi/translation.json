@@ -1090,5 +1090,16 @@
   },
   "rate_limit": {
     "too_many_requests": "बहुत अधिक OTP अनुरोध. कृपया कुछ समय बाद पुनः प्रयास करें."
+  },
+  "qr": {
+    "Invalid_or_tampered_qr_code": "QR कोड अमान्य या छेड़छाड़ किया गया है।",
+    "Qr_site_does_not_match_schedule": "यह QR कोड किसी अलग साइट का है। आपका शेड्यूल इस साइट से संबंधित नहीं है।",
+    "No_active_schedule_found_for_this_site": "आज इस साइट के लिए कोई सक्रिय शेड्यूल नहीं मिला।",
+    "Active_checkin_exists": "पहले से एक सक्रिय चेक-इन मौजूद है। पहले चेक-आउट करें।",
+    "Checkin_already_recorded": "चेक-इन पहले ही दर्ज हो चुका है। कृपया दोबारा स्कैन करने से पहले प्रतीक्षा करें।",
+    "No_active_qr_code": "इस साइट के लिए कोई QR कोड नहीं बनाया गया है।",
+    "Qr_code_fetched": "QR कोड सफलतापूर्वक प्राप्त किया गया।",
+    "Qr_code_regenerated": "QR कोड सफलतापूर्वक पुनः बनाया गया।",
+    "Qr_checkin_successful": "QR चेक-इन सफलतापूर्वक हो गया।"
   }
 }
