@@ -1,0 +1,24 @@
+---
+alwaysApply: true
+---
+# Project Structure and Localization Rules
+
+## Project structure first
+- Before adding or moving code, inspect existing folders and follow current module boundaries.
+- Keep features inside the established domain paths under `src/components`, `src/modals`, `src/actions`, `src/hooks`, and `src/utils`.
+- Reuse existing shared UI and helpers before creating new duplicates.
+
+## Subcomponents must be separate files
+- Do not keep large parent UI + many inline subcomponents in the same file.
+- Extract reusable or non-trivial subcomponents into separate files in the same feature folder.
+- Keep parent/container components focused on orchestration, data flow, and permissions.
+- Prefer clear file names like `FeatureHeader.tsx`, `FeatureFilters.tsx`, `FeatureRow.tsx`.
+
+## Localization is required
+- Do not hardcode user-facing text in components, modals, tables, or alerts.
+- Use the project translation function (for example `t("...")`) for labels, messages, placeholders, and button text.
+- Add/update translation keys when introducing new UI text.
+
+## Default behavior
+- Apply these rules automatically for every task.
+- Do not wait for prompt reminders for localization or component extraction.
