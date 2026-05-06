@@ -1,10 +1,10 @@
 "use client";
 import ProjectInfoCard from "@/components/common/dashboard/ProjectInfoCard";
 import { ContentLayout } from "@/components/layout/contentLayout";
-import { Building2, Users, MapPin, ClipboardList, UserRound } from "lucide-react";
+import { Building2, Users, MapPin, ClipboardList, UserRound, Clock, UserX, Timer, CalendarOff } from "lucide-react";
 import { useQuery } from "react-query";
 import { useMemo, useState } from "react";
-import { dashboardCards, packageRevenue } from "@/actions/authAction";
+import { dashboardCards, packageRevenue, attendanceCounts } from "@/actions/authAction";
 import CompanyTable from "@/components/common/dashboard/companyTable";
 import SiteTable from "@/components/common/dashboard/siteTable";
 import TaskTable from "@/components/common/dashboard/taskTable";
@@ -39,6 +39,21 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     },
     {
       enabled: true,
+      refetchOnWindowFocus: false,
+    }
+  );
+
+  const { data: attendanceCountData } = useQuery(
+    useMemo(() => ["attendanceCounts"], []),
+    async () => {
+      const response = await attendanceCounts();
+      if (response?.status == 2) {
+        handleApiError(response);
+      }
+      return response?.data;
+    },
+    {
+      enabled: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType),
       refetchOnWindowFocus: false,
     }
   );
@@ -136,6 +151,47 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_guards_today")}
             />
+            <div className="col-span-full">
+              <p className="text-sm font-medium text-muted-foreground mb-3">{t("dashboard.today")}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 2xl:gap-6">
+                <ProjectInfoCard
+                  className={"!border-s-green-500"}
+                  countClassName={"text-green-600"}
+                  iconClassName={"bg-green-100 text-green-600"}
+                  icon={<Clock size={28} />}
+                  title={t("dashboard.on_time_guards")}
+                  count={convertToArabicNumerals(String(attendanceCountData?.onTime ?? 0), lng)}
+                  badgeVariant={"lightPrimary"}
+                />
+                <ProjectInfoCard
+                  className={"!border-s-red-500"}
+                  countClassName={"text-red-600"}
+                  iconClassName={"bg-red-100 text-red-600"}
+                  icon={<UserX size={28} />}
+                  title={t("dashboard.not_in_guards")}
+                  count={convertToArabicNumerals(String(attendanceCountData?.notIn ?? 0), lng)}
+                  badgeVariant={"lightPrimary"}
+                />
+                <ProjectInfoCard
+                  className={"!border-s-orange-500"}
+                  countClassName={"text-orange-600"}
+                  iconClassName={"bg-orange-100 text-orange-600"}
+                  icon={<Timer size={28} />}
+                  title={t("dashboard.late_guards")}
+                  count={convertToArabicNumerals(String(attendanceCountData?.late ?? 0), lng)}
+                  badgeVariant={"lightPrimary"}
+                />
+                <ProjectInfoCard
+                  className={"!border-s-blue-500"}
+                  countClassName={"text-blue-600"}
+                  iconClassName={"bg-blue-100 text-blue-600"}
+                  icon={<CalendarOff size={28} />}
+                  title={t("dashboard.leave_guards")}
+                  count={convertToArabicNumerals(String(attendanceCountData?.onLeave ?? 0), lng)}
+                  badgeVariant={"lightPrimary"}
+                />
+              </div>
+            </div>
           </>
         );
       case 8: // Site
@@ -180,6 +236,47 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_tasks_today")}
             />
+            <div className="col-span-full">
+              <p className="text-sm font-medium text-muted-foreground mb-3">{t("dashboard.today")}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 2xl:gap-6">
+                <ProjectInfoCard
+                  className={"!border-s-green-500"}
+                  countClassName={"text-green-600"}
+                  iconClassName={"bg-green-100 text-green-600"}
+                  icon={<Clock size={28} />}
+                  title={t("dashboard.on_time_guards")}
+                  count={convertToArabicNumerals(String(attendanceCountData?.onTime ?? 0), lng)}
+                  badgeVariant={"lightPrimary"}
+                />
+                <ProjectInfoCard
+                  className={"!border-s-red-500"}
+                  countClassName={"text-red-600"}
+                  iconClassName={"bg-red-100 text-red-600"}
+                  icon={<UserX size={28} />}
+                  title={t("dashboard.not_in_guards")}
+                  count={convertToArabicNumerals(String(attendanceCountData?.notIn ?? 0), lng)}
+                  badgeVariant={"lightPrimary"}
+                />
+                <ProjectInfoCard
+                  className={"!border-s-orange-500"}
+                  countClassName={"text-orange-600"}
+                  iconClassName={"bg-orange-100 text-orange-600"}
+                  icon={<Timer size={28} />}
+                  title={t("dashboard.late_guards")}
+                  count={convertToArabicNumerals(String(attendanceCountData?.late ?? 0), lng)}
+                  badgeVariant={"lightPrimary"}
+                />
+                <ProjectInfoCard
+                  className={"!border-s-blue-500"}
+                  countClassName={"text-blue-600"}
+                  iconClassName={"bg-blue-100 text-blue-600"}
+                  icon={<CalendarOff size={28} />}
+                  title={t("dashboard.leave_guards")}
+                  count={convertToArabicNumerals(String(attendanceCountData?.onLeave ?? 0), lng)}
+                  badgeVariant={"lightPrimary"}
+                />
+              </div>
+            </div>
           </>
         );
       default:

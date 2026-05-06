@@ -800,6 +800,23 @@ export const dashboardCards = async () => {
     }
 };
 
+// Attendance counts for dashboard: onTime, notIn, late, onLeave
+export const attendanceCounts = async () => {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.attendanceCounts);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+};
+
 interface PackageRevenueParams {
     year: string;
 }

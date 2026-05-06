@@ -1196,7 +1196,11 @@
     "new_orders_today": "Neue Bestellungen heute",
     "total_users": "Benutzer gesamt",
     "today": "Heute",
-    "new_visitors_today": "Neue Besucher heute"
+    "new_visitors_today": "Neue Besucher heute",
+    "on_time_guards": "Pünktliche Wachmänner",
+    "not_in_guards": "Nicht anwesende Wachmänner",
+    "late_guards": "Verspätete Wachmänner",
+    "leave_guards": "Wachmänner im Urlaub"
   },
   "common": {
     "failedToUpdate": "Status-Update fehlgeschlagen",
