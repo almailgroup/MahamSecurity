@@ -2,12 +2,18 @@ import { Request, Response } from "express";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { User } from "../../models/userModel";
-import { UserType } from "../../utils/enum";
+import { UserType, DailyAttendanceStatus, LeaveStatus } from "../../utils/enum";
 import { Visitor } from "../../models/visitorModel";
 import { Scheduling } from "../../models/schedulingModel";
-import { getCompanyId } from "../../utils/helper/userHelper";
-import moment from "moment";
+import { Shifting } from "../../models/shiftingModel";
+import { Attendance } from "../../models/attendanceModel";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
+import { Leave } from "../../models/leaveModel";
+import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
+import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import moment from "moment-timezone";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
+import mongoose from "mongoose";
 
 export const getDashboard = async (req: Request, res: Response) => {
   try {
@@ -184,6 +190,224 @@ export const getDashboard = async (req: Request, res: Response) => {
   }
 };
 
+/**
+ * GET /dashboard/attendance-counts
+ *
+ * Uses DailyAttendance as the source of truth. Weekoff (CMP_NOT_AVAILABLE=5)
+ * and Holiday (HOLIDAY=4) guards are excluded from all counts.
+ *
+ *   - onTime:  PRESENT + checkIn <= shift startTime
+ *   - late:    PRESENT + checkIn > shift startTime
+ *   - notIn:   SCHEDULED(6) or ABSENT(2) in DailyAttendance AND shift has started
+ *   - onLeave: LEAVE(3) in DailyAttendance
+ */
+export const getAttendanceCounts = async (req: Request, res: Response) => {
+  try {
+    const { userType, _id } = req.user;
+    const companyId = await getCompanyId(req);
+
+    const tz = await getCompanyAttendanceTimezone(companyId.toString());
+    const zone = resolveAttendanceZone(tz);
+    const nowUtc = moment.utc();
+    const nowInZone = moment.tz(nowUtc.valueOf(), zone);
+    const startOfDay = nowInZone.clone().startOf("day").toDate();
+    const endOfDay = nowInZone.clone().endOf("day").toDate();
+
+    // Get today's schedules for this company/site
+    const schedulingQuery: any = {
+      companyId,
+      isDeleted: 0,
+      isCancel: 1,
+      fromDate: { $lte: endOfDay },
+      toDate: { $gte: startOfDay },
+    };
+    if (userType === UserType.SITES) schedulingQuery.siteId = _id;
+
+    const schedules = await Scheduling.find(schedulingQuery)
+      .select("guardId shiftId")
+      .lean();
+
+    // Build guardId → shiftId map (one entry per guard, first schedule wins)
+    const guardShiftMap: Record<string, string> = {};
+    for (const s of schedules) {
+      const gid = s.guardId?.toString();
+      const sid = (s as any).shiftId?.toString();
+      if (gid && sid && !guardShiftMap[gid]) guardShiftMap[gid] = sid;
+    }
+    const scheduledGuardIds = Object.keys(guardShiftMap);
+
+    // Fetch shift startTimes
+    const shiftIds = [...new Set(Object.values(guardShiftMap))];
+    const shifts = await Shifting.find({ _id: { $in: shiftIds } }).select("_id startTime").lean();
+    const shiftStartMap: Record<string, string> = {};
+    shifts.forEach((sh: any) => { shiftStartMap[sh._id.toString()] = sh.startTime; });
+
+    // ── DailyAttendance: source of truth for status ───────────────────────
+    const dailyAttendanceQuery: any = {
+      companyId,
+      date: { $gte: startOfDay, $lte: endOfDay },
+      isDeleted: 0,
+    };
+    if (userType === UserType.SITES) {
+      dailyAttendanceQuery.guardId = {
+        $in: scheduledGuardIds.map((id) => new mongoose.Types.ObjectId(id)),
+      };
+    }
+    const dailyRecords = await DailyAttendance.find(dailyAttendanceQuery).select("guardId status").lean();
+
+    const dailyStatusMap: Record<string, number> = {};
+    dailyRecords.forEach((d: any) => {
+      dailyStatusMap[d.guardId.toString()] = d.status;
+    });
+
+    // Include guards that have DailyAttendance today even if they don't have schedule
+    const dailyGuardIds = Object.keys(dailyStatusMap);
+    const allCandidateGuardIds = [...new Set([...scheduledGuardIds, ...dailyGuardIds])];
+
+    // Count only existing non-deleted guard users
+    const existingGuards = await User.find({
+      _id: { $in: allCandidateGuardIds.map((id) => new mongoose.Types.ObjectId(id)) },
+      userType: UserType.GUARD,
+      isDeleted: 0,
+    }).select("_id").lean();
+    const guardIds = existingGuards.map((g: any) => g._id.toString());
+
+    if (guardIds.length === 0) {
+      return prepareSuccessResponse(StatusCodes.OK, req, res,
+        "dashboard.COMPANY_Data_fetched_successfully",
+        { onTime: 0, notIn: 0, late: 0, onLeave: 0 });
+    }
+
+    // Keep maps only for valid existing guards
+    Object.keys(dailyStatusMap).forEach((gid) => {
+      if (!guardIds.includes(gid)) delete dailyStatusMap[gid];
+    });
+
+    // Guards with no DailyAttendance record yet → treat as SCHEDULED
+    for (const gid of guardIds) {
+      if (dailyStatusMap[gid] === undefined) {
+        dailyStatusMap[gid] = DailyAttendanceStatus.SCHEDULED;
+      }
+    }
+
+    // If all guards are on weekoff/holiday today, return zero counts
+    const allWeekoffOrHoliday = guardIds.every((gid) =>
+      dailyStatusMap[gid] === DailyAttendanceStatus.CMP_NOT_AVAILABLE ||
+      dailyStatusMap[gid] === DailyAttendanceStatus.HOLIDAY
+    );
+    if (allWeekoffOrHoliday) {
+      return prepareSuccessResponse(StatusCodes.OK, req, res,
+        "dashboard.COMPANY_Data_fetched_successfully",
+        { onTime: 0, notIn: 0, late: 0, onLeave: 0 });
+    }
+
+    // ── Fetch check-ins only for PRESENT guards ───────────────────────────
+    const presentGuardIds = guardIds.filter(
+      (gid) => dailyStatusMap[gid] === DailyAttendanceStatus.PRESENT
+    );
+    const todayAttendances = await Attendance.find({
+      userId: { $in: presentGuardIds },
+      checkIn: { $gte: startOfDay, $lte: endOfDay },
+      isDeleted: 0,
+    }).select("userId checkIn").lean();
+
+    const guardCheckInMap: Record<string, Date> = {};
+    todayAttendances.forEach((a: any) => {
+      const gid = a.userId.toString();
+      if (!guardCheckInMap[gid] || a.checkIn < guardCheckInMap[gid]) {
+        guardCheckInMap[gid] = a.checkIn;
+      }
+    });
+
+    // ── Leave count from Leave table (approved leaves for today) ──────────
+    const leaveRows = await Leave.aggregate([
+      {
+        $match: {
+          userId: { $in: guardIds.map((id) => new mongoose.Types.ObjectId(id)) },
+          status: LeaveStatus.APPROVED,
+          isDeleted: 0,
+        },
+      },
+      { $unwind: "$leaveDate" },
+      {
+        $match: {
+          "leaveDate.date": { $gte: startOfDay, $lte: endOfDay },
+        },
+      },
+      { $group: { _id: "$userId" } },
+    ]);
+    const onLeaveGuardIds = leaveRows.map((row: any) => row._id.toString());
+
+    // ── Count buckets ─────────────────────────────────────────────────────
+    let onTime = 0, late = 0, notIn = 0;
+    const onLeave = leaveRows.length;
+    const onTimeGuardIds: string[] = [];
+    const lateGuardIds: string[] = [];
+    const notInGuardIds: string[] = [];
+
+    for (const guardId of guardIds) {
+      const status = dailyStatusMap[guardId];
+
+      // Exclude weekoff and holiday
+      if (
+        status === DailyAttendanceStatus.CMP_NOT_AVAILABLE ||
+        status === DailyAttendanceStatus.HOLIDAY
+      ) continue;
+
+      if (status === DailyAttendanceStatus.LEAVE) continue;
+
+      if (status === DailyAttendanceStatus.SCHEDULED) {
+        // Count as notIn only if shift has already started when schedule exists.
+        // If no schedule, count from DailyAttendance status directly.
+        const scheduleShiftId = guardShiftMap[guardId];
+        const startTimeStr = scheduleShiftId ? shiftStartMap[scheduleShiftId] : undefined;
+        if (startTimeStr) {
+          const [hh, mm] = startTimeStr.split(":").map(Number);
+          const shiftStartUtc = nowInZone.clone().startOf("day")
+            .set({ hour: hh, minute: mm, second: 0, millisecond: 0 }).toDate();
+          if (nowUtc.toDate() >= shiftStartUtc) {
+            notIn++;
+            notInGuardIds.push(guardId);
+          }
+        } else {
+          notIn++;
+          notInGuardIds.push(guardId);
+        }
+        continue;
+      }
+
+      if (status === DailyAttendanceStatus.PRESENT) {
+        const checkIn = guardCheckInMap[guardId];
+        const startTimeStr = shiftStartMap[guardShiftMap[guardId]];
+        if (startTimeStr && checkIn) {
+          const [hh, mm] = startTimeStr.split(":").map(Number);
+          const shiftStartUtc = nowInZone.clone().startOf("day")
+            .set({ hour: hh, minute: mm, second: 0, millisecond: 0 }).toDate();
+          if (checkIn > shiftStartUtc) {
+            late++;
+            lateGuardIds.push(guardId);
+          } else {
+            onTime++;
+            onTimeGuardIds.push(guardId);
+          }
+        } else {
+          onTime++;
+          onTimeGuardIds.push(guardId);
+        }
+      }
+    }
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res,
+      "dashboard.COMPANY_Data_fetched_successfully",
+      { onTime, notIn, late, onLeave });
+  } catch (error: any) {
+    return prepareErrorResponse(req, res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+};
+
 export default {
   getDashboard,
+  getAttendanceCounts,
 };
