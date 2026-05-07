@@ -251,12 +251,12 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const handleStartDateChange = (date: Date | undefined) => {
       if (viewMode) return;
       if (date) {
-         setFieldValue("startDate", date.toString()); // Store as Date object for validation
+         setFieldValue("startDate", moment(date).format("YYYY-MM-DD"));
       } else {
-         setFieldValue("startDate", null); // Store as null for validation
+         setFieldValue("startDate", "");
       }
       setFieldError("startDate", ""); // Clear error when date is selected or cleared
-      if (values.endDate && date && moment(date).isAfter(moment(values.endDate))) {
+      if (values.endDate && date && moment(date).startOf("day").isAfter(moment(values.endDate).startOf("day"))) {
          setFieldValue("endDate", "");
       }
    };
@@ -264,9 +264,9 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const handleEndDateChange = (date: Date | undefined) => {
       if (viewMode) return;
       if (date) {
-         setFieldValue("endDate", date.toString()); // Store as Date object for validation
+         setFieldValue("endDate", moment(date).format("YYYY-MM-DD"));
       } else {
-         setFieldValue("endDate", null); // Store as null for validation
+         setFieldValue("endDate", "");
       }
       setFieldError("endDate", ""); // Clear error when date is selected or cleared
    };

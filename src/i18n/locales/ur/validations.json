@@ -146,6 +146,7 @@
     "rejectionReason_min": "وجہ کم از کم 5 حروف کی ہونی چاہیے",
     "rejectionReason_max": "وجہ زیادہ سے زیادہ 500 حروف کی ہونی چاہیے",
     "leave_type_required": "چھٹی کی قسم ضروری ہے",
+    "from_date_within_three_months": "شروع ہونے کی تاریخ موجودہ ماہ کے بعد تیسرے ماہ کے آخری دن سے آگے نہیں ہو سکتی۔",
     "date_required": "تاریخ ضروری ہے",
     "leaves_must_be_array": "چھٹیاں array میں ہونی چاہئیں۔",
     "rejectionReason_maxs": "وجہ زیادہ سے زیادہ 100 حروف کی ہونی چاہیے"

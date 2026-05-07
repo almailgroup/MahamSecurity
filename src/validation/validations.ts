@@ -1265,11 +1265,11 @@ export const instructionAddValidationSchema = (t: any) =>
                   code: z.ZodIssueCode.custom,
                   message: t("instruction.description_required"),
                });
-            } else if (clean.length < 2) {
+            } else if (clean.length < 10) {
                ctx.addIssue({
                   code: z.ZodIssueCode.too_small,
                   type: "string",
-                  minimum: 2,
+                  minimum: 10,
                   inclusive: true,
                   message: t("instruction.description_min"),
                });
@@ -1299,11 +1299,11 @@ export const instructionEditValidationSchema = (t: any) =>
                   code: z.ZodIssueCode.custom,
                   message: t("instruction.description_required"),
                });
-            } else if (clean.length < 2) {
+            } else if (clean.length < 10) {
                ctx.addIssue({
                   code: z.ZodIssueCode.too_small,
                   type: "string",
-                  minimum: 2,
+                  minimum: 10,
                   inclusive: true,
                   message: t("instruction.description_min"),
                });
@@ -1707,7 +1707,27 @@ export const applyLeaveValidationSchema = (t: any) =>
       fromDate: z
          .string()
          .trim()
-         .min(1, { message: t("scheduling.from_date_required") }),
+         .min(1, { message: t("scheduling.from_date_required") })
+         .refine(
+            (val) => {
+               const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val);
+               if (!m) return false;
+               const y = Number(m[1]);
+               const mo = Number(m[2]) - 1;
+               const d = Number(m[3]);
+               const parsed = new Date(y, mo, d);
+               if (parsed.getFullYear() !== y || parsed.getMonth() !== mo || parsed.getDate() !== d) {
+                  return false;
+               }
+               parsed.setHours(0, 0, 0, 0);
+               // Last day of (current month + 3 calendar months), e.g. May → Aug 31
+               const ref = new Date();
+               const maxEnd = new Date(ref.getFullYear(), ref.getMonth() + 4, 0);
+               maxEnd.setHours(0, 0, 0, 0);
+               return parsed <= maxEnd;
+            },
+            { message: t("leave.from_date_within_three_months") }
+         ),
       toDate: z
          .string()
          .trim()
@@ -1864,10 +1884,13 @@ export const taskAddValidationSchema = (t: any) =>
       })
       .refine(
          (data) => {
-            if (data.startDate && data.endDate) {
-               return data.endDate >= data.startDate;
-            }
-            return true;
+            if (!data.startDate?.trim() || !data.endDate?.trim()) return true;
+            const start = new Date(data.startDate);
+            const end = new Date(data.endDate);
+            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return true;
+            start.setHours(0, 0, 0, 0);
+            end.setHours(0, 0, 0, 0);
+            return end.getTime() >= start.getTime();
          },
          {
             message: t("task.end_date_must_be_after_start_date"),

@@ -526,7 +526,7 @@
     "instruction_name_max": "يجب ألا تزيد التعليمات عن 100 حرف",
     "instruction_name_required": "العنوان مطلوب",
     "description_required": "الوصف مطلوب",
-    "description_min": "يجب أن يكون الوصف مكونًا من حرفين على الأقل",
+    "description_min": "يجب أن يكون الوصف مكونًا من 10 أحرف على الأقل",
     "description_max": "يجب ألا يزيد الوصف عن 500 حرف",
     "enter_description": "أدخل الوصف",
     "enter_instruction": "أدخل التعليمات",

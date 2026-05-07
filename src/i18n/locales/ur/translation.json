@@ -527,7 +527,7 @@
     "instruction_name_max": "ہدایت زیادہ سے زیادہ 100 حروف کی ہونی چاہیے۔",
     "instruction_name_required": "عنوان درکار ہے۔",
     "description_required": "تفصیل درکار ہے۔",
-    "description_min": "تفصیل کم از کم 2 حروف کی ہونی چاہیے۔",
+    "description_min": "تفصیل کم از کم 10 حروف کی ہونی چاہیے۔",
     "description_max": "تفصیل زیادہ سے زیادہ 500 حروف کی ہونی چاہیے۔",
     "enter_description": "تفصیل درج کریں۔",
     "enter_instruction": "ہدایات درج کریں۔",

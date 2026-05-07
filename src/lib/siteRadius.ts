@@ -9,6 +9,24 @@ export const MAX_RADIUS_KM = 100;
 export const DEFAULT_SITE_RADIUS_KM = 0.1;
 
 /**
+ * Strip letters/symbols while typing; allow digits and at most one `.` or `,` as decimal separator.
+ */
+export function sanitizeKmRadiusInput(raw: string): string {
+    const s = String(raw ?? "").replace(/[^\d.,]/g, "");
+    let sepUsed = false;
+    let out = "";
+    for (const ch of s) {
+        if (ch >= "0" && ch <= "9") {
+            out += ch;
+        } else if ((ch === "." || ch === ",") && !sepUsed) {
+            sepUsed = true;
+            out += ch;
+        }
+    }
+    return out;
+}
+
+/**
  * Form string → number stored in API/DB (kilometers).
  */
 export function parseKmInputToStoredKm(input: unknown): number {

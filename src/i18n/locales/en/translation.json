@@ -527,7 +527,7 @@
     "instruction_name_max": "Instruction must be at most 100 characters long",
     "instruction_name_required": "Title required",
     "description_required": "Description required",
-    "description_min": "Description must be at least 2 characters long",
+    "description_min": "Description must be at least 10 characters long",
     "description_max": "Description must be at most 500 characters long",
     "enter_description": "Enter description",
     "enter_instruction": "Enter instruction",
