@@ -1262,6 +1262,7 @@
     "select_user_type": "اختر نوع المستخدم",
     "update": "تحديث",
     "view_more": "عرض المزيد",
+    "view": "عرض",
     "select_site_first": "اختر الموقع أولاً",
     "invalid_file_type": "مسموح فقط بملفات PNG، JPG، JPEG، WEBP",
     "file_too_large": "كل ملف لازم يكون أقل من 5 ميجابايت",

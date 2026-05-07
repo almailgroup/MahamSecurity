@@ -1263,6 +1263,7 @@
     "select_user_type": "Select User Type",
     "update": "Update",
     "view_more": "View More",
+    "view": "View",
     "select_site_first": "Select site first",
     "invalid_file_type": "Only PNG, JPG, JPEG, WEBP files are allowed!",
     "file_too_large": "Each file must be smaller than 5 MB.",
