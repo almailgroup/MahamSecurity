@@ -273,6 +273,24 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.COMPLAIN_ESCALATED: {
+      const complainData = await complain.findOne({ _id: complainId });
+      title = "Complaint Escalated";
+      body = `Your complaint "${complainData?.subject}" has been escalated to higher authority by ${senderData?.name}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.COMPLAIN_ESCALATED,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        complainId,
+        complainStatus: complainData?.status,
+      });
+      break;
+    }
+
     case NotificationType.SUPPORT_TICKET_CREATED: {
       const findTicket = await SupportTicket.findOne({ _id: ticketId });
       title = "New Support Request Received";

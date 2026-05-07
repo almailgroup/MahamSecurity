@@ -45,6 +45,7 @@ import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   try {
+    const { _id: addedByUserId } = req.user as UserPayload;
     const companyIdFromUser = await getCompanyId(req);
     // get gaurd number
     const guardNumber = await generateUniqueNumber(companyIdFromUser.toString());
@@ -115,6 +116,7 @@ async function createGuard(req: Request, res: Response) {
     // Guard creation payload
     const guardPayload = {
       user: user._id,
+      addedBy: addedByUserId,
       gender,
       dateOfBirth,
       height,
@@ -378,6 +380,7 @@ async function getAllGuards(req: Request, res: Response) {
                   weight: "$guard.weight",
                   joinDate: "$guard.joinDate",
                   notes: "$guard.notes",
+                  addedBy: "$guard.addedBy",
                   guardNumber: "$guard.guardNumber",
                 },
                 guardType: {
@@ -589,6 +592,7 @@ async function getGuardById(req: Request, res: Response) {
             joinDate: "$guard.joinDate",
             notes: "$guard.notes",
             language: "$guard.language",
+            addedBy: "$guard.addedBy",
           },
           guardType: {
             _id: "$guardType._id",
