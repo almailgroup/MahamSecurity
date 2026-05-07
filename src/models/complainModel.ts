@@ -4,11 +4,17 @@ import { ComplainStatus } from "../utils/enum";
 
 export interface complainModelDoc {
     userId: mongoose.Schema.Types.ObjectId;
+    complainNumber?: string;
+    assignTo?: mongoose.Schema.Types.ObjectId;
+    assignType?: number;
     subject: string;
     description: string;
     status?: number;
     isDeleted: number;
     reply?: string;
+    resolvedAt?: Date | null;
+    resolvedBy?: mongoose.Schema.Types.ObjectId | null;
+    escalatedAt?: Date | null;
 }
 
 const complainModelSchema = new Schema<complainModelDoc>(
@@ -18,6 +24,29 @@ const complainModelSchema = new Schema<complainModelDoc>(
             ref: AppStatic.modelConstants.UserModel,
             required: true,
         },
+        assignTo: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
+        assignType: {
+            type: Number,
+            enum: [1, 2], // 1 = company, 2 = supervisor
+            default: null,
+        },
+        complainNumber: {
+            type: String,
+            unique: true,
+            sparse: true,
+            trim: true,
+        },
+        resolvedAt: { type: Date, default: null },
+        resolvedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
+        escalatedAt: { type: Date, default: null },
         subject: { type: String },
         description: { type: String },
         status: { type: Number, enum: ComplainStatus },
