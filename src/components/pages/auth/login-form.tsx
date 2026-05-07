@@ -28,6 +28,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import Google2fa from "@/app/[lng]/[webUser]/(authLayout)/auth/login/google2fa";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import LanguageDropdown from "@/components/common/LanguageDropdown";
+import { isRtlLanguage } from "@/i18n/settings";
 
 const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
@@ -49,7 +50,7 @@ const LoginForm = () => {
   const handleLanguageChange = (langCode: string) => {
     setCurrentLang(langCode);
     document.cookie = `${webUser}-i18next=${langCode}; path=/; max-age=31536000`;
-    document.documentElement.setAttribute("dir", langCode === "ar" ? "rtl" : "ltr");
+    document.documentElement.setAttribute("dir", isRtlLanguage(langCode) ? "rtl" : "ltr");
     document.documentElement.setAttribute("lang", langCode);
     router.push(`/${langCode}/${webUser}/auth/login`);
   };
@@ -155,7 +156,7 @@ const LoginForm = () => {
 
     const lang = preferredLang || currentLang;
     setCurrentLang(lang);
-    document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    document.documentElement.setAttribute("dir", isRtlLanguage(lang) ? "rtl" : "ltr");
     document.documentElement.setAttribute("lang", lang);
   }, []);
 

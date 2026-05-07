@@ -19,6 +19,7 @@ import { handleApiError } from "@/lib/validation";
 import { UserType } from "@/actions/clientCommon";
 import { deleteAccount } from "@/actions/authAction";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { isRtlLanguage } from "@/i18n/settings";
 
 interface MenuProps {
   isOpen?: boolean;
@@ -130,7 +131,7 @@ export function Menu({ isOpen }: MenuProps) {
                             className={cn(
                               "w-full justify-start h-10 mb-1 text-white/80 hover:text-white hover:bg-primary/50 gap-3",
                               active ? "text-white bg-primary" : "",
-                              lng === "ar" ? "flex-row-reverse" : ""
+                              isRtlLanguage(lng) ? "flex-row-reverse" : ""
                             )}
                             asChild
                           >
@@ -186,7 +187,7 @@ export function Menu({ isOpen }: MenuProps) {
                       variant="default"
                       className={cn(
                         "w-full justify-center h-10 mt-5 text-white bg-white/20 hover:bg-primary gap-3",
-                        lng === "ar" ? "flex-row-reverse" : ""
+                        isRtlLanguage(lng) ? "flex-row-reverse" : ""
                       )}
                     >
                       <span className={cn(sidebarToogleFlag === false ? "" : "")}>

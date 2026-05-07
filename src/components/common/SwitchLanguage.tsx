@@ -13,6 +13,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { changeLanguage } from "i18next";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { languages } from "@/components/common/LanguageDropdown";
+import { isRtlLanguage } from "@/i18n/settings";
 
 export function SwitchLanguage({ t }: { t: TranslationFunction }) {
     const params = useParams() as { lng: string; webUser: string };
@@ -47,7 +48,7 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
             ?.split("=")[1];
 
         const lang = preferredLang || currentLang;
-        document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+        document.documentElement.setAttribute("dir", isRtlLanguage(lang) ? "rtl" : "ltr");
         document.documentElement.setAttribute("lang", lang);
     }, [currentLang]);
 
@@ -70,7 +71,7 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
 
             <DropdownMenuContent
                 className="w-56 border-0 shadow-100 bg-card"
-                align={currentLang === "ar" ? "start" : "end"}
+                align={isRtlLanguage(currentLang) ? "start" : "end"}
                 forceMount
             >
                 <DropdownMenuGroup>

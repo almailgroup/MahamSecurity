@@ -15,6 +15,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { isRtlLanguage } from "@/i18n/settings";
 
 interface Props {
     t: (key: string) => string;
@@ -99,7 +100,7 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
                 <Tabs
                     value={language}
                     className="mb-4"
-                    dir={lng === "ar" ? "rtl" : "ltr"}
+                    dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
                     onValueChange={(val) => {
                         const newLang = val as "en" | "ar";
                         setLanguage(newLang);
@@ -110,7 +111,7 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
                         }
                     }}
                 >
-                    <TabsList className={`w-max gap-3 p-2 ${lng === "ar" ? "flex-row-reverse" : ""}`}>
+                    <TabsList className={`w-max gap-3 p-2 ${isRtlLanguage(lng) ? "flex-row-reverse" : ""}`}>
                         <TabsTrigger value="en">{t("language.english")}</TabsTrigger>
                         <TabsTrigger value="ar">{t("language.arabic")}</TabsTrigger>
                     </TabsList>
@@ -118,7 +119,7 @@ const TermsAndConditionContainer = ({ t, title, lng }: Props) => {
                     <TabsContent value="en">
                         <FormikProvider value={formik}>
                             <Form onSubmit={handleSubmit}>
-                                <CardContent className="!p-0 mt-4" dir={lng === "ar" ? "rtl" : "ltr"}>
+                                <CardContent className="!p-0 mt-4" dir={isRtlLanguage(lng) ? "rtl" : "ltr"}>
                                     <ReactQuill
                                         className="[&_.ql-editor]:h-[517px]"
                                         value={values.description}
