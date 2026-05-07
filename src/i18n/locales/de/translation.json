@@ -1231,6 +1231,7 @@
     "select_user_type": "Benutzertyp auswählen",
     "update": "Aktualisieren",
     "view_more": "Mehr anzeigen",
+    "view": "Anzeigen",
     "select_site_first": "Wählen Sie zuerst die Site aus",
     "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG- und WEBP-Dateien zulässig!",
     "file_too_large": "Jede Datei muss kleiner als 5 MB sein.",

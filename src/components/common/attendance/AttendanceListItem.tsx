@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, Edit, Eye, MapPin, Plus, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Edit, Eye, ImageIcon, MapPin, Plus, Trash2 } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { useQueryClient } from "react-query";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
+import SelfiePreviewModal from "./SelfiePreviewModal";
 
 export interface AttendanceData {
   _id: string;
@@ -71,6 +72,12 @@ export interface AttendanceData {
         coordinates: number[];
       };
     };
+    selfieVerifications?: {
+      imageUrl: string;
+      latitude: number;
+      longitude: number;
+      capturedAt: string;
+    };
   }>;
   schedule: {
     _id: string;
@@ -108,7 +115,17 @@ interface AttendancePopoverContentProps {
   adminData: any;
   permissions: string[];
   attendanceTimezone: string;
+  onViewSelfie: (imageUrl: string) => void;
 }
+
+const BASE_IMAGE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
+
+const resolveImageUrl = (url?: string) => {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  if (!BASE_IMAGE_URL) return url;
+  return `${BASE_IMAGE_URL.replace(/\/$/, "")}/${url.replace(/^\//, "")}`;
+};
 
 const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
   attendanceData,
@@ -120,6 +137,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
   adminData,
   permissions,
   attendanceTimezone,
+  onViewSelfie,
 }) => {
   const formatInTimezone = (dateStr: string) => {
     const tz = attendanceTimezone || moment.tz.guess();
@@ -200,7 +218,19 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                     )}
                 </span>
               </div>
-              <div>
+              <div className="flex items-center gap-2">
+                {attendance.selfieVerifications?.imageUrl ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="lightWarning"
+                    className="size-8 px-2"
+                    title={t("common.view")}
+                    onClick={() => onViewSelfie(resolveImageUrl(attendance.selfieVerifications?.imageUrl))}
+                  >
+                    <ImageIcon size={16} />
+                  </Button>
+                ) : null}
                 {([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.SUPERVISOR].includes(adminData.userType) &&
                     permissions.includes("attendance_delete"))) && (
@@ -233,6 +263,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false);
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  const [selfieModalImage, setSelfieModalImage] = useState("");
   const queryClient = useQueryClient();
   const useStore = useAuthStore();
   const { adminData } = useStore();
@@ -343,6 +374,10 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
     }
   };
 
+  const handleViewSelfie = (imageUrl: string) => {
+    setSelfieModalImage(imageUrl);
+  };
+
   return (
     <>
       <div
@@ -421,6 +456,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                       adminData={adminData}
                       permissions={permissions}
                       attendanceTimezone={adminData?.attendanceTimezone ?? ""}
+                      onViewSelfie={handleViewSelfie}
                     />
                   </PopoverContent>
                 </Popover>
@@ -452,6 +488,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                       adminData={adminData}
                       permissions={permissions}
                       attendanceTimezone={adminData?.attendanceTimezone ?? ""}
+                      onViewSelfie={handleViewSelfie}
                     />
                   </PopoverContent>
                 </Popover>
@@ -506,6 +543,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                     adminData={adminData}
                     permissions={permissions}
                     attendanceTimezone={adminData?.attendanceTimezone ?? ""}
+                    onViewSelfie={handleViewSelfie}
                   />
                 </PopoverContent>
               </Popover>
@@ -536,6 +574,15 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           editData={editAttendanceData}
           t={t}
           lng={lng}
+        />
+      )}
+
+      {selfieModalImage && (
+        <SelfiePreviewModal
+          imageUrl={selfieModalImage}
+          imageAlt={attendanceData?.guard?.name || t("common.view")}
+          closeLabel={t("common.close")}
+          onClose={() => setSelfieModalImage("")}
         />
       )}
     </>
