@@ -1,0 +1,125 @@
+import { ComplainHistoryAction, type ComplainHistoryEntry } from "./complainHistoryTypes";
+import { format } from "date-fns";
+
+type Props = {
+   entry: ComplainHistoryEntry;
+   isLast: boolean;
+   t: TranslationFunction;
+   getStatusLabel: (status: number | null) => string;
+   getActionLabel: (action: string) => string;
+};
+
+const dotColor = (action: string): string => {
+   switch (action) {
+      case ComplainHistoryAction.COMPLAINT_CREATED:
+         return "border-green-600 bg-green-100 dark:bg-green-700/30";
+      case ComplainHistoryAction.COMPLAINT_UPDATED:
+      case ComplainHistoryAction.REPLY_ADDED:
+         return "border-primary bg-primary/10";
+      case ComplainHistoryAction.STATUS_CHANGED:
+      case ComplainHistoryAction.REPLY_AND_STATUS_CHANGED:
+         return "border-yellow-500 bg-yellow-100 dark:bg-yellow-700/30";
+      case ComplainHistoryAction.COMPLAINT_DELETED:
+         return "border-red-600 bg-red-100 dark:bg-red-700/30";
+      case ComplainHistoryAction.AUTO_ESCALATED_TO_COMPANY:
+         return "border-orange-600 bg-orange-100 dark:bg-orange-700/30";
+      default:
+         return "border-secondary bg-secondary/10";
+   }
+};
+
+const buildSentence = (
+   entry: ComplainHistoryEntry,
+   t: TranslationFunction,
+   getStatusLabel: (status: number | null) => string
+): string => {
+   const placeholder = t("complain.history_placeholder");
+
+   const fromLabel = entry.fromStatus != null ? getStatusLabel(entry.fromStatus) : placeholder;
+   const toLabel = entry.toStatus != null ? getStatusLabel(entry.toStatus) : placeholder;
+
+   switch (entry.action) {
+      case ComplainHistoryAction.COMPLAINT_CREATED: {
+         if (entry.actionAssign?.name) {
+            return t("complain.history_sentence.complaint_created_with_assignee", {
+               name: entry.actionAssign.name,
+            });
+         }
+         return t("complain.history_sentence.complaint_created");
+      }
+      case ComplainHistoryAction.COMPLAINT_UPDATED:
+         return t("complain.history_sentence.complaint_updated");
+      case ComplainHistoryAction.COMPLAINT_DELETED:
+         return t("complain.history_sentence.complaint_deleted");
+      case ComplainHistoryAction.STATUS_CHANGED: {
+         if (
+            entry.fromStatus != null &&
+            entry.toStatus != null &&
+            entry.fromStatus === entry.toStatus &&
+            entry.actionAssign?.name
+         ) {
+            return t("complain.history_sentence.reassigned", { name: entry.actionAssign.name });
+         }
+         return t("complain.history_sentence.status_changed", { from: fromLabel, to: toLabel });
+      }
+      case ComplainHistoryAction.REPLY_ADDED:
+         return t("complain.history_sentence.reply_added");
+      case ComplainHistoryAction.REPLY_AND_STATUS_CHANGED: {
+         if (
+            entry.fromStatus != null &&
+            entry.toStatus != null &&
+            entry.fromStatus !== entry.toStatus
+         ) {
+            return t("complain.history_sentence.reply_and_status_changed", {
+               from: fromLabel,
+               to: toLabel,
+            });
+         }
+         return t("complain.history_sentence.reply_added");
+      }
+      case ComplainHistoryAction.AUTO_ESCALATED_TO_COMPANY:
+         return t("complain.history_sentence.auto_escalated_to_company");
+      default:
+         return "";
+   }
+};
+
+const ComplainHistoryTimelineItem = ({ entry, isLast, t, getStatusLabel, getActionLabel }: Props) => {
+   const formattedTime = (() => {
+      try {
+         return format(new Date(entry.createdAt), "dd MMM yyyy, hh:mm a");
+      } catch {
+         return entry.createdAt;
+      }
+   })();
+
+   const sentence = buildSentence(entry, t, getStatusLabel);
+   const actorName = entry.actionBy?.name ?? t("complain.history_placeholder");
+
+   return (
+      <div className="relative flex gap-3 pb-5 last:pb-0">
+         {!isLast && (
+            <span className="absolute start-[7px] top-4 bottom-0 w-px bg-border" aria-hidden />
+         )}
+         <div
+            className={`relative z-[1] mt-1.5 size-3.5 shrink-0 rounded-full border-2 ${dotColor(entry.action)}`}
+            aria-hidden
+         />
+         <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-foreground">{getActionLabel(entry.action)}</p>
+            {sentence ? (
+               <p className="mt-1 text-sm text-muted-foreground">{sentence}</p>
+            ) : null}
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+               <span className="font-medium text-foreground/80">{actorName}</span>
+               <span className="text-border" aria-hidden>
+                  |
+               </span>
+               <span>{formattedTime}</span>
+            </p>
+         </div>
+      </div>
+   );
+};
+
+export default ComplainHistoryTimelineItem;

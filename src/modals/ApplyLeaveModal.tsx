@@ -418,13 +418,38 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       setIsInitialized(false);
    };
 
+   const selectedGuardData = useMemo(() => {
+      if (Array.isArray(guardData)) {
+         return guardData.find((guard: any) => guard._id === selectedGuardId);
+      } else if (guardData && guardData._id === selectedGuardId) {
+         return guardData;
+      }
+      return null;
+   }, [guardData, selectedGuardId]);
+
+   const leaveDateWindowMin = useMemo(() => moment().subtract(1, "month").startOf("day").toDate(), [open]);
+   const leaveDateWindowMax = useMemo(() => moment().add(3, "months").endOf("day").toDate(), [open]);
+
+   const guardJoinDate = useMemo(() => {
+      const joinDate = selectedGuardData?.guard?.joinDate;
+      if (!joinDate) return undefined;
+      return moment(joinDate).startOf("day").toDate();
+   }, [selectedGuardData]);
+
+   // Respect guard join date while enforcing company date window.
+   const leaveFromMinDate = useMemo(() => {
+      if (!guardJoinDate) return leaveDateWindowMin;
+      return guardJoinDate > leaveDateWindowMin ? guardJoinDate : leaveDateWindowMin;
+   }, [guardJoinDate, leaveDateWindowMin]);
+
    // Handle fromDate change with validation
    const handleFromDateChange = (value: Date | undefined) => {
       if (value) {
-         // Last day of (current month + 3 calendar months), e.g. May → Aug 31
-         const maxEnd = moment().add(3, "months").endOf("month").startOf("day");
-         if (moment(value).startOf("day").isAfter(maxEnd)) {
-            toast.error(t("leave.from_date_within_three_months"));
+         const selectedDate = moment(value).startOf("day");
+         if (selectedDate.isBefore(moment(leaveFromMinDate).startOf("day"))) {
+            return;
+         }
+         if (selectedDate.isAfter(moment(leaveDateWindowMax).endOf("day"))) {
             return;
          }
       }
@@ -448,21 +473,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       setFieldValue("toDate", value ? format(value, "yyyy-MM-dd") : "");
       setFieldTouched("toDate", true);
    };
-
-   const selectedGuardData = useMemo(() => {
-      if (Array.isArray(guardData)) {
-         return guardData.find((guard: any) => guard._id === selectedGuardId);
-      } else if (guardData && guardData._id === selectedGuardId) {
-         return guardData;
-      }
-      return null;
-   }, [guardData, selectedGuardId]);
-
-   /** Last calendar day of (current month + 3 months), e.g. May → Aug 31. */
-   const leaveFromMaxDate = useMemo(
-      () => moment().add(3, "months").endOf("month").startOf("day").toDate(),
-      [open]
-   );
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -535,9 +545,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                        date={fromDate || undefined}
                                        onDateChange={handleFromDateChange}
                                        placeholder={t("leave.select_date")}
-                                       // minDate={moment().startOf("day").toDate()}
-                                       minDate={moment(selectedGuardData?.guard?.joinDate).startOf("day").toDate()}
-                                       maxDate={leaveFromMaxDate}
+                                       minDate={leaveFromMinDate}
+                                       maxDate={leaveDateWindowMax}
                                     />
                                     <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
                                  </div>
@@ -557,8 +566,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                        minDate={
                                           fromDate
                                              ? moment(fromDate, "DD-MM-YYYY").toDate()
-                                             : moment().startOf("day").toDate()
+                                             : leaveFromMinDate
                                        }
+                                       maxDate={leaveDateWindowMax}
                                     />
                                     <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
                                  </div>

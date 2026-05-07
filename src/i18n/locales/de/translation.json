@@ -1417,6 +1417,37 @@
     "reply_complain": "Antwort Beschwerde",
     "complain_details": "Details der Beschwerde",
     "document": "Unterlagen",
-    "reply_document": "Antwortdokument"
+    "reply_document": "Antwortdokument",
+    "change_status_title": "Status ändern",
+    "change_status_text": "Sind Sie sicher, dass Sie den Status ändern möchten?",
+    "change_status_success": "Beschwerdestatus wurde erfolgreich aktualisiert",
+    "select_new_status": "Neuen Status auswählen",
+    "history_title": "Beschwerdeverlauf",
+    "history_empty": "Noch keine Verlaufseinträge.",
+    "history_action_by": "Aktion von",
+    "history_assigned_to": "Zugewiesen an",
+    "history_status_change": "Status",
+    "history_placeholder": "—",
+    "history_load_failed": "Beschwerdeverlauf konnte nicht geladen werden. Bitte erneut versuchen.",
+    "history_action": {
+      "complaint_created": "Beschwerde erstellt",
+      "complaint_updated": "Beschwerde aktualisiert",
+      "complaint_deleted": "Beschwerde gelöscht",
+      "status_changed": "Status geändert",
+      "reply_added": "Antwort hinzugefügt",
+      "reply_and_status_changed": "Antwort hinzugefügt und Status geändert",
+      "auto_escalated_to_company": "Automatisch an Unternehmen eskaliert"
+    },
+    "history_sentence": {
+      "complaint_created": "Die Beschwerde wurde eingereicht und wartet auf die Überprüfung.",
+      "complaint_created_with_assignee": "Die Beschwerde wurde eingereicht und {{name}} zur Überprüfung zugewiesen.",
+      "complaint_updated": "Die Beschwerdedetails wurden aktualisiert.",
+      "complaint_deleted": "Die Beschwerde wurde gelöscht.",
+      "status_changed": "Status von {{from}} auf {{to}} geändert.",
+      "reassigned": "Die Beschwerde wurde {{name}} neu zugewiesen.",
+      "reply_added": "Eine neue Antwort wurde hinzugefügt.",
+      "reply_and_status_changed": "Eine Antwort wurde hinzugefügt und der Status von {{from}} auf {{to}} geändert.",
+      "auto_escalated_to_company": "Die Beschwerde wurde automatisch an das Unternehmen eskaliert."
+    }
   }
 }

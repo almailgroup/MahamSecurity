@@ -1399,7 +1399,38 @@
     "reply_complain": "شکایت کا جواب دیں۔",
     "complain_details": "شکایت کی تفصیلات",
     "document": "دستاویزات",
-    "reply_document": "جوابی دستاویز"
+    "reply_document": "جوابی دستاویز",
+    "change_status_title": "حیثیت تبدیل کریں",
+    "change_status_text": "کیا آپ واقعی حیثیت تبدیل کرنا چاہتے ہیں؟",
+    "change_status_success": "شکایت کی حیثیت کامیابی سے اپ ڈیٹ ہو گئی ہے",
+    "select_new_status": "نئی حیثیت منتخب کریں",
+    "history_title": "شکایت کی تاریخ",
+    "history_empty": "ابھی کوئی تاریخی اندراجات نہیں۔",
+    "history_action_by": "عمل کرنے والا",
+    "history_assigned_to": "تفویض شدہ",
+    "history_status_change": "حیثیت",
+    "history_placeholder": "—",
+    "history_load_failed": "شکایت کی تاریخ لوڈ کرنے میں ناکامی۔ براہ کرم دوبارہ کوشش کریں۔",
+    "history_action": {
+      "complaint_created": "شکایت بنائی گئی",
+      "complaint_updated": "شکایت اپ ڈیٹ ہوئی",
+      "complaint_deleted": "شکایت حذف کر دی گئی",
+      "status_changed": "حیثیت تبدیل ہوئی",
+      "reply_added": "جواب شامل کیا گیا",
+      "reply_and_status_changed": "جواب شامل ہوا اور حیثیت تبدیل ہوئی",
+      "auto_escalated_to_company": "خودکار طور پر کمپنی کو منتقل کر دی گئی"
+    },
+    "history_sentence": {
+      "complaint_created": "شکایت درج کی گئی اور جائزے کی منتظر ہے۔",
+      "complaint_created_with_assignee": "شکایت درج کی گئی اور جائزے کے لیے {{name}} کو تفویض کی گئی۔",
+      "complaint_updated": "شکایت کی تفصیلات اپ ڈیٹ کی گئیں۔",
+      "complaint_deleted": "شکایت حذف کر دی گئی۔",
+      "status_changed": "حیثیت {{from}} سے {{to}} میں تبدیل کر دی گئی۔",
+      "reassigned": "شکایت کو {{name}} کو دوبارہ تفویض کیا گیا۔",
+      "reply_added": "ایک نیا جواب شامل کیا گیا۔",
+      "reply_and_status_changed": "ایک جواب شامل کیا گیا اور حیثیت {{from}} سے {{to}} میں تبدیل کر دی گئی۔",
+      "auto_escalated_to_company": "شکایت کو خودکار طور پر کمپنی کو منتقل کر دیا گیا۔"
+    }
   },
   "package": {
     "package": "پیکج",

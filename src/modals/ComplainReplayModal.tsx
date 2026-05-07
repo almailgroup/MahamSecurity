@@ -330,7 +330,6 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                            <div>
                               <label htmlFor="description" className="block text-sm font-medium">
                                  {t("complain.reply")}
-                                 <span className="text-red-600">*</span>
                               </label>
                               <Textarea
                                  id="reply"

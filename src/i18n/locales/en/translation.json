@@ -1399,7 +1399,38 @@
     "reply_complain": "Reply Complain",
     "complain_details": "Complain Details",
     "document": "Documents",
-    "reply_document": "Reply Document"
+    "reply_document": "Reply Document",
+    "change_status_title": "Change Status",
+    "change_status_text": "Are you sure you want to change the status?",
+    "change_status_success": "Complaint status has been updated successfully",
+    "select_new_status": "Select new status",
+    "history_title": "Complaint history",
+    "history_empty": "No history entries yet.",
+    "history_action_by": "Action by",
+    "history_assigned_to": "Assigned to",
+    "history_status_change": "Status",
+    "history_placeholder": "—",
+    "history_load_failed": "Failed to load complaint history. Please try again.",
+    "history_action": {
+      "complaint_created": "Complaint created",
+      "complaint_updated": "Complaint updated",
+      "complaint_deleted": "Complaint deleted",
+      "status_changed": "Status changed",
+      "reply_added": "Reply added",
+      "reply_and_status_changed": "Reply added and status changed",
+      "auto_escalated_to_company": "Auto escalated to company"
+    },
+    "history_sentence": {
+      "complaint_created": "Complaint was submitted and is waiting for review.",
+      "complaint_created_with_assignee": "Complaint was submitted and assigned to {{name}} for review.",
+      "complaint_updated": "Complaint details were updated.",
+      "complaint_deleted": "Complaint was deleted.",
+      "status_changed": "Status changed from {{from}} to {{to}}.",
+      "reassigned": "Complaint was reassigned to {{name}}.",
+      "reply_added": "A new reply was added.",
+      "reply_and_status_changed": "A reply was added and status changed from {{from}} to {{to}}.",
+      "auto_escalated_to_company": "Complaint was automatically escalated to the company."
+    }
   },
   "package": {
     "package": "Package",
