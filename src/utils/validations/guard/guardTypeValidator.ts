@@ -242,18 +242,7 @@ const guardValidator = (req: Request) =>
       })
       .refine((val) => isStrictYmdDate(val) || isIsoDateTime(val), {
         message: req.t("validation.join_date_invalid"),
-      })
-      .refine(async (val) => {
-        const companyId = await getCompanyId(req);
-        const companyTz = await getCompanyAttendanceTimezone(companyId);
-        const joinYmd = toJoinYmdInZone(val, companyTz);
-        if (!joinYmd) return false;
-        const todayYmd = moment.tz(companyTz).format("YYYY-MM-DD");
-        return joinYmd >= todayYmd;
-      }, {
-        message: req.t("validation.join_date_must_be_future"),
       }),
-
     address: z
       .string({
         required_error: req.t("validation.address_required"),
