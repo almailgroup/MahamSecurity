@@ -287,7 +287,7 @@
     "companyName_max_length": "कंपनी का नाम 100 अक्षरों से अधिक नहीं हो सकता.",
     "description_required": "विवरण आवश्यक है.",
     "description_max_length": "विवरण 255 अक्षरों से अधिक नहीं हो सकता.",
-    "description_min_length": "विवरण कम से कम 2 अक्षर लंबा होना चाहिए.",
+    "description_min_length": "विवरण कम से कम 10 अक्षर लंबा होना चाहिए.",
     "id_required": "अनुदेश आईडी आवश्यक है.",
     "checkIn_required": "चेक इन करना आवश्यक है.",
     "purpose_required": "उद्देश्य आवश्यक है.",
@@ -806,7 +806,10 @@
     "Check_out_time_must_be_after_check_in": "चेक-आउट का समय चेक-इन समय के बाद होना चाहिए।",
     "Total_attendance_duration_cannot_exceed_24_hours": "उफ़! दिन के लिए दर्ज किया गया कुल कार्य समय 24 घंटे से अधिक है। कृपया अपना चेक-इन और चेक-आउट समय जांचें।",
     "Scheduling_not_started": "आप निर्धारित समय से पहले चेक इन नहीं कर सकते.",
-    "Scheduling_not_update": "आप निर्धारित समय से पहले उपस्थिति अपडेट नहीं कर सकते."
+    "Scheduling_not_update": "आप निर्धारित समय से पहले उपस्थिति अपडेट नहीं कर सकते.",
+    "Profile_image_required_before_checkin": "चेक-इन से पहले प्रोफाइल इमेज अपलोड करें।",
+    "Site_location_or_allowed_radius_not_configured": "साइट लोकेशन या अनुमति रेडियस कॉन्फ़िगर नहीं है।",
+    "Not_in_site_location": "आप साइट लोकेशन में नहीं हैं।"
   },
   "holidaySetting": {
     "Duplicate_in_request": "अनुरोध में डुप्लिकेट छुट्टियाँ.",

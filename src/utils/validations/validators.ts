@@ -98,6 +98,7 @@ export default {
   //attendance validator
   checkInValidator: attendanceValidator.checkInValidator,
   checkOutValidator: attendanceValidator.checkOutValidator,
+  selfieVerificationValidator: attendanceValidator.selfieVerificationValidator,
   manualAttendanceUpdateValidator: attendanceValidator.manualAttendanceUpdateValidator,
   manualAttendanceCreateValidator: attendanceValidator.manualAttendanceCreateValidator,
 
