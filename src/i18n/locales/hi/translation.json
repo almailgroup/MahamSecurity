@@ -287,7 +287,7 @@
     "companyName_max_length": "कंपनी का नाम 100 अक्षरों से अधिक नहीं हो सकता.",
     "description_required": "विवरण आवश्यक है.",
     "description_max_length": "विवरण 255 अक्षरों से अधिक नहीं हो सकता.",
-    "description_min_length": "विवरण कम से कम 2 अक्षर लंबा होना चाहिए.",
+    "description_min_length": "विवरण कम से कम 10 अक्षर लंबा होना चाहिए.",
     "id_required": "अनुदेश आईडी आवश्यक है.",
     "checkIn_required": "चेक इन करना आवश्यक है.",
     "purpose_required": "उद्देश्य आवश्यक है.",

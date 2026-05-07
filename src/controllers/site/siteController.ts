@@ -58,6 +58,7 @@ async function createSite(req: Request, res: Response) {
             latitude,
             longitude,
             allowedRadius,
+            displayAddress,
         } = req.body;
 
         if (countryId) await countriesController.getCountryById(countryId);
@@ -80,7 +81,7 @@ async function createSite(req: Request, res: Response) {
             countryId,
             stateId: stateId || null,
             cityId: cityId || null,
-            address: { fullAddress: address, city, state, country },
+            address: { fullAddress: address, city, state, country, displayAddress },
             location: geo,
             allowedRadius: typeof allowedRadius === "number" ? allowedRadius : Number(allowedRadius),
         };
@@ -157,6 +158,7 @@ async function getAllSites(req: Request, res: Response) {
                 { "address.state": searchRegex },
                 { "address.country": searchRegex },
                 { "address.street": searchRegex },
+                { "address.displayAddress": searchRegex },
             ];
         }
 
@@ -279,6 +281,7 @@ async function updateSite(req: Request, res: Response) {
             latitude,
             longitude,
             allowedRadius,
+            displayAddress,
         } = req.body;
 
         const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITES);
@@ -305,6 +308,7 @@ async function updateSite(req: Request, res: Response) {
         if (country !== undefined) addressFields.country = country;
         // if (street !== undefined) addressFields.street = street;
         // if (zipcode !== undefined) addressFields.zipCode = zipcode;
+        if (displayAddress !== undefined) addressFields.displayAddress = displayAddress;
 
         // Merge with existing address
         const mergedAddress = Object.keys(addressFields).length

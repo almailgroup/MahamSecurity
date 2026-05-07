@@ -287,7 +287,7 @@
     "companyName_max_length": "کمپنی کا نام 100 حروف سے زیادہ نہیں ہو سکتا۔",
     "description_required": "تفصیل درکار ہے۔",
     "description_max_length": "تفصیل 255 حروف سے زیادہ نہیں ہو سکتی۔",
-    "description_min_length": "تفصیل کم از کم 2 حروف کی ہونی چاہیے۔",
+    "description_min_length": "تفصیل کم از کم 10 حروف کی ہونی چاہیے۔",
     "id_required": "انسٹرکشن آئی ڈی درکار ہے۔",
     "checkIn_required": "چیک ان کی ضرورت ہے۔",
     "purpose_required": "مقصد مطلوب ہے۔",
