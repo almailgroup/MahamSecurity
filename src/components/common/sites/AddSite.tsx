@@ -21,7 +21,7 @@ import { kmInputToMetersForMapPreview, parseKmInputToStoredKm, sanitizeKmRadiusI
 
 const SiteLocationPicker = dynamic(() => import("./SiteLocationPicker"), {
     ssr: false,
-    loading: () => <div className="h-[320px] w-full animate-pulse rounded-md border border-border bg-muted" />,
+    loading: () => <div className="h-[400px] w-full animate-pulse rounded-md border border-border bg-muted" />,
 });
 
 const AddSite = ({ t }: { t: (key: string) => string }) => {
@@ -687,11 +687,13 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         }}
                                         mapTitle={t("site.site_location_map_title")}
                                         mapHint={t("site.site_location_map_hint")}
-                                        height={320}
+                                        height={400}
                                         radiusMeters={kmInputToMetersForMapPreview(values.allowedRadius)}
                                         searchPlaceholder={t("site.search_map_placeholder")}
                                         searchNoResults={t("site.search_map_no_results")}
                                         searchFailed={t("site.search_map_error")}
+                                        markerHoverTitle={t("site.site_location_marker_hover_title")}
+                                        markerHoverHint={t("site.site_location_marker_hover_hint")}
                                     />
                                 </div>
                             </div>
