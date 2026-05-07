@@ -7,12 +7,12 @@ import {
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { Types, PipelineStage } from "mongoose";
 import mongoose from "mongoose";
 import { UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
-import moment from "moment";
+import moment from "moment-timezone";
 import {
   calculateDailyAttendanceHours,
   updateDailyAttendanceForCheckIn,
@@ -24,12 +24,16 @@ import { State, stateModelDoc } from "../../models/statesModel";
 import { City, cityModelDoc } from "../../models/citiesModel";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
+import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import { calculateDistanceInKm } from "../../utils/helper/distanceHelper";
+import QRCodeService from "../../services/qrCodeService";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
   try {
     const {
       schedulingId,
+      qrKey,          // optional — if provided, QR-based check-in validation runs
       deviceInfo,
       address,
       city,
@@ -42,27 +46,75 @@ const checkIn = async (req: Request, res: Response) => {
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
 
-    // Get current time in UTC
-    const startOfDay = moment().startOf("day").utc().toDate();
-    const endOfDay = moment().endOf("day").utc().toDate();
+    // Guard must upload profile image before check-in.
+    const guardUser = await User.findOne({ _id: userId, userType: UserType.GUARD, isDeleted: 0 })
+      .select("profileImage")
+      .lean();
+    if (!guardUser?.profileImage || !String(guardUser.profileImage).trim()) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Profile_image_required_before_checkin",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    // ── QR Key validation (only when qrKey is provided) ───────────────────
+    let qrSiteId: string | null = null;
+    if (qrKey) {
+      // Step 1: Decode siteId from the qrKey (base64url part before ".")
+      const decodedSiteId = QRCodeService.decodeSiteIdFromQRKey(qrKey);
+      console.log("Decoded siteId from qrKey:", decodedSiteId);
+      if (!decodedSiteId) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      // Step 2: Verify qrKey exists in DB (not stale/regenerated)
+      const verification = await QRCodeService.verifyKey(qrKey);
+      if (!verification.valid) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      // Step 3: Tamper check — decoded siteId must match DB siteId
+      if (decodedSiteId !== verification.siteId) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      qrSiteId = verification.siteId!;
+    }
+
+    // ── Resolve company timezone ───────────────────────────────────────────
+    const nowUtc = moment.utc();
+    const utcDayStart = nowUtc.clone().startOf("day").toDate();
+    const utcDayEnd = nowUtc.clone().endOf("day").toDate();
 
     const scheduling = await Scheduling.findOne({
       _id: schedulingId,
       guardId: userId,
       isDeleted: 0,
       isCancel: 1,
-      fromDate: { $lte: endOfDay },
-      toDate: { $gte: startOfDay },
+      fromDate: { $lte: utcDayEnd },
+      toDate: { $gte: utcDayStart },
     });
 
     if (!scheduling) {
+      return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
+    }
+
+    // ── QR site validation: siteId from QR must match scheduling's siteId ─
+    if (qrSiteId && scheduling.siteId?.toString() !== qrSiteId) {
       return prepareErrorResponse(
-        req,
-        res,
-        "attendance.No_active_scheduling",
+        req, res,
+        "qr.Qr_site_does_not_match_schedule",
         StatusCodes.BAD_REQUEST
       );
     }
+
+    // Compute start/end of the current calendar day in the company's timezone
+    const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
+    const zone = resolveAttendanceZone(companyTz);
+    const startOfDay = moment.tz(nowUtc.valueOf(), zone).startOf("day").toDate();
+    const endOfDay = moment.tz(nowUtc.valueOf(), zone).endOf("day").toDate();
 
     // Check if user already has an active check-in
     const existingAttendance = await Attendance.findOne({
@@ -74,12 +126,7 @@ const checkIn = async (req: Request, res: Response) => {
     });
 
     if (existingAttendance) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Already_checked_in",
-        StatusCodes.BAD_REQUEST
-      );
+      return prepareErrorResponse(req, res, "attendance.Already_checked_in", StatusCodes.BAD_REQUEST);
     }
     const findCountry = await Country.findOne({
       name: { $regex: new RegExp(`^${country}$`, "i") },
@@ -100,6 +147,11 @@ const checkIn = async (req: Request, res: Response) => {
       checkIn: moment().utc().toDate(), // Use UTC time
       ipAddress,
       deviceInfo,
+      // Set checkInMethod and siteId when QR check-in
+      ...(qrSiteId && {
+        checkInMethod: "qr",
+        siteId: qrSiteId,
+      }),
       checkInLocation: {
         address: {
           fullAddress: address,
@@ -157,6 +209,7 @@ const checkOut = async (req: Request, res: Response) => {
   try {
     const {
       attendanceId,
+      qrKey, // optional — if provided, QR-based check-out validation runs
       deviceInfo,
       address,
       city,
@@ -169,9 +222,29 @@ const checkOut = async (req: Request, res: Response) => {
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
 
-    // Get current time in UTC
-    const startOfDay = moment().startOf("day").utc().toDate();
-    const endOfDay = moment().endOf("day").utc().toDate();
+    // ── QR Key validation (only when qrKey is provided) ───────────────────
+    let qrSiteId: string | null = null;
+    if (qrKey) {
+      // Step 1: Decode siteId from the qrKey (base64url part before ".")
+      const decodedSiteId = QRCodeService.decodeSiteIdFromQRKey(qrKey);
+      console.log("Decoded siteId from qrKey:", decodedSiteId);
+      if (!decodedSiteId) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      // Step 2: Verify qrKey exists in DB (not stale/regenerated)
+      const verification = await QRCodeService.verifyKey(qrKey);
+      if (!verification.valid) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      // Step 3: Tamper check — decoded siteId must match DB siteId
+      if (decodedSiteId !== verification.siteId) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      qrSiteId = verification.siteId!;
+    }
 
     // Find active attendance record
     const attendance = await Attendance.findOne({
@@ -190,7 +263,26 @@ const checkOut = async (req: Request, res: Response) => {
         StatusCodes.NOT_FOUND
       );
     }
-    const checkOutTime = moment().utc().toDate();
+
+    // Resolve company timezone from the scheduling linked to this attendance
+    const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId });
+    if (qrSiteId && scheduling?.siteId?.toString() !== qrSiteId) {
+      return prepareErrorResponse(
+        req, res,
+        "qr.Qr_site_does_not_match_schedule",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    const companyTz = scheduling
+      ? await getCompanyAttendanceTimezone(scheduling.companyId.toString())
+      : "UTC";
+    const zone = resolveAttendanceZone(companyTz);
+
+    const nowUtc = moment.utc();
+    const startOfDay = moment.tz(nowUtc.valueOf(), zone).startOf("day").toDate();
+    const endOfDay   = moment.tz(nowUtc.valueOf(), zone).endOf("day").toDate();
+
+    const checkOutTime = nowUtc.toDate();
 
     // If shift end time is before check-in time, add 24 hours to make it the next day
     if (checkOutTime < attendance.checkIn) {
@@ -257,6 +349,109 @@ const checkOut = async (req: Request, res: Response) => {
   }
 };
 
+// Upload selfie verification for active attendance
+const uploadSelfieVerification = async (req: Request, res: Response) => {
+  try {
+    const { attendanceId, selfieImage, latitude, longitude } = req.body;
+    const userId = req.user._id.toString();
+
+    const attendance = await Attendance.findOne({
+      _id: attendanceId,
+      userId,
+      isDeleted: 0,
+      autoCheckedOut: false,
+      checkOut: null,
+    });
+
+    if (!attendance) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "attendance.No_active_check_in",
+        StatusCodes.NOT_FOUND
+      );
+    }
+
+    const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId }).select("companyId siteId");
+    const site = scheduling?.siteId
+      ? await User.findOne({ _id: scheduling.siteId, isDeleted: 0 })
+          .select("location allowedRadius")
+          .lean()
+      : null;
+
+    const siteCoordinates = site?.location?.coordinates;
+    const siteAllowedRadius = site?.allowedRadius;
+    if (
+      !siteCoordinates ||
+      !Array.isArray(siteCoordinates) ||
+      siteCoordinates.length !== 2 ||
+      siteAllowedRadius === null ||
+      siteAllowedRadius === undefined
+    ) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "attendance.Site_location_or_allowed_radius_not_configured",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const siteLongitude = Number(siteCoordinates[0]);
+    const siteLatitude = Number(siteCoordinates[1]);
+    const distanceInKm = calculateDistanceInKm(
+      Number(latitude),
+      Number(longitude),
+      siteLatitude,
+      siteLongitude
+    );
+    if (distanceInKm > Number(siteAllowedRadius)) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "attendance.Not_in_site_location",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const companyTz = scheduling
+      ? await getCompanyAttendanceTimezone(scheduling.companyId.toString())
+      : "UTC";
+    const zone = resolveAttendanceZone(companyTz);
+    const nowUtc = moment.utc();
+    const capturedAtUtc = moment.tz(nowUtc.valueOf(), zone).utc().toDate();
+
+    const imageUrl = String(selfieImage).trim();
+
+    attendance.selfieVerifications = {
+      imageUrl,
+      latitude,
+      longitude,
+      capturedAt: capturedAtUtc,
+    } as any;
+
+    await attendance.save();
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.Selfie_verification_uploaded",
+      {
+        attendanceId: attendance._id,
+        latestSelfie: attendance.selfieVerifications,
+      }
+    );
+  } catch (error: any) {
+    console.error("Upload selfie verification error:", error);
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 // Manual attendance update (check-in/check-out)
 const manualAttendance = async (req: Request, res: Response) => {
   try {
@@ -285,9 +480,13 @@ const manualAttendance = async (req: Request, res: Response) => {
       );
     }
 
-    const now = moment().utc();
-    const startOfDay = moment(attendance.checkIn).startOf("day").utc().toDate();
-    const endOfDay = moment(attendance.checkIn).endOf("day").utc().toDate();
+    const now = moment.utc();
+
+    // Resolve company timezone for correct calendar-day boundaries
+    const companyTz = await getCompanyAttendanceTimezone(companyId.toString());
+    const zone = resolveAttendanceZone(companyTz);
+    const startOfDay = moment.tz(moment(attendance.checkIn).valueOf(), zone).startOf("day").toDate();
+    const endOfDay   = moment.tz(moment(attendance.checkIn).valueOf(), zone).endOf("day").toDate();
 
     // Verify guard belongs to company
     const guard = await User.findOne({
@@ -316,20 +515,19 @@ const manualAttendance = async (req: Request, res: Response) => {
       );
     }
 
-    // Helper: Parse time string into Date
-    const parseDateTime = (base: Date, timeStr: string) => {
+    // Helper: Parse time string into a UTC Date, interpreting date+time in the company's timezone
+    const parseDateTime = (dateStr: string, timeStr: string) => {
       const [hours, minutes] = timeStr.split(":").map(Number);
-      return moment(base)
+      return moment.tz(dateStr, zone)
         .set({ hour: hours, minute: minutes, second: 0, millisecond: 0 })
-        .utc()
         .toDate();
     };
 
-    const baseDate = date ? moment(date).utc().toDate() : moment().utc().toDate();
+    const baseDateStr = date ? moment(date).format("YYYY-MM-DD") : moment.tz(zone).format("YYYY-MM-DD");
 
     if (type === 1) {
       // Update check-in
-      const checkInTime = time ? parseDateTime(baseDate, time) : moment().utc().toDate();
+      const checkInTime = time ? parseDateTime(baseDateStr, time) : moment.utc().toDate();
 
       // If there's a check-out time, verify check-in is before check-out
       if (attendance.checkOut && checkInTime >= attendance.checkOut) {
@@ -395,24 +593,11 @@ const manualAttendance = async (req: Request, res: Response) => {
       );
     } else if (type === 2) {
       const checkInMoment = moment(attendance.checkIn).utc();
-      let checkOutTime = time ? parseDateTime(baseDate, time) : moment().utc().toDate();
+      let checkOutTime = time ? parseDateTime(baseDateStr, time) : moment.utc().toDate();
 
-      if (time) {
-        const [hours, minutes] = time.split(":").map(Number);
-
-        // Use baseDate (same date as check-in or provided date)
-        const localTime = moment(baseDate).set({
-          hour: hours,
-          minute: minutes,
-          second: 0,
-          millisecond: 0,
-        });
-
-        const isNextDay = localTime.isSameOrBefore(moment(attendance.checkIn));
-
-        if (isNextDay) {
-          checkOutTime = moment(checkOutTime).add(1, "day").toDate();
-        }
+      // If check-out is not after check-in, push it to the next day
+      if (checkOutTime <= attendance.checkIn) {
+        checkOutTime = moment(checkOutTime).add(1, "day").toDate();
       }
 
       // Verify check-out is after check-in
@@ -568,18 +753,16 @@ const createManualAttendance = async (req: Request, res: Response) => {
         StatusCodes.NOT_FOUND
       );
     }
-    const now = moment().utc();
+    const now = moment.utc();
 
-    // Create check-in datetime
+    // Resolve company timezone once — used for all datetime construction
+    const companyTz = await getCompanyAttendanceTimezone(companyId.toString());
+    const zone = resolveAttendanceZone(companyTz);
+
+    // Create check-in datetime: interpret the provided date+time in the company's timezone
     const [checkInHours, checkInMinutes] = checkInTime.split(":").map(Number);
-    const checkInDateTime = moment(date)
-      .set({
-        hour: checkInHours,
-        minute: checkInMinutes,
-        second: 0,
-        millisecond: 0,
-      })
-      .utc()
+    const checkInDateTime = moment.tz(date, zone)
+      .set({ hour: checkInHours, minute: checkInMinutes, second: 0, millisecond: 0 })
       .toDate();
 
     // Check if checkInDateTime is in the future
@@ -592,38 +775,23 @@ const createManualAttendance = async (req: Request, res: Response) => {
       );
     }
 
-    // Create check-out datetime
+    // Create check-out datetime: interpret in company timezone
     let checkOutDateTime = null;
     if (checkOutTime) {
       const [checkOutHours, checkOutMinutes] = checkOutTime.split(":").map(Number);
-      // Create base check-out time in UTC
-      checkOutDateTime = moment(date)
-        .set({
-          hour: checkOutHours,
-          minute: checkOutMinutes,
-          second: 0,
-          millisecond: 0,
-        })
-        .utc();
+      checkOutDateTime = moment.tz(date, zone)
+        .set({ hour: checkOutHours, minute: checkOutMinutes, second: 0, millisecond: 0 })
+        .toDate();
 
-      // Convert to Date object
-      checkOutDateTime = checkOutDateTime.toDate();
-
-      // Verify check-out is after check-in
+      // If check-out is not after check-in, push it to the next day
       if (checkOutDateTime <= checkInDateTime) {
         checkOutDateTime = moment(checkOutDateTime).add(1, "day").toDate();
-        // return prepareErrorResponse(
-        //   req,
-        //   res,
-        //   "attendance.Check_out_time_must_be_after_check_in",
-        //   StatusCodes.BAD_REQUEST
-        // );
       }
     }
 
-    // Convert to start and end of day for scheduling check
-    const startOfDay = moment(date).startOf("day").utc().toDate();
-    const endOfDay = moment(date).endOf("day").utc().toDate();
+    // Day boundaries in company timezone for the provided date
+    const startOfDay = moment.tz(date, zone).startOf("day").toDate();
+    const endOfDay   = moment.tz(date, zone).endOf("day").toDate();
 
     const dailyAttendance = await DailyAttendance.findOne({
       guardId: guardId,
@@ -1747,6 +1915,7 @@ export const deleteAttendance = async (req: Request, res: Response) => {
 export default {
   checkIn,
   checkOut,
+  uploadSelfieVerification,
   manualAttendance,
   createManualAttendance,
   getRunningAttendance,

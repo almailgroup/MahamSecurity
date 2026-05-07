@@ -119,10 +119,13 @@ export const getHolidaySetting = async (req: Request, res: Response) => {
       HolidaySetting.countDocuments(query),
     ]);
 
+    const attendanceTz = await getCompanyAttendanceTimezone(companyId);
+
     return await preparePaginationResponse(StatusCodes.OK, req, res, settings, {
       total,
       page: page || 1,
       limit: limit || total,
+      attendanceTimezone: attendanceTz,
     });
   } catch (error: any) {
     return await prepareErrorResponse(

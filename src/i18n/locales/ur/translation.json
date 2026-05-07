@@ -158,6 +158,19 @@
     "date_of_birth_invalid": "dateOfBirth کے لیے تاریخ کا غلط فارمیٹ",
     "guard_type_id_invalid": "غلط گارڈ ٹائپ آئی ڈی۔",
     "join_date_invalid": "JoinDate کے لیے تاریخ کی غلط شکل",
+    "latitude_invalid": "غلط عرض البلد۔",
+    "longitude_invalid": "غلط طول البلد۔",
+    "latitude_range": "عرض البلد -90 اور 90 کے درمیان ہونا چاہیے۔",
+    "longitude_range": "طول البلد -180 اور 180 کے درمیان ہونا چاہیے۔",
+    "allowed_radius_required": "اجازت شدہ رداس درکار ہے۔",
+    "allowed_radius_invalid": "اجازت شدہ رداس ایک درست نمبر ہونی چاہیے۔",
+    "allowed_radius_min": "اجازت شدہ رداس کم از کم 0.001 کلومیٹر ہونی چاہیے۔",
+    "allowed_radius_max": "اجازت شدہ رداس 100 کلومیٹر سے زیادہ نہیں ہو سکتی۔",
+    "latitude_longitude_both": "عرض البلد اور طول البلد دونیں دیں، یا دونوں خالی چھوڑیں۔",
+    "civil_id_min": "شہری شناختی نمبر کم از کم 10 حروف کا ہونا چاہیے۔",
+    "civil_id_max": "شہری شناختی نمبر 15 حروف سے زیادہ نہیں ہو سکتا۔",
+    "passport_number_min": "پاسپورٹ نمبر کم از کم 6 حروف کا ہونا چاہیے۔",
+    "passport_number_max": "پاسپورٹ نمبر 9 حروف سے زیادہ نہیں ہو سکتا۔",
     "weekoff_year_required": "سال درکار ہے۔",
     "weekoff_year_number": "سال ایک عدد ہونا چاہیے۔",
     "weekoff_date_invalid": "ہفتے کی چھٹی کی غلط تاریخ۔",
@@ -229,6 +242,7 @@
     "guard_type_string": "گارڈ کی قسم سٹرنگ ہونی چاہیے۔",
     "join_date_required": "شمولیت کی تاریخ درکار ہے۔",
     "join_date_must_be_future": "شمولیت کی تاریخ آج یا مستقبل کی تاریخ ہونی چاہیے۔",
+    "join_date_out_of_range": "شمولیت کی تاریخ 1 جنوری 1950 سے موجودہ سال مثنیٰ پانچ سال کی 31 دسمبر تک ہونی چاہیے۔",
     "dateOfBirth_required": "تاریخ پیدائش درکار ہے۔",
     "dateOfBirth_invalid": "تاریخ پیدائش ایک درست تاریخ ہونی چاہیے۔",
     "dateOfBirth_invalid_type": "تاریخ پیدائش ایک تار ہونا چاہیے۔",
@@ -273,7 +287,7 @@
     "companyName_max_length": "کمپنی کا نام 100 حروف سے زیادہ نہیں ہو سکتا۔",
     "description_required": "تفصیل درکار ہے۔",
     "description_max_length": "تفصیل 255 حروف سے زیادہ نہیں ہو سکتی۔",
-    "description_min_length": "تفصیل کم از کم 2 حروف کی ہونی چاہیے۔",
+    "description_min_length": "تفصیل کم از کم 10 حروف کی ہونی چاہیے۔",
     "id_required": "انسٹرکشن آئی ڈی درکار ہے۔",
     "checkIn_required": "چیک ان کی ضرورت ہے۔",
     "purpose_required": "مقصد مطلوب ہے۔",
@@ -627,6 +641,7 @@
   },
   "site": {
     "Site_created": "سائٹ کامیابی کے ساتھ بنائی گئی۔",
+    "Location_required": "عرض البلد اور طول البلد درکار ہیں۔",
     "Invalid_site_id": "غلط سائٹ آئی ڈی۔",
     "Site_not_found": "سائٹ نہیں ملی۔",
     "Site_fetched": "سائٹ کامیابی سے حاصل کر لی گئی۔",
@@ -791,7 +806,10 @@
     "Check_out_time_must_be_after_check_in": "چیک آؤٹ کا وقت چیک ان ٹائم کے بعد ہونا چاہیے۔",
     "Total_attendance_duration_cannot_exceed_24_hours": "افوہ! دن کے لیے ریکارڈ کردہ کام کا کل وقت 24 گھنٹے سے زیادہ ہے۔ براہ کرم اپنے چیک ان اور چیک آؤٹ کے اوقات کو چیک کریں۔",
     "Scheduling_not_started": "آپ مقررہ وقت سے پہلے چیک ان نہیں کر سکتے۔",
-    "Scheduling_not_update": "آپ مقررہ وقت سے پہلے حاضری کو اپ ڈیٹ نہیں کر سکتے۔"
+    "Scheduling_not_update": "آپ مقررہ وقت سے پہلے حاضری کو اپ ڈیٹ نہیں کر سکتے۔",
+    "Profile_image_required_before_checkin": "چیک اِن سے پہلے پروفائل تصویر اپ لوڈ کریں۔",
+    "Site_location_or_allowed_radius_not_configured": "سائٹ لوکیشن یا اجازت شدہ ریڈیئس کنفیگر نہیں ہے۔",
+    "Not_in_site_location": "آپ سائٹ لوکیشن میں نہیں ہیں۔"
   },
   "holidaySetting": {
     "Duplicate_in_request": "درخواست میں چھٹیوں کی نقل۔",
@@ -1075,5 +1093,16 @@
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"
+  },
+  "qr": {
+    "Invalid_or_tampered_qr_code": "QR کوڈ غلط یا چھیڑ چھاڑ شدہ ہے۔",
+    "Qr_site_does_not_match_schedule": "یہ QR کوڈ کسی اور سائٹ کا ہے۔ آپ کا شیڈول اس سائٹ سے متعلق نہیں ہے۔",
+    "No_active_schedule_found_for_this_site": "آج اس سائٹ کے لیے کوئی فعال شیڈول نہیں ملا۔",
+    "Active_checkin_exists": "پہلے سے ایک فعال چیک-ان موجود ہے۔ پہلے چیک-آؤٹ کریں۔",
+    "Checkin_already_recorded": "چیک-ان پہلے ہی درج ہو چکا ہے۔ دوبارہ اسکین کرنے سے پہلے انتظار کریں۔",
+    "No_active_qr_code": "اس سائٹ کے لیے کوئی QR کوڈ نہیں بنایا گیا۔",
+    "Qr_code_fetched": "QR کوڈ کامیابی سے حاصل کیا گیا۔",
+    "Qr_code_regenerated": "QR کوڈ کامیابی سے دوبارہ بنایا گیا۔",
+    "Qr_checkin_successful": "QR چیک-ان کامیابی سے ہو گیا۔"
   }
 }

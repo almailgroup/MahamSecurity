@@ -23,7 +23,7 @@ export function calendarDateKeyInZone(input: Date | string, zoneLike?: string | 
  * Wall-calendar YYYY-MM-DD from a date-only string, ISO/RFC string with offset (parseZone),
  * or Date#toString() output. Returns null if parseZone cannot read the input.
  */
-export function extractWallCalendarYmd(input: Date | string): string | null {
+/* export function extractWallCalendarYmd(input: Date | string): string | null {
   if (typeof input === "string") {
     const t = input.trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
@@ -35,6 +35,15 @@ export function extractWallCalendarYmd(input: Date | string): string | null {
     const pz = moment.parseZone(input.toString());
     if (pz.isValid()) return pz.format("YYYY-MM-DD");
   }
+  return null;
+} */
+export function extractWallCalendarYmd(input: Date | string): string | null {
+  if (typeof input !== "string") return null;
+  const t = input.trim();
+  if (!t) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  const pz = moment.parseZone(t, moment.ISO_8601, true);
+  if (pz.isValid()) return pz.format("YYYY-MM-DD");
   return null;
 }
 

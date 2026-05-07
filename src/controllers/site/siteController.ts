@@ -23,6 +23,20 @@ import { emitForceLogout } from "../../utils/helper/socketHelper";
 import countriesController from "../common/countriesController";
 import { sendEmailAndPwdUser } from "../../email";
 import { Company } from "../../models/companyModel";
+import QRCodeService from "../../services/qrCodeService";
+
+function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
+    if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
+        return null;
+    }
+    if (typeof latitude === "string" && latitude.trim() === "") return null;
+    if (typeof longitude === "string" && longitude.trim() === "") return null;
+    const lat = typeof latitude === "number" ? latitude : parseFloat(String(latitude).trim());
+    const lng = typeof longitude === "number" ? longitude : parseFloat(String(longitude).trim());
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { type: "Point", coordinates: [lng, lat] };
+}
 
 // Create site
 async function createSite(req: Request, res: Response) {
@@ -41,6 +55,10 @@ async function createSite(req: Request, res: Response) {
             countryId,
             stateId,
             cityId,
+            latitude,
+            longitude,
+            allowedRadius,
+            displayAddress,
         } = req.body;
 
         if (countryId) await countriesController.getCountryById(countryId);
@@ -48,7 +66,11 @@ async function createSite(req: Request, res: Response) {
         if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
 
         const hashedPassword = bcryptPassword(password);
-        // User creation payload
+        const geo = parseGeoPoint(latitude, longitude);
+        if (!geo) {
+            return throwError("site.Location_required", StatusCodes.BAD_REQUEST);
+        }
+        // User creation payload (allowedRadius stored in kilometers)
         const userPayload = {
             name,
             email,
@@ -59,16 +81,27 @@ async function createSite(req: Request, res: Response) {
             countryId,
             stateId: stateId || null,
             cityId: cityId || null,
-            // coordinates,
-            // location: { type: "Point", coordinates },
-            // address: { fullAddress: address, city, state, country, street, zipCode: zipcode, },
-            address: { fullAddress: address, city, state, country },
+            address: { fullAddress: address, city, state, country, displayAddress },
+            location: geo,
+            allowedRadius: typeof allowedRadius === "number" ? allowedRadius : Number(allowedRadius),
         };
         const findCmp: any = await Company.findOne({
             company: companyIdFromUser,
             isDeleted: 0,
         }).populate({ path: "company", select: "email" });
-        await User.create(userPayload);
+        const newSite = await User.create(userPayload);
+
+        // Auto-generate QR key for the new site and store it on the User document.
+        // Wrapped in try/catch so a QR generation failure never rolls back site creation.
+        try {
+            await QRCodeService.generateForSite(
+                newSite._id.toString(),
+                (req.user as UserPayload)._id.toString()
+            );
+        } catch (qrError: any) {
+            console.error(`[QRCodeService] Failed to generate QR key for site ${newSite._id}:`, qrError?.message);
+        }
+
         await sendEmailAndPwdUser(
             email,
             password,
@@ -125,6 +158,7 @@ async function getAllSites(req: Request, res: Response) {
                 { "address.state": searchRegex },
                 { "address.country": searchRegex },
                 { "address.street": searchRegex },
+                { "address.displayAddress": searchRegex },
             ];
         }
 
@@ -142,6 +176,8 @@ async function getAllSites(req: Request, res: Response) {
                                 mobile: 1,
                                 profileImage: 1,
                                 address: 1,
+                                location: 1,
+                                allowedRadius: 1,
                                 isActive: 1,
                                 createdAt: 1,
                                 updatedAt: 1,
@@ -205,6 +241,10 @@ async function getSiteById(req: Request, res: Response) {
             stateId: 1,
             cityId: 1,
             location: 1,
+            allowedRadius: 1,
+            qrKey: 1,
+            qrGeneratedAt: 1,
+            qrGeneratedBy: 1,
         });
 
         if (!site) {
@@ -238,6 +278,10 @@ async function updateSite(req: Request, res: Response) {
             countryId,
             stateId,
             cityId,
+            latitude,
+            longitude,
+            allowedRadius,
+            displayAddress,
         } = req.body;
 
         const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITES);
@@ -264,6 +308,7 @@ async function updateSite(req: Request, res: Response) {
         if (country !== undefined) addressFields.country = country;
         // if (street !== undefined) addressFields.street = street;
         // if (zipcode !== undefined) addressFields.zipCode = zipcode;
+        if (displayAddress !== undefined) addressFields.displayAddress = displayAddress;
 
         // Merge with existing address
         const mergedAddress = Object.keys(addressFields).length
@@ -282,6 +327,19 @@ async function updateSite(req: Request, res: Response) {
 
         updateData.stateId = stateId || null;
         updateData.cityId = cityId || null;
+
+        const geo = parseGeoPoint(latitude, longitude);
+        if (geo) {
+            updateData.location = geo;
+        }
+
+        if (allowedRadius !== undefined && allowedRadius !== null && allowedRadius !== "") {
+            const r =
+                typeof allowedRadius === "number" ? allowedRadius : parseFloat(String(allowedRadius).trim());
+            if (Number.isFinite(r)) {
+                updateData.allowedRadius = r;
+            }
+        }
 
         if (Object.keys(updateData).length) {
             await User.findByIdAndUpdate(siteId, { $set: updateData });
@@ -424,6 +482,55 @@ async function updateSiteStatus(req: Request, res: Response) {
     }
 }
 
+// Regenerate QR code key for a site (overwrites old key — old key immediately invalid)
+async function regenerateSiteQRCode(req: Request, res: Response) {
+    try {
+        const companyIdFromUser = await getCompanyId(req);
+        const { siteId } = req.body;
+
+        if (!siteId || !mongoose.Types.ObjectId.isValid(siteId)) {
+            return throwError("site.Invalid_site_id", StatusCodes.BAD_REQUEST);
+        }
+
+        const result = await QRCodeService.regenerateForSite(
+            siteId,
+            companyIdFromUser.toString(),
+            (req.user as UserPayload)._id.toString()
+        );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "qr.Qr_code_regenerated", result);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+// Self-service: site user generates/regenerates their own QR from the site settings panel
+async function generateMySiteQRCode(req: Request, res: Response) {
+    try {
+        const { _id: siteId } = req.user as UserPayload;
+
+        const result = await QRCodeService.regenerateForSite(
+            siteId.toString(),
+            // companyId not needed for self-service — skip the company check by passing the site's own companyId
+            undefined as any,
+            siteId.toString(),
+            true // selfService flag — skip companyId validation
+        );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "qr.Qr_code_regenerated", result);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
 export default {
     createSite,
     getAllSites,
@@ -431,4 +538,6 @@ export default {
     updateSite,
     deleteSite,
     updateSiteStatus,
+    regenerateSiteQRCode,
+    generateMySiteQRCode,
 };

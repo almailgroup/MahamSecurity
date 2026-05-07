@@ -88,6 +88,7 @@ export enum NotificationType {
   SUPPORT_TICKET_CLOSE = 12,
   LEAVE_APPLIED_ON_BEHALF = 13,
   COMPLAIN_ESCALATED = 14,
+  SELFIE_REMINDER = 14,
 }
 
 export enum TaskType {

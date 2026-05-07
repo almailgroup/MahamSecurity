@@ -340,6 +340,23 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.SELFIE_REMINDER: {
+      title = "Selfie Reminder";
+      body =
+        message ||
+        "Please upload your attendance image within 5 minutes. If not uploaded, the system will mark you absent automatically";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SELFIE_REMINDER,
+      });
+      break;
+    }
+
     default:
       console.warn("Unknown notification type:", notificationType);
       break;
