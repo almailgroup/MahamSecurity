@@ -9,6 +9,7 @@ import {
    getLocalizedPeriods,
    localizePeriod,
 } from "@/utils/numeralUtils";
+import { isRtlLanguage } from "@/i18n/settings";
 
 // Custom Time Input Component
 const TimeInput: FC<{
@@ -29,7 +30,7 @@ const TimeInput: FC<{
 
    const PICKER_HEIGHT = 320;
 
-   const isRTL = lng === "ar";
+   const isRTL = isRtlLanguage(lng);
 
    // Convert 24-hour time to 12-hour display format with Arabic numerals
    const convertTo12Hour = useCallback(

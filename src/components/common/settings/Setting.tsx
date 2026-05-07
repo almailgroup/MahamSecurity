@@ -12,6 +12,7 @@ import { AuthStoreProps } from "@/context/createAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { isRtlLanguage } from "@/i18n/settings";
 
 const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const useStore = useAuthStore();
@@ -69,7 +70,7 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         <Tabs value={activeTab} onValueChange={handleTabChange}>
             <div
                 className={cn("grid grid-cols-1 lg:grid-cols-3 gap-y-4 lg:gap-4 xl:gap-6")}
-                dir={lng === "ar" ? "rtl" : "ltr"}
+                dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
             >
                 <Card className="col-span-1">
                     <CardContent>

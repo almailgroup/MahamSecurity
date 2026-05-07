@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { DropdownMenuArrow } from "@radix-ui/react-dropdown-menu";
+import { isRtlLanguage } from "@/i18n/settings";
 
 type Submenu = {
   href: string;
@@ -72,8 +73,8 @@ export function CollapseMenuButton({
             active ? "text-white bg-primary" : ""
           )}
         >
-          <div className={cn("w-full items-center flex justify-between", lang === "ar" ? "flex-row-reverse" : "")}>
-            <div className={cn("flex items-center gap-3", lang === "ar" ? "flex-row-reverse" : "")}>
+          <div className={cn("w-full items-center flex justify-between", isRtlLanguage(lang) ? "flex-row-reverse" : "")}>
+            <div className={cn("flex items-center gap-3", isRtlLanguage(lang) ? "flex-row-reverse" : "")}>
               {icon && <span className="">{icon}</span>}
               <p
                 className={cn(
@@ -104,7 +105,7 @@ export function CollapseMenuButton({
                 className={cn(
                   "w-full justify-start h-10 mb-1 text-white/80 hover:text-white bg-opacity-30 hover:bg-primary/30",
                   active ? "text-white" : "",
-                  lang === "ar" ? "flex-row-reverse" : ""
+                  isRtlLanguage(lang) ? "flex-row-reverse" : ""
                 )}
                 asChild
               >
@@ -174,7 +175,7 @@ export function CollapseMenuButton({
         </Tooltip>
       </TooltipProvider>
       <DropdownMenuContent side="right" sideOffset={25} align="start">
-        <DropdownMenuLabel className={cn("max-w-[190px] truncate", lang === "ar" ? "text-right" : "text-left")}>
+        <DropdownMenuLabel className={cn("max-w-[190px] truncate", isRtlLanguage(lang) ? "text-right" : "text-left")}>
           {label}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

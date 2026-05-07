@@ -9,6 +9,7 @@ import "react-day-picker/dist/style.css";
 import classNames from "react-day-picker/style.module.css";
 import moment from "moment";
 import { enUS, ar } from "date-fns/locale";
+import { isRtlLanguage } from "@/i18n/settings";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -38,10 +39,11 @@ export function SingleDatePicker({
    const params = useParams() as { lng: string; webUser: string };
    const { lng, webUser } = params;
    const { t } = useTranslation(lng, "validations");
-   const isRTL = lng === "ar";
+   const isRTL = isRtlLanguage(lng);
 
    // Get the appropriate locale for date-fns
    const locale = useMemo(() => {
+      // date-fns has no `ur` export in this version; use enUS for Urdu UI.
       return lng === "ar" ? ar : enUS;
    }, [lng]);
 
@@ -250,7 +252,7 @@ export function SingleDatePicker({
       const endYear = maxDate ? maxDate.getFullYear() : currentYear + 10;
 
       const years = [];
-      const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US", {
+      const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : lng === "ur" ? "ur-PK" : "en-US", {
          useGrouping: false,
       });
 
@@ -279,7 +281,7 @@ export function SingleDatePicker({
    const formatters = useMemo(
       () => ({
          formatDay: (day: Date) => {
-            const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US");
+            const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : lng === "ur" ? "ur-PK" : "en-US");
             return formatter.format(day.getDate());
          },
          formatWeekdayName: (day: Date) => {

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { format } from "date-fns";
 import { ar, enUS } from "date-fns/locale";
+import { isRtlLanguage } from "@/i18n/settings";
 import {
   Dialog,
   DialogContent,
@@ -41,6 +42,7 @@ export type WeekoffDatesFieldProps = {
 export function WeekoffDatesField({ value, onChange, t }: WeekoffDatesFieldProps) {
   const params = useParams() as { lng?: string };
   const lng = params?.lng ?? "en";
+  // date-fns has no Urdu (ur) locale in this version; English month names for ur.
   const locale = lng === "ar" ? ar : enUS;
 
   const monthLabels = useMemo(
@@ -133,7 +135,7 @@ export function WeekoffDatesField({ value, onChange, t }: WeekoffDatesFieldProps
             >
               <span
                 className={cn("text-foreground", lng !== "ar" && "tabular-nums")}
-                dir={lng === "ar" ? "rtl" : "ltr"}
+                dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
               >
                 {formatIsoDateDisplay(iso, lng)}
               </span>
@@ -160,7 +162,7 @@ export function WeekoffDatesField({ value, onChange, t }: WeekoffDatesFieldProps
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          dir={lng === "ar" ? "rtl" : "ltr"}
+          dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
           className="max-w-[min(96vw,1100px)] max-h-[90vh] overflow-y-auto gap-0 p-0"
         >
           <DialogHeader className="p-6 pb-2 space-y-4 border-b border-border">

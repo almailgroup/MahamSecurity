@@ -26,6 +26,7 @@ import { SocketContext } from "@/context/SocketProvider";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
+import { isRtlLanguage } from "@/i18n/settings";
 
 type userMenuProps = {};
 
@@ -139,7 +140,7 @@ const UserMenu = ({ }: userMenuProps) => {
 
       <DropdownMenuContent
         className="w-56 border-0 dark:border dark:border-primary/20 shadow-md bg-card dark:bg-sidebar"
-        align={lng === "ar" ? "start" : "end"}
+        align={isRtlLanguage(lng) ? "start" : "end"}
         forceMount
       >
         <DropdownMenuLabel className="font-normal">

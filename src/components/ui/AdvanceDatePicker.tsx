@@ -11,6 +11,7 @@ import classNames from "react-day-picker/style.module.css";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { enUS, ar } from "date-fns/locale";
+import { isRtlLanguage } from "@/i18n/settings";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
@@ -37,7 +38,7 @@ export function AdvanceDatePicker({
    const params = useParams() as { lng: string; webUser: string };
    const { lng } = params;
    const { t } = useTranslation(lng, "validations");
-   const isRTL = lng === "ar";
+   const isRTL = isRtlLanguage(lng);
 
    // Get the appropriate locale for date-fns
    const locale = useMemo(() => {
@@ -392,7 +393,7 @@ export function AdvanceDatePicker({
       const endYear = maxDate ? maxDate.getFullYear() : currentYear + 10;
 
       const years = [];
-      const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US", {
+      const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : lng === "ur" ? "ur-PK" : "en-US", {
          useGrouping: false,
       });
 
@@ -407,7 +408,7 @@ export function AdvanceDatePicker({
    const formatters = useMemo(
       () => ({
          formatDay: (day: Date) => {
-            const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US");
+            const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : lng === "ur" ? "ur-PK" : "en-US");
             return formatter.format(day.getDate());
          },
          formatWeekdayName: (day: Date) => {

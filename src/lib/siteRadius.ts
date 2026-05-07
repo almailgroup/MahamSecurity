@@ -50,7 +50,7 @@ export function storedKmToInputString(km: unknown): string {
 }
 
 /**
- * Form km input → meters for `SiteLocationPicker` / Leaflet Circle only.
+ * Form km input → meters for `SiteLocationPicker` (Google Maps circle preview).
  */
 export function kmInputToMetersForMapPreview(kmInput: unknown): number {
     const raw = String(kmInput ?? "").trim();

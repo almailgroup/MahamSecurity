@@ -11,6 +11,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import { isRtlLanguage } from "@/i18n/settings";
 
 export const languages = [
     { code: "en", title: "English", flag: "/public/assets/images/flags/en-flag.svg" },
@@ -29,10 +30,8 @@ const LanguageDropdown = ({ currentLang, onLanguageChange }: LanguageDropdownPro
     const params = useParams() as { lng: string; webUser: string };
     const { lng, webUser } = params;
     const { t } = useTranslation(lng, "validations");
-    const isRtlLanguage = currentLang === "ar" || currentLang === "ur";
-
     return (
-        <div className={`absolute top-5 ${isRtlLanguage ? "left-5" : "right-5"}`}>
+        <div className={`absolute top-5 ${isRtlLanguage(currentLang) ? "left-5" : "right-5"}`}>
             <DropdownMenu>
                 <TooltipProvider disableHoverableContent>
                     <Tooltip delayDuration={100}>
@@ -49,7 +48,7 @@ const LanguageDropdown = ({ currentLang, onLanguageChange }: LanguageDropdownPro
 
                 <DropdownMenuContent
                     className="w-44 border-0 shadow-lg bg-card rounded-lg p-2"
-                    align={isRtlLanguage ? "start" : "end"}
+                    align={isRtlLanguage(currentLang) ? "start" : "end"}
                     forceMount
                 >
                     <DropdownMenuGroup>

@@ -24,6 +24,7 @@ import { useRouter } from "next/navigation";
 import { SocketContext } from "@/context/SocketProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { isRtlLanguage } from "@/i18n/settings";
 
 export function formatTime(dateString: string) {
   const date = new Date(dateString);
@@ -129,7 +130,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
             )}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-[320px]" align={lng === "ar" ? "start" : "end"}>
+        <DropdownMenuContent className="w-[320px]" align={isRtlLanguage(lng) ? "start" : "end"}>
           <DropdownMenuLabel>{t("notification.title")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {isNotificationsLoading ? (
@@ -164,7 +165,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
                             <div className="overflow-hidden flex-1">
                               <h5
                                 className="text-xs mb-1 leading-[1.6] truncate rtl:!text-right"
-                                dir={lng === "ar" ? "rtl" : "ltr"}
+                                dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
                               >
                                 <NotificationDescription
                                   notification={notification}
