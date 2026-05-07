@@ -1387,7 +1387,7 @@
     "pending": "زیر التواء",
     "in_progress": "جاری ہے۔",
     "resolved": "حل ہو گیا۔",
-    "closed": "بند",
+    "escalated": "اعلیٰ سطح پر بھیجا گیا",
     "unknown": "نامعلوم",
     "reply": "جواب دیں۔",
     "add_complain": "شکایت شامل کریں۔",
@@ -1443,7 +1443,7 @@
     "pending": "زیر التواء",
     "in_progress": "جاری ہے۔",
     "resolved": "حل ہو گیا۔",
-    "closed": "بند"
+    "escalated": "اعلیٰ سطح پر بھیجا گیا"
   },
   "support_ticket_status": {
     "close": "بند",

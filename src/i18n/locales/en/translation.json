@@ -1387,7 +1387,7 @@
     "pending": "Pending",
     "in_progress": "In Progress",
     "resolved": "Resolved",
-    "closed": "Closed",
+    "escalated": "Escalated",
     "unknown": "Unknown",
     "reply": "Reply",
     "add_complain": "Add Complain",
@@ -1443,7 +1443,7 @@
     "pending": "Pending",
     "in_progress": "In Progress",
     "resolved": "Resolved",
-    "closed": "Closed"
+    "escalated": "Escalated"
   },
   "support_ticket_status": {
     "close": "Close",

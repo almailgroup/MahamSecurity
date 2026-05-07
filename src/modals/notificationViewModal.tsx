@@ -30,7 +30,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       1: t("complaint_status.pending"),
       2: t("complaint_status.in_progress"),
       3: t("complaint_status.resolved"),
-      4: t("complaint_status.closed"),
+      4: t("complaint_status.escalated"),
    };
 
    const SupportTicketStatusMap: Record<number, string> = {

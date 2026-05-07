@@ -321,7 +321,6 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                                        <SelectItem value="1">{t("complain.pending")}</SelectItem>
                                        <SelectItem value="2">{t("complain.in_progress")}</SelectItem>
                                        <SelectItem value="3">{t("complain.resolved")}</SelectItem>
-                                       <SelectItem value="4">{t("complain.closed")}</SelectItem>
                                     </SelectGroup>
                                  </SelectContent>
                               </Select>

@@ -205,7 +205,7 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                     1: { label: t("complain.pending"), variant: "lightWarning" },
                     2: { label: t("complain.in_progress"), variant: "lightPrimary" },
                     3: { label: t("complain.resolved"), variant: "lightSuccess" },
-                    4: { label: t("complain.closed"), variant: "lightDanger" },
+                    4: { label: t("complain.escalated"), variant: "lightDanger" },
                 };
                 const statusInfo: any = statusMap[data?.status] || { label: t("complain.unknown"), variant: "light" };
                 return (
@@ -382,7 +382,7 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                     <SelectItem value="1">{t("complain.pending")}</SelectItem>
                                     <SelectItem value="2">{t("complain.in_progress")}</SelectItem>
                                     <SelectItem value="3">{t("complain.resolved")}</SelectItem>
-                                    <SelectItem value="4">{t("complain.closed")}</SelectItem>
+                                    <SelectItem value="4">{t("complain.escalated")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>

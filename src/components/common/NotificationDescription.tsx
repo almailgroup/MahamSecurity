@@ -17,7 +17,7 @@ const complainStatusMap: Record<number, string> = {
   1: "Pending",
   2: "In Progress",
   3: "Resolved",
-  4: "Closed",
+  4: "Escalated",
 };
 
 interface NotificationDescriptionProps {

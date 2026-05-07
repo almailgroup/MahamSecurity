@@ -1387,7 +1387,7 @@
     "pending": "लंबित",
     "in_progress": "प्रगति पर है",
     "resolved": "हल किया",
-    "closed": "बंद किया हुआ",
+    "escalated": "एस्केलेट किया गया",
     "unknown": "अज्ञात",
     "reply": "जवाब",
     "add_complain": "शिकायत जोड़ें",
@@ -1443,7 +1443,7 @@
     "pending": "लंबित",
     "in_progress": "प्रगति पर है",
     "resolved": "हल किया",
-    "closed": "बंद किया हुआ"
+    "escalated": "एस्केलेट किया गया"
   },
   "support_ticket_status": {
     "close": "बंद करना",
