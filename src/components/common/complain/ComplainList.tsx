@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit, EyeIcon, Plus, Reply, Trash2 } from "lucide-react";
+import { Edit, EyeIcon, History, Plus, Reply, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
@@ -18,6 +18,7 @@ import { UserType } from "@/actions/clientCommon";
 import { complainListApi, ComplainPayload, deleteComplain, replyComplainStatus } from "@/actions/complainAction";
 import ComplainModal from "@/modals/ComplainModal";
 import ComplainReplayModal from "@/modals/ComplainReplayModal";
+import ComplainHistoryModal from "@/modals/ComplainHistoryModal";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
@@ -34,6 +35,8 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const router = useRouter();
     const [openReplyModal, setOpenReplyModal] = useState(false);
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
+    const [openHistoryModal, setOpenHistoryModal] = useState(false);
+    const [historyContextRow, setHistoryContextRow] = useState<ComplainPayload | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -114,6 +117,16 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
 
     const handleViewData = (data: ComplainPayload) => {
         router.push(`complain/details?id=${data?._id}`);
+    };
+
+    const handleOpenHistory = (data: ComplainPayload) => {
+        setHistoryContextRow(data);
+        setOpenHistoryModal(true);
+    };
+
+    const handleHistoryModalClose = () => {
+        setOpenHistoryModal(false);
+        setHistoryContextRow(null);
     };
 
     const handleEditReplyData = (data: ComplainPayload) => {
@@ -328,7 +341,6 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 id: "actions",
                 header: t("general_module.action"),
                 cell: ({ row }) => {
-                    const data = row.original;
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
@@ -347,6 +359,25 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                             </TooltipTrigger>
                                             <TooltipContent>
                                                 <p>{t("general_module.view")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        (permissions.includes("complaint_view_details") ||
+                                            permissions.includes("complaint_reply")))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightSecondary"
+                                                    onClick={() => handleOpenHistory(row.original)}
+                                                >
+                                                    <History size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("complain.history_title")}</p>
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
@@ -398,7 +429,6 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 id: "actions",
                 header: t("general_module.action"),
                 cell: ({ row }) => {
-                    const data = row.original;
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
@@ -414,6 +444,20 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                     </TooltipTrigger>
                                     <TooltipContent>
                                         <p>{t("general_module.view")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightSecondary"
+                                            onClick={() => handleOpenHistory(row.original)}
+                                        >
+                                            <History size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("complain.history_title")}</p>
                                     </TooltipContent>
                                 </Tooltip>
                                 <Tooltip>
@@ -530,6 +574,16 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
 
             {openReplyModal && (
                 <ComplainReplayModal open={openReplyModal} close={handleReplayModalClose} editData={editReplyData} t={t} />
+            )}
+
+            {openHistoryModal && historyContextRow && (
+                <ComplainHistoryModal
+                    open={openHistoryModal}
+                    close={handleHistoryModalClose}
+                    complainId={historyContextRow._id}
+                    complainSubject={historyContextRow.subject ?? ""}
+                    t={t}
+                />
             )}
         </>
     );

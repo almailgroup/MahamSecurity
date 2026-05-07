@@ -1403,7 +1403,34 @@
     "change_status_title": "स्थिति बदलें",
     "change_status_text": "क्या आप वाकई स्थिति बदलना चाहते हैं?",
     "change_status_success": "शिकायत की स्थिति सफलतापूर्वक अपडेट कर दी गई है",
-    "select_new_status": "नई स्थिति चुनें"
+    "select_new_status": "नई स्थिति चुनें",
+    "history_title": "शिकायत इतिहास",
+    "history_empty": "अभी कोई इतिहास प्रविष्टि नहीं है।",
+    "history_action_by": "क्रिया कर्ता",
+    "history_assigned_to": "सौंपा गया",
+    "history_status_change": "स्थिति",
+    "history_placeholder": "—",
+    "history_load_failed": "शिकायत इतिहास लोड करने में विफल। कृपया पुनः प्रयास करें।",
+    "history_action": {
+      "complaint_created": "शिकायत बनाई गई",
+      "complaint_updated": "शिकायत अपडेट की गई",
+      "complaint_deleted": "शिकायत हटाई गई",
+      "status_changed": "स्थिति बदली गई",
+      "reply_added": "उत्तर जोड़ा गया",
+      "reply_and_status_changed": "उत्तर जोड़ा गया और स्थिति बदली गई",
+      "auto_escalated_to_company": "स्वतः कंपनी को अग्रेषित"
+    },
+    "history_sentence": {
+      "complaint_created": "शिकायत दर्ज की गई और समीक्षा की प्रतीक्षा में है।",
+      "complaint_created_with_assignee": "शिकायत दर्ज की गई और समीक्षा के लिए {{name}} को सौंपी गई।",
+      "complaint_updated": "शिकायत के विवरण अपडेट किए गए।",
+      "complaint_deleted": "शिकायत हटा दी गई।",
+      "status_changed": "स्थिति {{from}} से {{to}} में बदली गई।",
+      "reassigned": "शिकायत को {{name}} को पुनः सौंपा गया।",
+      "reply_added": "एक नया उत्तर जोड़ा गया।",
+      "reply_and_status_changed": "एक उत्तर जोड़ा गया और स्थिति {{from}} से {{to}} में बदल दी गई।",
+      "auto_escalated_to_company": "शिकायत स्वतः कंपनी को अग्रेषित कर दी गई।"
+    }
   },
   "package": {
     "package": "पैकेट",

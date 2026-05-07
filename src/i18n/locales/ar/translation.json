@@ -1402,7 +1402,34 @@
     "change_status_title": "تغيير الحالة",
     "change_status_text": "هل أنت متأكد أنك تريد تغيير الحالة؟",
     "change_status_success": "تم تحديث حالة الشكوى بنجاح",
-    "select_new_status": "اختر الحالة الجديدة"
+    "select_new_status": "اختر الحالة الجديدة",
+    "history_title": "سجل الشكوى",
+    "history_empty": "لا توجد إدخالات في السجل بعد.",
+    "history_action_by": "تم الإجراء بواسطة",
+    "history_assigned_to": "مُسند إلى",
+    "history_status_change": "الحالة",
+    "history_placeholder": "—",
+    "history_load_failed": "فشل تحميل سجل الشكوى. يرجى المحاولة مرة أخرى.",
+    "history_action": {
+      "complaint_created": "تم إنشاء الشكوى",
+      "complaint_updated": "تم تحديث الشكوى",
+      "complaint_deleted": "تم حذف الشكوى",
+      "status_changed": "تم تغيير الحالة",
+      "reply_added": "تمت إضافة رد",
+      "reply_and_status_changed": "تمت إضافة رد وتغيير الحالة",
+      "auto_escalated_to_company": "تم التصعيد التلقائي إلى الشركة"
+    },
+    "history_sentence": {
+      "complaint_created": "تم تقديم الشكوى وهي في انتظار المراجعة.",
+      "complaint_created_with_assignee": "تم تقديم الشكوى وتم إسنادها إلى {{name}} للمراجعة.",
+      "complaint_updated": "تم تحديث تفاصيل الشكوى.",
+      "complaint_deleted": "تم حذف الشكوى.",
+      "status_changed": "تم تغيير الحالة من {{from}} إلى {{to}}.",
+      "reassigned": "تمت إعادة إسناد الشكوى إلى {{name}}.",
+      "reply_added": "تمت إضافة رد جديد.",
+      "reply_and_status_changed": "تمت إضافة رد وتم تغيير الحالة من {{from}} إلى {{to}}.",
+      "auto_escalated_to_company": "تم تصعيد الشكوى تلقائيًا إلى الشركة."
+    }
   },
   "package": {
     "package": "الباقة",

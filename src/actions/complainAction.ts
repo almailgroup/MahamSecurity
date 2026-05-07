@@ -30,6 +30,15 @@ export interface Document {
     thumbnail: string | null;
 }
 
+export interface ComplainHistoryItem {
+    actionBy: { user: string | null; userType: number | null; name: string | null };
+    actionAssign: { user: string | null; userType: number | null; name: string | null };
+    fromStatus: number | null;
+    toStatus: number | null;
+    action: string;
+    createdAt: string;
+}
+
 export interface ComplainPayload {
     _id: string;
     subject: string;
@@ -41,6 +50,7 @@ export interface ComplainPayload {
     user: User;
     documents: Document[];
     replyDocuments: Document[];
+    history?: ComplainHistoryItem[];
 }
 
 interface ComplainListPayload {
