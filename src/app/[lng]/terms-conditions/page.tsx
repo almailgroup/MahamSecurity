@@ -6,6 +6,7 @@ import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { useQuery } from "react-query";
+import { isRtlLanguage } from "@/i18n/settings";
 
 const PrivacyPolicy = () => {
   const params = useParams() as { lng: string; webUser: string };
@@ -33,7 +34,7 @@ const PrivacyPolicy = () => {
       ?.split("=")[1];
 
     const lang: any = lng || preferredLang;
-    document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    document.documentElement.setAttribute("dir", isRtlLanguage(lang) ? "rtl" : "ltr");
     document.documentElement.setAttribute("lang", lang);
   }, []);
 

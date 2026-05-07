@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { isRtlLanguage } from "@/i18n/settings";
 import { useParams } from "next/navigation";
 import { FC } from "react";
 import { PhoneInput as PhoneInputMain } from "react-international-phone";
@@ -62,7 +63,7 @@ const PhoneInput: FC<PhoneInputProps> = ({
          defaultCountry="in"
          inputClassName={cn(
             "text-dark dark:!text-white !font-medium !flex-grow !border !border-border !h-[40px] !rounded-md flex items-center relative !bg-background dark:!bg-secondary border-border rtl:text-right",
-            lng === "ar" ? "!pe-16" : "!ps-16"
+            isRtlLanguage(lng) ? "!pe-16" : "!ps-16"
          )}
          countrySelectorStyleProps={{
             buttonClassName:

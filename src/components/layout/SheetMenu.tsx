@@ -6,6 +6,7 @@ import { Menu } from "@/components/layout/Menu";
 import MainLogo from "../icons/mainLogo";
 import { useParams } from "next/navigation";
 import { useGlobalContext } from "@/providers/GlobalContextProvider";
+import { isRtlLanguage } from "@/i18n/settings";
 
 type SheetMenuProps = {};
 
@@ -25,7 +26,7 @@ const SheetMenu = ({ }: SheetMenuProps) => {
       </SheetTrigger>
       <SheetContent
         className="sm:w-72 px-3 h-full flex flex-col bg-sidebar dark:bg-card text-white"
-        side={lng === "ar" ? "right" : "left"}
+        side={isRtlLanguage(lng) ? "right" : "left"}
       >
         <SheetHeader>
           <Button className="flex justify-center items-center pb-2 pt-1" variant="link" asChild>
