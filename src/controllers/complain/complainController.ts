@@ -8,7 +8,7 @@ import { Request, Response } from "express";
 import type { HydratedDocument } from "mongoose";
 import { complain, type complainModelDoc } from "../../models/complainModel";
 import { UserPayload } from "../../utils/interface/user";
-import { ComplainStatus, UserType } from "../../utils/enum";
+import { ComplainHistoryAction, ComplainStatus, UserType } from "../../utils/enum";
 import { Document } from "../../models/documentModel";
 import { UserDocumentType } from "../../models/documentModel";
 import mongoose from "mongoose";
@@ -18,10 +18,14 @@ import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import {
     sendComplainNotification,
+    sendComplainReplyAndStatusUpdateNotification,
+    sendComplainReplyNotification,
     sendComplainStatusUpdateNotification,
 } from "../../utils/helper/notificationHelper";
 import { isPermission } from "../../middlewares/userPermission";
 import { generateNextComplainNumber } from "../../utils/helper/complainSequenceHelper";
+import { ComplainHistory } from "../../models/complainHistoryModel";
+import { addComplainAuditLog } from "../../utils/helper/complainHistoryHelper";
 
 export const createComplain = async (req: Request, res: Response) => {
     try {
@@ -29,6 +33,8 @@ export const createComplain = async (req: Request, res: Response) => {
         const trimmedSubject = subject?.trim?.();
         const trimmedDescription = description?.trim?.();
         const { _id: userId, userType } = req.user as UserPayload;
+        console.log(req.user);
+        
 
         let assignTo: mongoose.Types.ObjectId | null = null;
         let assignType: number | null = null;
@@ -40,17 +46,20 @@ export const createComplain = async (req: Request, res: Response) => {
                     isDeleted: 0,
                 }).select("_id userType");
 
-                if (assignedUser) {
+                if (
+                    assignedUser &&
+                    (assignedUser.userType === UserType.COMPANY ||
+                        assignedUser.userType === UserType.SUPERVISOR)
+                ) {
                     assignTo = new mongoose.Types.ObjectId(String(assignedUser._id));
-                    if (assignedUser.userType === UserType.COMPANY) assignType = 1;
-                    if (assignedUser.userType === UserType.SUPERVISOR) assignType = 2;
+                    assignType = assignedUser.userType;
                 }
             }
         } else if (userType === UserType.SITES) {
             const siteUser = await User.findOne({ _id: userId, isDeleted: 0 }).select("companyId");
             if (siteUser?.companyId) {
                 assignTo = new mongoose.Types.ObjectId(String(siteUser.companyId));
-                assignType = 1;
+                assignType = UserType.COMPANY;
             }
         }
 
@@ -61,7 +70,7 @@ export const createComplain = async (req: Request, res: Response) => {
                 complainData = await complain.create({
                     userId,
                     complainNumber,
-                    assignTo,
+                    assignTo: assignTo as any,
                     assignType,
                     subject: trimmedSubject,
                     description: trimmedDescription,
@@ -82,6 +91,20 @@ export const createComplain = async (req: Request, res: Response) => {
                 StatusCodes.INTERNAL_SERVER_ERROR
             );
         }
+
+        await addComplainAuditLog({
+            complainId: complainData._id,
+            actionBy: { user: userId, userType },
+            actionAssign: complainData.assignTo
+                ? {
+                      user: complainData.assignTo as any,
+                      userType: complainData.assignType ?? null,
+                  }
+                : { user: null, userType: null },
+            fromStatus: null,
+            toStatus: complainData.status || ComplainStatus.PENDING,
+            action: ComplainHistoryAction.COMPLAINT_CREATED,
+        });
 
         // Upload attached documents if any
         if (Array.isArray(complainDocument) && complainDocument.length > 0) {
@@ -216,10 +239,10 @@ export const getComplain = async (req: Request, res: Response) => {
         }
         const hasTypeParam = type !== undefined && type !== null && type !== "";
         if (!hasTypeParam) {
-            matchStage.assignType = 1;
+            matchStage.assignType = UserType.COMPANY;
         } else {
             const parsedType = Number(type);
-            if (![1, 2].includes(parsedType)) {
+            if (![UserType.COMPANY, UserType.SUPERVISOR].includes(parsedType)) {
                 return await preparePaginationResponse(StatusCodes.OK, req, res, [], {
                     total: 0,
                     page: page || 1,
@@ -417,8 +440,11 @@ export const updateComplain = async (req: Request, res: Response) => {
             }
         }
 
-        // Check if complaint can be updated (not resolved/closed)
-        if (existingComplain.status === 3 || existingComplain.status === 4) {
+        // Check if complaint can be updated (not resolved/escalated)
+        if (
+            existingComplain.status === ComplainStatus.RESOLVED ||
+            existingComplain.status === ComplainStatus.ESCALATE
+        ) {
             return await prepareErrorResponse(
                 req,
                 res,
@@ -514,6 +540,20 @@ export const updateComplain = async (req: Request, res: Response) => {
             );
         }
 
+        await addComplainAuditLog({
+            complainId,
+            actionBy: { user: userId, userType },
+            actionAssign: existingComplain.assignTo
+                ? {
+                      user: existingComplain.assignTo as any,
+                      userType: existingComplain.assignType ?? null,
+                  }
+                : { user: null, userType: null },
+            fromStatus: existingComplain.status ?? ComplainStatus.PENDING,
+            toStatus: existingComplain.status ?? ComplainStatus.PENDING,
+            action: ComplainHistoryAction.COMPLAINT_UPDATED,
+        });
+
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
@@ -595,8 +635,11 @@ export const deleteComplain = async (req: Request, res: Response) => {
             );
         }
 
-        // Check if complaint can be deleted (not resolved/closed)
-        if (existingComplain.status === 3 || existingComplain.status === 4) {
+        // Check if complaint can be deleted (not resolved/escalated)
+        if (
+            existingComplain.status === ComplainStatus.RESOLVED ||
+            existingComplain.status === ComplainStatus.ESCALATE
+        ) {
             return await prepareErrorResponse(
                 req,
                 res,
@@ -606,6 +649,20 @@ export const deleteComplain = async (req: Request, res: Response) => {
         }
 
         // Soft delete the complaint
+        await addComplainAuditLog({
+            complainId,
+            actionBy: { user: userId, userType },
+            actionAssign: existingComplain.assignTo
+                ? {
+                      user: existingComplain.assignTo as any,
+                      userType: existingComplain.assignType ?? null,
+                  }
+                : { user: null, userType: null },
+            fromStatus: existingComplain.status ?? ComplainStatus.PENDING,
+            toStatus: existingComplain.status ?? ComplainStatus.PENDING,
+            action: ComplainHistoryAction.COMPLAINT_DELETED,
+        });
+
         await complain.findByIdAndUpdate(complainId, { $set: { isDeleted: 1 } });
 
         // Remove associated documents (soft delete)
@@ -683,6 +740,18 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
 
         // Validate and prepare update
         const newStatus = Number(status);
+
+        // ESCALATE status (4) is reserved for the auto-escalation cron job
+        // and cannot be set manually from any client.
+        if (newStatus === ComplainStatus.ESCALATE) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.status_invalid",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
         const updateData: Partial<typeof existingComplain> = { status: newStatus };
 
         if (reply) {
@@ -690,12 +759,11 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
         }
 
         const previousStatus = existingComplain.status;
-        const becomesResolvedOrClosed =
+        const becomesResolved =
             previousStatus !== ComplainStatus.RESOLVED &&
-            previousStatus !== ComplainStatus.CLOSED &&
-            (newStatus === ComplainStatus.RESOLVED || newStatus === ComplainStatus.CLOSED);
+            newStatus === ComplainStatus.RESOLVED;
 
-        if (becomesResolvedOrClosed) {
+        if (becomesResolved) {
             (updateData as any).resolvedAt = new Date();
             (updateData as any).resolvedBy = userId;
         }
@@ -725,14 +793,75 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
             );
         }
 
-        // Send complaint status update notification
-        await sendComplainStatusUpdateNotification({
-            senderId: userId.toString(),
-            recipientId: updatedComplain.userId._id.toString(),
-            senderType: userType,
-            recipientType: UserType.SITES,
-            complainId: complainId.toString(),
-        });
+        const prev = previousStatus ?? ComplainStatus.PENDING;
+        const trimmedReply =
+            typeof reply === "string" && reply.trim().length > 0 ? reply.trim() : "";
+        const hasNewReplyDocuments =
+            Array.isArray(replyDocument) && replyDocument.length > 0;
+        const hasReplyActivity = Boolean(trimmedReply) || hasNewReplyDocuments;
+        const statusChanged = newStatus !== prev;
+
+        const omitActionAssignOnStatusChange =
+            (prev === ComplainStatus.PENDING && newStatus === ComplainStatus.IN_PROGRESS) ||
+            (prev === ComplainStatus.IN_PROGRESS && newStatus === ComplainStatus.RESOLVED);
+
+        let historyAction: ComplainHistoryAction;
+        let auditFromStatus: number | null;
+        let auditToStatus: number;
+        let omitAssign: boolean;
+
+        if (hasReplyActivity && statusChanged) {
+            historyAction = ComplainHistoryAction.REPLY_AND_STATUS_CHANGED;
+            auditFromStatus = prev;
+            auditToStatus = newStatus;
+            omitAssign = omitActionAssignOnStatusChange;
+        } else if (hasReplyActivity && !statusChanged) {
+            historyAction = ComplainHistoryAction.REPLY_ADDED;
+            auditFromStatus = prev;
+            auditToStatus = prev;
+            omitAssign = false;
+        } else {
+            historyAction = ComplainHistoryAction.STATUS_CHANGED;
+            auditFromStatus = prev;
+            auditToStatus = newStatus;
+            omitAssign = omitActionAssignOnStatusChange;
+        }
+
+        if (hasReplyActivity || statusChanged) {
+            await addComplainAuditLog({
+                complainId,
+                actionBy: { user: userId, userType },
+                actionAssign: omitAssign
+                    ? { user: null, userType: null }
+                    : existingComplain.assignTo
+                      ? {
+                            user: existingComplain.assignTo as any,
+                            userType: existingComplain.assignType ?? null,
+                        }
+                      : { user: null, userType: null },
+                fromStatus: auditFromStatus,
+                toStatus: auditToStatus,
+                action: historyAction,
+                reply: hasReplyActivity ? trimmedReply || null : null,
+            });
+
+            const recipientId = updatedComplain.userId._id.toString();
+            const baseNotifyPayload = {
+                senderId: userId.toString(),
+                recipientId,
+                senderType: userType,
+                recipientType: UserType.GUARD,
+                complainId: complainId.toString(),
+            };
+
+            if (hasReplyActivity && statusChanged) {
+                await sendComplainReplyAndStatusUpdateNotification(baseNotifyPayload);
+            } else if (statusChanged) {
+                await sendComplainStatusUpdateNotification(baseNotifyPayload);
+            } else if (hasReplyActivity) {
+                await sendComplainReplyNotification(baseNotifyPayload);
+            }
+        }
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -830,6 +959,12 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
             ? await User.findById(existingComplain.resolvedBy).select("_id name email mobile profileImage userType")
             : null;
 
+        const historyDoc = await ComplainHistory.findOne({
+            complainId: existingComplain._id,
+        }).lean();
+
+        const history = historyDoc?.history ?? [];
+
         const responseData = {
             _id: existingComplain._id,
             complainNumber: existingComplain.complainNumber,
@@ -845,6 +980,7 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
             user: complainUser,
             documents: documents.filter((doc) => doc.type === UserDocumentType.COMPLAIN),
             replyDocuments: documents.filter((doc) => doc.type === UserDocumentType.COMPLAIN_REPLY),
+            history,
         };
 
         return await prepareSuccessResponse(

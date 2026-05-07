@@ -255,7 +255,7 @@ export const sendNotification = async (data: any) => {
             ? "In Progress"
             : complainData?.status === ComplainStatus.RESOLVED
               ? "Resolved"
-              : "Closed";
+              : "Escalated";
 
       title = "Complaint Status Updated";
       body = `Complaint "${complainData?.subject}" has been marked as "${statusText}" by ${senderData?.name}.`;
@@ -283,6 +283,51 @@ export const sendNotification = async (data: any) => {
         senderId,
         message: body,
         notificationType: NotificationType.COMPLAIN_ESCALATED,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        complainId,
+        complainStatus: complainData?.status,
+      });
+      break;
+    }
+
+    case NotificationType.COMPLAIN_REPLY: {
+      const complainData = await complain.findOne({ _id: complainId });
+      title = "New Reply on Complaint";
+      body = `${senderData?.name} replied to your complaint "${complainData?.subject}".`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.COMPLAIN_REPLY,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        complainId,
+        complainStatus: complainData?.status,
+      });
+      break;
+    }
+
+    case NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE: {
+      const complainData = await complain.findOne({ _id: complainId });
+      const statusText =
+        complainData?.status === ComplainStatus.PENDING
+          ? "Pending"
+          : complainData?.status === ComplainStatus.IN_PROGRESS
+            ? "In Progress"
+            : complainData?.status === ComplainStatus.RESOLVED
+              ? "Resolved"
+              : "Escalated";
+
+      title = "Complaint Replied & Status Updated";
+      body = `${senderData?.name} replied to your complaint "${complainData?.subject}" and marked it as "${statusText}".`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
         complainId,
