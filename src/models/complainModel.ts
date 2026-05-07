@@ -1,10 +1,11 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { ComplainStatus, UserType } from "../utils/enum";
+import { ComplainStatus, ComplainType, UserType } from "../utils/enum";
 
 export interface complainModelDoc {
     userId: mongoose.Schema.Types.ObjectId;
     complainNumber?: string;
+    complainType: number; // ComplainType.GUARD (1) | ComplainType.COMPANY (2)
     assignTo?: mongoose.Schema.Types.ObjectId | null;
     assignType?: number | null; // UserType.COMPANY or UserType.SUPERVISOR
     subject: string;
@@ -39,6 +40,12 @@ const complainModelSchema = new Schema<complainModelDoc>(
             unique: true,
             sparse: true,
             trim: true,
+        },
+        complainType: {
+            type: Number,
+            enum: [ComplainType.GUARD, ComplainType.COMPANY],
+            required: true,
+            index: true,
         },
         resolvedAt: { type: Date, default: null },
         resolvedBy: {

@@ -267,7 +267,7 @@ export const sendNotification = async (data: any) => {
             ? "In Progress"
             : complainData?.status === ComplainStatus.RESOLVED
               ? "Resolved"
-              : "Closed";
+              : "Escalated";
 
       title = "Complaint Status Updated";
       body = `Complaint "${complainData?.subject}" has been marked as "${statusText}" by ${senderData?.name}.`;
@@ -330,7 +330,7 @@ export const sendNotification = async (data: any) => {
             ? "In Progress"
             : complainData?.status === ComplainStatus.RESOLVED
               ? "Resolved"
-              : "Closed";
+              : "Escalated";
 
       title = "Complaint Replied & Status Updated";
       body = `${senderData?.name} replied to your complaint "${complainData?.subject}" and marked it as "${statusText}".`;

@@ -8,7 +8,7 @@ import { Request, Response } from "express";
 import type { HydratedDocument } from "mongoose";
 import { complain, type complainModelDoc } from "../../models/complainModel";
 import { UserPayload } from "../../utils/interface/user";
-import { ComplainHistoryAction, ComplainStatus, UserType } from "../../utils/enum";
+import { ComplainHistoryAction, ComplainStatus, ComplainType, UserType } from "../../utils/enum";
 import { Document } from "../../models/documentModel";
 import { UserDocumentType } from "../../models/documentModel";
 import mongoose from "mongoose";
@@ -33,6 +33,9 @@ export const createComplain = async (req: Request, res: Response) => {
         const trimmedSubject = subject?.trim?.();
         const trimmedDescription = description?.trim?.();
         const { _id: userId, userType } = req.user as UserPayload;
+
+        const complainType =
+            userType === UserType.GUARD ? ComplainType.GUARD : ComplainType.COMPANY;
 
         let assignTo: mongoose.Types.ObjectId | null = null;
         let assignType: number | null = null;
@@ -68,6 +71,7 @@ export const createComplain = async (req: Request, res: Response) => {
                 complainData = await complain.create({
                     userId,
                     complainNumber,
+                    complainType,
                     assignTo: assignTo as any,
                     assignType,
                     subject: trimmedSubject,
@@ -207,6 +211,7 @@ export const getComplain = async (req: Request, res: Response) => {
         const siteId = req.query.siteId as string;
         const type = req.query.type as string;
         const userTypeFilter = req.query.userType as string;
+        const complainTypeParam = req.query.complainType as string;
 
         // Get company ID for filtering
         const companyId = await getCompanyId(req);
@@ -248,6 +253,33 @@ export const getComplain = async (req: Request, res: Response) => {
                 });
             }
             matchStage.assignType = parsedType;
+        }
+
+        // complainType filter (1 = guard-raised, 2 = site/company-raised).
+        // For COMPANY / SUPERVISOR users:
+        //   - GUARD type   -> only complaints currently assigned to the logged-in user
+        //   - COMPANY type -> all complaints (within the company scope)
+        const isCompanyOrSupervisor = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+        const hasComplainTypeParam =
+            complainTypeParam !== undefined &&
+            complainTypeParam !== null &&
+            complainTypeParam !== "";
+
+        if (isCompanyOrSupervisor && hasComplainTypeParam) {
+            const parsedComplainType = Number(complainTypeParam);
+            if (![ComplainType.GUARD, ComplainType.COMPANY].includes(parsedComplainType)) {
+                return await preparePaginationResponse(StatusCodes.OK, req, res, [], {
+                    total: 0,
+                    page: page || 1,
+                    limit: limit || 0,
+                });
+            }
+
+            matchStage.complainType = parsedComplainType;
+
+            if (parsedComplainType === ComplainType.GUARD) {
+                matchStage.assignTo = new mongoose.Types.ObjectId(userId);
+            }
         }
 
         const pipeline: any[] = [
@@ -346,6 +378,7 @@ export const getComplain = async (req: Request, res: Response) => {
                             $project: {
                                 _id: 1,
                                 complainNumber: 1,
+                                complainType: 1,
                                 subject: 1,
                                 description: 1,
                                 status: 1,
@@ -438,8 +471,11 @@ export const updateComplain = async (req: Request, res: Response) => {
             }
         }
 
-        // Check if complaint can be updated (not resolved/closed)
-        if (existingComplain.status === 3 || existingComplain.status === 4) {
+        // Check if complaint can be updated (not resolved/escalated)
+        if (
+            existingComplain.status === ComplainStatus.RESOLVED ||
+            existingComplain.status === ComplainStatus.ESCALATE
+        ) {
             return await prepareErrorResponse(
                 req,
                 res,
@@ -630,8 +666,11 @@ export const deleteComplain = async (req: Request, res: Response) => {
             );
         }
 
-        // Check if complaint can be deleted (not resolved/closed)
-        if (existingComplain.status === 3 || existingComplain.status === 4) {
+        // Check if complaint can be deleted (not resolved/escalated)
+        if (
+            existingComplain.status === ComplainStatus.RESOLVED ||
+            existingComplain.status === ComplainStatus.ESCALATE
+        ) {
             return await prepareErrorResponse(
                 req,
                 res,
@@ -732,6 +771,18 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
 
         // Validate and prepare update
         const newStatus = Number(status);
+
+        // ESCALATE status (4) is reserved for the auto-escalation cron job
+        // and cannot be set manually from any client.
+        if (newStatus === ComplainStatus.ESCALATE) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.status_invalid",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
         const updateData: Partial<typeof existingComplain> = { status: newStatus };
 
         if (reply) {
@@ -739,12 +790,11 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
         }
 
         const previousStatus = existingComplain.status;
-        const becomesResolvedOrClosed =
+        const becomesResolved =
             previousStatus !== ComplainStatus.RESOLVED &&
-            previousStatus !== ComplainStatus.CLOSED &&
-            (newStatus === ComplainStatus.RESOLVED || newStatus === ComplainStatus.CLOSED);
+            newStatus === ComplainStatus.RESOLVED;
 
-        if (becomesResolvedOrClosed) {
+        if (becomesResolved) {
             (updateData as any).resolvedAt = new Date();
             (updateData as any).resolvedBy = userId;
         }
@@ -784,8 +834,7 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
 
         const omitActionAssignOnStatusChange =
             (prev === ComplainStatus.PENDING && newStatus === ComplainStatus.IN_PROGRESS) ||
-            (prev === ComplainStatus.IN_PROGRESS && newStatus === ComplainStatus.RESOLVED) ||
-            (prev === ComplainStatus.RESOLVED && newStatus === ComplainStatus.CLOSED);
+            (prev === ComplainStatus.IN_PROGRESS && newStatus === ComplainStatus.RESOLVED);
 
         let historyAction: ComplainHistoryAction;
         let auditFromStatus: number | null;
@@ -824,6 +873,7 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
                 fromStatus: auditFromStatus,
                 toStatus: auditToStatus,
                 action: historyAction,
+                reply: hasReplyActivity ? trimmedReply || null : null,
             });
 
             const recipientId = updatedComplain.userId._id.toString();
@@ -949,6 +999,7 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
         const responseData = {
             _id: existingComplain._id,
             complainNumber: existingComplain.complainNumber,
+            complainType: existingComplain.complainType,
             subject: existingComplain.subject,
             description: existingComplain.description,
             status: existingComplain.status,

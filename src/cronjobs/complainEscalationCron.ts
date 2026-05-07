@@ -2,7 +2,7 @@ import cron from "node-cron";
 import moment from "moment";
 import { complain } from "../models/complainModel";
 import { User } from "../models/userModel";
-import { ComplainHistoryAction, UserType } from "../utils/enum";
+import { ComplainHistoryAction, ComplainStatus, UserType } from "../utils/enum";
 import { sendComplainEscalatedNotification } from "../utils/helper/notificationHelper";
 import { addComplainAuditLog } from "../utils/helper/complainHistoryHelper";
 
@@ -30,8 +30,10 @@ const escalateSupervisorAssignedComplaintsToCompany = async () => {
         assignedSupervisor.companyId
       ) {
         const previousAssigneeId = complaintDoc.assignTo?.toString();
+        const previousStatus = complaintDoc.status ?? ComplainStatus.PENDING;
         complaintDoc.assignTo = assignedSupervisor.companyId as any;
         complaintDoc.assignType = UserType.COMPANY;
+        complaintDoc.status = ComplainStatus.ESCALATE;
         complaintDoc.escalatedAt = new Date();
         await complaintDoc.save();
 
@@ -45,8 +47,8 @@ const escalateSupervisorAssignedComplaintsToCompany = async () => {
             user: assignedSupervisor.companyId as any,
             userType: UserType.COMPANY,
           },
-          fromStatus: complaintDoc.status ?? null,
-          toStatus: complaintDoc.status ?? 1,
+          fromStatus: previousStatus,
+          toStatus: ComplainStatus.ESCALATE,
           action: ComplainHistoryAction.AUTO_ESCALATED_TO_COMPANY,
         });
 

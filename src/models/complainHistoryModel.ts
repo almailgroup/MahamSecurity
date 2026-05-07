@@ -14,6 +14,7 @@ export interface complainHistoryEntry {
   fromStatus: number | null;
   toStatus: number;
   action: ComplainHistoryAction;
+  reply: string | null;
   createdAt: Date;
 }
 
@@ -60,6 +61,7 @@ const complainHistoryEntrySchema = new Schema<complainHistoryEntry>(
       required: true,
       trim: true,
     },
+    reply: { type: String, default: null, trim: true },
     createdAt: { type: Date, default: () => new Date() },
   },
   { _id: false }

@@ -65,7 +65,7 @@ const statusUpdateComplainValidator = (req: Request) =>
       })
         .int(req.t("complain.status_invalid"))
         .refine(
-          (val) => [1, 2, 3, 4].includes(val),
+          (val) => [1, 2, 3].includes(val),
           { message: req.t("complain.status_invalid") }
         )
     ),
