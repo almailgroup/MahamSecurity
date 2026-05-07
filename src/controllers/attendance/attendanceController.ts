@@ -25,6 +25,7 @@ import { City, cityModelDoc } from "../../models/citiesModel";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import { calculateDistanceInKm } from "../../utils/helper/distanceHelper";
 import QRCodeService from "../../services/qrCodeService";
 
 // Check in guard
@@ -44,6 +45,19 @@ const checkIn = async (req: Request, res: Response) => {
     } = req.body;
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
+
+    // Guard must upload profile image before check-in.
+    const guardUser = await User.findOne({ _id: userId, userType: UserType.GUARD, isDeleted: 0 })
+      .select("profileImage")
+      .lean();
+    if (!guardUser?.profileImage || !String(guardUser.profileImage).trim()) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Profile_image_required_before_checkin",
+        StatusCodes.BAD_REQUEST
+      );
+    }
 
     // ── QR Key validation (only when qrKey is provided) ───────────────────
     let qrSiteId: string | null = null;
@@ -326,6 +340,109 @@ const checkOut = async (req: Request, res: Response) => {
     );
   } catch (error: any) {
     console.error("Check-out error:", error);
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+// Upload selfie verification for active attendance
+const uploadSelfieVerification = async (req: Request, res: Response) => {
+  try {
+    const { attendanceId, selfieImage, latitude, longitude } = req.body;
+    const userId = req.user._id.toString();
+
+    const attendance = await Attendance.findOne({
+      _id: attendanceId,
+      userId,
+      isDeleted: 0,
+      autoCheckedOut: false,
+      checkOut: null,
+    });
+
+    if (!attendance) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "attendance.No_active_check_in",
+        StatusCodes.NOT_FOUND
+      );
+    }
+
+    const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId }).select("companyId siteId");
+    const site = scheduling?.siteId
+      ? await User.findOne({ _id: scheduling.siteId, isDeleted: 0 })
+          .select("location allowedRadius")
+          .lean()
+      : null;
+
+    const siteCoordinates = site?.location?.coordinates;
+    const siteAllowedRadius = site?.allowedRadius;
+    if (
+      !siteCoordinates ||
+      !Array.isArray(siteCoordinates) ||
+      siteCoordinates.length !== 2 ||
+      siteAllowedRadius === null ||
+      siteAllowedRadius === undefined
+    ) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "attendance.Site_location_or_allowed_radius_not_configured",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const siteLongitude = Number(siteCoordinates[0]);
+    const siteLatitude = Number(siteCoordinates[1]);
+    const distanceInKm = calculateDistanceInKm(
+      Number(latitude),
+      Number(longitude),
+      siteLatitude,
+      siteLongitude
+    );
+    if (distanceInKm > Number(siteAllowedRadius)) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "attendance.Not_in_site_location",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const companyTz = scheduling
+      ? await getCompanyAttendanceTimezone(scheduling.companyId.toString())
+      : "UTC";
+    const zone = resolveAttendanceZone(companyTz);
+    const nowUtc = moment.utc();
+    const capturedAtUtc = moment.tz(nowUtc.valueOf(), zone).utc().toDate();
+
+    const imageUrl = String(selfieImage).trim();
+
+    attendance.selfieVerifications = {
+      imageUrl,
+      latitude,
+      longitude,
+      capturedAt: capturedAtUtc,
+    } as any;
+
+    await attendance.save();
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.Selfie_verification_uploaded",
+      {
+        attendanceId: attendance._id,
+        latestSelfie: attendance.selfieVerifications,
+      }
+    );
+  } catch (error: any) {
+    console.error("Upload selfie verification error:", error);
     return await prepareErrorResponse(
       req,
       res,
@@ -1798,6 +1915,7 @@ export const deleteAttendance = async (req: Request, res: Response) => {
 export default {
   checkIn,
   checkOut,
+  uploadSelfieVerification,
   manualAttendance,
   createManualAttendance,
   getRunningAttendance,

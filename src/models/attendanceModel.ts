@@ -47,6 +47,14 @@ export interface attendanceModelDoc {
             coordinates: [number, number];
         };
     };
+    selfieVerifications?: {
+        imageUrl: string;
+        latitude: number;
+        longitude: number;
+        capturedAt: Date;
+    };
+    selfieReminderSentAt?: Date | null;
+    selfieAbsentMarkedAt?: Date | null;
     isDeleted: number;
 }
 
@@ -163,6 +171,26 @@ const attendanceModelSchema = new Schema<attendanceModelDoc>(
                     type: [Number],
                 },
             },
+        },
+        selfieVerifications: {
+            imageUrl: {
+                type: String,
+            },
+            latitude: {
+                type: Number,
+            },
+            longitude: {
+                type: Number
+            },
+            capturedAt: {
+                type: Date,
+            },
+        },
+        selfieReminderSentAt: {
+            type: Date,
+        },
+        selfieAbsentMarkedAt: {
+            type: Date,
         },
         isDeleted: {
             type: Number,

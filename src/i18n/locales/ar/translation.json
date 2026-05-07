@@ -806,7 +806,10 @@
     "Check_out_time_must_be_after_check_in": "وقت تسجيل الخروج لازم يكون بعد تسجيل الدخول",
     "Total_attendance_duration_cannot_exceed_24_hours": "مدة العمل المسجلة أكثر من 24 ساعة، تأكد من الأوقات",
     "Scheduling_not_started": "ما تقدر تسجل دخول قبل الوقت المجدول",
-    "Scheduling_not_update": "ما تقدر تحدّث الحضور قبل الوقت المجدول"
+    "Scheduling_not_update": "ما تقدر تحدّث الحضور قبل الوقت المجدول",
+    "Profile_image_required_before_checkin": "يرجى رفع صورة الملف الشخصي قبل تسجيل الحضور.",
+    "Site_location_or_allowed_radius_not_configured": "موقع الموقع أو نصف القطر المسموح غير مُعد.",
+    "Not_in_site_location": "أنت لست ضمن موقع الموقع."
   },
   "holidaySetting": {
     "Duplicate_in_request": "عطلات مكررة بالطلب",
