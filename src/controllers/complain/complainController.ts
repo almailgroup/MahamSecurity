@@ -33,6 +33,8 @@ export const createComplain = async (req: Request, res: Response) => {
         const trimmedSubject = subject?.trim?.();
         const trimmedDescription = description?.trim?.();
         const { _id: userId, userType } = req.user as UserPayload;
+        console.log(req.user);
+        
 
         let assignTo: mongoose.Types.ObjectId | null = null;
         let assignType: number | null = null;
@@ -438,8 +440,11 @@ export const updateComplain = async (req: Request, res: Response) => {
             }
         }
 
-        // Check if complaint can be updated (not resolved/closed)
-        if (existingComplain.status === 3 || existingComplain.status === 4) {
+        // Check if complaint can be updated (not resolved/escalated)
+        if (
+            existingComplain.status === ComplainStatus.RESOLVED ||
+            existingComplain.status === ComplainStatus.ESCALATE
+        ) {
             return await prepareErrorResponse(
                 req,
                 res,
@@ -630,8 +635,11 @@ export const deleteComplain = async (req: Request, res: Response) => {
             );
         }
 
-        // Check if complaint can be deleted (not resolved/closed)
-        if (existingComplain.status === 3 || existingComplain.status === 4) {
+        // Check if complaint can be deleted (not resolved/escalated)
+        if (
+            existingComplain.status === ComplainStatus.RESOLVED ||
+            existingComplain.status === ComplainStatus.ESCALATE
+        ) {
             return await prepareErrorResponse(
                 req,
                 res,
@@ -732,6 +740,18 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
 
         // Validate and prepare update
         const newStatus = Number(status);
+
+        // ESCALATE status (4) is reserved for the auto-escalation cron job
+        // and cannot be set manually from any client.
+        if (newStatus === ComplainStatus.ESCALATE) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.status_invalid",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
         const updateData: Partial<typeof existingComplain> = { status: newStatus };
 
         if (reply) {
@@ -739,12 +759,11 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
         }
 
         const previousStatus = existingComplain.status;
-        const becomesResolvedOrClosed =
+        const becomesResolved =
             previousStatus !== ComplainStatus.RESOLVED &&
-            previousStatus !== ComplainStatus.CLOSED &&
-            (newStatus === ComplainStatus.RESOLVED || newStatus === ComplainStatus.CLOSED);
+            newStatus === ComplainStatus.RESOLVED;
 
-        if (becomesResolvedOrClosed) {
+        if (becomesResolved) {
             (updateData as any).resolvedAt = new Date();
             (updateData as any).resolvedBy = userId;
         }
@@ -784,8 +803,7 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
 
         const omitActionAssignOnStatusChange =
             (prev === ComplainStatus.PENDING && newStatus === ComplainStatus.IN_PROGRESS) ||
-            (prev === ComplainStatus.IN_PROGRESS && newStatus === ComplainStatus.RESOLVED) ||
-            (prev === ComplainStatus.RESOLVED && newStatus === ComplainStatus.CLOSED);
+            (prev === ComplainStatus.IN_PROGRESS && newStatus === ComplainStatus.RESOLVED);
 
         let historyAction: ComplainHistoryAction;
         let auditFromStatus: number | null;
@@ -824,6 +842,7 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
                 fromStatus: auditFromStatus,
                 toStatus: auditToStatus,
                 action: historyAction,
+                reply: hasReplyActivity ? trimmedReply || null : null,
             });
 
             const recipientId = updatedComplain.userId._id.toString();

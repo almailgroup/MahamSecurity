@@ -28,6 +28,7 @@ export const addComplainAuditLog = async (params: {
   fromStatus?: number | null;
   toStatus: number;
   action: ComplainHistoryAction;
+  reply?: string | null;
 }) => {
   const complainObjectId = new mongoose.Types.ObjectId(String(params.complainId));
 
@@ -36,12 +37,18 @@ export const addComplainAuditLog = async (params: {
     resolveUserRef(params.actionAssign),
   ]);
 
+  const trimmedReply =
+    typeof params.reply === "string" && params.reply.trim().length > 0
+      ? params.reply.trim()
+      : null;
+
   const entry = {
     actionBy,
     actionAssign,
     fromStatus: params.fromStatus ?? null,
     toStatus: params.toStatus,
     action: params.action,
+    reply: trimmedReply,
     createdAt: new Date(),
   };
 
