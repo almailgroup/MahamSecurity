@@ -82,8 +82,8 @@ export const visitorValidator = (req: Request) =>
       preprocessEmptyToUndefined,
       z
         .string()
-        .min(8, req.t("validation.civil_id_min"))
-        .max(20, req.t("validation.civil_id_max"))
+        .min(8, req.t("validation.civil_id_min", { count: 8 }))
+        .max(20, req.t("validation.civil_id_max", { count: 20 }))
         .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
         .optional()
     ),
@@ -91,8 +91,8 @@ export const visitorValidator = (req: Request) =>
       preprocessEmptyToUndefined,
       z
         .string()
-        .min(7, req.t("validation.passport_number_min"))
-        .max(10, req.t("validation.passport_number_max"))
+        .min(7, req.t("validation.passport_number_min", { count: 7 }))
+        .max(10, req.t("validation.passport_number_max", { count: 10 }))
         .regex(/^[A-Za-z0-9]+$/, req.t("validation.passport_number_format"))
         .optional()
     ),
@@ -161,8 +161,8 @@ export const visitorUpdateValidator = (req: Request) =>
       preprocessEmptyToUndefined,
       z
         .string()
-        .min(10, req.t("validation.civil_id_min"))
-        .max(15, req.t("validation.civil_id_max"))
+        .min(8, req.t("validation.civil_id_min", { count: 8 }))
+        .max(20, req.t("validation.civil_id_max", { count: 20 }))
         .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
         .optional()
     ),
@@ -170,8 +170,8 @@ export const visitorUpdateValidator = (req: Request) =>
       preprocessEmptyToUndefined,
       z
         .string()
-        .min(6, req.t("validation.passport_number_min"))
-        .max(9, req.t("validation.passport_number_max"))
+        .min(7, req.t("validation.passport_number_min", { count: 7 }))
+        .max(10, req.t("validation.passport_number_max", { count: 10 }))
         .regex(/^[A-Za-z0-9]+$/, req.t("validation.passport_number_format"))
         .optional()
     ),
