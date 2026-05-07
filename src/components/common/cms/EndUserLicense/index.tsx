@@ -16,6 +16,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { isRtlLanguage } from "@/i18n/settings";
+import type { ContentPolicyLang } from "@/constants/contentPolicyLanguages";
 
 interface Props {
     t: (key: string) => string;
@@ -29,7 +30,7 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
     const { permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
     const [endUserLicenseData, setEndUserLicenseData] = useState<any>();
-    const [language, setLanguage] = useState<"en" | "ar">("en");
+    const [language, setLanguage] = useState<ContentPolicyLang>("en");
 
     const { refetch, isFetching: isLoadingTermAndCondition } = useQuery(
         useMemo(() => ["get-end-user-license", 3, language], [language]),
@@ -99,7 +100,7 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                     value={language}
                     dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
                     onValueChange={(val) => {
-                        const newLang = val as "en" | "ar";
+                        const newLang = val as ContentPolicyLang;
                         setLanguage(newLang);
                         if (endUserLicenseData) {
                             setFieldValue("description", endUserLicenseData[newLang]?.description || "");
@@ -109,6 +110,8 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                     <TabsList className={`w-max gap-3 p-2 ${isRtlLanguage(lng) ? "flex-row-reverse" : ""}`}>
                         <TabsTrigger value="en">{t("language.english")}</TabsTrigger>
                         <TabsTrigger value="ar">{t("language.arabic")}</TabsTrigger>
+                        <TabsTrigger value="hi">{t("language.hindi")}</TabsTrigger>
+                        <TabsTrigger value="ur">{t("language.urdu")}</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="en">
@@ -153,6 +156,73 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                                 <CardContent className="!p-0 mt-4">
                                     <ReactQuill
                                         className="[&_.ql-editor]:h-[517px]"
+                                        value={values.description}
+                                        onChange={(value: any) => setFieldValue("description", value)}
+                                    />
+                                </CardContent>
+                                {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("admin_cms_update")) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("company_cms_update"))) && (
+                                        <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
+                                            <Button
+                                                type="submit"
+                                                color="primary"
+                                                disabled={btnLoading}
+                                                size="sm"
+                                                style={{ width: "100%" }}
+                                            >
+                                                {btnLoading ? <Loader /> : t("common.save") || "Save"}
+                                            </Button>
+                                        </div>
+                                    )}
+                            </Form>
+                        </FormikProvider>
+                    </TabsContent>
+
+                    <TabsContent value="hi">
+                        <FormikProvider value={formik}>
+                            <Form onSubmit={handleSubmit}>
+                                <CardContent className="!p-0 mt-4" dir={isRtlLanguage(lng) ? "rtl" : "ltr"}>
+                                    <ReactQuill
+                                        className="[&_.ql-editor]:h-[517px]"
+                                        value={values.description}
+                                        onChange={(value: any) => setFieldValue("description", value)}
+                                    />
+                                    {touched.description && typeof errors?.description === "string" && (
+                                        <span className="text-danger" style={{ bottom: "-18px", fontSize: "14px", color: "red" }}>
+                                            {errors.description}
+                                        </span>
+                                    )}
+                                </CardContent>
+                                {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("admin_cms_update")) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("company_cms_update"))) && (
+                                        <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
+                                            <Button
+                                                type="submit"
+                                                color="primary"
+                                                disabled={btnLoading}
+                                                size="sm"
+                                                style={{ width: "100%" }}
+                                            >
+                                                {btnLoading ? <Loader /> : t("common.save")}
+                                            </Button>
+                                        </div>
+                                    )}
+                            </Form>
+                        </FormikProvider>
+                    </TabsContent>
+
+                    <TabsContent value="ur">
+                        <FormikProvider value={formik}>
+                            <Form onSubmit={handleSubmit}>
+                                <CardContent className="!p-0 mt-4">
+                                    <ReactQuill
+                                        className="[&_.ql-editor]:h-[517px] rtl:[&_.ql-editor]:text-right"
                                         value={values.description}
                                         onChange={(value: any) => setFieldValue("description", value)}
                                     />
