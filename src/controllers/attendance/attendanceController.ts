@@ -195,6 +195,7 @@ const checkOut = async (req: Request, res: Response) => {
   try {
     const {
       attendanceId,
+      qrKey, // optional — if provided, QR-based check-out validation runs
       deviceInfo,
       address,
       city,
@@ -206,6 +207,30 @@ const checkOut = async (req: Request, res: Response) => {
     } = req.body;
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
+
+    // ── QR Key validation (only when qrKey is provided) ───────────────────
+    let qrSiteId: string | null = null;
+    if (qrKey) {
+      // Step 1: Decode siteId from the qrKey (base64url part before ".")
+      const decodedSiteId = QRCodeService.decodeSiteIdFromQRKey(qrKey);
+      console.log("Decoded siteId from qrKey:", decodedSiteId);
+      if (!decodedSiteId) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      // Step 2: Verify qrKey exists in DB (not stale/regenerated)
+      const verification = await QRCodeService.verifyKey(qrKey);
+      if (!verification.valid) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      // Step 3: Tamper check — decoded siteId must match DB siteId
+      if (decodedSiteId !== verification.siteId) {
+        return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
+      }
+
+      qrSiteId = verification.siteId!;
+    }
 
     // Find active attendance record
     const attendance = await Attendance.findOne({
@@ -227,6 +252,13 @@ const checkOut = async (req: Request, res: Response) => {
 
     // Resolve company timezone from the scheduling linked to this attendance
     const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId });
+    if (qrSiteId && scheduling?.siteId?.toString() !== qrSiteId) {
+      return prepareErrorResponse(
+        req, res,
+        "qr.Qr_site_does_not_match_schedule",
+        StatusCodes.BAD_REQUEST
+      );
+    }
     const companyTz = scheduling
       ? await getCompanyAttendanceTimezone(scheduling.companyId.toString())
       : "UTC";

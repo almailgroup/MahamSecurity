@@ -12,7 +12,16 @@ const dashboardRoutesArray: RouteProps[] = [
     handler: dashboardController.getDashboard,
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]),
-      // checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_dashboard"], [UserType.SUPERVISOR]: ["company_dashboard"] })
+    ],
+  },
+  {
+    // Returns today's guard attendance counts: onTime, notIn, late, onLeave
+    // Accessible by Company, Supervisor, and Site users
+    method: "get",
+    path: "/attendance-counts",
+    handler: dashboardController.getAttendanceCounts,
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
     ],
   },
 ];
