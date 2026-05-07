@@ -1397,7 +1397,11 @@
     "reply_complain": "Reply Complain",
     "complain_details": "Complain Details",
     "document": "Documents",
-    "reply_document": "Reply Document"
+    "reply_document": "Reply Document",
+    "change_status_title": "Change Status",
+    "change_status_text": "Are you sure you want to change the status?",
+    "change_status_success": "Complaint status has been updated successfully",
+    "select_new_status": "Select new status"
   },
   "package": {
     "package": "Package",

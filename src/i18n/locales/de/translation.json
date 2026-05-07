@@ -1415,6 +1415,10 @@
     "reply_complain": "Antwort Beschwerde",
     "complain_details": "Details der Beschwerde",
     "document": "Unterlagen",
-    "reply_document": "Antwortdokument"
+    "reply_document": "Antwortdokument",
+    "change_status_title": "Status ändern",
+    "change_status_text": "Sind Sie sicher, dass Sie den Status ändern möchten?",
+    "change_status_success": "Beschwerdestatus wurde erfolgreich aktualisiert",
+    "select_new_status": "Neuen Status auswählen"
   }
 }

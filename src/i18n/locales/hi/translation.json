@@ -1397,7 +1397,11 @@
     "reply_complain": "उत्तर शिकायत करें",
     "complain_details": "शिकायत विवरण",
     "document": "दस्तावेज़",
-    "reply_document": "उत्तर दस्तावेज़"
+    "reply_document": "उत्तर दस्तावेज़",
+    "change_status_title": "स्थिति बदलें",
+    "change_status_text": "क्या आप वाकई स्थिति बदलना चाहते हैं?",
+    "change_status_success": "शिकायत की स्थिति सफलतापूर्वक अपडेट कर दी गई है",
+    "select_new_status": "नई स्थिति चुनें"
   },
   "package": {
     "package": "पैकेट",

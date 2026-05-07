@@ -1397,7 +1397,11 @@
     "reply_complain": "شکایت کا جواب دیں۔",
     "complain_details": "شکایت کی تفصیلات",
     "document": "دستاویزات",
-    "reply_document": "جوابی دستاویز"
+    "reply_document": "جوابی دستاویز",
+    "change_status_title": "حیثیت تبدیل کریں",
+    "change_status_text": "کیا آپ واقعی حیثیت تبدیل کرنا چاہتے ہیں؟",
+    "change_status_success": "شکایت کی حیثیت کامیابی سے اپ ڈیٹ ہو گئی ہے",
+    "select_new_status": "نئی حیثیت منتخب کریں"
   },
   "package": {
     "package": "پیکج",

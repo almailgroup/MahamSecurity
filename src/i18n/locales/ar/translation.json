@@ -1396,7 +1396,11 @@
     "reply_complain": "الرد على الشكوى",
     "complain_details": "تفاصيل الشكوى",
     "document": "مستندات",
-    "reply_document": "مستند الرد"
+    "reply_document": "مستند الرد",
+    "change_status_title": "تغيير الحالة",
+    "change_status_text": "هل أنت متأكد أنك تريد تغيير الحالة؟",
+    "change_status_success": "تم تحديث حالة الشكوى بنجاح",
+    "select_new_status": "اختر الحالة الجديدة"
   },
   "package": {
     "package": "الباقة",
