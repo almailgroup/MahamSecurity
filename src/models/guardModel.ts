@@ -3,6 +3,7 @@ import AppStatic from "../utils/common/AppStatic";
 
 export interface guardModelDoc {
     user: mongoose.ObjectId;
+    addedBy?: mongoose.ObjectId;
     gender: string;
     dateOfBirth: Date;
     height: string;
@@ -20,6 +21,10 @@ const guardModelSchema = new Schema<guardModelDoc>(
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: true,
+        },
+        addedBy: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
         },
         gender: { type: String, enum: ["male", "female", "other"] },
         dateOfBirth: { type: Date },

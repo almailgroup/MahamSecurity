@@ -5,20 +5,23 @@ import {
     preparePaginationResponse,
 } from "../../utils/handler/responseHandler";
 import { Request, Response } from "express";
-import { complain } from "../../models/complainModel";
+import type { HydratedDocument } from "mongoose";
+import { complain, type complainModelDoc } from "../../models/complainModel";
 import { UserPayload } from "../../utils/interface/user";
-import { UserType } from "../../utils/enum";
+import { ComplainStatus, UserType } from "../../utils/enum";
 import { Document } from "../../models/documentModel";
 import { UserDocumentType } from "../../models/documentModel";
 import mongoose from "mongoose";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
+import { Guard } from "../../models/guardModel";
 import {
     sendComplainNotification,
     sendComplainStatusUpdateNotification,
 } from "../../utils/helper/notificationHelper";
 import { isPermission } from "../../middlewares/userPermission";
+import { generateNextComplainNumber } from "../../utils/helper/complainSequenceHelper";
 
 export const createComplain = async (req: Request, res: Response) => {
     try {
@@ -27,13 +30,58 @@ export const createComplain = async (req: Request, res: Response) => {
         const trimmedDescription = description?.trim?.();
         const { _id: userId, userType } = req.user as UserPayload;
 
-        // Create complaint
-        const complainData = await complain.create({
-            userId,
-            subject: trimmedSubject,
-            description: trimmedDescription,
-            status: 1, // PENDING
-        });
+        let assignTo: mongoose.Types.ObjectId | null = null;
+        let assignType: number | null = null;
+        if (userType === UserType.GUARD) {
+            const guardForAssignment = await Guard.findOne({ user: userId }).select("addedBy");
+            if (guardForAssignment?.addedBy) {
+                const assignedUser = await User.findOne({
+                    _id: guardForAssignment.addedBy,
+                    isDeleted: 0,
+                }).select("_id userType");
+
+                if (assignedUser) {
+                    assignTo = new mongoose.Types.ObjectId(String(assignedUser._id));
+                    if (assignedUser.userType === UserType.COMPANY) assignType = 1;
+                    if (assignedUser.userType === UserType.SUPERVISOR) assignType = 2;
+                }
+            }
+        } else if (userType === UserType.SITES) {
+            const siteUser = await User.findOne({ _id: userId, isDeleted: 0 }).select("companyId");
+            if (siteUser?.companyId) {
+                assignTo = new mongoose.Types.ObjectId(String(siteUser.companyId));
+                assignType = 1;
+            }
+        }
+
+        let complainData: HydratedDocument<complainModelDoc> | null = null;
+        for (let attempt = 0; attempt < 12; attempt++) {
+            const complainNumber = await generateNextComplainNumber();
+            try {
+                complainData = await complain.create({
+                    userId,
+                    complainNumber,
+                    assignTo,
+                    assignType,
+                    subject: trimmedSubject,
+                    description: trimmedDescription,
+                    status: 1, // PENDING
+                });
+                break;
+            } catch (e: any) {
+                if (e?.code === 11000) continue;
+                throw e;
+            }
+        }
+
+        if (!complainData) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "error.internal_server_error",
+                StatusCodes.INTERNAL_SERVER_ERROR
+            );
+        }
 
         // Upload attached documents if any
         if (Array.isArray(complainDocument) && complainDocument.length > 0) {
@@ -46,41 +94,67 @@ export const createComplain = async (req: Request, res: Response) => {
             );
         }
 
-        const site = await User.findOne({ _id: userId });
-        const supervisors = await User.find({
-            companyId: site?.companyId,
-            userType: UserType.SUPERVISOR,
-            isDeleted: 0,
-        });
+        const notifications: Promise<unknown>[] = [];
+        const user = await User.findOne({ _id: userId, isDeleted: 0 });
 
-        // Prepare the notification payloads
-        const notifications = [
-            // Notify the company
-            sendComplainNotification({
-                senderId: userId.toString(),
-                recipientId: site?.companyId.toString(),
-                senderType: userType,
-                recipientType: UserType.COMPANY,
-                complainId: complainData?._id.toString(),
-            }),
-
-            // Notify each supervisor
-            ...supervisors.map(async (supervisor) => {
-                const isUserPermission = await isPermission(
-                    supervisor?._id.toString(),
-                    UserType.SUPERVISOR,
-                    { [UserType.SUPERVISOR]: ["complaint_list"] }
+        if (userType === UserType.GUARD) {
+            const guard = await Guard.findOne({ user: userId }).select("addedBy");
+            if (guard?.addedBy) {
+                const recipient = await User.findOne({ _id: guard.addedBy, isDeleted: 0 }).select(
+                    "_id userType"
                 );
-                if (isUserPermission)
+
+                if (recipient) {
+                    notifications.push(
+                        sendComplainNotification({
+                            senderId: userId.toString(),
+                            recipientId: recipient._id.toString(),
+                            senderType: userType,
+                            recipientType: recipient.userType as number,
+                            complainId: complainData?._id.toString(),
+                        })
+                    );
+                }
+            }
+        } else {
+            // Keep existing site complaint flow unchanged.
+            const supervisors = await User.find({
+                companyId: user?.companyId,
+                userType: UserType.SUPERVISOR,
+                isDeleted: 0,
+            });
+
+            if (user?.companyId) {
+                notifications.push(
                     sendComplainNotification({
                         senderId: userId.toString(),
-                        recipientId: supervisor._id.toString(),
+                        recipientId: user.companyId.toString(),
                         senderType: userType,
-                        recipientType: UserType.SUPERVISOR,
+                        recipientType: UserType.COMPANY,
                         complainId: complainData?._id.toString(),
-                    });
-            }),
-        ];
+                    })
+                );
+            }
+
+            notifications.push(
+                ...supervisors.map(async (supervisor) => {
+                    const isUserPermission = await isPermission(
+                        supervisor?._id.toString(),
+                        UserType.SUPERVISOR,
+                        { [UserType.SUPERVISOR]: ["complaint_list"] }
+                    );
+                    if (isUserPermission) {
+                        return sendComplainNotification({
+                            senderId: userId.toString(),
+                            recipientId: supervisor._id.toString(),
+                            senderType: userType,
+                            recipientType: UserType.SUPERVISOR,
+                            complainId: complainData?._id.toString(),
+                        });
+                    }
+                })
+            );
+        }
 
         // send notification to cmp/supervisor
         await Promise.all(notifications);
@@ -110,6 +184,7 @@ export const getComplain = async (req: Request, res: Response) => {
         const search = (req.query.search as string)?.trim();
         const status = req.query.status as string;
         const siteId = req.query.siteId as string;
+        const type = req.query.type as string;
         const userTypeFilter = req.query.userType as string;
 
         // Get company ID for filtering
@@ -121,8 +196,7 @@ export const getComplain = async (req: Request, res: Response) => {
         };
 
         // Filter by user type
-        if (userType === UserType.SITES) {
-            // Sites can only see their own complaints
+        if ([UserType.SITES, UserType.GUARD].includes(userType)) {
             matchStage.userId = new mongoose.Types.ObjectId(userId);
         }
         // Company and Supervisor can see all complaints from their company
@@ -139,6 +213,20 @@ export const getComplain = async (req: Request, res: Response) => {
         // Add status filter
         if (status && !isNaN(Number(status))) {
             matchStage.status = Number(status);
+        }
+        const hasTypeParam = type !== undefined && type !== null && type !== "";
+        if (!hasTypeParam) {
+            matchStage.assignType = 1;
+        } else {
+            const parsedType = Number(type);
+            if (![1, 2].includes(parsedType)) {
+                return await preparePaginationResponse(StatusCodes.OK, req, res, [], {
+                    total: 0,
+                    page: page || 1,
+                    limit: limit || 0,
+                });
+            }
+            matchStage.assignType = parsedType;
         }
 
         const pipeline: any[] = [
@@ -236,12 +324,18 @@ export const getComplain = async (req: Request, res: Response) => {
                         {
                             $project: {
                                 _id: 1,
+                                complainNumber: 1,
                                 subject: 1,
                                 description: 1,
                                 status: 1,
                                 reply: 1,
                                 createdAt: 1,
                                 updatedAt: 1,
+                                assignTo: 1,
+                                assignType: 1,
+                                resolvedAt: 1,
+                                resolvedBy: 1,
+                                escalatedAt: 1,
                                 user: 1,
                                 documents: 1,
                                 replyDocuments: 1,
@@ -295,8 +389,7 @@ export const updateComplain = async (req: Request, res: Response) => {
         }
 
         // Check if user has permission to update this complaint
-        if (userType === UserType.SITES) {
-            // Sites can only update their own complaints
+        if ([UserType.SITES, UserType.GUARD].includes(userType)) {
             if (existingComplain.userId.toString() !== userId.toString()) {
                 return await prepareErrorResponse(
                     req,
@@ -467,8 +560,7 @@ export const deleteComplain = async (req: Request, res: Response) => {
         }
 
         // Check if user has permission to delete this complaint
-        if (userType === UserType.SITES) {
-            // Sites can only delete their own complaints
+        if ([UserType.SITES, UserType.GUARD].includes(userType)) {
             if (existingComplain.userId.toString() !== userId.toString()) {
                 return await prepareErrorResponse(
                     req,
@@ -597,6 +689,17 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
             updateData.reply = reply;
         }
 
+        const previousStatus = existingComplain.status;
+        const becomesResolvedOrClosed =
+            previousStatus !== ComplainStatus.RESOLVED &&
+            previousStatus !== ComplainStatus.CLOSED &&
+            (newStatus === ComplainStatus.RESOLVED || newStatus === ComplainStatus.CLOSED);
+
+        if (becomesResolvedOrClosed) {
+            (updateData as any).resolvedAt = new Date();
+            (updateData as any).resolvedBy = userId;
+        }
+
         // Update complaint
         const updatedComplain: any = await complain
             .findByIdAndUpdate(complainId, { $set: updateData }, { new: true })
@@ -677,7 +780,7 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
         }
 
         // Check access control
-        if (userType === UserType.SITES) {
+        if ([UserType.SITES, UserType.GUARD].includes(userType)) {
             if (existingComplain.userId.toString() !== userId.toString()) {
                 return await prepareErrorResponse(
                     req,
@@ -723,12 +826,22 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
             "_id name email mobile profileImage userType"
         );
 
+        const resolvedByUser = existingComplain.resolvedBy
+            ? await User.findById(existingComplain.resolvedBy).select("_id name email mobile profileImage userType")
+            : null;
+
         const responseData = {
             _id: existingComplain._id,
+            complainNumber: existingComplain.complainNumber,
             subject: existingComplain.subject,
             description: existingComplain.description,
             status: existingComplain.status,
             reply: existingComplain.reply,
+            assignTo: existingComplain.assignTo,
+            assignType: existingComplain.assignType,
+            resolvedAt: existingComplain.resolvedAt,
+            resolvedBy: resolvedByUser,
+            escalatedAt: existingComplain.escalatedAt,
             user: complainUser,
             documents: documents.filter((doc) => doc.type === UserDocumentType.COMPLAIN),
             replyDocuments: documents.filter((doc) => doc.type === UserDocumentType.COMPLAIN_REPLY),
