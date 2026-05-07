@@ -117,6 +117,11 @@ export enum ComplainStatus {
   ESCALATE = 4,
 }
 
+export enum ComplainType {
+  GUARD = 1,
+  COMPANY = 2,
+}
+
 export enum ComplainHistoryAction {
   COMPLAINT_CREATED = "COMPLAINT_CREATED",
   COMPLAINT_UPDATED = "COMPLAINT_UPDATED",

@@ -8,7 +8,7 @@ import { Request, Response } from "express";
 import type { HydratedDocument } from "mongoose";
 import { complain, type complainModelDoc } from "../../models/complainModel";
 import { UserPayload } from "../../utils/interface/user";
-import { ComplainHistoryAction, ComplainStatus, UserType } from "../../utils/enum";
+import { ComplainHistoryAction, ComplainStatus, ComplainType, UserType } from "../../utils/enum";
 import { Document } from "../../models/documentModel";
 import { UserDocumentType } from "../../models/documentModel";
 import mongoose from "mongoose";
@@ -33,8 +33,9 @@ export const createComplain = async (req: Request, res: Response) => {
         const trimmedSubject = subject?.trim?.();
         const trimmedDescription = description?.trim?.();
         const { _id: userId, userType } = req.user as UserPayload;
-        console.log(req.user);
-        
+
+        const complainType =
+            userType === UserType.GUARD ? ComplainType.GUARD : ComplainType.COMPANY;
 
         let assignTo: mongoose.Types.ObjectId | null = null;
         let assignType: number | null = null;
@@ -70,6 +71,7 @@ export const createComplain = async (req: Request, res: Response) => {
                 complainData = await complain.create({
                     userId,
                     complainNumber,
+                    complainType,
                     assignTo: assignTo as any,
                     assignType,
                     subject: trimmedSubject,
