@@ -2,18 +2,19 @@ import cron from "node-cron";
 import moment from "moment";
 import { complain } from "../models/complainModel";
 import { User } from "../models/userModel";
-import { UserType } from "../utils/enum";
+import { ComplainHistoryAction, UserType } from "../utils/enum";
 import { sendComplainEscalatedNotification } from "../utils/helper/notificationHelper";
+import { addComplainAuditLog } from "../utils/helper/complainHistoryHelper";
 
 const escalateSupervisorAssignedComplaintsToCompany = async () => {
   try {
-    const cutoffTime = moment.utc().subtract(1, "hour").toDate();
+    const cutoffTime = moment.utc().subtract(48, "hour").toDate();
 
     const pendingComplaints = await complain.find({
       isDeleted: 0,
       status: 1,
       assignTo: { $ne: null },
-      assignType: 2,
+      assignType: UserType.SUPERVISOR,
       createdAt: { $lte: cutoffTime },
     });
 
@@ -29,10 +30,25 @@ const escalateSupervisorAssignedComplaintsToCompany = async () => {
         assignedSupervisor.companyId
       ) {
         const previousAssigneeId = complaintDoc.assignTo?.toString();
-        complaintDoc.assignTo = assignedSupervisor.companyId;
-        complaintDoc.assignType = 1; // company
+        complaintDoc.assignTo = assignedSupervisor.companyId as any;
+        complaintDoc.assignType = UserType.COMPANY;
         complaintDoc.escalatedAt = new Date();
         await complaintDoc.save();
+
+        await addComplainAuditLog({
+          complainId: complaintDoc._id,
+          actionBy: {
+            user: assignedSupervisor._id,
+            userType: UserType.SUPERVISOR,
+          },
+          actionAssign: {
+            user: assignedSupervisor.companyId as any,
+            userType: UserType.COMPANY,
+          },
+          fromStatus: complaintDoc.status ?? null,
+          toStatus: complaintDoc.status ?? 1,
+          action: ComplainHistoryAction.AUTO_ESCALATED_TO_COMPANY,
+        });
 
         if (complaintDoc.userId && previousAssigneeId) {
           await sendComplainEscalatedNotification({
@@ -64,4 +80,3 @@ export const initializeComplainEscalationCron = () => {
 
   console.log("Complaint escalation cron initialized to run every 2 minutes (UTC) for testing");
 };
-

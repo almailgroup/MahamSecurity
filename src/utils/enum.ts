@@ -89,6 +89,8 @@ export enum NotificationType {
   LEAVE_APPLIED_ON_BEHALF = 13,
   COMPLAIN_ESCALATED = 14,
   SELFIE_REMINDER = 14,
+  COMPLAIN_REPLY = 15,
+  COMPLAIN_REPLY_AND_STATUS_UPDATE = 16,
 }
 
 export enum TaskType {
@@ -113,6 +115,18 @@ export enum ComplainStatus {
   IN_PROGRESS = 2,
   RESOLVED = 3,
   CLOSED = 4,
+}
+
+export enum ComplainHistoryAction {
+  COMPLAINT_CREATED = "COMPLAINT_CREATED",
+  COMPLAINT_UPDATED = "COMPLAINT_UPDATED",
+  COMPLAINT_DELETED = "COMPLAINT_DELETED",
+  STATUS_CHANGED = "STATUS_CHANGED",
+  /** Reply text and/or new reply attachments without a status change */
+  REPLY_ADDED = "REPLY_ADDED",
+  /** Reply and status updated in the same request */
+  REPLY_AND_STATUS_CHANGED = "REPLY_AND_STATUS_CHANGED",
+  AUTO_ESCALATED_TO_COMPANY = "AUTO_ESCALATED_TO_COMPANY",
 }
 
 export enum SalaryStatus {
