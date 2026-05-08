@@ -119,7 +119,7 @@ export enum ComplainStatus {
 
 export enum ComplainType {
   GUARD = 1,
-  COMPANY = 2,
+  SITE = 2,
 }
 
 export enum ComplainHistoryAction {
