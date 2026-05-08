@@ -1394,7 +1394,7 @@
     "pending": "قيد الانتظار",
     "in_progress": "قيد التنفيذ",
     "resolved": "تم الحل",
-    "closed": "مغلقة",
+    "escalated": "تمت الإحالة",
     "unknown": "غير معروف",
     "reply": "رد",
     "add_complain": "إضافة شكوى",
@@ -1481,7 +1481,7 @@
     "pending": "قيد الانتظار",
     "in_progress": "قيد التنفيذ",
     "resolved": "تم الحل",
-    "closed": "مغلقة"
+    "escalated": "تمت الإحالة"
   },
   "support_ticket_status": {
     "close": "إغلاق",

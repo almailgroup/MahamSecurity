@@ -105,7 +105,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
         1: { label: t("complain.pending"), variant: "lightWarning" },
         2: { label: t("complain.in_progress"), variant: "lightPrimary" },
         3: { label: t("complain.resolved"), variant: "lightSuccess" },
-        4: { label: t("complain.closed"), variant: "lightDanger" },
+        4: { label: t("complain.escalated"), variant: "lightDanger" },
     };
 
     return complainFetching ? (

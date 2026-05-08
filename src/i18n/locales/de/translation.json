@@ -1413,7 +1413,7 @@
     "pending": "Ausstehend",
     "in_progress": "Im Gange",
     "resolved": "Gelöst",
-    "closed": "Geschlossen",
+    "escalated": "Eskaliert",
     "unknown": "Unbekannt",
     "reply": "Antwort",
     "add_complain": "Beschwerde hinzufügen",
