@@ -8,6 +8,8 @@ interface cmsDoc {
     type: number;
     en: { description: string };
     ar: { description: string };
+    hi: { description: string };
+    ur: { description: string };
 }
 
 const cmsSchema = new Schema<cmsDoc>(
@@ -26,6 +28,18 @@ const cmsSchema = new Schema<cmsDoc>(
             },
         },
         ar: {
+            description: {
+                type: mongoose.Schema.Types.String,
+                require: false,
+            },
+        },
+        hi: {
+            description: {
+                type: mongoose.Schema.Types.String,
+                require: false,
+            },
+        },
+        ur: {
             description: {
                 type: mongoose.Schema.Types.String,
                 require: false,
