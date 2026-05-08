@@ -159,7 +159,6 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
             { value: "1", label: t("complain.pending") },
             { value: "2", label: t("complain.in_progress") },
             { value: "3", label: t("complain.resolved") },
-            { value: "4", label: t("complain.closed") },
         ];
         const currentStatus = String(data?.status ?? "1");
         const optionsHtml = statusOptions
