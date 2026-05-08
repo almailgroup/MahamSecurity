@@ -10,12 +10,13 @@ import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitesList } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
-import { complainListApi, ComplainPayload, deleteComplain, replyComplainStatus } from "@/actions/complainAction";
+import { complainListApi, deleteComplain, replyComplainStatus } from "@/actions/complainAction";
+import { ComplainPayload, ComplainType } from "@/actions/complainTypes";
 import ComplainModal from "@/modals/ComplainModal";
 import ComplainReplayModal from "@/modals/ComplainReplayModal";
 import ComplainHistoryModal from "@/modals/ComplainHistoryModal";
@@ -23,7 +24,14 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
-const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
+type ComplainListProps = {
+    t: TranslationFunction;
+    lng: string;
+    /** Company / supervisor only: filter list by type. Omitted for site login (legacy API behaviour). */
+    complainType?: ComplainType;
+};
+
+const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -33,6 +41,8 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const [filterOption, setFilterOption] = useState("");
     const [siteId, setSiteId] = useState<string>("");
     const router = useRouter();
+    const routeParams = useParams() as { webUser?: string };
+    const webUser = routeParams?.webUser ?? "";
     const [openReplyModal, setOpenReplyModal] = useState(false);
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
     const [openHistoryModal, setOpenHistoryModal] = useState(false);
@@ -52,6 +62,7 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         },
         {
             enabled:
+                complainType !== ComplainType.GUARD &&
                 adminData?.userType !== UserType.SITES &&
                 (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
             refetchOnWindowFocus: false,
@@ -64,8 +75,8 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["complain-list", currentPage, limit, searchText, filterOption, siteId],
-            [currentPage, limit, searchText, filterOption, siteId]
+            () => ["complain-list", currentPage, limit, searchText, filterOption, siteId, complainType ?? "default"],
+            [currentPage, limit, searchText, filterOption, siteId, complainType]
         ),
         async () => {
             const response = await complainListApi({
@@ -73,8 +84,10 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-                siteId: siteId,
+                ...(complainType === ComplainType.GUARD ? {} : { siteId }),
+                ...(complainType !== undefined ? { complainType } : {}),
             });
+            console.log("response", response);
             if (response?.status == 2) {
                 handleApiError(response);
             }
@@ -116,7 +129,8 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     };
 
     const handleViewData = (data: ComplainPayload) => {
-        router.push(`complain/details?id=${data?._id}`);
+        const base = webUser ? `/${lng}/${webUser}` : `/${lng}`;
+        router.push(`${base}/complain/details?id=${data?._id}`);
     };
 
     const handleOpenHistory = (data: ComplainPayload) => {
@@ -272,7 +286,10 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
             ? [
                 {
                     accessorKey: "user.name",
-                    header: t("site.site_name"),
+                    header:
+                        complainType === ComplainType.GUARD
+                            ? t("guard_module.guard_name")
+                            : t("site.site_name"),
                 },
             ]
             : []),
@@ -531,7 +548,7 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                             </SelectContent>
                         </Select>
 
-                        {adminData?.userType !== UserType.SITES && (
+                        {adminData?.userType !== UserType.SITES && complainType !== ComplainType.GUARD && (
                             <>
                                 {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
                                     <Select
@@ -561,7 +578,7 @@ const ComplainList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                     </>
                 }
                 headerActions={
-                    adminData?.userType === UserType.SITES ? (
+                    adminData?.userType === UserType.SITES && complainType === undefined ? (
                         <Button type="button" onClick={() => setOpenModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("complain.add_complain")}

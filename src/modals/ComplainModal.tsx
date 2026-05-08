@@ -12,13 +12,8 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
 import { Textarea } from "@/components/ui/textarea";
 import { ComplainValidationSchema } from "@/validation/validations";
-import {
-   addComplain,
-   AddComplainPayload,
-   ComplainPayload,
-   editComplain,
-   EditComplainPayload,
-} from "@/actions/complainAction";
+import { addComplain, editComplain } from "@/actions/complainAction";
+import type { AddComplainPayload, ComplainPayload, EditComplainPayload } from "@/actions/complainTypes";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import FileUploader from "@/components/ui/FileUploader";

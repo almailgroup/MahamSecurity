@@ -1382,6 +1382,12 @@
   "complain": {
     "complain_list": "قائمة الشكاوى",
     "complain": "شكوى",
+    "site_complain": "شكوى الموقع",
+    "guard_complain": "شكوى الحارس",
+    "my_complain": "شكوائي",
+    "site_complain_list": "قائمة شكاوى المواقع",
+    "guard_complain_list": "قائمة شكاوى الحراس",
+    "my_complain_list": "شكوائي",
     "deleteConfirmTitle": "هل أنت متأكد؟",
     "deleteConfirmText": "تبي تحذف هالشكوى؟",
     "deleteSuccess": "تم حذف الشكوى بنجاح",

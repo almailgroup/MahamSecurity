@@ -1383,6 +1383,12 @@
   "complain": {
     "complain_list": "شکایت کی فہرست",
     "complain": "شکایت کرنا",
+    "site_complain": "سائٹ کی شکایت",
+    "guard_complain": "گارڈ کی شکایت",
+    "my_complain": "میری شکایت",
+    "site_complain_list": "سائٹ کی شکایات کی فہرست",
+    "guard_complain_list": "گارڈ کی شکایات کی فہرست",
+    "my_complain_list": "میری شکایت",
     "deleteConfirmTitle": "کیا آپ کو یقین ہے؟",
     "deleteConfirmText": "آپ اس شکایت کو حذف کرنا چاہتے ہیں؟",
     "deleteSuccess": "یہ شکایت کامیابی کے ساتھ حذف کر دی گئی ہے۔",
