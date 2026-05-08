@@ -34,8 +34,7 @@ export const createComplain = async (req: Request, res: Response) => {
         const trimmedDescription = description?.trim?.();
         const { _id: userId, userType } = req.user as UserPayload;
 
-        const complainType =
-            userType === UserType.GUARD ? ComplainType.GUARD : ComplainType.COMPANY;
+        const complainType =userType === UserType.GUARD ? ComplainType.GUARD : ComplainType.SITE;
 
         let assignTo: mongoose.Types.ObjectId | null = null;
         let assignType: number | null = null;
@@ -267,7 +266,7 @@ export const getComplain = async (req: Request, res: Response) => {
 
         if (isCompanyOrSupervisor && hasComplainTypeParam) {
             const parsedComplainType = Number(complainTypeParam);
-            if (![ComplainType.GUARD, ComplainType.COMPANY].includes(parsedComplainType)) {
+            if (![ComplainType.GUARD, ComplainType.SITE].includes(parsedComplainType)) {
                 return await preparePaginationResponse(StatusCodes.OK, req, res, [], {
                     total: 0,
                     page: page || 1,
