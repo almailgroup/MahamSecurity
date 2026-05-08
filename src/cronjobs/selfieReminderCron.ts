@@ -64,7 +64,7 @@ const processSelfieReminderNotifications = async () => {
       const checkInInCompanyTz = moment.tz(attendance.checkIn, zone);
       const elapsedMinutes = nowInCompanyTz.diff(checkInInCompanyTz, "minutes");
       
-      if (elapsedMinutes < 10) {
+      if (elapsedMinutes < 5) {
         continue;
       }
 
