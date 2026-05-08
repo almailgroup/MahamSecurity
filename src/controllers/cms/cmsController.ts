@@ -15,7 +15,7 @@ export const createcms = async (req: Request, res: Response) => {
             companyId = await getCompanyId(req);
         }
         const { type, description, lang } = req.body;
-        const languageField = lang === "en" ? { en: { description } } : { ar: { description } };
+        const languageField = { [lang]: { description } };
 
         const cms = await CmsModel.findOneAndUpdate(
             { user: companyId, type },
@@ -60,8 +60,9 @@ export const getcms = async (req: Request, res: Response) => {
         if (!cms) {
             return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", {});
         }
-        if (lang && (lang === "en" || lang === "ar")) {
-            const langData = (cms as any)[lang] || {};
+        const langKey = Array.isArray(lang) ? lang[0] : lang;
+        if (typeof langKey === "string" && ["en", "ar", "hi", "ur"].includes(langKey)) {
+            const langData = (cms as any)[langKey] || {};
             return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", {
                 description: langData.description || cms.description,
             });
@@ -113,6 +114,8 @@ export const getPublicCms = async (req: Request, res: Response) => {
                     type: 1,
                     en: 1,
                     ar: 1,
+                    hi: 1,
+                    ur: 1,
                     createdAt: 1,
                     updatedAt: 1,
                     "userData._id": 1,
@@ -127,7 +130,7 @@ export const getPublicCms = async (req: Request, res: Response) => {
         if (!cms) return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.not_found", {});
 
         // If language is specified, return only that description
-        if (lang && (lang === "en" || lang === "ar")) {
+        if (lang && ["en", "ar", "hi", "ur"].includes(String(lang))) {
             return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", {
                 description: cms[lang]?.description || "",
                 type: cms.type,

@@ -34,8 +34,7 @@ export const createComplain = async (req: Request, res: Response) => {
         const trimmedDescription = description?.trim?.();
         const { _id: userId, userType } = req.user as UserPayload;
 
-        const complainType =
-            userType === UserType.GUARD ? ComplainType.GUARD : ComplainType.COMPANY;
+        const complainType =userType === UserType.GUARD ? ComplainType.GUARD : ComplainType.SITE;
 
         let assignTo: mongoose.Types.ObjectId | null = null;
         let assignType: number | null = null;
@@ -209,7 +208,6 @@ export const getComplain = async (req: Request, res: Response) => {
         const search = (req.query.search as string)?.trim();
         const status = req.query.status as string;
         const siteId = req.query.siteId as string;
-        const type = req.query.type as string;
         const userTypeFilter = req.query.userType as string;
         const complainTypeParam = req.query.complainType as string;
 
@@ -240,20 +238,6 @@ export const getComplain = async (req: Request, res: Response) => {
         if (status && !isNaN(Number(status))) {
             matchStage.status = Number(status);
         }
-        const hasTypeParam = type !== undefined && type !== null && type !== "";
-        if (!hasTypeParam) {
-            matchStage.assignType = UserType.COMPANY;
-        } else {
-            const parsedType = Number(type);
-            if (![UserType.COMPANY, UserType.SUPERVISOR].includes(parsedType)) {
-                return await preparePaginationResponse(StatusCodes.OK, req, res, [], {
-                    total: 0,
-                    page: page || 1,
-                    limit: limit || 0,
-                });
-            }
-            matchStage.assignType = parsedType;
-        }
 
         // complainType filter (1 = guard-raised, 2 = site/company-raised).
         // For COMPANY / SUPERVISOR users:
@@ -267,7 +251,7 @@ export const getComplain = async (req: Request, res: Response) => {
 
         if (isCompanyOrSupervisor && hasComplainTypeParam) {
             const parsedComplainType = Number(complainTypeParam);
-            if (![ComplainType.GUARD, ComplainType.COMPANY].includes(parsedComplainType)) {
+            if (![ComplainType.GUARD, ComplainType.SITE].includes(parsedComplainType)) {
                 return await preparePaginationResponse(StatusCodes.OK, req, res, [], {
                     total: 0,
                     page: page || 1,
@@ -281,7 +265,6 @@ export const getComplain = async (req: Request, res: Response) => {
                 matchStage.assignTo = new mongoose.Types.ObjectId(userId);
             }
         }
-
         const pipeline: any[] = [
             { $match: matchStage },
             {
@@ -290,27 +273,6 @@ export const getComplain = async (req: Request, res: Response) => {
                     localField: "userId",
                     foreignField: "_id",
                     as: "user",
-                    pipeline: [
-                        {
-                            $match: {
-                                companyId: new mongoose.Types.ObjectId(companyId.toString()),
-                                isDeleted: 0,
-                                ...(userTypeFilter &&
-                                    !isNaN(Number(userTypeFilter)) && { userType: Number(userTypeFilter) }),
-                                ...(siteId && { _id: new mongoose.Types.ObjectId(siteId) }),
-                            },
-                        },
-                        {
-                            $project: {
-                                _id: 1,
-                                name: 1,
-                                email: 1,
-                                mobile: 1,
-                                profileImage: 1,
-                                userType: 1,
-                            },
-                        },
-                    ],
                 },
             },
             {
@@ -390,7 +352,14 @@ export const getComplain = async (req: Request, res: Response) => {
                                 resolvedAt: 1,
                                 resolvedBy: 1,
                                 escalatedAt: 1,
-                                user: 1,
+                                user: {
+                                    _id: "$user._id",
+                                    name: "$user.name",
+                                    email: "$user.email",
+                                    mobile: "$user.mobile",
+                                    profileImage: "$user.profileImage",
+                                    userType: "$user.userType",
+                                },
                                 documents: 1,
                                 replyDocuments: 1,
                             },

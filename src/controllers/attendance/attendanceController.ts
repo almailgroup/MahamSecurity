@@ -123,9 +123,13 @@ const checkIn = async (req: Request, res: Response) => {
       checkOut: null,
       autoCheckedOut: false,
       isDeleted: 0,
-    });
+    }).sort({ checkIn: -1 });
 
-    if (existingAttendance) {
+    const isExistingAttendanceForToday =
+      !!existingAttendance &&
+      moment.tz(existingAttendance.checkIn, zone).isSame(moment.tz(nowUtc.valueOf(), zone), "day");
+
+    if (isExistingAttendanceForToday) {
       return prepareErrorResponse(req, res, "attendance.Already_checked_in", StatusCodes.BAD_REQUEST);
     }
     const findCountry = await Country.findOne({

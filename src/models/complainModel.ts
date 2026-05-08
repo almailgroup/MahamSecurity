@@ -5,7 +5,7 @@ import { ComplainStatus, ComplainType, UserType } from "../utils/enum";
 export interface complainModelDoc {
     userId: mongoose.Schema.Types.ObjectId;
     complainNumber?: string;
-    complainType: number; // ComplainType.GUARD (1) | ComplainType.COMPANY (2)
+    complainType: number; // ComplainType.GUARD (1) | ComplainType.SITE (2)
     assignTo?: mongoose.Schema.Types.ObjectId | null;
     assignType?: number | null; // UserType.COMPANY or UserType.SUPERVISOR
     subject: string;
@@ -43,7 +43,7 @@ const complainModelSchema = new Schema<complainModelDoc>(
         },
         complainType: {
             type: Number,
-            enum: [ComplainType.GUARD, ComplainType.COMPANY],
+            enum: [ComplainType.GUARD, ComplainType.SITE],
             required: true,
             index: true,
         },
@@ -54,8 +54,8 @@ const complainModelSchema = new Schema<complainModelDoc>(
             default: null,
         },
         escalatedAt: { type: Date, default: null },
-        subject: { type: String },
-        description: { type: String },
+        subject: { type: String, required: true, trim: true },
+        description: { type: String, required: true, trim: true },
         status: { type: Number, enum: ComplainStatus },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
         reply: { type: String, default: null },

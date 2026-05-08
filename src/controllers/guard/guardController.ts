@@ -158,7 +158,7 @@ async function createGuard(req: Request, res: Response) {
         ? joinDate.trim()
         : companyLocalDateKey(normalizedJoinDate, attendanceTz);
     const todayCompanyYmd = companyLocalDateKey(new Date(), attendanceTz);
-    if (joinDayYmd === todayCompanyYmd) {
+    if (joinDayYmd >= todayCompanyYmd) {
       const joinDayReferenceInstant = moment
         .tz(`${joinDayYmd} 12:00:00`, "YYYY-MM-DD HH:mm:ss", attendanceTz)
         .toDate();

@@ -24,6 +24,8 @@ import { Leave } from "../../models/leaveModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { complain } from "../../models/complainModel";
 import { SupportTicket } from "../../models/supportTicketModel";
+import { getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
+import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 
 // Send notification
 export const sendNotification = async (data: any) => {
@@ -94,7 +96,17 @@ export const sendNotification = async (data: any) => {
       const findTaskScheduled: any = await ScheduledTask.findOne({ _id: taskMongoId })
         .populate("taskId", "title description")
         .populate("guardId", "name email");
-      const schedulingDate = moment(findTaskScheduled.startDate).format("DD-MM-YYYY");
+      const companyUserId =
+        senderData?.userType === UserType.COMPANY
+          ? senderData?._id
+          : senderData?.companyId || receiverData?.companyId;
+      const companyAttendanceTz = companyUserId
+        ? await getCompanyAttendanceTimezone(String(companyUserId))
+        : "UTC";
+      const attendanceZone = resolveAttendanceZone(companyAttendanceTz);
+      const schedulingDate = moment
+        .tz(findTaskScheduled.startDate, attendanceZone)
+        .format("DD-MM-YYYY");
       title = "Task Scheduled";
       body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${receiverData?.userType == UserType.GUARD ? "you" : findTaskScheduled?.guardId?.name
         } — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`;
@@ -231,8 +243,10 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.COMPLAIN: {
       const complainData = await complain.findOne({ _id: complainId });
+      const senderName = senderData?.name || "Someone";
+      const subject = complainData?.subject || complainData?.complainNumber || "a complaint";
       title = "New Complaint Raised";
-      body = `${senderData?.name} raised a complaint titled "${complainData?.subject}". Please review it.`;
+      body = `${senderName} raised a complaint titled "${subject}". Please review it.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -257,8 +271,10 @@ export const sendNotification = async (data: any) => {
               ? "Resolved"
               : "Escalated";
 
+      const senderName = senderData?.name || "Someone";
+      const subject = complainData?.subject || complainData?.complainNumber || "your complaint";
       title = "Complaint Status Updated";
-      body = `Complaint "${complainData?.subject}" has been marked as "${statusText}" by ${senderData?.name}.`;
+      body = `Complaint "${subject}" has been marked as "${statusText}" by ${senderName}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -275,8 +291,10 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.COMPLAIN_ESCALATED: {
       const complainData = await complain.findOne({ _id: complainId });
+      const senderName = senderData?.name || "your supervisor";
+      const subject = complainData?.subject || complainData?.complainNumber || "your complaint";
       title = "Complaint Escalated";
-      body = `Your complaint "${complainData?.subject}" has been escalated to higher authority by ${senderData?.name}.`;
+      body = `Your complaint "${subject}" has been escalated to higher authority by ${senderName}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -293,8 +311,10 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.COMPLAIN_REPLY: {
       const complainData = await complain.findOne({ _id: complainId });
+      const senderName = senderData?.name || "Someone";
+      const subject = complainData?.subject || complainData?.complainNumber || "your complaint";
       title = "New Reply on Complaint";
-      body = `${senderData?.name} replied to your complaint "${complainData?.subject}".`;
+      body = `${senderName} replied to your complaint "${subject}".`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -320,8 +340,10 @@ export const sendNotification = async (data: any) => {
               ? "Resolved"
               : "Escalated";
 
+      const senderName = senderData?.name || "Someone";
+      const subject = complainData?.subject || complainData?.complainNumber || "your complaint";
       title = "Complaint Replied & Status Updated";
-      body = `${senderData?.name} replied to your complaint "${complainData?.subject}" and marked it as "${statusText}".`;
+      body = `${senderName} replied to your complaint "${subject}" and marked it as "${statusText}".`;
 
       notification = await createNotification({
         userId: recipientId,

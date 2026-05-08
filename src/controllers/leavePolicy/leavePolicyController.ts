@@ -9,7 +9,7 @@ export const createLeavePolicy = async (req: Request, res: Response) => {
     try {
         const companyId = await getCompanyId(req);
         const { leaveType, description, lang } = req.body;
-        const languageField = lang === "en" ? { en: { description } } : { ar: { description } };
+        const languageField = { [lang]: { description } };
 
         const policy = await LeavePolicy.findOneAndUpdate(
             { user: companyId, leaveType },
@@ -55,8 +55,9 @@ export const getLeavePolicy = async (req: Request, res: Response) => {
                 {}
             );
         }
-        if (lang && (lang === "en" || lang === "ar")) {
-            const langData = (leavePolicy as any)[lang] || {};
+        const langKey = Array.isArray(lang) ? lang[0] : lang;
+        if (typeof langKey === "string" && ["en", "ar", "hi", "ur"].includes(langKey)) {
+            const langData = (leavePolicy as any)[langKey] || {};
             return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", {
                 description: langData.description || leavePolicy.description,
             });

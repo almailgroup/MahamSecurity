@@ -764,7 +764,9 @@
     "Reject_successful": "Urlaubsantrag erfolgreich abgelehnt.",
     "leave_pending_error": "Es liegt ein ausstehender Urlaubsantrag für diesen Monat vor. Bitte genehmigen oder lehnen Sie ihn ab, bevor Sie das Gehalt freigeben.",
     "No_valid_leave_days": "Der Urlaubsantrag enthält arbeitsfreie Tage.",
-    "Cannot_apply_on_weekoff": "Urlaub kann für folgende freie Tage nicht beantragt werden: {{dates}}."
+    "Cannot_apply_on_weekoff": "Urlaub kann für folgende freie Tage nicht beantragt werden: {{dates}}.",
+    "Leave_date_out_of_allowed_range": "Das ausgewählte Urlaubsdatum liegt außerhalb des erlaubten Zeitraums.",
+    "Cannot_apply_leave_salary_already_released": "Urlaub kann nicht beantragt werden, da das Gehalt für den ausgewählten Monat bereits freigegeben wurde."
   },
   "attendance": {
     "No_active_scheduling": "Planung nicht gefunden.",

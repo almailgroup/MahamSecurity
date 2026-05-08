@@ -7,7 +7,7 @@ export const cmsValidator = (req: Request) =>
             required_error: req.t("validation.type_required")
         }),
         lang: z
-            .enum(["en", "ar"], {
+            .enum(["en", "ar", "hi", "ur"], {
                 invalid_type_error: req.t("validation.language_required"),
             }),
         description: z.preprocess(

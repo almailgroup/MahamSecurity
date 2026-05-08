@@ -782,7 +782,9 @@
     "Reject_successful": "Leave request rejected successfully.",
     "leave_pending_error": "There is a pending leave request for this month. Please approve or reject it before releasing salary.",
     "No_valid_leave_days": "Leave Request includes non-working days.",
-    "Cannot_apply_on_weekoff": "Cannot apply leave on week off date(s): {{dates}}."
+    "Cannot_apply_on_weekoff": "Cannot apply leave on week off date(s): {{dates}}.",
+    "Leave_date_out_of_allowed_range": "Selected leave date is outside the allowed range.",
+    "Cannot_apply_leave_salary_already_released": "Cannot apply leave because salary is already released for the selected month."
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",

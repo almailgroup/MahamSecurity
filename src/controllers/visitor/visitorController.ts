@@ -10,9 +10,10 @@ import { UserPayload } from "../../utils/interface/user";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import mongoose, { Types } from "mongoose";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
+import moment from "moment-timezone";
 
 export const createVisitor = async (req: Request, res: Response) => {
   try {
@@ -275,32 +276,24 @@ export const updateVisitor = async (req: Request, res: Response) => {
       passportNumber,
     } = req.body;
     const userId = (req.user as UserPayload)._id;
+    const companyId = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
 
     const visitor = await Visitor.findOne({ _id: visitorId, guard: userId });
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
     }
 
-    const updatedMobile = mobile ?? visitor.mobile;
-    const updatedCheckIn = checkIn ?? visitor.checkIn;
-    const updatedCheckOut = checkOut ?? visitor.checkOut;
+    const updatedCheckIn =
+      checkIn !== undefined ? moment.tz(checkIn, companyTimezone).utc().toDate() : visitor.checkIn;
+    const updatedCheckOut =
+      checkOut !== undefined
+        ? checkOut
+          ? moment.tz(checkOut, companyTimezone).utc().toDate()
+          : null
+        : visitor.checkOut;
 
-    const now = new Date();
-    const todayStart = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-    );
-    const rangeEnd = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 2, 23, 59, 59, 999)
-    );
-
-    const checkInDate = new Date(updatedCheckIn);
-    const checkOutDate = new Date(updatedCheckOut);
-
-    // if (checkInDate < todayStart) {
-    //     return throwError("visitor.Check-in_date_cannot_be_in_the_past", StatusCodes.BAD_REQUEST);
-    // }
-
-    if (checkInDate > checkOutDate) {
+    if (updatedCheckIn && updatedCheckOut && updatedCheckIn > updatedCheckOut) {
       return throwError(
         "visitor.Check-in_must_be_before_or_equal_to_check-out",
         StatusCodes.BAD_REQUEST
@@ -337,8 +330,8 @@ export const updateVisitor = async (req: Request, res: Response) => {
     // Update fields
     if (name !== undefined) visitor.name = name;
     if (mobile !== undefined) visitor.mobile = mobile;
-    if (checkIn !== undefined) visitor.checkIn = checkIn;
-    if (checkOut !== undefined) visitor.checkOut = checkOut;
+    if (checkIn !== undefined) visitor.checkIn = updatedCheckIn;
+    if (checkOut !== undefined) visitor.checkOut = updatedCheckOut;
     if (vehicleNo !== undefined) visitor.vehicleNo = vehicleNo;
     if (purpose !== undefined) visitor.purpose = purpose;
     if (notes !== undefined) visitor.notes = notes;
