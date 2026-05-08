@@ -2,7 +2,7 @@ import cron from "node-cron";
 import moment from "moment";
 import { complain } from "../models/complainModel";
 import { User } from "../models/userModel";
-import { ComplainHistoryAction, ComplainStatus, UserType } from "../utils/enum";
+import { ComplainHistoryAction, ComplainStatus, ComplainType, UserType } from "../utils/enum";
 import { sendComplainEscalatedNotification } from "../utils/helper/notificationHelper";
 import { addComplainAuditLog } from "../utils/helper/complainHistoryHelper";
 
@@ -15,6 +15,7 @@ const escalateSupervisorAssignedComplaintsToCompany = async () => {
       status: 1,
       assignTo: { $ne: null },
       assignType: UserType.SUPERVISOR,
+      complainType: ComplainType.GUARD,
       createdAt: { $lte: cutoffTime },
     });
 
@@ -70,7 +71,7 @@ const escalateSupervisorAssignedComplaintsToCompany = async () => {
 
 export const initializeComplainEscalationCron = () => {
   cron.schedule(
-    "*/2 * * * *",
+    "*/30 * * * *",
     async () => {
       await escalateSupervisorAssignedComplaintsToCompany();
     },
