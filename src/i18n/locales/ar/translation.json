@@ -782,7 +782,9 @@
     "Reject_successful": "تم رفض طلب الإجازة بنجاح",
     "leave_pending_error": "في طلب إجازة معلق لهالشهر، وافق أو ارفض قبل صرف الراتب",
     "No_valid_leave_days": "طلب الإجازة يتضمن أيام غير عمل",
-    "Cannot_apply_on_weekoff": "لا يمكن تقديم إجازة في تواريخ يوم الإجازة الأسبوعية: {{dates}}."
+    "Cannot_apply_on_weekoff": "لا يمكن تقديم إجازة في تواريخ يوم الإجازة الأسبوعية: {{dates}}.",
+    "Leave_date_out_of_allowed_range": "تاريخ الإجازة المحدد خارج النطاق المسموح.",
+    "Cannot_apply_leave_salary_already_released": "لا يمكن تقديم الإجازة لأن راتب الشهر المحدد تم صرفه بالفعل."
   },
   "attendance": {
     "No_active_scheduling": "الجدولة غير موجودة",

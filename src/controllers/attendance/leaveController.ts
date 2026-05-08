@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { Leave } from "../../models/leaveModel";
 import mongoose, { Types } from "mongoose";
-import { LeaveDurationType, LeaveStatus, LeaveType, UserType } from "../../utils/enum";
+import { LeaveDurationType, LeaveStatus, LeaveType, SalaryStatus, UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import {
   prepareErrorResponse,
@@ -37,6 +37,7 @@ import {
 import { checkUserPermission } from "../../middlewares/userPermission";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
 import { isEmpty } from "lodash";
+import { Salary } from "../../models/salaryModel";
 
 const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -157,6 +158,79 @@ const applyLeave = async (req: Request, res: Response) => {
         req.t("leave.No_valid_leave_days"),
         StatusCodes.BAD_REQUEST
       );
+    }
+
+    // Leave date window by actor type (company timezone based):
+    // Guard:   currentDate - 5 days  to currentDate + 3 months
+    // Company: currentDate - 1 month to currentDate + 3 months
+    const nowInCompanyTz = moment.tz(attendanceZone).startOf("day");
+    const minAllowedDate = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType)
+      ? nowInCompanyTz.clone().subtract(1, "month").startOf("day")
+      : nowInCompanyTz.clone().subtract(5, "days").startOf("day");
+    const maxAllowedDate = nowInCompanyTz.clone().add(3, "months").endOf("day");
+
+    const outOfAllowedRange = finalValidDates.some((entry) => {
+      const leaveDay = moment.tz(entry.date, attendanceZone).startOf("day");
+      return leaveDay.isBefore(minAllowedDate) || leaveDay.isAfter(maxAllowedDate);
+    });
+
+    if (outOfAllowedRange) {
+      return prepareErrorResponse(
+        req,
+        res,
+        req.t("leave.Leave_date_out_of_allowed_range"),
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    // If salary for leave month is already released, leave apply/update is not allowed.
+    const leaveMonthYearKeys = [
+      ...new Set(
+        finalValidDates.map((entry) => moment.tz(entry.date, attendanceZone).format("YYYY-MM"))
+      ),
+    ];
+
+    const releasedSalaries = await Salary.find({
+      guard: new mongoose.Types.ObjectId(String(userId)),
+      company: new mongoose.Types.ObjectId(String(companyId)),
+      isDeleted: 0,
+      isSalaryGiven: true,
+      status: SalaryStatus.RELEASED,
+      $or: leaveMonthYearKeys.map((key) => {
+        const [y, m] = key.split("-").map(Number);
+        return { year: y, month: m };
+      }),
+    }).select("month year");
+
+    if (releasedSalaries.length > 0) {
+      return prepareErrorResponse(
+        req,
+        res,
+        req.t("leave.Cannot_apply_leave_salary_already_released"),
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    // Leave date must be on/after guard joining date (company timezone based calendar day).
+    const guardJoinDetails = await Guard.findOne(
+      { user: new mongoose.Types.ObjectId(String(userId)) },
+      { joinDate: 1 }
+    ).lean();
+
+    if (guardJoinDetails?.joinDate) {
+      const joinDay = moment.tz(guardJoinDetails.joinDate, attendanceZone).startOf("day");
+      const hasDateBeforeJoin = finalValidDates.some((entry) =>
+        moment.tz(entry.date, attendanceZone).startOf("day").isBefore(joinDay)
+      );
+
+      if (hasDateBeforeJoin) {
+        return prepareErrorResponse(
+          req,
+          res,
+          req.t("validation.invalid_input"),
+          StatusCodes.BAD_REQUEST
+        );
+      }
     }
 
     // Guard cannot apply leave on configured weekoff dates.

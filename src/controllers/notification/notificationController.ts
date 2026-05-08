@@ -24,6 +24,8 @@ import { Leave } from "../../models/leaveModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { complain } from "../../models/complainModel";
 import { SupportTicket } from "../../models/supportTicketModel";
+import { getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
+import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 
 // Send notification
 export const sendNotification = async (data: any) => {
@@ -94,7 +96,17 @@ export const sendNotification = async (data: any) => {
       const findTaskScheduled: any = await ScheduledTask.findOne({ _id: taskMongoId })
         .populate("taskId", "title description")
         .populate("guardId", "name email");
-      const schedulingDate = moment(findTaskScheduled.startDate).format("DD-MM-YYYY");
+      const companyUserId =
+        senderData?.userType === UserType.COMPANY
+          ? senderData?._id
+          : senderData?.companyId || receiverData?.companyId;
+      const companyAttendanceTz = companyUserId
+        ? await getCompanyAttendanceTimezone(String(companyUserId))
+        : "UTC";
+      const attendanceZone = resolveAttendanceZone(companyAttendanceTz);
+      const schedulingDate = moment
+        .tz(findTaskScheduled.startDate, attendanceZone)
+        .format("DD-MM-YYYY");
       title = "Task Scheduled";
       body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${receiverData?.userType == UserType.GUARD ? "you" : findTaskScheduled?.guardId?.name
         } — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`;
