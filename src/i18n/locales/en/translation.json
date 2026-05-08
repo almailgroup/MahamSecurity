@@ -167,10 +167,12 @@
     "allowed_radius_min": "Allowed radius must be at least 0.001 km.",
     "allowed_radius_max": "Allowed radius cannot exceed 100 km.",
     "latitude_longitude_both": "Provide both latitude and longitude, or leave both empty.",
-    "civil_id_min": "Civil ID must be at least 10 characters.",
-    "civil_id_max": "Civil ID cannot exceed 15 characters.",
-    "passport_number_min": "Passport number must be at least 6 characters.",
-    "passport_number_max": "Passport number cannot exceed 9 characters.",
+    "civil_id_min": "Civil ID must be at least {{count}} characters.",
+    "civil_id_max": "Civil ID cannot exceed {{count}} characters.",
+    "civil_id_format": "Civil ID must contain only letters and numbers.",
+    "passport_number_min": "Passport number must be at least {{count}} characters.",
+    "passport_number_max": "Passport number cannot exceed {{count}} characters.",
+    "passport_number_format": "Passport number must contain only letters and numbers.",
     "weekoff_year_required": "Year is required.",
     "weekoff_year_number": "Year must be a number.",
     "weekoff_date_invalid": "Invalid week off date.",
@@ -806,7 +808,10 @@
     "Check_out_time_must_be_after_check_in": "Check-out time must be after check-in time.",
     "Total_attendance_duration_cannot_exceed_24_hours": "Oops! The total work time recorded for the day is more than 24 hours. Please check your check-in and check-out times.",
     "Scheduling_not_started": "You cannot check in before the scheduled time.",
-    "Scheduling_not_update": "You cannot update attendance before the scheduled time."
+    "Scheduling_not_update": "You cannot update attendance before the scheduled time.",
+    "Profile_image_required_before_checkin": "Please upload profile image before check-in.",
+    "Site_location_or_allowed_radius_not_configured": "Site location or allowed radius is not configured.",
+    "Not_in_site_location": "You are not in site location."
   },
   "holidaySetting": {
     "Duplicate_in_request": "Duplicate holidays in request.",

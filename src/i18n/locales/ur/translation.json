@@ -167,10 +167,12 @@
     "allowed_radius_min": "اجازت شدہ رداس کم از کم 0.001 کلومیٹر ہونی چاہیے۔",
     "allowed_radius_max": "اجازت شدہ رداس 100 کلومیٹر سے زیادہ نہیں ہو سکتی۔",
     "latitude_longitude_both": "عرض البلد اور طول البلد دونیں دیں، یا دونوں خالی چھوڑیں۔",
-    "civil_id_min": "شہری شناختی نمبر کم از کم 10 حروف کا ہونا چاہیے۔",
-    "civil_id_max": "شہری شناختی نمبر 15 حروف سے زیادہ نہیں ہو سکتا۔",
-    "passport_number_min": "پاسپورٹ نمبر کم از کم 6 حروف کا ہونا چاہیے۔",
-    "passport_number_max": "پاسپورٹ نمبر 9 حروف سے زیادہ نہیں ہو سکتا۔",
+    "civil_id_min": "شہری شناختی نمبر کم از کم {{count}} حروف کا ہونا چاہیے۔",
+    "civil_id_max": "شہری شناختی نمبر {{count}} حروف سے زیادہ نہیں ہو سکتا۔",
+    "civil_id_format": "شہری شناختی نمبر میں صرف حروف اور اعداد ہی ہو سکتے ہیں۔",
+    "passport_number_min": "پاسپورٹ نمبر کم از کم {{count}} حروف کا ہونا چاہیے۔",
+    "passport_number_max": "پاسپورٹ نمبر {{count}} حروف سے زیادہ نہیں ہو سکتا۔",
+    "passport_number_format": "پاسپورٹ نمبر میں صرف حروف اور اعداد ہی ہو سکتے ہیں۔",
     "weekoff_year_required": "سال درکار ہے۔",
     "weekoff_year_number": "سال ایک عدد ہونا چاہیے۔",
     "weekoff_date_invalid": "ہفتے کی چھٹی کی غلط تاریخ۔",
@@ -806,7 +808,10 @@
     "Check_out_time_must_be_after_check_in": "چیک آؤٹ کا وقت چیک ان ٹائم کے بعد ہونا چاہیے۔",
     "Total_attendance_duration_cannot_exceed_24_hours": "افوہ! دن کے لیے ریکارڈ کردہ کام کا کل وقت 24 گھنٹے سے زیادہ ہے۔ براہ کرم اپنے چیک ان اور چیک آؤٹ کے اوقات کو چیک کریں۔",
     "Scheduling_not_started": "آپ مقررہ وقت سے پہلے چیک ان نہیں کر سکتے۔",
-    "Scheduling_not_update": "آپ مقررہ وقت سے پہلے حاضری کو اپ ڈیٹ نہیں کر سکتے۔"
+    "Scheduling_not_update": "آپ مقررہ وقت سے پہلے حاضری کو اپ ڈیٹ نہیں کر سکتے۔",
+    "Profile_image_required_before_checkin": "چیک اِن سے پہلے پروفائل تصویر اپ لوڈ کریں۔",
+    "Site_location_or_allowed_radius_not_configured": "سائٹ لوکیشن یا اجازت شدہ ریڈیئس کنفیگر نہیں ہے۔",
+    "Not_in_site_location": "آپ سائٹ لوکیشن میں نہیں ہیں۔"
   },
   "holidaySetting": {
     "Duplicate_in_request": "درخواست میں چھٹیوں کی نقل۔",

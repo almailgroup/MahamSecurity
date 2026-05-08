@@ -167,10 +167,12 @@
     "allowed_radius_min": "يجب ألا يقل نصف القطر المسموح عن 0.001 كم.",
     "allowed_radius_max": "لا يجوز أن يتجاوز نصف القطر المسموح 100 كم.",
     "latitude_longitude_both": "أدخل خط العرض وخط الطول معًا، أو اتركهما فارغين.",
-    "civil_id_min": "يجب ألا يقل الرقم المدني عن 10 أحرف.",
-    "civil_id_max": "لا يجوز أن يتجاوز الرقم المدني 15 حرفًا.",
-    "passport_number_min": "يجب ألا يقل رقم جواز السفر عن 6 أحرف.",
-    "passport_number_max": "لا يجوز أن يتجاوز رقم جواز السفر 9 أحرفًا.",
+    "civil_id_min": "يجب ألا يقل الرقم المدني عن {{count}} أحرف.",
+    "civil_id_max": "لا يجوز أن يتجاوز الرقم المدني {{count}} حرفًا.",
+    "civil_id_format": "يجب أن يحتوي الرقم المدني على أحرف وأرقام فقط.",
+    "passport_number_min": "يجب ألا يقل رقم جواز السفر عن {{count}} أحرف.",
+    "passport_number_max": "لا يجوز أن يتجاوز رقم جواز السفر {{count}} حرفًا.",
+    "passport_number_format": "يجب أن يحتوي رقم جواز السفر على أحرف وأرقام فقط.",
     "weekoff_year_required": "السنة مطلوبة.",
     "weekoff_year_number": "السنة يجب أن تكون رقماً.",
     "weekoff_date_invalid": "تاريخ الإجازة الأسبوعية غير صالح.",
@@ -806,7 +808,10 @@
     "Check_out_time_must_be_after_check_in": "وقت تسجيل الخروج لازم يكون بعد تسجيل الدخول",
     "Total_attendance_duration_cannot_exceed_24_hours": "مدة العمل المسجلة أكثر من 24 ساعة، تأكد من الأوقات",
     "Scheduling_not_started": "ما تقدر تسجل دخول قبل الوقت المجدول",
-    "Scheduling_not_update": "ما تقدر تحدّث الحضور قبل الوقت المجدول"
+    "Scheduling_not_update": "ما تقدر تحدّث الحضور قبل الوقت المجدول",
+    "Profile_image_required_before_checkin": "يرجى رفع صورة الملف الشخصي قبل تسجيل الحضور.",
+    "Site_location_or_allowed_radius_not_configured": "موقع الموقع أو نصف القطر المسموح غير مُعد.",
+    "Not_in_site_location": "أنت لست ضمن موقع الموقع."
   },
   "holidaySetting": {
     "Duplicate_in_request": "عطلات مكررة بالطلب",

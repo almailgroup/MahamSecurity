@@ -73,11 +73,15 @@ export const getAutoAttendanceStatus = async (
             isDeleted: 0,
         }),
     ]);
-
+    console.log("schedule in getAutoAttendanceStatus:", schedule, startOfDay);
+    console.log("leave in getAutoAttendanceStatus:", leave);
+    console.log("holiday in getAutoAttendanceStatus:", holiday);
+    
     // const isCompanyAvailable = availabilitySetting?.days.includes(moment(startOfDay).day()) || false;
-
+    
     const onWeekoff = await isGuardUserWeekoffOnDate(guardId, startOfDay, tz);
     const isCompanyAvailable = !onWeekoff;
+    console.log("isCompanyAvailable in getAutoAttendanceStatus:", isCompanyAvailable);
 
     const autoAttendanceStatus = determineAttendanceStatus(
         leave,

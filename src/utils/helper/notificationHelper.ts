@@ -605,3 +605,51 @@ export async function sendComplainStatusUpdateNotification({
 
     await sendNotification(baseNotification);
 }
+
+export async function sendComplainEscalatedNotification({
+    recipientId,
+    recipientType,
+    senderId,
+    complainId,
+}: ComplainNotificationOptions) {
+    const baseNotification = {
+        senderId,
+        recipientId,
+        notificationType: NotificationType.COMPLAIN_ESCALATED,
+        complainId,
+    };
+
+    await sendNotification(baseNotification);
+}
+
+export async function sendComplainReplyNotification({
+    recipientId,
+    recipientType,
+    senderId,
+    complainId,
+}: ComplainNotificationOptions) {
+    const baseNotification = {
+        senderId,
+        recipientId,
+        notificationType: NotificationType.COMPLAIN_REPLY,
+        complainId,
+    };
+
+    await sendNotification(baseNotification);
+}
+
+export async function sendComplainReplyAndStatusUpdateNotification({
+    recipientId,
+    recipientType,
+    senderId,
+    complainId,
+}: ComplainNotificationOptions) {
+    const baseNotification = {
+        senderId,
+        recipientId,
+        notificationType: NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE,
+        complainId,
+    };
+
+    await sendNotification(baseNotification);
+}

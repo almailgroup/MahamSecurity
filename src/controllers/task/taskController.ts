@@ -375,7 +375,8 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       StatusCodes.OK,
       req,
       res,
-      taskId ? "task.Task_Updated" : "task.Task_Created"
+      taskId ? "task.Task_Updated" : "task.Task_Created",
+      task
     );
   } catch (error: any) {
     return prepareErrorResponse(
