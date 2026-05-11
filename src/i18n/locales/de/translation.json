@@ -1014,7 +1014,7 @@
     "subject_name_max": "Betreffname darf 50 Zeichen nicht überschreiten.",
     "subject_name_min": "Betreffname muss mindestens 2 Zeichen lang sein.",
     "description_required": "Beschreibung ist erforderlich.",
-    "description_min": "Beschreibung muss mindestens 2 Zeichen lang sein.",
+    "description_min": "Beschreibung muss mindestens 5 Zeichen lang sein.",
     "description_max": "Beschreibung darf 255 Zeichen nicht überschreiten.",
     "description_string": "Beschreibung muss eine Zeichenkette sein.",
     "subject_no_special_characters": "Betreffname darf keine Sonderzeichen enthalten.",
