@@ -220,8 +220,11 @@ export const getComplain = async (req: Request, res: Response) => {
         };
 
         // Filter by user type
-        if ([UserType.SITES, UserType.GUARD].includes(userType)) {
+        if ([UserType.SITES, UserType.GUARD,].includes(userType)) {
             matchStage.userId = new mongoose.Types.ObjectId(userId);
+        }
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            matchStage.assignTo = new mongoose.Types.ObjectId(userId);
         }
         // Company and Supervisor can see all complaints from their company
         // We'll filter by user's companyId in the lookup stage
@@ -265,6 +268,7 @@ export const getComplain = async (req: Request, res: Response) => {
                 matchStage.assignTo = new mongoose.Types.ObjectId(userId);
             }
         }
+        console.log("Match Stage:", matchStage);
         const pipeline: any[] = [
             { $match: matchStage },
             {
