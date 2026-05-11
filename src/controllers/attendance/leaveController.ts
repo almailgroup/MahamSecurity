@@ -782,7 +782,7 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
       // Update attendance for each leave date
       for (const leaveDay of leave.leaveDate) {
         await updateDailyAttendanceForLeave(
-          leave.userId,
+          leave.userId?._id,
           leaveId,
           leaveDay.date,
           leaveDay.date,
@@ -817,7 +817,7 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
       // Update attendance for each leave date
       for (const leaveDay of leave.leaveDate) {
         await updateDailyAttendanceForLeave(
-          leave.userId,
+          leave.userId?._id,
           leaveId,
           leaveDay.date,
           leaveDay.date,

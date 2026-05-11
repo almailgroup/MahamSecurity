@@ -8,6 +8,8 @@ export interface LeavePolicy extends Document {
     description: string;
     en: { description: string };
     ar: { description: string };
+    hi: { description: string };
+    ur: { description: string };
     createdAt: Date;
     updatedAt: Date;
 }
@@ -31,6 +33,18 @@ const leavePolicySchema = new Schema<LeavePolicy>(
             },
         },
         ar: {
+            description: {
+                type: mongoose.Schema.Types.String,
+                require: false,
+            },
+        },
+        hi: {
+            description: {
+                type: mongoose.Schema.Types.String,
+                require: false,
+            },
+        },
+        ur: {
             description: {
                 type: mongoose.Schema.Types.String,
                 require: false,
