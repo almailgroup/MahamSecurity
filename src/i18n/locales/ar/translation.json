@@ -1045,7 +1045,7 @@
     "subject_name_max": "اسم الموضوع ما يتجاوز 50 حرف",
     "subject_name_min": "اسم الموضوع لازم يكون حرفين على الأقل",
     "description_required": "الوصف مطلوب",
-    "description_min": "الوصف لازم يكون حرفين على الأقل",
+    "description_min": "الوصف لازم يكون 5 أحرف على الأقل",
     "description_max": "الوصف ما يتجاوز 255 حرف",
     "description_string": "الوصف لازم يكون نص",
     "subject_no_special_characters": "اسم الموضوع ما يسمح برموز خاصة",

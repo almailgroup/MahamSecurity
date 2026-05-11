@@ -1045,7 +1045,7 @@
     "subject_name_max": "مضمون کا نام 50 حروف سے زیادہ نہیں ہو سکتا۔",
     "subject_name_min": "مضمون کا نام کم از کم 2 حروف کا ہونا چاہیے۔",
     "description_required": "تفصیل درکار ہے۔",
-    "description_min": "تفصیل کم از کم 2 حروف کی ہونی چاہیے۔",
+    "description_min": "تفصیل کم از کم 5 حروف کی ہونی چاہیے۔",
     "description_max": "تفصیل 255 حروف سے زیادہ نہیں ہو سکتی۔",
     "description_string": "تفصیل ایک تار ہونا چاہیے۔",
     "subject_no_special_characters": "مضمون کے نام میں خصوصی حروف نہیں ہو سکتے",

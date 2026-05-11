@@ -1045,7 +1045,7 @@
     "subject_name_max": "Subject name cannot exceed 50 characters.",
     "subject_name_min": "Subject name must be at least 2 characters.",
     "description_required": "Description is required.",
-    "description_min": "Description must be at least 2 characters long.",
+    "description_min": "Description must be at least 5 characters long.",
     "description_max": "Description cannot exceed 255 characters.",
     "description_string": "Description must be a string.",
     "subject_no_special_characters": "Subject name cannot contain special characters",
