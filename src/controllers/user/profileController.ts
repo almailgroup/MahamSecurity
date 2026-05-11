@@ -49,7 +49,7 @@ async function getProfile(req: Request, res: Response) {
             throwError("user.user_not_found", StatusCodes.NOT_FOUND);
         }
 
-        userData = { ...user };
+        userData = { ...user, allowedRadius: user.allowedRadius ?? null };
 
         // Get additional data based on user type
         switch (userType) {
