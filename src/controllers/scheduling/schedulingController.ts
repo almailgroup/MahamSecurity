@@ -1043,6 +1043,7 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
                 mobile: 1,
                 profileImage: 1,
                 address: 1,
+                allowedRadius:1
               },
             },
           ],
