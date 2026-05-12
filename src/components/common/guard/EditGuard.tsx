@@ -318,7 +318,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             if (response?.status == 2) {
                 handleApiError(response);
             }
-            return response.data;
+            return response;
         },
         {
             enabled: true,
@@ -328,10 +328,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     );
 
     useEffect(() => {
-        if (guardTypeData?.length > 0 && !values.guardType) {
-            setFieldValue("guardType", guardTypeData[0]._id);
+        if (!values.guardType) {
+            if (guardData?.guardType?._id) {
+                setFieldValue("guardType", guardData.guardType._id);
+            } else if (guardTypeData?.data?.length > 0) {
+                setFieldValue("guardType", guardTypeData.data[0]._id);
+            }
         }
-    }, [guardTypeData, values.guardType, setFieldValue]);
+    }, [guardData?.guardType?._id, guardTypeData?.data, values.guardType, setFieldValue]);
 
     useEffect(() => {
         if (guardData?.guardDocuments && guardData.guardDocuments.length > 0) {
@@ -667,12 +671,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 onValueChange={(value) => setFieldValue("guardType", value)}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
-                                                    <SelectValue placeholder={t("guard_module.select_guard_type")}>
-                                                        {Array.isArray(guardTypeData)
-                                                            ? guardTypeData.find((g: any) => g._id === values.guardType)?.title
-                                                            : t("guard_module.select_guard_type")}
-                                                    </SelectValue>
-                                                </SelectTrigger>
+                                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                                            </SelectTrigger>
 
                                                 <SelectContent>
                                                     <SelectGroup>
@@ -682,12 +682,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                             <SelectItem value="loading">{t("common.loading")}</SelectItem>
                                                         )}
 
-                                                        {Array.isArray(guardTypeData) &&
-                                                            guardTypeData.map((pkg: any) => (
+                                                        {Array.isArray(guardTypeData?.data) &&
+                                                            guardTypeData.data.map((pkg: any) => (
                                                                 <SelectItem key={pkg._id} value={pkg._id}>
                                                                     {pkg.title}
                                                                 </SelectItem>
                                                             ))}
+
+                                                        {guardData?.guardType &&
+                                                            !guardTypeData?.data?.find((g: any) => g._id === guardData.guardType._id) && (
+                                                                <SelectItem key={guardData.guardType._id} value={guardData.guardType._id}>
+                                                                    {guardData.guardType.title}
+                                                                </SelectItem>
+                                                            )}
                                                     </SelectGroup>
                                                 </SelectContent>
                                             </Select>
