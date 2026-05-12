@@ -1378,7 +1378,12 @@
     "leaveOnBehalf.site": "{{sender}} has submitted a leave request for {{guard}} (on behalf) for {{days}} day(s).",
     "leaveOnBehalf.guard": "{{sender}} has applied leave on behalf of {{guard}} for {{days}} day(s).",
     "leaveOnBehalf.title.site": "New Leave Request Received (On Behalf)",
-    "leaveOnBehalf.title.guard": "Leave Assigned on Your Behalf"
+    "leaveOnBehalf.title.guard": "Leave Assigned on Your Behalf",
+    "ticketReply": "{{sender}} replied to support ticket \"{{subject}}\".",
+    "complainEscalated": "Complaint \"{{subject}}\" raised by {{sender}} has been escalated.",
+    "selfieReminder": "Reminder: {{sender}} has not submitted their selfie check-in. Please follow up.",
+    "complainReply": "{{sender}} replied to complaint \"{{subject}}\".",
+    "complainReplyAndStatus": "{{sender}} replied to complaint \"{{subject}}\" and updated its status to \"{{status}}\"."
   },
   "complain": {
     "complain_list": "Complain List",

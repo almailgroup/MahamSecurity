@@ -1377,7 +1377,12 @@
     "leaveOnBehalf.site": "لقد قدم {{sender}} طلب إجازة لـ {{guard}} (نيابةً) لمدة {{days}} يوم(أيام).",
     "leaveOnBehalf.guard": "لقد تقدم {{sender}} بطلب إجازة نيابة عن {{guard}} لمدة {{days}} يوم(أيام).",
     "leaveOnBehalf.title.site": "تم استلام طلب إجازة جديد (نيابةً عن)",
-    "leaveOnBehalf.title.guard": "إجازة مخصصة نيابة عنك"
+    "leaveOnBehalf.title.guard": "إجازة مخصصة نيابة عنك",
+    "ticketReply": "{{sender}} رد على تذكرة الدعم \"{{subject}}\".",
+    "complainEscalated": "تم تصعيد البلاغ \"{{subject}}\" المقدم من {{sender}}.",
+    "selfieReminder": "تذكير: لم يقم {{sender}} بتقديم صورة سيلفي لتسجيل الحضور. يرجى المتابعة.",
+    "complainReply": "{{sender}} رد على البلاغ \"{{subject}}\".",
+    "complainReplyAndStatus": "{{sender}} رد على البلاغ \"{{subject}}\" وحدّث حالته إلى \"{{status}}\"."
   },
   "complain": {
     "complain_list": "قائمة الشكاوى",

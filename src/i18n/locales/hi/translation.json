@@ -1378,7 +1378,12 @@
     "leaveOnBehalf.site": "{{sender}} ने {{guard}} (की ओर से) {{days}} दिन के लिए छुट्टी का अनुरोध प्रस्तुत किया है।",
     "leaveOnBehalf.guard": "{{sender}} ने {{guard}} की ओर से {{days}} दिन के लिए छुट्टी के लिए आवेदन किया है।",
     "leaveOnBehalf.title.site": "नई छुट्टी का अनुरोध प्राप्त हुआ (की ओर से)",
-    "leaveOnBehalf.title.guard": "अपनी ओर से नियुक्त छोड़ें"
+    "leaveOnBehalf.title.guard": "अपनी ओर से नियुक्त छोड़ें",
+    "ticketReply": "{{sender}} ने सपोर्ट टिकट \"{{subject}}\" का जवाब दिया।",
+    "complainEscalated": "{{sender}} द्वारा दर्ज शिकायत \"{{subject}}\" को एस्केलेट कर दिया गया है।",
+    "selfieReminder": "अनुस्मारक: {{sender}} ने अपनी सेल्फी चेक-इन जमा नहीं की है। कृपया अनुवर्ती कार्रवाई करें।",
+    "complainReply": "{{sender}} ने शिकायत \"{{subject}}\" का जवाब दिया।",
+    "complainReplyAndStatus": "{{sender}} ने शिकायत \"{{subject}}\" का जवाब दिया और उसकी स्थिति \"{{status}}\" में अपडेट की।"
   },
   "complain": {
     "complain_list": "शिकायत सूची",

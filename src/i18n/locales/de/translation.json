@@ -1343,7 +1343,12 @@
     "leaveOnBehalf.site": "{{sender}} hat einen Urlaubsantrag für {{guard}} (im Namen) für {{days}} Tag(e) eingereicht..",
     "leaveOnBehalf.guard": "{{sender}} hat im Namen von {{guard}} Urlaub für {{days}} Tag(e) beantragt..",
     "leaveOnBehalf.title.site": "Neuer Urlaubsantrag eingegangen (im Namen)",
-    "leaveOnBehalf.title.guard": "Urlaub in Ihrem Namen zugewiesen"
+    "leaveOnBehalf.title.guard": "Urlaub in Ihrem Namen zugewiesen",
+    "ticketReply": "{{sender}} hat auf das Support-Ticket \"{{subject}}\" geantwortet.",
+    "complainEscalated": "Die Beschwerde \"{{subject}}\" von {{sender}} wurde eskaliert.",
+    "selfieReminder": "Erinnerung: {{sender}} hat kein Selfie-Check-in eingereicht. Bitte nachfassen.",
+    "complainReply": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet.",
+    "complainReplyAndStatus": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet und den Status auf \"{{status}}\" aktualisiert."
   },
   "package": {
     "package": "Paket",

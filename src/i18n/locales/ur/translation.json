@@ -1378,7 +1378,12 @@
     "leaveOnBehalf.site": "{{sender}} نے {{guard}} (کی طرف سے) {{days}} دن (دنوں) کے لئے چھٹی کی درخواست جمع کرائی ہے۔",
     "leaveOnBehalf.guard": "{{sender}} نے {{guard}} کی جانب سے {{days}} دن (دنوں) کے لئے چھٹی کی درخواست دی ہے۔",
     "leaveOnBehalf.title.site": "نئی چھٹی کی درخواست موصول ہوئی (کی جانب سے)",
-    "leaveOnBehalf.title.guard": "اپنی طرف سے تفویض چھوڑ دیں۔"
+    "leaveOnBehalf.title.guard": "اپنی طرف سے تفویض چھوڑ دیں۔",
+    "ticketReply": "{{sender}} نے سپورٹ ٹکٹ \"{{subject}}\" کا جواب دیا۔",
+    "complainEscalated": "{{sender}} کی طرف سے اٹھائی گئی شکایت \"{{subject}}\" کو ایسکلیٹ کر دیا گیا ہے۔",
+    "selfieReminder": "یاد دہانی: {{sender}} نے اپنی سیلفی چیک-ان جمع نہیں کرائی۔ براہ کرم فالو اپ کریں۔",
+    "complainReply": "{{sender}} نے شکایت \"{{subject}}\" کا جواب دیا۔",
+    "complainReplyAndStatus": "{{sender}} نے شکایت \"{{subject}}\" کا جواب دیا اور اس کی حالت \"{{status}}\" میں اپ ڈیٹ کی۔"
   },
   "complain": {
     "complain_list": "شکایت کی فہرست",
