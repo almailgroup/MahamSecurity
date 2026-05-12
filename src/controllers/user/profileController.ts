@@ -36,43 +36,11 @@ async function getProfile(req: Request, res: Response) {
         const [user] = await User.aggregate([
             { $match: { _id: new mongoose.Types.ObjectId(_id), isDeleted: 0 } },
             {
-                $lookup: {
-                    from: User.collection.name,
-                    let: { companyId: "$companyId" },
-                    pipeline: [
-                        {
-                            $match: {
-                                $expr: {
-                                    $and: [
-                                        { $eq: ["$_id", "$$companyId"] },
-                                        { $eq: ["$isDeleted", 0] },
-                                    ],
-                                },
-                            },
-                        },
-                        {
-                            $project: {
-                                allowedRadius: 1,
-                            },
-                        },
-                    ],
-                    as: "companyUser",
-                },
-            },
-            {
-                $addFields: {
-                    companyAllowedRadius: {
-                        $ifNull: [{ $arrayElemAt: ["$companyUser.allowedRadius", 0] }, null],
-                    },
-                },
-            },
-            {
                 $project: {
                     password: 0,
                     isDeleted: 0,
                     updatedAt: 0,
                     __v: 0,
-                    companyUser: 0,
                 },
             },
         ]);
@@ -81,11 +49,7 @@ async function getProfile(req: Request, res: Response) {
             throwError("user.user_not_found", StatusCodes.NOT_FOUND);
         }
 
-        const allowedRadius =
-            userType === UserType.GUARD ? user.companyAllowedRadius ?? null : user.allowedRadius ?? null;
-
-        userData = { ...user, allowedRadius };
-        delete userData.companyAllowedRadius;
+        userData = { ...user, allowedRadius: user.allowedRadius ?? null };
 
         // Get additional data based on user type
         switch (userType) {
