@@ -1102,6 +1102,7 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
             mobile: "$site.mobile",
             profileImage: "$site.profileImage",
             address: "$site.address",
+            allowedRadius: "$site.allowedRadius",
           },
           shift: {
             _id: "$shift._id",
