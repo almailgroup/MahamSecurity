@@ -1383,6 +1383,12 @@
   "complain": {
     "complain_list": "Complain List",
     "complain": "Complain",
+    "site_complain": "Site Complain",
+    "guard_complain": "Guard Complain",
+    "my_complain": "My Complain",
+    "site_complain_list": "Site Complain List",
+    "guard_complain_list": "Guard Complain List",
+    "my_complain_list": "My Complain",
     "deleteConfirmTitle": "Are you sure?",
     "deleteConfirmText": "You want to delete this complain?",
     "deleteSuccess": "This complain has been deleted successfully",

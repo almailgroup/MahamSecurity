@@ -1401,6 +1401,12 @@
   "complain": {
     "complain_list": "Beschwerdeliste",
     "complain": "Beschweren",
+    "site_complain": "Standortbeschwerde",
+    "guard_complain": "Wachbeschwerde",
+    "my_complain": "Meine Beschwerde",
+    "site_complain_list": "Liste der Standortbeschwerden",
+    "guard_complain_list": "Liste der Wachbeschwerden",
+    "my_complain_list": "Meine Beschwerde",
     "deleteConfirmTitle": "Bist du sicher?",
     "deleteConfirmText": "Sie möchten diese Beschwerde löschen?",
     "deleteSuccess": "Diese Beschwerde wurde erfolgreich gelöscht",
