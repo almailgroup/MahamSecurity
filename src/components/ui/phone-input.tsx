@@ -60,7 +60,7 @@ const PhoneInput: FC<PhoneInputProps> = ({
          disabled={disabled}
          placeholder="Enter Phone Number"
          className="relative"
-         defaultCountry="in"
+         defaultCountry="kw"
          inputClassName={cn(
             "text-dark dark:!text-white !font-medium !flex-grow !border !border-border !h-[40px] !rounded-md flex items-center relative !bg-background dark:!bg-secondary border-border rtl:text-right",
             isRtlLanguage(lng) ? "!pe-16" : "!ps-16"
