@@ -7,7 +7,7 @@ import "react-quill/dist/quill.snow.css";
 import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { LeavePolicyValidationSchema } from "@/validation/validations";
+import { leavePolicyValidationSchema } from "@/validation/validations";
 import Loading from "../../loader";
 import { Loader } from "lucide-react";
 import { listLeavePolicy, addUpdateLeavePolicy } from "@/actions/leavePolicy";
@@ -81,7 +81,7 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
         enableReinitialize: true,
         validate: async (values) => {
             try {
-                LeavePolicyValidationSchema.parse(values);
+                leavePolicyValidationSchema(t).parse(values);
                 return {};
             } catch (error: any) {
                 return error.errors.reduce((acc: any, curr: any) => {
@@ -160,6 +160,20 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                                         value={values.description}
                                                         onChange={(value: any) => setFieldValue("description", value)}
                                                     />
+                                                    {touched.description && typeof errors?.description === "string" && (
+                                                        <span
+                                                            className="text-danger"
+                                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                                            style={{
+                                                                display: "block",
+                                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                                fontSize: "14px",
+                                                                color: "red",
+                                                            }}
+                                                        >
+                                                            {errors.description}
+                                                        </span>
+                                                    )}
                                                 </CardContent>
                                                 <div className="flex justify-end gap-2 mt-4">
                                                     {([UserType.COMPANY].includes(adminData.userType) ||
@@ -190,6 +204,20 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                                         value={values.description}
                                                         onChange={(value: any) => setFieldValue("description", value)}
                                                     />
+                                                    {touched.description && typeof errors?.description === "string" && (
+                                                        <span
+                                                            className="text-danger"
+                                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                                            style={{
+                                                                display: "block",
+                                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                                fontSize: "14px",
+                                                                color: "red",
+                                                            }}
+                                                        >
+                                                            {errors.description}
+                                                        </span>
+                                                    )}
                                                 </CardContent>
                                                 {
                                                     <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
@@ -221,6 +249,20 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                                         value={values.description}
                                                         onChange={(value: any) => setFieldValue("description", value)}
                                                     />
+                                                    {touched.description && typeof errors?.description === "string" && (
+                                                        <span
+                                                            className="text-danger"
+                                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                                            style={{
+                                                                display: "block",
+                                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                                fontSize: "14px",
+                                                                color: "red",
+                                                            }}
+                                                        >
+                                                            {errors.description}
+                                                        </span>
+                                                    )}
                                                 </CardContent>
                                                 <div className="flex justify-end gap-2 mt-4">
                                                     {([UserType.COMPANY].includes(adminData.userType) ||
@@ -250,6 +292,20 @@ const PaidLeaveContainer = ({ t, lng }: Props) => {
                                                         value={values.description}
                                                         onChange={(value: any) => setFieldValue("description", value)}
                                                     />
+                                                    {touched.description && typeof errors?.description === "string" && (
+                                                        <span
+                                                            className="text-danger"
+                                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                                            style={{
+                                                                display: "block",
+                                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                                fontSize: "14px",
+                                                                color: "red",
+                                                            }}
+                                                        >
+                                                            {errors.description}
+                                                        </span>
+                                                    )}
                                                 </CardContent>
                                                 {
                                                     <div className="d-flex align-items-center justify-content-end gap-1 mt-4">

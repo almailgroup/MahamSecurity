@@ -532,7 +532,8 @@
     "something_went_wrong": "Etwas ist schiefgelaufen! Bitte versuchen Sie es erneut.",
     "unpaid_leave_updated_successfully": "Unbezahlter Urlaub wurde erfolgreich aktualisiert.",
     "floater_leave_updated_successfully": "Gleitender Urlaub wurde erfolgreich aktualisiert.",
-    "compoff_leave_updated_successfully": "Ausgleichsurlaub wurde erfolgreich aktualisiert."
+    "compoff_leave_updated_successfully": "Ausgleichsurlaub wurde erfolgreich aktualisiert.",
+    "description_required": "Beschreibung ist erforderlich."
   },
   "leaveSettings": {
     "annualPaidLeave": "Jährliche bezahlte Urlaubstage",
