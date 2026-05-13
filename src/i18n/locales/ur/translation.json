@@ -551,7 +551,8 @@
     "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",
     "unpaid_leave_updated_successfully": "بلا معاوضہ چھٹی کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
     "floater_leave_updated_successfully": "فلوٹر چھٹی کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
-    "compoff_leave_updated_successfully": "CompOff چھٹی کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔"
+    "compoff_leave_updated_successfully": "CompOff چھٹی کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
+    "description_required": "تفصیل درکار ہے۔"
   },
   "leaveSettings": {
     "annualPaidLeave": "سالانہ ادا شدہ چھٹی کے دن",

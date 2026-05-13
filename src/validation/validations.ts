@@ -1392,6 +1392,20 @@ export const LeavePolicyValidationSchema = z.object({
       ),
 });
 
+export const leavePolicyValidationSchema = (t: (key: string) => string) =>
+   z.object({
+      description: z
+         .string()
+         .nonempty({ message: t("leavePolicy.description_required") })
+         .refine(
+            (value) => {
+               const cleanValue = DOMPurify.sanitize(value, { ALLOWED_TAGS: [] }).trim();
+               return cleanValue.length > 0;
+            },
+            { message: t("leavePolicy.description_required") }
+         ),
+   });
+
 export const leaveRejectValidationSchema = (t: any) => {
    return z.object({
       rejectionReason: z

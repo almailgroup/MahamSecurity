@@ -551,7 +551,8 @@
     "something_went_wrong": "Something went wrong! Please try again.",
     "unpaid_leave_updated_successfully": "Unpaid leave updated successfully.",
     "floater_leave_updated_successfully": "Floater leave updated successfully.",
-    "compoff_leave_updated_successfully": "CompOff leave updated successfully."
+    "compoff_leave_updated_successfully": "CompOff leave updated successfully.",
+    "description_required": "Description is required."
   },
   "leaveSettings": {
     "annualPaidLeave": "Annual Paid Leave Days",

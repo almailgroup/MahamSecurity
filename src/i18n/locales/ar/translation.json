@@ -550,7 +550,8 @@
     "something_went_wrong": "صار خطأ! حاول مرة ثانية",
     "unpaid_leave_updated_successfully": "تم تحديث الإجازة بدون راتب بنجاح",
     "floater_leave_updated_successfully": "تم تحديث إجازة الفلوتر بنجاح",
-    "compoff_leave_updated_successfully": "تم تحديث إجازة التعويض بنجاح"
+    "compoff_leave_updated_successfully": "تم تحديث إجازة التعويض بنجاح",
+    "description_required": "الوصف مطلوب."
   },
   "leaveSettings": {
     "annualPaidLeave": "عدد أيام الإجازة السنوية المدفوعة",

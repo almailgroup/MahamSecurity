@@ -551,7 +551,8 @@
     "something_went_wrong": "कुछ गलत हो गया! कृपया पुन: प्रयास करें।",
     "unpaid_leave_updated_successfully": "अवैतनिक अवकाश सफलतापूर्वक अद्यतन किया गया।",
     "floater_leave_updated_successfully": "फ्लोटर लीव सफलतापूर्वक अपडेट किया गया.",
-    "compoff_leave_updated_successfully": "कॉम्पऑफ अवकाश सफलतापूर्वक अपडेट किया गया।"
+    "compoff_leave_updated_successfully": "कॉम्पऑफ अवकाश सफलतापूर्वक अपडेट किया गया।",
+    "description_required": "विवरण आवश्यक है।"
   },
   "leaveSettings": {
     "annualPaidLeave": "वार्षिक भुगतान छुट्टी के दिन",

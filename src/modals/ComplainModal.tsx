@@ -28,9 +28,13 @@ interface Props {
    t: (key: string) => string;
 }
 
+/** Resolved complaints cannot be updated (site list edit flow). */
+const RESOLVED_STATUS = 3;
+
 const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
+   const isResolvedEdit = Boolean(editData && Number(editData.status) === RESOLVED_STATUS);
    const [uploadingFiles, setUploadingFiles] = useState(false);
    const schema = ComplainValidationSchema(t);
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
@@ -132,6 +136,9 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
       validateOnBlur: false,
       validate: createZodValidator(schema),
       onSubmit: async (values) => {
+         if (editData && Number(editData.status) === RESOLVED_STATUS) {
+            return;
+         }
          setBtnLoading(true);
          try {
             let uploadedFileObjects: any = [];
@@ -511,7 +518,11 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                               </div>
 
                               <div className="border-t border-border pt-4">
-                                 <Button type="submit" disabled={btnLoading || uploadingFiles} className="w-full">
+                                 <Button
+                                    type="submit"
+                                    disabled={btnLoading || uploadingFiles || isResolvedEdit}
+                                    className="w-full"
+                                 >
                                     {btnLoading ? (
                                        <>
                                           <Loader className="w-4 h-4 animate-spin mr-2" />{" "}
