@@ -1536,7 +1536,8 @@
     "privacy_policy_updated_successfully": "Privacy policy updated successfully.",
     "something_went_wrong": "Something went wrong! Please try again.",
     "terms_condition_updated_successfully": "Terms & Condition updated successfully.",
-    "end_user_license_updated_successfully": "End User License updated successfully."
+    "end_user_license_updated_successfully": "End User License updated successfully.",
+    "description_required": "Description is required."
   },
   "common_setting": {
     "common_setting": "Common Setting",

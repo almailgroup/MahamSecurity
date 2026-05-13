@@ -1388,7 +1388,8 @@
     "privacy_policy_updated_successfully": "Die Datenschutzrichtlinie wurde erfolgreich aktualisiert.",
     "something_went_wrong": "Etwas ist schiefgelaufen! Bitte versuchen Sie es erneut.",
     "terms_condition_updated_successfully": "Die Allgemeinen Geschäftsbedingungen wurden erfolgreich aktualisiert.",
-    "end_user_license_updated_successfully": "Die Endbenutzer-Lizenzvereinbarung wurde erfolgreich aktualisiert."
+    "end_user_license_updated_successfully": "Die Endbenutzer-Lizenzvereinbarung wurde erfolgreich aktualisiert.",
+    "description_required": "Beschreibung ist erforderlich."
   },
   "attendance_setting": {
     "attendance_setting": "Anwesenheitseinstellung",

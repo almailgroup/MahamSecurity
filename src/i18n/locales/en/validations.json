@@ -218,5 +218,8 @@
     "days_min": "Days must be at least 0 day",
     "days_max": "Days must be at most 27 days",
     "days_number_required": "Days must be a number"
+  },
+  "cms": {
+    "description_required": "Description is required."
   }
 }

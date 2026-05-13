@@ -1535,7 +1535,8 @@
     "privacy_policy_updated_successfully": "تم تحديث سياسة الخصوصية بنجاح",
     "something_went_wrong": "صار خطأ! حاول مرة ثانية",
     "terms_condition_updated_successfully": "تم تحديث الشروط والأحكام بنجاح",
-    "end_user_license_updated_successfully": "تم تحديث ترخيص المستخدم النهائي بنجاح"
+    "end_user_license_updated_successfully": "تم تحديث ترخيص المستخدم النهائي بنجاح",
+    "description_required": "الوصف مطلوب."
   },
   "common_setting": {
     "common_setting": "الإعدادات العامة",

@@ -1536,7 +1536,8 @@
     "privacy_policy_updated_successfully": "رازداری کی پالیسی کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
     "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",
     "terms_condition_updated_successfully": "شرائط و ضوابط کامیابی کے ساتھ اپ ڈیٹ ہو گئے۔",
-    "end_user_license_updated_successfully": "اختتامی صارف کا لائسنس کامیابی کے ساتھ اپ ڈیٹ ہو گیا۔"
+    "end_user_license_updated_successfully": "اختتامی صارف کا لائسنس کامیابی کے ساتھ اپ ڈیٹ ہو گیا۔",
+    "description_required": "تفصیل درکار ہے۔"
   },
   "common_setting": {
     "common_setting": "عام ترتیب",

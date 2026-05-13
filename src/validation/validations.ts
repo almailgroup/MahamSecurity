@@ -1380,6 +1380,20 @@ export const leaveSettingValidationSchema = (t: any) =>
          .max(365, { message: t("leavesetting.annualfloaterleave_max") }),
    });
 
+const richTextDescriptionRequiredSchema = (requiredMessage: string) =>
+   z.object({
+      description: z
+         .string()
+         .nonempty({ message: requiredMessage })
+         .refine(
+            (value) => {
+               const cleanValue = DOMPurify.sanitize(value, { ALLOWED_TAGS: [] }).trim();
+               return cleanValue.length > 0;
+            },
+            { message: requiredMessage }
+         ),
+   });
+
 export const LeavePolicyValidationSchema = z.object({
    description: z
       .string()
@@ -1394,18 +1408,11 @@ export const LeavePolicyValidationSchema = z.object({
 });
 
 export const leavePolicyValidationSchema = (t: (key: string) => string) =>
-   z.object({
-      description: z
-         .string()
-         .nonempty({ message: t("leavePolicy.description_required") })
-         .refine(
-            (value) => {
-               const cleanValue = DOMPurify.sanitize(value, { ALLOWED_TAGS: [] }).trim();
-               return cleanValue.length > 0;
-            },
-            { message: t("leavePolicy.description_required") }
-         ),
-   });
+   richTextDescriptionRequiredSchema(t("leavePolicy.description_required"));
+
+/** CMS (Privacy / Terms / EULA) rich-text body — same rules as leave policy, CMS-specific i18n key. */
+export const cmsContentValidationSchema = (t: (key: string) => string) =>
+   richTextDescriptionRequiredSchema(t("cms.description_required"));
 
 export const leaveRejectValidationSchema = (t: any) => {
    return z.object({

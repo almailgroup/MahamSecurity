@@ -1536,7 +1536,8 @@
     "privacy_policy_updated_successfully": "गोपनीयता नीति सफलतापूर्वक अपडेट की गई.",
     "something_went_wrong": "कुछ गलत हो गया! कृपया पुन: प्रयास करें।",
     "terms_condition_updated_successfully": "नियम एवं शर्तें सफलतापूर्वक अपडेट की गईं।",
-    "end_user_license_updated_successfully": "अंतिम उपयोगकर्ता लाइसेंस सफलतापूर्वक अद्यतन किया गया।"
+    "end_user_license_updated_successfully": "अंतिम उपयोगकर्ता लाइसेंस सफलतापूर्वक अद्यतन किया गया।",
+    "description_required": "विवरण आवश्यक है।"
   },
   "common_setting": {
     "common_setting": "सामान्य सेटिंग",
