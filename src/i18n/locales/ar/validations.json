@@ -218,5 +218,8 @@
     "days_min": "الأيام لا تقل عن ٠ يوم",
     "days_max": "الأيام لا تزيد عن ٢٧ يوم",
     "days_number_required": "الأيام لازم تكون رقم"
+  },
+  "cms": {
+    "description_required": "الوصف مطلوب."
   }
 }

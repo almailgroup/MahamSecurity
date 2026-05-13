@@ -477,12 +477,11 @@ export const addGuardValidationSchema = (t: any) =>
             })
             .refine(
                (val) => {
-                  const today = new Date();
-                  today.setHours(0, 0, 0, 0);
-                  return val >= today;
+                  const year = val.getFullYear();
+                  return year >= 1950 && year <= 2031;
                },
                {
-                  message: t("guard_module.join_date_must_be_future"),
+                  message: t("guard_module.join_date_year_range"),
                }
             )
       ),
@@ -730,13 +729,15 @@ export const updateGuardValidationSchema = (t: any) =>
             required_error: t("guard_module.join_date_required"),
             invalid_type_error: t("guard_module.join_date_invalid"),
          })
-         // .refine((val) => {
-         //   const today = new Date();
-         //   today.setHours(0, 0, 0, 0);
-         //   return val >= today;
-         // }, {
-         //   message: t("guard_module.join_date_must_be_future"),
-         // })
+            .refine(
+               (val) => {
+                  const year = val.getFullYear();
+                  return year >= 1950 && year <= 2031;
+               },
+               {
+                  message: t("guard_module.join_date_year_range"),
+               }
+            )
       ),
 
       notes: z.preprocess(
@@ -1379,6 +1380,20 @@ export const leaveSettingValidationSchema = (t: any) =>
          .max(365, { message: t("leavesetting.annualfloaterleave_max") }),
    });
 
+const richTextDescriptionRequiredSchema = (requiredMessage: string) =>
+   z.object({
+      description: z
+         .string()
+         .nonempty({ message: requiredMessage })
+         .refine(
+            (value) => {
+               const cleanValue = DOMPurify.sanitize(value, { ALLOWED_TAGS: [] }).trim();
+               return cleanValue.length > 0;
+            },
+            { message: requiredMessage }
+         ),
+   });
+
 export const LeavePolicyValidationSchema = z.object({
    description: z
       .string()
@@ -1391,6 +1406,13 @@ export const LeavePolicyValidationSchema = z.object({
          { message: "Description is required." }
       ),
 });
+
+export const leavePolicyValidationSchema = (t: (key: string) => string) =>
+   richTextDescriptionRequiredSchema(t("leavePolicy.description_required"));
+
+/** CMS (Privacy / Terms / EULA) rich-text body — same rules as leave policy, CMS-specific i18n key. */
+export const cmsContentValidationSchema = (t: (key: string) => string) =>
+   richTextDescriptionRequiredSchema(t("cms.description_required"));
 
 export const leaveRejectValidationSchema = (t: any) => {
    return z.object({

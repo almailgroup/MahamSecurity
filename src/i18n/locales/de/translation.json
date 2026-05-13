@@ -335,6 +335,7 @@
     "join_date_required": "Beitrittsdatum ist erforderlich",
     "join_date_invalid": "Beitrittsdatum muss ein gültiges Datum sein",
     "join_date_must_be_future": "Beitrittsdatum muss in der Zukunft liegen",
+    "join_date_year_range": "Das Beitrittsdatum muss zwischen 1950 und 2031 liegen",
     "notes_required": "Notizen sind erforderlich",
     "notes_min": "Notizen müssen mindestens 2 Zeichen lang sein",
     "notes_max": "Notizen dürfen höchstens 255 Zeichen lang sein",
@@ -531,7 +532,8 @@
     "something_went_wrong": "Etwas ist schiefgelaufen! Bitte versuchen Sie es erneut.",
     "unpaid_leave_updated_successfully": "Unbezahlter Urlaub wurde erfolgreich aktualisiert.",
     "floater_leave_updated_successfully": "Gleitender Urlaub wurde erfolgreich aktualisiert.",
-    "compoff_leave_updated_successfully": "Ausgleichsurlaub wurde erfolgreich aktualisiert."
+    "compoff_leave_updated_successfully": "Ausgleichsurlaub wurde erfolgreich aktualisiert.",
+    "description_required": "Beschreibung ist erforderlich."
   },
   "leaveSettings": {
     "annualPaidLeave": "Jährliche bezahlte Urlaubstage",
@@ -1391,7 +1393,8 @@
     "privacy_policy_updated_successfully": "Die Datenschutzrichtlinie wurde erfolgreich aktualisiert.",
     "something_went_wrong": "Etwas ist schiefgelaufen! Bitte versuchen Sie es erneut.",
     "terms_condition_updated_successfully": "Die Allgemeinen Geschäftsbedingungen wurden erfolgreich aktualisiert.",
-    "end_user_license_updated_successfully": "Die Endbenutzer-Lizenzvereinbarung wurde erfolgreich aktualisiert."
+    "end_user_license_updated_successfully": "Die Endbenutzer-Lizenzvereinbarung wurde erfolgreich aktualisiert.",
+    "description_required": "Beschreibung ist erforderlich."
   },
   "attendance_setting": {
     "attendance_setting": "Anwesenheitseinstellung",

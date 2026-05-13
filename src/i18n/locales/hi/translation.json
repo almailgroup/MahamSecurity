@@ -351,6 +351,7 @@
     "join_date_required": "शामिल होने की तिथि आवश्यक है",
     "join_date_invalid": "शामिल होने की तारीख एक वैध तारीख होनी चाहिए",
     "join_date_must_be_future": "शामिल होने की तिथि भविष्य में होनी चाहिए",
+    "join_date_year_range": "शामिल होने की तिथि वर्ष 1950 और 2031 के बीच होनी चाहिए",
     "notes_required": "नोट्स आवश्यक है",
     "notes_min": "नोट्स कम से कम 2 अक्षर लंबे होने चाहिए",
     "notes_max": "नोट्स अधिकतम 255 अक्षर लंबे होने चाहिए",
@@ -551,7 +552,8 @@
     "something_went_wrong": "कुछ गलत हो गया! कृपया पुन: प्रयास करें।",
     "unpaid_leave_updated_successfully": "अवैतनिक अवकाश सफलतापूर्वक अद्यतन किया गया।",
     "floater_leave_updated_successfully": "फ्लोटर लीव सफलतापूर्वक अपडेट किया गया.",
-    "compoff_leave_updated_successfully": "कॉम्पऑफ अवकाश सफलतापूर्वक अपडेट किया गया।"
+    "compoff_leave_updated_successfully": "कॉम्पऑफ अवकाश सफलतापूर्वक अपडेट किया गया।",
+    "description_required": "विवरण आवश्यक है।"
   },
   "leaveSettings": {
     "annualPaidLeave": "वार्षिक भुगतान छुट्टी के दिन",
@@ -1539,7 +1541,8 @@
     "privacy_policy_updated_successfully": "गोपनीयता नीति सफलतापूर्वक अपडेट की गई.",
     "something_went_wrong": "कुछ गलत हो गया! कृपया पुन: प्रयास करें।",
     "terms_condition_updated_successfully": "नियम एवं शर्तें सफलतापूर्वक अपडेट की गईं।",
-    "end_user_license_updated_successfully": "अंतिम उपयोगकर्ता लाइसेंस सफलतापूर्वक अद्यतन किया गया।"
+    "end_user_license_updated_successfully": "अंतिम उपयोगकर्ता लाइसेंस सफलतापूर्वक अद्यतन किया गया।",
+    "description_required": "विवरण आवश्यक है।"
   },
   "common_setting": {
     "common_setting": "सामान्य सेटिंग",

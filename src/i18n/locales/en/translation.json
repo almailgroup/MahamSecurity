@@ -351,6 +351,7 @@
     "join_date_required": "Join Date is required",
     "join_date_invalid": "Join Date must be a valid date",
     "join_date_must_be_future": "Join Date must be in the future",
+    "join_date_year_range": "Join Date year must be between 1950 and 2031",
     "notes_required": "Notes is required",
     "notes_min": "Notes must be at least 2 characters long",
     "notes_max": "Notes must be at most 255 characters long",
@@ -551,7 +552,8 @@
     "something_went_wrong": "Something went wrong! Please try again.",
     "unpaid_leave_updated_successfully": "Unpaid leave updated successfully.",
     "floater_leave_updated_successfully": "Floater leave updated successfully.",
-    "compoff_leave_updated_successfully": "CompOff leave updated successfully."
+    "compoff_leave_updated_successfully": "CompOff leave updated successfully.",
+    "description_required": "Description is required."
   },
   "leaveSettings": {
     "annualPaidLeave": "Annual Paid Leave Days",
@@ -1539,7 +1541,8 @@
     "privacy_policy_updated_successfully": "Privacy policy updated successfully.",
     "something_went_wrong": "Something went wrong! Please try again.",
     "terms_condition_updated_successfully": "Terms & Condition updated successfully.",
-    "end_user_license_updated_successfully": "End User License updated successfully."
+    "end_user_license_updated_successfully": "End User License updated successfully.",
+    "description_required": "Description is required."
   },
   "common_setting": {
     "common_setting": "Common Setting",

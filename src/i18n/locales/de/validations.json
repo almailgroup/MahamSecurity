@@ -193,5 +193,8 @@
         "reply_min": "Die Antwort muss mindestens 5 Zeichen lang sein.",
         "reply_max": "Die Antwort darf maximal 500 Zeichen lang sein.",
         "reply_required": "Antwort ist erforderlich."
+    },
+    "cms": {
+        "description_required": "Beschreibung ist erforderlich."
     }
 }

@@ -64,13 +64,50 @@ interface LocationEntry {
    attendanceId: string;
 }
 
+/**
+ * MongoDB GeoJSON Point is [longitude, latitude]. Some clients send [latitude, longitude].
+ * Google Maps `q=` expects latitude,longitude. Pick the interpretation with a more plausible
+ * inhabited latitude; on tie prefer GeoJSON order so correct [lng, lat] rows stay unchanged.
+ */
+function coordinatesToLatLng(coords: [number, number]): { lat: number; lng: number } {
+   const [a, b] = coords;
+   if (!Number.isFinite(a) || !Number.isFinite(b)) {
+      return { lat: 0, lng: 0 };
+   }
+   if (Math.abs(a) > 90) {
+      return { lat: b, lng: a };
+   }
+   if (Math.abs(b) > 90) {
+      return { lat: a, lng: b };
+   }
+
+   const asGeoJSON = { lat: b, lng: a };
+   const asLatFirst = { lat: a, lng: b };
+
+   const score = (lat: number, lng: number) => {
+      let s = 0;
+      if (Math.abs(lat) <= 60) s += 2;
+      if (Math.abs(lat) <= 55) s += 1;
+      if (Math.abs(lng) <= 180) s += 1;
+      if (Math.abs(lat) > 65) s -= 3;
+      if (Math.abs(lat) > 85) s -= 10;
+      return s;
+   };
+
+   const sGeo = score(asGeoJSON.lat, asGeoJSON.lng);
+   const sAlt = score(asLatFirst.lat, asLatFirst.lng);
+   if (sAlt > sGeo) {
+      return asLatFirst;
+   }
+   return asGeoJSON;
+}
+
 const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, date, onClose, t }) => {
    const useStore = useAuthStore();
    const { adminData } = useStore();
    const companyTimezone = adminData?.attendanceTimezone;
    const [selectedLocation, setSelectedLocation] = useState<LocationEntry | null>(null);
    const [allLocations, setAllLocations] = useState<LocationEntry[]>([]);
-   console.log({ allLocations });
 
    // Process all locations from attendances
    useEffect(() => {
@@ -127,10 +164,9 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
       setSelectedLocation(location);
    };
 
-   // Generate Google Maps embed URL
+   // Generate Google Maps embed URL (q= latitude,longitude)
    const getGoogleMapsUrl = (location: LocationEntry) => {
-      const lat = location.coordinates[1];
-      const lng = location.coordinates[0];
+      const { lat, lng } = coordinatesToLatLng(location.coordinates);
       const zoom = 16;
 
       // Using Google Maps embed URL format that doesn't require API key
@@ -196,6 +232,7 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
                      <div className="w-full h-full relative">
                         {/* Google Maps iframe */}
                         <iframe
+                           key={selectedLocation.id}
                            src={getGoogleMapsUrl(selectedLocation)}
                            width="100%"
                            height="100%"
@@ -223,8 +260,11 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
                            </div>
                            <p className="text-sm text-gray-600">{selectedLocation.address}</p>
                            <div className="mt-2 text-xs text-gray-500">
-                              {t("attendance.coordinates")}: {selectedLocation.coordinates[1].toFixed(6)},{" "}
-                              {selectedLocation.coordinates[0].toFixed(6)}
+                              {t("attendance.coordinates")}:{" "}
+                              {(() => {
+                                 const { lat, lng } = coordinatesToLatLng(selectedLocation.coordinates);
+                                 return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                              })()}
                            </div>
                         </div>
                      </div>

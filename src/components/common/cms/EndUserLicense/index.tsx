@@ -7,7 +7,7 @@ import "react-quill/dist/quill.snow.css";
 import { toast } from "react-toastify";
 import { CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { LeavePolicyValidationSchema } from "@/validation/validations";
+import { cmsContentValidationSchema } from "@/validation/validations";
 import Loading from "../../loader";
 import { Loader } from "lucide-react";
 import { listCms, addUpdateCms } from "@/actions/cmsAction";
@@ -74,7 +74,7 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
         enableReinitialize: true,
         validate: async (values) => {
             try {
-                LeavePolicyValidationSchema.parse(values);
+                cmsContentValidationSchema(t).parse(values);
                 return {};
             } catch (error: any) {
                 return error.errors.reduce((acc: any, curr: any) => {
@@ -124,7 +124,17 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                                         onChange={(value: any) => setFieldValue("description", value)}
                                     />
                                     {touched.description && typeof errors?.description === "string" && (
-                                        <span className="text-danger" style={{ bottom: "-18px", fontSize: "14px", color: "red" }}>
+                                        <span
+                                            className="text-danger"
+                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                            style={{
+                                                display: "block",
+                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                bottom: "-18px",
+                                                fontSize: "14px",
+                                                color: "red",
+                                            }}
+                                        >
                                             {errors.description}
                                         </span>
                                     )}
@@ -155,10 +165,25 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                             <Form onSubmit={handleSubmit}>
                                 <CardContent className="!p-0 mt-4">
                                     <ReactQuill
-                                        className="[&_.ql-editor]:h-[517px]"
+                                        className="[&_.ql-editor]:h-[517px] rtl:[&_.ql-editor]:text-right"
                                         value={values.description}
                                         onChange={(value: any) => setFieldValue("description", value)}
                                     />
+                                    {touched.description && typeof errors?.description === "string" && (
+                                        <span
+                                            className="text-danger"
+                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                            style={{
+                                                display: "block",
+                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                bottom: "-18px",
+                                                fontSize: "14px",
+                                                color: "red",
+                                            }}
+                                        >
+                                            {errors.description}
+                                        </span>
+                                    )}
                                 </CardContent>
                                 {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
@@ -191,7 +216,17 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                                         onChange={(value: any) => setFieldValue("description", value)}
                                     />
                                     {touched.description && typeof errors?.description === "string" && (
-                                        <span className="text-danger" style={{ bottom: "-18px", fontSize: "14px", color: "red" }}>
+                                        <span
+                                            className="text-danger"
+                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                            style={{
+                                                display: "block",
+                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                bottom: "-18px",
+                                                fontSize: "14px",
+                                                color: "red",
+                                            }}
+                                        >
                                             {errors.description}
                                         </span>
                                     )}
@@ -226,6 +261,21 @@ const EndUserLicenseContainer = ({ t, title, lng }: Props) => {
                                         value={values.description}
                                         onChange={(value: any) => setFieldValue("description", value)}
                                     />
+                                    {touched.description && typeof errors?.description === "string" && (
+                                        <span
+                                            className="text-danger"
+                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                            style={{
+                                                display: "block",
+                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                bottom: "-18px",
+                                                fontSize: "14px",
+                                                color: "red",
+                                            }}
+                                        >
+                                            {errors.description}
+                                        </span>
+                                    )}
                                 </CardContent>
                                 {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&

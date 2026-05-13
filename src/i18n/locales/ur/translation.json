@@ -351,6 +351,7 @@
     "join_date_required": "شمولیت کی تاریخ درکار ہے۔",
     "join_date_invalid": "شمولیت کی تاریخ ایک درست تاریخ ہونی چاہیے۔",
     "join_date_must_be_future": "شمولیت کی تاریخ مستقبل میں ہونی چاہیے۔",
+    "join_date_year_range": "شمولیت کی تاریخ سال 1950 اور 2031 کے درمیان ہونی چاہیے۔",
     "notes_required": "نوٹس درکار ہے۔",
     "notes_min": "نوٹس کم از کم 2 حروف کے ہونے چاہئیں",
     "notes_max": "نوٹس زیادہ سے زیادہ 255 حروف کے ہونے چاہئیں",
@@ -551,7 +552,8 @@
     "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",
     "unpaid_leave_updated_successfully": "بلا معاوضہ چھٹی کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
     "floater_leave_updated_successfully": "فلوٹر چھٹی کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
-    "compoff_leave_updated_successfully": "CompOff چھٹی کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔"
+    "compoff_leave_updated_successfully": "CompOff چھٹی کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
+    "description_required": "تفصیل درکار ہے۔"
   },
   "leaveSettings": {
     "annualPaidLeave": "سالانہ ادا شدہ چھٹی کے دن",
@@ -1539,7 +1541,8 @@
     "privacy_policy_updated_successfully": "رازداری کی پالیسی کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
     "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",
     "terms_condition_updated_successfully": "شرائط و ضوابط کامیابی کے ساتھ اپ ڈیٹ ہو گئے۔",
-    "end_user_license_updated_successfully": "اختتامی صارف کا لائسنس کامیابی کے ساتھ اپ ڈیٹ ہو گیا۔"
+    "end_user_license_updated_successfully": "اختتامی صارف کا لائسنس کامیابی کے ساتھ اپ ڈیٹ ہو گیا۔",
+    "description_required": "تفصیل درکار ہے۔"
   },
   "common_setting": {
     "common_setting": "عام ترتیب",

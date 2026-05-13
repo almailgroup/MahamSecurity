@@ -7,7 +7,7 @@ import "react-quill/dist/quill.snow.css";
 import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { LeavePolicyValidationSchema } from "@/validation/validations";
+import { cmsContentValidationSchema } from "@/validation/validations";
 import Loading from "../../loader";
 import { Loader } from "lucide-react";
 import { listCms, addUpdateCms } from "@/actions/cmsAction";
@@ -79,7 +79,7 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
         enableReinitialize: true,
         validate: async (values) => {
             try {
-                LeavePolicyValidationSchema.parse(values);
+                cmsContentValidationSchema(t).parse(values);
                 return {};
             } catch (error: any) {
                 return error.errors.reduce((acc: any, curr: any) => {
@@ -154,7 +154,16 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                                                         onChange={(value: any) => setFieldValue("description", value)}
                                                     />
                                                     {touched.description && typeof errors?.description === "string" && (
-                                                        <span className="text-danger" style={{ fontSize: "14px", color: "red" }}>
+                                                        <span
+                                                            className="text-danger"
+                                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                                            style={{
+                                                                display: "block",
+                                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                                fontSize: "14px",
+                                                                color: "red",
+                                                            }}
+                                                        >
                                                             {errors.description}
                                                         </span>
                                                     )}
@@ -186,10 +195,24 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                                             <Form onSubmit={handleSubmit}>
                                                 <CardContent className="!p-0 mt-4">
                                                     <ReactQuill
-                                                        className="[&_.ql-editor]:h-[517px]"
-                                                        value={values.description} // For English
+                                                        className="[&_.ql-editor]:h-[517px] rtl:[&_.ql-editor]:text-right"
+                                                        value={values.description}
                                                         onChange={(value: any) => setFieldValue("description", value)}
                                                     />
+                                                    {touched.description && typeof errors?.description === "string" && (
+                                                        <span
+                                                            className="text-danger"
+                                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                                            style={{
+                                                                display: "block",
+                                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                                fontSize: "14px",
+                                                                color: "red",
+                                                            }}
+                                                        >
+                                                            {errors.description}
+                                                        </span>
+                                                    )}
                                                 </CardContent>
                                                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                                                     {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
@@ -222,7 +245,16 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                                                         onChange={(value: any) => setFieldValue("description", value)}
                                                     />
                                                     {touched.description && typeof errors?.description === "string" && (
-                                                        <span className="text-danger" style={{ fontSize: "14px", color: "red" }}>
+                                                        <span
+                                                            className="text-danger"
+                                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                                            style={{
+                                                                display: "block",
+                                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                                fontSize: "14px",
+                                                                color: "red",
+                                                            }}
+                                                        >
                                                             {errors.description}
                                                         </span>
                                                     )}
@@ -257,6 +289,20 @@ const PrivacyPolicyContainer = ({ t, lng }: Props) => {
                                                         value={values.description}
                                                         onChange={(value: any) => setFieldValue("description", value)}
                                                     />
+                                                    {touched.description && typeof errors?.description === "string" && (
+                                                        <span
+                                                            className="text-danger"
+                                                            dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
+                                                            style={{
+                                                                display: "block",
+                                                                textAlign: isRtlLanguage(lng) ? "right" : "left",
+                                                                fontSize: "14px",
+                                                                color: "red",
+                                                            }}
+                                                        >
+                                                            {errors.description}
+                                                        </span>
+                                                    )}
                                                 </CardContent>
                                                 <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
                                                     {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
