@@ -24,6 +24,8 @@ type SingleDatePickerProps = {
    minDate?: Date;
    maxDate?: Date;
    disabledFuture?: boolean;
+   /** Override "today" date for timezone-correct highlighting (defaults to browser new Date()) */
+   today?: Date;
 };
 
 export function AdvanceDatePicker({
@@ -34,6 +36,7 @@ export function AdvanceDatePicker({
    minDate,
    maxDate,
    disabledFuture = false,
+   today,
 }: SingleDatePickerProps) {
    const params = useParams() as { lng: string; webUser: string };
    const { lng } = params;
@@ -537,6 +540,7 @@ export function AdvanceDatePicker({
                         <DayPicker
                            mode="single"
                            selected={typeof date === "string" ? new Date(date) : date}
+                           today={today}
                            onSelect={(newDate) => {
                               if (newDate) {
                                  const correctedDate = new Date(

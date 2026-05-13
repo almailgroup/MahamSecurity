@@ -12,11 +12,15 @@ import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import moment from "moment";
 import { supportTicketList, TicketDetailsPayload } from "@/actions/supportTicketAction";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone;
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -121,8 +125,8 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
             accessorKey: "createdAt",
             header: t("ticket.created_at"),
             cell: ({ getValue }) => {
-                const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                const value = getValue() as string | undefined;
+                return formatDateInTimezone(value, companyTimezone);
             },
         },
         {

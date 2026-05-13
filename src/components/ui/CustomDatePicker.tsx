@@ -25,6 +25,8 @@ type SingleDatePickerProps = {
    minDate?: Date;
    maxDate?: Date;
    disabledFuture?: boolean;
+   /** Override "today" date for timezone-correct highlighting */
+   today?: Date;
 };
 
 export function SingleDatePicker({
@@ -35,6 +37,7 @@ export function SingleDatePicker({
    minDate,
    maxDate,
    disabledFuture = false,
+   today,
 }: SingleDatePickerProps) {
    const params = useParams() as { lng: string; webUser: string };
    const { lng, webUser } = params;
@@ -335,6 +338,7 @@ export function SingleDatePicker({
                         <DayPicker
                            mode="single"
                            selected={dateObject}
+                           today={today}
                            onSelect={(newDate) => {
                               if (newDate) {
                                  // Fix: Ensure we preserve the exact date without timezone issues
@@ -363,8 +367,11 @@ export function SingleDatePicker({
                               },
                            }}
                            modifiersClassNames={{
-                              selected: "bg-teal-500 rounded text-white hover:bg-teal-600",
-                              today: "bg-purple-300 rounded",
+                              selected: "!bg-primary rounded-full text-white hover:!bg-primary/80",
+                              today: "rounded-full font-bold",
+                           }}
+                           modifiersStyles={{
+                              today: { color: "var(--color-primary, #216ba5)", backgroundColor: "rgba(33,107,165,0.15)" },
                            }}
                            classNames={classNames}
                            weekStartsOn={isRTL ? 6 : 1} // Start week on Sunday for Arabic, Monday for others

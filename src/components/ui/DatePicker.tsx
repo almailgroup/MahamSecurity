@@ -1,4 +1,4 @@
-import moment from "moment";
+import moment from "moment-timezone";
 import ReactDatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { Col } from "./input-group";
@@ -6,8 +6,9 @@ import { Input } from "./input";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { arSA, enUS } from "date-fns/locale";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 interface DatePickerProps {
    className?: string;
@@ -19,6 +20,8 @@ interface DatePickerProps {
    isClearable?: number; // 1 for false
    noMaxDate?: boolean;
    flag?: any;
+   /** IANA timezone string (e.g. "Asia/Kolkata"). Used to compute today's date correctly. */
+   timezone?: string;
 }
 
 const DatePickerRage = ({
@@ -31,6 +34,7 @@ const DatePickerRage = ({
    isClearable,
    noMaxDate,
    flag,
+   timezone,
 }: DatePickerProps) => {
    const onChange = (dates: [Date | null, Date | null]) => {
       const [start, end] = dates;
@@ -38,7 +42,18 @@ const DatePickerRage = ({
       setEndDate(end);
    };
 
-   const currentDate = moment().toDate();
+   // Compute "today" in the company timezone so maxDate and the today highlight are correct
+   const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
+   const todayYmd = formatDateInTimezone(new Date(), tz, "YYYY-MM-DD");
+   const currentDate = new Date(todayYmd + "T00:00:00");
+
+   // Use highlightDates with a custom class so only the timezone-correct today is highlighted.
+   // The library's built-in today (react-datepicker__day--today) is neutralised in globals.css.
+   const highlightDates = useMemo(
+      () => [{ "tz-today": [currentDate] }],
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [todayYmd]
+   );
 
    const params = useParams() as { lng: string };
    const { lng } = params;
@@ -72,8 +87,9 @@ const DatePickerRage = ({
             isClearable={isClearable !== 1}
             dateFormat="yyyy-MM-dd"
             placeholderText={t("common.select_date_range")}
-            customInput={<Input />} // This is the proper way to use a custom inp
+            customInput={<Input />}
             maxDate={noMaxDate ? undefined : currentDate}
+            highlightDates={highlightDates}
          />
       </Col>
    );

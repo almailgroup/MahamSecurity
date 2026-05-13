@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { X } from "lucide-react";
-import moment from "moment";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 interface Attendance {
    _id: string;
@@ -64,6 +65,9 @@ interface LocationEntry {
 }
 
 const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, date, onClose, t }) => {
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
    const [selectedLocation, setSelectedLocation] = useState<LocationEntry | null>(null);
    const [allLocations, setAllLocations] = useState<LocationEntry[]>([]);
    console.log({ allLocations });
@@ -78,7 +82,7 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
             locations.push({
                id: `checkin-${attendance?._id}`,
                type: "checkin",
-               time: moment(attendance?.checkIn).format("hh:mm A"),
+               time: formatDateInTimezone(attendance?.checkIn, companyTimezone, "hh:mm A"),
                address: attendance?.checkInLocation?.address?.fullAddress,
                coordinates: [
                   attendance?.checkInLocation?.location?.coordinates[0],
@@ -98,7 +102,7 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
             locations.push({
                id: `checkout-${attendance?._id}`,
                type: "checkout",
-               time: moment(attendance?.checkOut).format("hh:mm A"),
+               time: formatDateInTimezone(attendance?.checkOut, companyTimezone, "hh:mm A"),
                address: attendance?.checkOutLocation?.address?.fullAddress,
                coordinates: [
                   attendance?.checkOutLocation?.location?.coordinates[0],
@@ -116,7 +120,7 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
    }, [attendances]);
 
    const formatDate = (dateString: string) => {
-      return moment(dateString).format("DD MMM YYYY");
+      return formatDateInTimezone(dateString, companyTimezone, "DD MMM YYYY");
    };
 
    const handleLocationSelect = (location: LocationEntry) => {

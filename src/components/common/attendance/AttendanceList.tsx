@@ -19,6 +19,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import moment from "moment";
 import { formatYear } from "@/utils/numeralUtils";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
   // All months in descending order (Dec to Jan)
@@ -46,6 +47,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const { permissions } = permissionProvider();
+  const companyTimezone = adminData?.attendanceTimezone;
 
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false);
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null);
@@ -174,24 +176,26 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   );
 
   // Calculate date range based on filter mode
+  // API dates are sent in UTC; display is handled separately in IST
   const getDateRange = () => {
     const now = new Date();
 
     if (filterMode === "30days" && isCurrentYear) {
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(now.getDate() - 30);
+      // Add 1 day to endDate to ensure today's records are included (server may use < instead of <=)
+      const tomorrow = new Date(now);
+      tomorrow.setDate(now.getDate() + 1);
       return {
         startDate: thirtyDaysAgo.toISOString().split("T")[0],
-        endDate: now.toISOString().split("T")[0],
+        endDate: tomorrow.toISOString().split("T")[0],
       };
     } else if (filterMode === "monthly" && selectedMonth) {
       const year = Number.parseInt(selectYear);
-      const startDate = new Date(year, selectedMonth - 1, 1);
-      const endDate = new Date(year, selectedMonth, 0); // Last day of the month
-      return {
-        startDate: startDate,
-        endDate: endDate,
-      };
+      // Use company timezone to get the correct first/last day of the month
+      const startDate = formatDateInTimezone(new Date(year, selectedMonth - 1, 1), companyTimezone, "YYYY-MM-DD");
+      const endDate = formatDateInTimezone(new Date(year, selectedMonth, 0), companyTimezone, "YYYY-MM-DD");
+      return { startDate, endDate };
     }
 
     return { startDate: "", endDate: "" };

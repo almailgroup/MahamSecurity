@@ -11,7 +11,7 @@ import { useMemo, useState, useRef, useEffect, useContext, useCallback } from "r
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import Swal from "sweetalert2";
-import moment from "moment";
+import moment from "moment-timezone";
 import IconPdf from "@/components/icons/IconPdf";
 import { SocketContext } from "@/context/SocketProvider";
 import EmojiPicker from "emoji-picker-react";
@@ -31,6 +31,7 @@ import { handleApiError } from "@/lib/validation";
 import Loading2 from "../../loader2";
 import { useTranslation } from "@/i18n/client";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 interface SendMessagePayload {
@@ -156,6 +157,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const fileInputRef = useRef<HTMLInputElement>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone;
     const [page, setPage] = useState(1);
     const [loadingMore, setLoadingMore] = useState(false);
     const [hasMore, setHasMore] = useState(true);
@@ -748,9 +750,9 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                             (a: any, b: any) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
                                         )
                                         .map((newMessage: any, index: number) => {
-                                            const messageDate = moment(newMessage.createdAt).startOf("day");
-                                            const today = moment().startOf("day");
-                                            const yesterday = moment().subtract(1, "day").startOf("day");
+                                            const messageDate = moment(newMessage.createdAt).tz(companyTimezone).startOf("day");
+                                            const today = moment().tz(companyTimezone).startOf("day");
+                                            const yesterday = moment().tz(companyTimezone).subtract(1, "day").startOf("day");
 
                                             let dateLabel = "";
                                             if (messageDate.isSame(today)) {
@@ -758,12 +760,13 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                             } else if (messageDate.isSame(yesterday)) {
                                                 dateLabel = t("ticket.yesterday");
                                             } else {
-                                                dateLabel = messageDate.format("DD MMM YYYY");
+                                                dateLabel = formatDateInTimezone(newMessage.createdAt, companyTimezone, "DD MMM YYYY");
                                             }
 
                                             const showDateLabel =
                                                 index === 0 ||
                                                 !moment(messages[index - 1]?.createdAt)
+                                                    .tz(companyTimezone)
                                                     .startOf("day")
                                                     .isSame(messageDate);
 
@@ -989,7 +992,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
                                                                 {/* ===== SHOW TIME BELOW ALL ===== */}
                                                                 <div className="text-sm text-gray-500 mt-1">
-                                                                    {moment(newMessage?.createdAt).format("LT")}
+                                                                    {formatDateInTimezone(newMessage?.createdAt, companyTimezone, "hh:mm A")}
                                                                 </div>
                                                             </div>
                                                         </div>

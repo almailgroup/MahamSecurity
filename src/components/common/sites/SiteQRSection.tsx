@@ -7,7 +7,7 @@ import { QrCode, RefreshCw, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CardTitle } from "@/components/ui/card";
 import QRCode from "react-qr-code";
-import moment from "moment-timezone";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { updateSiteQR } from "@/actions/siteAction";
 import { handleApiError } from "@/lib/validation";
 
@@ -85,12 +85,7 @@ const SiteQRSection = ({
 
     console.log("SiteQRSection render", {timezone, siteId, qrKey, qrGeneratedAt, displayKey, displayAt });
 
-    // Format date in company timezone — falls back to browser local time if no timezone provided
-    const formatDate = (date: string | Date | null | undefined) => {
-        if (!date) return "";
-        const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
-        return moment.utc(date).tz(tz).format("DD MMM YYYY, hh:mm A");
-    };
+
 
     return (
         <>
@@ -155,7 +150,7 @@ const SiteQRSection = ({
                                         {t("site.qr_generated_at") || "Generated At"}
                                     </span>
                                     <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                                        {formatDate(displayAt)}
+                                        {formatDateInTimezone(displayAt ?? undefined, timezone, "DD MMM YYYY, hh:mm A")}
                                     </span>
                                 </div>
                             </div>

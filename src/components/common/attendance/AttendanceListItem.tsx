@@ -387,7 +387,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         {/* Date */}
         <div className="max-w-[24%] min-w-[20%] px-4 py-3 flex items-center justify-start">
           <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium">{moment(attendanceData.date).format("MMM DD, ddd")}</span>
+            <span className="text-[13px] font-medium">{moment.tz(attendanceData.date, adminData?.attendanceTimezone || moment.tz.guess()).format("MMM DD, ddd")}</span>
             {[2, 3, 4, 5].includes(attendanceData?.autoAttendanceStatus) && (
               <span className={`px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
                 {statusInfo.label}

@@ -13,7 +13,6 @@ import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
-import moment from "moment";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -21,6 +20,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 type task = {
     _id: string;
@@ -48,6 +48,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
     const { permissions } = permissionProvider();
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
@@ -185,16 +186,16 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
             accessorKey: "startDate",
             header: t("task.start_date"),
             cell: ({ getValue }) => {
-                const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                const value = getValue() as string | undefined;
+                return formatDateInTimezone(value, companyTimezone);
             },
         },
         {
             accessorKey: "endDate",
             header: t("task.end_date"),
             cell: ({ getValue }) => {
-                const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                const value = getValue() as string | undefined;
+                return formatDateInTimezone(value, companyTimezone);
             },
         },
         {

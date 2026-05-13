@@ -24,8 +24,9 @@ import { taskAddValidationSchema } from "@/validation/validations";
 import "react-quill/dist/quill.snow.css";
 import { getGuardList } from "@/actions/authAction";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
-import moment from "moment";
 import Image from "next/image";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
@@ -59,6 +60,14 @@ interface Props {
 const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
+   const todayInCompanyTz = (() => {
+      const ymd = formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD");
+      const d = new Date(ymd + "T00:00:00");
+      return isNaN(d.getTime()) ? new Date() : d;
+   })();
    const [searchText, setSearchText] = useState("");
    const [currentPage, setCurrentPage] = useState(1);
    const [limit, setLimit] = useState(10);
@@ -94,9 +103,9 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       initialValues: {
          taskId: editData?._id ?? "",
          guardId: editData?.guard?._id ?? "",
-         startDate: editData?.startDate ?? "",
+         startDate: editData?.startDate ? formatDateInTimezone(editData.startDate, companyTimezone, "YYYY-MM-DD") : "",
          note: editData?.note ?? "",
-         endDate: editData?.endDate ?? "",
+         endDate: editData?.endDate ? formatDateInTimezone(editData.endDate, companyTimezone, "YYYY-MM-DD") : "",
          type: editData?.type ? editData.type.toString() : "2",
          description: editData?.task?.description ?? "",
          scheduledTaskDocuments: editData?.scheduledTaskDocuments ?? [],
@@ -175,14 +184,14 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
 
    const handleStartDateChange = (date: Date | undefined) => {
       if (isViewMode) return;
-      const dateString = date ? moment(date).format("YYYY-MM-DD") : "";
+      const dateString = date ? formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD") : "";
       setFieldValue("startDate", dateString);
       setFieldError("startDate", "");
    };
 
    const handleEndDateChange = (date: Date | undefined) => {
       if (isViewMode) return;
-      const dateString = date ? moment(date).format("YYYY-MM-DD") : "";
+      const dateString = date ? formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD") : "";
       setFieldValue("endDate", dateString);
       setFieldError("endDate", "");
    };
@@ -285,7 +294,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                           {t("task.startDate")}
                                        </label>
                                        <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
-                                          {values.startDate ? moment(values.startDate).format("DD/MM/YYYY") : "-"}
+                                          {values.startDate || "-"}
                                        </div>
                                     </div>
                                     <div>
@@ -293,7 +302,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                           {t("task.endDate")}
                                        </label>
                                        <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
-                                          {values.endDate ? moment(values.endDate).format("DD/MM/YYYY") : "-"}
+                                          {values.endDate || "-"}
                                        </div>
                                     </div>
                                  </div>
@@ -426,7 +435,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        <label className="block text-sm font-medium mb-1">{t("task.startDate")}</label>
                                        {isViewMode ? (
                                           <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                                             {values.startDate ? moment(values.startDate).format("DD/MM/YYYY") : "-"}
+                                             {values.startDate || "-"}
                                           </div>
                                        ) : (
                                           <>
@@ -434,11 +443,8 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                                 date={values.startDate || undefined}
                                                 onDateChange={handleStartDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
-                                                minDate={
-                                                   new Date(
-                                                      new Date(todayDate).setDate(new Date(todayDate).getDate() + 1)
-                                                   )
-                                                }
+                                                minDate={todayInCompanyTz}
+                                                today={todayInCompanyTz}
                                                 disabled={isFieldDisabled("startDate")}
                                              />
                                              <ErrorMessage
@@ -453,7 +459,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        <label className="block text-sm font-medium mb-1">{t("task.endDate")}</label>
                                        {isViewMode ? (
                                           <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                                             {values.endDate ? moment(values.endDate).format("DD/MM/YYYY") : "-"}
+                                             {values.endDate || "-"}
                                           </div>
                                        ) : (
                                           <>
@@ -461,19 +467,8 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                                 date={values.endDate || undefined}
                                                 onDateChange={handleEndDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
-                                                minDate={
-                                                   values.startDate
-                                                      ? new Date(
-                                                         new Date(values.startDate).setDate(
-                                                            new Date(values.startDate).getDate() + 1
-                                                         )
-                                                      )
-                                                      : new Date(
-                                                         new Date(todayDate).setDate(
-                                                            new Date(todayDate).getDate() + 1
-                                                         )
-                                                      )
-                                                }
+                                                minDate={values.startDate ? new Date(values.startDate + "T00:00:00") : todayInCompanyTz}
+                                                today={todayInCompanyTz}
                                                 disabled={isEndDateDisabled("endDate")}
                                              />
                                              <ErrorMessage

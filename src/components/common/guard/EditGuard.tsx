@@ -41,6 +41,8 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 const todayDate = new Date().toISOString().split("T")[0];
 
@@ -66,14 +68,27 @@ const getAdultMaxBirthDate = () => {
 
 const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    console.log("🚀 ~ file: EditGuard.tsx:34 ~ EditGuard ~ adminData:", adminData);
+
+    /** Convert a date value to a Date object shifted into the company's attendance timezone for display. */
+    const toCompanyTimezoneDate = (value: Date | string | null | undefined): Date | undefined => {
+        if (!value) return undefined;
+        const tz = adminData?.attendanceTimezone;
+        const formatted = formatDateInTimezone(value, tz, "YYYY-MM-DD");
+        if (!formatted || formatted === "-") return undefined;
+        const parsed = new Date(formatted + "T00:00:00");
+        return isNaN(parsed.getTime()) ? undefined : parsed;
+    };
+
+    const todayInCompanyTz = toCompanyTimezoneDate(new Date()) ?? new Date();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
     const [countryId, setCountryId] = useState<any>();
     const [stateId, setStateId] = useState<any>();
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
-    const [currentPage, setCurrentPage] = useState(1);
-    const [limit, setLimit] = useState(10);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
     const updateGuardSchema = updateGuardValidationSchema(t);
@@ -312,18 +327,17 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         isLoading: isGuardTypeLoading,
         refetch,
     } = useQuery(
-        ["guardTypeList", currentPage, limit],
+        ["guardTypeList"],
         async () => {
-            const response = await getGuardTypeList({ page: currentPage, limit, isPermission: true });
+            const response = await getGuardTypeList({ page: 1, limit: 500, isPermission: true });
             if (response?.status == 2) {
                 handleApiError(response);
             }
-            return response;
+            return response.data;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
-            keepPreviousData: true,
         }
     );
 
@@ -619,10 +633,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <AdvanceDatePicker
-                                                date={values.dateOfBirth || undefined}
+                                                date={toCompanyTimezoneDate(values.dateOfBirth) || undefined}
                                                 onDateChange={handleFromDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
                                                 maxDate={getAdultMaxBirthDate()}
+                                                today={todayInCompanyTz}
                                             />
                                             <ErrorMessage
                                                 name="dateOfBirth"
@@ -705,15 +720,15 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 {t("guard_module.join_date")}
                                             </label>
                                             <AdvanceDatePicker
-                                                date={values.joinDate || undefined}
+                                                date={toCompanyTimezoneDate(values.joinDate) || undefined}
                                                 onDateChange={handleJoinDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
                                                 // disabled={shouldDisableFields}
                                                 minDate={GUARD_JOIN_DATE_MIN}
                                                 maxDate={getGuardJoinDateMax()}
                                                 disabled={true}
+                                                today={todayInCompanyTz}
                                             />
-
                                             <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
                                         </div>
 

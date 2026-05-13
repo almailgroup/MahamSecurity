@@ -30,6 +30,8 @@ import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
@@ -62,6 +64,21 @@ interface Props {
 const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
+
+   /** Convert a YYYY-MM-DD string or Date to a Date object at midnight for display in the company timezone. */
+   const toCompanyTimezoneDate = (value: Date | string | null | undefined): Date | undefined => {
+      if (!value) return undefined;
+      const ymd = formatDateInTimezone(value, companyTimezone, "YYYY-MM-DD");
+      if (!ymd || ymd === "-") return undefined;
+      const parsed = new Date(ymd + "T00:00:00");
+      return isNaN(parsed.getTime()) ? undefined : parsed;
+   };
+
+   /** Today's date as a Date object in the company timezone (for minDate). */
+   const todayInCompanyTz = toCompanyTimezoneDate(new Date()) ?? new Date();
    const [searchText, setSearchText] = useState("");
    const [currentPage, setCurrentPage] = useState(1);
    const [limit, setLimit] = useState(10);
@@ -141,9 +158,9 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       initialValues: {
          taskId: editData?._id ?? "",
          guardId: editData?.guard?._id ?? "",
-         startDate: editData?.startDate ? moment(editData.startDate).format("YYYY-MM-DD") : "",
+         startDate: editData?.startDate ? formatDateInTimezone(editData.startDate, companyTimezone, "YYYY-MM-DD") : "",
          title: editData?.title ?? "",
-         endDate: editData?.endDate ? moment(editData.endDate).format("YYYY-MM-DD") : "",
+         endDate: editData?.endDate ? formatDateInTimezone(editData.endDate, companyTimezone, "YYYY-MM-DD") : "",
          type: editData?.type ? editData.type.toString() : "2",
          description: editData?.description ?? "",
          taskDocument: editData?.taskDocument ?? [],
@@ -207,6 +224,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       errors,
    } = formik;
 
+   console.log({values})
+
    // Helper function to determine if field should be disabled
    const isFieldDisabled = (fieldName?: string) => {
       if (viewMode) return true;
@@ -251,7 +270,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const handleStartDateChange = (date: Date | undefined) => {
       if (viewMode) return;
       if (date) {
-         setFieldValue("startDate", moment(date).format("YYYY-MM-DD"));
+         setFieldValue("startDate", formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD"));
       } else {
          setFieldValue("startDate", "");
       }
@@ -264,7 +283,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const handleEndDateChange = (date: Date | undefined) => {
       if (viewMode) return;
       if (date) {
-         setFieldValue("endDate", moment(date).format("YYYY-MM-DD"));
+         setFieldValue("endDate", formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD"));
       } else {
          setFieldValue("endDate", "");
       }
@@ -364,11 +383,6 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       return values.type === "1" ? t("task.daily") : t("task.weekly");
    };
 
-   // Helper function to format date
-   const formatDate = (dateString: string) => {
-      if (!dateString) return "N/A";
-      return moment(dateString).format("DD/MM/YYYY");
-   };
    const handleClickImage = (imageUrl: string) => {
       setImagePreviewLink(imageUrl);
       setImagePreviewModal(true);
@@ -448,7 +462,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        {t("task.startDate")}
                                     </h3>
                                     <p className="text-gray-600 dark:text-gray-400 text-base">
-                                       {formatDate(values.startDate)}
+                                       {values.startDate || "N/A"}
                                     </p>
                                  </div>
 
@@ -458,7 +472,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        {t("task.endDate")}
                                     </h3>
                                     <p className="text-gray-600 dark:text-gray-400 text-base">
-                                       {formatDate(values.endDate)}
+                                       {values.endDate || "N/A"}
                                     </p>
                                  </div>
                               </div>
@@ -617,10 +631,11 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                              <span className="text-red-600">*</span>
                                           </label>
                                           <AdvanceDatePicker
-                                             date={values.startDate || undefined}
+                                             date={toCompanyTimezoneDate(values.startDate)}
                                              onDateChange={handleStartDateChange}
                                              placeholder={t("date_time_picker.placeholder")}
-                                             minDate={new Date(todayDate)}
+                                             minDate={todayInCompanyTz}
+                                             today={todayInCompanyTz}
                                              disabled={isFieldDisabled("startDate")}
                                           />
                                           <ErrorMessage
@@ -636,20 +651,11 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                              <span className="text-red-600">*</span>
                                           </label>
                                           <AdvanceDatePicker
-                                             date={values.endDate || undefined}
+                                             date={toCompanyTimezoneDate(values.endDate)}
                                              onDateChange={handleEndDateChange}
                                              placeholder={t("date_time_picker.placeholder")}
-                                             minDate={
-                                                values.startDate
-                                                   ? new Date(
-                                                      new Date(values.startDate).setDate(
-                                                         new Date(values.startDate).getDate()
-                                                      )
-                                                   )
-                                                   : new Date(
-                                                      new Date(todayDate).setDate(new Date(todayDate).getDate())
-                                                   )
-                                             }
+                                             minDate={toCompanyTimezoneDate(values.startDate) ?? todayInCompanyTz}
+                                             today={todayInCompanyTz}
                                              // minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
                                              disabled={isEndDateDisabled("endDate")}
                                           />

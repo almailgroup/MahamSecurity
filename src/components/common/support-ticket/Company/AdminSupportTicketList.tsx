@@ -12,12 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import moment from "moment";
 import { supportTicketList, TicketDetailsPayload } from "@/actions/supportTicketAction";
 import CreateTicketModal from "@/modals/CreateTicketModal";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -29,6 +29,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     const [filterOption, setFilterOption] = useState("");
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone;
     const { permissions } = permissionProvider();
     const router = useRouter();
 
@@ -129,8 +130,8 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
             accessorKey: "createdAt",
             header: t("ticket.created_at"),
             cell: ({ getValue }) => {
-                const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                const value = getValue() as string | undefined;
+                return formatDateInTimezone(value, companyTimezone);
             },
         },
     ];

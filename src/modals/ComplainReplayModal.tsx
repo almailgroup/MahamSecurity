@@ -313,6 +313,7 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                                  onValueChange={(value) => {
                                     setFieldValue("status", value);
                                  }}
+                                 disabled={editData?.status === 3}
                               >
                                  <SelectTrigger className="input-class h-10 text-sm">
                                     <SelectValue placeholder={t("common.select_status")} />

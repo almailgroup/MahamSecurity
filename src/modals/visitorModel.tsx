@@ -7,6 +7,8 @@ import { X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 interface Props {
    open: boolean;
@@ -16,6 +18,9 @@ interface Props {
 }
 
 const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
    const getPurposeText = (purpose: number) => {
       const purposeMap: Record<number, string> = {
          1: t("visitor.purpose_visitor"),
@@ -116,16 +121,17 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                         <div className="flex">
                            <div className="text-sm font-medium w-1/2 text-muted">{t("visitor.check_in")}</div>
                            <div className="w-1/2">
-                              {editData?.checkIn ? moment(editData?.checkIn).format("DD-MM-YYYY, hh:mm A") : "-"}
+                              {formatDateInTimezone(editData?.checkIn, companyTimezone, "DD-MM-YYYY, hh:mm A")}
                            </div>
                         </div>
 
                         <div className="flex">
                            <div className="text-sm font-medium w-1/2 text-muted">{t("visitor.check_out")}</div>
                            <div className="w-1/2">
-                              {editData?.checkOut ? moment(editData?.checkOut).format("DD-MM-YYYY, hh:mm A") : "-"}
+                              {formatDateInTimezone(editData?.checkOut, companyTimezone, "DD-MM-YYYY, hh:mm A")}
                            </div>
                         </div>
+
 
                         {editData?.notes && (
                            <div className="flex">

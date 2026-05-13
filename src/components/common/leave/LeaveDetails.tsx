@@ -5,7 +5,6 @@ import { useQuery } from "react-query";
 import { Badge } from "@/components/ui/badge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
-import moment from "moment";
 import Error404Container from "@/components/Other/Error/Error404";
 import { approveRejectLeave, getLeaveDetails, LeavePayload } from "@/actions/leaveAction";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -21,6 +20,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Enums
@@ -59,6 +59,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
     const { permissions } = permissionProvider();
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone;
 
     useEffect(() => {
         if (!leaveId) {
@@ -327,7 +328,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                             {t("leave.applied_on")}:&nbsp;
                                         </span>
                                         <span className="text-sm">
-                                            {leaveData?.createdAt ? moment(leaveData.createdAt).format("DD MMM YYYY") : "-"}
+                                            {formatDateInTimezone(leaveData?.createdAt, companyTimezone, "DD MMM YYYY")}
                                         </span>
                                     </div>
                                 </div>
@@ -343,7 +344,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                         leaveData.leaveDate.map((item: any, index: number) => (
                                             <div key={index} className="flex items-center justify-between p-3">
                                                 <div className="flex items-center gap-3">
-                                                    <Badge className="bg-primary">{moment(item.date).format("DD MMM YYYY")}</Badge>
+                                                    <Badge className="bg-primary">{formatDateInTimezone(item.date, companyTimezone, "DD MMM YYYY")}</Badge>
                                                 </div>
                                                 <Badge
                                                     className={`
@@ -419,9 +420,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                                 &nbsp;
                                             </span>
                                             <span className="text-sm">
-                                                {leaveData?.approvedAt
-                                                    ? moment(leaveData.approvedAt).format("DD MMM YYYY, hh:mm A")
-                                                    : "-"}
+                                                {formatDateInTimezone(leaveData?.approvedAt, companyTimezone, "DD MMM YYYY, hh:mm A")}
                                             </span>
                                         </div>
                                     </div>

@@ -11,7 +11,6 @@ import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { handleApiError } from "@/lib/validation";
-import moment from "moment";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList } from "@/actions/authAction";
 import DatePickerRange from "@/components/ui/DatePicker";
@@ -22,6 +21,8 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import momentTz from "moment-timezone";
 
 const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
   const [searchText, setSearchText] = useState("");
@@ -37,6 +38,17 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const { permissions } = permissionProvider();
+  const companyTimezone = adminData?.attendanceTimezone ?? "";
+
+  const toTzDate = (date: Date | null): Date | null => {
+    if (!date) return null;
+    const tz = companyTimezone;
+    const ymd = momentTz(date).tz(tz).format("YYYY-MM-DD");
+    return momentTz.tz(ymd, "YYYY-MM-DD", tz).toDate();
+  };
+
+  const handleSetStartDate = (date: Date | null) => setStartDate(toTzDate(date));
+  const handleSetEndDate = (date: Date | null) => setEndDate(toTzDate(date));
 
   const { data: siteData } = useQuery(
     useMemo(() => ["siteList"], []),
@@ -83,8 +95,8 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         limit: limit,
         siteId: siteId,
         guardId: guardId,
-        fromDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : "", // Convert Arabic numerals to English
-        toDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : "", // Convert Arabic numerals to English
+        fromDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : "",
+        toDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : "",
       });
       if (response?.status == 2) {
         handleApiError(response);
@@ -201,16 +213,16 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
       accessorKey: "checkIn",
       header: t("visitor.check_in") || "Check In",
       cell: ({ getValue }) => {
-        const value = getValue();
-        return value ? moment(value).format("DD-MM-YYYY HH:mm A") : "-";
+        const value = getValue() as string | undefined;
+        return formatDateInTimezone(value, companyTimezone, "DD-MM-YYYY, hh:mm A");
       },
     },
     {
       accessorKey: "checkOut",
       header: t("visitor.check_out") || "Check Out",
       cell: ({ getValue }) => {
-        const value = getValue();
-        return value ? moment(value).format("DD-MM-YYYY HH:mm A") : "-";
+        const value = getValue() as string | undefined;
+        return formatDateInTimezone(value, companyTimezone, "DD-MM-YYYY, hh:mm A");
       },
     },
     {
@@ -323,8 +335,9 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                 noMaxDate={true}
                 startDate={startDate}
                 endDate={endDate}
-                setStartDate={setStartDate}
-                setEndDate={setEndDate}
+                setStartDate={handleSetStartDate}
+                setEndDate={handleSetEndDate}
+                timezone={companyTimezone}
               />
             </div>
           </>

@@ -25,6 +25,8 @@ import { getGuardList } from "@/actions/authAction";
 // import { MultiSelect } from "@/components/ui/multi-select";
 import moment from "moment";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 const todayDate = new Date().toISOString().split("T")[0];
 
@@ -54,11 +56,19 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    const [selectedSiteId, setSelectedSiteId] = useState<string>("");
    // Add state to track if form has been initialized
    const [formInitialized, setFormInitialized] = useState(false);
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
+   const todayInCompanyTz = (() => {
+      const ymd = formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD");
+      const d = new Date(ymd + "T00:00:00");
+      return isNaN(d.getTime()) ? new Date() : d;
+   })();
 
    // Check if fields should be disabled (when editing and fromDate is less than current date)
    const shouldDisableFields = useMemo(() => {
       if (!editData?.fromDate) return false;
-      const fromDate = moment(editData.fromDate).format("YYYY-MM-DD");
+      const fromDate = formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD");
       return fromDate < todayDate;
    }, [editData?.fromDate]);
 
@@ -184,8 +194,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
          guardId: editData?.guard?._id ?? "",
          siteId: editData?.site?._id ?? "",
          shiftId: editData?.shift?._id ?? "",
-         fromDate: editData?.fromDate ? moment(editData.fromDate).format("YYYY-MM-DD") : "",
-         toDate: editData?.toDate ? moment(editData.toDate).format("YYYY-MM-DD") : "",
+         fromDate: editData?.fromDate ? formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD") : formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD"),
+         toDate: editData?.toDate ? formatDateInTimezone(editData.toDate, companyTimezone, "YYYY-MM-DD") : "",
          instructions: Array.isArray(editData?.instructions)
             ? editData.instructions.map((instruction: any) =>
                typeof instruction === "string" ? instruction : instruction._id
@@ -250,7 +260,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    // Helper functions to handle date changes - Fixed to properly handle cleared dates
    const handleFromDateChange = (date: Date | undefined) => {
       // Fix: Handle undefined/cleared dates properly
-      const dateString = date ? moment(date).format("YYYY-MM-DD") : "";
+      const dateString = date ? formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD") : "";
       setFieldValue("fromDate", dateString);
       setFieldError("fromDate", ""); // Clear error when date is selected or cleared
 
@@ -269,12 +279,13 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
    const handleToDateChange = (date: Date | undefined) => {
       // Fix: Handle undefined/cleared dates properly
-      const dateString = date ? moment(date).format("YYYY-MM-DD") : "";
+      const dateString = date ? formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD") : "";
       setFieldValue("toDate", dateString);
       setFieldError("toDate", ""); // Clear error when date is selected or cleared
    };
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
+   console.log({values})
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -439,11 +450,11 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                        <span className="text-red-600">*</span>
                                     </label>
                                     <SingleDatePicker
-                                       date={values.fromDate ? moment(values.fromDate).format("DD-MM-YYYY") : undefined}
+                                       date={values.fromDate ? formatDateInTimezone(values.fromDate, companyTimezone) : undefined}
                                        onDateChange={handleFromDateChange}
                                        placeholder={t("date_time_picker.placeholder")}
                                        disabled={shouldDisableFields}
-                                       minDate={new Date(todayDate)}
+                                       today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
                                  </div>
@@ -454,15 +465,16 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                        <span className="text-red-600">*</span>
                                     </label>
                                     <SingleDatePicker
-                                       date={values.toDate ? moment(values.toDate).format("DD-MM-YYYY") : undefined}
+                                       date={values.toDate ? formatDateInTimezone(values.toDate, companyTimezone) : undefined}
                                        onDateChange={handleToDateChange}
                                        placeholder={t("date_time_picker.placeholder")}
                                        // disabled={shouldDisableFields}
                                        minDate={
                                           values.fromDate
                                              ? new Date(convertArabicToEnglishNumbers(values.fromDate))
-                                             : new Date(todayDate)
+                                             : undefined
                                        }
+                                       today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
                                  </div>

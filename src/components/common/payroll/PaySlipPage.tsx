@@ -18,6 +18,8 @@ import moment from "moment";
 import { getGuardByIdApi } from "@/actions/authAction";
 import { formatYear } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const getMonthNumber = (monthName: string): number | null => {
@@ -25,12 +27,12 @@ const getMonthNumber = (monthName: string): number | null => {
   return month.isValid() ? month.month() + 1 : null;
 };
 
-const formatDate = (dateString: string): string => {
-  return moment(dateString).format("DD-MM-YYYY");
-};
 
 const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
   const { navigateTo } = useAppNavigation();
+  const useStore = useAuthStore();
+  const { adminData } = useStore();
+  const companyTimezone = adminData?.attendanceTimezone;
   const [downloadFlag, setDownloadFlag] = useState(false);
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
@@ -459,7 +461,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                                   ],
                                   [
                                     t("salary.date_joined"),
-                                    formatDate(paySlipData?.guard?.guardDetails?.joinDate) ??
+                                    formatDateInTimezone(paySlipData?.guard?.guardDetails?.joinDate, companyTimezone) ??
                                     t("general_module.na"),
                                   ],
                                   [
@@ -656,9 +658,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
 
               {/* Main description with better spacing */}
               <p className="text-gray-600 dark:text-gray-300 text-lg leading-relaxed">
-                {`The guard was removed on ${deletedAtMoment.format(
-                  "D MMM, YYYY"
-                )}, before their joining date of ${joinDateMoment.format("D MMM, YYYY")}.`}
+                {`The guard was removed on ${formatDateInTimezone(guardData?.deletedAt, companyTimezone, "D MMM, YYYY")}, before their joining date of ${formatDateInTimezone(guardData?.guard?.joinDate, companyTimezone, "D MMM, YYYY")}.`}
               </p>
               <h5 className="text-lg font-semibold text-primary mb-2">
                 {guardData?.name || "N/A"} ({guardData?.email || "N/A"})
@@ -671,7 +671,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                     <p className="text-sm font-medium">
                       <strong>{t("general_module.joining_date")}:</strong>{" "}
                       <span className="text-blue-600 dark:text-blue-400 font-semibold">
-                        {moment(joinDateMoment).format("D MMM, YYYY")}
+                        {formatDateInTimezone(guardData?.guard?.joinDate, companyTimezone, "D MMM, YYYY")}
                       </span>
                     </p>
                   </div>
@@ -715,7 +715,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
 
               {/* Main description with better spacing */}
               <p className="text-gray-600 dark:text-gray-300 text-lg leading-relaxed">
-                {t("salary.guard_not_joined_yet", { joinDate: moment(joinDateMoment).format("D MMM, YYYY") }) ||
+                {t("salary.guard_not_joined_yet", { joinDate: formatDateInTimezone(guardData?.guard?.joinDate, companyTimezone, "D MMM, YYYY") }) ||
                   "This guard has not joined yet, so no salary data is available."}
               </p>
               <h5 className="text-lg font-semibold text-primary mb-2">
@@ -729,7 +729,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                     <p className="text-sm font-medium">
                       <strong>{t("general_module.joining_date")}:</strong>{" "}
                       <span className="text-blue-600 dark:text-blue-400 font-semibold">
-                        {moment(joinDateMoment).format("D MMM, YYYY")}
+                        {formatDateInTimezone(guardData?.guard?.joinDate, companyTimezone, "D MMM, YYYY")}
                       </span>
                     </p>
                   </div>

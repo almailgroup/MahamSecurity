@@ -1,3 +1,5 @@
+import moment from "moment-timezone";
+
 export interface TimezoneOption {
   name: string;
   value: string;
@@ -159,3 +161,32 @@ export const getTimezoneInfo = (timezone: string) => {
     iana: timezone,
   };
 };
+
+/**
+ * Format a date string in a specific timezone.
+ * @param dateString - ISO date string or any valid date string
+ * @param timezone - IANA timezone (e.g., "Asia/Kolkata", "America/New_York")
+ * @param format - moment.js format string (default: "DD-MM-YYYY")
+ * @returns Formatted date string in the specified timezone, or "-" if no date provided
+ */
+export const formatDateInTimezone = (
+  dateString: string | Date | undefined,
+  timezone: string = moment.tz.guess(),
+  format: string = "DD-MM-YYYY"
+): string => {
+  if (!dateString) {
+    return "-";
+  }
+
+  try {
+    const momentDate = moment(dateString);
+    if (!momentDate.isValid()) {
+      return "-";
+    }
+    const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
+    return momentDate.tz(tz).format(format);
+  } catch {
+    return "-";
+  }
+};
+
