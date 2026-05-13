@@ -118,22 +118,26 @@ import { checkUserPermission, isPermission } from "../../middlewares/userPermiss
 //   }
 // };
 
-const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
+const scheduleImmediateTaskIfNeeded = async (
+  task: any,
+  timezone: string,
+  isUpdate = false
+) => {
   try {
-    const today = moment().startOf("day").utc();
-    const taskStartDate = moment(task.startDate).startOf("day").utc();
-    const taskEndDate = moment(task.endDate).endOf("day").utc();
+    const today = moment.tz(timezone).startOf("day");
+    const taskStartDate = moment.tz(task.startDate, timezone).startOf("day");
+    const taskEndDate = moment.tz(task.endDate, timezone).endOf("day");
 
-    const weekStart = moment(today).startOf("week").utc(); // Sunday
+    const weekStart = moment(today).startOf("week"); // Sunday by default
     const weekEnd = moment(today)
       .endOf("week")
-      .set({ hour: 18, minute: 29, second: 59, millisecond: 999 })
-      .utc();
+      .set({ hour: 18, minute: 29, second: 59, millisecond: 999 });
 
     if (task.type === TaskType.WEEKLY) {
-      // Check if the task falls within this week
+      // Check if the task falls within this company-local week
       const isWithinCurrentWeek =
-        taskStartDate.isSameOrBefore(weekEnd, "day") && taskEndDate.isSameOrAfter(weekStart, "day");
+        taskStartDate.isSameOrBefore(weekEnd, "day") &&
+        taskEndDate.isSameOrAfter(weekStart, "day");
 
       if (isWithinCurrentWeek) {
         // Clamp effective dates within this week
@@ -151,14 +155,14 @@ const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
           millisecond: 999,
         });
 
-        if (isUpdate) {
-          const filter = {
-            taskId: task._id,
-            startDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
-            endDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
-            isDeleted: 0,
-          };
+        const filter = {
+          taskId: task._id,
+          startDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
+          endDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
+          isDeleted: 0,
+        };
 
+        if (isUpdate) {
           const update = {
             $set: {
               startDate: effectiveStart.toDate(),
@@ -171,15 +175,10 @@ const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
           const result = await ScheduledTask.updateOne(filter, update);
 
           if (result.matchedCount === 0) {
-            // No existing scheduled task for current week, create a new one
             await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
           }
         } else {
-          // Only create if today is Sunday
-          const isSunday = moment(moment().startOf("day").utc().toDate()).day() === 1;
-          if (isSunday) {
-            await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
-          }
+          await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
         }
       }
     }
@@ -196,22 +195,21 @@ const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
         .add(1, "day")
         .set({ hour: 18, minute: 29, second: 59, millisecond: 999 });
 
+      const filter = {
+        taskId: task._id,
+        startDate: startTime.toDate(),
+        endDate: endTime.toDate(),
+        isDeleted: 0,
+      };
+
       if (isUpdate) {
-        await ScheduledTask.updateOne(
-          {
-            taskId: task._id,
+        await ScheduledTask.updateOne(filter, {
+          $set: {
             startDate: startTime.toDate(),
             endDate: endTime.toDate(),
-            isDeleted: 0,
+            updatedAt: new Date(),
           },
-          {
-            $set: {
-              startDate: startTime.toDate(),
-              endDate: endTime.toDate(),
-              updatedAt: new Date(),
-            },
-          }
-        );
+        });
       } else {
         await createScheduledTask(task, startTime.toDate(), endTime.toDate());
       }
@@ -309,7 +307,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       await task.save();
 
       // Schedule immediately if needed after update
-      await scheduleImmediateTaskIfNeeded(task, true);
+      await scheduleImmediateTaskIfNeeded(task, attendanceZone, true);
 
       if (Array.isArray(removeTaskDocument) && removeTaskDocument.length > 0) {
         await uploadHelper.removeDocuments(
@@ -358,7 +356,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       });
 
       // Schedule immediately if needed for new task
-      await scheduleImmediateTaskIfNeeded(task);
+      await scheduleImmediateTaskIfNeeded(task, attendanceZone);
     }
 
     // Upload attached documents if any
