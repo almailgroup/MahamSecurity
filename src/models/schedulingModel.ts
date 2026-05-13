@@ -64,6 +64,9 @@ const schedulingModelSchema = new Schema<schedulingModelDoc>(
   { timestamps: true }
 );
 
+schedulingModelSchema.index({ siteId: 1, companyId: 1, isDeleted: 1, isCancel: 1 });
+schedulingModelSchema.index({ guardId: 1, companyId: 1, isDeleted: 1, isCancel: 1 });
+
 export const Scheduling = model<schedulingModelDoc>(
   AppStatic.modelConstants.SchedulingModel,
   schedulingModelSchema

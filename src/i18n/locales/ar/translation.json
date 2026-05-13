@@ -173,6 +173,7 @@
     "passport_number_min": "يجب ألا يقل رقم جواز السفر عن {{count}} أحرف.",
     "passport_number_max": "لا يجوز أن يتجاوز رقم جواز السفر {{count}} حرفًا.",
     "passport_number_format": "يجب أن يحتوي رقم جواز السفر على أحرف وأرقام فقط.",
+    "vehicle_no_alphanumeric": "رقم السيارة يجب أن يحتوي على أحرف وأرقام فقط.",
     "weekoff_year_required": "السنة مطلوبة.",
     "weekoff_year_number": "السنة يجب أن تكون رقماً.",
     "weekoff_date_invalid": "تاريخ الإجازة الأسبوعية غير صالح.",
