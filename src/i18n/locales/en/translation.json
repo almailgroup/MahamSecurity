@@ -351,6 +351,7 @@
     "join_date_required": "Join Date is required",
     "join_date_invalid": "Join Date must be a valid date",
     "join_date_must_be_future": "Join Date must be in the future",
+    "join_date_year_range": "Join Date year must be between 1950 and 2031",
     "notes_required": "Notes is required",
     "notes_min": "Notes must be at least 2 characters long",
     "notes_max": "Notes must be at most 255 characters long",

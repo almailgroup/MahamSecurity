@@ -477,12 +477,11 @@ export const addGuardValidationSchema = (t: any) =>
             })
             .refine(
                (val) => {
-                  const today = new Date();
-                  today.setHours(0, 0, 0, 0);
-                  return val >= today;
+                  const year = val.getFullYear();
+                  return year >= 1950 && year <= 2031;
                },
                {
-                  message: t("guard_module.join_date_must_be_future"),
+                  message: t("guard_module.join_date_year_range"),
                }
             )
       ),
@@ -730,13 +729,15 @@ export const updateGuardValidationSchema = (t: any) =>
             required_error: t("guard_module.join_date_required"),
             invalid_type_error: t("guard_module.join_date_invalid"),
          })
-         // .refine((val) => {
-         //   const today = new Date();
-         //   today.setHours(0, 0, 0, 0);
-         //   return val >= today;
-         // }, {
-         //   message: t("guard_module.join_date_must_be_future"),
-         // })
+            .refine(
+               (val) => {
+                  const year = val.getFullYear();
+                  return year >= 1950 && year <= 2031;
+               },
+               {
+                  message: t("guard_module.join_date_year_range"),
+               }
+            )
       ),
 
       notes: z.preprocess(

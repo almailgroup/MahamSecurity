@@ -335,6 +335,7 @@
     "join_date_required": "Beitrittsdatum ist erforderlich",
     "join_date_invalid": "Beitrittsdatum muss ein gültiges Datum sein",
     "join_date_must_be_future": "Beitrittsdatum muss in der Zukunft liegen",
+    "join_date_year_range": "Das Beitrittsdatum muss zwischen 1950 und 2031 liegen",
     "notes_required": "Notizen sind erforderlich",
     "notes_min": "Notizen müssen mindestens 2 Zeichen lang sein",
     "notes_max": "Notizen dürfen höchstens 255 Zeichen lang sein",
