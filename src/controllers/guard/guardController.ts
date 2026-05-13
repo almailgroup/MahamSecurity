@@ -247,21 +247,6 @@ async function getAllGuards(req: Request, res: Response) {
       matchStage.isActive = +isActive;
     }
     const regex = search ? { $regex: search, $options: "i" } : null;
-    // if (search) {
-    //   const regex = { $regex: search, $options: "i" };
-    //   matchStage["$or"] = [
-    //     { name: regex },
-    //     { email: regex },
-    //     { mobile: regex },
-    //     { "address.fullAddress": regex },
-    //     { "address.city": regex },
-    //     { "address.state": regex },
-    //     { "address.country": regex },
-    //     { "address.street": regex },
-    //     { "guardType.title": regex },
-    //   ];
-    // }
-
     if (userType === UserType.SITES) {
       const activeSchedules = await Scheduling.find({
         siteId: userId,
@@ -295,7 +280,7 @@ async function getAllGuards(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
-
+      ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
       // Lookup guard type (based on guard.guardType)
       {
         $lookup: {
@@ -328,33 +313,31 @@ async function getAllGuards(req: Request, res: Response) {
         ]
         : []),
 
-      ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
-
       // Lookup documents associated with the user
-      {
-        $lookup: {
-          from: "documents",
-          localField: "_id",
-          foreignField: "user",
-          as: "guardDocuments",
-          pipeline: [
-            {
-              $match: {
-                type: UserDocumentType.ADD_GURD,
-                isDeleted: 0,
-              },
-            },
-          ],
-        },
-      },
-      {
-        $lookup: {
-          from: "weekoffplans",
-          localField: "guard._id",
-          foreignField: "guard",
-          as: "weekoffPlans",
-        },
-      },
+      // {
+      //   $lookup: {
+      //     from: "documents",
+      //     localField: "_id",
+      //     foreignField: "user",
+      //     as: "guardDocuments",
+      //     pipeline: [
+      //       {
+      //         $match: {
+      //           type: UserDocumentType.ADD_GURD,
+      //           isDeleted: 0,
+      //         },
+      //       },
+      //     ],
+      //   },
+      // },
+      // {
+      //   $lookup: {
+      //     from: "weekoffplans",
+      //     localField: "guard._id",
+      //     foreignField: "guard",
+      //     as: "weekoffPlans",
+      //   },
+      // },
 
       // Pagination and formatting
       {
@@ -387,14 +370,14 @@ async function getAllGuards(req: Request, res: Response) {
                   _id: "$guardType._id",
                   title: "$guardType.title",
                 },
-                guardDocuments: {
-                  $filter: {
-                    input: "$guardDocuments",
-                    as: "doc",
-                    cond: { $eq: ["$$doc.isDeleted", 0] },
-                  },
-                },
-                weekoffPlans: 1,
+                // guardDocuments: {
+                //   $filter: {
+                //     input: "$guardDocuments",
+                //     as: "doc",
+                //     cond: { $eq: ["$$doc.isDeleted", 0] },
+                //   },
+                // },
+                // weekoffPlans: 1,
               },
             },
           ],

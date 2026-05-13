@@ -173,6 +173,7 @@
     "passport_number_min": "Passport number must be at least {{count}} characters.",
     "passport_number_max": "Passport number cannot exceed {{count}} characters.",
     "passport_number_format": "Passport number must contain only letters and numbers.",
+    "vehicle_no_alphanumeric": "Vehicle number must contain only letters and numbers.",
     "weekoff_year_required": "Year is required.",
     "weekoff_year_number": "Year must be a number.",
     "weekoff_date_invalid": "Invalid week off date.",
