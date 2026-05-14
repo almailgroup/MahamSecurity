@@ -173,6 +173,7 @@
     "passport_number_min": "पासपोर्ट संख्या कम से कम {{count}} अक्षरों की होनी चाहिए।",
     "passport_number_max": "पासपोर्ट संख्या {{count}} अक्षरों से अधिक नहीं हो सकती।",
     "passport_number_format": "पासपोर्ट संख्या में केवल अक्षर और संख्याएँ हो सकती हैं।",
+    "vehicle_no_alphanumeric": "वाहन संख्या में केवल अक्षर और अंक होने चाहिए।",
     "weekoff_year_required": "वर्ष आवश्यक है.",
     "weekoff_year_number": "वर्ष एक संख्या होनी चाहिए.",
     "weekoff_date_invalid": "अमान्य सप्ताह अवकाश की तारीख.",

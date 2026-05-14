@@ -64,11 +64,11 @@ export const visitorValidator = (req: Request) =>
     ),
     vehicleNo: z.preprocess(
       preprocessEmptyToUndefined,
-      z.string({
-        required_error: req.t("validation.vehicle_no_required"),
-      })
+      z.string()
         .min(2, req.t("validation.vehicle_no_min"))
         .max(50, req.t("validation.vehicle_no_max"))
+        .regex(/^[A-Za-z0-9]+$/, req.t("validation.vehicle_no_alphanumeric"))
+        .optional()
     ),
     notes: z.preprocess(
       preprocessEmptyToUndefined,
@@ -143,11 +143,11 @@ export const visitorUpdateValidator = (req: Request) =>
     ),
     vehicleNo: z.preprocess(
       preprocessEmptyToUndefined,
-      z.string({
-        required_error: req.t("validation.vehicle_no_required"),
-      })
+      z.string()
         .min(2, req.t("validation.vehicle_no_min"))
         .max(50, req.t("validation.vehicle_no_max"))
+        .regex(/^[A-Za-z0-9]+$/, req.t("validation.vehicle_no_alphanumeric"))
+        .optional()
     ),
     notes: z.preprocess(
       preprocessEmptyToUndefined,

@@ -3,10 +3,11 @@ import { ScheduledTask } from "../models/scheduledTaskModel";
 import { NotificationType, TaskType, UserType } from "../utils/enum";
 import mongoose from "mongoose";
 import cron from "node-cron";
-import moment from "moment";
+import moment from "moment-timezone";
 import { Scheduling } from "../models/schedulingModel";
 import { TaskStatus } from "../utils/enum";
 import { User } from "../models/userModel";
+import { Company } from "../models/companyModel";
 import { sendNotification } from "../controllers/notification/notificationController";
 import { findSupervisorsByCompany } from "../utils/helper/userHelper";
 import { isPermission } from "../middlewares/userPermission";
@@ -103,13 +104,14 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   return savedTask;
 }
 
-// Function to process daily tasks
-async function processDailyTasks() {
+// Function to process daily tasks for a specific company timezone
+async function processDailyTasks(companyId: mongoose.Types.ObjectId, timezone: string) {
   try {
-    // Get tomorrow's date range
-    const today = moment().startOf("day").utc().toDate();
-    const endOfDay = moment(today).endOf("day").utc().toDate();
-    console.log("Generating attendance for UTC date:", today, endOfDay);
+    // Get today's date range in company's timezone
+    const today = moment.tz(timezone).startOf("day").toDate();
+    const endOfDay = moment.tz(timezone).clone().endOf("day").toDate();
+
+    console.log(`Processing daily tasks for company ${companyId} in timezone ${timezone}: ${today} to ${endOfDay}`);
 
     const activeTasks = await Task.find({
       type: TaskType.DAILY,
@@ -117,47 +119,53 @@ async function processDailyTasks() {
       endDate: { $gte: today },
       isDeleted: 0,
     }).sort({ startDate: 1 });
-    console.log("Active tasks:", activeTasks);
+
+    console.log(`Found ${activeTasks.length} active daily tasks for company ${companyId}`);
+
     for (const task of activeTasks) {
       const exists = await scheduledTaskExists(task._id, task.type, today, endOfDay);
 
       if (!exists) {
         await createScheduledTask(task, today, endOfDay);
-        console.log(`Created daily task for ${today}`);
+        console.log(`Created daily task for ${today} in ${timezone}`);
       }
     }
   } catch (error) {
-    console.error("Error processing daily tasks:", error);
+    console.error(`Error processing daily tasks for company ${companyId}:`, error);
   }
 }
 
-// Function to process weekly tasks
-async function processWeeklyTasks() {
+// Function to process weekly tasks for a specific company timezone
+async function processWeeklyTasks(companyId: mongoose.Types.ObjectId, timezone: string) {
   try {
-    // Get the start and end of next week
-    // Start from next Sunday (day 0) and end on next Saturday (day 6)
-    const nextWeekStart = moment().add(1, "week").startOf("week").utc();
-    // task's end time (18:29:59)
-    const nextWeekEnd = moment(nextWeekStart)
-      .add(7, "days")
+    // Get the start and end of next week in company's timezone
+    const nextWeekStart = moment.tz(timezone).add(1, "week").startOf("week");
+    const nextWeekEnd = moment.tz(timezone)
+      .clone()
+      .add(1, "week")
+      .endOf("week")
       .set({
         hour: 18,
         minute: 29,
         second: 59,
-      })
-      .utc();
+      });
+
+    console.log(`Processing weekly tasks for company ${companyId} in timezone ${timezone}: ${nextWeekStart.format()} to ${nextWeekEnd.format()}`);
 
     const activeTasks = await Task.find({
       type: TaskType.WEEKLY,
+      company: companyId,
       startDate: { $lte: nextWeekEnd.toDate() },
       endDate: { $gte: nextWeekStart.toDate() },
       isDeleted: 0,
     }).sort({ startDate: 1 });
 
+    console.log(`Found ${activeTasks.length} active weekly tasks for company ${companyId}`);
+
     for (const task of activeTasks) {
       // Calculate the intersection of task dates with next week
-      const taskStart = moment(task.startDate).utc();
-      const taskEnd = moment(task.endDate).utc();
+      const taskStart = moment.tz(task.startDate, timezone);
+      const taskEnd = moment.tz(task.endDate, timezone);
 
       // Get the effective start and end dates for next week
       const effectiveStart = taskStart.isBefore(nextWeekStart) ? nextWeekStart : taskStart;
@@ -183,42 +191,69 @@ async function processWeeklyTasks() {
 
         if (!exists) {
           await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
-          console.log(`Created new weekly scheduled task for guard ${task.guardId} for next week`);
+          console.log(`Created new weekly scheduled task for guard ${task.guardId} for next week in ${timezone}`);
         } else {
           console.log(`Weekly scheduled task already exists for task ${task._id} for next week`);
         }
       }
     }
   } catch (error) {
-    console.error("Error in weekly task scheduler:", error);
+    console.error(`Error in weekly task scheduler for company ${companyId}:`, error);
+  }
+}
+
+// Function to check if it's midnight in a specific timezone and process tasks
+async function processTasks() {
+  try {
+    console.log("Checking all companies for midnight in their respective timezones");
+
+    // Get all active companies with timezone
+    const companies = await Company.find({ isDeleted: 0 }).select("_id attendanceTimezone").lean();
+
+    if (!companies.length) {
+      console.log("No active companies found");
+      return;
+    }
+
+    for (const company of companies) {
+      const timezone = company.attendanceTimezone || "UTC";
+
+      // Get current time in company's timezone
+      const companyTime = moment.tz(timezone);
+      const hour = companyTime.hours();
+      const minute = companyTime.minutes();
+
+      // Check if it's exactly midnight in the company's timezone
+      if (hour === 0 && minute === 0) {
+        console.log(`It's midnight in ${timezone} for company ${company._id}`);
+        await processDailyTasks(company._id, timezone);
+      }
+
+      // Check if it's exactly Saturday midnight in the company's timezone
+      const dayOfWeek = companyTime.day(); // 0 = Sunday, 6 = Saturday
+      if (dayOfWeek === 6 && hour === 0 && minute === 0) {
+        console.log(`It's Saturday midnight in ${timezone} for company ${company._id}`);
+
+        // Process weekly tasks
+        await processWeeklyTasks(company._id, timezone);
+      }
+    }
+  } catch (error) {
+    console.error("Error in processTasks:", error);
   }
 }
 
 // Initialize cron jobs
 export const initializeTaskSchedulerCron = () => {
-  // Daily cron job - runs at midnight UTC every day
+  // Hourly cron job - runs every hour at minute 0 to check all companies' midnight in their respective timezones
   cron.schedule(
-    "0 0 * * *",
+    "*/30 * * * *",
     () => {
-      processDailyTasks();
+      processTasks();
     },
     {
       scheduled: true,
-      timezone: "UTC",
     }
   );
-  console.log("Daily task scheduler cron job initialized to run at UTC midnight");
-
-  // Weekly cron job - runs at midnight UTC every Saturday
-  cron.schedule(
-    "0 0 * * 6",
-    () => {
-      processWeeklyTasks();
-    },
-    {
-      scheduled: true,
-      timezone: "UTC",
-    }
-  );
-  console.log("Weekly task scheduler cron job initialized to run at UTC midnight on Saturdays");
+  console.log("Task scheduler cron job initialized to run every hour and check all companies' timezones");
 };

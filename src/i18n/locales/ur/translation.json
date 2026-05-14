@@ -173,6 +173,7 @@
     "passport_number_min": "پاسپورٹ نمبر کم از کم {{count}} حروف کا ہونا چاہیے۔",
     "passport_number_max": "پاسپورٹ نمبر {{count}} حروف سے زیادہ نہیں ہو سکتا۔",
     "passport_number_format": "پاسپورٹ نمبر میں صرف حروف اور اعداد ہی ہو سکتے ہیں۔",
+    "vehicle_no_alphanumeric": "نمبر پلیٹ میں صرف حروف اور اعداد ہونے چاہئیں.",
     "weekoff_year_required": "سال درکار ہے۔",
     "weekoff_year_number": "سال ایک عدد ہونا چاہیے۔",
     "weekoff_date_invalid": "ہفتے کی چھٹی کی غلط تاریخ۔",

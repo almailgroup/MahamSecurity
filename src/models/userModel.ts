@@ -150,6 +150,7 @@ const userModelSchema = new Schema<userModelDoc>(
 
 userModelSchema.index({ location: "2dsphere" });
 userModelSchema.index({ qrKey: 1 }, { sparse: true });
+userModelSchema.index({ userType: 1, companyId: 1, isDeleted: 1, isActive: 1 });
 
 // Handles save() and create()
 userModelSchema.pre("save", function (next) {

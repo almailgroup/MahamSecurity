@@ -155,6 +155,7 @@
     "passport_number_min": "Die Passnummer muss mindestens {{count}} Zeichen lang sein.",
     "passport_number_max": "Die Passnummer darf {{count}} Zeichen nicht überschreiten.",
     "passport_number_format": "Die Passnummer darf nur Buchstaben und Ziffern enthalten.",
+    "vehicle_no_alphanumeric": "Das Kennzeichen darf nur Buchstaben und Zahlen enthalten.",
     "weekoff_year_required": "Jahr ist erforderlich.",
     "weekoff_year_number": "Jahr muss eine Zahl sein.",
     "weekoff_date_invalid": "Ungültiges Datum für freien Tag.",
