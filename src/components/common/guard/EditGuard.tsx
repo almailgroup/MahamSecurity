@@ -309,7 +309,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
                 } else {
-                    toast.success("Guard updated successfully.");
+                    toast.success(data.message ||"Guard updated successfully.");
                     router.push(`list`);
                     queryClient.invalidateQueries(["GuardList"]);
                 }

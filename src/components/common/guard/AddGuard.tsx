@@ -231,7 +231,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
                 } else {
-                    toast.success("Guard added successfully.");
+                    toast.success(data.message||"Guard added successfully.");
                     router.push(`list`);
                     queryClient.invalidateQueries(["GuardList"]);
                 }
