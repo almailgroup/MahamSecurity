@@ -177,6 +177,10 @@
     "weekoff_year_required": "السنة مطلوبة.",
     "weekoff_year_number": "السنة يجب أن تكون رقماً.",
     "weekoff_date_invalid": "تاريخ الإجازة الأسبوعية غير صالح.",
+    "guardNumber_string": "يجب أن يكون رقم الموظف نصًا.",
+    "guardNumber_min": "رقم الموظف مطلوب.",
+    "guardNumber_max": "لا يمكن أن يتجاوز رقم الموظف 30 حرفًا.",
+    "guardNumber_format": "يمكن لرقم الموظف أن يحتوي فقط على أحرف وأرقام وشرطات.",
     "title_alpha_only": "العنوان يجب أن يحتوي على حروف فقط.",
     "name_no_special_characters": "الاسم يجب ألا يحتوي على رموز خاصة.",
     "language_required": "اللغة مطلوبة.",
@@ -564,7 +568,8 @@
     "Cannot_deactivate_guard_with_active_schedules": "ما تقدر توقف الموظف عنده جداول نشطة، ألغِ الجداول أولاً",
     "Cannot_delete_guard_with_active_schedules": "لا يمكن حذف الموظف بجداول زمنية نشطة. قم بإلغاء الجداول الزمنية أولاً.",
     "Guard_not_found_or_not_in_company": "الموظف المعيّن غير موجود أو ما يتبع شركتك",
-    "guardId_must_be_array": "معرّفات الموظفين لازم تكون مصفوفة"
+    "guardId_must_be_array": "معرّفات الموظفين لازم تكون مصفوفة",
+    "Guard_number_already_exists": "رقم الموظف هذا مستخدم بالفعل. يُرجى اختيار رقم آخر."
   },
   "company": {
     "Company_email_already_exists": "هذا البريد الإلكتروني موجود مسبقاً",

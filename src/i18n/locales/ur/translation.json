@@ -177,6 +177,10 @@
     "weekoff_year_required": "سال درکار ہے۔",
     "weekoff_year_number": "سال ایک عدد ہونا چاہیے۔",
     "weekoff_date_invalid": "ہفتے کی چھٹی کی غلط تاریخ۔",
+    "guardNumber_string": "ملازم نمبر ایک سٹرنگ ہونا چاہیے۔",
+    "guardNumber_min": "ملازم نمبر درکار ہے۔",
+    "guardNumber_max": "ملازم نمبر 30 حروف سے زیادہ نہیں ہو سکتا۔",
+    "guardNumber_format": "ملازم نمبر میں صرف حروف، اعداد اور ہائفن ہو سکتے ہیں۔",
     "title_alpha_only": "عنوان میں صرف حروف تہجی کے حروف شامل ہونے چاہئیں۔",
     "name_no_special_characters": "نام میں خاص حروف نہیں ہونے چاہئیں۔",
     "language_required": "زبان درکار ہے۔",
@@ -564,7 +568,8 @@
     "Cannot_deactivate_guard_with_active_schedules": "فعال نظام الاوقات کے ساتھ ملازم کو غیر فعال نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
     "Cannot_delete_guard_with_active_schedules": "فعال نظام الاوقات کے ساتھ ملازم کو حذف نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
     "Guard_not_found_or_not_in_company": "تفویض کردہ ملازم نہیں ملا یا اس کا تعلق آپ کی کمپنی سے نہیں ہے۔",
-    "guardId_must_be_array": "ملازم آئی ڈی کا ایک صف ہونا ضروری ہے۔"
+    "guardId_must_be_array": "ملازم آئی ڈی کا ایک صف ہونا ضروری ہے۔",
+    "Guard_number_already_exists": "یہ ملازم نمبر پہلے سے استعمال میں ہے۔ براہ کرم کوئی دوسرا منتخب کریں۔"
   },
   "company": {
     "Company_email_already_exists": "یہ ای میل پہلے سے موجود ہے۔",

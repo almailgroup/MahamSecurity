@@ -7,6 +7,7 @@ import {
   emailExistsForOtherUser,
   getCompanyAttendanceTimezone,
   getCompanyId,
+  guardNumberExistsForOtherGuard,
   mobileExistsForOtherUser,
   someCheckTitleExists,
 } from "../../helper/userHelper";
@@ -382,6 +383,16 @@ const guardupdateValidator = (req: Request) =>
 
       guardType: objectIdValidator(req, "guardType", true).optional(),
 
+      guardNumber: z
+        .string({
+          invalid_type_error: req.t("validation.guardNumber_string"),
+        })
+        .trim()
+        .min(1, req.t("validation.guardNumber_min"))
+        .max(30, req.t("validation.guardNumber_max"))
+        .regex(/^[A-Za-z0-9-]+$/, req.t("validation.guardNumber_format"))
+        .optional(),
+
       // joinDate: z
       //   .string()
       //   .refine((val) => !isNaN(Date.parse(val)), {
@@ -521,6 +532,19 @@ const guardupdateValidator = (req: Request) =>
           ctx.addIssue({
             path: ["mobile"],
             message: req.t("validation.mobile_invalid"),
+          });
+        }
+      }
+
+      if (data.guardNumber?.trim() && data.guardId) {
+        const duplicateNumber = await guardNumberExistsForOtherGuard(
+          data.guardNumber,
+          data.guardId
+        );
+        if (duplicateNumber) {
+          ctx.addIssue({
+            path: ["guardNumber"],
+            message: req.t("guard.Guard_number_already_exists"),
           });
         }
       }

@@ -177,6 +177,10 @@
     "weekoff_year_required": "Year is required.",
     "weekoff_year_number": "Year must be a number.",
     "weekoff_date_invalid": "Invalid week off date.",
+    "guardNumber_string": "Employee number must be a string.",
+    "guardNumber_min": "Employee number is required.",
+    "guardNumber_max": "Employee number cannot exceed 30 characters.",
+    "guardNumber_format": "Employee number may only contain letters, numbers, and hyphens.",
     "title_alpha_only": "Title must contain only alphabetic characters.",
     "name_no_special_characters": "Name must not contain special characters.",
     "language_required": "Language is required.",
@@ -564,7 +568,8 @@
     "Cannot_deactivate_guard_with_active_schedules": "Cannot deactivate employee with active schedules. Cancel schedules first.",
     "Cannot_delete_guard_with_active_schedules": "Cannot delete employee with active schedules. Cancel schedules first.",
     "Guard_not_found_or_not_in_company": "The assigned employee was not found or does not belong to your company.",
-    "guardId_must_be_array": "Employee IDs must be an array."
+    "guardId_must_be_array": "Employee IDs must be an array.",
+    "Guard_number_already_exists": "This employee number is already in use. Please choose a different one."
   },
   "company": {
     "Company_email_already_exists": "This Email already exists.",

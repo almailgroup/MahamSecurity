@@ -159,6 +159,10 @@
     "weekoff_year_required": "Jahr ist erforderlich.",
     "weekoff_year_number": "Jahr muss eine Zahl sein.",
     "weekoff_date_invalid": "Ungültiges Datum für freien Tag.",
+    "guardNumber_string": "Die Mitarbeiternummer muss eine Zeichenfolge sein.",
+    "guardNumber_min": "Die Mitarbeiternummer ist erforderlich.",
+    "guardNumber_max": "Die Mitarbeiternummer darf maximal 30 Zeichen haben.",
+    "guardNumber_format": "Die Mitarbeiternummer darf nur Buchstaben, Zahlen und Bindestriche enthalten.",
     "title_alpha_only": "Titel darf nur Buchstaben enthalten.",
     "name_no_special_characters": "Name darf keine Sonderzeichen enthalten.",
     "language_required": "Sprache ist erforderlich.",
@@ -546,7 +550,8 @@
     "Cannot_deactivate_guard_with_active_schedules": "Mitarbeiter mit aktiven Zeitplänen kann nicht deaktiviert werden. Bitte Zeitpläne zuerst stornieren.",
     "Cannot_delete_guard_with_active_schedules": "Mitarbeiter mit aktiven Zeitplänen kann nicht gelöscht werden. Bitte Zeitpläne zuerst stornieren.",
     "Guard_not_found_or_not_in_company": "Der zugewiesene Mitarbeiter wurde nicht gefunden oder gehört nicht zu Ihrem Unternehmen.",
-    "guardId_must_be_array": "Mitarbeiter-IDs müssen ein Array sein."
+    "guardId_must_be_array": "Mitarbeiter-IDs müssen ein Array sein.",
+    "Guard_number_already_exists": "Diese Mitarbeiternummer ist bereits vergeben. Bitte eine andere wählen."
   },
   "company": {
     "Company_email_already_exists": "Diese E-Mail existiert bereits.",

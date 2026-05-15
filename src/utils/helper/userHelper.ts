@@ -211,6 +211,22 @@ export async function mobileExistsForOtherUser(mobile?: string, userId?: string)
   return false;
 }
 
+/** True if another guard profile already uses this guardNumber (excludes the guard user being updated). */
+export async function guardNumberExistsForOtherGuard(
+  guardNumber: string | undefined,
+  currentGuardUserId: string
+): Promise<boolean> {
+  if (!guardNumber?.trim() || !Types.ObjectId.isValid(currentGuardUserId)) return false;
+  const normalized = guardNumber.trim();
+  const existing = await Guard.findOne({
+    guardNumber: normalized,
+    user: { $ne: new Types.ObjectId(currentGuardUserId) },
+  })
+    .select("_id")
+    .lean();
+  return !!existing;
+}
+
 export async function checkAvailable(data: string, type: number): Promise<{ status: boolean }> {
   // type: 1 = mobile, 2 = email
   try {
