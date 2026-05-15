@@ -41,6 +41,7 @@ class ApplyLeaveScreen extends StatelessWidget {
         userRepository: RepositoryProvider.of(context),
         leaveRepository: RepositoryProvider.of(context),
         guardRepository: RepositoryProvider.of(context),
+        commonRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),
       child: BlocListener<LeaveCubit, LeaveState>(

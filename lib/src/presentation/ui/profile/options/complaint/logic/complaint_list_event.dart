@@ -40,3 +40,9 @@ class GetSiteList extends PaginationListEvent {
 final class ClearComplaintFilters extends PaginationListEvent {
   const ClearComplaintFilters();
 }
+
+final class ChangeComplaintType extends PaginationListEvent {
+  const ChangeComplaintType(this.complainType);
+
+  final int complainType;
+}

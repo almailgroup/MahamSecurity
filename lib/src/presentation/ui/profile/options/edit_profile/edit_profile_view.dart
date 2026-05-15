@@ -83,7 +83,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                             child: (userData?.profileImage ?? '').isNotEmpty
                                 ? NetworkImageBuilder(
                                     imageUrl:
-                                        '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/${userData?.profileImage}',
+                                        '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${userData?.profileImage}',
                                     height: 96,
                                     width: 96,
                                     fit: BoxFit.cover,

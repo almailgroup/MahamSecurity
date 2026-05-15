@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_cached_pdfview/flutter_cached_pdfview.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/support_ticket_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -36,9 +37,10 @@ class MessageView extends StatelessWidget {
   Widget build(BuildContext context) {
     String message = supportMessage.message ?? '';
     List<String> mediaMessage = supportMessage.mediaMessage ?? [];
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
 
-    DateTime date = supportMessage.createdAt!.toLocal();
-    String formattedDate = DateFormat('hh:mm a').format(date.toLocal());
+    DateTime date = supportMessage.createdAt!.toCompanyTimeZone(timezone);
+    String formattedDate = DateFormat('hh:mm a').format(date);
     bool showDateHeader = false;
 
     if (index == messageList.length - 1 ||
@@ -386,6 +388,7 @@ class DateHeaderView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.localizations;
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
     return Center(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: Spacing.xSmall, horizontal: Spacing.normal),
@@ -396,7 +399,7 @@ class DateHeaderView extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.small),
         child: DefaultTextStyle.merge(
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.colorScheme.onPrimary),
-          child: Text(dateTime.isToday ? l10n.today : dateTime.toLocalString('MMMM d, yyyy')),
+          child: Text(dateTime.isToday ? l10n.today : dateTime.convertUtcToZone(timezone, 'MMMM d, yyyy')),
         ),
       ),
     );

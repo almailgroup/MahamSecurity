@@ -39,6 +39,8 @@ class CommonQueryParams extends PaginationRequest {
     this.toDate,
     this.leaveType,
     this.type,
+    this.guardTypeId,
+    this.complainType,
   });
 
   factory CommonQueryParams.fromJson(Map<String, dynamic> json) => _$CommonQueryParamsFromJson(json);
@@ -54,10 +56,27 @@ class CommonQueryParams extends PaginationRequest {
   final String? fromDate;
   final String? toDate;
   final String? guardId;
+  final String? guardTypeId;
+  final int? complainType;
 
   @override
   List<Object?> get props =>
-      super.props + [search, companyId, siteId, isActive, status, fromDate, toDate, isCancel, guardId, leaveType, type];
+      super.props +
+      [
+        search,
+        companyId,
+        siteId,
+        isActive,
+        status,
+        fromDate,
+        toDate,
+        isCancel,
+        guardId,
+        leaveType,
+        type,
+        guardTypeId,
+        complainType,
+      ];
 
   @override
   Map<String, dynamic> toJson() => _$CommonQueryParamsToJson(this);

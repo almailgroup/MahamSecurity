@@ -42,6 +42,7 @@ class AssignGuardView extends StatelessWidget {
         companyRepository: RepositoryProvider.of(context),
         shiftingRepository: RepositoryProvider.of(context),
         instructionRepository: RepositoryProvider.of(context),
+        commonRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),
       child: BlocListener<AssignGuardCubit, AssignGuardState>(

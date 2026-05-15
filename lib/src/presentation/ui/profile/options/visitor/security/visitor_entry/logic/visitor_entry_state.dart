@@ -11,7 +11,9 @@ class VisitorEntryState extends Equatable with FormzMixin {
     this.checkOutDate = const ExtraInput.pure(),
     this.mobile = const MobileInput.pure(),
     this.purpose = const ExtraInput.pure(),
-    this.vehicleNumber = const ExtraInput.pure(),
+    this.vehicleNumber = const ExtraInput.pure(null, 2, 10000, false, false),
+    this.civilId = const ExtraInput.pure(null, 8, 20, false, false),
+    this.passportNumber = const ExtraInput.pure(null, 7, 10, false, false),
     this.notes = const ExtraInput.pure(),
     this.checkInTime = const ExtraInput.pure(),
     this.checkOutTime = const ExtraInput.pure(),
@@ -27,6 +29,8 @@ class VisitorEntryState extends Equatable with FormzMixin {
   final MobileInput mobile;
   final ExtraInput purpose;
   final ExtraInput vehicleNumber;
+  final ExtraInput civilId;
+  final ExtraInput passportNumber;
   final ExtraInput notes;
   final ProgressStatus<bool> status;
   final AddVisitorArgs? args;
@@ -44,6 +48,8 @@ class VisitorEntryState extends Equatable with FormzMixin {
     args,
     checkInTime,
     checkOutTime,
+    civilId,
+    passportNumber,
   ];
 
   @override
@@ -52,36 +58,42 @@ class VisitorEntryState extends Equatable with FormzMixin {
     mobile,
     checkInDate,
     purpose,
-    vehicleNumber,
     notes,
     checkInTime,
+    vehicleNumber,
+    civilId,
+    passportNumber,
   ];
 
   VisitorEntryState copyWith({
     UserNameInput? firstName,
     ExtraInput? checkInDate,
+    ExtraInput? checkInTime,
+    ExtraInput? checkOutTime,
     ExtraInput? checkOutDate,
     MobileInput? mobile,
     ExtraInput? purpose,
     ExtraInput? vehicleNumber,
+    ExtraInput? civilId,
+    ExtraInput? passportNumber,
     ExtraInput? notes,
-    ExtraInput? checkInTime,
-    ExtraInput? checkOutTime,
     ProgressStatus<bool>? status,
     AddVisitorArgs? args,
   }) {
     return VisitorEntryState(
       firstName: firstName ?? this.firstName,
       checkInDate: checkInDate ?? this.checkInDate,
+      checkInTime: checkInTime ?? this.checkInTime,
+      checkOutTime: checkOutTime ?? this.checkOutTime,
       checkOutDate: checkOutDate ?? this.checkOutDate,
       mobile: mobile ?? this.mobile,
       purpose: purpose ?? this.purpose,
       vehicleNumber: vehicleNumber ?? this.vehicleNumber,
+      civilId: civilId ?? this.civilId,
+      passportNumber: passportNumber ?? this.passportNumber,
       notes: notes ?? this.notes,
       status: status ?? this.status,
       args: args ?? this.args,
-      checkInTime: checkInTime ?? this.checkInTime,
-      checkOutTime: checkOutTime ?? this.checkOutTime,
     );
   }
 }

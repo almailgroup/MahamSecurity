@@ -12,6 +12,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/utils/constants.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'home_event.dart';
@@ -20,10 +21,12 @@ import 'home_state.dart';
 base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
   HomeBloc({
     required GuardRepository guardRepository,
+    required UserRepository userRepository,
     required CommonRepository commonRepository,
     required LoadingHandler loadingHandler,
     required LocalStorageService localStorageService,
   }) : _guardRepository = guardRepository,
+       _userRepository = userRepository,
        _commonRepository = commonRepository,
        _loadingHandler = loadingHandler,
        _localStorageService = localStorageService,
@@ -38,12 +41,18 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
     on<GetDashboardData>(_onGetDashboardData);
     on<IsLocationPermission>(isLocationPermission);
     on<CheckLocationService>(checkLocationServices);
+    on<ScanQr>(scanQr);
+    on<SubmitSelfieVerification>(_submitSelfieVerification);
+    on<SelfieVerificationExpired>(_onSelfieVerificationExpired);
+    on<ResetSelfieVerification>(_onResetSelfieVerification);
   }
 
   final GuardRepository _guardRepository;
+  final UserRepository _userRepository;
   final CommonRepository _commonRepository;
   final LoadingHandler _loadingHandler;
   final LocalStorageService _localStorageService;
+  Timer? _selfieVerificationTimer;
 
   Future<void> _onGetDashboardData(GetDashboardData event, Emitter<HomeState> emit) async {
     try {
@@ -70,11 +79,12 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
 
   Future<List<GuardShiftData>?> todayShiftListData(TodayShiftListEvent event, Emitter<HomeState> emit) async {
     emit(state.copyWithState(shiftLoading: true, error: () => null));
+    final timezone = _commonRepository.getCompanyTimeZone();
 
     final result = await processRequest<List<GuardShiftData>?>(
       () => _guardRepository.getGuardShift(
-        fromDate: DateTime.now().toLocalString('yyyy-MM-dd'),
-        toDate: DateTime.now().toLocalString('yyyy-MM-dd'),
+        fromDate: getLocalCurrentDate(timezone),
+        toDate: getLocalCurrentDate(timezone),
       ),
       errorHandler: (error, stackTrace) {
         emit(state.copyWithState(shiftLoading: false, error: () => error));
@@ -104,11 +114,26 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
           country: state.country,
           state: state.state,
           city: state.city,
+          qrKey: event.qrKey,
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {
-        emit(state.copyWithState(attendanceId: result.id, status: const ProgressStatus.success(true)));
+        final verificationDeadline = DateTime.now().add(const Duration(minutes: 15));
+        _selfieVerificationTimer?.cancel();
+        _selfieVerificationTimer = Timer(const Duration(minutes: 15), () {
+          add(const SelfieVerificationExpired());
+        });
+        emit(
+          state.copyWithState(
+            attendanceId: result.id,
+            status: const ProgressStatus.success(true),
+            isSelfieVerificationRequired: true,
+            isSelfieVerificationCompleted: false,
+            pendingSelfieAttendanceId: result.id,
+            selfieVerificationDeadline: () => verificationDeadline,
+          ),
+        );
         _localStorageService.isGuardCheckIn = true;
       }
     } catch (error, stackTrace) {
@@ -131,11 +156,20 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
           country: state.country,
           state: state.state,
           city: state.city,
+          qrKey: event.qrKey,
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result ?? false) {
-        emit(state.copyWithState(status: const ProgressStatus.success(true)));
+        _selfieVerificationTimer?.cancel();
+        emit(
+          state.copyWithState(
+            status: const ProgressStatus.success(true),
+            isSelfieVerificationRequired: false,
+            pendingSelfieAttendanceId: '',
+            selfieVerificationDeadline: () => null,
+          ),
+        );
         _localStorageService.isGuardCheckIn = false;
       }
     } catch (error, stackTrace) {
@@ -167,13 +201,24 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         }
 
         final position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
         );
         add(const IsLocationPermission());
         completer.complete(position);
       } catch (e) {
-        final fallbackPosition = await Geolocator.getLastKnownPosition();
-        completer.complete(fallbackPosition);
+        try {
+          final position = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 8),
+            ),
+          );
+          add(const IsLocationPermission());
+          completer.complete(position);
+        } catch (e) {
+          final fallbackPosition = await Geolocator.getLastKnownPosition();
+          completer.complete(fallbackPosition);
+        }
       }
     }();
     return completer.future;
@@ -222,11 +267,6 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
 
       final fullAddress = await getAddressFromCoordinates(position?.latitude ?? 0, position?.longitude ?? 0);
 
-      /// when billing will be enable in console account comment above code and uncomment below code for get proper address.
-      // final api = GoogleGeocodingApi(AppConstants.googleMapKey);
-      // final address = await api.reverse('${position?.latitude ?? 0},${position?.longitude ?? 0}', language: 'en');
-      // final fullAddress = address.results.first.formattedAddress;
-
       emit(
         state.copyWithState(
           fullAddress: fullAddress?['fullAddress'] ?? '',
@@ -245,10 +285,11 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
 
   Future<void> getGuardAttendance(GuardAttendanceEvent event, Emitter<HomeState> emit) async {
     try {
+      final timezone = _commonRepository.getCompanyTimeZone();
       final result = await processRequest(
         () => _guardRepository.getGuardAttendance(
-          fromDate: DateTime.now().toLocalString('yyyy-MM-dd'),
-          toDate: DateTime.now().toLocalString('yyyy-MM-dd'),
+          fromDate: getLocalCurrentDate(timezone),
+          toDate: getLocalCurrentDate(timezone),
         ),
       );
 
@@ -259,7 +300,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         emit(
           state.copyWithState(
             guardAttendanceList: result,
-            lastCheckInTime: ongoingCheckIn?.toLocal(),
+            lastCheckInTime: ongoingCheckIn?.toCompanyTimeZone(timezone),
             isCheckIn: isCheckedIn,
             attendanceId: result.first.id,
           ),
@@ -287,6 +328,129 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
     emit(state.copyWithState(isLocationService: enabled));
   }
 
+  Future<void> _submitSelfieVerification(SubmitSelfieVerification event, Emitter<HomeState> emit) async {
+    emit(state.copyWithState(status: const ProgressStatus.processing()));
+    try {
+      final position = await getCurrentLocation();
+      final latitude = position?.latitude ?? 0;
+      final longitude = position?.longitude ?? 0;
+      final attendanceId = state.pendingSelfieAttendanceId.isNotEmpty
+          ? state.pendingSelfieAttendanceId
+          : state.attendanceId;
+
+      if (!_isWithinAllowedRadius(latitude: latitude, longitude: longitude)) {
+        emit(
+          state.copyWithState(
+            status: ProgressStatus.failed(AppLocalizations.current.youAreOutsideTheAllowedSiteLocationRadiusForSelfie),
+          ),
+        );
+        return;
+      }
+
+      final uploaded = await processRequest(
+        () => _userRepository.uploadFiles(type: 'attendance-selfie', upload: event.selfieFile),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+
+      final selfiePath = uploaded?.firstOrNull?.path;
+      if (selfiePath.isNullOrEmpty || attendanceId.isEmpty) {
+        emit(
+          state.copyWithState(status: ProgressStatus.failed(AppLocalizations.current.unableToSubmitSelfiePleaseRetry)),
+        );
+        return;
+      }
+
+      final verified = await processRequest(
+        () => _guardRepository.selfieVerification(
+          attendanceId: attendanceId,
+          selfieImage: selfiePath!,
+          longitude: longitude,
+          latitude: latitude,
+        ),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+
+      if (verified ?? false) {
+        _selfieVerificationTimer?.cancel();
+        emit(
+          state.copyWithState(
+            status: const ProgressStatus.success(true),
+            isSelfieVerificationRequired: false,
+            isSelfieVerificationCompleted: true,
+            pendingSelfieAttendanceId: '',
+            selfieVerificationDeadline: () => null,
+          ),
+        );
+      }
+    } catch (error, stackTrace) {
+      emit(state.copyWithState(status: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
+    }
+  }
+
+  void _onSelfieVerificationExpired(SelfieVerificationExpired event, Emitter<HomeState> emit) {
+    if (!state.isSelfieVerificationRequired || state.isSelfieVerificationCompleted) return;
+    emit(
+      state.copyWithState(
+        status: ProgressStatus.failed(
+          AppLocalizations.current.selfieVerificationNotSubmittedWithin15MinutesMarkedAsNoncompliance,
+        ),
+        isSelfieVerificationRequired: false,
+        pendingSelfieAttendanceId: '',
+        selfieVerificationDeadline: () => null,
+      ),
+    );
+  }
+
+  void _onResetSelfieVerification(ResetSelfieVerification event, Emitter<HomeState> emit) {
+    emit(
+      state.copyWithState(
+        isSelfieVerificationRequired: false,
+        pendingSelfieAttendanceId: '',
+        selfieVerificationDeadline: () => null,
+      ),
+    );
+  }
+
+  bool _isWithinAllowedRadius({required double latitude, required double longitude}) {
+    final siteCoordinates = state.guardShiftList?.firstOrNull?.site?.location?.coordinates;
+    final allowedRadius = state.runningScheduleData?.site?.allowedRadius ?? 0;
+    if (siteCoordinates == null || siteCoordinates.length < 2) {
+      return true;
+    }
+
+    final siteLongitude = siteCoordinates[0];
+    final siteLatitude = siteCoordinates[1];
+    final distanceInMeters = Geolocator.distanceBetween(latitude, longitude, siteLatitude, siteLongitude);
+    final distanceInKm = distanceInMeters / 1000;
+    return distanceInKm <= allowedRadius;
+  }
+
+  /// Handles a QR code scan: validates the cooldown window (2 min) to prevent
+  /// duplicate check-ins, then delegates to [GuardRepository.guardQrCheckIn].
+  Future<void> scanQr(ScanQr event, Emitter<HomeState> emit) async {
+    emit(state.copyWithState(status: const ProgressStatus.processing()));
+
+    // ── Client-side duplicate-scan guard (2-minute window) ──────
+    final lastScan = state.lastCheckInTime;
+    if (lastScan != null && DateTime.now().difference(lastScan).inSeconds < 120) {
+      emit(
+        state.copyWithState(
+          status: ProgressStatus.failed(
+            AppLocalizations.current.youAlreadyCheckedInRecentlyPleaseWaitBeforeScanningAgain,
+          ),
+        ),
+      );
+
+      return;
+    }
+    if (!state.isCheckIn) {
+      add(GuardCheckIn(event.qrKey));
+    } else {
+      add(GuardCheckOut(event.qrKey));
+    }
+  }
+
   @override
   HomeState? fromJson(Map<String, dynamic> json) {
     return state.copyWithState(
@@ -299,6 +463,12 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
       guardAttendanceList: (json['guardAttendanceList'] as List<dynamic>?)
           ?.map((e) => GuardAttendanceData.fromJson(e as Map<String, dynamic>))
           .toList(),
+      isSelfieVerificationRequired: json['isSelfieVerificationRequired'] as bool?,
+      isSelfieVerificationCompleted: json['isSelfieVerificationCompleted'] as bool?,
+      selfieVerificationDeadline: () => json['selfieVerificationDeadline'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(json['selfieVerificationDeadline'] as int)
+          : null,
+      pendingSelfieAttendanceId: json['pendingSelfieAttendanceId'] as String?,
     );
   }
 
@@ -310,6 +480,16 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
       'isCheckIn': state.isCheckIn,
       'lastCheckInTime': state.lastCheckInTime?.millisecondsSinceEpoch,
       'guardAttendanceList': state.guardAttendanceList?.map((e) => e.toJson()).toList(),
+      'isSelfieVerificationRequired': state.isSelfieVerificationRequired,
+      'isSelfieVerificationCompleted': state.isSelfieVerificationCompleted,
+      'selfieVerificationDeadline': state.selfieVerificationDeadline?.millisecondsSinceEpoch,
+      'pendingSelfieAttendanceId': state.pendingSelfieAttendanceId,
     };
+  }
+
+  @override
+  Future<void> close() {
+    _selfieVerificationTimer?.cancel();
+    return super.close();
   }
 }

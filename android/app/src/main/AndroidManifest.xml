@@ -12,7 +12,8 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:label="MAHAM"
-        android:enableOnBackInvokedCallback="true">
+        android:enableOnBackInvokedCallback="true"
+        android:launchMode="singleInstance">
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -26,7 +27,7 @@
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyDfRdEKlka5wSKutPrE4G3QiHQ0fFuRFvY" />
+            android:value="AIzaSyAA_DTZQIpCwUwf3nG6Q6VphUX7re0FuJk" />
         <activity
             android:name="com.yalantis.ucrop.UCropActivity"
             android:screenOrientation="portrait"

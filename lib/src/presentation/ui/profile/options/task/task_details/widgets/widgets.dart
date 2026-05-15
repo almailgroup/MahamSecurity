@@ -1,9 +1,11 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_task_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -44,7 +46,8 @@ class TaskDetailsItemView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme, :textTheme) = context.theme;
     final status = data.status;
-    bool startDateIsFutureDate = data.startDate!.toLocal().isAfter(DateTime.now());
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+    bool startDateIsFutureDate = data.startDate!.toCompanyTimeZone(timezone).isAfter(getTimezoneCurrentDate(timezone));
     final l10n = context.localizations;
     final taskType = TaskType.values
         .firstWhereOrNull((element) => element.value == data.type?.value)
@@ -89,7 +92,7 @@ class TaskDetailsItemView extends StatelessWidget {
                                 ),
                                 Flexible(
                                   child: Text(
-                                    '${data.startDate?.toLocal().dateFormat('yyyy-MM-dd')}',
+                                    ' ${data.startDate?.convertUtcToZone(timezone, 'yyyy-MM-dd')}',
                                     style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurface),
                                   ),
                                 ),
@@ -108,7 +111,7 @@ class TaskDetailsItemView extends StatelessWidget {
                                 ),
                                 Flexible(
                                   child: Text(
-                                    '${data.endDate?.toLocal().dateFormat('yyyy-MM-dd')}',
+                                    ' ${data.endDate?.convertUtcToZone(timezone, 'yyyy-MM-dd')}',
                                     style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurface),
                                   ),
                                 ),
@@ -127,7 +130,7 @@ class TaskDetailsItemView extends StatelessWidget {
                                 ),
                                 Flexible(
                                   child: Text(
-                                    '$taskType ',
+                                    ' $taskType ',
                                     style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurface),
                                   ),
                                 ),
@@ -141,6 +144,7 @@ class TaskDetailsItemView extends StatelessWidget {
                                 l10n.statusTitle,
                                 style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurface),
                               ),
+                              const Gap(Spacing.xSmall),
                               Container(
                                 padding: const EdgeInsetsDirectional.symmetric(
                                   vertical: Spacing.xSmall,

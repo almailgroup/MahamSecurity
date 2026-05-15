@@ -27,6 +27,7 @@ class NotificationData extends Equatable {
   final String? senderId;
   final String? taskId;
   final String? message;
+  final int? complainStatus;
   final int? notificationType;
   final int? taskStatus;
   final LocationData? location;
@@ -46,6 +47,7 @@ class NotificationData extends Equatable {
     this.senderId,
     this.taskId,
     this.message,
+    this.complainStatus,
     this.notificationType,
     this.taskStatus,
     this.location,
@@ -67,6 +69,7 @@ class NotificationData extends Equatable {
     senderId,
     taskId,
     message,
+    complainStatus,
     notificationType,
     taskStatus,
     location,
@@ -91,6 +94,7 @@ class NotificationData extends Equatable {
     String? senderId,
     String? taskId,
     String? message,
+    int? complainStatus,
     int? notificationType,
     int? taskStatus,
     LocationData? location,
@@ -110,6 +114,7 @@ class NotificationData extends Equatable {
       senderId: senderId ?? this.senderId,
       taskId: taskId ?? this.taskId,
       message: message ?? this.message,
+      complainStatus: complainStatus ?? this.complainStatus,
       notificationType: notificationType ?? this.notificationType,
       taskStatus: taskStatus ?? this.taskStatus,
       location: location ?? this.location,

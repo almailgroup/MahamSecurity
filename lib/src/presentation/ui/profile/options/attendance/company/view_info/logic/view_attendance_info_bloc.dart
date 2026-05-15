@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import 'package:common_extensions/common_extensions.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:security_saas/src/core/base/base_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/attendance_repository.dart';
 import 'package:security_saas/src/data/services/network/request/attendance.dart';
-import 'package:security_saas/src/data/services/network/response/attendance_response.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/view_attendance_info_screen.dart';
@@ -15,8 +16,10 @@ base class ViewAttendanceInfoBloc extends BaseBloc<ViewAttendanceInfoEvent, View
   ViewAttendanceInfoBloc({
     ViewAttendanceInfoArgs? args,
     required AttendanceRepository attendanceRepository,
+    required CommonRepository commonRepository,
     required LoadingHandler loadingHandler,
   }) : _attendanceRepository = attendanceRepository,
+       _commonRepository = commonRepository,
        _loadingHandler = loadingHandler,
        super(ViewAttendanceInfoState(args: args, attendanceResponse: args?.attendanceResponse)) {
     on<EditManualAttendance>(_onEditManualAttendance);
@@ -26,6 +29,7 @@ base class ViewAttendanceInfoBloc extends BaseBloc<ViewAttendanceInfoEvent, View
 
   final LoadingHandler _loadingHandler;
   final AttendanceRepository _attendanceRepository;
+  final CommonRepository _commonRepository;
 
   Future<void> _onEditManualAttendance(EditManualAttendance event, Emitter<ViewAttendanceInfoState> emit) async {
     emit(state.copyWith(status: const ProgressStatus.processing()));
@@ -41,8 +45,17 @@ base class ViewAttendanceInfoBloc extends BaseBloc<ViewAttendanceInfoEvent, View
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
-      if (result ?? false) {
-        updateData(emit, event.attendanceId, event.type, event.date, event.time);
+      if (result != null) {
+        final timezone = _commonRepository.getCompanyTimeZone();
+        updateData(
+          emit,
+          event.attendanceId,
+          event.type,
+          event.date,
+          event.time,
+          checkIn: result.checkIn ?? getTimezoneCurrentDate(timezone),
+          checkOut: result.checkOut ?? getTimezoneCurrentDate(timezone),
+        );
         emit(state.copyWith(status: const ProgressStatus.success(true)));
       }
     } catch (error, stackTrace) {
@@ -89,17 +102,23 @@ base class ViewAttendanceInfoBloc extends BaseBloc<ViewAttendanceInfoEvent, View
   }
 
   /// update locally from list
-  void updateData(Emitter<ViewAttendanceInfoState> emit, String id, int type, String date, String time) {
+  void updateData(
+    Emitter<ViewAttendanceInfoState> emit,
+    String id,
+    int type,
+    String date,
+    String time, {
+    required DateTime checkIn,
+    required DateTime checkOut,
+  }) {
     AttendanceResponse? data = state.attendanceResponse;
     List<Attendance>? list = List.from(data?.attendances ?? []);
 
     int index = list.indexWhere((e) => e.id == id);
     if (type == 1) {
-      DateTime dateTime = DateTime.parse('$date $time');
-      list[index] = list[index].copyWith(checkIn: formatDateTimeToIosString(dateTime));
+      list[index] = list[index].copyWith(checkIn: checkIn);
     } else {
-      DateTime dateTime = DateTime.parse('$date $time');
-      list[index] = list[index].copyWith(checkOut: formatDateTimeToIosString(dateTime));
+      list[index] = list[index].copyWith(checkOut: checkOut);
     }
 
     final effectiveMinutes = calculateTotalDurationInMinutes(list);
@@ -109,10 +128,6 @@ base class ViewAttendanceInfoBloc extends BaseBloc<ViewAttendanceInfoEvent, View
         attendanceResponse: data?.copyWith(attendances: list, effectiveMinutes: effectiveMinutes.toInt()),
       ),
     );
-  }
-
-  DateTime formatDateTimeToIosString(DateTime dateTime) {
-    return DateTime.parse(dateTime.toIso8601String()).toUtc();
   }
 
   double calculateTotalDurationInMinutes(List<Attendance>? list) {

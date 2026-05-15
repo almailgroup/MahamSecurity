@@ -4,11 +4,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cached_pdfview/flutter_cached_pdfview.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/assets.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 class DocumentView extends StatelessWidget {
   const DocumentView({super.key, required this.filePath, this.isPdfFromStorage = false});
@@ -17,6 +17,7 @@ class DocumentView extends StatelessWidget {
   final bool isPdfFromStorage;
 
   bool get isPdf => filePath.toLowerCase().endsWith('.pdf');
+  bool get isSvg => filePath.toLowerCase().endsWith('.svg');
 
   Future<String> getResolvedPath() async {
     final file = File(filePath);
@@ -25,7 +26,7 @@ class DocumentView extends StatelessWidget {
     if (exists) {
       return filePath;
     } else {
-      return '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/$filePath';
+      return '${AppEnvironment.fromDartEnvironment().imageBaseUrl}$filePath';
     }
   }
 
@@ -52,6 +53,23 @@ class DocumentView extends StatelessWidget {
                       placeholder: (progress) => const Center(child: CircularProgressIndicator()),
                       errorWidget: (error) => Center(child: Text(AppLocalizations.of(context).failedToLoadPdf)),
                     );
+            } else if (isSvg) {
+              return Center(
+                child: InteractiveViewer(
+                  panEnabled: true,
+                  minScale: 0.5,
+                  maxScale: 5.0,
+                  child: isLocal
+                      ? SvgPicture.file(File(resolvedPath), fit: BoxFit.contain)
+                      : SvgImageFromNetwork(
+                          resolvedPath,
+                          width: context.width,
+                          height: context.height,
+                          fit: BoxFit.contain,
+                          placeholderBuilder: (context) => const ImageFromAsset(AppImages.placeholder, fit: BoxFit.cover),
+                        ),
+                ),
+              );
             } else {
               return Center(
                 child: InteractiveViewer(

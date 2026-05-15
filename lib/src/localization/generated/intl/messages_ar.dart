@@ -20,201 +20,212 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'ar';
 
-  static String m0(accountNumber) => "الحساب: ${accountNumber}";
+  static String m0(fromStatus, toStatus) =>
+      "تمت إضافة رد، وتغيير الحالة من ${fromStatus} إلى ${toStatus}.";
 
-  static String m1(accountHolderName) => "الاسم: ${accountHolderName}";
+  static String m1(accountNumber) => "الحساب: ${accountNumber}";
 
-  static String m2(value) => "هل أنت متأكد من ${value}?";
+  static String m2(accountHolderName) => "الاسم: ${accountHolderName}";
 
-  static String m3(name) => "تمت الموافقة بواسطة ${name}";
+  static String m3(value) => "هل أنت متأكد أنك تريد ${value}؟";
 
-  static String m4(senderName, taskTitle, taskDescription, schedulingDate) =>
-      "لقد قام ${senderName} بتعيين المهمة ${taskTitle} إليك — ${taskDescription} في ${schedulingDate}.";
+  static String m4(name) => "تمت الموافقة من قبل ${name}";
 
-  static String m5(guardName) => "مُعيّن لـ: ${guardName}";
+  static String m5(senderName, taskTitle, taskDescription, schedulingDate) =>
+      "قام ${schedulingDate} بتعيين المهمة ${taskDescription} لك — ${taskTitle} بتاريخ ${senderName}";
 
-  static String m6(count) => "المرفقات (${count})";
+  static String m6(guardName) => "مخصص لـ: ${guardName}";
 
-  static String m7(bankName) => "البنك: ${bankName}";
+  static String m7(count) => "المرفقات (${count})";
 
-  static String m8(basicWage) => "الأجر الأساسي: ${basicWage}";
+  static String m8(bankName) => "البنك: ${bankName}";
 
-  static String m9(bonus) => "المكافأة: ${bonus}";
+  static String m9(basicWage) => "الأجر الأساسي: ${basicWage}";
 
-  static String m10(value) => "هل أنت متأكد أنك تريد ${value} هذا الجدول؟";
+  static String m10(bonus) => "المكافأة: ${bonus}";
 
-  static String m11(compsOff) => "تعويضات: ${compsOff}";
+  static String m11(value) => "هل أنت متأكد أنك تريد ${value} هذا الجدول؟";
 
-  static String m12(consumed) => "${consumed} مستهلك";
+  static String m12(compsOff) => "أيام تعويضية: ${compsOff}";
 
-  static String m13(name) => "تم الإنشاء بواسطة ${name}";
+  static String m13(actionAssignName) =>
+      "أُعيد تعيين الشكوى إلى ${actionAssignName}.";
 
-  static String m14(name) => "لا يمكنك تغيير ${name} من التاريخ.";
+  static String m14(actionAssignName) =>
+      "تم تقديم الشكوى وإحالتها إلى ${actionAssignName} للمراجعة.";
 
-  static String m15(deduction) => "الاستنتاج: ${deduction}";
+  static String m15(consumed) => "تم استهلاك ${consumed} مستهلك";
 
-  static String m16(count) => "يمكنك اختيار ${count} ملفات كحد أقصى.";
+  static String m16(name) => "تم الإنشاء بواسطة ${name}";
 
-  static String m17(size) =>
-      "بعض الملفات لم تُضاف لأنها تجاوزت الحجم الأقصى ${size} ميغابايت.";
+  static String m17(name) => "لا يمكنك تغيير تاريخ ${name}";
 
-  static String m18(floaterLeave) => "إجازات عائمة: ${floaterLeave}";
+  static String m18(deduction) => "الخصم: ${deduction}";
 
-  static String m19(deleteDate, joinDate) =>
-      "تمت إزالة الحارس في ${deleteDate}، قبل تاريخ انضمامه في ${joinDate}.";
+  static String m19(count) => "يمكنك اختيار ${count} ملفات كحد أقصى.";
 
-  static String m20(guardName) => "حارس ${guardName}";
+  static String m20(size) =>
+      "بعض الملفات لم تُضاف لأنها تجاوزت الحد الأقصى للحجم ${size} ميغابايت.";
 
-  static String m21(approvedByName) =>
-      "لقد تمت الموافقة على إجازتك بواسطة ${approvedByName}.";
+  static String m21(floaterLeave) => "الإجازات العائمة: ${floaterLeave}";
 
-  static String m22(senderName, totalDays) =>
-      "لقد تقدم ${senderName} بطلب إجازة نيابة عنك لمدة ${totalDays} يومًا.";
+  static String m22(deleteDate, joinDate) =>
+      "تمت حذف الموظف  بتاريخ ${deleteDate}، قبل تاريخ انضمامه ${joinDate}";
 
-  static String m23(rejectedByName) =>
-      "لقد تم رفض إجازتك بواسطة \$${rejectedByName}.";
+  static String m23(guardName) => "الموظف  ${guardName}";
 
-  static String m24(senderName, totalDays) =>
-      "لقد قدم ${senderName} طلب إجازة لمدة ${totalDays} يومًا.";
+  static String m24(approvedByName) =>
+      "تمت الموافقة على إجازتك بواسطة ${approvedByName}.";
 
-  static String m25(date) => "تم طلب الإجازة بتاريخ ${date}";
+  static String m25(senderName, totalDays) =>
+      "قدّم ${senderName} طلب إجازة نيابة عنك لمدة ${totalDays} يومًا.";
 
-  static String m26(leaveType) => "رصيد ${leaveType}";
+  static String m26(rejectedByName) =>
+      "تم رفض إجازتك بواسطة \$${rejectedByName}.";
 
-  static String m27(title) =>
-      "${title} غير متوفر حاليًا. يُرجى معاودة التحقق لاحقًا.";
+  static String m27(senderName, totalDays) =>
+      "قدّم ${senderName} طلب إجازة لمدة ${totalDays} يومًا.";
 
-  static String m28(maxLength) =>
-      "الحد الأقصى المسموح به هو ${maxLength} حرف فقط.";
+  static String m28(date) => "تم طلب الإجازة بتاريخ ${date}";
 
-  static String m29(minLength) => "الحد الأدنى المطلوب هو ${minLength} حرف.";
+  static String m29(leaveType) => "رصيد ${leaveType}";
 
-  static String m30(moduleType) => "نوع الوحدة: ${moduleType}";
+  static String m30(title) =>
+      "${title} غير متوفر حاليًا. يرجى المحاولة لاحقًا..";
 
-  static String m31(netSalary) => "الراتب الصافي: ${netSalary}";
+  static String m31(maxLength) =>
+      "الحد الأقصى ${maxLength} من الأحرف مسموح فقط.";
 
-  static String m32(overtime) => "الوقت الإضافي: ${overtime}";
+  static String m32(minLength) => "الحد الأدنى ${minLength} من الأحرف مطلوب";
 
-  static String m33(overtimeMinutes) => " (${overtimeMinutes} دقيقة)";
+  static String m33(moduleType) => "نوع الوحدة: ${moduleType}";
 
-  static String m34(paid) => "مدفوع: ${paid}";
+  static String m34(netSalary) => "صافي الراتب: ${netSalary}";
 
-  static String m35(perDay) => "(في اليوم: ${perDay})";
+  static String m35(overtime) => "العمل الإضافي: ${overtime}";
 
-  static String m36(permissionName) =>
-      "لقد رفضت صلاحية ${permissionName}. الرجاء الذهاب لإعدادات الجهاز لتفعيل صلاحية ${permissionName}.";
+  static String m36(overtimeMinutes) => "(${overtimeMinutes})";
 
-  static String m37(permissionName) =>
-      "يبدو أن الوصول لـ ${permissionName} تم تعطيله بشكل دائم. الرجاء الذهاب لإعدادات جهازك لتفعيل صلاحية ${permissionName} يدوياً.";
+  static String m37(paid) => "مدفوع: ${paid}";
 
-  static String m38(title) => "الرجاء إدخال ${title} الخاص بك";
+  static String m38(perDay) => "(لكل يوم: ${perDay})";
 
-  static String m39(value) => "الرجاء اختيار ${value}";
+  static String m39(permissionName) =>
+      "إذن ${permissionName} مرفوض. افتح الإعدادات لتفعيله";
 
-  static String m40(presentDaysWage) => "الأجر الحالي: ${presentDaysWage}";
+  static String m40(permissionName) =>
+      "تم تعطيل ${permissionName} نهائيًا. افتح الإعدادات لتفعيله يدويًا.";
 
-  static String m41(totalPresentDays) => "(${totalPresentDays} يوم)";
+  static String m41(title) => "يرجى إدخال ${title} الخاص بك";
 
-  static String m42(senderName, complainsSubject) =>
-      "قدّم ${senderName} شكوى بعنوان ${complainsSubject}. يُرجى مراجعتها.";
+  static String m42(value) => "يرجى اختيار ${value}";
 
-  static String m43(rejectionReason) => "السبب: ${rejectionReason}";
+  static String m43(presentDaysWage) =>
+      "أجر الأيام الحاضرة: ${presentDaysWage}";
 
-  static String m44(rejectionReason) => "تم الرفض: ${rejectionReason}";
+  static String m44(totalPresentDays) => "(${totalPresentDays} يومًا)";
 
-  static String m45(count) => "مرفقات الرد (${count})";
+  static String m45(senderName, complainsSubject) =>
+      "قام ${senderName} برفع شكوى بعنوان ${complainsSubject}. يرجى مراجعتها.";
 
-  static String m46(seconds) => "${seconds} ثانية";
+  static String m46(rejectionReason) => "السبب: ${rejectionReason}";
 
-  static String m47(fromDate, toDate) =>
-      "لقد تم تعيين جدول جديد لك من ${fromDate} إلى ${toDate}.";
+  static String m47(rejectionReason) => "مرفوض: ${rejectionReason}";
 
-  static String m48(senderName, message, fullAddress) =>
-      "تنبيه SOS من ${senderName}: ${message} — يرجى الرد فورًا على ${fullAddress}.";
+  static String m48(count) => "المرفقات للرد (${count})";
 
-  static String m49(senderName, supportTicketDetailsSubject) =>
-      "تم إنشاء تذكرة دعم جديدة بواسطة ${senderName}: ${supportTicketDetailsSubject}. يُرجى مراجعتها.";
+  static String m49(seconds) => "${seconds} ثانية";
 
-  static String m50(supportTicketDetailsSubject, senderName) =>
+  static String m50(fromDate, toDate) =>
+      "تم تعيين جدول جديد لك من ${fromDate} إلى ${toDate}.";
+
+  static String m51(senderName, message, fullAddress) =>
+      "تنبيه طوارئ من ${senderName}: ${message} — يرجى الرد فورًا على ${fullAddress}.";
+
+  static String m52(fromStatus, toStatus) =>
+      "تغيرت الحالة من ${fromStatus} إلى ${toStatus}.";
+
+  static String m53(senderName, supportTicketDetailsSubject) =>
+      "تم إنشاء تذكرة دعم جديدة بواسطة ${senderName}: ${supportTicketDetailsSubject}. يرجى مراجعتها.";
+
+  static String m54(supportTicketDetailsSubject, senderName) =>
       "تم إغلاق تذكرة الدعم ${supportTicketDetailsSubject} من \$${senderName}.";
 
-  static String m51(swiftCode) => "سويفت: ${swiftCode}";
+  static String m55(swiftCode) => "رمز الايبان: ${swiftCode}";
 
-  static String m52(taskTitle, statusTextName, senderName) =>
+  static String m56(taskTitle, statusTextName, senderName) =>
       "تم تحديث المهمة ${taskTitle} إلى ${statusTextName} بواسطة ${senderName}.";
 
-  static String m53(deletedDayOfMonth, salarySettingDays) =>
-      "تم حذف الحارس بعد إكمال ${deletedDayOfMonth} فقط من الحد الأدنى ${salarySettingDays} يوم عمل اللازمة للحصول على راتب الأهلية.";
+  static String m57(deletedDayOfMonth, salarySettingDays) =>
+      "تم حذف الموظف  بعد إكمال ${deletedDayOfMonth} فقط من الحد الأدنى من ${salarySettingDays} أيام العمل المطلوبة لاستحقاق الراتب.";
 
-  static String m54(joiningDate) =>
-      "انضم هذا الحارس في ${joiningDate}، لذا فإن بيانات الراتب غير متاحة.";
+  static String m58(joiningDate) =>
+      "تاريخ انضمام هذا الموظف  هو ${joiningDate}، لذلك لا توجد بيانات راتب متاحة";
 
-  static String m55(total) => "الإجمالي: ${total}";
+  static String m59(total) => "الإجمالي: ${total}";
 
-  static String m56(totalDays) => "إجمالي الأيام: ${totalDays}";
+  static String m60(totalDays) => "إجمالي الأيام: ${totalDays}";
 
-  static String m57(senderName, totalDays) =>
-      "قدّم ${senderName} طلب إجازة لمدة ${totalDays} يوم. يُرجى مراجعة الطلب واتخاذ الإجراء المناسب.";
+  static String m61(senderName, totalDays) =>
+      "قدّم ${senderName} طلب إجازة لمدة ${totalDays} يومًا. يرجى مراجعة الطلب واتخاذ الإجراءات المناسبة.";
 
-  static String m58(unpaid) => "غير مدفوع: ${unpaid}";
+  static String m62(unpaid) => "غير مدفوعة: ${unpaid}";
 
-  static String m59(version) => "الإصدار v${version} متوفر!";
+  static String m63(version) => "v${version} الإصدار متوفر!";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
-    "account": m0,
+    "aNewReplyWasAdded": MessageLookupByLibrary.simpleMessage(
+      "تمت إضافة رد جديد.",
+    ),
+    "aReplyWasAddedAndStatusChangedFromFromStatusToToStatus": m0,
+    "account": m1,
     "accountDetails": MessageLookupByLibrary.simpleMessage("تفاصيل الحساب"),
     "accountHolder": MessageLookupByLibrary.simpleMessage("اسم صاحب الحساب"),
     "accountHolderName": MessageLookupByLibrary.simpleMessage(
       "اسم صاحب الحساب",
     ),
-    "accountName": m1,
+    "accountName": m2,
     "accountNo": MessageLookupByLibrary.simpleMessage("رقم الحساب"),
     "accountNumber": MessageLookupByLibrary.simpleMessage("رقم الحساب"),
     "accountStatus": MessageLookupByLibrary.simpleMessage("حالة الحساب"),
-    "accountVerification": MessageLookupByLibrary.simpleMessage("تحقق الحساب"),
-    "accruedSoFar": MessageLookupByLibrary.simpleMessage("المتراكم حتى الآن"),
+    "accountVerification": MessageLookupByLibrary.simpleMessage("تفعيل الحساب"),
+    "accruedSoFar": MessageLookupByLibrary.simpleMessage("المستحق حتى الآن"),
     "active": MessageLookupByLibrary.simpleMessage("نشط"),
-    "activeGuard": MessageLookupByLibrary.simpleMessage("الحارس نشط"),
+    "activeGuard": MessageLookupByLibrary.simpleMessage("موظف نشط"),
     "activeGuardDesc": MessageLookupByLibrary.simpleMessage(
-      "يرجى تفعيل الحارس من أجل الحذف",
+      "يرجى تفعيل الموظف قبل الحذف",
     ),
     "activeGuardTypeTitle": MessageLookupByLibrary.simpleMessage(
-      "نوع الحارس نشط",
+      "نوع الموظف النشط",
     ),
-    "activeInactiveGuardDesc": m2,
-    "activeRole": MessageLookupByLibrary.simpleMessage("الدور نشط"),
+    "activeInactiveGuardDesc": m3,
+    "activeRole": MessageLookupByLibrary.simpleMessage("امر عمل  نشط "),
     "activeRoleDesc": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد من جعل الدور نشط؟",
+      "هل أنت متأكد أنك تريد تفعيل امر العمل هذا ؟",
     ),
-    "activeShift": MessageLookupByLibrary.simpleMessage("الشفت نشط"),
-    "activeSite": MessageLookupByLibrary.simpleMessage("الموقع نشط"),
-    "activeSupervisor": MessageLookupByLibrary.simpleMessage("المشرف نشط"),
-    "activeThisGuard": MessageLookupByLibrary.simpleMessage(
-      "اجعل هذا الحارس نشط",
-    ),
-    "activeThisShift": MessageLookupByLibrary.simpleMessage(
-      "اجعل هذا الشفت نشط",
-    ),
-    "activeThisSite": MessageLookupByLibrary.simpleMessage(
-      "اجعل هذا الموقع نشط",
-    ),
+    "activeShift": MessageLookupByLibrary.simpleMessage("زام نشطة"),
+    "activeSite": MessageLookupByLibrary.simpleMessage("موقع نشط "),
+    "activeSupervisor": MessageLookupByLibrary.simpleMessage("مشرف نشط "),
+    "activeThisGuard": MessageLookupByLibrary.simpleMessage("تفعيل هذا الموظف"),
+    "activeThisShift": MessageLookupByLibrary.simpleMessage("تفعيل هذا الزام "),
+    "activeThisSite": MessageLookupByLibrary.simpleMessage("تفعيل هذا الموقع"),
     "activeThisSupervisor": MessageLookupByLibrary.simpleMessage(
-      "اجعل هذا المشرف نشط",
+      "تفعيل هذا المشرف",
     ),
-    "activity": MessageLookupByLibrary.simpleMessage("النشاط"),
+    "activity": MessageLookupByLibrary.simpleMessage("الأعمال"),
     "actualPayableDays": MessageLookupByLibrary.simpleMessage(
-      "أيام الدفع الفعلية",
+      "الأيام الفعلية المستحقة",
     ),
     "add": MessageLookupByLibrary.simpleMessage("إضافة"),
-    "addAttendance": MessageLookupByLibrary.simpleMessage("إضافة حضور"),
-    "addGuard": MessageLookupByLibrary.simpleMessage("إضافة حارس"),
+    "addAttendance": MessageLookupByLibrary.simpleMessage("إضافة الحضور"),
+    "addGuard": MessageLookupByLibrary.simpleMessage("إضافة موظف"),
     "addGuardDesc": MessageLookupByLibrary.simpleMessage(
-      "أضف الحارس باستخدام الزر أسفل اليمين",
+      "أضف موظفاً باستخدام الزر الموجود في أسفل اليمين.",
     ),
     "addGuardTypeUsingTheBottomRightButton":
         MessageLookupByLibrary.simpleMessage(
-          "أضف نوع الحارس باستخدام الزر أسفل اليمين",
+          "أضف نوع الموظف باستخدام الزر الموجود في أسفل اليمين.",
         ),
     "addHoliday": MessageLookupByLibrary.simpleMessage("إضافة عطلة"),
     "addHolidayUsingTheBottomRightButton": MessageLookupByLibrary.simpleMessage(
@@ -222,123 +233,121 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "addInstruction": MessageLookupByLibrary.simpleMessage("إضافة تعليمات"),
     "addInstructionText": MessageLookupByLibrary.simpleMessage(
-      "أضف تعليمات باستخدام الزر أسفل اليمين",
+      "أضف تعليمات باستخدام الزر أسفل يمين الشاشة",
     ),
     "addLeaveUsingTheBottomRightButton": MessageLookupByLibrary.simpleMessage(
       "أضف إجازة باستخدام الزر أسفل اليمين",
     ),
     "addManualAttendanceUsingTheBottomRightButton":
         MessageLookupByLibrary.simpleMessage(
-          "أضف حضور يدوي باستخدام الزر أسفل اليمين",
+          "أضف الحضور يدويًا باستخدام الزر أسفل اليمين",
         ),
-    "addMarkOrNote": MessageLookupByLibrary.simpleMessage("إضافة ملاحظة"),
-    "addMobileNumber": MessageLookupByLibrary.simpleMessage(
-      "إضافة رقم الموبايل",
+    "addMarkOrNote": MessageLookupByLibrary.simpleMessage(
+      "أضف تحديد أو ملاحظة",
     ),
+    "addMobileNumber": MessageLookupByLibrary.simpleMessage("إضافة رقم الهاتف"),
     "addMoreLocationDetails": MessageLookupByLibrary.simpleMessage(
-      "أضف المزيد من تفاصيل الموقع",
+      "أضف مزيدًا من تفاصيل الموقع",
     ),
     "addNoteDes": MessageLookupByLibrary.simpleMessage(
-      "أضف ملاحظة باستخدام الزر أسفل اليمين",
+      "أضف علامة أو ملاحظة باستخدام الزر أسفل اليمين",
     ),
     "addPayroll": MessageLookupByLibrary.simpleMessage("إضافة راتب"),
     "addPayrollDesc": MessageLookupByLibrary.simpleMessage(
-      "أضف راتب باستخدام الزر أسفل اليمين",
+      "أضف راتبًا باستخدام الزر أسفل اليمين",
     ),
-    "addPolicy": MessageLookupByLibrary.simpleMessage("إضافة السياسة"),
-    "addRole": MessageLookupByLibrary.simpleMessage("إضافة دور"),
+    "addPolicy": MessageLookupByLibrary.simpleMessage("إضافة سياسة"),
+    "addRole": MessageLookupByLibrary.simpleMessage("إضافة أمر عمل "),
     "addRoleUsingTheBottomRightButton": MessageLookupByLibrary.simpleMessage(
-      "أضف دور باستخدام الزر أسفل اليمين",
+      "أضف أوامر الأعمال باستخدام الزر أسفل اليمين",
     ),
-    "addSchedule": MessageLookupByLibrary.simpleMessage("إضافة جدول"),
-    "addShifting": MessageLookupByLibrary.simpleMessage("إضافة شفت"),
+    "addSchedule": MessageLookupByLibrary.simpleMessage("إضافة جدول زمني"),
+    "addShifting": MessageLookupByLibrary.simpleMessage("إضافة زام "),
     "addShiftingUsingTheBottomRightButton":
         MessageLookupByLibrary.simpleMessage(
-          "أضف شفت باستخدام الزر أسفل اليمين",
+          "أضف زام  باستخدام الزر الموجود أسفل اليمين",
         ),
     "addSite": MessageLookupByLibrary.simpleMessage("إضافة موقع"),
     "addSiteUsingTheBottomRightButton": MessageLookupByLibrary.simpleMessage(
-      "أضف موقع باستخدام الزر أسفل اليمين.",
+      "أضف موقعًا باستخدام الزر أسفل يمين الشاشة",
     ),
     "addSupervisor": MessageLookupByLibrary.simpleMessage("إضافة مشرف"),
     "addTask": MessageLookupByLibrary.simpleMessage("إضافة مهمة"),
     "addTaskDesc": MessageLookupByLibrary.simpleMessage(
       "أضف مهمة باستخدام الزر أسفل اليمين",
     ),
-    "addVisitorEntry": MessageLookupByLibrary.simpleMessage(
-      "إضافة دخول الزائر",
-    ),
+    "addVisitorEntry": MessageLookupByLibrary.simpleMessage("إضافة دخول زائر"),
     "addVisitorUsingBottomRightButton": MessageLookupByLibrary.simpleMessage(
-      "أضف زائر باستخدام الزر أسفل اليمين",
+      "أضف زائرًا باستخدام الزر أسفل اليمين",
     ),
-    "address": MessageLookupByLibrary.simpleMessage("العنوان"),
-    "addressDetails": MessageLookupByLibrary.simpleMessage("تفاصيل العنوان"),
+    "address": MessageLookupByLibrary.simpleMessage("العنوان "),
+    "addressDetails": MessageLookupByLibrary.simpleMessage("تفاصيل العنوان "),
     "addressLabel": MessageLookupByLibrary.simpleMessage("العنوان"),
     "admin": MessageLookupByLibrary.simpleMessage("مسؤول"),
-    "afternoon": MessageLookupByLibrary.simpleMessage("بعد الظهر"),
+    "afternoon": MessageLookupByLibrary.simpleMessage("ظهر"),
     "all": MessageLookupByLibrary.simpleMessage("الكل"),
     "allAmountsDisplayedInThisPayslipAreIn":
         MessageLookupByLibrary.simpleMessage(
-          "جميع المبالغ المعروضة في قسيمة الراتب هذه بالدولار الأمريكي.",
+          "جميع المبالغ المعروضة في هذه القسيمة باالدينار الكويتي",
         ),
     "allNotificationDeleteSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم حذف كل الإشعارات بنجاح",
+      "تم حذف جميع الإشعارات بنجاح",
     ),
     "allNotificationReadSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تمت قراءة كل الإشعارات بنجاح",
+      "تم قراءة جميع الإشعارات بنجاح",
     ),
     "annualCompensationOffLeaveDay": MessageLookupByLibrary.simpleMessage(
-      "أيام الإجازة التعويضية السنوية",
+      "عدد أيام الإجازة التعويضية السنوية",
     ),
     "annualFloaterLeaveDay": MessageLookupByLibrary.simpleMessage(
-      "أيام الإجازة العائمة السنوية",
+      "عدد أيام الإجازة العائمة السنوية",
     ),
     "annualPaidLeaveDay": MessageLookupByLibrary.simpleMessage(
-      "أيام الإجازة السنوية المدفوعة",
+      "عدد أيام الإجازة السنوية مدفوعة الأجر",
     ),
-    "annualQuota": MessageLookupByLibrary.simpleMessage("الحد السنوي"),
-    "annualquota": MessageLookupByLibrary.simpleMessage("الحد السنوي"),
+    "annualQuota": MessageLookupByLibrary.simpleMessage("الحصة السنوية"),
+    "annualquota": MessageLookupByLibrary.simpleMessage("الحصة السنوية"),
     "appName": MessageLookupByLibrary.simpleMessage("مهام"),
     "appSettings": MessageLookupByLibrary.simpleMessage("إعدادات التطبيق"),
     "apply": MessageLookupByLibrary.simpleMessage("تقديم"),
     "applyForYourNextLeaveHere": MessageLookupByLibrary.simpleMessage(
-      "قدّم طلب الإجازة التالية هنا",
+      "قدّم طلب إجازتك القادمة هنا",
     ),
-    "applyLeave": MessageLookupByLibrary.simpleMessage("تقديم إجازة"),
-    "applynleave": MessageLookupByLibrary.simpleMessage("تقديم الإجازة"),
+    "applyLeave": MessageLookupByLibrary.simpleMessage("طلب إجازة"),
+    "applynleave": MessageLookupByLibrary.simpleMessage("تقديم طلب إجازة"),
     "approve": MessageLookupByLibrary.simpleMessage("موافقة"),
     "approveDesc": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد أنك تريد الموافقة على هذه الإجازة؟",
+      "ل أنت متأكد من رغبتك في الموافقة على هذه الإجازة؟",
     ),
     "approveLeave": MessageLookupByLibrary.simpleMessage(
       "الموافقة على الإجازة",
     ),
     "approved": MessageLookupByLibrary.simpleMessage("تمت الموافقة"),
-    "approvedBy": m3,
+    "approvedBy": m4,
     "approvedDate": MessageLookupByLibrary.simpleMessage("تاريخ الموافقة"),
-    "april": MessageLookupByLibrary.simpleMessage("أبريل"),
+    "april": MessageLookupByLibrary.simpleMessage("ابريل "),
     "areYouSureWantToActiveGuardTypeDesc": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد من جعل نوع الحارس نشط؟",
+      "هل أنت متأكد أنك تريد تفعيل نوع الموظف؟",
     ),
     "areYouSureWantToCheckin": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد من",
+      "هل أنت متأكد أنك تريد تسجيل الحضور؟",
     ),
     "areYouSureWantToCheckout": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد من تسجيل الدخول؟",
+      "هل أنت متأكد أنك تريد تسجيل المغادرة؟",
     ),
     "areYouSureWantToDeleteAllNotification":
         MessageLookupByLibrary.simpleMessage(
-          "هل أنت متأكد من أنك تريد حذف كافة الإشعارات؟",
+          "هل أنت متأكد أنك تريد حذف جميع الإشعارات؟",
         ),
     "areYouSureWantToDeleteNotification": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد من أنك تريد حذف الإشعار؟",
+      "هل أنت متأكد أنك تريد حذف هذا الإشعار؟",
     ),
     "areYouSureWantToInactiveGuardTypeDesc":
         MessageLookupByLibrary.simpleMessage(
-          "هل أنت متأكد من جعل نوع الحارس غير نشط؟",
+          "هل أنت متأكد أنك تريد تعطيل نوع الموظف؟",
         ),
     "areYouSureYouWantToCancelThisLeave": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد أنك تريد إلغاء هذه الإجازة؟",
+      "هل أنت متأكد من رغبتك في إلغاء هذه الإجازة؟",
     ),
     "areYouSureYouWantToCloseThisTicket": MessageLookupByLibrary.simpleMessage(
       "هل أنت متأكد أنك تريد إغلاق هذه التذكرة؟",
@@ -347,44 +356,57 @@ class MessageLookup extends MessageLookupByLibrary {
       "هل أنت متأكد أنك تريد تعطيل الحساب؟",
     ),
     "areYouSureYouWantToRejectTheLeaveIf": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد أنك تريد رفض الإجازة؟ إذا نعم، الرجاء إعطاء سبب صحيح.",
+      "هل أنت متأكد من رغبتك في رفض هذه الإجازة؟ إذا كان نعم، يرجى تقديم سبب صالح.",
     ),
-    "arrival": MessageLookupByLibrary.simpleMessage("الوصول"),
-    "assignGuard": MessageLookupByLibrary.simpleMessage("تعيين الحارس"),
+    "arrival": MessageLookupByLibrary.simpleMessage("وصول"),
+    "assignGuard": MessageLookupByLibrary.simpleMessage("تعيين الموظف "),
     "assignGuardScheduling": MessageLookupByLibrary.simpleMessage(
-      "تعيين الحارس (الجدولة)",
+      "تعيين الموظف  (الجدولة)",
     ),
-    "assignedTheTask": m4,
-    "assignedTo": m5,
-    "attach": MessageLookupByLibrary.simpleMessage("إرفاق"),
+    "assignedTheTask": m5,
+    "assignedTo": m6,
+    "attach": MessageLookupByLibrary.simpleMessage("إضافة مرفق"),
     "attachNotesAndDocuments": MessageLookupByLibrary.simpleMessage(
-      "إرفاق الملاحظات والمستندات",
+      "إرفاق ملاحظات ومستندات",
     ),
     "attachedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم الإرفاق بنجاح",
     ),
-    "attachments": m6,
+    "attachments": m7,
     "attendance": MessageLookupByLibrary.simpleMessage("الحضور"),
+    "attendanceAlert": MessageLookupByLibrary.simpleMessage("تنبيه الحضور"),
     "attendanceDays": MessageLookupByLibrary.simpleMessage("أيام الحضور"),
     "attendanceDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم حذف الحضور بنجاح",
     ),
     "attendanceInfo": MessageLookupByLibrary.simpleMessage("معلومات الحضور"),
+    "attendanceRecorded": MessageLookupByLibrary.simpleMessage(
+      "تم تسجيل حضورك بنجاح.",
+    ),
     "attendanceUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم تحديث الحضور بنجاح",
     ),
+    "attendanceWarning": MessageLookupByLibrary.simpleMessage(
+      "يُرجى رفع صورة الحضور خلال 5 دقائق. وفي حال عدم رفعها، سيقوم النظام بتسجيل غيابك تلقائياً.",
+    ),
     "august": MessageLookupByLibrary.simpleMessage("أغسطس"),
+    "autoEscalatedToCompany": MessageLookupByLibrary.simpleMessage(
+      "تم التصعيد تلقائياً إلى الشركة",
+    ),
     "availabilitySetting": MessageLookupByLibrary.simpleMessage(
-      "إعداد التوافر",
+      "إعدادات التوافر",
     ),
     "availabilitySettingUpdatedSuccessfully":
-        MessageLookupByLibrary.simpleMessage("تم تحديث إعداد التوافر بنجاح"),
-    "available": MessageLookupByLibrary.simpleMessage("المتوفر"),
+        MessageLookupByLibrary.simpleMessage("تم تحديث إعدادات التوفر بنجاح."),
+    "available": MessageLookupByLibrary.simpleMessage("متاح"),
     "availableSlots": MessageLookupByLibrary.simpleMessage("الأوقات المتاحة"),
+    "backToHome": MessageLookupByLibrary.simpleMessage(
+      "العودة إلى الصفحة الرئيسية",
+    ),
     "bankAccountHolderName": MessageLookupByLibrary.simpleMessage(
       "اسم صاحب الحساب",
     ),
-    "bankAccountName": m7,
+    "bankAccountName": m8,
     "bankAccountNumber": MessageLookupByLibrary.simpleMessage(
       "رقم الحساب البنكي",
     ),
@@ -395,66 +417,92 @@ class MessageLookup extends MessageLookupByLibrary {
     "bankDetailsTitle": MessageLookupByLibrary.simpleMessage("تفاصيل البنك"),
     "bankName": MessageLookupByLibrary.simpleMessage("اسم البنك"),
     "bankNameTitle": MessageLookupByLibrary.simpleMessage("اسم البنك"),
-    "bankSwiftCode": MessageLookupByLibrary.simpleMessage("كود SWIFT للبنك"),
-    "bankTransfer": MessageLookupByLibrary.simpleMessage("التحويل البنكي"),
+    "bankSwiftCode": MessageLookupByLibrary.simpleMessage(
+      "رمز الايبان  البنكي",
+    ),
+    "bankTransfer": MessageLookupByLibrary.simpleMessage("تحويل بنكي"),
     "basicWage": MessageLookupByLibrary.simpleMessage("الراتب الأساسي"),
-    "basicWageData": m8,
+    "basicWageData": m9,
     "basicWageTitle": MessageLookupByLibrary.simpleMessage("الراتب الأساسي"),
-    "bonus": MessageLookupByLibrary.simpleMessage("المكافأة"),
+    "bonus": MessageLookupByLibrary.simpleMessage("مكافأة"),
     "bonusAndOvertime": MessageLookupByLibrary.simpleMessage(
-      "المكافآت\nوالعمل الإضافي",
+      "المكافآت \nوالعمل الإضافي",
     ),
     "bonusAndOvertimeTitle": MessageLookupByLibrary.simpleMessage(
-      "المكافأة والعمل الإضافي",
+      "المكافآت والعمل الإضافي",
     ),
-    "bonusData": m9,
+    "bonusData": m10,
     "camera": MessageLookupByLibrary.simpleMessage("الكاميرا"),
     "cameraPermissionLabel": MessageLookupByLibrary.simpleMessage("الكاميرا"),
+    "cameraPermissionRequired": MessageLookupByLibrary.simpleMessage(
+      "مطلوب إذن الوصول إلى الكاميرا لمسح رموز QR ضوئيًا.",
+    ),
     "cancel": MessageLookupByLibrary.simpleMessage("إلغاء"),
     "cancelLeave": MessageLookupByLibrary.simpleMessage("إلغاء الإجازة"),
-    "cancelScheduleDesc": m10,
-    "canceled": MessageLookupByLibrary.simpleMessage("تم الإلغاء"),
-    "cancelled": MessageLookupByLibrary.simpleMessage("ملغى"),
-    "cancelledLeave": MessageLookupByLibrary.simpleMessage("إجازة ملغاة"),
+    "cancelScheduleDesc": m11,
+    "canceled": MessageLookupByLibrary.simpleMessage("ملغاة"),
+    "cancelled": MessageLookupByLibrary.simpleMessage("ملغاة"),
+    "cancelledLeave": MessageLookupByLibrary.simpleMessage("الإجازة الملغاة"),
+    "captureSelfie": MessageLookupByLibrary.simpleMessage("التقاط صورة سيلفي"),
     "changeLanguage": MessageLookupByLibrary.simpleMessage("تغيير اللغة"),
-    "changeTheme": MessageLookupByLibrary.simpleMessage("تغيير الثيم"),
+    "changePassword": MessageLookupByLibrary.simpleMessage("تغيير كلمة المرور"),
+    "changePasswordDesc": MessageLookupByLibrary.simpleMessage(
+      "أدخل كلمة المرور الحالية واختر كلمة مرور جديدة للحفاظ على أمان حسابك.",
+    ),
+    "changePasswordScreenTitle": MessageLookupByLibrary.simpleMessage(
+      "تغيير كلمة المرور",
+    ),
+    "changePasswordSuccessDescription": MessageLookupByLibrary.simpleMessage(
+      "تم تحديث كلمة المرور الخاصة بك بنجاح.",
+    ),
+    "changePasswordSuccessTitle": MessageLookupByLibrary.simpleMessage(
+      "تم تحديث كلمة المرور",
+    ),
+    "changeTheme": MessageLookupByLibrary.simpleMessage("تغيير السمة"),
     "checkIn": MessageLookupByLibrary.simpleMessage("تسجيل الدخول"),
     "checkInGreaterDes": MessageLookupByLibrary.simpleMessage(
-      "وقت تسجيل الدخول لا يمكن أن يكون بعد وقت تسجيل الخروج",
+      "يجب ألا يكون وقت الحضور أكبر من وقت الانصراف",
     ),
     "checkOut": MessageLookupByLibrary.simpleMessage("تسجيل الخروج"),
     "checkOutLowerDes": MessageLookupByLibrary.simpleMessage(
-      "وقت تسجيل الخروج لا يمكن أن يكون قبل وقت تسجيل الدخول",
+      "يجب ألا يكون وقت الانصراف أقل من وقت الحضور",
     ),
     "checkin": MessageLookupByLibrary.simpleMessage("تسجيل الدخول"),
-    "checkinTime": MessageLookupByLibrary.simpleMessage("وقت تسجيل الدخول"),
+    "checkinTime": MessageLookupByLibrary.simpleMessage("وقت الحضور"),
+    "checkingIn": MessageLookupByLibrary.simpleMessage(
+      "جاري التحقق من تسجيل الوصول...",
+    ),
     "checkout": MessageLookupByLibrary.simpleMessage("تسجيل الخروج"),
     "checkoutDateCannotBeEarlierThanCheckinDate":
         MessageLookupByLibrary.simpleMessage(
-          "تاريخ تسجيل الخروج لا يمكن أن يكون قبل تاريخ تسجيل الدخول.",
+          "تاريخ تسجيل المغادرة لا يمكن أن يكون قبل تاريخ تسجيل الوصول.",
         ),
-    "checkoutTime": MessageLookupByLibrary.simpleMessage("وقت تسجيل الخروج"),
+    "checkoutTime": MessageLookupByLibrary.simpleMessage("وقت الانصراف"),
     "city": MessageLookupByLibrary.simpleMessage("المدينة"),
     "cityList": MessageLookupByLibrary.simpleMessage("قائمة المدن"),
+    "civilId": MessageLookupByLibrary.simpleMessage("الرقم المدني"),
     "cleaningMaintenance": MessageLookupByLibrary.simpleMessage(
       "التنظيف والصيانة",
     ),
-    "clearFilters": MessageLookupByLibrary.simpleMessage("مسح المرشحات"),
-    "clockIn": MessageLookupByLibrary.simpleMessage("تسجيل الدخول"),
+    "clearFilters": MessageLookupByLibrary.simpleMessage("مسح التصفية"),
+    "clockIn": MessageLookupByLibrary.simpleMessage("تسجيل الدخول (الحضور)"),
     "clockInAndOutWithPrecisionManageYourDailyShifts":
         MessageLookupByLibrary.simpleMessage(
-          "قم بتسجيل الدخول والخروج بدقة، وإدارة نوبات عملك اليومية، والحفاظ على سجل حضور خالٍ من العيوب باستخدام نظام تحديد المواقع العالمي (GPS) في الوقت الفعلي.",
+          "سجّل الحضور والانصراف بدقة، وأدر نوباتك اليومية، وحافظ على سجل حضور مثالي باستخدام GPS في الوقت الفعلي.",
         ),
-    "clockOut": MessageLookupByLibrary.simpleMessage("تسجيل الخروج"),
+    "clockOut": MessageLookupByLibrary.simpleMessage("تسجيل الخروج (المغادرة)"),
     "close": MessageLookupByLibrary.simpleMessage("إغلاق"),
-    "closed": MessageLookupByLibrary.simpleMessage("مغلق"),
-    "commonSetting": MessageLookupByLibrary.simpleMessage("الإعداد المشترك"),
-    "compOff": MessageLookupByLibrary.simpleMessage("إجازة تعويضية"),
+    "closed": MessageLookupByLibrary.simpleMessage("مغلقة"),
+    "commonSetting": MessageLookupByLibrary.simpleMessage("الإعدادات العامة"),
+    "compOff": MessageLookupByLibrary.simpleMessage("أيام تعويضية"),
     "compOffPolicy": MessageLookupByLibrary.simpleMessage(
       "سياسة الإجازة التعويضية",
     ),
     "compOffs": MessageLookupByLibrary.simpleMessage("إجازة تعويضية"),
-    "compOffsData": m11,
+    "compOffsData": m12,
+    "companyLogo": MessageLookupByLibrary.simpleMessage(
+      "شعار الشركة (يرجى تحميل صورة بصيغة SVG فقط)",
+    ),
     "companyManagement": MessageLookupByLibrary.simpleMessage("إدارة الشركة"),
     "companyName": MessageLookupByLibrary.simpleMessage("اسم الشركة"),
     "companyReply": MessageLookupByLibrary.simpleMessage("رد الشركة"),
@@ -463,127 +511,167 @@ class MessageLookup extends MessageLookupByLibrary {
       "تم تحديث إعدادات الشركة بنجاح",
     ),
     "complainDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "لا يمكنك تفعيل الجداول الجارية أو الماضية.",
+      "تم حذف الشكوى بنجاح.",
     ),
-    "complaintAdded": MessageLookupByLibrary.simpleMessage("تم رفع شكوى"),
+    "complainEscalated": MessageLookupByLibrary.simpleMessage("تصعيد الشكوى"),
+    "complainReply": MessageLookupByLibrary.simpleMessage("شكوى | رد"),
+    "complainStatusUpdate": MessageLookupByLibrary.simpleMessage(
+      "تحديث حالة الشكوى",
+    ),
+    "complaintAdded": MessageLookupByLibrary.simpleMessage("تم تقديم الشكوى"),
+    "complaintCreated": MessageLookupByLibrary.simpleMessage("تم إنشاء شكوى"),
+    "complaintDeleted": MessageLookupByLibrary.simpleMessage("تم حذف الشكوى"),
     "complaintDetails": MessageLookupByLibrary.simpleMessage("تفاصيل الشكوى"),
+    "complaintDetailsWereUpdated": MessageLookupByLibrary.simpleMessage(
+      "تم تحديث تفاصيل الشكوى.",
+    ),
+    "complaintHistory": MessageLookupByLibrary.simpleMessage("سجل الشكاوى"),
     "complaintList": MessageLookupByLibrary.simpleMessage("قائمة الشكاوى"),
+    "complaintReplyAndStatusUpdate": MessageLookupByLibrary.simpleMessage(
+      "الرد على الشكوى وتحديث الحالة",
+    ),
     "complaintStatus": MessageLookupByLibrary.simpleMessage("حالة الشكوى"),
+    "complaintUpdated": MessageLookupByLibrary.simpleMessage("تم تحديث الشكوى"),
     "complaintUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم تحديث الشكوى بنجاح",
     ),
+    "complaintWasAutomaticallyEscalatedToTheCompany":
+        MessageLookupByLibrary.simpleMessage(
+          "تم تصعيد الشكوى تلقائياً إلى الشركة.",
+        ),
+    "complaintWasDeleted": MessageLookupByLibrary.simpleMessage(
+      "تم حذف الشكوى.",
+    ),
+    "complaintWasReassignedToActionAssignName": m13,
+    "complaintWasSubmittedAndAssignedToActionAssignNameForReview": m14,
+    "complaintWasSubmittedAndIsWaitingForReview":
+        MessageLookupByLibrary.simpleMessage(
+          "تم تقديم الشكوى، وهي قيد المراجعة.",
+        ),
     "complaints": MessageLookupByLibrary.simpleMessage("الشكاوى"),
-    "complete": MessageLookupByLibrary.simpleMessage("مكتمل"),
+    "complete": MessageLookupByLibrary.simpleMessage("مكتملة"),
     "confirmPasswordFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل تأكيد كلمة المرور…",
     ),
     "confirmPasswordFieldLabel": MessageLookupByLibrary.simpleMessage(
       "تأكيد كلمة المرور",
     ),
-    "consumed": m12,
-    "consumedTitle": MessageLookupByLibrary.simpleMessage("مستهلك"),
+    "consumed": m15,
+    "consumedTitle": MessageLookupByLibrary.simpleMessage("تم استهلاك "),
     "continueButtonLabel": MessageLookupByLibrary.simpleMessage("متابعة"),
     "continueLabel": MessageLookupByLibrary.simpleMessage("متابعة"),
     "continueLoginButtonLabel": MessageLookupByLibrary.simpleMessage(
       "متابعة تسجيل الدخول",
     ),
-    "copiedToClipboardHint": MessageLookupByLibrary.simpleMessage(
-      "تم النسخ للحافظة",
-    ),
-    "country": MessageLookupByLibrary.simpleMessage("الدولة"),
+    "coordinates": MessageLookupByLibrary.simpleMessage("الإحداثيات"),
+    "copiedToClipboardHint": MessageLookupByLibrary.simpleMessage("تم النسخ"),
+    "country": MessageLookupByLibrary.simpleMessage("الدولة "),
     "countryList": MessageLookupByLibrary.simpleMessage("قائمة الدول"),
     "create": MessageLookupByLibrary.simpleMessage("إنشاء"),
-    "createGuardType": MessageLookupByLibrary.simpleMessage("إضافة نوع الحارس"),
+    "createGuardType": MessageLookupByLibrary.simpleMessage("إضافة نوع الموظف"),
     "createNewTicket": MessageLookupByLibrary.simpleMessage(
       "إنشاء تذكرة جديدة",
     ),
     "createPaySlip": MessageLookupByLibrary.simpleMessage("إنشاء قسيمة راتب"),
-    "createShifting": MessageLookupByLibrary.simpleMessage("إنشاء الشفت"),
+    "createShifting": MessageLookupByLibrary.simpleMessage("إنشاء الزام "),
     "createSiteList": MessageLookupByLibrary.simpleMessage(
       "إنشاء قائمة المواقع",
     ),
-    "createdAt": MessageLookupByLibrary.simpleMessage("تاريخ الإنشاء"),
-    "createdBy": m13,
+    "createdAt": MessageLookupByLibrary.simpleMessage("تم الإنشاء في"),
+    "createdBy": m16,
+    "currentPasswordFieldHint": MessageLookupByLibrary.simpleMessage(
+      "أدخل كلمة المرور الحالية...",
+    ),
+    "currentPasswordFieldLabel": MessageLookupByLibrary.simpleMessage(
+      "كلمة المرور الحالية",
+    ),
     "custom": MessageLookupByLibrary.simpleMessage("مخصص"),
-    "daily": MessageLookupByLibrary.simpleMessage("يوميًا"),
-    "darkMode": MessageLookupByLibrary.simpleMessage("الوضع المظلم"),
+    "daily": MessageLookupByLibrary.simpleMessage("يومي"),
+    "darkMode": MessageLookupByLibrary.simpleMessage("الوضع الداكن"),
     "dataNotFound": MessageLookupByLibrary.simpleMessage(
       "لم يتم العثور على بيانات",
     ),
     "date": MessageLookupByLibrary.simpleMessage("التاريخ"),
     "dateJoined": MessageLookupByLibrary.simpleMessage("تاريخ الانضمام"),
-    "dateNotChangeText": m14,
+    "dateNotChangeText": m17,
     "dateOfBirth": MessageLookupByLibrary.simpleMessage("تاريخ الميلاد"),
     "dateRange": MessageLookupByLibrary.simpleMessage("نطاق التاريخ"),
-    "day": MessageLookupByLibrary.simpleMessage("اليوم"),
+    "day": MessageLookupByLibrary.simpleMessage("يوم"),
     "daynavailable": MessageLookupByLibrary.simpleMessage("اليوم متاح"),
-    "days": MessageLookupByLibrary.simpleMessage("الأيام"),
-    "daysOf": MessageLookupByLibrary.simpleMessage("يوم/أيام"),
+    "days": MessageLookupByLibrary.simpleMessage("أيام"),
+    "daysOf": MessageLookupByLibrary.simpleMessage("يوم/أيام من"),
     "daysOff": MessageLookupByLibrary.simpleMessage("أيام العطلة"),
-    "daysSelected": MessageLookupByLibrary.simpleMessage("الأيام المختارة"),
+    "daysSelected": MessageLookupByLibrary.simpleMessage("الأيام المحددة"),
     "deactiveAccount": MessageLookupByLibrary.simpleMessage("تعطيل الحساب"),
     "december": MessageLookupByLibrary.simpleMessage("ديسمبر"),
-    "deduction": m15,
+    "deduction": m18,
     "delete": MessageLookupByLibrary.simpleMessage("حذف"),
     "deleteAllLabel": MessageLookupByLibrary.simpleMessage("حذف الكل"),
     "deleteDesc": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد من الحذف؟",
+      "هل أنت متأكد أنك تريد الحذف؟",
     ),
     "deleteScheduleSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم حذف الملاحظة بنجاح",
+      "تم حذف الجدول بنجاح",
     ),
     "deleteallValue": MessageLookupByLibrary.simpleMessage("احذف الكل"),
     "department": MessageLookupByLibrary.simpleMessage("القسم"),
     "describeYourLeavePolicy": MessageLookupByLibrary.simpleMessage(
-      "اشرح سياسة إجازتك",
+      "صف سياسة الإجازات الخاصة بك",
     ),
     "describeYourLegalData": MessageLookupByLibrary.simpleMessage(
-      "وصف بياناتك القانونية",
+      "صف بياناتك القانونية",
     ),
-    "description": MessageLookupByLibrary.simpleMessage("الوصف"),
-    "didntReceivedCode": MessageLookupByLibrary.simpleMessage("ما وصلك الرمز؟"),
-    "displayName": MessageLookupByLibrary.simpleMessage("اسم العرض"),
+    "description": MessageLookupByLibrary.simpleMessage("المواصفات "),
+    "didntReceivedCode": MessageLookupByLibrary.simpleMessage(
+      "لم يصلك رمز التحقق؟",
+    ),
+    "displayName": MessageLookupByLibrary.simpleMessage("الاسم الظاهر"),
     "documents": MessageLookupByLibrary.simpleMessage("المستندات"),
     "download": MessageLookupByLibrary.simpleMessage("تحميل"),
-    "downloadFailed": MessageLookupByLibrary.simpleMessage("فشل التحميل."),
+    "downloadFailed": MessageLookupByLibrary.simpleMessage("فشل التنزيل."),
     "downloadPaySlip": MessageLookupByLibrary.simpleMessage(
       "تحميل قسيمة الراتب",
     ),
-    "dutyType": MessageLookupByLibrary.simpleMessage("نوع المهمة"),
-    "earning": MessageLookupByLibrary.simpleMessage("الأرباح"),
-    "earnings": MessageLookupByLibrary.simpleMessage("الأرباح"),
-    "edit": MessageLookupByLibrary.simpleMessage("تعديل"),
-    "editDesc": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد من التعديل؟",
+    "duplicateCheckIn": MessageLookupByLibrary.simpleMessage(
+      "لقد قمت بتسجيل الدخول مؤخراً بالفعل. يرجى الانتظار قبل المسح الضوئي مرة أخرى.",
     ),
-    "editGuard": MessageLookupByLibrary.simpleMessage("تعديل الحارس"),
+    "dutyType": MessageLookupByLibrary.simpleMessage("نوع المهمة"),
+    "earning": MessageLookupByLibrary.simpleMessage("المستحقات"),
+    "earnings": MessageLookupByLibrary.simpleMessage("الإيرادات/المستحقات"),
+    "edit": MessageLookupByLibrary.simpleMessage("تعديل "),
+    "editDesc": MessageLookupByLibrary.simpleMessage(
+      "هل أنت متأكد أنك تريد التعديل؟",
+    ),
+    "editGuard": MessageLookupByLibrary.simpleMessage("تعديل الموظف"),
     "editInstruction": MessageLookupByLibrary.simpleMessage("تعديل التعليمات"),
     "editLeave": MessageLookupByLibrary.simpleMessage("تعديل الإجازة"),
-    "editMarkOrNote": MessageLookupByLibrary.simpleMessage("تعديل الملاحظة"),
+    "editMarkOrNote": MessageLookupByLibrary.simpleMessage(
+      "تعديل التحديد أو الملاحظة",
+    ),
     "editPayroll": MessageLookupByLibrary.simpleMessage("تعديل الراتب"),
     "editProfile": MessageLookupByLibrary.simpleMessage("تعديل الملف الشخصي"),
     "editProfilePicture": MessageLookupByLibrary.simpleMessage(
-      "تعديل صورة الملف",
+      "تعديل صورة الملف الشخصي",
     ),
-    "editRole": MessageLookupByLibrary.simpleMessage("تعديل الدور"),
+    "editRole": MessageLookupByLibrary.simpleMessage("تعديل أوامر الأعمال"),
     "editScheduleErrorDes": MessageLookupByLibrary.simpleMessage(
-      "لا يمكنك تعديل الجدول بعد مرور تاريخ النهاية",
+      "لا يمكنك تعديل الجدول بعد أن يصبح تاريخ النهاية تاريخًا ماضياً",
     ),
-    "editShifting": MessageLookupByLibrary.simpleMessage("تعديل الشفت"),
+    "editShifting": MessageLookupByLibrary.simpleMessage("تعديل الزام "),
     "editSite": MessageLookupByLibrary.simpleMessage("تعديل الموقع"),
     "editSuccessful": MessageLookupByLibrary.simpleMessage("تم التعديل بنجاح"),
     "editSupervisor": MessageLookupByLibrary.simpleMessage("تعديل المشرف"),
     "editTask": MessageLookupByLibrary.simpleMessage("تعديل المهمة"),
     "effectiveHours": MessageLookupByLibrary.simpleMessage("الساعات الفعّالة"),
     "egBikeCar": MessageLookupByLibrary.simpleMessage("مثال: دراجة، سيارة"),
-    "egMh12ab1234": MessageLookupByLibrary.simpleMessage("مثال: MH12AB1234"),
+    "egMh12ab1234": MessageLookupByLibrary.simpleMessage("مثال : "),
     "email": MessageLookupByLibrary.simpleMessage("البريد الإلكتروني"),
-    "emailAddress": MessageLookupByLibrary.simpleMessage("البريد الإلكتروني"),
+    "emailAddress": MessageLookupByLibrary.simpleMessage("البريد الالكتروني"),
     "emailAddressTitle": MessageLookupByLibrary.simpleMessage(
       "البريد الإلكتروني",
     ),
     "emailCannotBeEmpty": MessageLookupByLibrary.simpleMessage(
-      "لا يمكن أن يكون البريد الإلكتروني فارغًا",
+      "لا يمكن ترك البريد الإلكتروني فارغًا",
     ),
     "emailFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل بريدك الإلكتروني…",
@@ -592,54 +680,57 @@ class MessageLookup extends MessageLookupByLibrary {
       "البريد الإلكتروني / الموبايل",
     ),
     "emailPhoneNumberHint": MessageLookupByLibrary.simpleMessage(
-      "أدخل البريد الإلكتروني / رقم الموبايل",
+      "أدخل البريد الإلكتروني أو رقم الجوال",
     ),
     "emailSent": MessageLookupByLibrary.simpleMessage(
       "تم إرسال البريد الإلكتروني",
     ),
-    "emergency": MessageLookupByLibrary.simpleMessage("حالة الطوارئ"),
+    "emergency": MessageLookupByLibrary.simpleMessage("طوارئ"),
     "emergencyNote": MessageLookupByLibrary.simpleMessage("ملاحظة الطوارئ"),
     "empNumber": MessageLookupByLibrary.simpleMessage("رقم الموظف"),
     "emptyGuardDescription": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إضافة حراس",
+      "يُرجى إضافة الموظفين.",
     ),
     "emptyGuardTitle": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة الحراس!",
+      "لم يتم العثور على قائمة الموظفين!",
     ),
     "emptyNotificationsDescription": MessageLookupByLibrary.simpleMessage(
-      "ما عندك إشعارات للحين. تابعنا للتحديثات والتنبيهات المهمة.",
+      "ليس لديك أي إشعارات في الوقت الحالي. تابعنا للحصول على التحديثات والتنبيهات المهمة.",
     ),
     "emptyNotificationsTitle": MessageLookupByLibrary.simpleMessage(
-      "لا توجد إشعارات حالياً!",
+      "لا توجد إشعارات حتى الآن!",
     ),
     "emptyVisitorDescription": MessageLookupByLibrary.simpleMessage(
-      "أضف زوار من الزر فوق على اليمين",
+      "أضف الزوار باستخدام الزر أعلى يمين الشاشة",
     ),
     "emptyVisitorTitle": MessageLookupByLibrary.simpleMessage(
-      "ما في زوار للحين",
+      "لا يوجد زوار حتى الآن",
     ),
     "endDate": MessageLookupByLibrary.simpleMessage("تاريخ الانتهاء"),
     "endDateCannotBeEarlierThanStartDate": MessageLookupByLibrary.simpleMessage(
-      "تاريخ الانتهاء لا يمكن أن يكون قبل تاريخ البداية",
+      "لا يمكن أن يكون تاريخ الانتهاء قبل تاريخ البداية",
     ),
-    "endDateTitle": MessageLookupByLibrary.simpleMessage("تاريخ النهاية:"),
+    "endDateTitle": MessageLookupByLibrary.simpleMessage("تاريخ الانتهاء :"),
     "endUserLicense": MessageLookupByLibrary.simpleMessage(
       "ترخيص المستخدم النهائي",
     ),
+    "enterEmployeeId": MessageLookupByLibrary.simpleMessage(
+      "أدخل رقم تعريف الموظف",
+    ),
     "enterFirstName": MessageLookupByLibrary.simpleMessage("أدخل الاسم الكامل"),
     "enterFullName": MessageLookupByLibrary.simpleMessage("أدخل الاسم الكامل"),
-    "enterGuardType": MessageLookupByLibrary.simpleMessage("أدخل نوع الحارس"),
+    "enterGuardType": MessageLookupByLibrary.simpleMessage("أدخل نوع الموظف"),
     "enterHeight": MessageLookupByLibrary.simpleMessage("أدخل الطول"),
     "enterLastName": MessageLookupByLibrary.simpleMessage("أدخل اسم العائلة"),
     "enterMobileNumber": MessageLookupByLibrary.simpleMessage(
-      "أدخل رقم الموبايل",
+      "أدخل رقم الهاتف",
     ),
     "enterNotes": MessageLookupByLibrary.simpleMessage("أدخل الملاحظات"),
     "enterPassword": MessageLookupByLibrary.simpleMessage("أدخل كلمة المرور"),
     "enterPasswordLeaveEmptyIfUnchanged": MessageLookupByLibrary.simpleMessage(
       "أدخل كلمة المرور (اتركها فارغة إذا لم تتغير)",
     ),
-    "enterPurpose": MessageLookupByLibrary.simpleMessage("أدخل السبب"),
+    "enterPurpose": MessageLookupByLibrary.simpleMessage("أدخل الغرض"),
     "enterWeight": MessageLookupByLibrary.simpleMessage("أدخل الوزن"),
     "enterYourEmailAddress": MessageLookupByLibrary.simpleMessage(
       "أدخل بريدك الإلكتروني",
@@ -648,61 +739,69 @@ class MessageLookup extends MessageLookupByLibrary {
       "أدخل كلمة المرور",
     ),
     "errorAddressInputMinLength": MessageLookupByLibrary.simpleMessage(
-      "يجب أن يكون العنوان على الأقل 3 حروف",
+      "يجب أن يكون العنوان مكونًا من 3 أحرف على الأقل",
     ),
     "errorConfirmPasswordNotMatch": MessageLookupByLibrary.simpleMessage(
-      "كلمة المرور وتأكيدها لازم يكونون نفس الشي!",
+      "يجب أن تتطابق كلمة المرور وتأكيدها!",
     ),
     "errorConfirmPasswordRequired": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال تأكيد كلمة المرور!",
+      "يرجى تأكيد كلمة المرور!",
+    ),
+    "errorCurrentPasswordRequired": MessageLookupByLibrary.simpleMessage(
+      "يرجى إدخال كلمة المرور الحالية",
     ),
     "errorEmailAddressInvalidFormat": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال بريد إلكتروني صحيح!",
+      "يرجي ادخال بريد إلكتروني صالح!",
     ),
     "errorEmailAddressRequired": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال البريد الإلكتروني!",
+      "يرجي ادخال البريد الإلكتروني!",
     ),
     "errorEmailMobileRequired": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال البريد الإلكتروني أو رقم الموبايل!",
+      "يرجي ادخال البريد الإلكتروني أو رقم الهاتف!",
     ),
     "errorExtraInputRequired": MessageLookupByLibrary.simpleMessage(
-      "هالحقل مطلوب",
+      "هذا الحقل مطلوب",
     ),
     "errorFullNameRequired": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال الاسم الكامل!",
+      "يرجي ادخال الاسم الكامل!",
     ),
     "errorInvalidFullName": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال اسم صحيح",
+      "يرجى إدخال اسم صحيح",
     ),
     "errorMobileInvalidFormat": MessageLookupByLibrary.simpleMessage(
-      "يرجى إدخال رقم جوال صحيح!",
+      "يرجي ادخال رقم هاتف صالح!",
+    ),
+    "errorNewPasswordSameAsCurrent": MessageLookupByLibrary.simpleMessage(
+      "يجب أن تكون كلمة المرور الجديدة مختلفة عن الحالية",
     ),
     "errorOtpCodeInvalid": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال رمز تحقق صحيح!",
+      "يرجي ادخال  رمز تحقق صالح!",
     ),
     "errorOtpCodeRequired": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال رمز التحقق!",
+      "يرجي ادخال رمز التحقق!",
     ),
     "errorPasswordInvalidLength": MessageLookupByLibrary.simpleMessage(
-      "كلمة المرور لازم تكون 8 حروف على الأقل",
+      "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
     ),
     "errorPasswordInvalidPattern": MessageLookupByLibrary.simpleMessage(
-      "كلمة المرور لازم تكون من 8–20 حرف وتشمل حرف كبير وصغير ورقم ورمز خاص (!@#\$%^&*_,.?’:;).",
+      "كلمة المرور يجب أن تحتوي 8–20 حرفًا مع أحرف كبيرة وصغيرة، رقم، ورمز خاص (!@#\$%^&*_,.?’:;). ",
     ),
     "errorPasswordRequired": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال كلمة المرور!",
+      "يرجي ادخال كلمة المرور!",
     ),
     "evening": MessageLookupByLibrary.simpleMessage("مساء"),
     "exNeedToAttendAFamilyFunction": MessageLookupByLibrary.simpleMessage(
       "مثال: بحاجة لحضور مناسبة عائلية",
     ),
-    "failedToLoadPdf": MessageLookupByLibrary.simpleMessage("فشل تحميل PDF"),
+    "failedToLoadPdf": MessageLookupByLibrary.simpleMessage(
+      "فشل تحميل ملف PDF",
+    ),
     "february": MessageLookupByLibrary.simpleMessage("فبراير"),
-    "female": MessageLookupByLibrary.simpleMessage("أنثى"),
-    "fileCountLimit": m16,
-    "fileSizeLimit": m17,
+    "female": MessageLookupByLibrary.simpleMessage("انثي"),
+    "fileCountLimit": m19,
+    "fileSizeLimit": m20,
     "filesUnsupportedTypeDesc": MessageLookupByLibrary.simpleMessage(
-      "بعض الملفات لم تُضاف لأنها من نوع غير مدعوم.",
+      "بعض الملفات لم تُضاف لأنها من نوع غير مدعوم",
     ),
     "filter": MessageLookupByLibrary.simpleMessage("تصفية"),
     "firstHalf": MessageLookupByLibrary.simpleMessage("النصف الأول"),
@@ -711,123 +810,125 @@ class MessageLookup extends MessageLookupByLibrary {
     "floaterLeavePolicy": MessageLookupByLibrary.simpleMessage(
       "سياسة الإجازة العائمة",
     ),
-    "floaterLeaves": m18,
+    "floaterLeaves": m21,
     "forgotPassword": MessageLookupByLibrary.simpleMessage("نسيت كلمة المرور؟"),
     "forgotPasswordScreenDescription": MessageLookupByLibrary.simpleMessage(
-      "احصل على رابط إعادة التعيين عبر بريدك أو رقمك",
+      "احصل على رابط إعادة التعيين عبر بريدك الإلكتروني أو الهاتف",
     ),
     "forgotPasswordScreenTitle": MessageLookupByLibrary.simpleMessage(
       "نسيت كلمة المرور",
     ),
-    "fri": MessageLookupByLibrary.simpleMessage("جمعة"),
-    "friday": MessageLookupByLibrary.simpleMessage("جمعة"),
+    "fri": MessageLookupByLibrary.simpleMessage("الجمعة "),
+    "friday": MessageLookupByLibrary.simpleMessage("الجمعة "),
     "from": MessageLookupByLibrary.simpleMessage("من"),
     "fromAndToTimeCannotBeTheSame": MessageLookupByLibrary.simpleMessage(
-      "تاريخ البداية والنهاية لا يمكن أن يكونا متساويين",
+      "لا يمكن أن يكون وقت البداية ووقت النهاية متطابقين.",
     ),
     "fromDate": MessageLookupByLibrary.simpleMessage("من التاريخ"),
-    "fromTime": MessageLookupByLibrary.simpleMessage("من الزمن"),
+    "fromTime": MessageLookupByLibrary.simpleMessage("من الساعة"),
     "fromTimeMustBeEarlierThanToTime": MessageLookupByLibrary.simpleMessage(
-      "تاريخ البداية يجب أن يكون قبل تاريخ النهاية",
+      "يجب أن يكون وقت البداية أبكر من وقت النهاية.",
     ),
-    "fromdate": MessageLookupByLibrary.simpleMessage("تاريخ البداية"),
-    "fullAddress": MessageLookupByLibrary.simpleMessage("العنوان الكامل"),
-    "fullDay": MessageLookupByLibrary.simpleMessage("يوم كامل"),
-    "fullName": MessageLookupByLibrary.simpleMessage("الاسم الكامل"),
-    "gallery": MessageLookupByLibrary.simpleMessage("المعرض"),
+    "fromdate": MessageLookupByLibrary.simpleMessage("من التاريخ"),
+    "fullAddress": MessageLookupByLibrary.simpleMessage("العنوان كامل "),
+    "fullDay": MessageLookupByLibrary.simpleMessage("اليوم الكامل"),
+    "fullName": MessageLookupByLibrary.simpleMessage("الاسم الكامل "),
+    "gallery": MessageLookupByLibrary.simpleMessage("الاستوديو"),
     "gender": MessageLookupByLibrary.simpleMessage("الجنس"),
     "general": MessageLookupByLibrary.simpleMessage("عام:"),
-    "generalShift": MessageLookupByLibrary.simpleMessage("الشفت العام"),
+    "generalShift": MessageLookupByLibrary.simpleMessage("الزام  العام"),
     "getStarted": MessageLookupByLibrary.simpleMessage("ابدأ الآن"),
-    "goBack": MessageLookupByLibrary.simpleMessage("عودة"),
-    "grossHours": MessageLookupByLibrary.simpleMessage("إجمالي الساعات"),
-    "grossWage": MessageLookupByLibrary.simpleMessage("الراتب الإجمالي"),
-    "grossWageTitle": MessageLookupByLibrary.simpleMessage("الراتب الإجمالي"),
-    "guard": MessageLookupByLibrary.simpleMessage("الحارس"),
+    "goBack": MessageLookupByLibrary.simpleMessage("رجوع للخلف"),
+    "grossHours": MessageLookupByLibrary.simpleMessage("الساعات الإجمالية"),
+    "grossWage": MessageLookupByLibrary.simpleMessage("الأجر الإجمالي"),
+    "grossWageTitle": MessageLookupByLibrary.simpleMessage("الأجر الإجمالي"),
+    "guard": MessageLookupByLibrary.simpleMessage("الموظف"),
     "guardAttachDocument": MessageLookupByLibrary.simpleMessage(
-      "إرفاق وثيقة الحارس",
+      "إرفاق مستند للموظف",
     ),
+    "guardComplaint": MessageLookupByLibrary.simpleMessage("شكوى موظف"),
     "guardCreatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم إنشاء الحارس بنجاح",
+      "تم إنشاء الموظف بنجاح.",
     ),
     "guardDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم حذف الحارس بنجاح",
+      "تم حذف الموظف بنجاح.",
     ),
-    "guardDetails": MessageLookupByLibrary.simpleMessage("تفاصيل الحارس"),
-    "guardDocuments": MessageLookupByLibrary.simpleMessage("مستندات الحارس"),
-    "guardEntryTitle": MessageLookupByLibrary.simpleMessage("دخول الحارس"),
+    "guardDetails": MessageLookupByLibrary.simpleMessage("تفاصيل الموظف"),
+    "guardDocuments": MessageLookupByLibrary.simpleMessage("مستندات الموظفين"),
+    "guardEntryTitle": MessageLookupByLibrary.simpleMessage("إدخال الموظف "),
     "guardJoiningDate": MessageLookupByLibrary.simpleMessage(
-      "تاريخ الانضمام للحارس: ",
+      "تاريخ انضمام الموظف : ",
     ),
-    "guardJoiningDateIsAfterTodayDateDesc": m19,
-    "guardList": MessageLookupByLibrary.simpleMessage("قائمة الحراس"),
-    "guardListTitle": MessageLookupByLibrary.simpleMessage("قائمة الحراس"),
-    "guardName": m20,
-    "guardPayables": MessageLookupByLibrary.simpleMessage("مستحقات الحراسة"),
+    "guardJoiningDateIsAfterTodayDateDesc": m22,
+    "guardList": MessageLookupByLibrary.simpleMessage("قائمة الموظفين"),
+    "guardListTitle": MessageLookupByLibrary.simpleMessage("قائمة الموظفين"),
+    "guardName": m23,
+    "guardPayables": MessageLookupByLibrary.simpleMessage("مستحقات الموظفين"),
     "guardTonbePaid": MessageLookupByLibrary.simpleMessage(
-      "الحراسة يجب أن تدفع",
+      "الموظف  المستحق للدفع",
     ),
-    "guardType": MessageLookupByLibrary.simpleMessage("نوع الحارس"),
+    "guardType": MessageLookupByLibrary.simpleMessage("نوع الموظف"),
     "guardTypeCreatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم إنشاء نوع الحارس بنجاح",
+      "تم إنشاء نوع الموظف بنجاح",
     ),
     "guardTypeDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم حذف نوع الحارس بنجاح",
+      "تم حذف نوع الموظف بنجاح",
     ),
-    "guardTypeTitle": MessageLookupByLibrary.simpleMessage("نوع الحارس"),
+    "guardTypeList": MessageLookupByLibrary.simpleMessage(
+      "قائمة أنواع الموظفين",
+    ),
+    "guardTypeTitle": MessageLookupByLibrary.simpleMessage("نوع الموظف"),
     "guardTypeUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم تحديث نوع الحارس بنجاح",
+      "تم تحديث نوع الموظف بنجاح",
     ),
     "guardUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم تحديث الحارس بنجاح",
+      "تم تحديث بيانات الموظف بنجاح.",
     ),
-    "height": MessageLookupByLibrary.simpleMessage("الطول (بالسم)"),
-    "helpLegal": MessageLookupByLibrary.simpleMessage("مساعدة & قانوني"),
+    "height": MessageLookupByLibrary.simpleMessage("الطول (سم)"),
+    "helpLegal": MessageLookupByLibrary.simpleMessage("المساعدة والشروط"),
     "hintJoinDate": MessageLookupByLibrary.simpleMessage("أدخل تاريخ الانضمام"),
     "holidayDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم حذف الدور بنجاح",
+      "تم حذف الإجازة بنجاح",
     ),
     "holidayList": MessageLookupByLibrary.simpleMessage("قائمة العطلات"),
-    "holidaySetting": MessageLookupByLibrary.simpleMessage("إعداد العطلات"),
+    "holidaySetting": MessageLookupByLibrary.simpleMessage("إعدادات العطلات"),
     "holidaySuccess": MessageLookupByLibrary.simpleMessage(
       "تمت إضافة العطلة بنجاح",
     ),
     "holidayTitle": MessageLookupByLibrary.simpleMessage("عنوان العطلة"),
-    "holidays": MessageLookupByLibrary.simpleMessage("العطلات"),
-    "home": MessageLookupByLibrary.simpleMessage("الرئيسية"),
-    "hourlyWage": MessageLookupByLibrary.simpleMessage("أجرة الساعة"),
-    "hourlyWageDesc": MessageLookupByLibrary.simpleMessage("أجرة الساعة"),
+    "holidays": MessageLookupByLibrary.simpleMessage("الإجازات"),
+    "home": MessageLookupByLibrary.simpleMessage("الإعدادات"),
+    "hourlyWage": MessageLookupByLibrary.simpleMessage("أجر بالساعة"),
+    "hourlyWageDesc": MessageLookupByLibrary.simpleMessage("أجر الساعة"),
     "inActive": MessageLookupByLibrary.simpleMessage("غير نشط"),
     "inActiveThisGuard": MessageLookupByLibrary.simpleMessage(
-      "اجعل هذا الحارس غير نشط",
+      "تعطيل حساب هذا الموظف",
     ),
     "inActiveThisShift": MessageLookupByLibrary.simpleMessage(
-      "اجعل هذا الشفت غير نشط",
+      "تعطيل هذا الزام ",
     ),
     "inActiveThisSite": MessageLookupByLibrary.simpleMessage(
-      "اجعل هذا الموقع غير نشط",
+      "تعطيل هذا الموقع",
     ),
     "inActiveThisSupervisor": MessageLookupByLibrary.simpleMessage(
-      "اجعل هذا المشرف غير نشط",
+      "تعطيل هذا المشرف",
     ),
     "inactive": MessageLookupByLibrary.simpleMessage("غير نشط"),
-    "inactiveGuard": MessageLookupByLibrary.simpleMessage("الحارس غير نشط"),
+    "inactiveGuard": MessageLookupByLibrary.simpleMessage("موظف غير نشط"),
     "inactiveGuardTypeTitle": MessageLookupByLibrary.simpleMessage(
-      "نوع الحارس غير نشط",
+      "نوع الموظف غير النشط",
     ),
-    "inactiveRole": MessageLookupByLibrary.simpleMessage("الدور غير نشط"),
+    "inactiveRole": MessageLookupByLibrary.simpleMessage("امر عمل  غير نشط"),
     "inactiveRoleDesc": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد من جعل الدور غير نشط؟",
+      "هل أنت متأكد أنك تريد تعطيل  امر العمل هذا ؟",
     ),
-    "inactiveShift": MessageLookupByLibrary.simpleMessage("الشفت غير نشط"),
-    "inactiveSite": MessageLookupByLibrary.simpleMessage("الموقع غير نشط"),
-    "inactiveSupervisor": MessageLookupByLibrary.simpleMessage(
-      "المشرف غير نشط",
-    ),
-    "inprogress": MessageLookupByLibrary.simpleMessage("في تَقَدم"),
+    "inactiveShift": MessageLookupByLibrary.simpleMessage("زام غير نشطة"),
+    "inactiveSite": MessageLookupByLibrary.simpleMessage("موقع غير نشط"),
+    "inactiveSupervisor": MessageLookupByLibrary.simpleMessage("مشرف غير نشط"),
+    "inprogress": MessageLookupByLibrary.simpleMessage("قيد التنفيذ"),
     "instruction": MessageLookupByLibrary.simpleMessage("تعليمات"),
     "instructionCreatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم إنشاء التعليمات بنجاح",
+      "تم إنشاء التعليمات بنجاح.",
     ),
     "instructionDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم حذف التعليمات بنجاح",
@@ -837,37 +938,37 @@ class MessageLookup extends MessageLookupByLibrary {
       "تم تحديث التعليمات بنجاح",
     ),
     "internetErrorDescription": MessageLookupByLibrary.simpleMessage(
-      "يبدو إنك مو متصل بالإنترنت حالياً. تأكّد من اتصالك وجرب مرة ثانية.",
+      "لا يوجد اتصال بالنت. حاول مرة أخرى.",
     ),
     "internetErrorTitle": MessageLookupByLibrary.simpleMessage(
-      "!ما في اتصال بالإنترنت",
+      "لا يوجد إنترنت!",
     ),
     "january": MessageLookupByLibrary.simpleMessage("يناير"),
     "jobTitle": MessageLookupByLibrary.simpleMessage("المسمى الوظيفي"),
     "joinDate": MessageLookupByLibrary.simpleMessage("تاريخ الانضمام"),
     "july": MessageLookupByLibrary.simpleMessage("يوليو"),
-    "june": MessageLookupByLibrary.simpleMessage("يونيو"),
-    "language": MessageLookupByLibrary.simpleMessage("اللغة"),
-    "languagePreference": MessageLookupByLibrary.simpleMessage("تفضيل اللغة"),
+    "june": MessageLookupByLibrary.simpleMessage("يوليو "),
+    "language": MessageLookupByLibrary.simpleMessage("اللغة "),
+    "languagePreference": MessageLookupByLibrary.simpleMessage("تفضل اللغة"),
     "languageScreenTitle": MessageLookupByLibrary.simpleMessage("اللغة"),
     "lastLogin": MessageLookupByLibrary.simpleMessage("آخر تسجيل دخول"),
-    "lastName": MessageLookupByLibrary.simpleMessage("اسم العائلة"),
+    "lastName": MessageLookupByLibrary.simpleMessage("اسم العائلة "),
     "leave": MessageLookupByLibrary.simpleMessage("إجازة"),
-    "leaveApplied": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد من تسجيل الخروج؟",
-    ),
+    "leaveApplied": MessageLookupByLibrary.simpleMessage("تم تقديم الإجازة"),
     "leaveAppliedOnBehalf": MessageLookupByLibrary.simpleMessage(
-      "تقديم إجازة بالنيابة",
+      "تم تقديم الإجازة نيابة عنك",
     ),
     "leaveAppliedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم تقديم الإجازة بنجاح!",
+      "تم تقديم طلب الإجازة بنجاح!",
     ),
-    "leaveApproved": MessageLookupByLibrary.simpleMessage("تم تطبيق الإجازة"),
-    "leaveApprovedBy": m21,
-    "leaveAssigned": MessageLookupByLibrary.simpleMessage("إجازة مخصصة"),
+    "leaveApproved": MessageLookupByLibrary.simpleMessage(
+      "تمت الموافقة على الإجازة",
+    ),
+    "leaveApprovedBy": m24,
+    "leaveAssigned": MessageLookupByLibrary.simpleMessage("تم تعيين الإجازة"),
     "leaveBalance": MessageLookupByLibrary.simpleMessage("رصيد الإجازات"),
     "leaveBalanceAndHistory": MessageLookupByLibrary.simpleMessage(
-      "رصيد وسجل الإجازات",
+      "رصيد الإجازات والتاريخ",
     ),
     "leaveBalances": MessageLookupByLibrary.simpleMessage("رصيد الإجازات"),
     "leaveCancelledSuccessfully": MessageLookupByLibrary.simpleMessage(
@@ -879,195 +980,203 @@ class MessageLookup extends MessageLookupByLibrary {
     "leaveDocuments": MessageLookupByLibrary.simpleMessage("مستندات الإجازة"),
     "leaveHistory": MessageLookupByLibrary.simpleMessage("سجل الإجازات"),
     "leaveList": MessageLookupByLibrary.simpleMessage("قائمة الإجازات"),
-    "leaveOnYourBehalf": m22,
+    "leaveOnYourBehalf": m25,
     "leavePolicy": MessageLookupByLibrary.simpleMessage("سياسة الإجازات"),
     "leavePolicyAddSuccess": MessageLookupByLibrary.simpleMessage(
-      "تم تغيير سياسة الإجازة بنجاح",
+      "تم تغيير سياسة الإجازات بنجاح",
     ),
-    "leaveRejected": MessageLookupByLibrary.simpleMessage(
-      "تمت الموافقة على الإجازة",
-    ),
-    "leaveRejectedBy": m23,
-    "leaveRequest": MessageLookupByLibrary.simpleMessage("طلب الإجازة"),
+    "leaveRejected": MessageLookupByLibrary.simpleMessage("تم رفض الإجازة"),
+    "leaveRejectedBy": m26,
+    "leaveRequest": MessageLookupByLibrary.simpleMessage("طلب إجازة"),
     "leaveRequestCancelled": MessageLookupByLibrary.simpleMessage(
       "تم إلغاء طلب الإجازة",
     ),
     "leaveRequestRaised": MessageLookupByLibrary.simpleMessage(
-      "تم رفع طلب الإجازة",
+      "تم تقديم طلب الإجازة",
     ),
     "leaveRequestRejected": MessageLookupByLibrary.simpleMessage(
       "تم رفض طلب الإجازة",
     ),
-    "leaveRequestSubmitted": m24,
-    "leaveRequestedOn": m25,
-    "leaveSetting": MessageLookupByLibrary.simpleMessage("إعداد الإجازات"),
+    "leaveRequestSubmitted": m27,
+    "leaveRequestedOn": m28,
+    "leaveSetting": MessageLookupByLibrary.simpleMessage("إعدادات الإجازة"),
     "leaveSettingDescription": MessageLookupByLibrary.simpleMessage(
-      "تم تغيير إعداد الإجازة بنجاح",
+      "تم تعديل إعدادات الإجازة بنجاح",
     ),
-    "leaveStatus": MessageLookupByLibrary.simpleMessage("(الاسم)"),
-    "leaveSummary": MessageLookupByLibrary.simpleMessage("ملخص\nالإجازة"),
-    "leaveSummaryLabel": MessageLookupByLibrary.simpleMessage("ملخص الإجازة"),
+    "leaveStatus": MessageLookupByLibrary.simpleMessage("(اسم)"),
+    "leaveSummary": MessageLookupByLibrary.simpleMessage("ملخص \nالإجازات"),
+    "leaveSummaryLabel": MessageLookupByLibrary.simpleMessage("تاريخ الإجازة"),
     "leaveType": MessageLookupByLibrary.simpleMessage("نوع الإجازة"),
-    "leaveTypeBalance": m26,
+    "leaveTypeBalance": m29,
     "leaveTypeTitle": MessageLookupByLibrary.simpleMessage("نوع الإجازة"),
     "leaveTypes": MessageLookupByLibrary.simpleMessage("أنواع الإجازات"),
     "leaveUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم التحديث بنجاح!",
+      "تم تحديث الإجازة بنجاح",
     ),
-    "leaves": MessageLookupByLibrary.simpleMessage("إجازات"),
-    "legal": MessageLookupByLibrary.simpleMessage("قانوني"),
+    "leaves": MessageLookupByLibrary.simpleMessage("الإجازات"),
+    "legal": MessageLookupByLibrary.simpleMessage("الشروط والأحكام"),
     "legalData": MessageLookupByLibrary.simpleMessage("البيانات القانونية"),
-    "legalDataPlaceholder": m27,
-    "lightMode": MessageLookupByLibrary.simpleMessage("وضع الإضاءة"),
-    "list": MessageLookupByLibrary.simpleMessage("القائمة"),
+    "legalDataPlaceholder": m30,
+    "lightMode": MessageLookupByLibrary.simpleMessage("الوضع الفاتح"),
+    "list": MessageLookupByLibrary.simpleMessage("قائمة"),
     "listOfDates": MessageLookupByLibrary.simpleMessage("قائمة التواريخ"),
     "location": MessageLookupByLibrary.simpleMessage("الموقع"),
-    "locationRequired": MessageLookupByLibrary.simpleMessage("الموقع مطلوب"),
-    "log": MessageLookupByLibrary.simpleMessage("السجل"),
+    "locationRequired": MessageLookupByLibrary.simpleMessage("مطلوب الموقع"),
+    "log": MessageLookupByLibrary.simpleMessage("سجل"),
     "logAndMonitorVisitorCheckinsDigitallyKeepDetailedRecordsWith":
         MessageLookupByLibrary.simpleMessage(
-          "سجّل وراقب تسجيلات دخول الزوار رقميًا. احتفظ بسجلات مفصلة مع إمكانية الوصول الفوري والمساءلة.",
+          "سجّل ومراقبة وصول الزوار رقميًا. احتفظ بسجلات مفصلة مع وصول فوري ومحاسبة دقيقة.",
         ),
     "login": MessageLookupByLibrary.simpleMessage("تسجيل الدخول"),
     "logout": MessageLookupByLibrary.simpleMessage("تسجيل الخروج"),
     "logoutDesc": MessageLookupByLibrary.simpleMessage(
-      "هل أنت متأكد إنك تبي تسجّل خروج؟",
+      "هل أنت متأكد أنك تريد تسجيل الخروج؟",
     ),
     "logs": MessageLookupByLibrary.simpleMessage("السجلات"),
-    "lossOfPayDays": MessageLookupByLibrary.simpleMessage("أيام بدون راتب"),
-    "mainFeatures": MessageLookupByLibrary.simpleMessage(
-      "لا يمكنك تعديل الجداول الجارية أو الماضية.",
-    ),
+    "lossOfPayDays": MessageLookupByLibrary.simpleMessage("أيام خصم الراتب"),
+    "mainFeatures": MessageLookupByLibrary.simpleMessage("الميزات الرئيسية"),
     "male": MessageLookupByLibrary.simpleMessage("ذكر"),
     "managePayslips": MessageLookupByLibrary.simpleMessage(
-      "إدارة كشوف الرواتب",
+      "إدارة قسائم الرواتب",
     ),
     "manageYourWeeklySchedule": MessageLookupByLibrary.simpleMessage(
-      "إدارة جدولك الأسبوعي",
+      "قم بإدارة جدولك الأسبوعي",
     ),
     "manualAttendanceCreatedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم إنشاء الحضور اليدوي بنجاح",
     ),
+    "mapView": MessageLookupByLibrary.simpleMessage("عرض الخريطة"),
     "march": MessageLookupByLibrary.simpleMessage("مارس"),
-    "markOrNote": MessageLookupByLibrary.simpleMessage("ملاحظة أو علامة"),
-    "maximumMaxlengthCharactersOnlyAllowed": m28,
+    "markOrNote": MessageLookupByLibrary.simpleMessage("تحديد أو ملاحظة"),
+    "maximumMaxlengthCharactersOnlyAllowed": m31,
     "may": MessageLookupByLibrary.simpleMessage("مايو"),
     "minimum2CharacterRequired": MessageLookupByLibrary.simpleMessage(
-      "الحد الأدنى المطلوب هو حرفين",
+      "مطلوب حرفين على الأقل",
     ),
-    "minimumMinlengthCharactersRequired": m29,
+    "minimumMinlengthCharactersRequired": m32,
     "missing": MessageLookupByLibrary.simpleMessage("مفقود"),
-    "mobile": MessageLookupByLibrary.simpleMessage("الموبايل:"),
-    "mobileNumber": MessageLookupByLibrary.simpleMessage("رقم الموبايل"),
-    "moduleType": m30,
-    "mon": MessageLookupByLibrary.simpleMessage("الاثنين"),
-    "monday": MessageLookupByLibrary.simpleMessage("الاثنين"),
+    "mobile": MessageLookupByLibrary.simpleMessage("رقم الهاتف "),
+    "mobileNumber": MessageLookupByLibrary.simpleMessage("رقم الهاتف"),
+    "moduleType": m33,
+    "mon": MessageLookupByLibrary.simpleMessage("الأثنين"),
+    "monday": MessageLookupByLibrary.simpleMessage("الأثنين"),
     "month": MessageLookupByLibrary.simpleMessage("الشهر"),
     "monthlySalarySummary": MessageLookupByLibrary.simpleMessage(
       "ملخص الراتب الشهري",
     ),
     "morning": MessageLookupByLibrary.simpleMessage("صباح"),
-    "name": MessageLookupByLibrary.simpleMessage("الاسم"),
+    "name": MessageLookupByLibrary.simpleMessage("الأسم"),
     "netSalary": MessageLookupByLibrary.simpleMessage("صافي الراتب"),
-    "netSalaryData": m31,
-    "netWage": MessageLookupByLibrary.simpleMessage("صافي الراتب"),
-    "netWageTitle": MessageLookupByLibrary.simpleMessage("صافي الراتب"),
-    "night": MessageLookupByLibrary.simpleMessage("ليلة"),
+    "netSalaryData": m34,
+    "netWage": MessageLookupByLibrary.simpleMessage("صافي الأجر"),
+    "netWageTitle": MessageLookupByLibrary.simpleMessage("صافي الأجر"),
+    "newPasswordFieldHint": MessageLookupByLibrary.simpleMessage(
+      "أدخل كلمة المرور الجديدة...",
+    ),
+    "newPasswordFieldLabel": MessageLookupByLibrary.simpleMessage(
+      "كلمة المرور الجديدة",
+    ),
+    "night": MessageLookupByLibrary.simpleMessage("ليل"),
     "noAttendanceDataFoundForThisMonth": MessageLookupByLibrary.simpleMessage(
       "لا توجد بيانات حضور لهذا الشهر",
     ),
     "noAttendanceListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة الحضور!",
+      "لم يتم العثور على أي قائمة حضور!",
     ),
     "noBankBonusDetailsDesc": MessageLookupByLibrary.simpleMessage(
-      "الرجاء محاولة اختيار شهر أو سنة مختلفة",
+      "يرجى محاولة اختيار شهر أو سنة مختلفة",
     ),
     "noBankDetails": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على تفاصيل البنك للشهر والسنة المحددين",
+      "لم يتم العثور على بيانات بنكية للشهر والسنة المحددين",
     ),
     "noBankDetailsCaps": MessageLookupByLibrary.simpleMessage(
-      "لا توجد تفاصيل البنك!",
+      "لا توجد بيانات بنكية!",
     ),
     "noBonusDetails": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على تفاصيل المكافأة/الوقت الإضافي للشهر والسنة المحددين",
+      "لم يتم العثور على تفاصيل المكافأة أو العمل الإضافي للشهر والسنة المحددين",
     ),
     "noComplaintListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة الشكاوى!",
+      "لم يتم العثور على أي شكاوى!",
     ),
     "noComplaintListFoundDesc": MessageLookupByLibrary.simpleMessage(
-      "أنت تقوم بعمل رائع فعلاً.",
+      "أنت تقوم بعمل رائع حقًا.",
     ),
-    "noDataFound": MessageLookupByLibrary.simpleMessage("لا توجد بيانات"),
+    "noDataFound": MessageLookupByLibrary.simpleMessage(
+      "لم يتم العثور على بيانات",
+    ),
     "noGuardAvailable": MessageLookupByLibrary.simpleMessage(
-      "لا يوجد حارس متاح",
+      "لا يوجد موظف متاح",
     ),
     "noGuardTypeYet": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة أنواع الحراس!",
+      "لم يتم العثور على أي قائمة لأنواع الموظفين!",
+    ),
+    "noHistoryFound": MessageLookupByLibrary.simpleMessage(
+      "لم يتم العثور على سجل!",
     ),
     "noHolidayListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة العطلات!",
+      "لم يتم العثور على أي قائمة عطلات!",
     ),
     "noInstructionText": MessageLookupByLibrary.simpleMessage(
       "لم يتم العثور على قائمة التعليمات!",
     ),
     "noLabel": MessageLookupByLibrary.simpleMessage("لا"),
     "noLeaveHistoryFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على سجل الإجازات!",
+      "لم يتم العثور على أي سجل إجازات!",
     ),
     "noLeaveListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة الإجازات!",
+      "لم يتم العثور على أي قائمة إجازات!",
     ),
     "noListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة!",
+      "لم يتم العثور على أي قائمة!",
     ),
     "noLogsListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة السجلات!",
+      "لم يتم العثور على أي سجل!",
     ),
     "noMarkOrNoteListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة الملاحظات!",
+      "لم يتم العثور على أي قائمة علامات أو ملاحظات!",
     ),
     "noMonthlySalarySummaryFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على ملخص الراتب الشهري!",
+      "لم يتم العثور على أي ملخص راتب شهري!",
     ),
-    "noOfDays": MessageLookupByLibrary.simpleMessage("عدد الأيام"),
+    "noOfDays": MessageLookupByLibrary.simpleMessage("عدد اليوم/الأيام"),
     "noPaySlipFound": MessageLookupByLibrary.simpleMessage(
       "لم يتم العثور على قسيمة راتب",
     ),
     "noPayrollListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة الرواتب",
+      "لا توجد سجلات رواتب",
     ),
     "noPayslipsData": MessageLookupByLibrary.simpleMessage(
-      "لا توجد بيانات كشوف الرواتب",
+      "لا توجد بيانات لقسائم الرواتب",
     ),
     "noProcessPayroll": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على حراس للرواتب للشهر والسنة المحددين",
+      "لم يتم العثور على موظفين لكشوف الرواتب للشهر والسنة المحددين.",
     ),
     "noRoleListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة الأدوار!",
+      "لم يتم العثور على أي قائمة أوامر الأعمال !",
     ),
     "noSalaryData": MessageLookupByLibrary.simpleMessage(
-      "لا توجد بيانات الراتب",
+      "لا توجد بيانات رواتب",
     ),
     "noScheduleDesc": MessageLookupByLibrary.simpleMessage(
-      "أضف جدول باستخدام الزر أسفل اليمين",
+      "أضف جدولًا باستخدام الزر أسفل اليمين",
     ),
     "noScheduleFoundForToday": MessageLookupByLibrary.simpleMessage(
-      "لا توجد جدولة لليوم!",
+      "لم يتم العثور على أي جدول لليوم!",
     ),
     "noScheduleListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة الجداول!",
+      "لم يتم العثور على أي جدول زمني!",
     ),
     "noSchedulingAvailable": MessageLookupByLibrary.simpleMessage(
-      "لا يوجد جدولة متاحة",
+      "لا توجد جداول متاحة",
     ),
     "noShiftAvailableForThisSite": MessageLookupByLibrary.simpleMessage(
-      "لا يوجد شفت لهذا الموقع",
+      "لا توجد وردية متاحة لهذا الموقع",
     ),
     "noShiftListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة الشفتات!",
+      "لم يتم العثور على أي قائمة نوبات!",
     ),
     "noShiftingListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة الشفتات!",
+      "لا توجد زامات متاحة!",
     ),
     "noSiteAvailable": MessageLookupByLibrary.simpleMessage(
       "لا يوجد موقع متاح",
@@ -1076,19 +1185,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "لم يتم العثور على قائمة المواقع!",
     ),
     "noSupervisorDesc": MessageLookupByLibrary.simpleMessage(
-      "أضف مشرف باستخدام الزر أسفل اليمين",
+      "أضف مشرفًا باستخدام الزر أسفل اليمين",
     ),
     "noSupervisorListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة المشرفين!",
+      "لم يتم العثور على أي قائمة مشرفين!",
     ),
     "noTaskDetailsFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على تفاصيل المهمة!",
+      "لم يتم العثور على أي تفاصيل مهمة!",
     ),
     "noTaskListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة المهام!",
+      "لم يتم العثور على أي قائمة مهام!",
     ),
     "noTasksListFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة المهام!",
+      "لم يتم العثور على أي قائمة مهام!",
     ),
     "noTicketsCreatedYet": MessageLookupByLibrary.simpleMessage(
       "لم يتم إنشاء أي تذاكر بعد",
@@ -1097,22 +1206,22 @@ class MessageLookup extends MessageLookupByLibrary {
       "لم يتم العثور على أي تذاكر!",
     ),
     "noVisitorFound": MessageLookupByLibrary.simpleMessage(
-      "لم يتم العثور على قائمة الزوار!",
+      "لم يتم العثور على أي قائمة زوار!",
     ),
-    "notAvailable": MessageLookupByLibrary.simpleMessage("غير متوفر"),
+    "notAvailable": MessageLookupByLibrary.simpleMessage("غير متاح"),
     "note": MessageLookupByLibrary.simpleMessage("ملاحظة"),
     "noteAddedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تمت إضافة الملاحظة بنجاح",
     ),
     "noteDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم حذف الشفت بنجاح",
+      "تم حذف الملاحظة بنجاح",
     ),
     "notePleaseTapOnSosButtonToCancelEmergencyAlert":
         MessageLookupByLibrary.simpleMessage(
-          "ملاحظة: الرجاء الضغط على زر SOS لإلغاء تنبيه الطوارئ.",
+          "ملاحظة: يرجى الضغط على زر SOS لإلغاء تنبيه الطوارئ.",
         ),
-    "noteTitle": MessageLookupByLibrary.simpleMessage("ملاحظة:"),
-    "noteToApprover": MessageLookupByLibrary.simpleMessage("ملاحظة للموافق"),
+    "noteTitle": MessageLookupByLibrary.simpleMessage("ملاحظة :"),
+    "noteToApprover": MessageLookupByLibrary.simpleMessage("ملاحظة للمُعتمد"),
     "noteUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم تحديث الملاحظة بنجاح",
     ),
@@ -1124,68 +1233,67 @@ class MessageLookup extends MessageLookupByLibrary {
       "الإشعارات",
     ),
     "notificationReadSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تمت قراءة الإشعار بنجاح",
+      "تم قراءة الإشعار بنجاح",
     ),
-    "notificationScreenTitle": MessageLookupByLibrary.simpleMessage(
-      "الإشعارات",
-    ),
+    "notificationScreenTitle": MessageLookupByLibrary.simpleMessage("إشعار"),
     "november": MessageLookupByLibrary.simpleMessage("نوفمبر"),
-    "october": MessageLookupByLibrary.simpleMessage("أكتوبر"),
-    "ok": MessageLookupByLibrary.simpleMessage("نعم"),
-    "openAgain": MessageLookupByLibrary.simpleMessage("إعادة الفتح"),
-    "openLink": MessageLookupByLibrary.simpleMessage("فتح الرابط"),
-    "openSettings": MessageLookupByLibrary.simpleMessage("فتح الإعدادات"),
+    "october": MessageLookupByLibrary.simpleMessage("نوفمبر"),
+    "ok": MessageLookupByLibrary.simpleMessage("حسنًا"),
+    "openAgain": MessageLookupByLibrary.simpleMessage("افتح مرة أخرى"),
+    "openLink": MessageLookupByLibrary.simpleMessage("افتح الرابط"),
+    "openSettings": MessageLookupByLibrary.simpleMessage("افتح الإعدادات"),
     "openSettingsButtonLabel": MessageLookupByLibrary.simpleMessage(
-      "فتح الإعدادات",
+      "افتح الإعدادات",
     ),
-    "other": MessageLookupByLibrary.simpleMessage("آخر"),
+    "other": MessageLookupByLibrary.simpleMessage("أخرى"),
     "otpVerificationScreenDescriptionEmail":
         MessageLookupByLibrary.simpleMessage(
-          "رسلنا لك قبل شوي رمز من 6 أرقام على بريدك",
+          "تم إرسال رمز التحقق المكون من 6 أرقام إلى بريدك الإلكتروني",
         ),
     "otpVerificationScreenDescriptionMobile":
         MessageLookupByLibrary.simpleMessage(
-          "رسلنا لك قبل شوي رمز من 6 أرقام على رقم موبايلك",
+          "تم إرسال رمز التحقق المكون من 6 أرقام إلى هاتفك",
         ),
     "otpVerificationScreenTitle": MessageLookupByLibrary.simpleMessage(
-      "التحقق من الرمز",
+      "رمز التحقق",
     ),
     "otpVerifiedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم التحقق من الرمز بنجاح",
+      "تم التحقق من رمز التحقق بنجاح",
     ),
-    "outMissing": MessageLookupByLibrary.simpleMessage("الخروج مفقود"),
+    "outMissing": MessageLookupByLibrary.simpleMessage("تسجيل الخروج مفقود"),
     "overTimeWage": MessageLookupByLibrary.simpleMessage("أجر العمل الإضافي"),
     "overTimeWageTitle": MessageLookupByLibrary.simpleMessage(
-      "أجرة العمل الإضافي (مضاعف أجر الساعة للعمل الإضافي، مثال: 1.5 يعني 150%)",
+      "أجر العمل الإضافي (معامل أجر الساعة للعمل الإضافي، مثال: 1.5 يعني 150%)",
     ),
-    "overtime": MessageLookupByLibrary.simpleMessage("عمل إضافي"),
+    "overtime": MessageLookupByLibrary.simpleMessage("العمل الإضافي"),
     "overtimeAmount": MessageLookupByLibrary.simpleMessage(
       "مبلغ العمل الإضافي",
     ),
     "overtimeHours": MessageLookupByLibrary.simpleMessage(
       "ساعات العمل الإضافي",
     ),
-    "overtimeMin": m32,
+    "overtimeMin": m35,
     "overtimeMinutes": MessageLookupByLibrary.simpleMessage(
       "دقائق العمل الإضافي",
     ),
     "overtimeWage": MessageLookupByLibrary.simpleMessage("أجر العمل الإضافي"),
-    "overtimeWages": m33,
-    "paid": m34,
+    "overtimeWages": m36,
+    "paid": m37,
     "paidLeave": MessageLookupByLibrary.simpleMessage("إجازة مدفوعة"),
     "paidLeavePolicy": MessageLookupByLibrary.simpleMessage(
       "سياسة الإجازة المدفوعة",
     ),
+    "passportNumber": MessageLookupByLibrary.simpleMessage("رقم جواز السفر"),
     "password": MessageLookupByLibrary.simpleMessage("كلمة المرور"),
     "passwordCannotBeEmpty": MessageLookupByLibrary.simpleMessage(
-      "لا يمكن أن تكون كلمة المرور فارغة",
+      "لا يمكن ترك كلمة المرور فارغة",
     ),
     "passwordFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل كلمة المرور…",
     ),
     "passwordFieldLabel": MessageLookupByLibrary.simpleMessage("كلمة المرور"),
     "passwordMustBeAtLeast6Characters": MessageLookupByLibrary.simpleMessage(
-      "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل",
+      "يجب أن تكون كلمة المرور 6 أحرف على الأقل",
     ),
     "patrolling": MessageLookupByLibrary.simpleMessage("الدوريات"),
     "paySlip": MessageLookupByLibrary.simpleMessage("قسيمة الراتب"),
@@ -1201,72 +1309,73 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "payslip": MessageLookupByLibrary.simpleMessage("قسيمة الراتب"),
     "payslipReleased": MessageLookupByLibrary.simpleMessage(
-      "تم إصدار شهادة الراتب",
+      "تم إصدار قسيمة الراتب",
     ),
     "payslipWillBeAvailableOnceTheSalaryIsReleased":
         MessageLookupByLibrary.simpleMessage(
-          "ستكون شهادة الراتب متاحة بمجرد إصدار الراتب",
+          "ستكون قسيمة الراتب متاحة بمجرد صرف الراتب.",
         ),
-    "payslips": MessageLookupByLibrary.simpleMessage("قسائم الراتب"),
-    "payslipsFor": MessageLookupByLibrary.simpleMessage("قسائم الراتب لـ"),
+    "payslips": MessageLookupByLibrary.simpleMessage("قسائم الرواتب"),
+    "payslipsFor": MessageLookupByLibrary.simpleMessage("قسائم الرواتب لـ"),
     "pending": MessageLookupByLibrary.simpleMessage("قيد الانتظار"),
-    "perDay": m35,
-    "permissionDeniedDescription": m36,
-    "permissionDeniedModalTitle": MessageLookupByLibrary.simpleMessage(
-      "تم رفض الصلاحية",
-    ),
-    "permissionPermanentlyDeniedDescription": m37,
+    "perDay": m38,
+    "permissionDeniedDescription": m39,
+    "permissionDeniedModalTitle": MessageLookupByLibrary.simpleMessage("مرفوض"),
+    "permissionPermanentlyDeniedDescription": m40,
     "personalDetails": MessageLookupByLibrary.simpleMessage("البيانات الشخصية"),
     "phoneNumber": MessageLookupByLibrary.simpleMessage("رقم الهاتف"),
     "photosPermissionLabel": MessageLookupByLibrary.simpleMessage("الصور"),
     "pleaseActiveRoleToDelete": MessageLookupByLibrary.simpleMessage(
-      "الرجاء تفعيل الدور للحذف",
+      "يرجى تفعيل امر العمل  لحذفه",
     ),
     "pleaseActiveSiteToDelete": MessageLookupByLibrary.simpleMessage(
-      "من فضلك قم بتفعيل الموقع لحذفه.",
+      "يرجى تفعيل الموقع قبل الحذف",
     ),
     "pleaseAddGuardType": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إضافة نوع الحارس",
+      "الرجاء إضافة نوع الموظف",
     ),
     "pleaseAddNotes": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إضافة الملاحظات",
+      "يرجى إضافة الملاحظات",
     ),
     "pleaseAddTicketsUsingTheTopRightButton":
         MessageLookupByLibrary.simpleMessage(
-          "الرجاء إضافة تذاكر باستخدام الزر أعلى اليمين!",
+          "يرجى إضافة التذاكر باستخدام الزر أعلى اليمين!",
         ),
     "pleaseAddTitle": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إضافة العنوان",
+      "الرجاء إدخال العنوان",
+    ),
+    "pleaseCaptureYourSelfieFirst": MessageLookupByLibrary.simpleMessage(
+      "يُرجى التقاط صورة سيلفي أولاً.",
     ),
     "pleaseEnableLocationServicesInSettings":
         MessageLookupByLibrary.simpleMessage(
-          "يرجى تفعيل خدمات الموقع في الإعدادات.",
+          "يرجى تفعيل خدمات الموقع في الإعدادات",
         ),
     "pleaseEnableLocationServicesOrGrantPermissionInAppSettings":
         MessageLookupByLibrary.simpleMessage(
-          "الرجاء تفعيل خدمات الموقع أو منح الإذن في إعدادات التطبيق.",
+          "يرجى تفعيل خدمات الموقع أو منح الإذن في إعدادات التطبيق.",
         ),
     "pleaseEnterAValidEmail": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال بريد إلكتروني صالح",
+      "يرجى إدخال بريد إلكتروني صالح",
     ),
     "pleaseEnterAValidInput": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال إدخال صالح.",
+      "يرجى إدخال قيمة صحيحة.",
     ),
     "pleaseEnterAValueLessThanTheMaximumNumberOf":
         MessageLookupByLibrary.simpleMessage(
-          "الرجاء إدخال قيمة أقل من الحد الأقصى لعدد الأيام في السنة (على سبيل المثال، 1-365 للسنة العادية، و1-366 للسنة الكبيسة).",
+          "يرجى إدخال قيمة أقل من الحد الأقصى لعدد أيام السنة (مثال: 1-365 للسنة العادية، 1-366 للسنة الكبيسة).",
         ),
     "pleaseEnterAccountHolderName": MessageLookupByLibrary.simpleMessage(
       "الرجاء إدخال اسم صاحب الحساب",
     ),
     "pleaseEnterAccountNumber": MessageLookupByLibrary.simpleMessage(
-      "الرجاء رقم الحساب",
+      "يرجى إدخال رقم الحساب",
     ),
     "pleaseEnterAddress": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال العنوان",
+      "يرجى إدخال العنوان",
     ),
     "pleaseEnterAttendanceDays": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال أيام الحضور",
+      "يرجى إدخال أيام الحضور",
     ),
     "pleaseEnterBankAccountNumber": MessageLookupByLibrary.simpleMessage(
       "الرجاء إدخال رقم الحساب البنكي",
@@ -1278,25 +1387,25 @@ class MessageLookup extends MessageLookupByLibrary {
       "الرجاء إدخال الراتب الأساسي",
     ),
     "pleaseEnterBonus": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال المكافأة",
+      "يرجى إدخال المكافأة",
     ),
     "pleaseEnterCompanyName": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال اسم الشركة",
+      "يرجى إدخال اسم الشركة",
     ),
     "pleaseEnterDescription": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال الوصف",
+      "يرجى إدخال المواصفات ",
     ),
     "pleaseEnterEmailAddress": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال البريد الإلكتروني",
+      "يرجي ادخال البريد الالكتروني",
     ),
     "pleaseEnterEmergencyNote": MessageLookupByLibrary.simpleMessage(
       "الرجاء إدخال ملاحظة الطوارئ",
     ),
     "pleaseEnterFirstName": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال الاسم الأول",
+      "يرجى إدخال اسم الأول",
     ),
     "pleaseEnterFullName": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال الاسم الكامل",
+      "يرجى إدخال الاسم الكامل",
     ),
     "pleaseEnterGrossWage": MessageLookupByLibrary.simpleMessage(
       "الرجاء إدخال الراتب الإجمالي",
@@ -1305,31 +1414,31 @@ class MessageLookup extends MessageLookupByLibrary {
       "الرجاء إدخال أجر الساعة",
     ),
     "pleaseEnterLastName": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال اسم العائلة",
+      "يرجى إدخال اسم العائلة",
     ),
     "pleaseEnterLeaveDay": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال يوم الإجازة",
+      "يرجى إدخال يوم الإجازة",
     ),
     "pleaseEnterMessageHere": MessageLookupByLibrary.simpleMessage(
       "الرجاء إدخال الرسالة هنا",
     ),
     "pleaseEnterMobileNumber": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال رقم الموبايل",
+      "يرجى إدخال رقم الهاتف",
     ),
     "pleaseEnterNetWage": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال صافي الراتب",
+      "الرجاء إدخال صافي الأجر",
     ),
     "pleaseEnterNotes": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال الملاحظات",
+      "يرجى إدخال الملاحظات",
     ),
     "pleaseEnterOvertimeMinutes": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال دقائق العمل الإضافي",
+      "يرجى إدخال دقائق العمل الإضافي",
     ),
     "pleaseEnterOvertimeWage": MessageLookupByLibrary.simpleMessage(
       "الرجاء إدخال أجر العمل الإضافي",
     ),
     "pleaseEnterPassword": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال كلمة المرور",
+      "يرجي إدخال الرقم السري ",
     ),
     "pleaseEnterPolicy": MessageLookupByLibrary.simpleMessage(
       "الرجاء إدخال السياسة",
@@ -1338,231 +1447,263 @@ class MessageLookup extends MessageLookupByLibrary {
       "الرجاء إدخال اسم الدور",
     ),
     "pleaseEnterSiteEmailAddress": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال بريد الموقع",
+      "الرجاء إدخال بريد الموقع الإلكتروني",
     ),
     "pleaseEnterSiteMobileNumber": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال رقم موبايل الموقع",
+      "يرجى إدخال رقم الهاتف المحمول للموقع",
     ),
     "pleaseEnterSiteName": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال اسم الموقع",
+      "يرجى إدخال اسم الموقع",
     ),
     "pleaseEnterSwiftCode": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال كود SWIFT",
+      "الرجاء إدخال رمز ايبان ",
     ),
     "pleaseEnterTaskDescription": MessageLookupByLibrary.simpleMessage(
       "الرجاء إدخال وصف المهمة",
     ),
     "pleaseEnterTheInstructions": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال التعليمات (10 أحرف على الأقل)",
+      "يرجى إدخال التعليمات (10 أحرف على الأقل)",
     ),
     "pleaseEnterTicketTitle": MessageLookupByLibrary.simpleMessage(
       "الرجاء إدخال عنوان التذكرة",
     ),
     "pleaseEnterTitle": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال العنوان",
+      "يرجى إدخال العنوان",
     ),
     "pleaseEnterTotalEffectiveHours": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال إجمالي الساعات الفعّالة",
+      "يرجى إدخال إجمالي الساعات الفعالة",
     ),
     "pleaseEnterTotalGrossTime": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال إجمالي الوقت الإجمالي",
+      "يرجى إدخال إجمالي الوقت الإجمالي",
     ),
     "pleaseEnterTotalHolidays": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال إجمالي العطلات",
+      "يرجى إدخال إجمالي الإجازات الرسمية",
     ),
     "pleaseEnterTotalLeave": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال إجمالي الإجازات",
+      "يرجى إدخال إجمالي الإجازات",
     ),
     "pleaseEnterTotalPresentDays": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال إجمالي أيام الحضور",
+      "يرجى إدخال إجمالي الأيام الحاضرة",
     ),
     "pleaseEnterTotalWorkingDays": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال إجمالي أيام العمل",
+      "يرجى إدخال إجمالي أيام العمل",
     ),
     "pleaseEnterValidDay": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال يوم صالح",
+      "يرجى إدخال يوم صالح",
     ),
     "pleaseEnterYourMobileNumberYouWillReceiveA6digit":
         MessageLookupByLibrary.simpleMessage(
-          "الرجاء إدخال رقم الموبايل. راح تستلم رمز مكوّن من 6 أرقام عبر SMS.",
+          "يرجى إدخال رقم هاتفك. ستصلك رسالة تحتوي على رمز تحقق مكون من 6 أرقام.",
         ),
     "pleaseEnterYourReply": MessageLookupByLibrary.simpleMessage(
       "الرجاء إدخال ردك",
     ),
-    "pleaseEnterYourTitle": m38,
+    "pleaseEnterYourTitle": m41,
     "pleaseEnterZipcode": MessageLookupByLibrary.simpleMessage(
-      "الرجاء إدخال الرمز البريدي",
+      "يرجى إدخال الرمز البريدي",
     ),
     "pleaseFirstSelectCheckInDate": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار تاريخ تسجيل الدخول أولاً.",
+      "يرجى اختيار تاريخ تسجيل الوصول أولاً.",
     ),
     "pleaseFirstSelectCheckOutDate": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار تاريخ تسجيل الخروج أولاً.",
+      "يرجى اختيار تاريخ تسجيل المغادرة أولاً.",
     ),
     "pleaseRetryAfterSomeTime": MessageLookupByLibrary.simpleMessage(
-      "الرجاء المحاولة لاحقاً",
+      "يرجى المحاولة لاحقًا",
     ),
     "pleaseScheduleYourAssignmentBeforeAddingAVisitor":
         MessageLookupByLibrary.simpleMessage(
-          "الرجاء جدولة مهمتك قبل إضافة الزائر.",
+          "يرجى جدولة مهمتك قبل إضافة الزائر.",
         ),
     "pleaseSelectCity": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار المدينة",
+      "يرجى اختيار المدينة",
     ),
     "pleaseSelectCountry": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار الدولة",
+      "يرجى اختيار الدولة",
     ),
     "pleaseSelectCountryFirst": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار الدولة أولاً",
+      "يرجى اختيار الدولة أولاً",
     ),
     "pleaseSelectDate": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار التاريخ",
+      "يرجى اختيار التاريخ",
     ),
     "pleaseSelectFromDateFirst": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار من التاريخ أولاً",
+      "يرجى اختيار تاريخ البداية أولاً",
     ),
     "pleaseSelectInstruction": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار التعليمات",
+      "يرجى اختيار التعليمات",
     ),
     "pleaseSelectLocation": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار الموقع",
+      "يرجى اختيار الموقع",
     ),
     "pleaseSelectPurpose": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار السبب",
+      "يرجى اختيار الغرض",
     ),
     "pleaseSelectPurposeOfVisit": MessageLookupByLibrary.simpleMessage(
-      "الرجاء تحديد غرض الزيارة",
+      "يرجى اختيار غرض الزيارة",
     ),
     "pleaseSelectSite": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار الموقع",
+      "يرجى اختيار الموقع",
     ),
     "pleaseSelectSiteFirst": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار الموقع أولاً",
+      "يرجى اختيار الموقع أولاً",
     ),
     "pleaseSelectStartDateFirst": MessageLookupByLibrary.simpleMessage(
       "الرجاء اختيار تاريخ البداية أولاً",
     ),
     "pleaseSelectState": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار الولاية",
+      "يرجى اختيار المحافظة / الولاية",
     ),
     "pleaseSelectStateFirst": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار الولاية أولاً",
+      "يرجى اختيار المحافظة / الولاية أولاً",
     ),
     "pleaseSelectTaskStatus": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار حالة المهمة",
+      "يرجى اختيار حالة المهمة",
     ),
     "pleaseSelectTaskType": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار نوع المهمة",
+      "يرجى اختيار نوع المهمة",
     ),
-    "pleaseSelectTime": m39,
+    "pleaseSelectTime": m42,
+    "pleaseSelectTimezone": MessageLookupByLibrary.simpleMessage(
+      "يُرجى اختيار المنطقة الزمنية",
+    ),
     "pleaseSelectVehicleType": MessageLookupByLibrary.simpleMessage(
-      "الرجاء اختيار نوع المركبة",
+      "يرجى اختيار نوع المركبة",
     ),
     "pleaseTryAgainLater": MessageLookupByLibrary.simpleMessage(
-      "من فضلك حاول مرة أخرى لاحقًا!",
+      "يرجى المحاولة مرة أخرى لاحقًا!",
     ),
-    "presentDayWage": m40,
-    "presentDays": m41,
-    "presentDaysWage": MessageLookupByLibrary.simpleMessage("أجر أيام الحضور"),
-    "presentdaysWage": MessageLookupByLibrary.simpleMessage("أجر أيام الحضور"),
+    "presentDayWage": m43,
+    "presentDays": m44,
+    "presentDaysWage": MessageLookupByLibrary.simpleMessage(
+      "أجر الأيام الحاضرة",
+    ),
+    "presentdaysWage": MessageLookupByLibrary.simpleMessage(
+      "أجر الأيام الحاضرة",
+    ),
     "privacyPolicy": MessageLookupByLibrary.simpleMessage("سياسة الخصوصية"),
-    "processPayroll": MessageLookupByLibrary.simpleMessage("عملية الرواتب"),
+    "processPayroll": MessageLookupByLibrary.simpleMessage("معالجة الرواتب"),
     "profileImageUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم تحديث صورة الملف الشخصي بنجاح!",
     ),
-    "purpose": MessageLookupByLibrary.simpleMessage("الغرض:"),
-    "purposeOfVisit": MessageLookupByLibrary.simpleMessage("سبب الزيارة"),
-    "raisedAComplaint": m42,
-    "readAllLabel": MessageLookupByLibrary.simpleMessage("اقرأ الكل"),
+    "purpose": MessageLookupByLibrary.simpleMessage("الغرض"),
+    "purposeOfVisit": MessageLookupByLibrary.simpleMessage("الغرض من الزيارة"),
+    "qrScanError": MessageLookupByLibrary.simpleMessage(
+      "رمز QR غير صالح. يرجى المحاولة مرة أخرى.",
+    ),
+    "qrScanHint": MessageLookupByLibrary.simpleMessage(
+      "ضع رمز الاستجابة السريعة للموقع داخل الإطار.",
+    ),
+    "qrScanSuccess": MessageLookupByLibrary.simpleMessage(
+      "تم تسجيل الدخول بنجاح!",
+    ),
+    "qrScanTitle": MessageLookupByLibrary.simpleMessage(
+      "امسح رمز QR الخاص بالموقع",
+    ),
+    "raisedAComplaint": m45,
+    "readAllLabel": MessageLookupByLibrary.simpleMessage("قراءة الكل"),
     "readLess": MessageLookupByLibrary.simpleMessage("اقرأ أقل"),
     "readMore": MessageLookupByLibrary.simpleMessage("اقرأ المزيد"),
     "readallValue": MessageLookupByLibrary.simpleMessage("اقرأ الكل"),
     "reason": MessageLookupByLibrary.simpleMessage("السبب"),
-    "reasonRejection": m43,
+    "reasonRejection": m46,
     "reject": MessageLookupByLibrary.simpleMessage("رفض"),
     "rejectLeave": MessageLookupByLibrary.simpleMessage("رفض الإجازة"),
     "rejectReason": MessageLookupByLibrary.simpleMessage("سبب الرفض"),
     "rejectReasonCannotBeEmpty": MessageLookupByLibrary.simpleMessage(
-      "سبب الرفض لا يمكن أن يكون فارغاً!",
+      "لا يمكن أن يكون سبب الرفض فارغًا!",
     ),
-    "rejected": MessageLookupByLibrary.simpleMessage("غير مقبول"),
+    "rejected": MessageLookupByLibrary.simpleMessage("مرفوض"),
     "rejectionReason": MessageLookupByLibrary.simpleMessage("سبب الرفض"),
-    "rejectionReasonDetail": m44,
+    "rejectionReasonDetail": m47,
     "releasePayslips": MessageLookupByLibrary.simpleMessage(
-      "إصدار كشوف الرواتب",
+      "إصدار قسائم الرواتب",
     ),
     "releaseSalary": MessageLookupByLibrary.simpleMessage("صرف الراتب"),
     "reply": MessageLookupByLibrary.simpleMessage("رد"),
-    "replyAttachments": m45,
-    "report": MessageLookupByLibrary.simpleMessage("التقرير"),
+    "replyAdded": MessageLookupByLibrary.simpleMessage("تمت إضافة الرد"),
+    "replyAndStatusChanged": MessageLookupByLibrary.simpleMessage(
+      "تم الرد وتغيير الحالة",
+    ),
+    "replyAttachments": m48,
+    "report": MessageLookupByLibrary.simpleMessage("تقرير"),
     "reportsTitle": MessageLookupByLibrary.simpleMessage("التقارير"),
     "resendCodeLink": MessageLookupByLibrary.simpleMessage("إعادة إرسال الرمز"),
     "resendIn": MessageLookupByLibrary.simpleMessage("إعادة الإرسال خلال"),
-    "resendTimer": m46,
+    "resendTimer": m49,
     "resetPasswordDesc": MessageLookupByLibrary.simpleMessage(
-      "لازم تكون كلمة مرورك جديدة وما استخدمتها من قبل.",
+      "يجب أن تكون كلمة المرور الجديدة مختلفة عن كلمات المرور السابقة.",
     ),
     "resetPasswordScreenTitle": MessageLookupByLibrary.simpleMessage(
       "إنشاء كلمة مرور جديدة",
     ),
     "resetPasswordSuccessDescription": MessageLookupByLibrary.simpleMessage(
-      "تم تحديث كلمة مرورك بأمان، تقدر الآن تستخدمها لتسجيل الدخول.",
+      "تم تحديث كلمة المرور بنجاح، يمكنك الآن استخدام كلمة المرور الجديدة لتسجيل الدخول.",
     ),
     "resetPasswordSuccessTitle": MessageLookupByLibrary.simpleMessage(
       "تم إعادة تعيين كلمة المرور بنجاح",
     ),
-    "responded": MessageLookupByLibrary.simpleMessage("استجاب"),
+    "responded": MessageLookupByLibrary.simpleMessage("تم الرد"),
     "reviewAllEmployees": MessageLookupByLibrary.simpleMessage(
       "مراجعة جميع الموظفين",
     ),
     "role": MessageLookupByLibrary.simpleMessage("الدور"),
     "roleCreatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم إنشاء الدور بنجاح",
+      "تم إنشاء امر العمل  بنجاح",
     ),
     "roleDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم حذف الموقع بنجاح",
+      "تم حذف الدور بنجاح",
     ),
-    "roleList": MessageLookupByLibrary.simpleMessage("قائمة الأدوار"),
-    "roleName": MessageLookupByLibrary.simpleMessage("اسم الدور"),
-    "rolePermission": MessageLookupByLibrary.simpleMessage("الدور والصلاحيات"),
+    "roleList": MessageLookupByLibrary.simpleMessage("قائمة أوامر الأعمال"),
+    "roleName": MessageLookupByLibrary.simpleMessage("اسم أوامر الأعمال"),
+    "rolePermission": MessageLookupByLibrary.simpleMessage(
+      "أوامر الأعمال  والصلاحيات",
+    ),
     "roleUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم تحديث الدور بنجاح",
+      "تم تحديث امرالعمل  بنجاح",
     ),
     "salaryDetails": MessageLookupByLibrary.simpleMessage("تفاصيل الراتب"),
     "salarySlipNotFound": MessageLookupByLibrary.simpleMessage(
       "لم يتم العثور على قسيمة الراتب.",
     ),
     "salarySummary": MessageLookupByLibrary.simpleMessage("ملخص الراتب"),
-    "sat": MessageLookupByLibrary.simpleMessage("السبت"),
-    "saturday": MessageLookupByLibrary.simpleMessage("السبت"),
+    "sat": MessageLookupByLibrary.simpleMessage("السبت "),
+    "saturday": MessageLookupByLibrary.simpleMessage("السبت "),
     "save": MessageLookupByLibrary.simpleMessage("حفظ"),
-    "saveAvailability": MessageLookupByLibrary.simpleMessage("حفظ التوافر"),
+    "saveAvailability": MessageLookupByLibrary.simpleMessage(
+      "حفظ حالة التوافر",
+    ),
     "saveChanges": MessageLookupByLibrary.simpleMessage("حفظ التغييرات"),
-    "schedule": MessageLookupByLibrary.simpleMessage("الجدول"),
+    "scanQr": MessageLookupByLibrary.simpleMessage("امسح رمز QR"),
+    "schedule": MessageLookupByLibrary.simpleMessage("الجدول الزمني"),
     "scheduleCreatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم إنشاء الجدول بنجاح",
+      "تم إنشاء الجدول الزمني بنجاح",
     ),
-    "scheduleList": MessageLookupByLibrary.simpleMessage("قائمة الجداول"),
+    "scheduleList": MessageLookupByLibrary.simpleMessage(
+      "قائمة الجداول الزمنية",
+    ),
     "scheduleUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم تحديث الجدول بنجاح",
+      "تم تحديث الجدول الزمني بنجاح",
     ),
-    "schedulingAssigned": m47,
-    "schedulingCreated": MessageLookupByLibrary.simpleMessage("تم رفض الإجازة"),
+    "schedulingAssigned": m50,
+    "schedulingCreated": MessageLookupByLibrary.simpleMessage(
+      "تم إنشاء الجدول",
+    ),
     "search": MessageLookupByLibrary.simpleMessage("بحث"),
     "searchCountryByNameOrCode": MessageLookupByLibrary.simpleMessage(
-      "ابحث عن الدولة بالاسم أو الكود",
+      "ابحث عن الدولة بالاسم أو الرمز",
     ),
     "searchHere": MessageLookupByLibrary.simpleMessage("ابحث هنا"),
-    "searchLocation": MessageLookupByLibrary.simpleMessage("بحث عن الموقع"),
+    "searchLocation": MessageLookupByLibrary.simpleMessage("ابحث عن الموقع"),
     "secondHalf": MessageLookupByLibrary.simpleMessage("النصف الثاني"),
-    "secureEveryEntry": MessageLookupByLibrary.simpleMessage("تأمين كل دخول"),
+    "secureEveryEntry": MessageLookupByLibrary.simpleMessage("أمّن كل دخول"),
     "securingTheWorldDigitally": MessageLookupByLibrary.simpleMessage(
-      "نأمن العالم رقمياً",
+      "نؤمن العالم رقميًا",
     ),
-    "securityGuard": MessageLookupByLibrary.simpleMessage("حارس أمن"),
+    "securityGuard": MessageLookupByLibrary.simpleMessage("موظف أمن"),
     "select": MessageLookupByLibrary.simpleMessage("اختر"),
     "selectAllPermission": MessageLookupByLibrary.simpleMessage(
-      "تحديد جميع الصلاحيات",
+      "تحديد كل الأذونات",
     ),
     "selectCheckinDate": MessageLookupByLibrary.simpleMessage(
       "اختر تاريخ تسجيل الدخول",
@@ -1572,66 +1713,87 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "selectDate": MessageLookupByLibrary.simpleMessage("اختر التاريخ"),
     "selectDutyType": MessageLookupByLibrary.simpleMessage("اختر نوع المهمة"),
-    "selectFromDate": MessageLookupByLibrary.simpleMessage("اختر من التاريخ"),
-    "selectGender": MessageLookupByLibrary.simpleMessage("اختر الجنس"),
-    "selectGuard": MessageLookupByLibrary.simpleMessage("اختر الحارس"),
-    "selectGuardFirst": MessageLookupByLibrary.simpleMessage(
-      "اختر الحارس أولاً",
+    "selectFromDate": MessageLookupByLibrary.simpleMessage(
+      "اختر تاريخ البداية",
     ),
-    "selectGuardType": MessageLookupByLibrary.simpleMessage("اختر نوع الحارس"),
+    "selectGender": MessageLookupByLibrary.simpleMessage("اختر الجنس"),
+    "selectGuard": MessageLookupByLibrary.simpleMessage("اختر الموظف"),
+    "selectGuardFirst": MessageLookupByLibrary.simpleMessage(
+      "اختر الموظف أولاً",
+    ),
+    "selectGuardType": MessageLookupByLibrary.simpleMessage("اختر نوع الموظف"),
     "selectLeaveType": MessageLookupByLibrary.simpleMessage("اختر نوع الإجازة"),
     "selectLocation": MessageLookupByLibrary.simpleMessage("اختر الموقع"),
     "selectMonth": MessageLookupByLibrary.simpleMessage("اختر الشهر"),
     "selectRole": MessageLookupByLibrary.simpleMessage("اختر الدور"),
-    "selectScheduling": MessageLookupByLibrary.simpleMessage("اختر الجدولة"),
-    "selectShift": MessageLookupByLibrary.simpleMessage("اختر الشفت"),
+    "selectScheduling": MessageLookupByLibrary.simpleMessage("اختر الجدول"),
+    "selectShift": MessageLookupByLibrary.simpleMessage("اختر الزام "),
     "selectSite": MessageLookupByLibrary.simpleMessage("اختر الموقع"),
-    "selectStatus": MessageLookupByLibrary.simpleMessage("حدد الحالة"),
+    "selectStatus": MessageLookupByLibrary.simpleMessage("اختر الحالة"),
     "selectTime": MessageLookupByLibrary.simpleMessage("اختر الوقت"),
-    "selectToDate": MessageLookupByLibrary.simpleMessage("اختر إلى التاريخ"),
+    "selectToDate": MessageLookupByLibrary.simpleMessage("اختر تاريخ النهاية"),
+    "selectWeekOff": MessageLookupByLibrary.simpleMessage("اختيار أسبوع إجازة"),
+    "selectWeekOffDays": MessageLookupByLibrary.simpleMessage(
+      "اختر أيام العطلة الأسبوعية",
+    ),
     "selectYear": MessageLookupByLibrary.simpleMessage("اختر السنة"),
     "selectedSlots": MessageLookupByLibrary.simpleMessage("الأوقات المختارة"),
+    "selfieDescription": MessageLookupByLibrary.simpleMessage(
+      "التقط صورة سيلفي مباشرةً من الموقع المُخصَّص.",
+    ),
+    "selfieVerification": MessageLookupByLibrary.simpleMessage(
+      "التحقق عبر صورة السيلفي",
+    ),
+    "selfieVerificationNotSubmittedWithin15MinutesMarkedAsNoncompliance":
+        MessageLookupByLibrary.simpleMessage(
+          "لم يتم تقديم التحقق عبر صورة السيلفي خلال 15 دقيقة. تم تصنيفه كحالة عدم امتثال.",
+        ),
+    "selfieVerificationSubmittedSuccessfully":
+        MessageLookupByLibrary.simpleMessage(
+          "تم تقديم التحقق عبر صورة السيلفي بنجاح.",
+        ),
     "sendPayslipsByEmail": MessageLookupByLibrary.simpleMessage(
-      "إرسال كشوف المرتبات عبر البريد الإلكتروني",
+      "إرسال قسائم الرواتب عبر البريد الإلكتروني",
     ),
-    "september": MessageLookupByLibrary.simpleMessage("سبتمبر"),
+    "september": MessageLookupByLibrary.simpleMessage("أكتوبر"),
     "serverErrorDescription": MessageLookupByLibrary.simpleMessage(
-      "نواجه حالياً مشاكل في الخادم، ونعذر منك على الإزعاج. الرجاء المحاولة بعد كم دقيقة.",
+      "هناك مشكلة في النظام ، حاول مرة أخرى بعد قليل.",
     ),
-    "serverErrorTitle": MessageLookupByLibrary.simpleMessage("!صار في خطأ"),
+    "serverErrorTitle": MessageLookupByLibrary.simpleMessage("حدث خطأ!"),
     "setting": MessageLookupByLibrary.simpleMessage("الإعدادات"),
     "settingUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم تحديث الإعداد بنجاح",
+      "تم تحديث الإعدادات بنجاح",
     ),
-    "settings": MessageLookupByLibrary.simpleMessage("الإعدادات"),
-    "shift": MessageLookupByLibrary.simpleMessage("الشفت"),
+    "settings": MessageLookupByLibrary.simpleMessage("الاعدادات"),
+    "shift": MessageLookupByLibrary.simpleMessage("الزام "),
     "shiftDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم حذف المشرف بنجاح",
+      "تم حذف الزام بنجاح",
     ),
-    "shiftDetails": MessageLookupByLibrary.simpleMessage("تفاصيل الشفت"),
-    "shiftName": MessageLookupByLibrary.simpleMessage("اسم الشفت"),
-    "shifting": MessageLookupByLibrary.simpleMessage("تبديل المناوبات"),
+    "shiftDetails": MessageLookupByLibrary.simpleMessage("تفاصيل الزام"),
+    "shiftName": MessageLookupByLibrary.simpleMessage("اسم الزام"),
+    "shifting": MessageLookupByLibrary.simpleMessage("تبديل الزامات "),
     "shiftingCreatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم إنشاء الشفت بنجاح",
+      "تم إنشاء الزام بنجاح",
     ),
-    "shiftingList": MessageLookupByLibrary.simpleMessage("قائمة الشفتات"),
+    "shiftingList": MessageLookupByLibrary.simpleMessage("قائمة الزامات "),
     "shiftingUpdateSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم تحديث الشفت بنجاح",
+      "تم تحديث الزام بنجاح",
     ),
     "showVisitorListDesc": MessageLookupByLibrary.simpleMessage(
-      "اعرض قائمة الزوار عند إضافة بيانات زائر من قبل الحارس",
+      "عرض قائمة الزوار عند قيام الموظف بإضافة بيانات الزائر.",
     ),
     "signInDesc": MessageLookupByLibrary.simpleMessage(
       "سجّل دخولك للوصول لحسابك",
     ),
     "site": MessageLookupByLibrary.simpleMessage("الموقع"),
+    "siteComplaint": MessageLookupByLibrary.simpleMessage("شكوى بشأن الموقع"),
     "siteCreatedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم إنشاء الموقع بنجاح",
     ),
     "siteDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم حذف الجدول بنجاح",
+      "تم حذف الموقع بنجاح",
     ),
-    "siteDetails": MessageLookupByLibrary.simpleMessage("تفاصيل الموقع"),
+    "siteDetails": MessageLookupByLibrary.simpleMessage("تفاصيل الموقع "),
     "siteEditedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم تعديل الموقع بنجاح",
     ),
@@ -1640,70 +1802,77 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "siteList": MessageLookupByLibrary.simpleMessage("قائمة المواقع"),
     "siteMobileNumber": MessageLookupByLibrary.simpleMessage(
-      "رقم موبايل الموقع",
+      "رقم هاتف  الموقع",
     ),
     "siteName": MessageLookupByLibrary.simpleMessage("اسم الموقع"),
     "sitesManagement": MessageLookupByLibrary.simpleMessage("إدارة المواقع"),
-    "skip": MessageLookupByLibrary.simpleMessage("تخطّي"),
+    "skip": MessageLookupByLibrary.simpleMessage("تخطي"),
     "sorryYouDontHavePermissionToViewTheDashboard":
-        MessageLookupByLibrary.simpleMessage("تم حذف الشكوى بنجاح"),
+        MessageLookupByLibrary.simpleMessage(
+          "عذرًا، ليس لديك إذن لعرض لوحة التحكم.",
+        ),
     "sorryYouDontHavePermissionToViewTheInstruction":
         MessageLookupByLibrary.simpleMessage(
-          "عذراً، ليس لديك الإذن لعرض قائمة التعليمات.",
+          "عذرًا، ليس لديك إذن لعرض التعليمات.",
         ),
     "sorryYouDontHavePermissionToViewTheInstructionList":
-        MessageLookupByLibrary.simpleMessage("أنت تقوم بعمل رائع فعلاً."),
-    "sos": MessageLookupByLibrary.simpleMessage("استغاثة"),
-    "sosAlertAddress": m48,
+        MessageLookupByLibrary.simpleMessage(
+          "عذرًا، ليس لديك إذن لعرض قائمة التعليمات..",
+        ),
+    "sos": MessageLookupByLibrary.simpleMessage("طوارئ"),
+    "sosAlertAddress": m51,
     "sosAlertDesc": MessageLookupByLibrary.simpleMessage(
-      "تم إرسال تنبيه SOS بنجاح",
+      "تم إرسال تنبيه الطوارئ بنجاح",
     ),
     "sosAlertMessage": MessageLookupByLibrary.simpleMessage(
-      "لإرسال تنبيه SOS، تأكد من تسجيل الدخول أولاً.",
+      "لإرسال تنبيه الطوارئ، يرجى التأكد من تسجيل الحضور أولاً.",
     ),
     "sosAlertTriggered": MessageLookupByLibrary.simpleMessage(
-      "تم تفعيل تنبيه SOS",
+      "تم تفعيل تنبيه الطوارئ",
     ),
     "sosInfoDesc": MessageLookupByLibrary.simpleMessage(
-      "اضغط على زر SOS أو هز الجهاز ثلاث مرات في حالة الطوارئ. عند الضغط على الزر، سيتم إرسال رسالة SOS مع رابط موقعك الحالي على خرائط Google عبر رسالة SMS وإشعار.",
+      "اضغط على زر الطوارئ (SOS) أو هز الجهاز ثلاث مرات في حالة الطوارئ. عند الضغط على الزر، سيتم إرسال رسالة SOS مع رابط موقعك الحالي على خرائط Google كرسالة نصية وإشعار.",
     ),
-    "sosLabel": MessageLookupByLibrary.simpleMessage("SOS"),
-    "sosNotification": MessageLookupByLibrary.simpleMessage("إشعار استغاثة"),
+    "sosLabel": MessageLookupByLibrary.simpleMessage("طوارئ"),
+    "sosNotification": MessageLookupByLibrary.simpleMessage("إشعار الطوارئ"),
     "startDate": MessageLookupByLibrary.simpleMessage("تاريخ البداية"),
     "startDateCannotBeAfterEndDate": MessageLookupByLibrary.simpleMessage(
-      "تاريخ البداية لا يمكن أن يكون بعد تاريخ الانتهاء",
+      "لا يمكن أن يكون تاريخ البداية بعد تاريخ الانتهاء",
     ),
-    "startDateTitle": MessageLookupByLibrary.simpleMessage("تاريخ البدء:"),
-    "state": MessageLookupByLibrary.simpleMessage("الولاية"),
-    "stateList": MessageLookupByLibrary.simpleMessage("قائمة الولايات"),
+    "startDateTitle": MessageLookupByLibrary.simpleMessage("تاريخ البدء :"),
+    "state": MessageLookupByLibrary.simpleMessage("المحافظة / ولاية  "),
+    "stateList": MessageLookupByLibrary.simpleMessage(
+      "قائمة المحافظات / الولايات",
+    ),
     "status": MessageLookupByLibrary.simpleMessage("الحالة"),
-    "statusTitle": MessageLookupByLibrary.simpleMessage("الحالة:"),
+    "statusChanged": MessageLookupByLibrary.simpleMessage("تم تغيير الحالة"),
+    "statusChangedFromFromStatusToToStatus": m52,
+    "statusTitle": MessageLookupByLibrary.simpleMessage("الحالة :"),
     "stayConnectedOrganizedAndInControlWithPowerfulToolsDesigned":
         MessageLookupByLibrary.simpleMessage(
-          "ابق على اتصال، منظمًا، ومتحكمًا باستخدام أدوات قوية مصممة لموظفي الأمن اليوم.",
+          "ابق متصلاً ومنظماً ومسؤولاً مع أدوات قوية مصممة لأفراد الأمن في العصر الحديث.",
         ),
     "storagePermissionLabel": MessageLookupByLibrary.simpleMessage("التخزين"),
-    "street": MessageLookupByLibrary.simpleMessage("الشارع"),
-    "subAdmin": MessageLookupByLibrary.simpleMessage("مسؤول فرعي"),
+    "street": MessageLookupByLibrary.simpleMessage("الشارع "),
+    "subAdmin": MessageLookupByLibrary.simpleMessage("المسؤول الفرعي"),
     "submit": MessageLookupByLibrary.simpleMessage("إرسال"),
-    "success": MessageLookupByLibrary.simpleMessage("نجاح"),
+    "submitVerification": MessageLookupByLibrary.simpleMessage("إرسال التحقق"),
+    "success": MessageLookupByLibrary.simpleMessage("تم بنجاح"),
     "successfullyResentCode": MessageLookupByLibrary.simpleMessage(
-      "تم إرسال الرمز بنجاح!",
+      "تم إعادة إرسال الرمز بنجاح!",
     ),
     "successfullyUpdatedData": MessageLookupByLibrary.simpleMessage(
       "تم تحديث البيانات بنجاح",
     ),
-    "summary": MessageLookupByLibrary.simpleMessage("الملخص"),
-    "sun": MessageLookupByLibrary.simpleMessage("شمس"),
+    "summary": MessageLookupByLibrary.simpleMessage("ملخص"),
+    "sun": MessageLookupByLibrary.simpleMessage("الأحد"),
     "sunday": MessageLookupByLibrary.simpleMessage("الأحد"),
-    "supervisor": MessageLookupByLibrary.simpleMessage(
-      "عذراً، ليس لديك الإذن لعرض لوحة المعلومات.",
-    ),
+    "supervisor": MessageLookupByLibrary.simpleMessage("مشرف"),
     "supervisorCreatedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم إنشاء المشرف بنجاح",
     ),
     "supervisorDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم حذف المهمة بنجاح",
+      "تم حذف المشرف بنجاح",
     ),
     "supervisorList": MessageLookupByLibrary.simpleMessage("قائمة المشرفين"),
     "supervisorUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
@@ -1711,9 +1880,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "supervisorsList": MessageLookupByLibrary.simpleMessage("قائمة المشرفين"),
     "support": MessageLookupByLibrary.simpleMessage("الدعم"),
-    "supportTicket": MessageLookupByLibrary.simpleMessage("تذكرة الدعم"),
+    "supportTicket": MessageLookupByLibrary.simpleMessage("تذكرة دعم"),
     "supportTicketChat": MessageLookupByLibrary.simpleMessage(
-      "محادثة تذكرة الدعم",
+      "دردشة تذكرة الدعم",
     ),
     "supportTicketClose": MessageLookupByLibrary.simpleMessage(
       "إغلاق تذكرة الدعم",
@@ -1721,16 +1890,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "supportTicketClosed": MessageLookupByLibrary.simpleMessage(
       "تم إغلاق تذكرة الدعم",
     ),
-    "supportTicketCreated": m49,
-    "supportTicketHasBeenClosed": m50,
-    "swift": m51,
-    "swiftCode": MessageLookupByLibrary.simpleMessage("كود SWIFT"),
-    "task": MessageLookupByLibrary.simpleMessage("المهمة"),
+    "supportTicketCreated": m53,
+    "supportTicketHasBeenClosed": m54,
+    "swift": m55,
+    "swiftCode": MessageLookupByLibrary.simpleMessage("كود الايبان "),
+    "tapToCaptureSelfie": MessageLookupByLibrary.simpleMessage(
+      "انقر لالتقاط صورة سيلفي",
+    ),
+    "task": MessageLookupByLibrary.simpleMessage("مهمة"),
     "taskCreatedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم إنشاء المهمة بنجاح",
     ),
     "taskDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم حذف المهمة بنجاح.",
+      "تم حذف المهمة بنجاح",
     ),
     "taskDetailDeleteSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم حذف تفاصيل المهمة بنجاح",
@@ -1747,8 +1919,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "taskTitleDesc": MessageLookupByLibrary.simpleMessage("أدخل عنوان المهمة"),
     "taskType": MessageLookupByLibrary.simpleMessage("نوع المهمة"),
-    "taskTypeTitle": MessageLookupByLibrary.simpleMessage("نوع المهمة:"),
-    "taskUpdatedByUser": m52,
+    "taskTypeTitle": MessageLookupByLibrary.simpleMessage("نوع المهمة :"),
+    "taskUpdatedByUser": m56,
     "taskUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم تحديث المهمة بنجاح",
     ),
@@ -1759,146 +1931,156 @@ class MessageLookup extends MessageLookupByLibrary {
     "termsAndConditions": MessageLookupByLibrary.simpleMessage(
       "الشروط والأحكام",
     ),
-    "theGuardWasDeletedAfterCompletingJustStatedDataDeletedDayOfMonthOf": m53,
+    "theGuardWasDeletedAfterCompletingJustStatedDataDeletedDayOfMonthOf": m57,
     "thePayslipForThisMonthIsNotAvailable":
-        MessageLookupByLibrary.simpleMessage(
-          "شهادة الراتب لهذا الشهر غير متوفرة.",
-        ),
+        MessageLookupByLibrary.simpleMessage("قسيمة راتب هذا الشهر غير متوفرة"),
     "theUserIsNotCurrentlyJoined": MessageLookupByLibrary.simpleMessage(
       "المستخدم لم ينضم بعد.",
     ),
     "thirtyDays": MessageLookupByLibrary.simpleMessage("30 يومًا"),
     "thisCountryHasNoState": MessageLookupByLibrary.simpleMessage(
-      "هذه الدولة ليس لها ولاية",
+      "لا توجد ولاية لهذه الدولة",
     ),
-    "thisGuardHasNotJoinedYetSoNoSalaryData": m54,
+    "thisGuardHasNotJoinedYetSoNoSalaryData": m58,
     "thisGuardJoinedRecentlySoNoSalaryDataIsAvailable":
         MessageLookupByLibrary.simpleMessage(
-          "انضم هذا الحارس مؤخرًا، لذا لا تتوفر بيانات الراتب.",
+          "انضم هذا الموظف مؤخرًا، لذلك لا توجد بيانات راتب متاحة",
         ),
     "thisStateHasNoCity": MessageLookupByLibrary.simpleMessage(
-      "هذه الولاية ليس لها مدينة",
+      "لا توجد مدينة لهذه الولاية",
     ),
     "thisUserHasNotLoggedInThroughTheApp": MessageLookupByLibrary.simpleMessage(
-      "هذا المستخدم لم يسجل الدخول عبر التطبيق.",
+      "لم يقم هذا المستخدم بتسجيل الدخول عبر التطبيق.",
     ),
-    "thu": MessageLookupByLibrary.simpleMessage("يوم الخميس"),
-    "thursday": MessageLookupByLibrary.simpleMessage("يوم الخميس"),
+    "thu": MessageLookupByLibrary.simpleMessage("الخميس "),
+    "thursday": MessageLookupByLibrary.simpleMessage("الخميس "),
     "ticketTitle": MessageLookupByLibrary.simpleMessage("عنوان التذكرة"),
+    "timeLeft": MessageLookupByLibrary.simpleMessage("الوقت المتبقي"),
     "timeLogs": MessageLookupByLibrary.simpleMessage("سجلات الوقت"),
     "timeoutErrorMessage": MessageLookupByLibrary.simpleMessage(
-      "!انتهى وقت الطلب، الرجاء المحاولة مرة ثانية",
+      "انتهت المهلة، حاول مرة أخرى.",
+    ),
+    "timezone": MessageLookupByLibrary.simpleMessage("المنطقة الزمنية"),
+    "timezoneList": MessageLookupByLibrary.simpleMessage(
+      "قائمة المناطق الزمنية",
     ),
     "title": MessageLookupByLibrary.simpleMessage("العنوان"),
     "toChangeTaskStatusPleaseEnsureYouHaveCheckedIn":
         MessageLookupByLibrary.simpleMessage(
-          "لتغيير حالة المهمة، يرجى التأكد من تسجيل الدخول أولاً.",
+          "لتغيير حالة المهمة، يرجى التأكد من تسجيل الحضور أولاً",
         ),
-    "toDate": MessageLookupByLibrary.simpleMessage("إلى التاريخ"),
-    "toPayguard": MessageLookupByLibrary.simpleMessage("للدفع (الحراسة)"),
-    "toTime": MessageLookupByLibrary.simpleMessage("للتوقيت"),
+    "toDate": MessageLookupByLibrary.simpleMessage("إلى تاريخ"),
+    "toPayguard": MessageLookupByLibrary.simpleMessage("إلى\nالدفع (للموظف)"),
+    "toTime": MessageLookupByLibrary.simpleMessage("إلى الساعة"),
     "toTimeMustBeLaterThanFromTime": MessageLookupByLibrary.simpleMessage(
-      "تاريخ النهاية يجب أن يكون بعد تاريخ البداية",
+      "يجب أن يكون وقت النهاية لاحقًا على وقت البداية.",
     ),
-    "todate": MessageLookupByLibrary.simpleMessage("تاريخ الانتهاء"),
-    "today": MessageLookupByLibrary.simpleMessage("اليوم"),
-    "todayGuards": MessageLookupByLibrary.simpleMessage("الحراس اليوم"),
+    "todate": MessageLookupByLibrary.simpleMessage("إلى التاريخ"),
+    "today": MessageLookupByLibrary.simpleMessage("اليوم "),
+    "todayGuards": MessageLookupByLibrary.simpleMessage("الموظفون اليوم"),
     "todaySchedule": MessageLookupByLibrary.simpleMessage("جدول اليوم"),
     "todaySites": MessageLookupByLibrary.simpleMessage("مواقع اليوم"),
     "todayTotalShift": MessageLookupByLibrary.simpleMessage(
-      "إجمالي شفت اليوم:",
+      "إجمالي زامات  اليوم",
     ),
-    "total": m55,
+    "total": m59,
     "totalDays": MessageLookupByLibrary.simpleMessage("إجمالي الأيام"),
-    "totalDaysData": m56,
-    "totalDaysLeaveRequestSubmitted": m57,
+    "totalDaysData": m60,
+    "totalDaysLeaveRequestSubmitted": m61,
     "totalEffectiveHours": MessageLookupByLibrary.simpleMessage(
-      "إجمالي الساعات الفعّالة",
+      "إجمالي الساعات الفعالة",
     ),
     "totalGrossTime": MessageLookupByLibrary.simpleMessage(
       "إجمالي الوقت الإجمالي",
     ),
-    "totalGuards": MessageLookupByLibrary.simpleMessage("إجمالي الحراس"),
-    "totalHolidays": MessageLookupByLibrary.simpleMessage("إجمالي العطلات"),
+    "totalGuards": MessageLookupByLibrary.simpleMessage("إجمالي الموظفين"),
+    "totalHolidays": MessageLookupByLibrary.simpleMessage(
+      "إجمالي الإجازات الرسمية",
+    ),
     "totalHours": MessageLookupByLibrary.simpleMessage("إجمالي الساعات"),
     "totalLeave": MessageLookupByLibrary.simpleMessage("إجمالي الإجازات"),
     "totalPresentDays": MessageLookupByLibrary.simpleMessage(
-      "إجمالي أيام الحضور",
+      "إجمالي الأيام الحاضرة",
     ),
     "totalSites": MessageLookupByLibrary.simpleMessage("إجمالي المواقع"),
     "totalWorkingDays": MessageLookupByLibrary.simpleMessage(
       "إجمالي أيام العمل",
     ),
     "trackManageYourDuty": MessageLookupByLibrary.simpleMessage(
-      "تتبع وإدارة واجباتك",
+      "تتبع وإدارة مهامك",
     ),
     "transactionInvoiceDownloaded": MessageLookupByLibrary.simpleMessage(
       "تم تنزيل فاتورة المعاملة.",
     ),
     "tryAgainButtonLabel": MessageLookupByLibrary.simpleMessage(
-      "حاول مرة ثانية",
+      "حاول مرة اخري ",
     ),
-    "tue": MessageLookupByLibrary.simpleMessage("يوم الثلاثاء"),
-    "tuesday": MessageLookupByLibrary.simpleMessage("يوم الثلاثاء"),
-    "typeSomething": MessageLookupByLibrary.simpleMessage("اكتب شيئاً.."),
+    "tue": MessageLookupByLibrary.simpleMessage("الثلاثاء "),
+    "tuesday": MessageLookupByLibrary.simpleMessage("الثلاثاء "),
+    "typeSomething": MessageLookupByLibrary.simpleMessage("اكتب شيئًا.."),
+    "unableToSubmitSelfiePleaseRetry": MessageLookupByLibrary.simpleMessage(
+      "تعذّر إرسال صورة السيلفي. يُرجى المحاولة مرة أخرى.",
+    ),
     "unavailableSlots": MessageLookupByLibrary.simpleMessage(
       "الأوقات غير المتاحة",
     ),
     "underMaintenanceDescription": MessageLookupByLibrary.simpleMessage(
-      "منصّتنا حالياً تحت الصيانة لتحسين تجربتك. بنرجع لك قريب — شاكرين صبرك!",
+      "المنصة تحت الصيانة. سنعود قريبًا، شكرًا لصبرك!",
     ),
     "underMaintenanceTitle": MessageLookupByLibrary.simpleMessage(
-      "نحسّن الخدمة عشانك!",
+      "نعمل على تحسين التطبيق لك!",
     ),
     "unknownErrorDescription": MessageLookupByLibrary.simpleMessage(
-      "يبدو إننا واجهنا خطأ. لا تشيل هم، راح نصلحه بأقرب وقت. نشوفك بعد لحظة.",
+      "يبدو أن هناك خطأ. لا تقلق، سنقوم بإصلاحه قريبًا.",
     ),
-    "unknownErrorTitle": MessageLookupByLibrary.simpleMessage("!صار في خطأ"),
+    "unknownErrorTitle": MessageLookupByLibrary.simpleMessage("حدث خطأ!"),
     "unknownLocation": MessageLookupByLibrary.simpleMessage("موقع غير معروف"),
-    "unpaid": m58,
+    "unpaid": m62,
     "unpaidLeave": MessageLookupByLibrary.simpleMessage("إجازة غير مدفوعة"),
     "unpaidLeaveCut": MessageLookupByLibrary.simpleMessage(
-      "خصم الإجازة غير المدفوعة",
+      "خصم الإجازات غير المدفوعة",
     ),
     "unpaidLeavePolicy": MessageLookupByLibrary.simpleMessage(
       "سياسة الإجازة غير المدفوعة",
     ),
     "update": MessageLookupByLibrary.simpleMessage("تحديث"),
     "updateAvailableDescription": MessageLookupByLibrary.simpleMessage(
-      "أضفنا ميزات كثيرة وصلّحنا أخطاء عشان تكون تجربتك أسهل.",
+      "أضفنا ميزات جديدة وأصلحنا بعض الأخطاء لتجربة أفضل.",
     ),
-    "updateAvailableTitle": m59,
+    "updateAvailableTitle": m63,
     "updateComplaint": MessageLookupByLibrary.simpleMessage("تحديث الشكوى"),
-    "updateGuardType": MessageLookupByLibrary.simpleMessage("تعديل نوع الحارس"),
+    "updateGuardType": MessageLookupByLibrary.simpleMessage("تعديل نوع الموظف"),
     "updateLaterButtonLabel": MessageLookupByLibrary.simpleMessage(
-      "التحديث لاحقاً",
+      "يرجي التحديث لاحقا ",
     ),
-    "updateNowButtonLabel": MessageLookupByLibrary.simpleMessage("حدّث الآن"),
+    "updateNowButtonLabel": MessageLookupByLibrary.simpleMessage(
+      "يرجي التحديث الان",
+    ),
     "updateReleaseSalary": MessageLookupByLibrary.simpleMessage(
       "تحديث وصرف الراتب",
     ),
-    "updateSchedule": MessageLookupByLibrary.simpleMessage("تعديل الجدول"),
+    "updateSchedule": MessageLookupByLibrary.simpleMessage(
+      "تعديل الجدول الزمني",
+    ),
     "updateStatus": MessageLookupByLibrary.simpleMessage("تحديث الحالة"),
     "updateTask": MessageLookupByLibrary.simpleMessage("تحديث المهمة"),
     "updateVisitorEntry": MessageLookupByLibrary.simpleMessage(
       "تعديل دخول الزائر",
     ),
     "updated": MessageLookupByLibrary.simpleMessage("تم التحديث"),
-    "uploadDocuments": MessageLookupByLibrary.simpleMessage("تحميل المستندات"),
-    "uploadFile": MessageLookupByLibrary.simpleMessage("تحميل ملف"),
-    "uploadFileText": MessageLookupByLibrary.simpleMessage("تحميل ملف"),
+    "uploadDocuments": MessageLookupByLibrary.simpleMessage("رفع المستندات"),
+    "uploadFile": MessageLookupByLibrary.simpleMessage("رفع ملف"),
+    "uploadFileText": MessageLookupByLibrary.simpleMessage("رفع ملف"),
     "uploadPdfJpegPngJpgWebpMp4MovOrMkv": MessageLookupByLibrary.simpleMessage(
-      "تحميل PDF، JPEG، PNG، JPG، WEBP، MP4، MOV أو MKV فقط",
+      "يرجى رفع الملفات بصيغة PDF، JPEG، PNG، JPG، WEBP، MP4، MOV أو MKV فقط.",
     ),
     "uploadedDocuments": MessageLookupByLibrary.simpleMessage(
       "المستندات المرفوعة",
     ),
-    "usd": MessageLookupByLibrary.simpleMessage("دولار أمريكي(\$)"),
-    "userProfile": MessageLookupByLibrary.simpleMessage(
-      "الملف الشخصي للمستخدم",
-    ),
+    "usd": MessageLookupByLibrary.simpleMessage("دينار كويتي  "),
+    "userProfile": MessageLookupByLibrary.simpleMessage("ملف المستخدم"),
     "userRole": MessageLookupByLibrary.simpleMessage("دور المستخدم"),
-    "vehicleNo": MessageLookupByLibrary.simpleMessage("رقم المركبة:"),
+    "vehicleNo": MessageLookupByLibrary.simpleMessage("رقم المركبة"),
     "vehicleNumber": MessageLookupByLibrary.simpleMessage("رقم المركبة"),
     "vehicleType": MessageLookupByLibrary.simpleMessage("نوع المركبة"),
     "verified": MessageLookupByLibrary.simpleMessage("تم التحقق"),
@@ -1908,56 +2090,73 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "viewInfo": MessageLookupByLibrary.simpleMessage("عرض المعلومات"),
     "viewPaymentHistory": MessageLookupByLibrary.simpleMessage(
-      "عرض سجل الدفعات",
+      "عرض سجل المدفوعات",
     ),
     "viewYourLeaveBalancesAndHistory": MessageLookupByLibrary.simpleMessage(
-      "عرض أرصدة وسجل إجازاتك",
+      "اعرض أرصدة الإجازات وتاريخها",
     ),
     "visitorDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "تم حذف الزائر بنجاح",
     ),
     "visitorEntrySuccess": MessageLookupByLibrary.simpleMessage(
-      "تمت إضافة الزائر بنجاح",
+      "تم إضافة الزائر بنجاح",
     ),
-    "visitorEntryTitle": MessageLookupByLibrary.simpleMessage("دخول الزوار"),
+    "visitorEntryTitle": MessageLookupByLibrary.simpleMessage("إدخال الزائر"),
     "visitorLog": MessageLookupByLibrary.simpleMessage("سجل الزوار"),
     "visitorScreenTitle": MessageLookupByLibrary.simpleMessage("قائمة الزوار"),
     "visitorUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
-      "تم تحديث الزائر بنجاح",
+      "تم تحديث بيانات الزائر بنجاح",
     ),
     "visitornlog": MessageLookupByLibrary.simpleMessage("سجل الزوار"),
-    "wed": MessageLookupByLibrary.simpleMessage("الأربعاء"),
-    "wednesday": MessageLookupByLibrary.simpleMessage("الأربعاء"),
+    "wed": MessageLookupByLibrary.simpleMessage("الأربعاء "),
+    "wednesday": MessageLookupByLibrary.simpleMessage("الأربعاء "),
+    "weekOff": MessageLookupByLibrary.simpleMessage("أسبوع إجازة"),
     "weekly": MessageLookupByLibrary.simpleMessage("أسبوعي"),
-    "weeklySchedule": MessageLookupByLibrary.simpleMessage("الجدول الأسبوعي"),
-    "weight": MessageLookupByLibrary.simpleMessage("الوزن (بالكغ)"),
+    "weeklySchedule": MessageLookupByLibrary.simpleMessage(
+      "الجدول الزمني الأسبوعي",
+    ),
+    "weight": MessageLookupByLibrary.simpleMessage("الوزن (كغ)"),
     "welcome": MessageLookupByLibrary.simpleMessage("مرحباً،"),
     "whoopsThisInformationIsNotAvailableForAMoment":
-        MessageLookupByLibrary.simpleMessage("…هالمعلومة مو متوفرة حالياً"),
-    "workLocation": MessageLookupByLibrary.simpleMessage("موقع العمل"),
+        MessageLookupByLibrary.simpleMessage(
+          "عذرًا… هذه المعلومات غير متوفرة حاليًا",
+        ),
+    "workLocation": MessageLookupByLibrary.simpleMessage("مكان العمل"),
     "writeMessage": MessageLookupByLibrary.simpleMessage("اكتب الرسالة"),
     "year": MessageLookupByLibrary.simpleMessage("السنة"),
-    "yesLabel": MessageLookupByLibrary.simpleMessage("نعم"),
-    "you": MessageLookupByLibrary.simpleMessage("مشرف"),
-    "youAreRequestingFor": MessageLookupByLibrary.simpleMessage("أنت تطلب"),
+    "yesLabel": MessageLookupByLibrary.simpleMessage("نعم "),
+    "you": MessageLookupByLibrary.simpleMessage("أنت"),
+    "youAlreadyCheckedInRecentlyPleaseWaitBeforeScanningAgain":
+        MessageLookupByLibrary.simpleMessage(
+          "لقد قمت بتسجيل الدخول مؤخراً بالفعل. يرجى الانتظار قبل المسح الضوئي مرة أخرى.",
+        ),
+    "youAreOutsideTheAllowedSiteLocationRadiusForSelfie":
+        MessageLookupByLibrary.simpleMessage(
+          "أنت خارج نطاق الموقع المسموح به للتحقق عبر صورة السيلفي.",
+        ),
+    "youAreRequestingFor": MessageLookupByLibrary.simpleMessage(
+      "أنت تقدم طلبًا لـ",
+    ),
     "youCannotActiveRunningOrPastSchedules":
         MessageLookupByLibrary.simpleMessage(
-          "لا يمكنك إلغاء الجداول الجارية أو الماضية.",
+          "لا يمكنك تفعيل الجداول الجارية أو السابقة.",
         ),
     "youCannotCancelRunningOrPastSchedules":
-        MessageLookupByLibrary.simpleMessage("تم إنشاء الجدولة"),
+        MessageLookupByLibrary.simpleMessage(
+          "لا يمكنك إلغاء الجداول الجارية أو السابقة.",
+        ),
     "youCannotEditRunningOrPastSchedules": MessageLookupByLibrary.simpleMessage(
-      "المميزات الرئيسية",
+      "لا يمكنك تعديل الجداول الجارية أو السابقة.",
     ),
     "youDoNotHaveAnActiveScheduleAtTheMoment":
         MessageLookupByLibrary.simpleMessage(
-          "ليس لديك جدول نشط حالياً، لذا لا يمكن تسجيل الدخول.",
+          "ليس لديك جدول نشط حاليًا، لذا لا يُسمح بتسجيل الحضور.",
         ),
     "yourEmailAddress": MessageLookupByLibrary.simpleMessage(
-      "عنوان بريدك الإلكتروني",
+      "بريدك الإلكتروني",
     ),
     "yourSmartSecurityCompanion": MessageLookupByLibrary.simpleMessage(
-      "رفيقك الأمني ​​الذكي",
+      "رفيقك الذكي للأمن",
     ),
     "zipCode": MessageLookupByLibrary.simpleMessage("الرمز البريدي"),
   };

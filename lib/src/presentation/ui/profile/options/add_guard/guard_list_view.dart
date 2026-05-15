@@ -7,6 +7,7 @@ import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
@@ -14,7 +15,6 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/logic/guard_list_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/logic/guard_list_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/widgets/widgets.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/widget/widget.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 import 'logic/guard_list_bloc.dart';
@@ -28,8 +28,9 @@ class GuardListScreen extends StatelessWidget {
       create: (context) => GuardListBloc(
         const GuardListState(),
         guardRepository: RepositoryProvider.of(context),
+        companyRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
-      ),
+      )..add(const GetFilterData()),
       child: const _GuardListScreen(),
     );
   }
@@ -44,6 +45,7 @@ class _GuardListScreen extends StatefulWidget {
 
 class _GuardListScreenState extends State<_GuardListScreen> {
   late final TextEditingController _searchController;
+  bool _isFilterDialogOpen = false;
 
   @override
   void initState() {
@@ -90,12 +92,37 @@ class _GuardListScreenState extends State<_GuardListScreen> {
                   controller: _searchController,
                   onChanged: (value) => bloc.add(SearchGuardList(value)),
                   onTapFilter: () async {
-                    final result = await commonFilterStatusDialog(
+                    if (_isFilterDialogOpen) return;
+                    _isFilterDialogOpen = true;
+
+                    if (bloc.siteList.isEmpty || bloc.guardTypeList.isEmpty) {
+                      await bloc.getFilterData();
+                    }
+                    if (!context.mounted) {
+                      _isFilterDialogOpen = false;
+                      return;
+                    }
+
+                    final result = await showFilterDialog(
                       context: context,
-                      selectStatus: bloc.selectStatus?.getLocalizedValue(),
+                      siteList: bloc.siteList,
+                      guardTypeList: bloc.guardTypeList,
+                      selectedSiteId: bloc.siteId,
+                      selectedGuardTypeId: bloc.guardTypeId,
+                      selectedStatus: bloc.selectStatus?.getLocalizedValue(),
                     );
-                    if (result == null) return;
-                    bloc.add(ChangeStatusEvent(selectStatus: result));
+
+                    _isFilterDialogOpen = false;
+
+                    if (result != null) {
+                      bloc.add(
+                        FilterGuardList(
+                          siteId: result['siteId'] as String?,
+                          guardTypeId: result['guardTypeId'] as String?,
+                          selectStatus: result['status'] as String?,
+                        ),
+                      );
+                    }
                   },
                 ),
               ),
@@ -143,16 +170,6 @@ class _GuardListScreenState extends State<_GuardListScreen> {
                                       extra: GuardResponseData(
                                         id: list[index].id,
                                         moduleType: FormActionType.edit.value,
-                                        name: list[index].name,
-                                        email: list[index].email,
-                                        mobile: list[index].mobile,
-                                        profileImage: list[index].profileImage,
-                                        isActive: list[index].isActive,
-                                        address: list[index].address,
-                                        createdAt: list[index].createdAt,
-                                        guard: list[index].guard,
-                                        guardType: list[index].guardType,
-                                        guardDocuments: list[index].guardDocuments,
                                       ),
                                     )
                                     .then((value) {
@@ -245,4 +262,104 @@ class _GuardListScreenState extends State<_GuardListScreen> {
       },
     );
   }
+}
+
+Future<Map<String, dynamic>?> showFilterDialog({
+  required BuildContext context,
+  required List<SiteData> siteList,
+  required List<GuardType> guardTypeList,
+  String? selectedSiteId,
+  String? selectedGuardTypeId,
+  String? selectedStatus,
+}) async {
+  final l10n = context.localizations;
+  List<String> statusList = [
+    ActiveStatus.all.getLocalizedValue(),
+    ActiveStatus.active.getLocalizedValue(),
+    ActiveStatus.inactive.getLocalizedValue(),
+  ];
+
+  String? tempSiteId = selectedSiteId;
+  String? tempGuardTypeId = selectedGuardTypeId;
+  String? tempStatus = selectedStatus;
+
+  return await showDialog<Map<String, dynamic>?>(
+    context: context,
+    builder: (context) {
+      return StatefulBuilder(
+        builder: (context, setState) {
+          return CustomAlertDialog(
+            title: l10n.filter,
+            descriptionWidget: Padding(
+              padding: const EdgeInsets.only(top: Spacing.small),
+              child: Column(
+                spacing: Spacing.small,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InputFieldDecoration(
+                    labelText: l10n.site,
+                    child: CustomDropDown(
+                      items: [l10n.all, ...siteList.map((e) => e.name ?? '')],
+                      value: tempSiteId == null
+                          ? l10n.all
+                          : siteList.firstWhereOrNull((e) => e.id == tempSiteId)?.name ?? l10n.all,
+                      onChanged: (value) {
+                        setState(() {
+                          if (value == l10n.all) {
+                            tempSiteId = null;
+                          } else {
+                            tempSiteId = siteList.firstWhereOrNull((e) => e.name == value)?.id;
+                          }
+                        });
+                      },
+                      hintText: l10n.selectSite,
+                    ),
+                  ),
+                  InputFieldDecoration(
+                    labelText: l10n.guardType,
+                    child: CustomDropDown(
+                      items: [l10n.all, ...guardTypeList.map((e) => e.title ?? '')],
+                      value: tempGuardTypeId == null
+                          ? l10n.all
+                          : guardTypeList.firstWhereOrNull((e) => e.id == tempGuardTypeId)?.title ?? l10n.all,
+                      onChanged: (value) {
+                        setState(() {
+                          if (value == l10n.all) {
+                            tempGuardTypeId = null;
+                          } else {
+                            tempGuardTypeId = guardTypeList.firstWhereOrNull((e) => e.title == value)?.id;
+                          }
+                        });
+                      },
+                      hintText: l10n.selectGuardType,
+                    ),
+                  ),
+                  InputFieldDecoration(
+                    labelText: l10n.selectStatus,
+                    child: CustomDropDown(
+                      items: statusList,
+                      value: tempStatus,
+                      onChanged: (value) {
+                        setState(() {
+                          tempStatus = value;
+                        });
+                      },
+                      hintText: '',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            action: ElevatedButton(
+              onPressed: () {
+                context.pop({'siteId': tempSiteId, 'guardTypeId': tempGuardTypeId, 'status': tempStatus});
+              },
+              style: ElevatedButtonPrimaryStyle(context),
+              child: Text(l10n.apply),
+            ),
+          );
+        },
+      );
+    },
+  );
 }

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -40,9 +41,11 @@ class CompanyLeaveItemView extends StatelessWidget {
     final ThemeData(:colorScheme, :textTheme) = context.theme;
     final dateFormat = DateFormat('MMMM d, yyyy');
     final localizations = context.localizations;
-    final startDate = DateTime.parse(data.leaveDate?[0].date ?? '').toLocal();
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
+    final startDate = DateTime.parse(data.leaveDate?[0].date ?? '').toCompanyTimeZone(timezone);
     final lastIndex = data.leaveDate?.length ?? 0;
-    final endDate = DateTime.parse(data.leaveDate?[lastIndex - 1].date ?? '').toLocal();
+    final endDate = DateTime.parse(data.leaveDate?[lastIndex - 1].date ?? '').toCompanyTimeZone(timezone);
     final isSameDate = startDate.isAtSameMomentAs(endDate);
     final dateRange = isSameDate
         ? dateFormat.format(startDate)
@@ -510,7 +513,9 @@ Future<Map<String, String?>?> filterLeaveDialog({
       .map((element) => element.getLocalizedValue().toLowerCase().capitalize)
       .toList();
   List<String?> leaveTypeList = LeavePolicy.values.map((element) => element.getLocalizedValue()).toList();
-  DateTime now = DateTime.now();
+  final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+  final timezone = commonRepo.getCompanyTimeZone();
+  DateTime now = getTimezoneCurrentDate(timezone);
 
   return await showDialog<Map<String, String?>>(
     context: context,

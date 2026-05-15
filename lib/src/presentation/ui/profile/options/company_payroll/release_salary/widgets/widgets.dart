@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
-import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/no_data_widget.dart';
@@ -91,9 +91,10 @@ class ReleaseSalaryContain extends StatelessWidget {
                 isLoading: state.isLoading,
               ),
               builder: (context, state) {
-                final joinDate = state.guardResponseData?.guard?.joinDate;
+                final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+                final joinDate = state.guardResponseData?.guard?.joinDate?.toCompanyTimeZone(timezone);
                 final deleteDate = state.data?.deletedAt;
-                final now = DateTime.now();
+                final now = getTimezoneCurrentDate(timezone);
                 DateTime currentDateOnly = DateTime(now.year, now.month, now.day);
                 DateTime joinDateOnly = DateTime(joinDate?.year ?? 0, joinDate?.month ?? 0, joinDate?.day ?? 0);
                 DateTime previousMonthStart = DateTime(now.year, now.month - 1, 1);
@@ -106,14 +107,14 @@ class ReleaseSalaryContain extends StatelessWidget {
                 } else if (joinDateOnly.isAfter(previousMonthStart)) {
                   return const SizedBox.shrink();
                 }
-                final joinMonth = state.data?.guard?.guardDetails?.joinDate;
+                final joinMonth = state.data?.guard?.guardDetails?.joinDate?.toCompanyTimeZone(timezone);
                 final isDeleted = state.data?.isDeleted;
                 final isDeletedDate = DateTime(deleteDate?.year ?? 0, deleteDate?.month ?? 0, deleteDate?.day ?? 0);
 
                 final monthList = getMonthsBetween(
                   joinMonth ?? now,
                   state.year.toInt(),
-                  (isDeleted != 1 && deleteDate == null) ? DateTime.now() : isDeletedDate,
+                  (isDeleted != 1 && deleteDate == null) ? now : isDeletedDate,
                 );
                 if (state.isLoading ?? false) return const SizedBox.shrink();
                 return Expanded(
@@ -157,8 +158,9 @@ class ReleaseSalaryContain extends StatelessWidget {
                 isLoading: state.isLoading,
               ),
               builder: (context, state) {
-                final joinDate = state.guardResponseData?.guard?.joinDate;
-                final now = DateTime.now();
+                final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+                final joinDate = state.guardResponseData?.guard?.joinDate?.toCompanyTimeZone(timezone);
+                final now = getTimezoneCurrentDate(timezone);
                 DateTime currentDateOnly = DateTime(now.year, now.month, now.day);
                 DateTime joinDateOnly = DateTime(joinDate?.year ?? 0, joinDate?.month ?? 0, joinDate?.day ?? 0);
                 DateTime previousMonthStart = DateTime(now.year, now.month - 1, 1);
@@ -171,8 +173,8 @@ class ReleaseSalaryContain extends StatelessWidget {
                 } else if (joinDateOnly.isAfter(previousMonthStart)) {
                   return const SizedBox.shrink();
                 }
-                final joinYear = state.data?.guard?.guardDetails?.joinDate?.year;
-                final nowYear = DateTime.now().year;
+                final joinYear = state.data?.guard?.guardDetails?.joinDate?.toCompanyTimeZone(timezone).year;
+                final nowYear = getTimezoneCurrentDate(timezone).year;
                 final yearList = getYearsBetween(joinYear, nowYear);
                 if (state.isLoading ?? false) return const SizedBox.shrink();
                 return Expanded(
@@ -223,8 +225,9 @@ class ReleaseSalaryContain extends StatelessWidget {
             if (state.data == null) {
               return Center(child: NoDataWidget(title: l10n.noPaySlipFound));
             }
-            final joinDate = state.guardResponseData?.guard?.joinDate;
-            final now = DateTime.now();
+            final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+            final joinDate = state.guardResponseData?.guard?.joinDate?.toCompanyTimeZone(timezone);
+            final now = getTimezoneCurrentDate(timezone);
             DateTime currentDateOnly = DateTime(now.year, now.month, now.day);
             DateTime joinDateOnly = DateTime(joinDate?.year ?? 0, joinDate?.month ?? 0, joinDate?.day ?? 0);
             DateTime previousMonthStart = DateTime(now.year, now.month - 1, 1);
@@ -239,12 +242,13 @@ class ReleaseSalaryContain extends StatelessWidget {
                       NoSalaryDataWidgets(
                         title: l10n.noSalaryData,
                         subTitle: l10n.guardJoiningDateIsAfterTodayDateDesc(
-                          '${state.guardResponseData?.deletedAt?.toLocalString('MMM dd, yyyy')}',
-                          '${state.guardResponseData?.guard?.joinDate?.toLocalString('MMM dd, yyyy')}',
+                          '${state.guardResponseData?.deletedAt?.convertUtcToZone(timezone, 'MMM dd, yyyy')}',
+                          '${state.guardResponseData?.guard?.joinDate?.convertUtcToZone(timezone, 'MMM dd, yyyy')}',
                         ),
                         guardName: state.guardResponseData?.name ?? '',
                         guardEmail: state.guardResponseData?.email ?? '',
-                        joinDate: state.guardResponseData?.guard?.joinDate?.toLocalString('dd MMM, yyyy') ?? '',
+                        joinDate:
+                            state.guardResponseData?.guard?.joinDate?.convertUtcToZone(timezone, 'dd MMM, yyyy') ?? '',
                       ),
                     ],
                   ),
@@ -257,11 +261,12 @@ class ReleaseSalaryContain extends StatelessWidget {
                       NoSalaryDataWidgets(
                         title: l10n.noSalaryData,
                         subTitle: l10n.thisGuardHasNotJoinedYetSoNoSalaryData(
-                          '${state.guardResponseData?.guard?.joinDate?.toLocalString('MMM dd, yyyy')}',
+                          '${state.guardResponseData?.guard?.joinDate?.convertUtcToZone(timezone, 'MMM dd, yyyy')}',
                         ),
                         guardName: state.guardResponseData?.name ?? '',
                         guardEmail: state.guardResponseData?.email ?? '',
-                        joinDate: state.guardResponseData?.guard?.joinDate?.toLocalString('dd MMM, yyyy') ?? '',
+                        joinDate:
+                            state.guardResponseData?.guard?.joinDate?.convertUtcToZone(timezone, 'dd MMM, yyyy') ?? '',
                       ),
                     ],
                   ),
@@ -339,7 +344,9 @@ class ReleaseSalaryContain extends StatelessWidget {
                           Expanded(
                             child: GuardColumn(
                               title: l10n.dateJoined,
-                              subTitle: state.data?.guard?.guardDetails?.joinDate?.toLocalString('yyyy-MM-dd') ?? '',
+                              subTitle:
+                                  state.data?.guard?.guardDetails?.joinDate?.convertUtcToZone(timezone, 'yyyy-MM-dd') ??
+                                  '',
                             ),
                           ),
                         ],

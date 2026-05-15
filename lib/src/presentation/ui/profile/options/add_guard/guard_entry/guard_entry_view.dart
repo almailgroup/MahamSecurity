@@ -5,9 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/alert_message.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_state.dart';
@@ -63,9 +61,12 @@ class _GuardEntryViewState extends State<_GuardEntryView> {
   @override
   void initState() {
     final cubit = context.read<GuardEntryCubit>();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      cubit.getGuardTypeData();
-      cubit.getCountryList();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (cubit.args?.moduleType == FormActionType.edit.value) {
+        await cubit.getGuardData();
+      }
+      await cubit.getCountryList();
+      await cubit.getGuardTypeData();
     });
 
     super.initState();
@@ -112,7 +113,15 @@ class _GuardEntryViewState extends State<_GuardEntryView> {
                   Center(
                     child: ConstrainedBox(
                       constraints: LayoutConstraints.forms,
-                      child: Form(child: GuardEntryForm(args: state.args ?? GuardResponseData())),
+                      child: BlocBuilder<GuardEntryCubit, GuardEntryState>(
+                        buildWhen: (prev, curr) => prev.guardDataStatus != curr.guardDataStatus,
+                        builder: (context, state) {
+                          return Form(
+                            key: ValueKey(state.args?.name ?? 'new'),
+                            child: GuardEntryForm(args: state.args ?? GuardResponseData()),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ],

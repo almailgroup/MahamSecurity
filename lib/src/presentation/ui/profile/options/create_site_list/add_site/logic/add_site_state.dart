@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:formz/formz.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
@@ -17,12 +18,15 @@ final class AddSiteState extends Equatable with FormzMixin {
   final ExtraInput country;
   final ExtraInput state;
   final ExtraInput city;
+  final RadiusInput radius;
   final ProgressStatus<bool> status;
   final List<CountryModel> countryList;
   final List<StateModel> stateList;
   final List<CityModel> cityList;
   final String? selectedCountryId;
   final String? selectedStateId;
+  final LatLng? latLng;
+  final ExtraInput fullAddress;
 
   @override
   List<Object?> get props => [
@@ -37,14 +41,28 @@ final class AddSiteState extends Equatable with FormzMixin {
     country,
     state,
     city,
+    radius,
     stateList,
     cityList,
     selectedCountryId,
     selectedStateId,
+    latLng,
+    fullAddress,
   ];
 
   @override
-  List<FormzInput<Object, Object?>> get inputs => [name, email, mobile, password, address, country, city, state];
+  List<FormzInput<Object, Object?>> get inputs => [
+    name,
+    email,
+    mobile,
+    password,
+    address,
+    country,
+    city,
+    state,
+    radius,
+    fullAddress,
+  ];
 
   const AddSiteState({
     this.args,
@@ -56,12 +74,15 @@ final class AddSiteState extends Equatable with FormzMixin {
     this.country = const ExtraInput.pure(),
     this.state = const ExtraInput.pure(),
     this.city = const ExtraInput.pure(),
+    this.radius = const RadiusInput.pure(),
     this.status = const ProgressStatus.initial(),
     this.countryList = const [],
     this.stateList = const [],
     this.cityList = const [],
     this.selectedCountryId = '',
     this.selectedStateId = '',
+    this.latLng,
+    this.fullAddress = const ExtraInput.pure(),
   });
 
   AddSiteState copyWith({
@@ -74,12 +95,15 @@ final class AddSiteState extends Equatable with FormzMixin {
     ExtraInput? country,
     ExtraInput? state,
     ExtraInput? city,
+    RadiusInput? radius,
     ProgressStatus<bool>? status,
     List<CountryModel>? countryList,
     List<StateModel>? stateList,
     List<CityModel>? cityList,
     String? selectedCountryId,
     String? selectedStateId,
+    LatLng? latLng,
+    ExtraInput? fullAddress,
   }) {
     return AddSiteState(
       args: args ?? this.args,
@@ -91,12 +115,15 @@ final class AddSiteState extends Equatable with FormzMixin {
       country: country ?? this.country,
       state: state ?? this.state,
       city: city ?? this.city,
+      radius: radius ?? this.radius,
       status: status ?? this.status,
       countryList: countryList ?? this.countryList,
       stateList: stateList ?? this.stateList,
       cityList: cityList ?? this.cityList,
       selectedCountryId: selectedCountryId ?? this.selectedCountryId,
       selectedStateId: selectedStateId ?? this.selectedStateId,
+      latLng: latLng ?? this.latLng,
+      fullAddress: fullAddress ?? this.fullAddress,
     );
   }
 }

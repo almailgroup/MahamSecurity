@@ -37,6 +37,9 @@ GuardResponseData _$GuardResponseDataFromJson(Map<String, dynamic> json) =>
           )
           .toList(),
       moduleType: json['moduleType'] as String?,
+      weekoffDates: (json['weekoffDates'] as List<dynamic>?)
+          ?.map((e) => WeekOffDate.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
 
 Map<String, dynamic> _$GuardResponseDataToJson(GuardResponseData instance) =>
@@ -56,6 +59,7 @@ Map<String, dynamic> _$GuardResponseDataToJson(GuardResponseData instance) =>
       'guard': instance.guard,
       'guardType': instance.guardType,
       'guardDocuments': instance.guardDocuments,
+      'weekoffDates': instance.weekoffDates,
     };
 
 Address _$AddressFromJson(Map<String, dynamic> json) => Address(
@@ -91,6 +95,7 @@ Guard _$GuardFromJson(Map<String, dynamic> json) => Guard(
       ? null
       : DateTime.parse(json['joinDate'] as String),
   notes: json['notes'] as String?,
+  guardNumber: json['guardNumber'] as String?,
 );
 
 Map<String, dynamic> _$GuardToJson(Guard instance) => <String, dynamic>{
@@ -100,6 +105,7 @@ Map<String, dynamic> _$GuardToJson(Guard instance) => <String, dynamic>{
   'weight': instance.weight,
   'joinDate': instance.joinDate?.toIso8601String(),
   'notes': instance.notes,
+  'guardNumber': instance.guardNumber,
 };
 
 GuardType _$GuardTypeFromJson(Map<String, dynamic> json) => GuardType(

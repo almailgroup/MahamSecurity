@@ -22,12 +22,14 @@ base class AssignGuardCubit extends BaseCubit<AssignGuardState> {
     required CompanyRepository companyRepository,
     required ShiftingRepository shiftingRepository,
     required InstructionRepository instructionRepository,
+    required CommonRepository commonRepository,
     required LoadingHandler loadingHandler,
   }) : _loadingHandler = loadingHandler,
        _guardRepository = guardRepository,
        _companyRepository = companyRepository,
        _shiftingRepository = shiftingRepository,
        _instructionRepository = instructionRepository,
+       _commonRepository = commonRepository,
        super(AssignGuardState(args: args));
 
   final ScheduleResponseData? args;
@@ -35,6 +37,7 @@ base class AssignGuardCubit extends BaseCubit<AssignGuardState> {
   final CompanyRepository _companyRepository;
   final ShiftingRepository _shiftingRepository;
   final InstructionRepository _instructionRepository;
+  final CommonRepository _commonRepository;
   final LoadingHandler _loadingHandler;
 
   void setData({
@@ -141,12 +144,7 @@ base class AssignGuardCubit extends BaseCubit<AssignGuardState> {
         final from = DateFormat('yyyy-MM-dd').parse(value);
         final to = DateFormat('yyyy-MM-dd').parse(currentToDate);
         if (from.isAfter(to)) {
-          emit(
-            state.copyWith(
-              fromDate: ExtraInput.dirty(value),
-              toDate: const ExtraInput.dirty(''),
-            ),
-          );
+          emit(state.copyWith(fromDate: ExtraInput.dirty(value), toDate: const ExtraInput.dirty('')));
           return;
         }
       } catch (_) {}
@@ -163,25 +161,25 @@ base class AssignGuardCubit extends BaseCubit<AssignGuardState> {
   }
 
   void onInstructionListChanged(List<String> value, List<InstructionResponse> instructionList) {
-    final selectedInstructionList =
-        value
-            .map(
-              (title) =>
-                  instructionList
-                      .firstWhere(
-                        (instruction) => instruction.title == title,
-                        orElse: () => const InstructionResponse(id: '', title: ''),
-                      )
-                      .id,
-            )
-            .where((id) => id.isNotEmpty)
-            .toList();
+    final selectedInstructionList = value
+        .map(
+          (title) => instructionList
+              .firstWhere(
+                (instruction) => instruction.title == title,
+                orElse: () => const InstructionResponse(id: '', title: ''),
+              )
+              .id,
+        )
+        .where((id) => id.isNotEmpty)
+        .toList();
     emit(
       state.copyWith(selectedInstructionList: selectedInstructionList, instruction: ExtraInput.dirty(value.join(','))),
     );
   }
 
   bool isScheduleEdited() {
+    final timezone = _commonRepository.getCompanyTimeZone();
+
     final original = state.args;
 
     final siteChanged = original?.site?.name != state.site.value;
@@ -190,9 +188,9 @@ base class AssignGuardCubit extends BaseCubit<AssignGuardState> {
 
     final guardChanged = original?.guard?.name != state.guard.value;
 
-    final fromDateChanged = original?.fromDate?.toLocalString('yyyy-MM-dd') != state.fromDate.value;
+    final fromDateChanged = original?.fromDate?.convertUtcToZone(timezone, 'yyyy-MM-dd') != state.fromDate.value;
 
-    final toDateChanged = original?.toDate?.toLocalString('yyyy-MM-dd') != state.toDate.value;
+    final toDateChanged = original?.toDate?.convertUtcToZone(timezone, 'yyyy-MM-dd') != state.toDate.value;
 
     final originalInstructionsIdList = original?.instructions?.map((e) => e.id).toList() ?? [];
     final currentInstructionsIdList = state.selectedInstructionList;

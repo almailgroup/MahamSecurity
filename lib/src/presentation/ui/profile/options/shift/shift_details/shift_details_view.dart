@@ -1,6 +1,8 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
@@ -23,6 +25,8 @@ class ShiftDetailsView extends StatefulWidget {
 class _ShiftDetailsViewState extends State<ShiftDetailsView> {
   @override
   Widget build(BuildContext context) {
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
     final l10n = context.localizations;
     double commonWidth = 80;
     return Scaffold(
@@ -60,12 +64,12 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                     ShiftRow(
                       icon: Icons.calendar_today_outlined,
                       title: '${l10n.fromDate}:',
-                      subTitle: widget.data?.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
+                      subTitle: widget.data?.fromDate?.convertUtcToZone(timezone) ?? '',
                     ),
                     ShiftRow(
                       icon: Icons.calendar_today_outlined,
                       title: '${l10n.toDate}:',
-                      subTitle: widget.data?.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
+                      subTitle: widget.data?.toDate?.convertUtcToZone(timezone) ?? '',
                     ),
                     ShiftRow(
                       icon: Icons.location_on_outlined,

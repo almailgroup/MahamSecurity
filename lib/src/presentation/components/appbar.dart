@@ -15,6 +15,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget> action;
   final double? leadingWidth;
   final Color? color;
+  final Color? foregroundColor;
+  final Color? backIconColor;
 
   const CustomAppBar({
     super.key,
@@ -28,6 +30,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.titleWidget,
     this.leadingWidth,
     this.color,
+    this.foregroundColor,
+    this.backIconColor,
   });
 
   @override
@@ -38,7 +42,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       surfaceTintColor: Colors.transparent,
       leading: showLeading
-          ? leadingWidget ?? BackIcon(onPressed: onPressed ?? context.navigator.pop)
+          ? leadingWidget ?? BackIcon(onPressed: onPressed ?? context.navigator.pop, color: backIconColor)
           : const SizedBox.shrink(),
       centerTitle: centerTitle,
       leadingWidth: leadingWidth ?? (showLeading || centerTitle ? 56 : Spacing.large),
@@ -48,6 +52,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
           Text(title ?? '', style: context.theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
       actions: action,
       titleSpacing: 0,
+      foregroundColor: foregroundColor,
     );
   }
 }
@@ -64,7 +69,7 @@ class BackIcon extends StatelessWidget {
     return CommonIcon(
       onTap: onPressed ?? context.navigator.pop,
       icon: SvgIcons.icnArrowLeft,
-      iconColor: context.colorScheme.onSurface,
+      iconColor: color ?? context.colorScheme.onSurface,
     );
   }
 }

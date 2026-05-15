@@ -23,6 +23,7 @@ NotificationData _$NotificationDataFromJson(Map<String, dynamic> json) =>
       senderId: json['senderId'] as String?,
       taskId: json['taskId'] as String?,
       message: json['message'] as String?,
+      complainStatus: (json['complainStatus'] as num?)?.toInt(),
       notificationType: (json['notificationType'] as num?)?.toInt(),
       taskStatus: (json['taskStatus'] as num?)?.toInt(),
       location: json['location'] == null
@@ -72,6 +73,7 @@ Map<String, dynamic> _$NotificationDataToJson(NotificationData instance) =>
       'senderId': instance.senderId,
       'taskId': instance.taskId,
       'message': instance.message,
+      'complainStatus': instance.complainStatus,
       'notificationType': instance.notificationType,
       'taskStatus': instance.taskStatus,
       'location': instance.location,

@@ -7,40 +7,15 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:708614847736:android:b8b571499a0aea28aa4f0d",
+        "mobilesdk_app_id": "1:708614847736:android:5eea1bf6b0fc90deaa4f0d",
         "android_client_info": {
-          "package_name": "com.maham"
+          "package_name": "solutions.maham"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
           "current_key": "AIzaSyDaSAu5uIZab_N13CjOOtYtntMbcIO-TJs"
-        },
-        {
-          "current_key": "AIzaSyAiAXzqIwPfCnKdjyAjDVl-2PGvMqiqAPo"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:708614847736:android:07a911066ca0c8f0aa4f0d",
-        "android_client_info": {
-          "package_name": "com.securitysaas"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyDaSAu5uIZab_N13CjOOtYtntMbcIO-TJs"
-        },
-        {
-          "current_key": "AIzaSyAiAXzqIwPfCnKdjyAjDVl-2PGvMqiqAPo"
         }
       ],
       "services": {

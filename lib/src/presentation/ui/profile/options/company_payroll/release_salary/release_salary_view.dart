@@ -2,6 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
@@ -67,8 +68,9 @@ class _ReleaseSalaryViewState extends State<_ReleaseSalaryView> {
                 isLoading: state.isLoading ?? true,
               ),
               builder: (context, state) {
-                final joinDate = state.data?.guard?.guardDetails?.joinDate;
-                final now = DateTime.now();
+                final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+                final joinDate = state.data?.guard?.guardDetails?.joinDate?.toCompanyTimeZone(timezone);
+                final now = getTimezoneCurrentDate(timezone);
                 DateTime currentDateOnly = DateTime(now.year, now.month, now.day);
                 DateTime joinDateOnly = DateTime(joinDate?.year ?? 0, joinDate?.month ?? 0, joinDate?.day ?? 0);
                 DateTime previousMonthStart = DateTime(now.year, now.month - 1, 1);

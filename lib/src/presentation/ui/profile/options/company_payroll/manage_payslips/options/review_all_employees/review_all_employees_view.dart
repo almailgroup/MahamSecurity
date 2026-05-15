@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/core/logic/pagination_list/pagination_list_event.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -42,6 +43,8 @@ class _ReviewAllEmployeesView extends StatefulWidget {
 class _ReviewAllEmployeesViewState extends State<_ReviewAllEmployeesView> {
   @override
   Widget build(BuildContext context) {
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
     final localizations = context.localizations;
     final mediaQueryPadding = context.mediaQueryPadding;
     final list = context.select<ReviewAllEmployeesBloc, List<MonthlyPayrollSummaryData>>((value) => value.state.data);
@@ -104,7 +107,7 @@ class _ReviewAllEmployeesViewState extends State<_ReviewAllEmployeesView> {
                         Padding(
                           padding: const EdgeInsetsGeometry.only(right: Spacing.large),
                           child: Text(
-                            "Last Processed: ${list.first.company?.companyDetails?.salaryUpdateAt?.toLocalString('MMMM d, y, h:mm a') ?? ''}",
+                            "Last Processed: ${list.first.company?.companyDetails?.salaryUpdateAt?.convertUtcToZone(timezone, 'MMMM d, y, h:mm a') ?? ''}",
                             style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.primary),
                           ),
                         ),

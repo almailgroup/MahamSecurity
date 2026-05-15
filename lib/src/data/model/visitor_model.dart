@@ -31,6 +31,8 @@ final class VisitorData extends BaseEntity {
     this.vehicleNo,
     this.purpose,
     this.notes,
+    this.civilId,
+    this.passportNumber,
   });
 
   factory VisitorData.fromJson(Map<String, dynamic> json) => _$VisitorDataFromJson(json);
@@ -44,9 +46,24 @@ final class VisitorData extends BaseEntity {
   final String? vehicleNo;
   final int? purpose;
   final String? notes;
+  final String? civilId;
+  final String? passportNumber;
 
   @override
-  List<Object?> get props => [id, name, mobile, guard, site, checkIn, checkOut, vehicleNo, purpose, notes];
+  List<Object?> get props => [
+    id,
+    name,
+    mobile,
+    guard,
+    site,
+    checkIn,
+    checkOut,
+    vehicleNo,
+    purpose,
+    notes,
+    civilId,
+    passportNumber,
+  ];
 
   Map<String, dynamic> toJson() => _$VisitorDataToJson(this);
 
@@ -61,6 +78,8 @@ final class VisitorData extends BaseEntity {
     String? vehicleNo,
     int? purpose,
     String? notes,
+    String? civilId,
+    String? passportNumber,
   }) {
     return VisitorData(
       id: id ?? this.id,
@@ -73,6 +92,8 @@ final class VisitorData extends BaseEntity {
       vehicleNo: vehicleNo ?? this.vehicleNo,
       purpose: purpose ?? this.purpose,
       notes: notes ?? this.notes,
+      civilId: civilId ?? this.civilId,
+      passportNumber: passportNumber ?? this.passportNumber,
     );
   }
 }

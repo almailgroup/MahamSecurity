@@ -1,13 +1,14 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
-import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/widget.dart';
 import 'package:security_saas/src/utils/enum.dart';
@@ -30,7 +31,7 @@ Widget iconTextRow({required IconData icon, required String text, required Color
   );
 }
 
-class ScheduleItemView extends StatelessWidget {
+class ScheduleItemView extends StatefulWidget {
   const ScheduleItemView({
     super.key,
     required this.data,
@@ -49,16 +50,51 @@ class ScheduleItemView extends StatelessWidget {
   final bool showDeleteButton;
 
   @override
+  State<ScheduleItemView> createState() => _ScheduleItemViewState();
+}
+
+class _ScheduleItemViewState extends State<ScheduleItemView> {
+  DateTime? startDateTime;
+  DateTime? endDateTime;
+  String startTime = '';
+  String endTime = '';
+
+  @override
+  void initState() {
+    getConvertedDateTime(widget.data);
+    super.initState();
+  }
+
+  Future<void> getConvertedDateTime(ScheduleResponseData data) async {
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
+    DateTimeResult shiftDateTime = await convertCompanyTimeZoneToLocalTimeZone(
+      timezone,
+      timezone,
+      data.fromDate ?? DateTime.now(),
+      data.toDate ?? DateTime.now(),
+      data.shift?.startTime ?? '',
+      data.shift?.endTime ?? '',
+    );
+
+    startDateTime = shiftDateTime.startDateTime;
+    endDateTime = shiftDateTime.endDateTime;
+    startTime = shiftDateTime.startTime;
+    endTime = shiftDateTime.endTime;
+    setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
     final localizations = context.localizations;
-    CancelStatus status = CancelStatus.values.firstWhere((e) => e.value == data.isCancel);
+    CancelStatus status = CancelStatus.values.firstWhere((e) => e.value == widget.data.isCancel);
     bool isEditOrCancelSchedule =
-        !(data.site?.isDeleted == 1 || data.guard?.isDeleted == 1 || data.shift?.isDeleted == 1);
+        !(widget.data.site?.isDeleted == 1 || widget.data.guard?.isDeleted == 1 || widget.data.shift?.isDeleted == 1);
     bool isEditSchedule =
-        !(data.site?.isActive == ActiveStatus.inactive.value ||
-            data.guard?.isActive == ActiveStatus.inactive.value ||
-            data.shift?.isActive == ActiveStatus.inactive.value);
+        !(widget.data.site?.isActive == ActiveStatus.inactive.value ||
+            widget.data.guard?.isActive == ActiveStatus.inactive.value ||
+            widget.data.shift?.isActive == ActiveStatus.inactive.value);
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
@@ -78,10 +114,10 @@ class ScheduleItemView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.start,
                         children: [
-                          Text(data.guard?.name ?? '', style: context.textTheme.titleMedium),
+                          Text(widget.data.guard?.name ?? '', style: context.textTheme.titleMedium),
                           iconTextRow(
                             icon: Icons.phone,
-                            text: data.guard?.mobile ?? '',
+                            text: widget.data.guard?.mobile ?? '',
                             color: colorScheme.primary,
                             textColor: colorScheme.onSurface,
                           ),
@@ -114,13 +150,13 @@ class ScheduleItemView extends StatelessWidget {
                     Text(localizations.siteDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
                     iconTextRow(
                       icon: Icons.place,
-                      text: data.site?.name ?? '',
+                      text: widget.data.site?.name ?? '',
                       color: colorScheme.primary,
                       textColor: colorScheme.onSurface,
                     ),
                     iconTextRow(
                       icon: Icons.phone,
-                      text: data.site?.mobile ?? '',
+                      text: widget.data.site?.mobile ?? '',
                       color: colorScheme.primary,
                       textColor: colorScheme.onSurface,
                     ),
@@ -136,28 +172,29 @@ class ScheduleItemView extends StatelessWidget {
                     Text(localizations.shiftDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
                     iconTextRow(
                       icon: Icons.sunny,
-                      text: data.shift?.shiftName ?? '',
+                      text: widget.data.shift?.shiftName ?? '',
                       color: colorScheme.primary,
                       textColor: colorScheme.onSurface,
                     ),
-                    iconTextRow(
-                      icon: Icons.access_time_outlined,
-                      text:
-                          '${convertTo12HourFormat(data.shift?.startTime ?? '')}-${convertTo12HourFormat(data.shift?.endTime ?? '')}',
-                      color: colorScheme.primary,
-                      textColor: colorScheme.onSurface,
-                    ),
-                    iconTextRow(
-                      icon: Icons.calendar_month_outlined,
-                      text:
-                          '${data.fromDate?.toLocalString('yyyy-MM-dd') ?? ''} To ${data.toDate?.toLocalString('yyyy-MM-dd') ?? ''}',
-                      color: colorScheme.primary,
-                      textColor: colorScheme.onSurface,
-                    ),
+                    if (startDateTime != null && endDateTime != null) ...[
+                      iconTextRow(
+                        icon: Icons.access_time_outlined,
+                        text: '$startTime-$endTime',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurface,
+                      ),
+                      iconTextRow(
+                        icon: Icons.calendar_month_outlined,
+                        text:
+                            '${DateFormat('yyyy-MM-dd').format(startDateTime!)} To ${DateFormat('yyyy-MM-dd').format(endDateTime!)}',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurface,
+                      ),
+                    ],
                   ],
                 ),
               ),
-              if (data.instructions!.isNotEmpty) ...[
+              if (widget.data.instructions!.isNotEmpty) ...[
                 const CommonDivider(paddingSize: Spacing.none),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
@@ -170,8 +207,8 @@ class ScheduleItemView extends StatelessWidget {
                         padding: PaddingValue.medium,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: List.generate(data.instructions?.length ?? 0, (index) {
-                            final instruction = data.instructions![index];
+                          children: List.generate(widget.data.instructions?.length ?? 0, (index) {
+                            final instruction = widget.data.instructions![index];
                             return Padding(
                               padding: const EdgeInsets.only(bottom: Spacing.medium),
                               child: Column(
@@ -201,37 +238,37 @@ class ScheduleItemView extends StatelessWidget {
               const CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  if (showEditButton && isEditOrCancelSchedule && isEditSchedule)
+                  if (widget.showEditButton && isEditOrCancelSchedule && isEditSchedule)
                     Expanded(
                       child: TextButton(
                         style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapEdit,
+                        onPressed: widget.onTapEdit,
                         child: Text(
                           localizations.edit,
                           style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                         ),
                       ),
                     ),
-                  if (showDeleteButton && showEditButton && isEditOrCancelSchedule && isEditSchedule)
+                  if (widget.showDeleteButton && widget.showEditButton && isEditOrCancelSchedule && isEditSchedule)
                     SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
-                  if (showDeleteButton)
+                  if (widget.showDeleteButton)
                     Expanded(
                       child: TextButton(
                         style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapDelete,
+                        onPressed: widget.onTapDelete,
                         child: Text(
                           localizations.delete,
                           style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
                         ),
                       ),
                     ),
-                  if ((showDeleteButton || showEditButton) && isEditOrCancelSchedule)
+                  if ((widget.showDeleteButton || widget.showEditButton) && isEditOrCancelSchedule)
                     SizedBox(height: 48, child: VerticalDivider(color: context.colorScheme.outline.applyOpacity(0.1))),
                   if (isEditOrCancelSchedule)
                     Expanded(
                       child: TextButton(
                         style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapCancel,
+                        onPressed: widget.onTapCancel,
                         child: Text(
                           status == CancelStatus.cancel ? localizations.active : localizations.cancel,
                           style: context.textTheme.bodyMedium?.copyWith(
@@ -477,7 +514,9 @@ Future<Map<String, String?>?> filterScheduleDialog({
 }) async {
   final l10n = context.localizations;
   List<String?> statusList = CancelStatus.values.map((element) => element.getLocalizedValue()).toList();
-  DateTime now = DateTime.now();
+  final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+  final timezone = commonRepo.getCompanyTimeZone();
+  DateTime now = getTimezoneCurrentDate(timezone);
 
   return await showDialog<Map<String, String?>>(
     context: context,

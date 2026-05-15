@@ -17,11 +17,15 @@ import 'package:intl/src/intl_helpers.dart';
 
 import 'messages_ar.dart' deferred as messages_ar;
 import 'messages_en.dart' deferred as messages_en;
+import 'messages_hi.dart' deferred as messages_hi;
+import 'messages_ur.dart' deferred as messages_ur;
 
 typedef Future<dynamic> LibraryLoader();
 Map<String, LibraryLoader> _deferredLibraries = {
   'ar': messages_ar.loadLibrary,
   'en': messages_en.loadLibrary,
+  'hi': messages_hi.loadLibrary,
+  'ur': messages_ur.loadLibrary,
 };
 
 MessageLookupByLibrary? _findExact(String localeName) {
@@ -30,6 +34,10 @@ MessageLookupByLibrary? _findExact(String localeName) {
       return messages_ar.messages;
     case 'en':
       return messages_en.messages;
+    case 'hi':
+      return messages_hi.messages;
+    case 'ur':
+      return messages_ur.messages;
     default:
       return null;
   }

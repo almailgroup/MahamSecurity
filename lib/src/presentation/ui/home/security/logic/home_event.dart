@@ -1,4 +1,5 @@
 import 'package:geolocator/geolocator.dart';
+import 'package:image_picker/image_picker.dart';
 
 sealed class HomeEvent {
   const HomeEvent();
@@ -13,11 +14,15 @@ class CurrentLocation extends HomeEvent {
 }
 
 final class GuardCheckIn extends HomeEvent {
-  const GuardCheckIn();
+  final String qrKey;
+
+  const GuardCheckIn(this.qrKey);
 }
 
 final class GuardCheckOut extends HomeEvent {
-  const GuardCheckOut();
+  final String qrKey;
+
+  const GuardCheckOut(this.qrKey);
 }
 
 final class RunningSchedule extends HomeEvent {
@@ -42,4 +47,25 @@ class IsLocationPermission extends HomeEvent {
 
 class CheckLocationService extends HomeEvent {
   const CheckLocationService();
+}
+
+/// Fired when a guard scans a site QR code.
+final class ScanQr extends HomeEvent {
+  const ScanQr({required this.qrKey});
+
+  final String qrKey;
+}
+
+final class SubmitSelfieVerification extends HomeEvent {
+  const SubmitSelfieVerification({required this.selfieFile});
+
+  final XFile selfieFile;
+}
+
+final class SelfieVerificationExpired extends HomeEvent {
+  const SelfieVerificationExpired();
+}
+
+final class ResetSelfieVerification extends HomeEvent {
+  const ResetSelfieVerification();
 }

@@ -30,7 +30,7 @@ class LanguageScreen extends StatelessWidget {
 class _LanguageView extends StatelessWidget {
   const _LanguageView();
 
-  static final _languages = [Language.english, Language.arabic];
+  static final _languages = [Language.english, Language.arabic, Language.hindi, Language.urdu];
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +52,13 @@ class _LanguageView extends StatelessWidget {
                     child: buildLanguageOption(
                       context,
                       title: lang,
-                      icon: lang == Language.english ? LanguageIcons.english : LanguageIcons.uae,
+                      icon: lang == Language.urdu
+                          ? LanguageIcons.pak
+                          : lang == Language.hindi
+                          ? LanguageIcons.india
+                          : lang == Language.english
+                          ? LanguageIcons.english
+                          : LanguageIcons.uae,
                       isSelected: selectedLang == lang.languageCode,
                       onTap: () {
                         context.read<LanguageBloc>().add(LanguageSelected(lang.languageCode));

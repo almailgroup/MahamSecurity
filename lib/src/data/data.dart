@@ -10,6 +10,7 @@ export 'services/local_storage_service.dart';
 export 'services/network/request/auth.dart';
 export 'services/network/request/instruction.dart';
 export 'services/network/request/shifting.dart';
+export 'services/network/response/attendance_response.dart';
 export 'services/network/response/auth.dart';
 export 'services/network/response/guard_response_data.dart';
 export 'services/network/response/instruction.dart';

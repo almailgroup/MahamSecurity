@@ -18,6 +18,8 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
   final ProgressStatus<bool> status;
   final ViewAttendanceInfoArgs? args;
   final String? attendanceId;
+  final DateTime? checkIn;
+  final DateTime? checkOut;
 
   @override
   List<Object?> get props => [
@@ -31,6 +33,9 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
     schedulingList,
     status,
     args,
+    attendanceId,
+    checkIn,
+    checkOut,
   ];
 
   const AddManualAttendanceState({
@@ -45,6 +50,8 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
     this.status = const ProgressStatus.initial(),
     this.args,
     this.attendanceId,
+    this.checkIn,
+    this.checkOut,
   });
 
   @override
@@ -62,6 +69,8 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
     ProgressStatus<bool>? status,
     ViewAttendanceInfoArgs? args,
     String? attendanceId,
+    DateTime? checkIn,
+    DateTime? checkOut,
   }) {
     return AddManualAttendanceState(
       guard: guard ?? this.guard,
@@ -75,6 +84,8 @@ final class AddManualAttendanceState extends Equatable with FormzMixin {
       status: status ?? this.status,
       args: args ?? this.args,
       attendanceId: attendanceId ?? this.attendanceId,
+      checkIn: checkIn ?? this.checkIn,
+      checkOut: checkOut ?? this.checkOut,
     );
   }
 }

@@ -11,7 +11,6 @@ import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'logic/create_shifting_bloc.dart';
 import 'logic/create_shifting_event.dart';
 import 'logic/create_shifting_state.dart';

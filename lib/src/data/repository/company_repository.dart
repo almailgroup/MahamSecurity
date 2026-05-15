@@ -31,6 +31,9 @@ final class CompanyRepository extends BaseRepository {
     String? stateId,
     required String countryId,
     required String address,
+    double? radius,
+    double? latitude,
+    double? longitude,
   }) async {
     try {
       await _apiClientService.createSite(
@@ -46,6 +49,9 @@ final class CompanyRepository extends BaseRepository {
           country: country,
           countryId: countryId,
           address: address,
+          allowedRadius: radius,
+          latitude: latitude,
+          longitude: longitude,
         ),
       );
       return true;
@@ -66,6 +72,9 @@ final class CompanyRepository extends BaseRepository {
     String? stateId,
     required String countryId,
     required String address,
+    double? radius,
+    double? latitude,
+    double? longitude,
   }) async {
     try {
       await _apiClientService.updateSite(
@@ -81,6 +90,9 @@ final class CompanyRepository extends BaseRepository {
           stateId: stateId,
           countryId: countryId,
           address: address,
+          allowedRadius: radius,
+          latitude: latitude,
+          longitude: longitude,
         ),
       );
       return true;
@@ -346,7 +358,9 @@ final class CompanyRepository extends BaseRepository {
 
   Future<bool> addLeavePolicy({required int leaveType, required String leavePolicy, String? language}) async {
     try {
-      await _apiClientService.addLeavePolicy(LeavePolicyRequest(leaveType: leaveType, description: leavePolicy, lang: language));
+      await _apiClientService.addLeavePolicy(
+        LeavePolicyRequest(leaveType: leaveType, description: leavePolicy, lang: language),
+      );
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -390,6 +404,8 @@ final class CompanyRepository extends BaseRepository {
     String? stateId,
     required String countryId,
     required String address,
+    String? attendanceTimezone,
+    String? logo,
   }) async {
     try {
       await _apiClientService.createCompanyProfile(
@@ -403,8 +419,19 @@ final class CompanyRepository extends BaseRepository {
           countryId: countryId,
           address: address,
           zipcode: zipCode,
+          attendanceTimezone: attendanceTimezone,
+          logo: logo,
         ),
       );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> removeFile({String path = ''}) async {
+    try {
+      await _apiClientService.removeFile(path);
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

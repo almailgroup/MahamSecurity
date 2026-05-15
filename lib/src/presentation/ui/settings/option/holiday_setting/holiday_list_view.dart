@@ -148,18 +148,23 @@ class _HolidayListViewState extends State<_HolidayListView> {
               ),
             ),
       floatingActionButton: CommonFloatingButton(
-        onPressed: () => context
-            .push(
-              '${context.currentPath}/add-holiday',
-              extra: HolidayResponseData(
-                unavailableDates: list.map((e) => (DateTime.parse(e.date?.toLocalString() ?? ''))).toList(),
-              ),
-            )
-            .then((value) {
-              if (value == true && context.mounted) {
-                context.read<HolidayListBloc>().add(const RefreshPaginationList());
-              }
-            }),
+        onPressed: () {
+          final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+          context
+              .push(
+                '${context.currentPath}/add-holiday',
+                extra: HolidayResponseData(
+                  unavailableDates: list
+                      .map((e) => (DateTime.parse(e.date?.convertUtcToZone(timezone) ?? '')))
+                      .toList(),
+                ),
+              )
+              .then((value) {
+                if (value == true && context.mounted) {
+                  context.read<HolidayListBloc>().add(const RefreshPaginationList());
+                }
+              });
+        },
       ),
     );
   }

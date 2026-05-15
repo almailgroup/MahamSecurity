@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
@@ -30,6 +31,12 @@ class HomeView extends StatelessWidget {
   void _onStatusChanged(BuildContext context, HomeState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
       context.read<HomeBloc>().add(GuardAttendanceEvent());
+      if (state.isSelfieVerificationRequired && !state.isSelfieVerificationCompleted) {
+        context.push('${context.currentPath}/selfie-verification', extra: context.read<HomeBloc>());
+        return;
+      }
+    } else if (state.status case ProgressStatusFailed<Object>()) {
+      showErrorMessage(context: context, content: (state.status as ProgressStatusFailed).error.toString());
     }
   }
 
@@ -42,12 +49,13 @@ class HomeView extends StatelessWidget {
       create: (context) {
         final homeBloc = HomeBloc(
           guardRepository: RepositoryProvider.of(context),
+          userRepository: RepositoryProvider.of(context),
           commonRepository: RepositoryProvider.of(context),
           loadingHandler: LoadingDialogHandler(context: context),
           localStorageService: DependencyHelper.instance.get(),
         );
         context.read<MainNavigationBloc>().add(const MainSocketConnect());
-        homeBloc.add(CurrentLocation({UserType.guard}.contains(userType), position, false));
+        homeBloc.add(CurrentLocation({UserType.guard}.contains(userType), position, true));
         if ({UserType.supervisor, UserType.company}.contains(userType)) {
           homeBloc.add(GetDashboardData());
         }
@@ -398,7 +406,10 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                             children: [
                               Icon(Icons.calendar_month, color: colorScheme.onSurface),
                               Text(
-                                DateTime.now().toLocalString('EEEE d, MMM y', commonRepository.getLanguageCode() ?? ''),
+                                DateFormat(
+                                  'EEEE d, MMM y',
+                                  commonRepository.getLanguageCode() ?? '',
+                                ).format(getTimezoneCurrentDate(commonRepository.getCompanyTimeZone())),
                                 style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w500),
                               ),
                             ],
@@ -447,11 +458,10 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                                         isCheckIn: state.isCheckIn,
                                         onTap: () {
                                           context.pop();
-                                          if (!state.isCheckIn) {
-                                            context.read<HomeBloc>().add(const GuardCheckIn());
-                                          } else {
-                                            context.read<HomeBloc>().add(const GuardCheckOut());
-                                          }
+                                          context.push(
+                                            '${context.currentPath}/qr-scan',
+                                            extra: context.read<HomeBloc>(),
+                                          );
                                         },
                                       ),
                                     );

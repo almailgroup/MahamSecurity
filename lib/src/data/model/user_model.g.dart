@@ -13,6 +13,7 @@ UserData _$UserDataFromJson(Map<String, dynamic> json) => UserData(
   email: json['email'] as String? ?? '',
   mobile: json['mobile'] as String?,
   profileImage: json['profileImage'] as String?,
+  logo: json['logo'] as String?,
   gender: json['gender'] as String?,
   dateOfBirth: json['dateOfBirth'] == null
       ? null
@@ -40,7 +41,7 @@ UserData _$UserDataFromJson(Map<String, dynamic> json) => UserData(
   walletBalance: (json['walletBalance'] as num?)?.toDouble(),
   address: json['address'] == null
       ? null
-      : AddressModel.fromJson(json['address'] as Map<String, dynamic>),
+      : Address.fromJson(json['address'] as Map<String, dynamic>),
   countryId: json['countryId'] as String?,
   stateId: json['stateId'] as String?,
   notificationCount: (json['notificationCount'] as num?)?.toInt(),
@@ -50,6 +51,7 @@ UserData _$UserDataFromJson(Map<String, dynamic> json) => UserData(
   companyDetails: json['companyDetails'] == null
       ? null
       : CompanyDetails.fromJson(json['companyDetails'] as Map<String, dynamic>),
+  attendanceTimezone: json['attendanceTimezone'] as String?,
 );
 
 Map<String, dynamic> _$UserDataToJson(UserData instance) => <String, dynamic>{
@@ -59,6 +61,7 @@ Map<String, dynamic> _$UserDataToJson(UserData instance) => <String, dynamic>{
   'email': instance.email,
   'mobile': instance.mobile,
   'profileImage': instance.profileImage,
+  'logo': instance.logo,
   'gender': instance.gender,
   'dateOfBirth': instance.dateOfBirth?.toIso8601String(),
   'height': instance.height,
@@ -82,32 +85,14 @@ Map<String, dynamic> _$UserDataToJson(UserData instance) => <String, dynamic>{
   'notificationCount': instance.notificationCount,
   'createdAt': instance.createdAt?.toIso8601String(),
   'companyDetails': instance.companyDetails,
+  'attendanceTimezone': instance.attendanceTimezone,
 };
-
-AddressModel _$AddressModelFromJson(Map<String, dynamic> json) => AddressModel(
-  fullAddress: json['fullAddress'] as String?,
-  country: json['country'] as String?,
-  state: json['state'] as String?,
-  street: json['street'] as String?,
-  zipCode: json['zipCode'] as String?,
-  city: json['city'] as String?,
-);
-
-Map<String, dynamic> _$AddressModelToJson(AddressModel instance) =>
-    <String, dynamic>{
-      'fullAddress': instance.fullAddress,
-      'country': instance.country,
-      'state': instance.state,
-      'city': instance.city,
-      'street': instance.street,
-      'zipCode': instance.zipCode,
-    };
 
 CompanyDetails _$CompanyDetailsFromJson(Map<String, dynamic> json) =>
     CompanyDetails(
       address: json['address'] == null
           ? null
-          : AddressModel.fromJson(json['address'] as Map<String, dynamic>),
+          : Address.fromJson(json['address'] as Map<String, dynamic>),
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.parse(json['createdAt'] as String),
@@ -121,6 +106,7 @@ CompanyDetails _$CompanyDetailsFromJson(Map<String, dynamic> json) =>
       salaryUpdateAt: json['salaryUpdateAt'] == null
           ? null
           : DateTime.parse(json['salaryUpdateAt'] as String),
+      attendanceTimezone: json['attendanceTimezone'] as String?,
     );
 
 Map<String, dynamic> _$CompanyDetailsToJson(CompanyDetails instance) =>
@@ -135,4 +121,5 @@ Map<String, dynamic> _$CompanyDetailsToJson(CompanyDetails instance) =>
       'cityId': instance.cityId,
       'logo': instance.logo,
       'salaryUpdateAt': instance.salaryUpdateAt?.toIso8601String(),
+      'attendanceTimezone': instance.attendanceTimezone,
     };

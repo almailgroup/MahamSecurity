@@ -4,7 +4,8 @@
   "h": 1000,
   "w": 1000,
   "meta": {
-    "g": "LottieFiles AE 0.1.20"
+    "g": "LottieFiles AE 0.1.20",
+    "tc": "#ffffff"
   },
   "layers": [
     {
@@ -32,8 +33,8 @@
         "s": {
           "a": 0,
           "k": [
-            243.00000000000003,
-            243.00000000000003,
+            243,
+            243,
             100
           ],
           "ix": 6
@@ -45,7 +46,7 @@
         "p": {
           "a": 0,
           "k": [
-            436.00000000000006,
+            436,
             563,
             0
           ],
@@ -259,8 +260,7 @@
                       0,
                       0
                     ],
-                    "ix": 2,
-                    "x": "var $bm_rt;\n$bm_rt = wiggle(effect('Wiggle - position')('Wiggle Speed (wigs/sec)'), effect('Wiggle - position')('Wiggle Amount (pixels)'));"
+                    "ix": 2
                   }
                 },
                 {
@@ -466,9 +466,9 @@
                   "c": {
                     "a": 0,
                     "k": [
-                      0.9373,
-                      0.9373,
-                      0.9373
+                      0,
+                      0.5569,
+                      0.9843
                     ],
                     "ix": 4
                   },
@@ -654,8 +654,7 @@
                       0,
                       0
                     ],
-                    "ix": 2,
-                    "x": "var $bm_rt;\n$bm_rt = wiggle(effect('Wiggle - position')('Wiggle Speed (wigs/sec)'), effect('Wiggle - position')('Wiggle Amount (pixels)'));"
+                    "ix": 2
                   }
                 },
                 {
@@ -874,9 +873,9 @@
                   "c": {
                     "a": 0,
                     "k": [
-                      0.9373,
-                      0.9373,
-                      0.9373
+                      0,
+                      0.5569,
+                      0.9843
                     ],
                     "ix": 3
                   }
@@ -1056,8 +1055,7 @@
                       0,
                       0
                     ],
-                    "ix": 2,
-                    "x": "var $bm_rt;\n$bm_rt = wiggle(effect('Wiggle - position')('Wiggle Speed (wigs/sec)'), effect('Wiggle - position')('Wiggle Amount (pixels)'));"
+                    "ix": 2
                   }
                 },
                 {
@@ -1359,9 +1357,9 @@
                   "c": {
                     "a": 0,
                     "k": [
-                      0.9373,
-                      0.9373,
-                      0.9373
+                      0,
+                      0.5569,
+                      0.9843
                     ],
                     "ix": 4
                   },
@@ -1547,8 +1545,7 @@
                       0,
                       0
                     ],
-                    "ix": 2,
-                    "x": "var $bm_rt;\n$bm_rt = wiggle(effect('Wiggle - position')('Wiggle Speed (wigs/sec)'), effect('Wiggle - position')('Wiggle Amount (pixels)'));"
+                    "ix": 2
                   }
                 },
                 {
@@ -1754,9 +1751,9 @@
                   "c": {
                     "a": 0,
                     "k": [
-                      0.9373,
-                      0.9373,
-                      0.9373
+                      0,
+                      0.5569,
+                      0.9843
                     ],
                     "ix": 4
                   },
@@ -1942,8 +1939,7 @@
                       0,
                       0
                     ],
-                    "ix": 2,
-                    "x": "var $bm_rt;\n$bm_rt = wiggle(effect('Wiggle - position')('Wiggle Speed (wigs/sec)'), effect('Wiggle - position')('Wiggle Amount (pixels)'));"
+                    "ix": 2
                   }
                 },
                 {
@@ -2162,9 +2158,9 @@
                   "c": {
                     "a": 0,
                     "k": [
-                      0.9373,
-                      0.9373,
-                      0.9373
+                      0,
+                      0.5569,
+                      0.9843
                     ],
                     "ix": 3
                   }
@@ -2344,8 +2340,7 @@
                       0,
                       0
                     ],
-                    "ix": 2,
-                    "x": "var $bm_rt;\n$bm_rt = wiggle(effect('Wiggle - position')('Wiggle Speed (wigs/sec)'), effect('Wiggle - position')('Wiggle Amount (pixels)'));"
+                    "ix": 2
                   }
                 },
                 {
@@ -2564,9 +2559,9 @@
                   "c": {
                     "a": 0,
                     "k": [
-                      0.9373,
-                      0.9373,
-                      0.9373
+                      0,
+                      0.5569,
+                      0.9843
                     ],
                     "ix": 3
                   }
@@ -2746,8 +2741,7 @@
                       0,
                       0
                     ],
-                    "ix": 2,
-                    "x": "var $bm_rt;\n$bm_rt = wiggle(effect('Wiggle - position')('Wiggle Speed (wigs/sec)'), effect('Wiggle - position')('Wiggle Amount (pixels)'));"
+                    "ix": 2
                   }
                 },
                 {
@@ -3049,9 +3043,9 @@
                   "c": {
                     "a": 0,
                     "k": [
-                      0.9373,
-                      0.9373,
-                      0.9373
+                      0,
+                      0.5569,
+                      0.9843
                     ],
                     "ix": 4
                   },
@@ -3166,17 +3160,7 @@
                     504.5,
                     0
                   ],
-                  "t": 0,
-                  "ti": [
-                    0,
-                    0,
-                    0
-                  ],
-                  "to": [
-                    0,
-                    1.833,
-                    0
-                  ]
+                  "t": 0
                 },
                 {
                   "o": {
@@ -3192,17 +3176,7 @@
                     515.5,
                     0
                   ],
-                  "t": 30,
-                  "ti": [
-                    0,
-                    1.833,
-                    0
-                  ],
-                  "to": [
-                    0,
-                    0,
-                    0
-                  ]
+                  "t": 30
                 },
                 {
                   "s": [
@@ -3213,8 +3187,7 @@
                   "t": 60
                 }
               ],
-              "ix": 2,
-              "x": "var $bm_rt;\n$bm_rt = loopOut();"
+              "ix": 2
             },
             "r": {
               "a": 0,
@@ -3988,9 +3961,9 @@
                   "c": {
                     "a": 0,
                     "k": [
-                      0.9373,
-                      0.9373,
-                      0.9373
+                      0,
+                      0.5569,
+                      0.9843
                     ],
                     "ix": 3
                   }
@@ -4885,9 +4858,9 @@
                   "c": {
                     "a": 0,
                     "k": [
-                      0.9373,
-                      0.9373,
-                      0.9373
+                      0,
+                      0.5569,
+                      0.9843
                     ],
                     "ix": 3
                   }
@@ -5167,9 +5140,9 @@
                   "c": {
                     "a": 0,
                     "k": [
-                      1,
-                      1,
-                      1
+                      0,
+                      0.5569,
+                      0.9843
                     ],
                     "ix": 3
                   }

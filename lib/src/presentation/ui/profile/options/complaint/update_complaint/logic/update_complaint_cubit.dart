@@ -134,7 +134,7 @@ base class UpdateComplaintCubit extends BaseCubit<UpdateComplaintState> {
           () => _taskRepository.updateComplaint(
             complainId: state.args?.id ?? '',
             status: matchComplaintStatus.value,
-            reply: state.reply.value,
+            reply: state.reply.value.trim(),
             replyDocument: state.taskDocument ?? [],
             removereplyDocument: state.removeSelectImageList,
           ),

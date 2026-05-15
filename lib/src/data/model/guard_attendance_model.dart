@@ -94,113 +94,6 @@ class GuardAttendanceData {
 }
 
 @JsonSerializable()
-class Attendance {
-  @JsonKey(name: '_id')
-  final String? id;
-  final DateTime? checkIn;
-  final DateTime? checkOut;
-  final bool? autoCheckedOut;
-  final bool? manualCheckIn;
-  final bool? manualCheckOut;
-  final CheckLocation? checkInLocation;
-  final CheckLocation? checkOutLocation;
-
-  Attendance({
-    this.id,
-    this.checkIn,
-    this.checkOut,
-    this.autoCheckedOut,
-    this.manualCheckIn,
-    this.manualCheckOut,
-    this.checkInLocation,
-    this.checkOutLocation,
-  });
-
-  List<Object?> get props => [
-    id,
-    checkIn,
-    checkOut,
-    autoCheckedOut,
-    manualCheckIn,
-    manualCheckOut,
-    checkInLocation,
-    checkOutLocation,
-  ];
-
-  Attendance copyWith({
-    String? id,
-    DateTime? checkIn,
-    DateTime? checkOut,
-    bool? autoCheckedOut,
-    bool? manualCheckIn,
-    bool? manualCheckOut,
-    CheckLocation? checkInLocation,
-    CheckLocation? checkOutLocation,
-  }) => Attendance(
-    id: id ?? this.id,
-    checkIn: checkIn ?? this.checkIn,
-    checkOut: checkOut ?? this.checkOut,
-    autoCheckedOut: autoCheckedOut ?? this.autoCheckedOut,
-    manualCheckIn: manualCheckIn ?? this.manualCheckIn,
-    manualCheckOut: manualCheckOut ?? this.manualCheckOut,
-    checkInLocation: checkInLocation ?? this.checkInLocation,
-    checkOutLocation: checkOutLocation ?? this.checkOutLocation,
-  );
-
-  Map<String, dynamic> toJson() => _$AttendanceToJson(this);
-
-  factory Attendance.fromJson(Map<String, dynamic> json) => _$AttendanceFromJson(json);
-}
-
-@JsonSerializable()
-class CheckLocation {
-  AddressModel? address;
-  String? countryId;
-  String? stateId;
-  String? cityId;
-  Location? location;
-
-  CheckLocation({this.address, this.countryId, this.stateId, this.cityId, this.location});
-
-  List<Object?> get props => [address, countryId, stateId, cityId, location];
-
-  CheckLocation copyWith({
-    AddressModel? address,
-    String? countryId,
-    String? stateId,
-    String? cityId,
-    Location? location,
-  }) => CheckLocation(
-    address: address ?? this.address,
-    countryId: countryId ?? this.countryId,
-    stateId: stateId ?? this.stateId,
-    cityId: cityId ?? this.cityId,
-    location: location ?? this.location,
-  );
-
-  Map<String, dynamic> toJson() => _$CheckLocationToJson(this);
-
-  factory CheckLocation.fromJson(Map<String, dynamic> json) => _$CheckLocationFromJson(json);
-}
-
-@JsonSerializable()
-class Location {
-  String? type;
-  List<double>? coordinates;
-
-  Location({this.type, this.coordinates});
-
-  List<Object?> get props => [type, coordinates];
-
-  Location copyWith({String? type, List<double>? coordinates}) =>
-      Location(type: type ?? this.type, coordinates: coordinates ?? this.coordinates);
-
-  Map<String, dynamic> toJson() => _$LocationToJson(this);
-
-  factory Location.fromJson(Map<String, dynamic> json) => _$LocationFromJson(json);
-}
-
-@JsonSerializable()
 class Holiday {
   @JsonKey(name: '_id')
   String? id;
@@ -243,7 +136,7 @@ class Site {
   @JsonKey(name: '_id')
   String? id;
   String? name;
-  AddressModel? address;
+  Address? address;
 
   Site({this.id, this.name, this.address});
 

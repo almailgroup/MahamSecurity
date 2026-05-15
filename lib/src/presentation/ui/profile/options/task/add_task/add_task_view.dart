@@ -41,6 +41,7 @@ class AddTaskView extends StatelessWidget {
         guardRepository: RepositoryProvider.of(context),
         userRepository: RepositoryProvider.of(context),
         taskRepository: RepositoryProvider.of(context),
+        commonRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),
       child: BlocListener<AddTaskCubit, AddTaskState>(

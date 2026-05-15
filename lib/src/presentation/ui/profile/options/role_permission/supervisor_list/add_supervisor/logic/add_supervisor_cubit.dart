@@ -98,10 +98,10 @@ base class AddSupervisorCubit extends BaseCubit<AddSupervisorState> {
     try {
       final result = await processRequest(() {
         return _rolePermissionRepository.addSupervisor(
-          name: state.fullName.value,
-          email: state.emailAddress.value,
+          name: state.fullName.value.trim(),
+          email: state.emailAddress.value.trim(),
           mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
-          password: state.password.value,
+          password: state.password.value.trim(),
           roleId: role ?? '',
         );
       }, loadingHandler: _loadingHandler.handleLoading);
@@ -126,8 +126,8 @@ base class AddSupervisorCubit extends BaseCubit<AddSupervisorState> {
         final result = await processRequest(
           () => _rolePermissionRepository.updateSupervisor(
             supervisorId: args?.id ?? '',
-            name: state.fullName.value,
-            email: state.emailAddress.value,
+            name: state.fullName.value.trim(),
+            email: state.emailAddress.value.trim(),
             mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
             roleId: role ?? '',
           ),

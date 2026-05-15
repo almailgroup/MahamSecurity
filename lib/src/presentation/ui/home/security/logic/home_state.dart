@@ -29,6 +29,10 @@ final class HomeState extends ListState<GuardShiftData> {
   final DashboardDataModel? dashboardData;
   final bool? isLocationPermission;
   final bool? isLocationService;
+  final bool isSelfieVerificationRequired;
+  final bool isSelfieVerificationCompleted;
+  final DateTime? selfieVerificationDeadline;
+  final String pendingSelfieAttendanceId;
 
   const HomeState({
     required this.destination,
@@ -52,6 +56,10 @@ final class HomeState extends ListState<GuardShiftData> {
     this.shiftLoading = true,
     this.dashboardData,
     this.isLocationService,
+    this.isSelfieVerificationRequired = false,
+    this.isSelfieVerificationCompleted = false,
+    this.selfieVerificationDeadline,
+    this.pendingSelfieAttendanceId = '',
     super.data,
     super.error,
     super.loading,
@@ -81,6 +89,10 @@ final class HomeState extends ListState<GuardShiftData> {
     shiftLoading,
     dashboardData,
     isLocationService,
+    isSelfieVerificationRequired,
+    isSelfieVerificationCompleted,
+    selfieVerificationDeadline,
+    pendingSelfieAttendanceId,
   ];
 
   HomeState checkOut() {
@@ -106,6 +118,10 @@ final class HomeState extends ListState<GuardShiftData> {
       shiftLoading: shiftLoading,
       dashboardData: dashboardData,
       isLocationService: isLocationService,
+      isSelfieVerificationRequired: false,
+      isSelfieVerificationCompleted: false,
+      selfieVerificationDeadline: null,
+      pendingSelfieAttendanceId: '',
     );
   }
 
@@ -134,6 +150,10 @@ final class HomeState extends ListState<GuardShiftData> {
     Object? Function()? error,
     bool? loading,
     bool? isLocationService,
+    bool? isSelfieVerificationRequired,
+    bool? isSelfieVerificationCompleted,
+    DateTime? Function()? selfieVerificationDeadline,
+    String? pendingSelfieAttendanceId,
   }) {
     return HomeState(
       destination: destination ?? this.destination,
@@ -160,6 +180,12 @@ final class HomeState extends ListState<GuardShiftData> {
       error: error != null ? error() : this.error,
       loading: loading ?? this.loading,
       isLocationService: isLocationService ?? this.isLocationService,
+      isSelfieVerificationRequired: isSelfieVerificationRequired ?? this.isSelfieVerificationRequired,
+      isSelfieVerificationCompleted: isSelfieVerificationCompleted ?? this.isSelfieVerificationCompleted,
+      selfieVerificationDeadline: selfieVerificationDeadline != null
+          ? selfieVerificationDeadline()
+          : this.selfieVerificationDeadline,
+      pendingSelfieAttendanceId: pendingSelfieAttendanceId ?? this.pendingSelfieAttendanceId,
     );
   }
 }

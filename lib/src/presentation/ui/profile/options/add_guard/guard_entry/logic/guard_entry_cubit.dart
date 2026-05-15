@@ -6,7 +6,7 @@ import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
-import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
+import 'package:security_saas/src/data/services/network/response/response.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_state.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
@@ -43,6 +43,26 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
         emit(state.copyWith(guardTypeList: activeGuards));
       }
     } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+  }
+
+  Future<void> getGuardData() async {
+    if (args?.id == null) return;
+    _loadingHandler.startLoading();
+    emit(state.copyWith(guardDataStatus: const ProgressStatus.processing()));
+    try {
+      final result = await _guardRepository.getGuardOne(guardId: args!.id!);
+      emit(
+        state.copyWith(
+          guardDataStatus: ProgressStatus.success(result),
+          args: result.copyWith(moduleType: FormActionType.edit.value),
+        ),
+      );
+      _loadingHandler.stopLoading();
+    } catch (error, stackTrace) {
+      _loadingHandler.stopLoading();
+      emit(state.copyWith(guardDataStatus: ProgressStatus.failed(error)));
       handleError(error, stackTrace);
     }
   }
@@ -123,6 +143,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
     required PhoneDetail? phoneDetail,
     required List<dynamic> selectImageList,
     required List<DocumentResponseModel> guardDocuments,
+    required List<DateTime> weekOffDates,
     required BuildContext context,
   }) {
     final genderType = GenderType.values
@@ -147,6 +168,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
         password: const PasswordInput.pure('Test@123'),
         selectImageList: selectImageList,
         guardDocuments: guardDocuments,
+        weekOffDates: weekOffDates,
       ),
     );
   }
@@ -187,6 +209,31 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
     emit(state.copyWith(guardCity: ExtraInput.dirty(value)));
   }
 
+  void onWeekOffDatesChanged(List<DateTime> dates) {
+    emit(state.copyWith(weekOffDates: dates));
+  }
+
+  List<WeekOffDate> _formatWeekOffDates(List<DateTime> dates) {
+    if (dates.isEmpty) return [];
+
+    final grouped = <int, List<DateTime>>{};
+    for (final date in dates) {
+      grouped.putIfAbsent(date.year, () => []).add(date);
+    }
+
+    return grouped.entries
+        .map(
+          (e) => WeekOffDate(
+            year: e.key,
+            weekOffDates: e.value.map((d) {
+              final timezone = _commonRepository.getCompanyTimeZone();
+              return d.convertUtcToZone(timezone);
+            }).toList(),
+          ),
+        )
+        .toList();
+  }
+
   bool isGuardDataEdited() {
     final original = state.args;
     final guard = original?.guard;
@@ -197,8 +244,9 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
     final mobileChanged = original?.mobile != '+${state.mobile.phoneDetail?.code} ${state.mobile.value}';
     final guardTypeChanged = original?.guardType?.title?.toLowerCase() != state.guardType.value.toLowerCase();
     final genderChanged = guard?.gender?.toLowerCase() != state.gender.value.toLowerCase();
-    final dobChanged = guard?.dateOfBirth?.toLocalString('yyyy-MM-dd') != state.dateOfBirth.value;
-    final joinDateChanged = guard?.joinDate?.toLocalString('yyyy-MM-dd') != state.joinDate.value;
+    final dobChanged = guard?.dateOfBirth?.dateFormat('yyyy-MM-dd') != state.dateOfBirth.value;
+    final joinDateChanged =
+        guard?.joinDate?.convertUtcToZone(_commonRepository.getCompanyTimeZone()) != state.joinDate.value;
     final heightChanged = guard?.height != state.height.value;
     final weightChanged = guard?.weight != state.weight.value;
     final notesChanged = guard?.notes != state.notes.value;
@@ -209,6 +257,13 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
     final documentsChanged =
         state.selectImageList.any((e) => e is! String) ||
         state.selectImageList.length != original?.guardDocuments?.length;
+
+    final originalDates = original?.weekoffDates?.expand((e) => e.weekOffDates ?? <String>[]).toSet() ?? {};
+    final currentDates = state.weekOffDates.map((d) {
+      final timezone = _commonRepository.getCompanyTimeZone();
+      return d.convertUtcToZone(timezone);
+    }).toSet();
+    final weekOffDatesChanged = originalDates.length != currentDates.length || !originalDates.containsAll(currentDates);
 
     return nameChanged ||
         emailChanged ||
@@ -224,6 +279,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
         countryChanged ||
         stateChanged ||
         documentsChanged ||
+        weekOffDatesChanged ||
         cityChanged;
   }
 
@@ -384,16 +440,16 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
     try {
       final result = await processRequest(() {
         return _guardRepository.addGuard(
-          name: state.fullName.value,
-          email: state.emailAddress.value,
-          mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
-          password: state.password.value,
+          name: state.fullName.value.trim(),
+          email: state.emailAddress.value.trim(),
+          mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}'.trim(),
+          password: state.password.value.trim(),
           gender: genderType?.toLowerCase() ?? '',
           dateOfBirth: state.dateOfBirth.value,
           height: state.height.value,
           weight: state.weight.value,
           guardDocument: state.guardDocument,
-          notes: state.notes.value,
+          notes: state.notes.value.trim(),
           joinDate: state.joinDate.value,
           guardType: guardType.toString(),
           street: null,
@@ -401,11 +457,12 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
           state: state.guardState.value != 'This country has no state' ? state.guardState.value : null,
           country: state.guardCountry.value,
           zipcode: null,
-          address: state.address.value,
+          address: state.address.value.trim(),
           countryId: countryId,
           stateID: stateId,
           cityId: cityId,
           coordinates: [],
+          weekOffDates: _formatWeekOffDates(state.weekOffDates),
           // guardType: state.guardType,
         );
       }, loadingHandler: _loadingHandler.handleLoading);
@@ -465,15 +522,15 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
           () => _guardRepository.updateGuard(
             language: _commonRepository.getLanguageCode() ?? '',
             id: state.args?.id ?? '',
-            name: state.fullName.value,
-            email: state.emailAddress.value,
-            mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
+            name: state.fullName.value.trim(),
+            email: state.emailAddress.value.trim(),
+            mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}'.trim(),
             gender: genderType?.toLowerCase() ?? '',
             dateOfBirth: state.dateOfBirth.value,
             height: state.height.value,
             weight: state.weight.value,
             guardDocument: state.guardDocument,
-            notes: state.notes.value,
+            notes: state.notes.value.trim(),
             joinDate: state.joinDate.value,
             guardType: guardType.toString(),
             street: null,
@@ -481,12 +538,13 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
             state: state.guardState.value != 'This country has no state' ? state.guardState.value : null,
             country: state.guardCountry.value,
             zipcode: null,
-            address: state.address.value,
+            address: state.address.value.trim(),
             countryId: countryId,
             stateID: stateId,
             cityId: cityId,
             coordinates: [],
             removeSelectedIds: state.removeSelectImageList,
+            weekOffDates: _formatWeekOffDates(state.weekOffDates),
           ),
           loadingHandler: _loadingHandler.handleLoading,
         );

@@ -39,6 +39,8 @@ CommonQueryParams _$CommonQueryParamsFromJson(Map<String, dynamic> json) =>
       toDate: json['toDate'] as String?,
       leaveType: (json['leaveType'] as num?)?.toInt(),
       type: (json['type'] as num?)?.toInt(),
+      guardTypeId: json['guardTypeId'] as String?,
+      complainType: (json['complainType'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$CommonQueryParamsToJson(CommonQueryParams instance) =>
@@ -58,4 +60,6 @@ Map<String, dynamic> _$CommonQueryParamsToJson(CommonQueryParams instance) =>
       'fromDate': ?instance.fromDate,
       'toDate': ?instance.toDate,
       'guardId': ?instance.guardId,
+      'guardTypeId': ?instance.guardTypeId,
+      'complainType': ?instance.complainType,
     };

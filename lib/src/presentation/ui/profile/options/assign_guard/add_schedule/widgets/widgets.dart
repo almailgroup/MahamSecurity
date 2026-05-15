@@ -68,10 +68,18 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
     String instructionString = (args.instructions ?? []).map((e) => e.title).toList().join(', ');
 
     _fromDateController = TextEditingController(
-      text: isEdit ? args.fromDate?.toLocalString('yyyy-MM-dd') ?? '' : state.fromDate.value,
+      text: isEdit
+          ? args.fromDate != null
+                ? DateFormat('yyyy-MM-dd').format(args.fromDate!)
+                : ''
+          : state.fromDate.value,
     );
     _toDateController = TextEditingController(
-      text: isEdit ? args.toDate?.toLocalString('yyyy-MM-dd') ?? '' : state.toDate.value,
+      text: isEdit
+          ? args.toDate != null
+                ? DateFormat('yyyy-MM-dd').format(args.toDate!)
+                : ''
+          : state.toDate.value,
     );
     _instructionController = TextEditingController(text: isEdit ? instructionString : state.instruction.value);
 
@@ -93,8 +101,8 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
       shift: args.shift?.shiftName ?? '',
       guard: args.guard?.name ?? '',
       instructionList: args.instructions ?? [],
-      toDate: args.toDate?.toLocalString('yyyy-MM-dd') ?? '',
-      fromDate: args.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
+      toDate: args.toDate != null ? DateFormat('yyyy-MM-dd').format(args.toDate!) : '',
+      fromDate: args.fromDate != null ? DateFormat('yyyy-MM-dd').format(args.fromDate!) : '',
     );
   }
 
@@ -102,7 +110,8 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
   Widget build(BuildContext context) {
     final localizations = context.localizations;
     final isEdit = widget.args.moduleType == FormActionType.edit.value;
-
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
     return AutofillGroup(
       child: Column(
         spacing: Spacing.medium,
@@ -219,7 +228,9 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                       itemModel: (e) {
                         ShiftingModel? shift = value.shiftList.firstWhereOrNull((element) => element.shiftName == e);
                         if (shift != null) {
-                          return '${shift.shiftName ?? ''} (${convertTo12HourFormat(shift.startTime ?? '')}-${convertTo12HourFormat(shift.endTime ?? '')})';
+                          final startLocal = convertCompanyTimeToLocalTime(shift.startTime ?? '', timezone, timezone);
+                          final endLocal = convertCompanyTimeToLocalTime(shift.endTime ?? '', timezone, timezone);
+                          return '${shift.shiftName ?? ''} ($startLocal-$endLocal)';
                         }
                         return '';
                       },
@@ -248,7 +259,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                           final fromDateText = _fromDateController.text;
                           if (!fromDateText.isNullOrEmpty && isEdit) {
                             final startDate = DateTime.parse(fromDateText);
-                            if (startDate.isBefore(DateTime.now())) {
+                            if (startDate.isBefore(getTimezoneCurrentDate(timezone))) {
                               return showErrorMessage(
                                 context: context,
                                 content: localizations.dateNotChangeText(localizations.schedule.toLowerCase()),
@@ -258,7 +269,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                           await pickDate(
                             context: context,
                             controller: _fromDateController,
-                            minSelectableDate: DateTime.now(),
+                            minSelectableDate: getTimezoneCurrentDate(timezone),
                             onChanged: (date) {
                               final cubit = context.read<AssignGuardCubit>();
                               final toDateText = _toDateController.text;
@@ -308,7 +319,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                           await pickDate(
                             context: context,
                             controller: _toDateController,
-                            minSelectableDate: fromDate ?? DateTime.now(),
+                            minSelectableDate: fromDate ?? getTimezoneCurrentDate(timezone),
                             onChanged: (date) {
                               context.read<AssignGuardCubit>().onToDateChanged(date);
                               _instructionFocusNode.requestFocus();
@@ -384,11 +395,12 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
     DateTime? minSelectableDate,
     DateTime? maxSelectableDate,
   }) async {
-    final today = DateTime.now();
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+    final today = getTimezoneCurrentDate(timezone);
 
     final defaultLastDate = DateTime(2100, 1, 1);
 
-    final firstDate = minSelectableDate ?? DateTime.now();
+    final firstDate = minSelectableDate ?? today;
     final lastDate = maxSelectableDate ?? defaultLastDate;
 
     DateTime initialDate;

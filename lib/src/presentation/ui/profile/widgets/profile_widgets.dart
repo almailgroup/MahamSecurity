@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:common_extensions/common_extensions.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gap/gap.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/core/core.dart';
@@ -54,7 +55,8 @@ class BuildFileGrid extends StatelessWidget {
         final filePath = selectImageList[index].runtimeType == String
             ? selectImageList[index]
             : selectImageList[index].path;
-        bool hasImage = (filePath as String).isImage;
+        bool isSvg = (filePath as String).toLowerCase().endsWith('.svg');
+        bool hasImage = filePath.isImage || isSvg;
         return Material(
           borderRadius: ShapeBorderRadius.normal,
           child: GestureDetector(
@@ -70,15 +72,33 @@ class BuildFileGrid extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadiusGeometry.circular(11),
                       child: selectImageList[index].runtimeType == String
-                          ? CachedNetworkImage(
-                              imageUrl: '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/$filePath',
-                              fit: BoxFit.cover,
-                              height: context.height,
-                              width: context.width,
-                              placeholder: (context, url) =>
-                                  const ImageFromAsset(AppImages.placeholder, fit: BoxFit.contain),
-                            )
-                          : Image.file(File(filePath), width: context.width, height: context.height, fit: BoxFit.cover),
+                          ? (isSvg
+                              ? SvgImageFromNetwork(
+                                  '${AppEnvironment.fromDartEnvironment().imageBaseUrl}$filePath',
+                                  fit: BoxFit.cover,
+                                  height: context.height,
+                                  width: context.width,
+                                  placeholderBuilder: (context) =>
+                                      const ImageFromAsset(AppImages.placeholder, fit: BoxFit.contain),
+                                )
+                              : CachedNetworkImage(
+                                  imageUrl: '${AppEnvironment.fromDartEnvironment().imageBaseUrl}$filePath',
+                                  fit: BoxFit.cover,
+                                  height: context.height,
+                                  width: context.width,
+                                  placeholder: (context, url) =>
+                                      const ImageFromAsset(AppImages.placeholder, fit: BoxFit.contain),
+                                ))
+                          : (isSvg
+                              ? SvgPicture.file(
+                                  File(filePath),
+                                  width: context.width,
+                                  height: context.height,
+                                  fit: BoxFit.cover,
+                                  placeholderBuilder: (context) =>
+                                      const ImageFromAsset(AppImages.placeholder, fit: BoxFit.contain),
+                                )
+                              : Image.file(File(filePath), width: context.width, height: context.height, fit: BoxFit.cover)),
                     ),
                   )
                 else

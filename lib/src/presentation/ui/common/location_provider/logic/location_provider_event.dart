@@ -11,3 +11,8 @@ final class OnMapCreated extends LocationProviderEvent {
 final class OnGetCurrentLocation extends LocationProviderEvent {
   OnGetCurrentLocation();
 }
+
+final class OnMapTap extends LocationProviderEvent {
+  final LatLng position;
+  OnMapTap(this.position);
+}

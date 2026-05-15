@@ -21,26 +21,38 @@ class EmptyDataView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme, :textTheme) = context.theme;
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: LayoutConstraints.emptyView,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.small),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null)
-                Container(constraints: const BoxConstraints(maxWidth: 320, maxHeight: 320), child: icon),
-              DefaultTextStyle.merge(style: textTheme.titleLarge, textAlign: TextAlign.center, child: Text(title)),
-              if (!description.isNullOrEmpty) ...[
-                const Gap(Spacing.small),
-                Text(description ?? '', style: context.textTheme.titleSmall, textAlign: TextAlign.center),
-              ],
-              if (action != null) ...[const Gap(Spacing.large), action!],
+    final content = ConstrainedBox(
+      constraints: LayoutConstraints.emptyView,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.small),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null)
+              Container(constraints: const BoxConstraints(maxWidth: 320, maxHeight: 320), child: icon),
+            DefaultTextStyle.merge(style: textTheme.titleLarge, textAlign: TextAlign.center, child: Text(title)),
+            if (!description.isNullOrEmpty) ...[
+              const Gap(Spacing.small),
+              Text(description ?? '', style: context.textTheme.titleSmall, textAlign: TextAlign.center),
             ],
-          ),
+            if (action != null) ...[const Gap(Spacing.large), action!],
+          ],
         ),
       ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!constraints.hasBoundedHeight) {
+          return Center(child: content);
+        }
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(child: content),
+          ),
+        );
+      },
     );
   }
 }

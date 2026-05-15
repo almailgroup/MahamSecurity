@@ -24,6 +24,7 @@ import 'package:security_saas/src/data/services/network/request/schedule_task_re
 import 'package:security_saas/src/data/services/network/request/schedule_task_update_request.dart';
 import 'package:security_saas/src/data/services/network/request/supervisor_request.dart';
 import 'package:security_saas/src/data/services/network/request/task_request.dart';
+import 'package:security_saas/src/data/services/network/response/complaint_details_response.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/dashboard_data_model.dart';
 import 'package:security_saas/src/data/services/network/response/manage_payslips_response.dart';
@@ -38,7 +39,7 @@ import '../model/slips_details_model.dart';
 import 'network/request/request.dart';
 import 'network/request/support_ticket_model.dart';
 import 'network/response/bank_bonus_overtime.dart';
-import 'network/response/response.dart';
+import 'network/response/response.dart' hide Attendance;
 
 List<T> _parseList<T>(dynamic value, T Function(Map<String, dynamic> json) parser) {
   if (value is String && value.isNotEmpty) {
@@ -236,6 +237,18 @@ class ApiClientService {
 
   Future<void> guardCheckOut(GuardCheckInRequest request) async {
     await _dioClient.post<dynamic>('/attendance/check-out', data: request.toJson());
+  }
+
+  Future<void> selfieVerification({
+    required String attendanceId,
+    required String selfieImage,
+    required double longitude,
+    required double latitude,
+  }) async {
+    await _dioClient.post<dynamic>(
+      '/attendance/selfie-verification',
+      data: {'attendanceId': attendanceId, 'selfieImage': selfieImage, 'longitude': longitude, 'latitude': latitude},
+    );
   }
 
   //endregion ---------------------------------------- Guard check-in ----------------------------------------
@@ -653,8 +666,27 @@ class ApiClientService {
     await _dioClient.put<dynamic>('/complain/update-complain-status', data: request.toJson());
   }
 
+  Future<void> addComplaint(ComplaintRequest request) async {
+    await _dioClient.post<dynamic>('/complain/add-complain', data: request.toJson());
+  }
+
+  Future<void> updateComplaintData(ComplaintRequest request) async {
+    await _dioClient.put<dynamic>('/complain/update-complain', data: request.toJson());
+  }
+
   Future<void> deleteComplain(ComplaintRequest request) async {
     await _dioClient.delete<dynamic>('/complain/delete-complain?complainId=${request.complainId}');
+  }
+
+  Future<ComplaintDetailsResponse> getComplaintDetails({required String complainId}) async {
+    final response = await _dioClient.get<dynamic>(
+      '/complain/get-complain-one-details',
+      queryParameters: {'complainId': complainId},
+    );
+    return _parseResponseData(
+      response,
+      (responseData) => ComplaintDetailsResponse.fromJson(responseData as Map<String, dynamic>),
+    );
   }
 
   // endregion ---------------------------------------- Complaint ----------------------------------------
@@ -796,8 +828,9 @@ class ApiClientService {
 
   //region ---------------------------------------- attendance----------------------------------------
 
-  Future<Response<dynamic>> createManualAttendance(AttendanceRequest request) async {
-    return await _dioClient.post<dynamic>('/attendance/manual/create', data: request.toJson());
+  Future<Attendance> createManualAttendance(AttendanceRequest request) async {
+    final response = await _dioClient.post<dynamic>('/attendance/manual/create', data: request.toJson());
+    return _parseResponseData(response, (responseData) => Attendance.fromJson(responseData as Map<String, dynamic>));
   }
 
   Future<List<AttendanceResponse>> companyAttendanceList(PaginationRequest request) async {
@@ -808,8 +841,9 @@ class ApiClientService {
     return _parseResponseData(response, (responseData) => _parseList(responseData, AttendanceResponse.fromJson));
   }
 
-  Future<void> updateManualAttendance(UpdateAttendanceRequest request) async {
-    await _dioClient.post<dynamic>('/attendance/manual/update', data: request.toJson());
+  Future<Attendance> updateManualAttendance(UpdateAttendanceRequest request) async {
+    final response = await _dioClient.post<dynamic>('/attendance/manual/update', data: request.toJson());
+    return _parseResponseData(response, (responseData) => Attendance.fromJson(responseData as Map<String, dynamic>));
   }
 
   Future<void> deleteManualAttendance(String id) async {

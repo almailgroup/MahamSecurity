@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/services/network/response/attendance_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
@@ -14,6 +13,7 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/attendance_map_dialog.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
@@ -28,6 +28,8 @@ class AttendanceItemView extends StatelessWidget {
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
 
     return BlocBuilder<ViewAttendanceInfoBloc, ViewAttendanceInfoState>(
       builder: (context, state) {
@@ -51,24 +53,43 @@ class AttendanceItemView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          data?.date?.toLocalString('MMM, dd') ?? '',
+                          data?.date?.convertUtcToZone(timezone, 'MMM, dd') ?? '',
                           style: textTheme.titleLarge?.copyWith(color: colorScheme.primary),
                         ),
-                        const Gap(Spacing.small),
-                        if (attendanceStatus != AutoAttendanceStatus.present ||
-                            attendanceStatus != AutoAttendanceStatus.schedule) ...[
-                          Container(
-                            padding: const EdgeInsets.all(Spacing.small),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(5),
-                              color: attendanceStatus?.color?.applyOpacity(0.2),
-                            ),
-                            child: Text(
-                              attendanceStatus?.value ?? '',
-                              style: textTheme.labelLarge?.copyWith(color: attendanceStatus?.color),
-                            ),
-                          ),
-                        ],
+                        Row(
+                          children: [
+                            if (data != null && !data.attendances.isNullOrEmpty)
+                              GestureDetector(
+                                onTap: () => showAttendanceMapDialog(
+                                  context,
+                                  data.attendances,
+                                  guardName: data.guard?.name ?? '',
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(right: Spacing.small),
+                                  child: SvgImageFromAsset.square(
+                                    SvgIcons.icnLocation,
+                                    color: colorScheme.primary,
+                                    size: 24,
+                                  ),
+                                ),
+                              ),
+                            if (attendanceStatus != AutoAttendanceStatus.present ||
+                                attendanceStatus != AutoAttendanceStatus.schedule) ...[
+                              Container(
+                                padding: const EdgeInsets.all(Spacing.small),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(5),
+                                  color: attendanceStatus?.color?.applyOpacity(0.2),
+                                ),
+                                child: Text(
+                                  attendanceStatus?.value ?? '',
+                                  style: textTheme.labelLarge?.copyWith(color: attendanceStatus?.color),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
                     Text(data?.guard?.name?.capitalize ?? '', style: textTheme.titleLarge),
@@ -152,7 +173,8 @@ class AttendanceItemView extends StatelessWidget {
                                         ),
                                         const Gap(Spacing.xSmall),
                                         Text(
-                                          data.attendances?[index].checkIn?.toLocalString('hh:mm a') ?? l10n.missing,
+                                          data.attendances?[index].checkIn?.convertUtcToZone(timezone, 'hh:mm a') ??
+                                              l10n.missing,
                                           style: textTheme.titleSmall?.copyWith(
                                             color: StatusColor.of(context).success,
                                             fontFeatures: [const FontFeature.tabularFigures()],
@@ -172,11 +194,16 @@ class AttendanceItemView extends StatelessWidget {
                                                   context: context,
                                                   type: CheckTimeType.checkIn,
                                                   addTimeValue:
-                                                      data.attendances?[index].checkOut?.toLocalString('hh:mm a') ?? '',
+                                                      data.attendances?[index].checkOut?.convertUtcToZone(
+                                                        timezone,
+                                                        'hh:mm a',
+                                                      ) ??
+                                                      '',
                                                   attendanceId: data.attendances?[index].id ?? '',
                                                   dateController: TextEditingController(
-                                                    text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
+                                                    text: data.date?.convertUtcToZone(timezone, 'yyyy-MM-dd') ?? '',
                                                   ),
+                                                  timezone: timezone,
                                                 ),
                                                 child: Icon(Icons.edit, color: colorScheme.primary, size: 18),
                                               ),
@@ -207,7 +234,8 @@ class AttendanceItemView extends StatelessWidget {
                                         ),
                                         const Gap(Spacing.xSmall),
                                         Text(
-                                          data.attendances?[index].checkOut?.toLocalString('hh:mm a') ?? l10n.missing,
+                                          data.attendances?[index].checkOut?.convertUtcToZone(timezone, 'hh:mm a') ??
+                                              l10n.missing,
                                           style: textTheme.titleSmall?.copyWith(
                                             color: colorScheme.error,
                                             fontFeatures: [const FontFeature.tabularFigures()],
@@ -227,11 +255,16 @@ class AttendanceItemView extends StatelessWidget {
                                                   context: context,
                                                   type: CheckTimeType.checkOut,
                                                   addTimeValue:
-                                                      data.attendances?[index].checkIn?.toLocalString('hh:mm a') ?? '',
+                                                      data.attendances?[index].checkIn?.convertUtcToZone(
+                                                        timezone,
+                                                        'hh:mm a',
+                                                      ) ??
+                                                      '',
                                                   attendanceId: data.attendances?[index].id ?? '',
                                                   dateController: TextEditingController(
-                                                    text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
+                                                    text: data.date?.convertUtcToZone(timezone, 'yyyy-MM-dd') ?? '',
                                                   ),
+                                                  timezone: timezone,
                                                 ),
                                                 child: Icon(Icons.edit, color: colorScheme.primary, size: 18),
                                               ),
@@ -324,6 +357,7 @@ Future<bool> updateAttendanceDialog({
   required String attendanceId,
   required String addTimeValue,
   required TextEditingController dateController,
+  required String timezone,
 }) async {
   final l10n = context.localizations;
   TextEditingController timeController = TextEditingController(text: '');
@@ -355,12 +389,15 @@ Future<bool> updateAttendanceDialog({
                 child: CommonTextField(
                   controller: timeController,
                   readOnly: true,
-                  onTap: () => onPickTime(
-                    context: context,
-                    timeController: timeController,
-                    type: type,
-                    addTimeValue: addTimeValue,
-                  ),
+                  onTap: () {
+                    onPickTime(
+                      context: context,
+                      timeController: timeController,
+                      type: type,
+                      addTimeValue: addTimeValue,
+                      timezone: timezone,
+                    );
+                  },
                   hintText: l10n.selectTime,
                   suffixIcon: const SvgImageFromAsset.square(SvgIcons.icnShift, size: 20),
                 ),
@@ -424,22 +461,23 @@ Future<void> onPickTime({
   required TextEditingController timeController,
   required CheckTimeType type,
   required String addTimeValue,
+  required String timezone,
 }) async {
   await onTimePickerOpen(context).then((value) {
     if (value == null) return;
-    DateTime now = DateTime.now();
+    DateTime now = getTimezoneCurrentDate(timezone);
     if (type == CheckTimeType.checkOut) {
       final tempVal = addTimeValue.parseTimeOfDay;
       final tempVal2 = value;
 
-      if (tempVal.hour > tempVal2.hour && context.mounted) {
+      if ((tempVal.hour > tempVal2.hour || tempVal.minute > tempVal2.minute) && context.mounted) {
         return showErrorMessage(context: context, content: AppLocalizations.of(context).checkOutLowerDes);
       }
     } else if (!addTimeValue.isNullOrEmpty) {
       final tempVal = value;
       final tempVal2 = addTimeValue.parseTimeOfDay;
 
-      if (tempVal.hour > tempVal2.hour && context.mounted) {
+      if ((tempVal.hour > tempVal2.hour || tempVal.minute > tempVal2.minute) && context.mounted) {
         return showErrorMessage(context: context, content: AppLocalizations.of(context).checkInGreaterDes);
       }
     }

@@ -1,5 +1,6 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
@@ -23,20 +24,20 @@ class GuardDetailsView extends StatelessWidget {
     final guardType = guardDetails?.guardType;
     final filePathList = guardDetails?.guardDocuments?.map((e) => e.fileUrl).toList();
     final localizations = context.localizations;
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
 
     return Scaffold(
       appBar: CustomAppBar(title: localizations.guardDetails),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: PaddingValue.large.copyWith(bottom: context.bottomPadding),
+          padding: PaddingValue.large.copyWith(bottom: context.bottomPadding + Spacing.large),
           child: Column(
             children: [
               Center(
                 child: ClipOval(
                   child: (guardDetails?.profileImage != null && guardDetails!.profileImage.toString().isNotEmpty)
                       ? NetworkImageBuilder(
-                          imageUrl:
-                              '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/${guardDetails!.profileImage}',
+                          imageUrl: '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${guardDetails!.profileImage}',
                           height: 96,
                           width: 96,
                           fit: BoxFit.cover,
@@ -73,7 +74,7 @@ class GuardDetailsView extends StatelessWidget {
                     DetailsWidget(title: '${localizations.gender}:', subTitle: guard?.gender ?? '-'),
                     DetailsWidget(
                       title: '${localizations.dateOfBirth}:',
-                      subTitle: guard?.dateOfBirth?.toLocalString('MMMM dd, yyyy') ?? '-',
+                      subTitle: guard?.dateOfBirth?.dateFormat('MMMM dd, yyyy') ?? '-',
                     ),
                     DetailsWidget(title: '${localizations.height}:', subTitle: guard?.height ?? '-'),
                     DetailsWidget(title: '${localizations.weight}:', subTitle: guard?.weight ?? '-'),
@@ -118,11 +119,11 @@ class GuardDetailsView extends StatelessWidget {
                     _sectionHeader(context, localizations.accountDetails),
                     DetailsWidget(
                       title: '${localizations.joinDate}:',
-                      subTitle: guard?.joinDate?.toLocalString('MMMM dd, yyyy') ?? '-',
+                      subTitle: guard?.joinDate?.convertUtcToZone(timezone, 'MMMM dd, yyyy') ?? '-',
                     ),
                     DetailsWidget(
                       title: '${localizations.createdAt}:',
-                      subTitle: guardDetails?.createdAt?.toLocalString('MMMM dd, yyyy') ?? '-',
+                      subTitle: guardDetails?.createdAt?.convertUtcToZone(timezone, 'MMMM dd, yyyy') ?? '-',
                     ),
                     DetailsWidget(
                       title: '${localizations.accountStatus}:',

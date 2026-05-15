@@ -4,6 +4,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/task_repository.dart';
@@ -17,6 +18,7 @@ base class ComplaintListBloc extends PaginationListBloc<ComplaintResponseData> {
     required this.taskRepository,
     required this.loadingHandler,
     required this.companyRepository,
+    required this.userRepository,
   }) {
     on<DeleteComplaintList>(onDeleteComplain);
     on<SearchComplainList>(_onSearchComplainList);
@@ -24,31 +26,51 @@ base class ComplaintListBloc extends PaginationListBloc<ComplaintResponseData> {
     on<OnApplyFilterEvent>(_onApplyFilterEvent);
     on<GetSiteList>(_getSiteList);
     on<ClearComplaintFilters>(_onClearComplaintFilters);
+    on<ChangeComplaintType>(_onChangeComplaintType);
   }
 
   final TaskRepository taskRepository;
   final LoadingHandler loadingHandler;
   final CompanyRepository companyRepository;
+  final UserRepository userRepository;
 
   Timer? _debounce;
   String? search;
   TasksStatus? selectStatus = TasksStatus.all;
   List<SiteData>? siteList;
   SiteData? selectSite;
+  int? complainType;
 
   @override
   Future<List<ComplaintResponseData>> fetchListData(int page) => _getList(page);
 
   Future<List<ComplaintResponseData>> _getList(int page) async {
+    final userData = userRepository.getCurrentUser();
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final requestComplainType = switch (userType) {
+      UserType.guard => null,
+      UserType.company => complainType ?? ComplainType.site.type,
+      _ => ComplainType.guard.type,
+    };
+    final requestSiteId = requestComplainType == ComplainType.guard.type ? null : selectSite?.id;
+
     return taskRepository.getComplaintList(
       page: page,
       search: search,
       status: selectStatus?.value,
-      siteId: selectSite?.id,
+      siteId: requestSiteId,
+      complainType: requestComplainType,
     );
   }
 
   Future<void> _getSiteList(GetSiteList event, Emitter<PaginationListState<ComplaintResponseData>> emit) async {
+    final userData = userRepository.getCurrentUser();
+    final userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    if (userType == UserType.guard) {
+      siteList = null;
+      selectSite = null;
+      return;
+    }
     try {
       final result = await processRequest(companyRepository.getSiteList);
       if (result != null) {
@@ -144,5 +166,18 @@ base class ComplaintListBloc extends PaginationListBloc<ComplaintResponseData> {
     selectSite = null;
 
     add(const DebouncedSearchComplainList());
+  }
+
+  FutureOr<void> _onChangeComplaintType(
+    ChangeComplaintType event,
+    Emitter<PaginationListState<ComplaintResponseData>> emit,
+  ) {
+    if (complainType != event.complainType) {
+      complainType = event.complainType;
+      if (complainType == ComplainType.guard.type) {
+        selectSite = null;
+      }
+      add(const DebouncedSearchComplainList());
+    }
   }
 }

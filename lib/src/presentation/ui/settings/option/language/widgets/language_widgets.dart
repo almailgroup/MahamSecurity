@@ -28,7 +28,7 @@ Widget buildLanguageOption(
           activeColor: colorScheme.primary,
           title: Text(title.name, style: context.textTheme.bodyLarge),
           contentPadding: EdgeInsets.zero,
-          secondary: SizedBox(height: 30, width: 30, child: ImageFromAsset.square(icon)),
+          secondary: SizedBox(height: 30, width: 30, child: ImageFromAsset.square(icon, fit: BoxFit.fill)),
         ),
       ),
     ),

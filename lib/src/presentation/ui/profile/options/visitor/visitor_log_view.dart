@@ -46,6 +46,8 @@ class AddVisitorArgs {
   final DateTime? checkIn;
   final DateTime? checkOut;
   final String? vehicleNo;
+  final String? civilId;
+  final String? passportNumber;
   final int? purpose;
   final String? notes;
 
@@ -58,6 +60,8 @@ class AddVisitorArgs {
     this.checkIn,
     this.checkOut,
     this.vehicleNo,
+    this.civilId,
+    this.passportNumber,
     this.purpose,
     this.notes,
   });
@@ -72,6 +76,8 @@ class AddVisitorArgs {
       'checkIn': checkIn,
       'checkOut': checkOut,
       'vehicleNo': vehicleNo,
+      'civilId': civilId,
+      'passportNumber': passportNumber,
       'purpose': purpose,
       'notes': notes,
     };
@@ -87,6 +93,8 @@ class AddVisitorArgs {
       checkIn: map['checkIn'] as DateTime,
       checkOut: map['checkOut'] as DateTime,
       vehicleNo: map['vehicleNo'] as String,
+      civilId: map['civilId'] as String,
+      passportNumber: map['passportNumber'] as String,
       purpose: map['purpose'] as int,
       notes: map['notes'] as String,
     );

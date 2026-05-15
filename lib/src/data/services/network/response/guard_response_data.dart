@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
+import 'package:security_saas/src/data/services/network/response/guard_model.dart';
 
 part 'guard_response_data.g.dart';
 
@@ -22,6 +23,7 @@ class GuardResponseData {
     this.guardType,
     this.guardDocuments,
     this.moduleType,
+    this.weekoffDates,
   });
 
   @JsonKey(name: '_id')
@@ -40,6 +42,7 @@ class GuardResponseData {
   final Guard? guard;
   final GuardType? guardType;
   final List<DocumentResponseModel>? guardDocuments;
+  final List<WeekOffDate>? weekoffDates;
 
   factory GuardResponseData.fromJson(Map<String, dynamic> json) => _$GuardResponseDataFromJson(json);
 
@@ -61,6 +64,7 @@ class GuardResponseData {
     Guard? guard,
     GuardType? guardType,
     List<DocumentResponseModel>? guardDocuments,
+    List<WeekOffDate>? weekoffDates,
   }) {
     return GuardResponseData(
       id: id ?? this.id,
@@ -78,6 +82,7 @@ class GuardResponseData {
       guard: guard ?? this.guard,
       guardType: guardType ?? this.guardType,
       guardDocuments: guardDocuments ?? this.guardDocuments,
+      weekoffDates: weekoffDates ?? this.weekoffDates,
     );
   }
 }
@@ -139,6 +144,7 @@ class Guard {
     required this.weight,
     required this.joinDate,
     required this.notes,
+    this.guardNumber,
   });
 
   final String? gender;
@@ -147,6 +153,7 @@ class Guard {
   final String? weight;
   final DateTime? joinDate;
   final String? notes;
+  final String? guardNumber;
 
   factory Guard.fromJson(Map<String, dynamic> json) => _$GuardFromJson(json);
 

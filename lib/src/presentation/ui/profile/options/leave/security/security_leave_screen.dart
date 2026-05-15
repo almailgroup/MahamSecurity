@@ -12,6 +12,7 @@ import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/security/leave_balances/leave_history_logic/leave_history_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/security/leave_balances/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 import 'leave_balances/leave_history_logic/leave_history_bloc.dart';
@@ -73,11 +74,16 @@ class _SecurityLeaveScreenState extends State<_SecurityLeaveScreen> {
                               splashColor: context.colorScheme.primary,
                               overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
                               borderRadius: ShapeBorderRadius.medium,
-                              onTap: () => context.push('${context.currentPath}/apply-leave').then((value) {
-                                if (context.mounted && value == true) {
-                                  context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
-                                }
-                              }),
+                              onTap: () => context
+                                  .push(
+                                    '${context.currentPath}/apply-leave',
+                                    extra: LeaveResponseData(moduleType: FormActionType.add.value),
+                                  )
+                                  .then((value) {
+                                    if (context.mounted && value == true) {
+                                      context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
+                                    }
+                                  }),
                               child: Container(
                                 constraints: const BoxConstraints(minHeight: 150),
                                 decoration: BoxDecoration(

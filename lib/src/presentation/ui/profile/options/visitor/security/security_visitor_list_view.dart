@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -64,6 +65,7 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
     final localizations = context.localizations;
     final bloc = context.read<VisitorListBloc>();
     final loading = context.select<VisitorListBloc, bool>((value) => value.state.loading);
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
     Widget buildBody() {
       return RefreshIndicator(
         displacement: mediaQueryPadding.top + Spacing.small,
@@ -133,6 +135,8 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
                                             checkOut: list[index].checkOut,
                                             checkIn: list[index].checkIn,
                                             vehicleNo: list[index].vehicleNo,
+                                            civilId: list[index].civilId,
+                                            passportNumber: list[index].passportNumber,
                                             visitorId: list[index].id,
                                           ),
                                         )
@@ -189,8 +193,8 @@ class _SecurityVisitorListViewState extends State<_SecurityVisitorListView> {
                   extra: AddVisitorArgs(
                     moduleType: VisitorType.add.value,
                     visitorId: value?.site?.id,
-                    checkIn: DateTime.now().toLocal(),
-                    checkOut: DateTime.now().toLocal(),
+                    checkIn: getTimezoneCurrentDate(timezone),
+                    checkOut: getTimezoneCurrentDate(timezone),
                   ),
                 )
                 .then((value) {

@@ -51,6 +51,7 @@ class ViewAttendanceInfoScreen extends StatelessWidget {
       create: (context) => ViewAttendanceInfoBloc(
         args: args,
         attendanceRepository: RepositoryProvider.of(context),
+        commonRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),
       child: BlocListener<ViewAttendanceInfoBloc, ViewAttendanceInfoState>(

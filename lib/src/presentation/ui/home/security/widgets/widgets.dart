@@ -113,14 +113,18 @@ class _LiveClockState extends State<LiveClock> {
     super.initState();
     _currentTime = _formattedTime();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      setState(() {
-        _currentTime = _formattedTime();
-      });
+      if (mounted) {
+        setState(() {
+          _currentTime = _formattedTime();
+        });
+      }
     });
   }
 
   String _formattedTime() {
-    return DateFormat('hh:mm:ss a').format(DateTime.now());
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
+    return DateFormat('hh:mm:ss a').format(getTimezoneCurrentDate(timezone));
   }
 
   @override
@@ -154,19 +158,19 @@ class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
     super.dispose();
   }
 
-  void calculateAndStartTimer({List<Attendance>? attendances, bool isCheckIn = false}) {
+  void calculateAndStartTimer({List<Attendance>? attendances, bool isCheckIn = false, required String timezone}) {
     timer?.cancel();
     if (isCheckIn) {
-      _totalDuration.value = calculateTotalWorkingDuration(attendances).inSeconds;
+      _totalDuration.value = calculateTotalWorkingDuration(attendances, timezone).inSeconds;
       timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        _totalDuration.value = calculateTotalWorkingDuration(attendances).inSeconds;
+        _totalDuration.value = calculateTotalWorkingDuration(attendances, timezone).inSeconds;
       });
     } else {
       _totalDuration.value = 0;
     }
   }
 
-  Duration calculateTotalWorkingDuration(List<Attendance>? attendances) {
+  Duration calculateTotalWorkingDuration(List<Attendance>? attendances, String timezone) {
     Duration total = Duration.zero;
 
     for (final Attendance item in attendances ?? []) {
@@ -175,8 +179,8 @@ class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
 
       if (checkInStr == null) continue;
 
-      final checkIn = DateTime.parse(checkInStr.toString()).toLocal();
-      final checkOut = checkOutStr != null ? DateTime.parse(checkOutStr.toString()).toLocal() : DateTime.now();
+      final checkIn = DateTime.parse(checkInStr.toString()).toCompanyTimeZone(timezone);
+      final checkOut = checkOutStr != null ? DateTime.parse(checkOutStr.toString()).toCompanyTimeZone(timezone) : getTimezoneCurrentDate(timezone);
 
       total += checkOut.difference(checkIn);
     }
@@ -185,6 +189,7 @@ class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
 
   @override
   Widget build(BuildContext context) {
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
     return BlocSelector<
       HomeBloc,
       HomeState,
@@ -196,6 +201,7 @@ class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
         calculateAndStartTimer(
           attendances: !state.list.isNullOrEmpty ? state.list.first.attendances : [],
           isCheckIn: state.isCheckIn,
+          timezone: timezone,
         );
 
         return ValueListenableBuilder<int>(
@@ -203,6 +209,7 @@ class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
           builder: (context, liveDurationInSeconds, _) {
             int totalDuration = calculateTotalWorkingDuration(
               !state.list.isNullOrEmpty ? state.list.first.attendances : [],
+              timezone,
             ).inSeconds;
             return Text(formatDuration(totalDuration), style: context.theme.textTheme.titleSmall);
           },

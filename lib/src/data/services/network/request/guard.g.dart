@@ -17,6 +17,8 @@ VisitorRequest _$VisitorRequestFromJson(Map<String, dynamic> json) =>
       vehicleNo: json['vehicleNo'] as String?,
       purpose: (json['purpose'] as num?)?.toInt(),
       notes: json['notes'] as String?,
+      civilId: json['civilId'] as String?,
+      passportNumber: json['passportNumber'] as String?,
     );
 
 Map<String, dynamic> _$VisitorRequestToJson(VisitorRequest instance) =>
@@ -30,6 +32,8 @@ Map<String, dynamic> _$VisitorRequestToJson(VisitorRequest instance) =>
       'vehicleNo': ?instance.vehicleNo,
       'purpose': ?instance.purpose,
       'notes': ?instance.notes,
+      'civilId': ?instance.civilId,
+      'passportNumber': ?instance.passportNumber,
     };
 
 DeleteVisitorRequest _$DeleteVisitorRequestFromJson(
@@ -54,6 +58,7 @@ GuardCheckInRequest _$GuardCheckInRequestFromJson(Map<String, dynamic> json) =>
       coordinates: (json['coordinates'] as List<dynamic>)
           .map((e) => (e as num).toDouble())
           .toList(),
+      qrKey: json['qrKey'] as String,
     );
 
 Map<String, dynamic> _$GuardCheckInRequestToJson(
@@ -69,6 +74,7 @@ Map<String, dynamic> _$GuardCheckInRequestToJson(
   'street': instance.street,
   'zipcode': instance.zipcode,
   'coordinates': instance.coordinates,
+  'qrKey': instance.qrKey,
 };
 
 GuardAttendanceRequest _$GuardAttendanceRequestFromJson(

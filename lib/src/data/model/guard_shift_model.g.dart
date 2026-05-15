@@ -99,7 +99,7 @@ Sites _$SitesFromJson(Map<String, dynamic> json) => Sites(
   profileImage: json['profileImage'] as String?,
   address: json['address'] == null
       ? null
-      : AddressModel.fromJson(json['address'] as Map<String, dynamic>),
+      : Address.fromJson(json['address'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$SitesToJson(Sites instance) => <String, dynamic>{

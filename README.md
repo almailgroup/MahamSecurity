@@ -26,7 +26,7 @@ flutter pub global run intl_utils:generate
 #### Apk:
 
 ```shell
-flutter build apk --no-shrink --dart-define-from-file="config/development.json"
+    flutter build apk --release --dart-define-from-file="config/development.json"
 open build/app/outputs/flutter-apk/
 ```
 
@@ -35,6 +35,10 @@ open build/app/outputs/flutter-apk/
 ```shell
 flutter build appbundle --no-shrink --dart-define-from-file="config/development.json"
 open build/app/outputs/bundle/release
+
+
+* **iOS**:
+    * Ipa: `flutter build ipa --export-options-plist=ios/ExportOptions.plist --dart-define-from-file="config/development.json"`
 ```
 
 #### Go route:

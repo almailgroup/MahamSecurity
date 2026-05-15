@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
@@ -32,8 +33,10 @@ class VisitorEntryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
     return BlocProvider(
       create: (context) => VisitorEntryCubit(
+        timezone: timezone,
         args: data,
         loadingHandler: LoadingDialogHandler(context: context),
         guardRepository: RepositoryProvider.of(context),

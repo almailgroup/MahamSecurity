@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
@@ -49,6 +50,8 @@ class _AddMarkNoteFromState extends State<AddMarkNoteFrom> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.localizations;
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+
     return AutofillGroup(
       child: Column(
         children: [
@@ -91,11 +94,9 @@ class _AddMarkNoteFromState extends State<AddMarkNoteFrom> {
                 return CommonTextField(
                   controller: _dateController,
                   hintText: l10n.pleaseSelectDate,
-                  suffixIcon: SvgImageFromAsset(SvgIcons.icnCalendar, color: context.colorScheme.onSurface),
+                  suffixIcon: SvgImageFromAsset.square(SvgIcons.icnCalendar, color: context.colorScheme.onSurface),
                   readOnly: true,
-                  onTap: () {
-                    onDateTimePickerOpen(_dateController, context);
-                  },
+                  onTap: () => onDateTimePickerOpen(_dateController, context, timezone),
                   errorText: date.getErrorMessage(context),
                 );
               },
@@ -107,8 +108,8 @@ class _AddMarkNoteFromState extends State<AddMarkNoteFrom> {
   }
 }
 
-Future<String> onDateTimePickerOpen(TextEditingController dateController, BuildContext context) async {
-  final currentDateTime = DateTime.now();
+Future<String> onDateTimePickerOpen(TextEditingController dateController, BuildContext context, String timezone) async {
+  DateTime currentDateTime = getTimezoneCurrentDate(timezone);
   DateTime initialDate;
   if (dateController.text.isNotEmpty) {
     try {
@@ -127,7 +128,7 @@ Future<String> onDateTimePickerOpen(TextEditingController dateController, BuildC
     initialDatePickerMode: DatePickerMode.day,
   ).then((value) {
     if (value != null) {
-      dateController.text = value.toLocalString('yyyy-MM-dd');
+      dateController.text = value.convertUtcToZone(timezone, 'yyyy-MM-dd');
       if (context.mounted) {
         context.read<AddMarkOrNoteCubit>().onDateChanged(dateController.text);
       }

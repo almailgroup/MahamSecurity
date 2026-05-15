@@ -26,6 +26,9 @@ AddSiteRequest _$AddSiteRequestFromJson(Map<String, dynamic> json) =>
       stateId: json['stateId'] as String?,
       cityId: json['cityId'] as String?,
       address: json['address'] as String,
+      allowedRadius: (json['allowedRadius'] as num?)?.toDouble(),
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
     );
 
 Map<String, dynamic> _$AddSiteRequestToJson(AddSiteRequest instance) =>
@@ -42,6 +45,9 @@ Map<String, dynamic> _$AddSiteRequestToJson(AddSiteRequest instance) =>
       'countryId': instance.countryId,
       'stateId': ?instance.stateId,
       'cityId': ?instance.cityId,
+      'allowedRadius': ?instance.allowedRadius,
+      'latitude': ?instance.latitude,
+      'longitude': ?instance.longitude,
     };
 
 AddCompanyProfileRequest _$AddCompanyProfileRequestFromJson(
@@ -56,6 +62,8 @@ AddCompanyProfileRequest _$AddCompanyProfileRequestFromJson(
   stateId: json['stateId'] as String?,
   cityId: json['cityId'] as String?,
   zipcode: json['zipcode'] as String?,
+  attendanceTimezone: json['attendanceTimezone'] as String?,
+  logo: json['logo'] as String?,
 );
 
 Map<String, dynamic> _$AddCompanyProfileRequestToJson(
@@ -70,4 +78,6 @@ Map<String, dynamic> _$AddCompanyProfileRequestToJson(
   'state': ?instance.state,
   'country': instance.country,
   'zipcode': ?instance.zipcode,
+  'attendanceTimezone': ?instance.attendanceTimezone,
+  'logo': ?instance.logo,
 };

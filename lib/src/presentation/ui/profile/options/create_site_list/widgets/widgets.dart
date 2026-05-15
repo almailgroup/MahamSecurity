@@ -1,8 +1,10 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -116,6 +118,8 @@ class SiteItemView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
     final ThemeData(:colorScheme) = context.theme;
     final l10n = context.localizations;
     return Center(
@@ -189,7 +193,7 @@ class SiteItemView extends StatelessWidget {
                             ),
                             iconTextRow(
                               icon: Icons.access_time,
-                              text: data.createdAt?.toLocalString('yyyy-MM-dd') ?? '',
+                              text: (data.createdAt ?? DateTime.now()).convertUtcToZone(timezone),
                               color: colorScheme.primary,
                               textColor: colorScheme.onSurface,
                             ),

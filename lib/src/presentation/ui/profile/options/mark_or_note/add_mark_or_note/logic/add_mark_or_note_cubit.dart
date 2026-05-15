@@ -53,8 +53,8 @@ final class AddMarkOrNoteCubit extends BaseCubit<AddMarkOrNoteState> {
         () => _guardRepository.noteAddUpdate(
           request: NotesRequest(
             noteId: state.moduleType == NotesType.add.value ? null : noteId,
-            title: state.title.value,
-            description: state.description.value,
+            title: state.title.value.trim(),
+            description: state.description.value.trim(),
             date: state.date.value,
           ),
         ),

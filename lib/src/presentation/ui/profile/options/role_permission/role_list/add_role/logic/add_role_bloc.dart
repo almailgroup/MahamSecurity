@@ -62,7 +62,7 @@ final class AddRoleBloc extends BaseBloc<AddRoleEvent, AddRoleState> {
     try {
       final result = await processRequest(
         () => _rolePermissionRepository.addRole(
-          request: AddRoleRequest(roleName: state.roleName.value, permissionIds: state.selectPermissionList),
+          request: AddRoleRequest(roleName: state.roleName.value.trim(), permissionIds: state.selectPermissionList),
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
@@ -82,7 +82,7 @@ final class AddRoleBloc extends BaseBloc<AddRoleEvent, AddRoleState> {
         () => _rolePermissionRepository.editRole(
           request: AddRoleRequest(
             roleId: state.args?.roleId,
-            roleName: state.roleName.value,
+            roleName: state.roleName.value.trim(),
             permissionIds: state.selectPermissionList,
           ),
         ),

@@ -104,6 +104,9 @@ class _AddSiteViewState extends State<_AddSiteView> {
                   country: state.country.value,
                   state: (state.state.value.isEmpty) ? '' : state.state.value,
                   city: (state.city.value.isEmpty) ? '' : state.city.value,
+                  radius: state.radius.value,
+                  fullAddress: state.fullAddress.value,
+                  latLng: state.latLng,
                 ),
               ],
             );

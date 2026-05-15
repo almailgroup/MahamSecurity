@@ -69,6 +69,12 @@ class _SettingsViewState extends State<_SettingsView> {
         title: localizations.language,
         onTap: () => context.push('${context.currentPath}/language'),
       ),
+      MenuListWidget(
+        key: const ValueKey('change-password'),
+        icon: SvgIcons.icnSecurity,
+        title: localizations.changePassword,
+        onTap: () => context.push('${context.currentPath}/change-password'),
+      ),
       BlocSelector<ThemeBloc, ThemeState, String>(
         selector: (state) => state.selectedThemeColor,
         builder: (context, selectedColor) {
@@ -180,19 +186,19 @@ class _SettingsViewState extends State<_SettingsView> {
         title: localizations.holidaySetting,
         onTap: () => context.push('${context.currentPath}/holiday-setting'),
       ),
-      MenuListWidget(
-        key: const ValueKey('availability-setting'),
-        icon: SvgIcons.icnCalendar,
-        title: localizations.availabilitySetting,
-        onTap: () => context.push('${context.currentPath}/availability-setting'),
-      ),
+      // MenuListWidget(
+      //   key: const ValueKey('availability-setting'),
+      //   icon: SvgIcons.icnCalendar,
+      //   title: localizations.availabilitySetting,
+      //   onTap: () => context.push('${context.currentPath}/availability-setting'),
+      // ),
     ];
 
     if (userType == UserType.supervisor) {
       final rolePermissions = rolePermissionList;
       final permissionToKeyMap = {
         RolePermissionEnum.leavePolicyList.key: const ValueKey('leave-policy'),
-        RolePermissionEnum.availabilitySettingView.key: const ValueKey('availability-setting'),
+        // RolePermissionEnum.availabilitySettingView.key: const ValueKey('availability-setting'),
         RolePermissionEnum.leaveSettingView.key: const ValueKey('leave-setting'),
         RolePermissionEnum.holidaySettingView.key: const ValueKey('holiday-setting'),
         RolePermissionEnum.companySettingView.key: const ValueKey('company-setting'),

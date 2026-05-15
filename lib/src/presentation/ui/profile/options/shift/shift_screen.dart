@@ -68,7 +68,9 @@ class _ShiftScreenState extends State<_ShiftScreen> {
   @override
   void initState() {
     _searchController = TextEditingController();
-    joinDate = DateTime.parse(userData?.createdAt?.toLocalString('yyyy-MM-dd') ?? '');
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
+    joinDate = DateTime.parse(userData?.createdAt?.convertUtcToZone(timezone, 'yyyy-MM-dd') ?? '');
     super.initState();
   }
 

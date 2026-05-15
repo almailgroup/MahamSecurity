@@ -16,6 +16,8 @@ class VisitorRequest extends Equatable {
     required this.vehicleNo,
     required this.purpose,
     this.notes,
+    this.civilId,
+    this.passportNumber,
   });
 
   final String? site;
@@ -27,10 +29,23 @@ class VisitorRequest extends Equatable {
   final String? vehicleNo;
   final int? purpose;
   final String? notes;
+  final String? civilId;
+  final String? passportNumber;
 
   @override
-  @override
-  List<Object?> get props => [site, name, mobile, checkIn, checkOut, vehicleNo, purpose, notes, visitorId];
+  List<Object?> get props => [
+    site,
+    name,
+    mobile,
+    checkIn,
+    checkOut,
+    vehicleNo,
+    purpose,
+    notes,
+    visitorId,
+    civilId,
+    passportNumber,
+  ];
 
   factory VisitorRequest.fromJson(Map<String, dynamic> json) => _$VisitorRequestFromJson(json);
 
@@ -64,10 +79,12 @@ class GuardCheckInRequest extends Equatable {
   final String country;
   final String street;
   final String zipcode;
+
   // final String countryId;
   // final String? stateId;
   // final String? cityId;
   final List<double> coordinates;
+  final String qrKey;
 
   @override
   List<Object?> get props => [
@@ -84,9 +101,19 @@ class GuardCheckInRequest extends Equatable {
     // stateId,
     // cityId,
     coordinates,
+    qrKey,
   ];
 
-  Map<String, dynamic> toJson() => _$GuardCheckInRequestToJson(this);
+  Map<String, dynamic> toJson() {
+    final json = _$GuardCheckInRequestToJson(this);
+    json.removeWhere((key, value) {
+      if (value == null) return true;
+      if (value is String && value.trim().isEmpty) return true;
+      if (value is Iterable && value.isEmpty) return true;
+      return false;
+    });
+    return json;
+  }
 
   const GuardCheckInRequest({
     this.schedulingId,
@@ -102,6 +129,7 @@ class GuardCheckInRequest extends Equatable {
     // this.stateId,
     // this.cityId,
     required this.coordinates,
+    required this.qrKey,
   });
 }
 

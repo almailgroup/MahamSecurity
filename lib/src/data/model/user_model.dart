@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/data/services/network/response/guard_model.dart';
+import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
 
 part 'user_model.g.dart';
 
@@ -13,6 +14,7 @@ final class UserData extends Equatable {
     this.email = '',
     this.mobile,
     this.profileImage,
+    this.logo,
     this.gender,
     this.dateOfBirth,
     this.height,
@@ -36,6 +38,7 @@ final class UserData extends Equatable {
     this.notificationCount,
     this.createdAt,
     this.companyDetails,
+    this.attendanceTimezone,
   });
 
   @JsonKey(name: '_id')
@@ -45,6 +48,7 @@ final class UserData extends Equatable {
   final String email;
   final String? mobile;
   final String? profileImage;
+  final String? logo;
   final String? gender;
   final DateTime? dateOfBirth;
   final String? height;
@@ -62,12 +66,13 @@ final class UserData extends Equatable {
   final int? userType;
   final DateTime? lastLogin;
   final double? walletBalance;
-  final AddressModel? address;
+  final Address? address;
   final String? countryId;
   final String? stateId;
   final int? notificationCount;
   final DateTime? createdAt;
   final CompanyDetails? companyDetails;
+  final String? attendanceTimezone;
 
   @override
   List<Object?> get props => [
@@ -77,6 +82,7 @@ final class UserData extends Equatable {
     email,
     mobile,
     profileImage,
+    logo,
     gender,
     dateOfBirth,
     height,
@@ -100,6 +106,7 @@ final class UserData extends Equatable {
     notificationCount,
     createdAt,
     companyDetails,
+    attendanceTimezone,
   ];
 
   factory UserData.fromJson(Map<String, dynamic> json) => _$UserDataFromJson(json);
@@ -113,6 +120,7 @@ final class UserData extends Equatable {
     String? email,
     String? mobile,
     String? profileImage,
+    String? logo,
     String? gender,
     DateTime? dateOfBirth,
     String? height,
@@ -130,12 +138,13 @@ final class UserData extends Equatable {
     int? userType,
     DateTime? lastLogin,
     double? walletBalance,
-    AddressModel? address,
+    Address? address,
     String? countryId,
     String? stateId,
     int? notificationCount,
     DateTime? createdAt,
     CompanyDetails? companyDetails,
+    String? attendanceTimezone,
   }) {
     return UserData(
       id: id ?? this.id,
@@ -144,6 +153,7 @@ final class UserData extends Equatable {
       email: email ?? this.email,
       mobile: mobile ?? this.mobile,
       profileImage: profileImage ?? this.profileImage,
+      logo: logo ?? this.logo,
       gender: gender ?? this.gender,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       height: height ?? this.height,
@@ -167,24 +177,9 @@ final class UserData extends Equatable {
       notificationCount: notificationCount ?? this.notificationCount,
       createdAt: createdAt ?? this.createdAt,
       companyDetails: companyDetails ?? this.companyDetails,
+      attendanceTimezone: attendanceTimezone ?? this.attendanceTimezone,
     );
   }
-}
-
-@JsonSerializable()
-final class AddressModel {
-  final String? fullAddress;
-  final String? country;
-  final String? state;
-  final String? city;
-  final String? street;
-  final String? zipCode;
-
-  AddressModel({this.fullAddress, this.country, this.state, this.street, this.zipCode, this.city});
-
-  factory AddressModel.fromJson(Map<String, dynamic> json) => _$AddressModelFromJson(json);
-
-  Map<String, dynamic> toJson() => _$AddressModelToJson(this);
 }
 
 @JsonSerializable()
@@ -192,7 +187,7 @@ final class CompanyDetails {
   @JsonKey(name: '_id')
   final String? id;
   final String? company;
-  final AddressModel? address;
+  final Address? address;
   final DateTime? createdAt;
   final String? companyName;
   final String? countryId;
@@ -200,6 +195,7 @@ final class CompanyDetails {
   final String? cityId;
   final String? logo;
   final DateTime? salaryUpdateAt;
+  final String? attendanceTimezone;
 
   CompanyDetails({
     this.address,
@@ -212,6 +208,7 @@ final class CompanyDetails {
     this.companyName,
     this.stateId,
     this.salaryUpdateAt,
+    this.attendanceTimezone,
   });
 
   factory CompanyDetails.fromJson(Map<String, dynamic> json) => _$CompanyDetailsFromJson(json);
@@ -221,7 +218,7 @@ final class CompanyDetails {
   CompanyDetails copyWith({
     String? id,
     String? company,
-    AddressModel? address,
+    Address? address,
     DateTime? createdAt,
     String? companyName,
     String? countryId,
@@ -229,6 +226,7 @@ final class CompanyDetails {
     String? cityId,
     String? logo,
     DateTime? salaryUpdateAt,
+    String? attendanceTimezone,
   }) {
     return CompanyDetails(
       id: id ?? this.id,
@@ -241,6 +239,7 @@ final class CompanyDetails {
       cityId: cityId ?? this.cityId,
       logo: logo ?? this.logo,
       salaryUpdateAt: salaryUpdateAt ?? this.salaryUpdateAt,
+      attendanceTimezone: attendanceTimezone ?? this.attendanceTimezone,
     );
   }
 }

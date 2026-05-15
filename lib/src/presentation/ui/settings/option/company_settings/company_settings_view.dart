@@ -30,6 +30,7 @@ class CompanySettingsView extends StatelessWidget {
       create: (_) => CompanySettingsCubit(
         companyRepository: RepositoryProvider.of(context),
         commonRepository: RepositoryProvider.of(context),
+        userRepository: RepositoryProvider.of(context),
         loadingHandler: LoadingDialogHandler(context: context),
       ),
       child: BlocListener<CompanySettingsCubit, CompanySettingsState>(
@@ -59,38 +60,45 @@ class _CompanySettingViewState extends State<_CompanySettingView> {
     final rolePermissionList = context.select<UserProfileBloc, List<String>>((value) => value.state.rolePermissionList);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
-    return Scaffold(
-      bottomNavigationBar:
-          {UserType.supervisor}.contains(userType) &&
-              !(rolePermissionList.contains(RolePermissionEnum.companySettingUpdate.key))
-          ? null
-          : BlocSelector<CompanySettingsCubit, CompanySettingsState, bool>(
-              selector: (state) => state.isValid,
-              builder: (context, isValid) {
-                return BottomButtonView(
-                  child: ElevatedButton(
-                    style: ElevatedButtonPrimaryStyle(context),
-                    onPressed: !isValid ? null : () => context.read<CompanySettingsCubit>().onCreateCompanyProfile(),
-                    child: Text(l10n.update, style: TextStyle(color: context.colorScheme.onPrimary)),
-                  ),
-                );
-              },
-            ),
-      appBar: CustomAppBar(title: l10n.companySettings),
-      body: SingleChildScrollView(
-        padding: PaddingValue.large,
-        child: Form(
-          child: IgnorePointer(
-            ignoring:
-                {UserType.supervisor}.contains(userType) &&
-                !(rolePermissionList.contains(RolePermissionEnum.companySettingUpdate.key)),
-            child: CompanySettingsForm(
-              state: state.state.value,
-              address: state.address.value,
-              city: state.city.value,
-              country: state.country.value,
-              name: state.name.value,
-              zipCode: state.zipCode.value,
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (canPop, _) {
+        // context.read<CompanySettingsCubit>().removeMultipleFile();
+      },
+      child: Scaffold(
+        bottomNavigationBar:
+            {UserType.supervisor}.contains(userType) &&
+                !(rolePermissionList.contains(RolePermissionEnum.companySettingUpdate.key))
+            ? null
+            : BlocSelector<CompanySettingsCubit, CompanySettingsState, bool>(
+                selector: (state) => state.isValid,
+                builder: (context, isValid) {
+                  return BottomButtonView(
+                    child: ElevatedButton(
+                      style: ElevatedButtonPrimaryStyle(context),
+                      onPressed: !isValid ? null : () => context.read<CompanySettingsCubit>().onCreateCompanyProfile(),
+                      child: Text(l10n.update, style: TextStyle(color: context.colorScheme.onPrimary)),
+                    ),
+                  );
+                },
+              ),
+        appBar: CustomAppBar(title: l10n.companySettings),
+        body: SingleChildScrollView(
+          padding: PaddingValue.large,
+          child: Form(
+            child: IgnorePointer(
+              ignoring:
+                  {UserType.supervisor}.contains(userType) &&
+                  !(rolePermissionList.contains(RolePermissionEnum.companySettingUpdate.key)),
+              child: CompanySettingsForm(
+                state: state.state.value,
+                address: state.address.value,
+                city: state.city.value,
+                timezone: state.timezone.value,
+                country: state.country.value,
+                name: state.name.value,
+                zipCode: state.zipCode.value,
+              ),
             ),
           ),
         ),

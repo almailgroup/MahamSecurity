@@ -1,4 +1,6 @@
 import 'package:common_extensions/common_extensions.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
@@ -12,14 +14,17 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
   CompanySettingsCubit({
     required CompanyRepository companyRepository,
     required CommonRepository commonRepository,
+    required UserRepository userRepository,
     required LoadingHandler loadingHandler,
   }) : _companyRepository = companyRepository,
        _commonRepository = commonRepository,
+       _userRepository = userRepository,
        _loadingHandler = loadingHandler,
        super(CompanySettingsState());
 
   final CompanyRepository _companyRepository;
   final CommonRepository _commonRepository;
+  final UserRepository _userRepository;
   final LoadingHandler _loadingHandler;
 
   void onNameChanged(String value) {
@@ -44,6 +49,10 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
 
   void onZipCodeChanged(String value) {
     emit(state.copyWith(zipCode: ExtraInput.dirty(value)));
+  }
+
+  void onTimezoneChanged(String value) {
+    emit(state.copyWith(timezone: ExtraInput.dirty(value)));
   }
 
   void onCountryChangeClearData() {
@@ -93,7 +102,14 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
         onStateChanged(result.address?.state ?? '');
         onCityChanged(result.address?.city ?? '');
         onZipCodeChanged(result.address?.zipCode ?? '');
-        emit(state.copyWith(selectedCountryId: result.countryId, selectedStateId: result.stateId));
+        onTimezoneChanged(result.attendanceTimezone ?? '');
+        emit(
+          state.copyWith(
+            selectedCountryId: result.countryId,
+            selectedStateId: result.stateId,
+            selectImage: result.logo,
+          ),
+        );
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
@@ -116,18 +132,29 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
         ?.id;
 
     emit(state.copyWith(status: const ProgressStatus.processing()));
+
+    if (state.selectImage != null && state.selectImage != '') {
+      final uploadList = state.selectImage.runtimeType != String;
+      if (uploadList) {
+        final data = state.selectImage as PlatformFile;
+        await uploadCompanyLogo(data.path);
+      }
+    }
+
     try {
       final result = await processRequest(
         () => _companyRepository.createCompanyProfile(
-          name: state.name.value,
-          zipCode: state.zipCode.value,
+          name: state.name.value.trim(),
+          zipCode: state.zipCode.value.trim(),
           city: state.city.value != 'This state has no city' ? state.city.value : null,
           state: state.state.value != 'This country has no state' ? state.state.value : null,
           country: state.country.value,
           countryId: countryId,
-          address: state.address.value,
+          address: state.address.value.trim(),
           cityId: cityId,
           stateId: stateId,
+          attendanceTimezone: state.timezone.value,
+          logo: state.companyLogo.isNullOrEmpty ? '' : state.companyLogo?.first.path,
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
@@ -211,5 +238,38 @@ base class CompanySettingsCubit extends BaseCubit<CompanySettingsState> {
       _loadingHandler.stopLoading();
     }
     return false;
+  }
+
+  void addToFiles(dynamic path) {
+    emit(state.copyWith(selectImage: path));
+  }
+
+  void removeFile(int index) {
+    final photoList = state.selectImage;
+    if (photoList is String) {
+      emit(state.copyWith(removeSelectImage: photoList));
+    }
+    emit(state.copyWith(selectImage: ''));
+  }
+
+  Future<void> uploadCompanyLogo(String? path) async {
+    try {
+      if (path == null) return;
+      final result = await processRequest(
+        () => _userRepository.uploadFiles(type: 'logo', upload: XFile(path)),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result != null) {
+        emit(state.copyWith(companyLogo: result));
+      }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+  }
+
+  Future<void> removeMultipleFile() async {
+    if (state.removeSelectImage.isNullOrEmpty) return;
+    await _companyRepository.removeFile(path: state.removeSelectImage!);
+    if (!isClosed) emit(state.copyWith(removeSelectImage: ''));
   }
 }

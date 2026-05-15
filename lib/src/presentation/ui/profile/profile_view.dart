@@ -149,6 +149,7 @@ class _ProfileViewState extends State<_ProfileView> {
     final guardList = [
       DrawerOptionEnum.attendance,
       DrawerOptionEnum.leave,
+      DrawerOptionEnum.complaint,
       DrawerOptionEnum.visitor,
       DrawerOptionEnum.sos,
       DrawerOptionEnum.payslips,

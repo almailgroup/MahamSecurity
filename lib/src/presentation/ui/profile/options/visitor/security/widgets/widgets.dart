@@ -1,9 +1,11 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -46,6 +48,8 @@ class VisitorItemView extends StatelessWidget {
     final l10n = context.localizations;
     final ThemeData(:colorScheme) = context.theme;
     final purpose = VisitOfPurpose.values.firstWhereOrNull((element) => element.type == data.purpose)?.value ?? '';
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+
     return Center(
       child: CommonCard(
         child: Column(
@@ -76,14 +80,18 @@ class VisitorItemView extends StatelessWidget {
                   VisitorRow(title: '${l10n.mobile}: ', subTitle: data.mobile ?? ''),
                   VisitorRow(
                     title: '${l10n.checkin}: ',
-                    subTitle: data.checkIn?.toLocal().dateFormat('yyyy-MM-dd hh:mm a') ?? '',
+                    subTitle: data.checkIn?.toCompanyTimeZone(timezone).dateFormat('yyyy-MM-dd hh:mm a') ?? '',
                   ),
                   if (data.checkOut != null)
                     VisitorRow(
                       title: '${l10n.checkout}: ',
-                      subTitle: data.checkOut?.toLocal().dateFormat('yyyy-MM-dd hh:mm a') ?? '',
+                      subTitle: data.checkOut?.toCompanyTimeZone(timezone).dateFormat('yyyy-MM-dd hh:mm a') ?? '',
                     ),
-                  VisitorRow(title: '${l10n.vehicleNo}: ', subTitle: data.vehicleNo ?? ''),
+                  if (!data.vehicleNo.isNullOrEmpty)
+                    VisitorRow(title: '${l10n.vehicleNo}: ', subTitle: data.vehicleNo ?? ''),
+                  if (!data.civilId.isNullOrEmpty) VisitorRow(title: '${l10n.civilId}: ', subTitle: data.civilId ?? ''),
+                  if (!data.passportNumber.isNullOrEmpty)
+                    VisitorRow(title: '${l10n.passportNumber}: ', subTitle: data.passportNumber ?? ''),
 
                   VisitorRow(title: '${l10n.purpose}: ', subTitle: purpose),
                   Row(
@@ -287,7 +295,7 @@ class VisitorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Flexible(
           child: Text(

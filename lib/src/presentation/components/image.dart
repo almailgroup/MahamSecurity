@@ -96,6 +96,55 @@ class SvgImageFromAsset extends StatelessWidget {
   }
 }
 
+class SvgImageFromNetwork extends StatelessWidget {
+  const SvgImageFromNetwork(
+    this.image, {
+    this.height,
+    this.width,
+    this.color,
+    this.fit = BoxFit.contain,
+    this.matchTextDirection = true,
+    this.alignment,
+    required this.placeholderBuilder,
+    super.key,
+  });
+
+  const SvgImageFromNetwork.square(
+    this.image, {
+    double size = 24,
+    this.color,
+    this.fit = BoxFit.contain,
+    this.matchTextDirection = true,
+    this.alignment,
+    required this.placeholderBuilder,
+    super.key,
+  }) : height = size,
+       width = size;
+
+  final String image;
+  final double? height;
+  final double? width;
+  final BoxFit fit;
+  final Color? color;
+  final bool matchTextDirection;
+  final AlignmentGeometry? alignment;
+  final WidgetBuilder placeholderBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return SvgPicture.network(
+      image,
+      fit: fit,
+      colorFilter: color == null ? null : ColorFilter.mode(color!, BlendMode.srcIn),
+      width: width,
+      height: height,
+      matchTextDirection: matchTextDirection,
+      alignment: alignment ?? Alignment.center,
+      placeholderBuilder: placeholderBuilder,
+    );
+  }
+}
+
 class NetworkImageBuilder extends StatelessWidget {
   const NetworkImageBuilder({
     super.key,

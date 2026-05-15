@@ -1,9 +1,11 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -34,9 +36,11 @@ class LeaveBalanceItemView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme, :textTheme) = context.theme;
     final dateFormat = DateFormat('MMMM d, yyyy');
-    final startDate = DateTime.parse(data.leaveDate?[0].date ?? '').toLocal();
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
+    final startDate = DateTime.parse(data.leaveDate?[0].date ?? '').toCompanyTimeZone(timezone);
     final lastIndex = data.leaveDate?.length ?? 0;
-    final endDate = DateTime.parse(data.leaveDate?[lastIndex - 1].date ?? '').toLocal();
+    final endDate = DateTime.parse(data.leaveDate?[lastIndex - 1].date ?? '').toCompanyTimeZone(timezone);
     final isSameDate = startDate.isAtSameMomentAs(endDate);
     final dateRange = isSameDate
         ? dateFormat.format(startDate)

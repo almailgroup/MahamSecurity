@@ -23,7 +23,6 @@ import 'package:security_saas/src/presentation/ui/profile/options/company_payrol
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 class ManagePayslipsView extends StatelessWidget {
   final PayrollResponseData? args;
@@ -61,9 +60,9 @@ class _ManagePayslipsViewState extends State<_ManagePayslipsView> {
   @override
   void initState() {
     final userData = pref.userData;
-    joinDate = DateTime.parse(
-      userData?.createdAt?.toLocalString('yyyy-MM-dd') ?? '',
-    );
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
+    joinDate = DateTime.parse(userData?.createdAt?.convertUtcToZone(timezone, 'yyyy-MM-dd') ?? '');
     super.initState();
   }
 

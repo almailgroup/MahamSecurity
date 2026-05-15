@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/data/repository/common_repository.dart';
@@ -43,6 +44,8 @@ class AttendanceInfoContain extends StatelessWidget {
           (element) => element.title.toLowerCase() == guardAttendanceInfoData.shifting?.shiftName?.toLowerCase(),
         )
         ?.getLocalizedValue();
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+
     return Column(
       children: [
         Padding(
@@ -51,7 +54,10 @@ class AttendanceInfoContain extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                guardAttendanceInfoData.date?.toLocalString('d MMM EEEE', commonRepo.getLanguageCode() ?? 'en') ?? '',
+                DateFormat(
+                  'd MMM EEEE',
+                  commonRepo.getLanguageCode() ?? 'en',
+                ).format(guardAttendanceInfoData.date?.toCompanyTimeZone(timezone) ?? getTimezoneCurrentDate(timezone)),
               ),
               const Gap(Spacing.xSmall),
               if (guardAttendanceInfoData.shifting?.startTime?.isNotEmpty ?? false)
@@ -71,20 +77,20 @@ class AttendanceInfoContain extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    guardAttendanceInfoData.attendances?.first.checkIn?.toLocalString(
-                          'hh:mm a',
-                          commonRepo.getLanguageCode() ?? '',
-                        ) ??
-                        '',
+                    guardAttendanceInfoData.attendances?.first.checkIn != null
+                        ? DateFormat('hh:mm a', commonRepo.getLanguageCode() ?? 'en').format(
+                            guardAttendanceInfoData.attendances?.first.checkIn?.toCompanyTimeZone(timezone) ??
+                                getTimezoneCurrentDate(timezone),
+                          )
+                        : '',
                     style: textTheme.bodyMedium?.copyWith(color: context.colorScheme.error),
                   ),
                   Text(
                     guardAttendanceInfoData.attendances?.last.checkOut != null
-                        ? (guardAttendanceInfoData.attendances?.last.checkOut?.toLocalString(
-                                'hh:mm a',
-                                commonRepo.getLanguageCode() ?? '',
-                              ) ??
-                              '')
+                        ? DateFormat('hh:mm a', commonRepo.getLanguageCode() ?? 'en').format(
+                            guardAttendanceInfoData.attendances?.last.checkOut?.toCompanyTimeZone(timezone) ??
+                                getTimezoneCurrentDate(timezone),
+                          )
                         : l10n.missing,
                     style: textTheme.bodyMedium?.copyWith(color: context.colorScheme.error),
                   ),
@@ -136,11 +142,12 @@ class AttendanceInfoContain extends StatelessWidget {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            list?[index].checkIn?.toLocalString(
-                                                  'hh:mm:ss a',
-                                                  commonRepo.getLanguageCode() ?? '',
-                                                ) ??
-                                                '',
+                                            list?[index].checkIn != null
+                                                ? DateFormat(
+                                                    'hh:mm:ss a',
+                                                    commonRepo.getLanguageCode() ?? 'en',
+                                                  ).format(list![index].checkIn!.toCompanyTimeZone(timezone))
+                                                : '',
                                             style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
                                           ),
                                           Text(
@@ -196,11 +203,12 @@ class AttendanceInfoContain extends StatelessWidget {
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              list?[index].checkOut?.toLocalString(
-                                                    'hh:mm:ss a',
-                                                    commonRepo.getLanguageCode() ?? '',
-                                                  ) ??
-                                                  '',
+                                              list?[index].checkOut != null
+                                                  ? DateFormat(
+                                                      'hh:mm:ss a',
+                                                      commonRepo.getLanguageCode() ?? 'en',
+                                                    ).format(list![index].checkOut!.toCompanyTimeZone(timezone))
+                                                  : '',
                                               style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
                                             ),
                                             Text(

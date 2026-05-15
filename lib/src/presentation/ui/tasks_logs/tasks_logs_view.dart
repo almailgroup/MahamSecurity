@@ -119,11 +119,10 @@ class _TasksTabView extends StatelessWidget {
   Widget build(BuildContext context) {
     final mediaQueryPadding = context.mediaQueryPadding;
     final list = context.select<TasksBloc, List<ScheduleTaskResponse>>((value) => value.state.data);
-    final isLoading = context.select<TasksBloc, bool>((value) => value.state.loading);
     LocalStorageService pref = DependencyHelper.instance<LocalStorageService>();
     final l10n = context.localizations;
 
-    return (list.isEmpty || isLoading)
+    return list.isEmpty
         ? EmptyStateView<TasksBloc>(
             loadingWidget: ListView.separated(
               separatorBuilder: (context, index) {
@@ -221,9 +220,8 @@ class _LogsTabView extends StatelessWidget {
     final mediaQueryPadding = context.mediaQueryPadding;
     final l10n = context.localizations;
     final list = context.select<LogsBloc, List<ScheduleTaskResponse>>((value) => value.state.data);
-    final state = context.read<LogsBloc>().state;
 
-    return (list.isEmpty || state.loading)
+    return list.isEmpty
         ? EmptyStateView<LogsBloc>(
             loadingWidget: ListView.separated(
               separatorBuilder: (context, index) {

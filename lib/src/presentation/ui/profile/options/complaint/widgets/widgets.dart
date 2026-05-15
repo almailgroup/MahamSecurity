@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
-import 'package:security_saas/src/data/services/network/response/auth.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -55,6 +55,7 @@ class ComplaintListItemView extends StatelessWidget {
     this.showDeleteButton = true,
     this.showEditButton = true,
     this.showInfoButton = true,
+    this.isGuard = false,
   });
 
   final ComplaintResponseData data;
@@ -65,6 +66,7 @@ class ComplaintListItemView extends StatelessWidget {
   final bool showEditButton;
   final bool showInfoButton;
   final VoidCallback? onTapDelete;
+  final bool isGuard;
 
   @override
   Widget build(BuildContext context) {
@@ -73,10 +75,11 @@ class ComplaintListItemView extends StatelessWidget {
     final hasDocs = data.documents?.isNotEmpty ?? false;
     final hasReplyDocs = data.replyDocuments?.isNotEmpty ?? false;
     final l10n = context.localizations;
+
     return CommonCard(
       child: ListView(
         shrinkWrap: true,
-        physics: isDetailView ? const AlwaysScrollableScrollPhysics() : const NeverScrollableScrollPhysics(),
+        physics: const NeverScrollableScrollPhysics(),
         children: [
           Padding(
             padding: PaddingValue.medium,
@@ -121,39 +124,41 @@ class ComplaintListItemView extends StatelessWidget {
                 ),
                 const Gap(Spacing.small),
                 // User Info
-                Row(
-                  children: [
-                    Flexible(
-                      child: ClipOval(
-                        child: (data.user?.profileImage ?? '').isNotEmpty
-                            ? NetworkImageBuilder(
-                                imageUrl:
-                                    '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/${data.user?.profileImage}',
-                                height: 48,
-                                width: 48,
-                                fit: BoxFit.cover,
-                                placeholderBuilder: (context) => const UserAvatar(),
-                              )
-                            : CircleAvatar(
-                                radius: 24,
-                                child: Text(
-                                  (data.user?.name ?? '').toDefaultProfile(),
-                                  style: TextStyle(color: context.colorScheme.onPrimary),
+                if (!isGuard)
+                  Row(
+                    children: [
+                      Flexible(
+                        child: ClipOval(
+                          child: (data.user?.profileImage ?? '').isNotEmpty
+                              ? NetworkImageBuilder(
+                                  imageUrl:
+                                      '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${data.user?.profileImage}',
+                                  height: 48,
+                                  width: 48,
+                                  fit: BoxFit.cover,
+                                  placeholderBuilder: (context) => const UserAvatar(),
+                                )
+                              : CircleAvatar(
+                                  radius: 24,
+                                  child: Text(
+                                    (data.user?.name ?? '').toDefaultProfile(),
+                                    style: TextStyle(color: context.colorScheme.onPrimary),
+                                  ),
                                 ),
-                              ),
+                        ),
                       ),
-                    ),
-                    const Gap(Spacing.small),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(data.user?.name ?? '-', style: textTheme.bodyMedium),
-                        Text(data.user?.email ?? '-', style: textTheme.bodySmall?.copyWith(color: scheme.onSurface)),
-                        Text(data.user?.mobile ?? '-', style: textTheme.bodySmall?.copyWith(color: scheme.onSurface)),
-                      ],
-                    ),
-                  ],
-                ),
+                      const Gap(Spacing.small),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(data.user?.name ?? '-', style: textTheme.bodyMedium),
+                          Text(data.user?.email ?? '-', style: textTheme.bodySmall?.copyWith(color: scheme.onSurface)),
+                          Text(data.user?.mobile ?? '-', style: textTheme.bodySmall?.copyWith(color: scheme.onSurface)),
+                        ],
+                      ),
+                    ],
+                  ),
+                if (isGuard && !isDetailView) Text(data.description ?? '-', style: textTheme.bodyMedium),
 
                 if (isDetailView) ...[
                   // Description
@@ -163,7 +168,7 @@ class ComplaintListItemView extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHighest,
+                      color: scheme.surface, // light green background
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(data.description ?? '-', style: textTheme.bodyMedium),
@@ -385,6 +390,7 @@ Future<Map<String, String?>?> filterComplainDialog({
   required String? selectStatus,
   required List<String> siteList,
   required String? selectSite,
+  bool showSiteFilter = true,
 }) async {
   final l10n = context.localizations;
   List<String?> statusList = TasksStatus.values.map((element) => element.getLocalizedValue()).toList();
@@ -410,17 +416,18 @@ Future<Map<String, String?>?> filterComplainDialog({
                   hintText: '',
                 ),
               ),
-              InputFieldDecoration(
-                labelText: l10n.selectSite,
-                child: CustomDropDown(
-                  dropDownPadding: false,
-                  items: siteList,
-                  value: selectSite,
-                  noDataText: l10n.noSiteAvailable,
-                  onChanged: (value) => selectSite = value,
-                  hintText: l10n.selectSite,
+              if (showSiteFilter)
+                InputFieldDecoration(
+                  labelText: l10n.selectSite,
+                  child: CustomDropDown(
+                    dropDownPadding: false,
+                    items: siteList,
+                    value: selectSite,
+                    noDataText: l10n.noSiteAvailable,
+                    onChanged: (value) => selectSite = value,
+                    hintText: l10n.selectSite,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

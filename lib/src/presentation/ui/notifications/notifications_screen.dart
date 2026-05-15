@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
@@ -49,7 +48,8 @@ class _NotificationListView extends StatelessWidget {
 
     final notifications = context.select<NotificationListBloc, List<NotificationData>>((value) => value.state.data);
     final state = context.read<NotificationListBloc>().state;
-
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
     return Scaffold(
       appBar: CustomAppBar(
         title: localizations.notificationScreenTitle,
@@ -146,7 +146,7 @@ class _NotificationListView extends StatelessWidget {
                     onScrollToEnd: () => context.read<NotificationListBloc>().add(const LoadMorePaginationList()),
                     child: Builder(
                       builder: (context) {
-                        final groupedList = groupNotifications(notifications);
+                        final groupedList = groupNotifications(notifications, timezone);
                         return CustomScrollView(
                           slivers: [
                             const SliverGap(Spacing.large),
@@ -164,7 +164,12 @@ class _NotificationListView extends StatelessWidget {
                                 itemCount: group.items.length,
                                 itemBuilder: (context, index) {
                                   final data = group.items[index];
-                                  final timeAgo = data.createdAt?.toLocalString().timeAgoLabel ?? '';
+
+                                  final timeAgo =
+                                      data.createdAt
+                                          ?.convertUtcToZone(timezone, 'yyyy-MM-dd HH:mm:ss')
+                                          .timeAgoLabel(timezone) ??
+                                      '';
                                   return Padding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: Spacing.large,
@@ -219,11 +224,12 @@ class NotificationGroup {
   NotificationGroup({required this.label, required this.items});
 }
 
-List<NotificationGroup> groupNotifications(List<NotificationData> notifications) {
+List<NotificationGroup> groupNotifications(List<NotificationData> notifications, String timezone) {
   final grouped = <String, List<NotificationData>>{};
 
   for (final notification in notifications) {
-    final label = notification.createdAt?.toLocalString().creationLabel ?? '';
+    final label =
+        notification.createdAt?.convertUtcToZone(timezone, 'yyyy-MM-dd HH:mm:ss').creationLabel(timezone) ?? '';
     grouped.putIfAbsent(label, () => []).add(notification);
   }
 
@@ -243,7 +249,6 @@ class _NotificationItemView extends StatelessWidget {
     final notificationType = NotificationType.values.firstWhereOrNull(
       (element) => element.value == data.notificationType,
     );
-    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     String getNotificationTitle(int? type) {
@@ -264,18 +269,28 @@ class _NotificationItemView extends StatelessWidget {
           return l10n.schedulingCreated;
         case 8:
           return l10n.complaintAdded;
+        case 9:
+          return l10n.complainStatusUpdate;
         case 10:
           return l10n.support;
         case 12:
           return l10n.supportTicketClosed;
         case 13:
           return l10n.leaveAssigned;
+        case 14:
+          return 'Complaint Escalated';
+        case 15:
+          return l10n.attendanceAlert;
+        case 16:
+          return 'New Reply on Complaint';
+        case 17:
+          return 'Complaint Replied & Status Updated';
         default:
           return notificationType?.getLocalizedValue() ?? '';
       }
     }
 
-    String getNotificationMessage(NotificationData data, int? type) {
+    String getNotificationMessage(NotificationData data, int? type, String timezone) {
       switch (type) {
         case 1:
           return context.localizations.sosAlertAddress(
@@ -284,8 +299,10 @@ class _NotificationItemView extends StatelessWidget {
             data.address?.fullAddress ?? context.localizations.unknownLocation,
           );
         case 2:
-          final dateFormat = DateFormat('dd-MM-yyyy', commonRepo.getLanguageCode());
-          final schedulingDate = dateFormat.format(data.scheduledTask?.startDate?.toLocal() ?? DateTime.now());
+          final schedulingDate =
+              data.scheduledTask?.startDate?.convertUtcToZone(timezone, 'dd-MM-yyyy') ??
+              getTimezoneCurrentDate(timezone);
+
           return context.localizations.assignedTheTask(
             data.sender?.name?.capitalize ?? '',
             data.scheduledTask?.task?.title ?? '',
@@ -312,14 +329,29 @@ class _NotificationItemView extends StatelessWidget {
         case 6:
           return context.localizations.leaveRejectedBy(data.leaves?.approvedBy?.name ?? '');
         case 7:
-          final fromDate = data.schedulings?.fromDate?.toLocalString('dd-MM-yyyy', commonRepo.getLanguageCode() ?? '');
-          final toDate = data.schedulings?.toDate?.toLocalString('dd-MM-yyyy', commonRepo.getLanguageCode() ?? '');
+          final fromDate = data.schedulings?.fromDate?.convertUtcToZone(timezone, 'dd-MM-yyyy');
+          final toDate = data.schedulings?.toDate?.convertUtcToZone(timezone, 'dd-MM-yyyy');
           return context.localizations.schedulingAssigned(fromDate ?? '', toDate ?? '');
         case 8:
           return context.localizations.raisedAComplaint(
             data.sender?.name?.capitalize ?? '',
             data.complains?.subject ?? '',
           );
+        case 9:
+          final statusText = data.complainStatus == ComplaintStatus.pending.value
+              ? 'Pending'
+              : data.complainStatus == ComplaintStatus.inProgress.value
+              ? 'In Progress'
+              : data.complainStatus == ComplaintStatus.resolved.value
+              ? 'Resolved'
+              : data.complainStatus == ComplaintStatus.closed.value
+              ? 'Closed'
+              : 'Escalated';
+
+          final senderName = data.sender?.name?.capitalize ?? 'Someone';
+          final subject = data.complains?.subject ?? 'your complaint';
+
+          return 'Complaint $subject has been marked as $statusText by $senderName.';
         case 10:
           return context.localizations.supportTicketCreated(
             data.sender?.name ?? '',
@@ -333,12 +365,37 @@ class _NotificationItemView extends StatelessWidget {
         case 13:
           final totalDays = data.leaves?.totalDays.toRound ?? 0;
           return context.localizations.leaveOnYourBehalf(data.sender?.name ?? '', totalDays);
+        case 14:
+          final senderName = data.sender?.name?.capitalize ?? 'your supervisor';
+          final subject = data.complains?.subject ?? 'your complaint';
+          return 'Your complaint $subject has been escalated to higher authority by $senderName.';
+        case 15:
+          return context.localizations.attendanceWarning;
+        case 16:
+          final senderName = data.sender?.name?.capitalize ?? 'Someone';
+          final subject = data.complains?.subject ?? 'your complaint';
+          return '$senderName replied to your complaint $subject.';
+        case 17:
+          final statusText = data.complainStatus == ComplaintStatus.pending.value
+              ? 'Pending'
+              : data.complainStatus == ComplaintStatus.inProgress.value
+              ? 'In Progress'
+              : data.complainStatus == ComplaintStatus.resolved.value
+              ? 'Resolved'
+              : data.complainStatus == ComplaintStatus.closed.value
+              ? 'Closed'
+              : 'Escalated';
+          final senderName = data.sender?.name?.capitalize ?? 'Someone';
+          final subject = data.complains?.subject ?? 'your complaint';
+          return '$senderName replied to your complaint $subject and marked it as $statusText.';
         default:
           return notificationType?.getLocalizedValue() ?? '';
       }
     }
 
     final ThemeData(:colorScheme) = context.theme;
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
@@ -430,7 +487,7 @@ class _NotificationItemView extends StatelessWidget {
                               Text(getNotificationTitle(notificationType?.value), style: context.textTheme.titleMedium),
                               const Gap(Spacing.xSmall),
                               ReadMoreText(
-                                getNotificationMessage(data, notificationType?.value),
+                                getNotificationMessage(data, notificationType?.value, timezone),
                                 trimMode: TrimMode.Line,
                                 trimLines: 2,
                                 trimCollapsedText: l10n.readMore,
@@ -451,7 +508,8 @@ class _NotificationItemView extends StatelessWidget {
                         ),
                         const Gap(Spacing.small),
                         Text(
-                          data.createdAt?.toLocalString().timeAgoLabel ?? '',
+                          data.createdAt?.convertUtcToZone(timezone, 'yyyy-MM-dd HH:mm:ss').timeAgoLabel(timezone) ??
+                              '',
                           style: context.textTheme.bodySmall?.copyWith(color: colorScheme.onSurface, fontSize: 11),
                         ),
                       ],
@@ -495,12 +553,28 @@ class _NotificationItemView extends StatelessWidget {
         break;
       case NotificationType.createSupportTicket:
         context.push('${context.currentPath}/ticket-list');
+        break;
       case NotificationType.complain:
         context.push('${context.currentPath}/complaint');
-
+        break;
       case NotificationType.supportTicketChat:
       case NotificationType.supportTicketClose:
         context.push('${context.currentPath}/ticket-list');
+        break;
+      case NotificationType.complainEscalated:
+        context.push('${context.currentPath}/complaint');
+        break;
+      case NotificationType.attendanceAlert:
+        context.push('${context.currentPath}/selfie-verification');
+        break;
+      case NotificationType.complainReply:
+        context.push('${context.currentPath}/complaint');
+        break;
+      case NotificationType.complainStatusUpdate:
+        context.push('${context.currentPath}/complaint');
+        break;
+      case NotificationType.complainReplyAndStatusUpdate:
+        context.push('${context.currentPath}/complaint');
         break;
     }
   }

@@ -32,6 +32,9 @@ class AddSiteRequest extends Equatable {
     this.stateId,
     this.cityId,
     required this.address,
+    this.allowedRadius,
+    this.latitude,
+    this.longitude,
   });
 
   factory AddSiteRequest.fromJson(Map<String, dynamic> json) => _$AddSiteRequestFromJson(json);
@@ -48,6 +51,9 @@ class AddSiteRequest extends Equatable {
   final String countryId;
   final String? stateId;
   final String? cityId;
+  final double? allowedRadius;
+  final double? latitude;
+  final double? longitude;
 
   @override
   List<Object?> get props => [
@@ -63,6 +69,9 @@ class AddSiteRequest extends Equatable {
     stateId,
     countryId,
     cityId,
+    allowedRadius,
+    latitude,
+    longitude,
   ];
 
   Map<String, dynamic> toJson() => _$AddSiteRequestToJson(this);
@@ -70,7 +79,7 @@ class AddSiteRequest extends Equatable {
 
 @JsonSerializable(includeIfNull: false)
 class AddCompanyProfileRequest extends Equatable {
-  const   AddCompanyProfileRequest({
+  const AddCompanyProfileRequest({
     required this.companyName,
     required this.address,
     required this.country,
@@ -80,7 +89,8 @@ class AddCompanyProfileRequest extends Equatable {
     this.stateId,
     this.cityId,
     required this.zipcode,
-
+    this.attendanceTimezone,
+    this.logo,
   });
 
   factory AddCompanyProfileRequest.fromJson(Map<String, dynamic> json) => _$AddCompanyProfileRequestFromJson(json);
@@ -94,6 +104,8 @@ class AddCompanyProfileRequest extends Equatable {
   final String? state;
   final String country;
   final String? zipcode;
+  final String? attendanceTimezone;
+  final String? logo;
 
   @override
   List<Object?> get props => [
@@ -105,6 +117,8 @@ class AddCompanyProfileRequest extends Equatable {
     stateId,
     countryId,
     cityId,
+    attendanceTimezone,
+    logo,
   ];
 
   Map<String, dynamic> toJson() => _$AddCompanyProfileRequestToJson(this);

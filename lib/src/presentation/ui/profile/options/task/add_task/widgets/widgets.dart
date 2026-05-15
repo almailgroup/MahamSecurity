@@ -68,17 +68,20 @@ class _AddTaskFormState extends State<AddTaskForm> {
     final args = widget.args;
     final isEdit = args.moduleType == FormActionType.edit.value;
 
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
+
     if (isEdit) {
-      _setEditData(cubit, args);
+      _setEditData(cubit, args, timezone);
     }
 
     _titleController = TextEditingController(text: isEdit ? args.title ?? '' : state.title.value);
     _documentController = TextEditingController();
     _fromDateController = TextEditingController(
-      text: isEdit ? (args.startDate ?? DateTime.now()).toLocalString('yyyy-MM-dd') : state.fromDate.value,
+      text: isEdit ? (args.startDate ?? DateTime.now()).convertUtcToZone(timezone) : state.fromDate.value,
     );
     _toDateController = TextEditingController(
-      text: isEdit ? (args.endDate ?? DateTime.now()).toLocalString('yyyy-MM-dd') : state.toDate.value,
+      text: isEdit ? (args.endDate ?? DateTime.now()).convertUtcToZone(timezone) : state.toDate.value,
     );
     _descriptionController = TextEditingController(text: isEdit ? args.description ?? '' : state.description.value);
     _guardController = TextEditingController(text: isEdit ? args.guard?.name ?? '' : state.guard.value);
@@ -94,12 +97,12 @@ class _AddTaskFormState extends State<AddTaskForm> {
     super.initState();
   }
 
-  void _setEditData(AddTaskCubit cubit, TaskResponseData args) {
+  void _setEditData(AddTaskCubit cubit, TaskResponseData args, String timezone) {
     cubit.setData(
       title: args.title ?? '',
       guard: args.guard?.name ?? '',
-      startDate: args.startDate?.toLocalString('yyyy-MM-dd') ?? '',
-      endDate: args.endDate?.toLocalString('yyyy-MM-dd') ?? '',
+      startDate: args.startDate?.convertUtcToZone(timezone) ?? '',
+      endDate: args.endDate?.convertUtcToZone(timezone) ?? '',
       type: args.type?.name ?? '',
       description: args.description ?? '',
       selectImageList: args.taskDocument?.map((e) => e.fileUrl).toList() ?? [],
@@ -111,6 +114,8 @@ class _AddTaskFormState extends State<AddTaskForm> {
   Widget build(BuildContext context) {
     final localizations = context.localizations;
     final isEdit = widget.args.moduleType == FormActionType.edit.value;
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
 
     return AutofillGroup(
       child: Column(
@@ -222,7 +227,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                           final fromDateText = _fromDateController.text;
                           if (!fromDateText.isNullOrEmpty && isEdit) {
                             final startDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
-                            if (startDate.isBefore(DateTime.now())) {
+                            if (startDate.isBefore(getTimezoneCurrentDate(timezone))) {
                               return showErrorMessage(
                                 context: context,
                                 content: localizations.dateNotChangeText(localizations.task.toLowerCase()),
@@ -233,7 +238,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                           await pickDate(
                             context: context,
                             controller: _fromDateController,
-                            minSelectableDate: fromDate ?? DateTime.now(),
+                            minSelectableDate: fromDate ?? getTimezoneCurrentDate(timezone),
                             onChanged: (date) {
                               final cubit = context.read<AddTaskCubit>();
                               final toDateText = _toDateController.text;
@@ -283,7 +288,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                           await pickDate(
                             context: context,
                             controller: _toDateController,
-                            minSelectableDate: fromDate ?? DateTime.now(),
+                            minSelectableDate: fromDate ?? getTimezoneCurrentDate(timezone),
                             onChanged: (date) {
                               context.read<AddTaskCubit>().onToDateChanged(date);
                             },
@@ -401,7 +406,9 @@ class _AddTaskFormState extends State<AddTaskForm> {
     DateTime? minSelectableDate,
     DateTime? maxSelectableDate,
   }) async {
-    final now = DateTime.now();
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
+    final now = getTimezoneCurrentDate(timezone);
 
     final defaultLastDate = DateTime(2100, 1, 1);
 

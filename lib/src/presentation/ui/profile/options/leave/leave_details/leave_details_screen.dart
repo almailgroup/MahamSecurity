@@ -41,11 +41,11 @@ class _LeaveDetailsScreen extends StatelessWidget {
 
   final String leaveId;
 
-  String formattedDate(String date) {
+  String formattedDate(String date, String timezone) {
     if (date.isEmpty) return '';
     final parsed = DateTime.tryParse(date);
     if (parsed == null) return '';
-    return DateFormat('MMMM d, yyyy').format(parsed.toLocal());
+    return DateFormat('MMMM d, yyyy').format(parsed.toCompanyTimeZone(timezone));
   }
 
   @override
@@ -53,6 +53,8 @@ class _LeaveDetailsScreen extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final localizations = context.localizations;
     final textTheme = context.textTheme;
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
 
     return Scaffold(
       appBar: CustomAppBar(title: localizations.leaveRequest),
@@ -83,9 +85,8 @@ class _LeaveDetailsScreen extends StatelessWidget {
           final leaveDates = data.leaveDate ?? [];
           final startDate = leaveDates.isNotEmpty ? leaveDates.first.date : '';
           final endDate = leaveDates.isNotEmpty ? leaveDates.last.date : '';
-          final start = formattedDate(startDate ?? '');
-          final end = formattedDate(endDate ?? '');
-          final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+          final start = formattedDate(startDate ?? '', timezone);
+          final end = formattedDate(endDate ?? '', timezone);
           final totalDays = data.totalDays;
           final formattedDays = totalDays == totalDays?.roundToDouble()
               ? totalDays?.toInt().toString()
@@ -165,7 +166,7 @@ class _LeaveDetailsScreen extends StatelessWidget {
                           children: (data.leaveDate ?? []).map((leaveDate) {
                             final parsedDate = DateTime.tryParse(leaveDate.date ?? '');
                             final dateFormatted = parsedDate != null
-                                ? parsedDate.toLocalString('d MMMM,y') // e.g., 15 July 2025
+                                ? parsedDate.convertUtcToZone(timezone, 'd MMMM,y') // e.g., 15 July 2025
                                 : '-';
 
                             final leaveOption = LeaveOptions.values.firstWhere(
@@ -203,10 +204,9 @@ class _LeaveDetailsScreen extends StatelessWidget {
                 TimelineTile(
                   title: localizations.leaveRequestRaised,
                   isLast: true,
-                  desc: (data.createdAt ?? DateTime.now()).toLocalString(
+                  desc: DateFormat(
                     'yyyy-MM-dd, hh:mm a',
-                    commonRepo.getLanguageCode() ?? 'en',
-                  ),
+                  ).format((data.createdAt ?? DateTime.now()).toCompanyTimeZone(timezone)),
                   status: data.status ?? LeaveRequestStatus.pending,
                   approverName: data.approvedBy?.name,
                   rejectionReason: data.rejectionReason,
@@ -282,11 +282,13 @@ class TimelineTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = context.localizations;
     late String displayText;
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
 
     switch (status) {
       case LeaveRequestStatus.approved:
         displayText = !approvedAt.isNullOrEmpty && !approverName.isNullOrEmpty
-            ? '${localizations.approvedBy(approverName!.capitalize)} on ${DateTime.parse(approvedAt ?? '').toLocalString('yyyy-MM-dd, hh:mm a')}'
+            ? '${localizations.approvedBy(approverName!.capitalize)} on ${DateFormat('yyyy-MM-dd, hh:mm a').format((DateTime.parse(approvedAt ?? '')).toCompanyTimeZone(timezone))}'
             : localizations.approved.capitalize;
 
         break;

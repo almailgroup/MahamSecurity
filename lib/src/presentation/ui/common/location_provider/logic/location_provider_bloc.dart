@@ -9,6 +9,16 @@ base class LocationProviderBloc extends BaseBloc<LocationProviderEvent, Location
   LocationProviderBloc({this.args}) : super(LocationProviderState(args: args)) {
     on<OnMapCreated>(onGoogleMapCreated);
     on<OnGetCurrentLocation>(getCurrentLocation);
+    on<OnMapTap>((event, emit) {
+      Set<Marker> markerSet = {Marker(markerId: const MarkerId('selected_location'), position: event.position)};
+
+      emit(
+        state.copyWith(
+          markers: markerSet,
+          args: LocationArgs(position: [event.position.latitude, event.position.longitude]),
+        ),
+      );
+    });
   }
 
   final LocationArgs? args;

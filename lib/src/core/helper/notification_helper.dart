@@ -60,6 +60,21 @@ abstract interface class NotificationHelper {
           ),
         );
         break;
+      case NotificationType.complainEscalated:
+        goStatic('/home/profile/complaint');
+        break;
+      case NotificationType.attendanceAlert:
+        goStatic('/home/notification-screen/selfie-verification');
+        break;
+      case NotificationType.complainReply:
+        goStatic('/home/profile/complaint');
+        break;
+      case NotificationType.complainStatusUpdate:
+        goStatic('/home/profile/complaint');
+        break;
+      case NotificationType.complainReplyAndStatusUpdate:
+        goStatic('/home/profile/complaint');
+        break;
     }
   }
 }

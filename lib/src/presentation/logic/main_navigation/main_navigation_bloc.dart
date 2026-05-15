@@ -123,14 +123,25 @@ base class MainNavigationBloc extends BaseBloc<MainNavigationEvent, MainNavigati
         }
 
         final position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
         );
 
         emit(state.copyWith(position: position));
         completer.complete(position);
       } catch (e) {
-        final fallbackPosition = await Geolocator.getLastKnownPosition();
-        completer.complete(fallbackPosition);
+        try {
+          final position = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 8),
+            ),
+          );
+          emit(state.copyWith(position: position));
+          completer.complete(position);
+        } catch (e) {
+          final fallbackPosition = await Geolocator.getLastKnownPosition();
+          completer.complete(fallbackPosition);
+        }
       }
     }();
     return completer.future;

@@ -89,10 +89,15 @@ enum NotificationType {
   rejectLeave(6, 'Reject Leave'),
   schedulingCreated(7, 'Scheduling Created'),
   complain(8, 'Complaint Added'),
+  complainStatusUpdate(9, 'Complaint Status Update'),
   createSupportTicket(10, 'Support Ticket'),
   supportTicketChat(11, 'Support Ticket Chat'),
   supportTicketClose(12, 'Support Ticket Close'),
-  leaveAppliedOnBehalf(13, 'Leave Applied On Behalf');
+  leaveAppliedOnBehalf(13, 'Leave Applied On Behalf'),
+  complainEscalated(14, 'Complaint Escalated'),
+  attendanceAlert(15, 'Attendance Alert'),
+  complainReply(16, 'Complaint Reply'),
+  complainReplyAndStatusUpdate(17, 'Complaint Reply And Status Update');
 
   final int value;
   final String title;
@@ -125,6 +130,16 @@ enum NotificationType {
         return AppLocalizations.current.supportTicketClose;
       case NotificationType.leaveAppliedOnBehalf:
         return AppLocalizations.current.leaveAppliedOnBehalf;
+      case NotificationType.complainStatusUpdate:
+        return AppLocalizations.current.complainStatusUpdate;
+      case NotificationType.attendanceAlert:
+        return AppLocalizations.current.attendanceAlert;
+      case NotificationType.complainReply:
+        return AppLocalizations.current.complainReply;
+      case NotificationType.complainReplyAndStatusUpdate:
+        return AppLocalizations.current.complaintReplyAndStatusUpdate;
+      case NotificationType.complainEscalated:
+        return AppLocalizations.current.complainEscalated;
     }
   }
 }
@@ -138,6 +153,7 @@ enum ActiveStatus {
   final String title;
 
   const ActiveStatus(this.value, this.title);
+
   String getLocalizedValue() {
     switch (this) {
       case ActiveStatus.all:
@@ -159,6 +175,7 @@ enum CancelStatus {
   final String title;
 
   const CancelStatus(this.value, this.title);
+
   String getLocalizedValue() {
     switch (this) {
       case CancelStatus.all:
@@ -230,6 +247,7 @@ enum LeaveRequestType {
   final String name;
 
   const LeaveRequestType(this.value, this.name);
+
   String getLocalizedValue() {
     switch (this) {
       case LeaveRequestType.paid:
@@ -255,6 +273,7 @@ enum MainNavDestination {
   final String? value;
 
   const MainNavDestination(this.value);
+
   String getLocalizedValue() {
     switch (this) {
       case MainNavDestination.home:
@@ -323,6 +342,7 @@ enum TaskType {
   final String name;
 
   const TaskType(this.value, this.name);
+
   String getLocalizedValue() {
     switch (this) {
       case TaskType.all:
@@ -438,6 +458,7 @@ enum SupportTicketType {
   final int value;
 
   const SupportTicketType(this.value);
+
   String getLocalizedValue() {
     switch (this) {
       case SupportTicketType.closed:
@@ -639,4 +660,47 @@ enum DetailsType {
   final String label;
 
   const DetailsType(this.label);
+}
+
+enum ComplaintHistoryStatus {
+  complaintCreated('COMPLAINT_CREATED', Color(0xFF00AA73)),
+  complaintUpdated('COMPLAINT_UPDATED', AppColors.blue),
+  complaintDeleted('COMPLAINT_DELETED', Color(0xFFF1023B)),
+  statusChanged('STATUS_CHANGED', Color(0xFFF5AF19)),
+  replyAdded('REPLY_ADDED', AppColors.blue),
+  replyAndStatusChanged('REPLY_AND_STATUS_CHANGED', Color(0xFFF5AF19)),
+  autoEscalatedToCompany('AUTO_ESCALATED_TO_COMPANY', Color(0xFFF1023B));
+
+  final String label;
+  final Color color;
+
+  const ComplaintHistoryStatus(this.label, this.color);
+
+  String getLocalizedValue() {
+    switch (this) {
+      case ComplaintHistoryStatus.complaintCreated:
+        return AppLocalizations.current.complaintCreated;
+      case ComplaintHistoryStatus.complaintUpdated:
+        return AppLocalizations.current.complaintUpdated;
+      case ComplaintHistoryStatus.complaintDeleted:
+        return AppLocalizations.current.complaintDeleted;
+      case ComplaintHistoryStatus.statusChanged:
+        return AppLocalizations.current.statusChanged;
+      case ComplaintHistoryStatus.replyAdded:
+        return AppLocalizations.current.replyAdded;
+      case ComplaintHistoryStatus.replyAndStatusChanged:
+        return AppLocalizations.current.replyAndStatusChanged;
+      case ComplaintHistoryStatus.autoEscalatedToCompany:
+        return AppLocalizations.current.autoEscalatedToCompany;
+    }
+  }
+}
+
+enum ComplainType {
+  guard(1),
+  site(2);
+
+  final int type;
+
+  const ComplainType(this.type);
 }

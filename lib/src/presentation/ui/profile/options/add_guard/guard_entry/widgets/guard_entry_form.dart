@@ -3,14 +3,15 @@ import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
-import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/image_video_carousel_view.dart';
@@ -22,7 +23,6 @@ import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widget
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'package:security_saas/src/utils/permission_delegate.dart';
 
 class GuardEntryForm extends StatefulWidget {
@@ -67,6 +67,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
   late final FocusNode _guardCountryFocusNode;
   late final FocusNode _guardStateFocusNode;
   late final FocusNode _guardCityFocusNode;
+  late final FocusNode _employeeIdFocusNode;
 
   // late final FocusNode _locationFocusNode;
   late final FocusNode _guardDocumentsFocusNode;
@@ -92,10 +93,19 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
   }
 
   void _setEditData(GuardEntryCubit cubit, GuardResponseData args) {
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+
     final data = _parsePhoneNumber(args.mobile ?? '');
+    final List<DateTime> weekOffDates = (args.weekoffDates ?? [])
+        .expand((plan) => plan.weekOffDates ?? [])
+        .map((e) => DateTime.parse(e as String).toCompanyTimeZone(timezone))
+        .toSet()
+        .toList();
+
     cubit.setData(
       context: context,
       guardDocuments: args.guardDocuments ?? [],
+      weekOffDates: weekOffDates,
       selectImageList: args.guardDocuments?.map((e) => e.fileUrl).toList() ?? [],
       guardCountry: args.address?.country ?? '',
       guardCity: args.address?.city ?? '',
@@ -105,8 +115,8 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
       fullName: args.name ?? '',
       emailAddress: args.email ?? '',
       mobile: data.mobileNumber,
-      dateOfBirth: args.guard?.dateOfBirth?.toLocalString('yyyy-MM-dd') ?? '',
-      joinDate: args.guard?.joinDate?.toLocalString('yyyy-MM-dd') ?? '',
+      dateOfBirth: args.guard?.dateOfBirth?.dateFormat('yyyy-MM-dd') ?? '',
+      joinDate: args.guard?.joinDate?.convertUtcToZone(timezone) ?? '',
       height: args.guard?.height ?? '',
       weight: args.guard?.weight ?? '',
       notes: args.guard?.notes ?? '',
@@ -138,6 +148,8 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     GuardResponseData args,
     ({String countryCode, String mobileNumber, Country? country}) phoneData,
   ) {
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+
     _guardDocumentsController = TextEditingController(text: state.notes.value);
 
     _fullNameController = TextEditingController(text: isEdit ? (args.name ?? '') : state.fullName.value);
@@ -154,7 +166,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     );
 
     _dateOfBirthController = TextEditingController(
-      text: isEdit ? (args.guard?.dateOfBirth?.toLocalString('yyyy-MM-dd') ?? '') : state.dateOfBirth.value,
+      text: isEdit ? (args.guard?.dateOfBirth?.dateFormat('yyyy-MM-dd') ?? '') : state.dateOfBirth.value,
     );
 
     _heightController = TextEditingController(text: isEdit ? (args.guard?.height ?? '') : state.height.value);
@@ -162,7 +174,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     _weightController = TextEditingController(text: isEdit ? (args.guard?.weight ?? '') : state.weight.value);
 
     _joinDateController = TextEditingController(
-      text: isEdit ? (args.guard?.joinDate?.toLocalString('yyyy-MM-dd') ?? '') : state.joinDate.value,
+      text: isEdit ? (args.guard?.joinDate?.convertUtcToZone(timezone) ?? '') : state.joinDate.value,
     );
 
     _notesController = TextEditingController(text: isEdit ? (args.guard?.notes ?? '') : state.notes.value);
@@ -192,6 +204,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     _guardCountryFocusNode = FocusNode();
     _guardStateFocusNode = FocusNode();
     _guardCityFocusNode = FocusNode();
+    _employeeIdFocusNode = FocusNode();
   }
 
   @override
@@ -225,6 +238,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     _guardCountryFocusNode.dispose();
     _guardStateFocusNode.dispose();
     _guardCityFocusNode.dispose();
+    _employeeIdFocusNode.dispose();
     // _locationFocusNode.dispose();
     _guardDocumentsFocusNode.dispose();
     _guardTypeFocusNode.dispose();
@@ -239,8 +253,6 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
       GenderType.female.getLocalizedValue(),
       GenderType.other.getLocalizedValue(),
     ];
-    /*final cubit = context.read<GuardEntryCubit>();
-    final state = context.read<GuardEntryCubit>().state;*/
     return AutofillGroup(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -298,7 +310,9 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       mobileFocus: _mobileFocusNode,
                       keyboardType: TextInputType.number,
                       hintText: localizations.enterMobileNumber,
-                      onEditingComplete: () => _passwordFocusNode.requestFocus(),
+                      onEditingComplete: () => widget.args.id.isNullOrEmpty
+                          ? _passwordFocusNode.requestFocus()
+                          : _guardTypeFocusNode.requestFocus(),
                       onChanged: (value) {
                         context.read<GuardEntryCubit>().onMobileChanged(
                           value,
@@ -354,14 +368,14 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                           controller: _guardTypeController,
                           focusNode: _guardTypeFocusNode,
                           readOnly: true,
-                          hintText: 'Select guard type',
+                          hintText: localizations.selectGuardType,
                           onTap: () async {
                             context
                                 .push(
                                   '${context.currentPath}/common-list',
                                   extra: CommonListArgs(
                                     data: items,
-                                    title: 'Guard Type List',
+                                    title: localizations.guardTypeList,
                                     selectedItem: guardType.value,
                                   ),
                                 )
@@ -507,11 +521,72 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                           isDob: false,
                           onChanged: (date) {
                             context.read<GuardEntryCubit>().onJoinDateChanged(date);
-                            _notesFocusNode.requestFocus();
+                            _employeeIdFocusNode.requestFocus();
                           },
                         );
                       },
-                      onChanged: (value) => context.read<GuardEntryCubit>().onDateOfBirthChanged(value),
+                      onChanged: (value) => context.read<GuardEntryCubit>().onJoinDateChanged(value),
+                    );
+                  },
+                ),
+              ),
+
+              ///week off
+              InputFieldDecoration(
+                labelText: localizations.weekOff,
+                child: BlocBuilder<GuardEntryCubit, GuardEntryState>(
+                  buildWhen: (previous, current) => previous.weekOffDates != current.weekOffDates,
+                  builder: (context, state) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkWell(
+                          onTap: () async {
+                            context.push('${context.currentPath}/week-off-selection', extra: state.weekOffDates).then((
+                              value,
+                            ) {
+                              if (value != null && value is List<DateTime>) {
+                                if (context.mounted) {
+                                  context.read<GuardEntryCubit>().onWeekOffDatesChanged(value);
+                                }
+                              }
+                            });
+                          },
+                          child: InputDecorator(
+                            decoration: InputDecoration(
+                              hintText: localizations.selectWeekOffDays,
+                              suffixIcon: Icon(Icons.calendar_today, color: context.colorScheme.onSurface),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: Spacing.medium,
+                                vertical: Spacing.small,
+                              ),
+                            ),
+                            isEmpty: true,
+                            child: const SizedBox(height: 18),
+                          ),
+                        ),
+                        if (state.weekOffDates.isNotEmpty) ...[
+                          const Gap(Spacing.small),
+                          Wrap(
+                            spacing: Spacing.small,
+                            children: List.generate(
+                              state.weekOffDates.length,
+                              (index) => Chip(
+                                onDeleted: () {
+                                  final newList = List<DateTime>.from(state.weekOffDates)
+                                    ..remove(state.weekOffDates[index]);
+                                  context.read<GuardEntryCubit>().onWeekOffDatesChanged(newList);
+                                },
+                                labelStyle: context.textTheme.bodySmall,
+                                labelPadding: const EdgeInsets.symmetric(horizontal: Spacing.xSmall),
+                                padding: PaddingValue.zero,
+                                visualDensity: VisualDensity.compact,
+                                label: Text(DateFormat('MMM dd, yyyy').format(state.weekOffDates[index])),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     );
                   },
                 ),
@@ -606,11 +681,9 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       focusNode: _addressFocusNode,
                       hintText: localizations.pleaseEnterAddress,
                       onChanged: (value) {
-                        context.read<GuardEntryCubit>().onAddressChanged(value);
+                        context.read<GuardEntryCubit>().onAddressChanged(value.trim());
                       },
-                      onEditingComplete: () {
-                        _guardDocumentsFocusNode.requestFocus();
-                      },
+                      onEditingComplete: () => _guardCountryFocusNode.requestFocus(),
                       errorText: description.displayError?.getErrorMessage(context),
                       // suffixIcon: const SvgImageFromAsset(SvgIcons.icnLocation),
                     );
@@ -869,7 +942,6 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                               });
                             },
                             textInputAction: TextInputAction.done,
-                            onChanged: (value) => context.read<GuardEntryCubit>().onNotesChanged(value),
                           ),
                   );
                 },
@@ -909,13 +981,16 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     required bool isDob,
     required void Function(String formattedDate) onChanged,
   }) async {
-    final today = DateTime.now();
+    final commonRepository = context.read<CommonRepository>();
+    final timezone = commonRepository.getCompanyTimeZone();
 
-    final firstDate = isDob ? DateTime(1950) : DateTime.now();
+    final today = getTimezoneCurrentDate(timezone);
+
+    final firstDate = DateTime(1950);
 
     final maxDate = isDob
         ? DateTime(today.year - 18, today.month, today.day) // 18+ for DOB
-        : DateTime(2100, 1, 1); // Future allowed for join date
+        : DateTime(today.year + 5, 12, 31); // Future allowed for join date
 
     DateTime initialDate;
     if (controller.text.isNotEmpty) {

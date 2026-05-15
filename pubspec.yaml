@@ -1,7 +1,7 @@
 name: security_saas
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.0.0+8
+version: 1.0.0+9
 
 environment:
   sdk: ^3.8.0
@@ -84,7 +84,7 @@ dependencies:
   pointer_interceptor: ^0.10.1+2
   cached_network_image: ^3.4.1
   table_calendar: ^3.2.0
-  flutter_quill: ^11.5.0
+  flutter_quill: ^11.4.1
   flutter_slidable: ^4.0.0
   sensors_plus: ^7.0.0
   flutter_cached_pdfview: ^0.4.3
@@ -93,6 +93,10 @@ dependencies:
   carousel_slider: ^5.1.1
   flutter_quill_delta_from_html: ^1.5.2
   vsc_quill_delta_to_html: ^1.0.5
+  timezone: any
+  flutter_timezone: ^5.0.2
+  mobile_scanner: ^7.2.0
+  camera: ^0.12.0+1
 
 dev_dependencies:
   flutter_lints: ^6.0.0

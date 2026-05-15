@@ -28,3 +28,15 @@ class ChangeStatusEvent extends PaginationListEvent {
   final String? selectStatus;
   const ChangeStatusEvent({required this.selectStatus});
 }
+
+class FilterGuardList extends PaginationListEvent {
+  final String? siteId;
+  final String? guardTypeId;
+  final String? selectStatus;
+
+  const FilterGuardList({this.siteId, this.guardTypeId, this.selectStatus});
+}
+
+class GetFilterData extends PaginationListEvent {
+  const GetFilterData();
+}

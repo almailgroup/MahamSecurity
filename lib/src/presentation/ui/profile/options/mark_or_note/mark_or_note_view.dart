@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/notes.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -47,6 +48,7 @@ class _MarkOrNoteViewState extends State<_MarkOrNoteView> {
     final mediaQueryPadding = context.mediaQueryPadding;
     final localizations = context.localizations;
     final state = context.read<MarkOrNoteBloc>().state;
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
 
     return Scaffold(
       appBar: CustomAppBar(title: AppLocalizations.of(context).markOrNote),
@@ -102,7 +104,7 @@ class _MarkOrNoteViewState extends State<_MarkOrNoteView> {
                                 noteId: list[index].id,
                                 title: list[index].title,
                                 description: list[index].description,
-                                date: list[index].date?.toLocalString('yyyy-MM-dd'),
+                                date: list[index].date?.convertUtcToZone(timezone, 'yyyy-MM-dd'),
                               );
                               context.push('${context.currentPath}/add-mark-or-note', extra: args).then((value) {
                                 if (value == true && context.mounted) {

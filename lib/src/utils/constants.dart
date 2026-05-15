@@ -52,11 +52,7 @@ abstract interface class AppConstants {
     return deviceIdentifier;
   }
 
-  static String googleMapKey = kIsWeb
-      ? 'AIzaSyCI0iYOMznlX8p5ZMvSk9spIpN4jBmv1JM'
-      : Platform.isAndroid
-      ? 'AIzaSyDfRdEKlka5wSKutPrE4G3QiHQ0fFuRFvY'
-      : 'AIzaSyAnKbHzij1JaG3AVFfeiNkpmKa2aIy44fY';
+  static String googleMapKey = 'AIzaSyAA_DTZQIpCwUwf3nG6Q6VphUX7re0FuJk';
 }
 
 abstract class SupportTicketEvent {

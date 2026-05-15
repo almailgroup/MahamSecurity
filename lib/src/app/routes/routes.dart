@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
@@ -16,6 +17,8 @@ import 'package:security_saas/src/data/services/network/response/task_response_d
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/ui/attendance/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/common/location_provider/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/home/security/logic/home_bloc.dart';
+import 'package:security_saas/src/presentation/ui/home/security/logic/home_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/view_attendance_info_screen.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/options/bank_bonus_overtime/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/manage_payslips/options/process_payroll/widgets/widgets.dart';
@@ -30,10 +33,13 @@ import 'package:security_saas/src/presentation/ui/profile/options/payslips/paysl
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/add_role/add_role_view.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/role_list_view.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/task/task_details/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/qr_attendance/qr_scan_view.dart';
+import 'package:security_saas/src/presentation/ui/qr_attendance/selfie_verification_view.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/common_setting/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/create_ticket/create_ticket_view.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/ticket_conversation_view.dart';
 import 'package:security_saas/src/presentation/ui/tasks_logs/notes_documents/widgets/widgets.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 extension BuildContextExtension on BuildContext {
   String get currentPath => GoRouterState.of(this).uri.path;
@@ -158,7 +164,13 @@ class AppRoutes with ChangeNotifier {
                     routes: [
                       GoRoute(
                         path: 'apply-leave',
-                        builder: (context, state) => const ApplyLeaveScreen(),
+                        builder: (context, state) {
+                          LeaveResponseData? data;
+                          if (state.extra is LeaveResponseData?) {
+                            data = state.extra as LeaveResponseData?;
+                          }
+                          return ApplyLeaveScreen(args: data);
+                        },
                         routes: [
                           GoRoute(
                             path: 'common-list',
@@ -188,7 +200,13 @@ class AppRoutes with ChangeNotifier {
                         routes: [
                           GoRoute(
                             path: 'apply-leave',
-                            builder: (context, state) => const ApplyLeaveScreen(),
+                            builder: (context, state) {
+                              LeaveResponseData? data;
+                              if (state.extra is LeaveResponseData?) {
+                                data = state.extra as LeaveResponseData?;
+                              }
+                              return ApplyLeaveScreen(args: data);
+                            },
                             routes: [
                               GoRoute(
                                 path: 'common-list',
@@ -389,6 +407,28 @@ class AppRoutes with ChangeNotifier {
                     builder: (context, state) => const ComplaintListScreen(),
                     routes: [
                       GoRoute(
+                        path: 'add-complaint',
+                        builder: (context, state) {
+                          ComplaintResponseData? data;
+                          if (state.extra is ComplaintResponseData?) {
+                            data = state.extra as ComplaintResponseData?;
+                          }
+                          return AddComplaintView(args: data);
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ],
+                      ),
+                      GoRoute(
                         path: 'update-complaint',
                         builder: (context, state) {
                           ComplaintResponseData? data;
@@ -452,6 +492,28 @@ class AppRoutes with ChangeNotifier {
                               ),
                             ],
                           ),
+                          GoRoute(
+                            path: 'add-complaint',
+                            builder: (context, state) {
+                              ComplaintResponseData? data;
+                              if (state.extra is ComplaintResponseData?) {
+                                data = state.extra as ComplaintResponseData?;
+                              }
+                              return AddComplaintView(args: data);
+                            },
+                            routes: [
+                              GoRoute(
+                                path: 'document-view',
+                                builder: (context, state) {
+                                  String? filePath;
+                                  if (state.extra is String) {
+                                    filePath = state.extra as String;
+                                  }
+                                  return DocumentView(filePath: filePath ?? '');
+                                },
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                       GoRoute(
@@ -465,6 +527,28 @@ class AppRoutes with ChangeNotifier {
                         },
                       ),
                     ],
+                  ),
+
+                  ///selfie verification
+                  GoRoute(
+                    path: 'selfie-verification',
+                    builder: (context, state) {
+                      return BlocProvider(
+                        create: (context) {
+                          final homeBloc = HomeBloc(
+                            guardRepository: RepositoryProvider.of(context),
+                            userRepository: RepositoryProvider.of(context),
+                            commonRepository: RepositoryProvider.of(context),
+                            loadingHandler: LoadingDialogHandler(context: context),
+                            localStorageService: DependencyHelper.instance.get(),
+                          );
+                          homeBloc.add(GuardAttendanceEvent());
+                          homeBloc.add(const RunningSchedule());
+                          return homeBloc;
+                        },
+                        child: const SelfieVerificationView(),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -484,6 +568,39 @@ class AppRoutes with ChangeNotifier {
               ///sos-screen
               GoRoute(path: 'sos-screen', builder: (context, state) => const SosScreen()),
 
+              ///qr-scan screen (guard QR attendance)
+              GoRoute(
+                path: 'qr-scan',
+                builder: (context, state) {
+                  final bloc = state.extra as HomeBloc;
+                  return BlocProvider.value(value: bloc, child: const QrScanView());
+                },
+              ),
+              GoRoute(
+                path: 'selfie-verification',
+                builder: (context, state) {
+                  final bloc = state.extra;
+                  if (bloc is HomeBloc) {
+                    return BlocProvider.value(value: bloc, child: const SelfieVerificationView());
+                  }
+                  return BlocProvider(
+                    create: (context) {
+                      final homeBloc = HomeBloc(
+                        guardRepository: RepositoryProvider.of(context),
+                        userRepository: RepositoryProvider.of(context),
+                        commonRepository: RepositoryProvider.of(context),
+                        loadingHandler: LoadingDialogHandler(context: context),
+                        localStorageService: DependencyHelper.instance.get(),
+                      );
+                      homeBloc.add(GuardAttendanceEvent());
+                      homeBloc.add(const RunningSchedule());
+                      return homeBloc;
+                    },
+                    child: const SelfieVerificationView(),
+                  );
+                },
+              ),
+
               ///leave screen
               GoRoute(
                 path: 'leave',
@@ -491,7 +608,13 @@ class AppRoutes with ChangeNotifier {
                 routes: [
                   GoRoute(
                     path: 'apply-leave',
-                    builder: (context, state) => const ApplyLeaveScreen(),
+                    builder: (context, state) {
+                      LeaveResponseData? data;
+                      if (state.extra is LeaveResponseData?) {
+                        data = state.extra as LeaveResponseData?;
+                      }
+                      return ApplyLeaveScreen(args: data);
+                    },
                     routes: [
                       GoRoute(
                         path: 'common-list',
@@ -521,7 +644,13 @@ class AppRoutes with ChangeNotifier {
                     routes: [
                       GoRoute(
                         path: 'apply-leave',
-                        builder: (context, state) => const ApplyLeaveScreen(),
+                        builder: (context, state) {
+                          LeaveResponseData? data;
+                          if (state.extra is LeaveResponseData?) {
+                            data = state.extra as LeaveResponseData?;
+                          }
+                          return ApplyLeaveScreen(args: data);
+                        },
                         routes: [
                           GoRoute(
                             path: 'common-list',
@@ -660,6 +789,16 @@ class AppRoutes with ChangeNotifier {
                           return CommonListScreen(args: data);
                         },
                       ),
+                      GoRoute(
+                        path: 'week-off-selection',
+                        builder: (context, state) {
+                          List<DateTime>? dates;
+                          if (state.extra is List<DateTime>?) {
+                            dates = state.extra as List<DateTime>?;
+                          }
+                          return MultiDateSelectionView(initialSelectedDates: dates ?? []);
+                        },
+                      ),
                     ],
                   ),
                   GoRoute(
@@ -732,6 +871,7 @@ class AppRoutes with ChangeNotifier {
                           return CommonListScreen(args: data);
                         },
                       ),
+                      GoRoute(path: 'location-view', builder: (context, state) => const LocationView()),
                     ],
                   ),
                 ],
@@ -992,7 +1132,13 @@ class AppRoutes with ChangeNotifier {
                         routes: [
                           GoRoute(
                             path: 'apply-leave',
-                            builder: (context, state) => const ApplyLeaveScreen(),
+                            builder: (context, state) {
+                              LeaveResponseData? data;
+                              if (state.extra is LeaveResponseData?) {
+                                data = state.extra as LeaveResponseData?;
+                              }
+                              return ApplyLeaveScreen(args: data);
+                            },
                             routes: [
                               GoRoute(
                                 path: 'common-list',
@@ -1371,6 +1517,16 @@ class AppRoutes with ChangeNotifier {
                               return CommonListScreen(args: data);
                             },
                           ),
+                          GoRoute(
+                            path: 'week-off-selection',
+                            builder: (context, state) {
+                              List<DateTime>? dates;
+                              if (state.extra is List<DateTime>?) {
+                                dates = state.extra as List<DateTime>?;
+                              }
+                              return MultiDateSelectionView(initialSelectedDates: dates ?? []);
+                            },
+                          ),
                         ],
                       ),
                       GoRoute(
@@ -1443,6 +1599,7 @@ class AppRoutes with ChangeNotifier {
                               return CommonListScreen(args: data);
                             },
                           ),
+                          GoRoute(path: 'location-view', builder: (context, state) => const LocationView()),
                         ],
                       ),
                     ],
@@ -1553,6 +1710,28 @@ class AppRoutes with ChangeNotifier {
                     builder: (context, state) => const ComplaintListScreen(),
                     routes: [
                       GoRoute(
+                        path: 'add-complaint',
+                        builder: (context, state) {
+                          ComplaintResponseData? data;
+                          if (state.extra is ComplaintResponseData?) {
+                            data = state.extra as ComplaintResponseData?;
+                          }
+                          return AddComplaintView(args: data);
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ],
+                      ),
+                      GoRoute(
                         path: 'update-complaint',
                         builder: (context, state) {
                           ComplaintResponseData? data;
@@ -1602,6 +1781,28 @@ class AppRoutes with ChangeNotifier {
                                 data = state.extra as ComplaintResponseData;
                               }
                               return UpdateComplaintView(args: data ?? const ComplaintResponseData());
+                            },
+                            routes: [
+                              GoRoute(
+                                path: 'document-view',
+                                builder: (context, state) {
+                                  String? filePath;
+                                  if (state.extra is String) {
+                                    filePath = state.extra as String;
+                                  }
+                                  return DocumentView(filePath: filePath ?? '');
+                                },
+                              ),
+                            ],
+                          ),
+                          GoRoute(
+                            path: 'add-complaint',
+                            builder: (context, state) {
+                              ComplaintResponseData? data;
+                              if (state.extra is ComplaintResponseData?) {
+                                data = state.extra as ComplaintResponseData?;
+                              }
+                              return AddComplaintView(args: data);
                             },
                             routes: [
                               GoRoute(
@@ -1699,6 +1900,9 @@ class AppRoutes with ChangeNotifier {
 
               ///language screen
               GoRoute(path: 'language', builder: (context, state) => const LanguageScreen()),
+
+              ///change password screen
+              GoRoute(path: 'change-password', builder: (context, state) => const ChangePasswordView()),
 
               ///leave setting screen
               GoRoute(path: 'leave-setting', builder: (context, state) => const LeaveSettingView()),
@@ -1816,6 +2020,16 @@ class AppRoutes with ChangeNotifier {
                         data = state.extra as CommonListArgs?;
                       }
                       return CommonListScreen(args: data);
+                    },
+                  ),
+                  GoRoute(
+                    path: 'document-view',
+                    builder: (context, state) {
+                      String? filePath;
+                      if (state.extra is String) {
+                        filePath = state.extra as String;
+                      }
+                      return DocumentView(filePath: filePath ?? '');
                     },
                   ),
                 ],

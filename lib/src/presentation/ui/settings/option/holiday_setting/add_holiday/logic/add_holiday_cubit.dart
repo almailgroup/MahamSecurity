@@ -37,7 +37,7 @@ base class AddHolidayCubit extends BaseCubit<AddHolidayState> {
 
   Future<void> addHoliday() async {
     final updatedHolidays = <HolidayRequest>[];
-    updatedHolidays.add(HolidayRequest(title: state.title.value, date: state.holidayDate.value));
+    updatedHolidays.add(HolidayRequest(title: state.title.value.trim(), date: state.holidayDate.value));
     emit(state.copyWith(status: const ProgressStatus.processing()));
 
     try {

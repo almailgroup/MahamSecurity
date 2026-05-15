@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -18,20 +19,17 @@ class SecurityAttendanceView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
     return BlocProvider(
-      create:
-          (context) =>
-              SecurityAttendanceBloc(
-                  guardRepository: RepositoryProvider.of(context),
-                  loadingHandler: LoadingDialogHandler(context: context),
-                  localStorageService: DependencyHelper.instance.get()
-                )
-                ..add(
-                  GuardAttendanceEvent(
-                    fromDate: DateTime.now().subtract(const Duration(days: 30)).toLocalString('yyyy-MM-dd'),
-                    toDate: DateTime.now().toLocalString('yyyy-MM-dd'),
-                  ),
-                )..add(MonthsList(context)),
+      create: (context) =>
+          SecurityAttendanceBloc(
+              guardRepository: RepositoryProvider.of(context),
+              loadingHandler: LoadingDialogHandler(context: context),
+              localStorageService: DependencyHelper.instance.get(),
+            )
+            ..add(GuardAttendanceEvent(fromDate: getLocalPastDate(timezone, 30), toDate: getLocalCurrentDate(timezone)))
+            ..add(MonthsList(context)),
       child: const _SecurityAttendanceView(),
     );
   }
@@ -63,13 +61,16 @@ class _SecurityAttendanceViewState extends State<_SecurityAttendanceView> {
             if (isNull) {
               return EmptyStateView<SecurityAttendanceBloc>(
                 loadingWidget: const LoadingIndicator(),
-                onRetry:
-                    () => context.read<SecurityAttendanceBloc>().add(
-                      GuardAttendanceEvent(
-                        fromDate: DateTime.now().subtract(const Duration(days: 30)).toLocalString('yyyy-MM-dd'),
-                        toDate: DateTime.now().toLocalString('yyyy-MM-dd'),
-                      ),
+                onRetry: () {
+                  final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+                  final timezone = commonRepository.getCompanyTimeZone();
+                  context.read<SecurityAttendanceBloc>().add(
+                    GuardAttendanceEvent(
+                      fromDate: getLocalPastDate(timezone, 30),
+                      toDate: getLocalCurrentDate(timezone),
                     ),
+                  );
+                },
                 placeholder: Padding(
                   padding: const EdgeInsets.all(Spacing.xLarge),
                   child: EmptyDataView(

@@ -38,7 +38,9 @@ class GuardEntryState extends Equatable with FormzMixin {
   final List<StateModel> stateList;
   final List<CityModel> cityList;
   final List<GuardType> guardTypeList;
+  final List<DateTime> weekOffDates;
   final ProgressStatus<GuardData> status;
+  final ProgressStatus<GuardResponseData> guardDataStatus;
   final ProgressStatus<bool> loadingStatus;
 
   const GuardEntryState({
@@ -59,6 +61,7 @@ class GuardEntryState extends Equatable with FormzMixin {
     this.guardType = const ExtraInput.pure(),
     this.notes = const ExtraInput.pure(),
     this.status = const ProgressStatus.initial(),
+    this.guardDataStatus = const ProgressStatus.initial(),
     this.loadingStatus = const ProgressStatus.initial(),
     this.placeMark,
     this.countryList = const [],
@@ -69,6 +72,7 @@ class GuardEntryState extends Equatable with FormzMixin {
     this.selectImageList = const [],
     this.removeSelectImageList = const [],
     this.guardTypeList = const [],
+    this.weekOffDates = const [],
     this.selectedCountryId,
     this.selectedStateId,
   });
@@ -80,6 +84,7 @@ class GuardEntryState extends Equatable with FormzMixin {
     mobile,
     emailAddress,
     status,
+    guardDataStatus,
     loadingStatus,
     password,
     gender,
@@ -104,6 +109,7 @@ class GuardEntryState extends Equatable with FormzMixin {
     address,
     selectedCountryId,
     selectedStateId,
+    weekOffDates,
   ];
 
   @override
@@ -152,7 +158,9 @@ class GuardEntryState extends Equatable with FormzMixin {
     List<GuardType>? guardTypeList,
     List<dynamic>? removeSelectImageList,
     ProgressStatus<GuardData>? status,
+    ProgressStatus<GuardResponseData>? guardDataStatus,
     ProgressStatus<bool>? loadingStatus,
+    List<DateTime>? weekOffDates,
   }) {
     return GuardEntryState(
       args: args ?? this.args,
@@ -183,7 +191,9 @@ class GuardEntryState extends Equatable with FormzMixin {
       guardTypeList: guardTypeList ?? this.guardTypeList,
       removeSelectImageList: removeSelectImageList ?? this.removeSelectImageList,
       status: status ?? this.status,
+      guardDataStatus: guardDataStatus ?? this.guardDataStatus,
       loadingStatus: loadingStatus ?? this.loadingStatus,
+      weekOffDates: weekOffDates ?? this.weekOffDates,
     );
   }
 }

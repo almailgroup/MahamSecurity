@@ -61,46 +61,53 @@ extension StringExtensions on String {
     return '${this[0].toUpperCase()}${substring(1)}';
   }
 
-  String get creationLabel {
+  String creationLabel(String timezone) {
     final year = int.parse(substring(0, 4));
     final month = int.parse(substring(5, 7));
     final day = int.parse(substring(8, 10));
 
-    final DateTime date = DateTime(year, month, day);
+    final now = getTimezoneCurrentDate(timezone);
+    final today = DateTime(now.year, now.month, now.day);
+    final date = DateTime(year, month, day);
 
-    if (date.isToday) {
+    final difference = today.difference(date).inDays;
+
+    if (difference == 0) {
       return "Today";
-    } else if (DateTime.now().difference(date).inDays == 1) {
+    } else if (difference == 1) {
       return "Yesterday";
-    } else if (DateTime.now().difference(date).inDays <= 7) {
+    } else if (difference <= 7) {
       return "Last 7 Days";
-    } else if (DateTime.now().difference(date).inDays <= 30) {
+    } else if (difference <= 30) {
       return "Last 30 Days";
     } else {
       return "Older";
-      // return date.toLocalString("dd MMM yyyy");
     }
   }
 
-  String get timeAgoLabel {
+  String timeAgoLabel(String timezone) {
     final year = int.parse(substring(0, 4));
     final month = int.parse(substring(5, 7));
     final day = int.parse(substring(8, 10));
     final hour = int.parse(substring(11, 13));
     final minute = int.parse(substring(14, 16));
 
-    final DateTime date = DateTime(year, month, day, hour, minute);
+    final now = getTimezoneCurrentDate(timezone);
+    final date = DateTime(year, month, day, hour, minute);
+    final nowDate = DateTime(now.year, now.month, now.day, now.hour, now.minute);
 
-    if (DateTime.now().difference(date).inMinutes < 1) {
+    final diff = nowDate.difference(date);
+
+    if (diff.inMinutes < 1) {
       return "Just Now";
-    } else if (DateTime.now().difference(date).inHours < 1) {
-      return "${DateTime.now().difference(date).inMinutes}m";
-    } else if (DateTime.now().difference(date).inDays < 1) {
-      return "${DateTime.now().difference(date).inHours}h";
-    } else if (DateTime.now().difference(date).inDays < 30) {
-      return "${DateTime.now().difference(date).inDays}d";
+    } else if (diff.inHours < 1) {
+      return "${diff.inMinutes}m";
+    } else if (diff.inDays < 1) {
+      return "${diff.inHours}h";
+    } else if (diff.inDays < 30) {
+      return "${diff.inDays}d";
     } else {
-      return date.toLocalString("dd MMM yyyy");
+      return date.convertUtcToZone(timezone, 'dd MMM yyyy');
     }
   }
 

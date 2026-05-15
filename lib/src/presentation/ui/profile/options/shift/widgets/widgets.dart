@@ -1,8 +1,10 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -22,6 +24,8 @@ class GuardShiftItemView extends StatelessWidget {
     final ThemeData(:colorScheme) = context.theme;
     final l10n = context.localizations;
     double commonWidth = 70;
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
 
     return Center(
       child: ConstrainedBox(
@@ -66,12 +70,12 @@ class GuardShiftItemView extends StatelessWidget {
                           ),
                           ShiftRow(
                             title: '${l10n.fromDate}: ',
-                            subTitle: data.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
+                            subTitle: data.fromDate?.convertUtcToZone(timezone) ?? '',
                             titleWidth: commonWidth,
                           ),
                           ShiftRow(
                             title: '${l10n.toDate}: ',
-                            subTitle: data.toDate?.toLocalString('yyyy-MM-dd') ?? '',
+                            subTitle: data.toDate?.convertUtcToZone(timezone) ?? '',
                             titleWidth: commonWidth,
                           ),
                           ShiftRow(
@@ -223,7 +227,10 @@ Future<Map<String, String?>?> filterShiftDialog({
   required DateTime joinDate,
 }) async {
   final l10n = context.localizations;
-  DateTime now = DateTime.now();
+  final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+  final timezone = commonRepo.getCompanyTimeZone();
+  DateTime now = getTimezoneCurrentDate(timezone);
+
   return await showDialog<Map<String, String?>>(
     context: context,
     builder: (_) {

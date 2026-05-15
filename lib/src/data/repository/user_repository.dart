@@ -77,12 +77,27 @@ final class UserRepository extends BaseRepository {
     }
   }
 
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    try {
+      await _apiClientService.changeUserPassword(
+        ChangePasswordRequest(
+          currentPassword: currentPassword,
+          newPassword: newPassword,
+          confirmPassword: confirmPassword,
+        ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
   Future<void> updateProfile({/*String? fullName, String? dateOfBirth,*/ String? profileImage}) async {
     try {
-      /* final effectiveDateOfBirth = dateOfBirth
-          ?.parseLocalDateTime(AppConstants.localDateFormat)
-          .toLocalString(AppConstants.dateOfBirthFormat);*/
-
       await _apiClientService.updateUserProfile(UpdateProfileRequest(profileImage: profileImage));
 
       UserData? userData = _localStorageService.userData?.copyWith(profileImage: profileImage);

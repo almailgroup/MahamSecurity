@@ -19,6 +19,7 @@ class CommonAlertDialog extends StatelessWidget {
     this.positiveButtonColor,
     this.negativeButtonTextStyle,
     this.positiveButtonTextStyle,
+    this.backgroundColor,
   });
 
   final String title;
@@ -33,6 +34,7 @@ class CommonAlertDialog extends StatelessWidget {
   final Color? positiveButtonColor;
   final TextStyle? negativeButtonTextStyle;
   final TextStyle? positiveButtonTextStyle;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +43,7 @@ class CommonAlertDialog extends StatelessWidget {
       child: Dialog(
         insetPadding: const EdgeInsets.all(16),
         clipBehavior: Clip.hardEdge,
-        backgroundColor: context.colorScheme.surface,
+        backgroundColor: backgroundColor ?? context.colorScheme.surface,
         child: Container(
           constraints: LayoutConstraints.modalDialog,
           padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -49,7 +51,12 @@ class CommonAlertDialog extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DialogHeader(title: Text(title), onClose: onClose, hasCloseButton: hasCloseButton),
+                DialogHeader(
+                  title: Text(title),
+                  onClose: onClose,
+                  hasCloseButton: hasCloseButton,
+                  backgroundColor: backgroundColor,
+                ),
                 const Divider(),
                 if (icon != null) ...[Center(child: SizedBox(height: 100, width: 100, child: icon!))],
                 if (customContent != null)
@@ -100,11 +107,12 @@ class CommonAlertDialog extends StatelessWidget {
 }
 
 class DialogHeader extends StatelessWidget implements PreferredSizeWidget {
-  const DialogHeader({super.key, required this.title, this.hasCloseButton = true, this.onClose});
+  const DialogHeader({super.key, required this.title, this.hasCloseButton = true, this.onClose, this.backgroundColor});
 
   final Widget? title;
   final bool hasCloseButton;
   final VoidCallback? onClose;
+  final Color? backgroundColor;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -122,7 +130,7 @@ class DialogHeader extends StatelessWidget implements PreferredSizeWidget {
     }
 
     return Material(
-      color: theme.colorScheme.surface,
+      color: backgroundColor ?? theme.colorScheme.surface,
       child: SafeArea(
         left: false,
         right: false,

@@ -7,6 +7,7 @@ import 'package:security_saas/src/data/services/network/request/complaint_reques
 import 'package:security_saas/src/data/services/network/request/schedule_task_request.dart';
 import 'package:security_saas/src/data/services/network/request/schedule_task_update_request.dart';
 import 'package:security_saas/src/data/services/network/request/task_request.dart';
+import 'package:security_saas/src/data/services/network/response/complaint_details_response.dart';
 import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_task_response.dart';
 import 'package:security_saas/src/data/services/network/response/task_response_data.dart';
@@ -16,9 +17,25 @@ final class TaskRepository extends BaseRepository {
   TaskRepository({required ApiClientService apiClientService}) : _apiClientService = apiClientService;
   final ApiClientService _apiClientService;
 
-  Future<List<TaskResponseData>> getTaskList({required int page,String? search,String? guardId,String? startDate,String? endDate,int? type}) async {
+  Future<List<TaskResponseData>> getTaskList({
+    required int page,
+    String? search,
+    String? guardId,
+    String? startDate,
+    String? endDate,
+    int? type,
+  }) async {
     try {
-      final response = await _apiClientService.getTaskList(CommonQueryParams(page: page,search: search,guardId: guardId,startDate: startDate,endDate: endDate,type:type ));
+      final response = await _apiClientService.getTaskList(
+        CommonQueryParams(
+          page: page,
+          search: search,
+          guardId: guardId,
+          startDate: startDate,
+          endDate: endDate,
+          type: type,
+        ),
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -179,6 +196,44 @@ final class TaskRepository extends BaseRepository {
     }
   }
 
+  Future<bool> addComplaint({
+    required String subject,
+    required String description,
+    required List<UploadFileResponse> documents,
+  }) async {
+    try {
+      await _apiClientService.addComplaint(
+        ComplaintRequest(subject: subject, description: description, complainDocument: documents),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updateComplaintData({
+    required String complainId,
+    required String subject,
+    required String description,
+    required List<UploadFileResponse> documents,
+    required List<dynamic> removecomplainDocument,
+  }) async {
+    try {
+      await _apiClientService.updateComplaintData(
+        ComplaintRequest(
+          complainId: complainId,
+          subject: subject,
+          description: description,
+          complainDocument: documents,
+          removecomplainDocument: removecomplainDocument,
+        ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
   Future<bool> deleteComplain({required String complainId}) async {
     try {
       await _apiClientService.deleteComplain(ComplaintRequest(complainId: complainId));
@@ -193,11 +248,21 @@ final class TaskRepository extends BaseRepository {
     String? search = '',
     int? status,
     String? siteId,
+    int? complainType,
   }) async {
     try {
       final response = await _apiClientService.getComplaintList(
-        CommonQueryParams(page: page, search: search, status: status, siteId: siteId),
+        CommonQueryParams(page: page, search: search, status: status, siteId: siteId, complainType: complainType),
       );
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<ComplaintDetailsResponse> getComplaintDetails({required String complainId}) async {
+    try {
+      final response = await _apiClientService.getComplaintDetails(complainId: complainId);
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

@@ -1,9 +1,11 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -55,9 +57,15 @@ class HolidayItemView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
-    final month = data.date != null ? DateFormat.MMM().format(data.date?.toLocal() ?? DateTime.now()) : '';
-    final day = data.date != null ? DateFormat.EEEE().format(data.date?.toLocal() ?? DateTime.now()) : '';
-    final dayNum = data.date != null ? data.date?.toLocal().day.toString() : '';
+    final timeZone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+    final month = data.date != null
+        ? DateFormat.MMM().format(data.date?.toCompanyTimeZone(timeZone) ?? DateTime.now())
+        : '';
+    final day = data.date != null
+        ? DateFormat.EEEE().format(data.date?.toCompanyTimeZone(timeZone) ?? DateTime.now())
+        : '';
+    final dayNum = data.date != null ? data.date?.toCompanyTimeZone(timeZone).day.toString() : '';
+
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
@@ -113,7 +121,7 @@ class HolidayItemView extends StatelessWidget {
                             Text(data.title ?? '', style: context.textTheme.labelLarge),
                             iconTextRow(
                               icon: Icons.date_range_outlined,
-                              text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
+                              text: data.date?.convertUtcToZone(timeZone) ?? '',
                               color: colorScheme.primary,
                               textColor: colorScheme.onSurface,
                             ),

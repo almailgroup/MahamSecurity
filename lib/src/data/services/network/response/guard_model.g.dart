@@ -43,6 +43,10 @@ GuardData _$GuardDataFromJson(Map<String, dynamic> json) => GuardData(
   guardId: json['guardId'] as String?,
   id: json['_id'] as String?,
   isDeleted: (json['isDeleted'] as num?)?.toInt(),
+  weekoffDates: (json['weekoffDates'] as List<dynamic>?)
+      ?.map((e) => WeekOffDate.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  employeeId: json['employeeId'] as String?,
 );
 
 Map<String, dynamic> _$GuardDataToJson(GuardData instance) => <String, dynamic>{
@@ -70,10 +74,25 @@ Map<String, dynamic> _$GuardDataToJson(GuardData instance) => <String, dynamic>{
   'stateId': ?instance.stateId,
   'cityId': ?instance.cityId,
   'guardId': ?instance.guardId,
+  'employeeId': ?instance.employeeId,
   'coordinates': ?instance.coordinates,
   'notes': ?instance.notes,
   'guardDocuments': ?instance.guardDocuments,
   'guardDocument': ?instance.guardDocument,
   'removeDocument': ?instance.removeDocument,
   'isDeleted': ?instance.isDeleted,
+  'weekoffDates': ?instance.weekoffDates,
 };
+
+WeekOffDate _$WeekOffDateFromJson(Map<String, dynamic> json) => WeekOffDate(
+  year: (json['year'] as num?)?.toInt(),
+  weekOffDates: (json['weekoffDates'] as List<dynamic>?)
+      ?.map((e) => e as String)
+      .toList(),
+);
+
+Map<String, dynamic> _$WeekOffDateToJson(WeekOffDate instance) =>
+    <String, dynamic>{
+      'year': instance.year,
+      'weekoffDates': instance.weekOffDates,
+    };

@@ -7,7 +7,6 @@ import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/services/network/response/attendance_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -59,7 +58,9 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
     _fromDateController = TextEditingController();
     _toDateController = TextEditingController();
     final userData = DependencyHelper.instance<LocalStorageService>().userData;
-    joinDate = DateTime.parse(userData?.createdAt?.toLocalString('yyyy-MM-dd') ?? '');
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
+    joinDate = DateTime.parse(userData?.createdAt?.convertUtcToZone(timezone, 'yyyy-MM-dd') ?? '');
     super.initState();
   }
 

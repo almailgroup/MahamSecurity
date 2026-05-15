@@ -22,10 +22,12 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     required LeaveRepository leaveRepository,
     required UserRepository userRepository,
     required GuardRepository guardRepository,
+    required CommonRepository commonRepository,
   }) : _userRepository = userRepository,
        _leaveRepository = leaveRepository,
        _loadingHandler = loadingHandler,
        _guardRepository = guardRepository,
+       _commonRepository = commonRepository,
        super(
          LeaveState(
            args: args,
@@ -38,6 +40,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
   final LeaveRepository _leaveRepository;
   final LoadingHandler _loadingHandler;
   final GuardRepository _guardRepository;
+  final CommonRepository _commonRepository;
 
   void setData({
     required BuildContext context,
@@ -52,10 +55,11 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     required List<DocumentResponseModel> leaveDocuments,
     required TextEditingController leaveTypeController,
   }) {
+    final timezone = _commonRepository.getCompanyTimeZone();
     final dailyDurations = <DateTime, String>{};
 
     for (final leave in leaveDate) {
-      final date = DateTime.parse(leave.date.toString()).toLocalString('yyy-MM-dd HH:mm:ss.SSS');
+      final date = DateTime.parse(leave.date.toString()).convertUtcToZone(timezone, 'yyy-MM-dd HH:mm:ss.SSS');
       final durationType = leave.durationType;
       final option = LeaveOptions.values.firstWhere((e) => e.value == durationType, orElse: () => LeaveOptions.fullDay);
       dailyDurations[DateTime.parse(date)] = option.getLocalizedValue();
@@ -63,8 +67,10 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
 
     final hasHalfDay = (leaveDate).any((e) => e.durationType != 3);
 
-    final startDate = DateTime.parse(args?.leaveDate?[0].date ?? '').toLocal();
-    final endDate = DateTime.parse(args?.leaveDate?[(args?.leaveDate?.length ?? 1) - 1].date ?? '').toLocal();
+    final startDate = DateTime.parse(args?.leaveDate?[0].date ?? '').toCompanyTimeZone(timezone);
+    final endDate = DateTime.parse(
+      args?.leaveDate?[(args?.leaveDate?.length ?? 1) - 1].date ?? '',
+    ).toCompanyTimeZone(timezone);
     final days = calculateDaysBetween(startDate.toString(), endDate.toString());
 
     setStartDate(startDate, leaveTypeController: leaveTypeController, context: context);
@@ -285,7 +291,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
         () => _leaveRepository.applyLeave(
           leaveType: matchedLeaveType.value,
           leaveDate: leaveDate,
-          reason: state.note.value,
+          reason: state.note.value.trim(),
           attachments: state.leaveDocument ?? [],
         ),
         loadingHandler: _loadingHandler.handleLoading,
@@ -308,7 +314,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
       await uploadLeaveDocuments(uploadList);
     }
 
-    final matchedLeaveType = LeaveRequestType.values.firstWhere((e) => e.name == state.leaveType.value);
+    final matchedLeaveType = LeaveRequestType.values.firstWhere((e) => e.getLocalizedValue() == state.leaveType.value);
 
     final guardId = state.guardList.firstWhere((e) => e.name == state.guard.value).id;
 
@@ -319,7 +325,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
           guardId: guardId,
           leaveType: matchedLeaveType.value,
           leaveDate: leaveDate,
-          reason: state.note.value,
+          reason: state.note.value.trim(),
           attachments: state.leaveDocument ?? [],
         ),
         loadingHandler: _loadingHandler.handleLoading,
@@ -334,6 +340,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
   }
 
   List<LeaveDate> convertMapToLeaveDates(Map<DateTime, String> map) {
+    final timezone = _commonRepository.getCompanyTimeZone();
     return map.entries.map((entry) {
       final date = entry.key;
       final durationLabel = entry.value;
@@ -343,7 +350,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
         orElse: () => LeaveOptions.fullDay,
       );
 
-      return LeaveDate(date: date.toLocalString('yyyy-MM-dd'), durationType: matchingOption.value);
+      return LeaveDate(date: date.convertUtcToZone(timezone, 'yyyy-MM-dd'), durationType: matchingOption.value);
     }).toList();
   }
 
@@ -357,6 +364,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
   }
 
   bool isLeaveDataEdited() {
+    final timezone = _commonRepository.getCompanyTimeZone();
     final original = state.args;
     if (original == null) return false;
 
@@ -368,11 +376,11 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     final bool leaveTypeChanged = changed(original.leaveType?.name != state.leaveType.value);
     final bool leaveDaysCountChanged = changed(original.totalDays != state.leaveDaysCount);
     final bool leaveStartChanged = changed(
-      DateTime.parse(original.leaveDate?.first.date ?? '').toLocalString('yyyy-MM-dd HH:mm:ss.SSS') !=
+      DateTime.parse(original.leaveDate?.first.date ?? '').convertUtcToZone(timezone, 'yyyy-MM-dd HH:mm:ss.SSS') !=
           state.startDate.value,
     );
     final bool leaveEndChanged = changed(
-      DateTime.parse(original.leaveDate?.last.date ?? '').toLocalString('yyyy-MM-dd HH:mm:ss.SSS') !=
+      DateTime.parse(original.leaveDate?.last.date ?? '').convertUtcToZone(timezone, 'yyyy-MM-dd HH:mm:ss.SSS') !=
           state.endDate.value,
     );
 
@@ -394,7 +402,9 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     emit(state.copyWith(status: const ProgressStatus.processing()));
 
     if (isLeaveDataEdited()) {
-      final matchedLeaveType = LeaveRequestType.values.firstWhere((e) => e.name == state.leaveType.value);
+      final matchedLeaveType = LeaveRequestType.values.firstWhere(
+        (e) => e.getLocalizedValue() == state.leaveType.value,
+      );
 
       final guardId = state.guardList.firstWhere((e) => e.name == state.guard.value).id;
 
@@ -418,7 +428,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
             guardId: guardId,
             leaveType: matchedLeaveType.value,
             leaveDate: leaveDate,
-            reason: state.note.value,
+            reason: state.note.value.trim(),
             attachments: state.leaveDocument ?? [],
             removeAttachments: state.removeSelectImageList,
           ),

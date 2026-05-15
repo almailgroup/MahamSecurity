@@ -34,6 +34,8 @@ VisitorData _$VisitorDataFromJson(Map<String, dynamic> json) => VisitorData(
   vehicleNo: json['vehicleNo'] as String?,
   purpose: (json['purpose'] as num?)?.toInt(),
   notes: json['notes'] as String?,
+  civilId: json['civilId'] as String?,
+  passportNumber: json['passportNumber'] as String?,
 );
 
 Map<String, dynamic> _$VisitorDataToJson(VisitorData instance) =>
@@ -48,6 +50,8 @@ Map<String, dynamic> _$VisitorDataToJson(VisitorData instance) =>
       'vehicleNo': instance.vehicleNo,
       'purpose': instance.purpose,
       'notes': instance.notes,
+      'civilId': instance.civilId,
+      'passportNumber': instance.passportNumber,
     };
 
 Guard _$GuardFromJson(Map<String, dynamic> json) => Guard(

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
@@ -55,6 +56,17 @@ final class CommonRepository extends BaseRepository {
 
   void updateLanguageCode(String languageCode) {
     _localStorageService.languageCode = languageCode;
+  }
+
+  String getCompanyTimeZone() {
+    UserData? userData = _localStorageService.userData;
+    final timezone = userData?.attendanceTimezone ?? userData?.companyDetails?.attendanceTimezone ?? '';
+    return timezone;
+  }
+
+  Future<String> getCurrentTimeZone() async {
+    final TimezoneInfo currentTimeZone = await FlutterTimezone.getLocalTimezone();
+    return currentTimeZone.identifier;
   }
 
   bool getNotificationStatus() {

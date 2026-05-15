@@ -109,6 +109,7 @@ class UserDetailsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     final preferenceLanguage = Language.values.firstWhere(
       (element) => element.languageCode == userData?.language,
@@ -140,7 +141,9 @@ class UserDetailsView extends StatelessWidget {
               if (userType == UserType.guard) ...[
                 DetailsWidget(
                   title: '${l10n.dateOfBirth}:',
-                  subTitle: DateTime.parse(userData?.guardDetails?.dateOfBirth ?? '').toLocalString('MMMM dd, yyyy'),
+                  subTitle: DateTime.parse(
+                    userData?.guardDetails?.dateOfBirth ?? '',
+                  ).convertUtcToZone(timezone, 'MMMM dd, yyyy'),
                 ),
 
                 DetailsWidget(title: '${l10n.gender}:', subTitle: userData?.guardDetails?.gender ?? '-'),
@@ -176,7 +179,9 @@ class UserDetailsView extends StatelessWidget {
               if (userType == UserType.guard) ...[
                 DetailsWidget(
                   title: '${l10n.joinDate}:',
-                  subTitle: DateTime.parse(userData?.guardDetails?.joinDate ?? '').toLocalString('MMMM dd, yyyy'),
+                  subTitle: DateTime.parse(
+                    userData?.guardDetails?.joinDate ?? '',
+                  ).convertUtcToZone(timezone, 'MMMM dd, yyyy'),
                 ),
               ],
               DetailsWidget(title: '${l10n.userRole}:', subTitle: userType?.name ?? '-'),

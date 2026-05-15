@@ -1,3 +1,4 @@
+import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
@@ -37,6 +38,8 @@ final class GuardData {
     this.guardId,
     this.id,
     this.isDeleted,
+    this.weekoffDates,
+    this.employeeId,
   });
 
   factory GuardData.fromJson(Map<String, dynamic> json) => _$GuardDataFromJson(json);
@@ -65,12 +68,14 @@ final class GuardData {
   final String? stateId;
   final String? cityId;
   final String? guardId;
+  final String? employeeId;
   final List<double>? coordinates;
   final String? notes;
   final List<DocumentResponseModel>? guardDocuments;
   final List<UploadFileResponse>? guardDocument;
   final List<dynamic>? removeDocument;
   final int? isDeleted;
+  final List<WeekOffDate>? weekoffDates;
 
   List<Object?> get props => [
     id,
@@ -102,7 +107,26 @@ final class GuardData {
     guardDocument,
     removeDocument,
     isDeleted,
+    weekoffDates,
+    employeeId,
   ];
 
   Map<String, dynamic> toJson() => _$GuardDataToJson(this);
+}
+
+
+@JsonSerializable()
+class WeekOffDate extends Equatable {
+  final int? year;
+  @JsonKey(name: 'weekoffDates')
+  final List<String>? weekOffDates;
+
+  const WeekOffDate({this.year, this.weekOffDates});
+
+  @override
+  List<Object?> get props => [];
+
+  factory WeekOffDate.fromJson(Map<String, dynamic> json) => _$WeekOffDateFromJson(json);
+
+  Map<String, dynamic> toJson() => _$WeekOffDateToJson(this);
 }

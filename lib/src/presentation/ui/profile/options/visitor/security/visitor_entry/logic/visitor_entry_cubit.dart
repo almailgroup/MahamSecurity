@@ -11,32 +11,39 @@ import 'package:security_saas/src/utils/form_inputs.dart';
 import 'visitor_entry_state.dart';
 
 base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
-  VisitorEntryCubit({required GuardRepository guardRepository, required LoadingHandler loadingHandler, this.args})
-    : _guardRepository = guardRepository,
-      _loadingHandler = loadingHandler,
-      super(
-        VisitorEntryState(
-          args: args,
-          checkInDate: ExtraInput.pure(args?.checkIn?.dateFormat('yyyy-MM-dd')),
-          checkInTime: ExtraInput.pure(args?.checkIn?.toLocal().dateFormat('h:mm a')),
-          checkOutDate: ExtraInput.pure(args?.checkOut?.dateFormat('yyyy-MM-dd')),
-          checkOutTime: ExtraInput.pure(args?.checkOut?.toLocal().dateFormat('h:mm a')),
-          mobile: MobileInput.pure(
-            _getCountry(args?.mobile ?? '').mobile ?? '',
-            _getCountry(args?.mobile ?? '').country?.phoneDetail,
-          ),
-          firstName: UserNameInput.pure(args?.name),
-          notes: ExtraInput.pure(args?.notes ?? ''),
-          purpose: ExtraInput.pure(
-            VisitOfPurpose.values.firstWhereOrNull((element) => element.type == args?.purpose)?.value,
-          ),
-          vehicleNumber: ExtraInput.pure(args?.vehicleNo),
-        ),
-      );
+  VisitorEntryCubit({
+    required GuardRepository guardRepository,
+    required LoadingHandler loadingHandler,
+    this.args,
+    required this.timezone,
+  }) : _guardRepository = guardRepository,
+       _loadingHandler = loadingHandler,
+       super(
+         VisitorEntryState(
+           args: args,
+           checkInDate: ExtraInput.pure(args?.checkIn?.convertUtcToZone(timezone)),
+           checkInTime: ExtraInput.pure(args?.checkIn?.toCompanyTimeZone(timezone).dateFormat('h:mm a')),
+           checkOutDate: ExtraInput.pure(args?.checkOut?.convertUtcToZone(timezone)),
+           checkOutTime: ExtraInput.pure(args?.checkOut?.toCompanyTimeZone(timezone).dateFormat('h:mm a')),
+           mobile: MobileInput.pure(
+             _getCountry(args?.mobile ?? '').mobile ?? '',
+             _getCountry(args?.mobile ?? '').country?.phoneDetail,
+           ),
+           firstName: UserNameInput.pure(args?.name),
+           notes: ExtraInput.pure(args?.notes ?? ''),
+           purpose: ExtraInput.pure(
+             VisitOfPurpose.values.firstWhereOrNull((element) => element.type == args?.purpose)?.value,
+           ),
+           vehicleNumber: ExtraInput.pure(args?.vehicleNo, 2, 10000, false, false),
+           civilId: ExtraInput.pure(args?.civilId, 8, 20, false, false),
+           passportNumber: ExtraInput.pure(args?.passportNumber, 7, 10, false, false),
+         ),
+       );
 
   final GuardRepository _guardRepository;
   final LoadingHandler _loadingHandler;
   final AddVisitorArgs? args;
+  final String timezone;
 
   static ({String? mobile, Country? country}) _getCountry(String? mobile) {
     String? countryCode;
@@ -82,7 +89,15 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
   }
 
   void onVehicleNumberChanged(String value) {
-    emit(state.copyWith(vehicleNumber: ExtraInput.dirty(value)));
+    emit(state.copyWith(vehicleNumber: ExtraInput.dirty(value, isRequired: false)));
+  }
+
+  void onCivilIdChanged(String value) {
+    emit(state.copyWith(civilId: ExtraInput.dirty(value, minLength: 8, maxLength: 20, isRequired: false)));
+  }
+
+  void onPassportNumberChanged(String value) {
+    emit(state.copyWith(passportNumber: ExtraInput.dirty(value, minLength: 7, maxLength: 10, isRequired: false)));
   }
 
   void onNotesChanged(String value) {
@@ -98,12 +113,14 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
     try {
       final result = await processRequest(
         () => _guardRepository.createVisitor(
-          name: state.firstName.value,
-          notes: state.notes.value,
-          mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
+          name: state.firstName.value.trim(),
+          notes: state.notes.value.trim(),
+          mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}'.trim(),
           purpose: purpose ?? 0,
-          vehicleNo: state.vehicleNumber.value,
+          vehicleNo: state.vehicleNumber.value.trim(),
           site: args?.visitorId ?? '',
+          civilId: state.civilId.value.trim(),
+          passportNumber: state.passportNumber.value.trim(),
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
@@ -148,13 +165,15 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
       final result = await processRequest(
         () => _guardRepository.updateVisitor(
           visitorId: args?.visitorId ?? '',
-          name: state.firstName.value,
-          mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
-          notes: state.notes.value,
+          name: state.firstName.value.trim(),
+          mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}'.trim(),
+          notes: state.notes.value.trim(),
           purpose: purpose ?? 0,
-          checkIn: checkInDateTime.toUtc().toIso8601String(),
-          checkOut: (checkOutDateTime != null) ? checkOutDateTime.toUtc().toIso8601String() : null,
-          vehicleNo: state.vehicleNumber.value,
+          checkIn: checkInDateTime.toIso8601String(),
+          checkOut: (checkOutDateTime != null) ? checkOutDateTime.toIso8601String() : null,
+          vehicleNo: state.vehicleNumber.value.trim(),
+          civilId: state.civilId.value.trim(),
+          passportNumber: state.passportNumber.value.trim(),
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );

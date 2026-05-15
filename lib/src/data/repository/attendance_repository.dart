@@ -2,16 +2,14 @@ import 'dart:async';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/request.dart';
-import 'package:security_saas/src/data/services/network/response/response.dart';
 
 final class AttendanceRepository extends BaseRepository {
   AttendanceRepository({required ApiClientService apiClientService}) : _apiClientService = apiClientService;
   final ApiClientService _apiClientService;
 
-  Future<String> createManualAttendance({required AttendanceRequest request}) async {
+  Future<Attendance> createManualAttendance({required AttendanceRequest request}) async {
     try {
-     final response = await _apiClientService.createManualAttendance(request);
-      return response.data['data']['_id'].toString();
+      return await _apiClientService.createManualAttendance(request);
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -25,10 +23,9 @@ final class AttendanceRepository extends BaseRepository {
     }
   }
 
-  Future<bool> updateManualAttendance({required UpdateAttendanceRequest request}) async {
+  Future<Attendance> updateManualAttendance({required UpdateAttendanceRequest request}) async {
     try {
-      await _apiClientService.updateManualAttendance(request);
-      return true;
+      return await _apiClientService.updateManualAttendance(request);
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }

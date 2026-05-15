@@ -43,10 +43,12 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
   late final FocusNode _leaveTypeFocusNode;
   late final FocusNode _noteFocusNode;
   late final FocusNode _guardDocumentsFocusNode;
+  String? timezone;
 
   @override
   void initState() {
     super.initState();
+    timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
     final cubit = context.read<LeaveCubit>();
     final state = cubit.state;
 
@@ -84,10 +86,12 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
       guard: args.userId?.name ?? '',
       note: args.reason ?? '',
       leaveDaysCount: args.totalDays ?? 0.0,
-      leaveStartDate: DateTime.parse(args.leaveDate?[0].date ?? '').toLocalString('yyy-MM-dd HH:mm:ss.SSS'),
+      leaveStartDate: DateTime.parse(
+        args.leaveDate?[0].date ?? '',
+      ).convertUtcToZone(timezone ?? '', 'yyy-MM-dd HH:mm:ss.SSS'),
       leaveEndDate: DateTime.parse(
         args.leaveDate?[(args.leaveDate?.length ?? 1) - 1].date ?? '',
-      ).toLocalString('yyy-MM-dd HH:mm:ss.SSS'),
+      ).convertUtcToZone(timezone ?? '', 'yyy-MM-dd HH:mm:ss.SSS'),
       leaveDate: args.leaveDate ?? [],
       leaveTypeController: leaveTypeController,
       leaveType: args.leaveType ?? LeaveRequestType.unpaid,
@@ -181,7 +185,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                       onTap: _showLeaveTypeDialog,
                       onChanged: (value) => context.read<LeaveCubit>().onLeaveTypeChanged(value),
                       errorText: leaveInput.getErrorMessage(context),
-                      suffixIcon: SvgImageFromAsset(SvgIcons.icnArrowDown, color: context.colorScheme.onSurface),
+                      suffixIcon: SvgImageFromAsset.square(SvgIcons.icnArrowDown, color: context.colorScheme.onSurface),
                     );
                   },
                 ),
@@ -538,6 +542,14 @@ class DateRangeCard extends StatefulWidget {
 
 class _DateRangeCardState extends State<DateRangeCard> {
   DateTime? tempDate;
+  UserType? userType;
+
+  @override
+  void initState() {
+    final userData = context.read<UserProfileBloc>().state.data;
+    userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    super.initState();
+  }
 
   void _onSelectionChanged(DateRangePickerSelectionChangedArgs args) {
     final dynamic value = args.value;
@@ -587,14 +599,26 @@ class _DateRangeCardState extends State<DateRangeCard> {
       return null;
     }
 
-    return DateFormat('dd MMM').format(parsedDate.toLocal());
+    return DateFormat('dd MMM').format(parsedDate);
   }
 
   DateTime get maxDate {
-    final now = DateTime.now();
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
+    final now = getTimezoneCurrentDate(timezone);
     final nextMonth = DateTime(now.year, now.month + 3);
     final lastDayOfThirdMonth = DateTime(nextMonth.year, nextMonth.month, 0);
     return lastDayOfThirdMonth;
+  }
+
+  DateTime get minDate {
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
+    final now = getTimezoneCurrentDate(timezone);
+    int day = userType == UserType.guard ? now.day - 5 : now.day - 30;
+    final nextMonth = DateTime(now.year, now.month, day);
+    final firstDate = DateTime(nextMonth.year, nextMonth.month, nextMonth.day);
+    return firstDate;
   }
 
   @override
@@ -628,6 +652,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
                 context: context,
                 builder: (context) {
                   return CommonAlertDialog(
+                    backgroundColor: context.colorScheme.surfaceContainerHighest,
                     title: localizations.selectDate,
                     customContent: SfDateRangePicker(
                       cancelText: context.localizations.cancel,
@@ -642,7 +667,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
                       },
                       onCancel: () => context.pop(),
                       showActionButtons: true,
-                      minDate: DateTime.now(),
+                      minDate: minDate,
                       maxDate: maxDate,
                       monthViewSettings: const DateRangePickerMonthViewSettings(firstDayOfWeek: 1),
                       selectionColor: context.colorScheme.primary,

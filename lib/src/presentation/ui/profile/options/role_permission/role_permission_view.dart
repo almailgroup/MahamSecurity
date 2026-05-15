@@ -31,7 +31,7 @@ class RolePermissionView extends StatelessWidget {
         child: Column(
           children: [
             if ({UserType.supervisor}.contains(userType)
-                ? !(rolePermissionList.contains(RolePermissionEnum.supervisorList.key))
+                ? (rolePermissionList.contains(RolePermissionEnum.supervisorList.key))
                 : true) ...[
               CommonCard(
                 color: colorScheme.surfaceContainerHighest,
@@ -50,7 +50,7 @@ class RolePermissionView extends StatelessWidget {
               const Gap(Spacing.medium),
             ],
             if ({UserType.supervisor}.contains(userType)
-                ? !(rolePermissionList.contains(RolePermissionEnum.supervisorRoleList.key))
+                ? (rolePermissionList.contains(RolePermissionEnum.supervisorRoleList.key))
                 : true) ...[
               CommonCard(
                 color: colorScheme.surfaceContainerHighest,

@@ -156,10 +156,10 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
     try {
       final result = await processRequest(
         () => _supportRepository.createTicket(
-          subject: subject,
+          subject: subject.trim(),
           msgType: 2,
           mediaMessage: state.leaveDocument?.map((e) => e.path).toList() ?? [],
-          message: messageController.text,
+          message: messageController.text.trim(),
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );

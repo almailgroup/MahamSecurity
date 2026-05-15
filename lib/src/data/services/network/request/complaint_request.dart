@@ -6,8 +6,22 @@ part 'complaint_request.g.dart';
 
 @JsonSerializable(includeIfNull: false)
 class ComplaintRequest extends Equatable {
-  const ComplaintRequest({this.complainId, this.status, this.reply, this.replyDocument, this.removereplyDocument});
+  const ComplaintRequest({
+    this.complainId,
+    this.subject,
+    this.description,
+    this.complainDocument,
+    this.removecomplainDocument,
+    this.status,
+    this.reply,
+    this.replyDocument,
+    this.removereplyDocument,
+  });
 
+  final String? subject;
+  final String? description;
+  final List<UploadFileResponse>? complainDocument;
+  final List<dynamic>? removecomplainDocument;
   final int? status;
   final String? complainId;
   final String? reply;
@@ -19,5 +33,15 @@ class ComplaintRequest extends Equatable {
   Map<String, dynamic> toJson() => _$ComplaintRequestToJson(this);
 
   @override
-  List<Object?> get props => [status, reply, complainId, replyDocument, removereplyDocument];
+  List<Object?> get props => [
+    subject,
+    description,
+    complainDocument,
+    removecomplainDocument,
+    status,
+    reply,
+    complainId,
+    replyDocument,
+    removereplyDocument,
+  ];
 }

@@ -1,8 +1,10 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -20,6 +22,8 @@ class LeaveSummaryListItem extends StatelessWidget {
     final l10n = context.localizations;
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
 
     return CommonCard(
       padding: PaddingValue.normal,
@@ -92,7 +96,10 @@ class LeaveSummaryListItem extends StatelessWidget {
             const Gap(Spacing.small),
             _CommonTextWidget(
               title: '${l10n.approvedDate}:',
-              value: DateFormat('MMMM dd, yyyy').format(DateTime.parse(data.approvedAt ?? '').toLocal()),
+              value: DateFormat(
+                'MMMM dd, yyyy',
+                commonRepo.getLanguageCode() ?? 'en',
+              ).format(DateTime.parse(data.approvedAt ?? '').toCompanyTimeZone(timezone)),
             ),
           ],
           if (data.rejectionReason != null) ...[
@@ -118,7 +125,7 @@ class LeaveSummaryListItem extends StatelessWidget {
                   padding: PaddingValue.zero,
                   visualDensity: VisualDensity.compact,
                   label: Text(
-                    '${DateFormat('MMMM dd, yyyy').format(DateTime.parse(data.leaveDate![index].date ?? '').toLocal())} (${LeaveOptions.values.firstWhere((element) => element.value == data.leaveDate![index].durationType).getLocalizedValue()})',
+                    '${DateFormat('MMMM dd, yyyy', commonRepo.getLanguageCode() ?? 'en').format(DateTime.parse(data.leaveDate![index].date ?? '').toCompanyTimeZone(timezone))} (${LeaveOptions.values.firstWhere((element) => element.value == data.leaveDate![index].durationType).getLocalizedValue()})',
                   ),
                 ),
               ),

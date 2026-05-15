@@ -63,8 +63,15 @@ base class AddManualAttendanceBloc extends BaseBloc<AddManualAttendanceEvent, Ad
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
-      if (!result.isNullOrEmpty) {
-        emit(state.copyWith(attendanceId: result, status: const ProgressStatus.success(true)));
+      if (result != null) {
+        emit(
+          state.copyWith(
+            attendanceId: result.id,
+            checkIn: result.checkIn,
+            checkOut: result.checkOut,
+            status: const ProgressStatus.success(true),
+          ),
+        );
       }
     } catch (error, stackTrace) {
       emit(state.copyWith(status: ProgressStatus.failed(error)));

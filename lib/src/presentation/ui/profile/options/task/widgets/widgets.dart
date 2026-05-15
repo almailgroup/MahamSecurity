@@ -1,5 +1,6 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,7 @@ import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/task_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -36,14 +38,15 @@ class TaskListItemView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
     final ThemeData(:colorScheme, :textTheme) = context.theme;
-    final dateFormat = DateFormat('MMM d, yyyy');
     final l10n = context.localizations;
     final dateRange = (data.startDate != null && data.endDate != null)
-        ? '${dateFormat.format(data.startDate!.toLocal())} - ${dateFormat.format(data.endDate!.toLocal())}'
+        ? '${data.startDate!.convertUtcToZone(timezone, 'MMM d, yyyy')} - ${data.endDate!.convertUtcToZone(timezone, 'MMM d, yyyy')}'
         : '';
-    bool startDateIsFutureDate = data.startDate!.toLocal().isAfter(DateTime.now());
-    bool endDateIsFutureDate = data.endDate!.toLocal().isAfter(DateTime.now());
+    bool startDateIsFutureDate = data.startDate!.toCompanyTimeZone(timezone).isAfter(getTimezoneCurrentDate(timezone));
+    bool endDateIsFutureDate = data.endDate!.toCompanyTimeZone(timezone).isAfter(getTimezoneCurrentDate(timezone));
     final taskType = TaskType.values
         .firstWhereOrNull((element) => element.value == data.type?.value)
         ?.name
@@ -334,7 +337,9 @@ Future<Map<String, String?>?> filterTaskDialog({
 }) async {
   final l10n = context.localizations;
   List<String> typeList = TaskType.values.map((e) => e.getLocalizedValue().toLowerCase().capitalize).toList();
-  DateTime now = DateTime.now();
+  final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+  final timezone = commonRepo.getCompanyTimeZone();
+  DateTime now = getTimezoneCurrentDate(timezone);
 
   return await showDialog<Map<String, String?>>(
     context: context,

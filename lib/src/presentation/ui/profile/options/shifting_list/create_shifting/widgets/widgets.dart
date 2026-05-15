@@ -221,7 +221,9 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
   }) async {
     final picked = await onTimePickerOpen(context);
     if (picked == null) return;
-    final now = DateTime.now();
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
+    DateTime now = getTimezoneCurrentDate(timezone);
     final pickedDateTime = DateTime(now.year, now.month, now.day, picked.hour, picked.minute);
 
     String? otherTimeText;

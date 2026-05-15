@@ -64,12 +64,14 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.localizations;
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
     return BlocSelector<AddManualAttendanceBloc, AddManualAttendanceState, ViewAttendanceInfoArgs?>(
       selector: (state) => state.args,
       builder: (context, args) {
         if (args?.moduleType == AttendanceActionType.fromViewInfo.value) {
           _guardController.text = args?.attendanceResponse?.guard?.name ?? '';
-          _dateController.text = args?.attendanceResponse?.date?.toLocalString('yyyy-MM-dd') ?? '';
+          _dateController.text = args?.attendanceResponse?.date?.convertUtcToZone(timezone) ?? '';
           context.read<AddManualAttendanceBloc>().add(ChangeDate(value: _dateController.text));
         }
         return AutofillGroup(
@@ -178,7 +180,7 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
                         await pickDate(
                           context: context,
                           controller: _dateController,
-                          maxSelectableDate: DateTime.now(),
+                          maxSelectableDate: getTimezoneCurrentDate(timezone),
                           onChanged: (date) {
                             final cubit = context.read<AddManualAttendanceBloc>();
                             cubit.add(ChangeDate(value: date));
@@ -269,12 +271,12 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
     DateTime? minSelectableDate,
     DateTime? maxSelectableDate,
   }) async {
-    final today = DateTime.now();
-
-    final defaultLastDate = DateTime.now();
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
+    final today = getTimezoneCurrentDate(timezone);
 
     final firstDate = minSelectableDate ?? DateTime(DateTime.now().year - 2, 1, 1);
-    final lastDate = maxSelectableDate ?? defaultLastDate;
+    final lastDate = maxSelectableDate ?? today;
 
     DateTime initialDate;
     if (controller.text.isNotEmpty) {
@@ -316,11 +318,13 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
     required TextEditingController timeController,
     required CheckTimeType type,
   }) async {
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
     final l10n = context.localizations;
     final cubit = context.read<AddManualAttendanceBloc>();
     await onTimePickerOpen(context).then((value) {
       if (value == null) return;
-      DateTime now = DateTime.now();
+      DateTime now = getTimezoneCurrentDate(timezone);
       if (type == CheckTimeType.checkOut) {
         final tempVal = cubit.state.checkInTime.value.parseTimeOfDay;
         final tempVal2 = value;

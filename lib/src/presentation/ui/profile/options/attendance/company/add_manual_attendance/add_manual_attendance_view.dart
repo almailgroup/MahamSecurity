@@ -2,7 +2,6 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -27,23 +26,7 @@ class AddManualAttendanceView extends StatelessWidget {
       if (context.mounted) {
         context.pop(
           state.args?.moduleType == AttendanceActionType.fromViewInfo.value
-              ? {
-                  'checkIn': convertToIso(
-                    state.selectDate.value,
-                    state.checkInTime.value.convertToHHmmFormat(
-                      inputFormat: DateFormat('h:mm a'),
-                      outputFormat: DateFormat('HH:mm'),
-                    ),
-                  ),
-                  'checkOut': convertToIso(
-                    state.selectDate.value,
-                    state.checkOutTime.value.convertToHHmmFormat(
-                      inputFormat: DateFormat('h:mm a'),
-                      outputFormat: DateFormat('HH:mm'),
-                    ),
-                  ),
-                  'attendanceId': state.attendanceId,
-                }
+              ? {'checkIn': state.checkIn, 'checkOut': state.checkOut, 'attendanceId': state.attendanceId}
               : null,
         );
       }

@@ -83,7 +83,7 @@ class Sites {
   final String? mobile;
   final String? profileImage;
   final Locations? location;
-  final AddressModel? address;
+  final Address? address;
 
   Sites({this.id, this.name, this.email, this.mobile, this.location, this.profileImage, this.address});
 

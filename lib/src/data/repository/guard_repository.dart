@@ -18,10 +18,19 @@ final class GuardRepository extends BaseRepository {
     int limit = AppConstants.pageSize,
     String? search,
     int? isActive,
+    String? siteId,
+    String? guardTypeId,
   }) async {
     try {
       final response = await _apiClientService.getGuardsList(
-        CommonQueryParams(page: page, limit: limit, search: search, isActive: isActive),
+        CommonQueryParams(
+          page: page,
+          limit: limit,
+          search: search,
+          isActive: isActive,
+          siteId: siteId,
+          guardTypeId: guardTypeId,
+        ),
       );
       return response;
     } catch (error, stackTrace) {
@@ -92,6 +101,7 @@ final class GuardRepository extends BaseRepository {
     required String weight,
     required String guardType,
     required String joinDate,
+    String? employeeId,
     String? street,
     String? city,
     String? state,
@@ -104,6 +114,7 @@ final class GuardRepository extends BaseRepository {
     required List<double> coordinates,
     required String notes,
     required List<UploadFileResponse> guardDocument,
+    List<WeekOffDate>? weekOffDates,
   }) async {
     try {
       await _apiClientService.addGuard(
@@ -118,6 +129,7 @@ final class GuardRepository extends BaseRepository {
           weight: weight,
           guardType: guardType,
           joinDate: joinDate,
+          employeeId: employeeId,
           street: street,
           city: city,
           state: state,
@@ -131,6 +143,7 @@ final class GuardRepository extends BaseRepository {
           address: address,
           guardDocument: guardDocument,
           language: 'en',
+          weekoffDates: weekOffDates,
         ),
       );
       return true;
@@ -151,6 +164,7 @@ final class GuardRepository extends BaseRepository {
     required String language,
     required String guardType,
     required String joinDate,
+    String? employeeId,
     String? street,
     String? city,
     String? state,
@@ -164,6 +178,7 @@ final class GuardRepository extends BaseRepository {
     required String notes,
     required List<UploadFileResponse> guardDocument,
     required List<dynamic> removeSelectedIds,
+    List<WeekOffDate>? weekOffDates,
   }) async {
     try {
       await _apiClientService.updateGuard(
@@ -179,6 +194,7 @@ final class GuardRepository extends BaseRepository {
           language: language,
           guardType: guardType,
           joinDate: joinDate,
+          employeeId: employeeId,
           street: street,
           city: city,
           state: state,
@@ -192,6 +208,7 @@ final class GuardRepository extends BaseRepository {
           address: address,
           guardDocument: guardDocument,
           removeDocument: removeSelectedIds,
+          weekoffDates: weekOffDates,
         ),
       );
       return true;
@@ -207,10 +224,21 @@ final class GuardRepository extends BaseRepository {
     required int purpose,
     String? notes,
     required String site,
+    required String civilId,
+    required String passportNumber,
   }) async {
     try {
       await _apiClientService.addVisitor(
-        VisitorRequest(name: name, mobile: mobile, vehicleNo: vehicleNo, purpose: purpose, notes: notes, site: site),
+        VisitorRequest(
+          name: name,
+          mobile: mobile,
+          vehicleNo: vehicleNo,
+          purpose: purpose,
+          notes: notes,
+          site: site,
+          civilId: civilId,
+          passportNumber: passportNumber,
+        ),
       );
       return true;
     } catch (error, stackTrace) {
@@ -254,6 +282,8 @@ final class GuardRepository extends BaseRepository {
     String? checkOut,
     required String notes,
     required int purpose,
+    String? civilId,
+    String? passportNumber,
   }) async {
     try {
       await _apiClientService.updateVisitor(
@@ -266,6 +296,8 @@ final class GuardRepository extends BaseRepository {
           checkOut: checkOut,
           notes: notes,
           purpose: purpose,
+          civilId: civilId,
+          passportNumber: passportNumber,
         ),
       );
       return true;
@@ -301,6 +333,7 @@ final class GuardRepository extends BaseRepository {
     required String zipcode,
     String? city,
     String? state,
+    required String qrKey,
   }) async {
     try {
       final result = await _apiClientService.guardCheckIn(
@@ -314,6 +347,7 @@ final class GuardRepository extends BaseRepository {
           schedulingId: schedulingId,
           city: city,
           state: state,
+          qrKey: qrKey,
         ),
       );
       return result;
@@ -332,6 +366,7 @@ final class GuardRepository extends BaseRepository {
     required String zipcode,
     String? city,
     String? state,
+    required String qrKey,
   }) async {
     try {
       await _apiClientService.guardCheckOut(
@@ -345,7 +380,27 @@ final class GuardRepository extends BaseRepository {
           attendanceId: attendanceId,
           city: city,
           state: state,
+          qrKey: qrKey,
         ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> selfieVerification({
+    required String attendanceId,
+    required String selfieImage,
+    required double longitude,
+    required double latitude,
+  }) async {
+    try {
+      await _apiClientService.selfieVerification(
+        attendanceId: attendanceId,
+        selfieImage: selfieImage,
+        longitude: longitude,
+        latitude: latitude,
       );
       return true;
     } catch (error, stackTrace) {

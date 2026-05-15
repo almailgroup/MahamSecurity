@@ -1,3 +1,5 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
@@ -7,10 +9,11 @@ import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/alert_message.dart';
-import 'package:security_saas/src/presentation/components/common_input_field.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widgets.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 
 import '../logic/company_settings_cubit.dart';
@@ -23,6 +26,7 @@ class CompanySettingsForm extends StatefulWidget {
   final String country;
   final String state;
   final String city;
+  final String timezone;
 
   const CompanySettingsForm({
     super.key,
@@ -32,6 +36,7 @@ class CompanySettingsForm extends StatefulWidget {
     required this.country,
     required this.state,
     required this.city,
+    required this.timezone,
   });
 
   @override
@@ -45,6 +50,7 @@ class _AddSiteFormState extends State<CompanySettingsForm> {
   late final TextEditingController _stateController;
   late final TextEditingController _cityController;
   late final TextEditingController _zipcodeController;
+  late final TextEditingController _timezoneController;
 
   @override
   void dispose() {
@@ -54,6 +60,7 @@ class _AddSiteFormState extends State<CompanySettingsForm> {
     _countryController.dispose();
     _stateController.dispose();
     _cityController.dispose();
+    _timezoneController.dispose();
     super.dispose();
   }
 
@@ -66,6 +73,8 @@ class _AddSiteFormState extends State<CompanySettingsForm> {
     _countryController = TextEditingController();
     _stateController = TextEditingController();
     _cityController = TextEditingController();
+    _timezoneController = TextEditingController();
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       cubit.getCompanyProfile().then((value) {
         Future.wait([cubit.getCountryList()]);
@@ -86,6 +95,9 @@ class _AddSiteFormState extends State<CompanySettingsForm> {
         }
         if (cubit.state.city.value.isNotEmpty) {
           _cityController.text = cubit.state.city.value;
+        }
+        if (cubit.state.timezone.value.isNotEmpty) {
+          _timezoneController.text = cubit.state.timezone.value;
         }
       });
     });
@@ -319,9 +331,71 @@ class _AddSiteFormState extends State<CompanySettingsForm> {
                   hintText: l10n.pleaseEnterZipcode,
                   onChanged: (value) => context.read<CompanySettingsCubit>().onZipCodeChanged(value),
                   errorText: zipCode.getErrorMessage(context),
+                  textInputAction: TextInputAction.done,
                 );
               },
             ),
+          ),
+          const Gap(Spacing.medium),
+          InputFieldDecoration(
+            labelText: l10n.timezone,
+            child: BlocSelector<CompanySettingsCubit, CompanySettingsState, ExtraInput>(
+              selector: (state) => state.timezone,
+              builder: (context, timezone) {
+                return CommonTextField(
+                  controller: _timezoneController,
+                  readOnly: true,
+                  hintText: l10n.pleaseSelectTimezone,
+                  onChanged: (value) => context.read<CompanySettingsCubit>().onTimezoneChanged(value),
+                  errorText: timezone.getErrorMessage(context),
+                );
+              },
+            ),
+          ),
+          const Gap(Spacing.medium),
+          BlocSelector<CompanySettingsCubit, CompanySettingsState, dynamic>(
+            selector: (state) => state.selectImage,
+            builder: (context, state) {
+              return InputFieldDecoration(
+                labelText: l10n.companyLogo,
+                child: (state != null && state != '')
+                    ? BuildFileGrid(
+                        onDocumentTap: (filePath) {
+                          context.push('${context.currentPath}/document-view', extra: filePath);
+                        },
+                        onRemoveFile: (index) {
+                          context.read<CompanySettingsCubit>().removeFile(index);
+                        },
+                        selectImageList: [state],
+                        onAddMoreDocuments: () {},
+                        showUploadFileButton: false,
+                      )
+                    : CommonTextField(
+                        controller: TextEditingController(),
+                        readOnly: true,
+                        hintText: l10n.uploadDocuments,
+                        suffixIcon: SvgImageFromAsset(
+                          SvgIcons.icnUploadImage,
+                          color: context.colorScheme.onSurface,
+                          height: 20,
+                          width: 20,
+                        ),
+                        onTap: () async {
+                          storagePermission(context, () async {
+                            List<PlatformFile>? files = await pickFiles(
+                              context: context,
+                              allowedExtensions: ['svg'],
+                              allowMultiple: false,
+                            );
+                            if (context.mounted && (files).isNotEmpty) {
+                              context.read<CompanySettingsCubit>().addToFiles(files.first);
+                            }
+                          });
+                        },
+                        textInputAction: TextInputAction.done,
+                      ),
+              );
+            },
           ),
         ],
       ),

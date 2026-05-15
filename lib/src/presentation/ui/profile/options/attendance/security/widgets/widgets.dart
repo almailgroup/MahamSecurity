@@ -2,17 +2,15 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
-import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/data/repository/common_repository.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/common/location_provider/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/attendance_map_dialog.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/logic/security_attendance_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/logic/security_attendance_event.dart';
 import 'package:security_saas/src/utils/enum.dart';
@@ -25,6 +23,7 @@ void showAttendanceTimeLogDialog({
   required String endTime,
   List<DateTime?>? checkIn,
   List<DateTime?>? checkOut,
+  required String timezone,
 }) {
   showDialog<void>(
     context: context,
@@ -43,7 +42,7 @@ void showAttendanceTimeLogDialog({
             Text(l10n.timeLogs, textAlign: TextAlign.center),
             const Gap(Spacing.xSmall),
             Text(
-              '$shiftName ${l10n.shift} (${date.toLocalString('MMM d', commonRepo.getLanguageCode() ?? '')})\n $startTime - $endTime',
+              '$shiftName ${l10n.shift} (${DateFormat('MMM d', commonRepo.getLanguageCode() ?? 'en').format(date.toCompanyTimeZone(timezone))})\n $startTime - $endTime',
               textAlign: TextAlign.center,
               style: context.textTheme.bodyMedium,
             ),
@@ -82,7 +81,7 @@ void showAttendanceTimeLogDialog({
                             height: 18,
                           ),
                           const Gap(Spacing.xSmall),
-                          Text(checkIn?[index]?.toLocalString('hh:mm:ss a') ?? ''),
+                          Text(checkIn?[index]?.convertUtcToZone(timezone, 'hh:mm:ss a') ?? ''),
                         ],
                       ),
                       Row(
@@ -90,7 +89,7 @@ void showAttendanceTimeLogDialog({
                           SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: context.colorScheme.error, height: 18),
                           const Gap(Spacing.xSmall),
                           if (checkOut?[index] != null)
-                            Text(checkOut?[index]?.toLocalString('hh:mm:ss a') ?? '')
+                            Text(checkOut?[index]?.convertUtcToZone(timezone, 'hh:mm:ss a') ?? '')
                           else
                             Text(
                               l10n.missing,
@@ -148,6 +147,8 @@ class SecurityAttendanceContainView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
     final colorScheme = context.colorScheme;
     final textTheme = context.textTheme;
     return Column(
@@ -170,7 +171,7 @@ class SecurityAttendanceContainView extends StatelessWidget {
                 onTap: () {
                   context.read<SecurityAttendanceBloc>().add(ChangeMonthTab(tabIndex: index));
 
-                  DateTime now = DateTime.now();
+                  DateTime now = getTimezoneCurrentDate(timezone);
                   DateTime fromDate, toDate;
 
                   if (index == 0) {
@@ -184,8 +185,8 @@ class SecurityAttendanceContainView extends StatelessWidget {
 
                   context.read<SecurityAttendanceBloc>().add(
                     GuardAttendanceEvent(
-                      fromDate: fromDate.toLocalString('yyyy-MM-dd'),
-                      toDate: toDate.toLocalString('yyyy-MM-dd'),
+                      fromDate: fromDate.convertUtcToZone(timezone, 'yyyy-MM-dd'),
+                      toDate: toDate.convertUtcToZone(timezone, 'yyyy-MM-dd'),
                     ),
                   );
                 },
@@ -221,6 +222,7 @@ class SecurityAttendanceContainView extends StatelessWidget {
 
   Widget _buildAttendanceList(BuildContext context, ColorScheme colorScheme) {
     final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
     final l10n = context.localizations;
     if (attendanceList.isEmpty && !isLoading) {
       return Expanded(
@@ -274,18 +276,22 @@ class SecurityAttendanceContainView extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            (attendanceModel.date?.toLocalString('MMM d, E', commonRepo.getLanguageCode() ?? 'en') ??
-                                ''),
+                            DateFormat('MMM d, E', commonRepo.getLanguageCode() ?? 'en').format(
+                              attendanceModel.date?.toCompanyTimeZone(timezone) ?? getTimezoneCurrentDate(timezone),
+                            ),
                           ),
                         ),
-                        if (attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.leave.type ||
+                        if ((attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.leave.type &&
+                                !attendanceModel.attendances.isNullOrEmpty) ||
                             attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.cmpNotAvailable.type) ...[
                           Expanded(child: Text(attendanceStatus?.value ?? '')),
                         ] else ...[
                           const Expanded(child: SizedBox()),
                         ],
                         if (attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.holiday.type ||
-                            attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.absent.type) ...[
+                            attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.absent.type ||
+                            (attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.leave.type &&
+                                attendanceModel.attendances.isNullOrEmpty)) ...[
                           Expanded(
                             child: Container(
                               alignment: Alignment.center,
@@ -295,36 +301,27 @@ class SecurityAttendanceContainView extends StatelessWidget {
                           ),
                           const Expanded(child: SizedBox()),
                         ] else ...[
-                          Flexible(
-                            child: GestureDetector(
-                              onTap: () {
-                                context.push(
-                                  '${context.currentPath}/location-provider',
-                                  extra: LocationArgs(
-                                    position: attendanceModel
-                                        .attendances
-                                        ?.firstOrNull
-                                        ?.checkInLocation
-                                        ?.location
-                                        ?.coordinates,
-                                    address:
-                                        attendanceModel.attendances?.firstOrNull?.checkInLocation?.address?.fullAddress,
-                                  ),
-                                );
-                              },
-                              child: SvgImageFromAsset(
-                                SvgIcons.icnLocation,
-                                color: colorScheme.outline.applyOpacity(0.3),
+                          if (!attendanceModel.attendances.isNullOrEmpty)
+                            Flexible(
+                              child: GestureDetector(
+                                onTap: () {
+                                  showAttendanceMapDialog(
+                                    context,
+                                    attendanceModel.attendances,
+                                    guardName: context.read<UserProfileBloc>().state.data?.name,
+                                  );
+                                },
+                                child: SvgImageFromAsset.square(SvgIcons.icnLocation, color: colorScheme.primary),
                               ),
                             ),
-                          ),
+                          if (attendanceModel.attendances.isNullOrEmpty) const SizedBox(height: 24, width: 24),
                           Expanded(child: Text(formatMinutesToHourMinute(attendanceList[index].effectiveMinutes ?? 0))),
                           Flexible(
                             child: IconButton(
                               onPressed: () {
                                 showAttendanceTimeLogDialog(
                                   context: context,
-                                  date: attendanceModel.date ?? DateTime.now(),
+                                  date: attendanceModel.date ?? getTimezoneCurrentDate(timezone),
                                   checkIn: attendanceList[index].attendances?.map((e) => e.checkIn).toList(),
                                   checkOut: attendanceList[index].attendances?.map((e) => e.checkOut).toList(),
                                   startTime: convertTo12HourFormat(attendanceList[index].shifting?.startTime ?? ''),
@@ -338,6 +335,7 @@ class SecurityAttendanceContainView extends StatelessWidget {
                                           )
                                           ?.getLocalizedValue() ??
                                       '',
+                                  timezone: timezone,
                                 );
                               },
                               icon: SvgImageFromAsset(SvgIcons.icnInfo, color: colorScheme.primary),
@@ -357,42 +355,4 @@ class SecurityAttendanceContainView extends StatelessWidget {
       ),
     );
   }
-}
-
-List<String> getMonthsBetween(DateTime joinDate, int selectedYear) {
-  final now = DateTime.now();
-
-  // If selected year is before join year or after current year, return empty
-  if (selectedYear < joinDate.year || selectedYear > now.year) return [];
-
-  int startMonth = 1;
-  int endMonth = 12;
-
-  if (selectedYear == joinDate.year) {
-    // Start from join month
-    startMonth = joinDate.month;
-  }
-
-  if (selectedYear == now.year) {
-    // End at previous month (exclude current)
-    endMonth = now.month - 1;
-  }
-
-  if (startMonth > endMonth) return [];
-
-  // Generate the list with "30 DAYS" as the first item
-  final months = List<String>.generate(
-    endMonth - startMonth + 1,
-    (index) => DateFormat.MMMM().format(DateTime(selectedYear, startMonth + index)),
-  ).reversed.toList();
-
-  months.insert(0, AppLocalizations.current.thirtyDays);
-
-  return months;
-}
-
-List<String> getYearsBetween(int? joinYear, int nowYear) {
-  if (joinYear == null || joinYear > nowYear) return [];
-
-  return List.generate(nowYear - joinYear + 1, (index) => DateFormat.y().format(DateTime(joinYear + index)));
 }

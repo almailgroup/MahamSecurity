@@ -1,5 +1,6 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:country_picker/country_picker.dart';
+import 'package:google_maps_flutter_platform_interface/src/types/location.dart';
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
@@ -33,6 +34,7 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
            country: ExtraInput.pure(args?.country),
            state: ExtraInput.pure(args?.state),
            city: ExtraInput.pure(args?.city),
+           radius: RadiusInput.pure(args?.radius?.toString()),
          ),
        );
 
@@ -75,17 +77,20 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
     try {
       final result = await processRequest(
         () => _companyRepository.createSite(
-          name: state.name.value,
-          password: state.password.value,
-          mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
-          email: state.email.value,
-          city: state.city.value != 'This state has no city' ? state.city.value : null,
-          state: state.state.value != 'This country has no state' ? state.state.value : null,
-          country: state.country.value,
+          name: state.name.value.trim(),
+          password: state.password.value.trim(),
+          mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}'.trim(),
+          email: state.email.value.trim(),
+          city: state.city.value != 'This state has no city' ? state.city.value.trim() : null,
+          state: state.state.value != 'This country has no state' ? state.state.value.trim() : null,
+          country: state.country.value.trim(),
           countryId: countryId,
-          address: state.address.value,
+          address: state.address.value.trim(),
           cityId: cityId,
           stateId: stateId,
+          radius: double.tryParse(state.radius.value),
+          latitude: state.latLng?.latitude,
+          longitude: state.latLng?.longitude,
         ),
         loadingHandler: _loadingHandler.handleLoading,
       );
@@ -117,16 +122,19 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
       final result = await processRequest(() {
         return _companyRepository.updateSite(
           siteId: args?.siteId ?? '',
-          name: state.name.value,
-          mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
-          email: state.email.value,
-          city: state.city.value != 'This state has no city' ? state.city.value : null,
-          state: state.state.value != 'This country has no state' ? state.state.value : null,
-          country: state.country.value,
+          name: state.name.value.trim(),
+          mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}'.trim(),
+          email: state.email.value.trim(),
+          city: state.city.value != 'This state has no city' ? state.city.value.trim() : null,
+          state: state.state.value != 'This country has no state' ? state.state.value.trim() : null,
+          country: state.country.value.trim(),
           countryId: countryId,
-          address: state.address.value,
+          address: state.address.value.trim(),
           stateId: stateId,
           cityId: cityId,
+          radius: double.tryParse(state.radius.value),
+          latitude: state.latLng?.latitude,
+          longitude: state.latLng?.longitude,
         );
       }, loadingHandler: _loadingHandler.handleLoading);
       if (result ?? false) {
@@ -168,6 +176,10 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
 
   void onCityChanged(String value) {
     emit(state.copyWith(city: ExtraInput.dirty(value)));
+  }
+
+  void onRadiusChanged(String value) {
+    emit(state.copyWith(radius: RadiusInput.dirty(value)));
   }
 
   void initializeMobile(String value, PhoneDetail phoneDetail) {
@@ -290,5 +302,9 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
       _loadingHandler.stopLoading();
     }
     return false;
+  }
+
+  void onLocationChanged(String fullAddress, LatLng latLng) {
+    emit(state.copyWith(fullAddress: ExtraInput.pure(fullAddress), latLng: latLng));
   }
 }

@@ -174,6 +174,8 @@ class _TicketCardView extends StatelessWidget {
     UserType? ticketUserType = UserType.values.firstWhereOrNull((element) => element.value == ticketData.userType);
     final theme = context.theme;
     final l10n = AppLocalizations.of(context);
+    final timezone = RepositoryProvider.of<CommonRepository>(context).getCompanyTimeZone();
+
     return Material(
       clipBehavior: Clip.hardEdge,
       borderRadius: ShapeBorderRadius.medium,
@@ -221,7 +223,7 @@ class _TicketCardView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          DateTime.parse(ticketData.createdAt.toString()).toLocalString('d MMM yy'),
+                          ticketData.createdAt?.convertUtcToZone(timezone, 'd MMM yy') ?? '',
                           style: theme.textTheme.labelSmall?.copyWith(color: context.colorScheme.onSurface),
                         ),
                         if ({UserType.company, UserType.supervisor}.contains(userType)) ...[

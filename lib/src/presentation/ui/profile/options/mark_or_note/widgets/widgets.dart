@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/data/repository/common_repository.dart';
@@ -107,6 +108,8 @@ class MarkOrNoteContainer extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final textTheme = context.textTheme;
     final l10n = context.localizations;
+    final timezone = commonRepo.getCompanyTimeZone();
+
     return ConstrainedBox(
       constraints: LayoutConstraints.medium,
       child: CommonCard(
@@ -150,7 +153,12 @@ class MarkOrNoteContainer extends StatelessWidget {
                             ),
                             const Gap(Spacing.xSmall),
                             Text(
-                              data.date?.toLocalString('dd-MM-yyyy', commonRepo.getLanguageCode() ?? 'en') ?? '',
+                              (data.date != null)
+                                  ? DateFormat(
+                                      'dd-MM-yyyy',
+                                      commonRepo.getLanguageCode() ?? 'en',
+                                    ).format(data.date!.toCompanyTimeZone(timezone))
+                                  : '',
                               style: textTheme.bodySmall?.copyWith(color: colorScheme.onPrimaryContainer),
                             ),
                           ],

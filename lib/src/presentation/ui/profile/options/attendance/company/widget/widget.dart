@@ -1,13 +1,17 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:security_saas/src/data/services/network/response/response.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/attendance_map_dialog.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/widgets/widgets.dart';
+
+export 'attendance_map_dialog.dart';
 
 class AttendanceItemShimmer extends StatelessWidget {
   const AttendanceItemShimmer({super.key});
@@ -97,6 +101,8 @@ class AttendanceItemView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
     final ThemeData(:colorScheme) = context.theme;
     final textTheme = context.textTheme;
     final l10n = context.localizations;
@@ -121,24 +127,43 @@ class AttendanceItemView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          data.date?.toLocalString('MMM, dd') ?? '',
+                          data.date?.convertUtcToZone(timezone, 'MMM, dd') ?? '',
                           style: textTheme.labelLarge?.copyWith(color: colorScheme.primary),
                         ),
-                        const Gap(Spacing.small),
-                        if (attendanceStatus != AutoAttendanceStatus.present ||
-                            attendanceStatus != AutoAttendanceStatus.schedule) ...[
-                          Container(
-                            padding: const EdgeInsets.all(Spacing.small),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(5),
-                              color: attendanceStatus?.color?.applyOpacity(0.2),
-                            ),
-                            child: Text(
-                              attendanceStatus?.value ?? '',
-                              style: textTheme.labelLarge?.copyWith(color: attendanceStatus?.color),
-                            ),
-                          ),
-                        ],
+                        Row(
+                          children: [
+                            if (!data.attendances.isNullOrEmpty)
+                              GestureDetector(
+                                onTap: () => showAttendanceMapDialog(
+                                  context,
+                                  data.attendances,
+                                  guardName: data.guard?.name ?? '',
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(right: Spacing.small),
+                                  child: SvgImageFromAsset.square(
+                                    SvgIcons.icnLocation,
+                                    color: colorScheme.primary,
+                                    size: 20,
+                                  ),
+                                ),
+                              ),
+                            if (attendanceStatus != AutoAttendanceStatus.present ||
+                                attendanceStatus != AutoAttendanceStatus.schedule) ...[
+                              Container(
+                                padding: const EdgeInsets.all(Spacing.small),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(5),
+                                  color: attendanceStatus?.color?.applyOpacity(0.2),
+                                ),
+                                child: Text(
+                                  attendanceStatus?.value ?? '',
+                                  style: textTheme.labelLarge?.copyWith(color: attendanceStatus?.color),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
                     Text(data.guard?.name?.capitalize ?? '', style: textTheme.titleMedium),
@@ -229,7 +254,9 @@ Future<Map<String, String?>?> filterAttendanceDialog({
   required DateTime joinDate,
 }) async {
   final l10n = context.localizations;
-  DateTime now = DateTime.now();
+  final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+  final timezone = commonRepo.getCompanyTimeZone();
+  DateTime now = getTimezoneCurrentDate(timezone);
 
   return await showDialog<Map<String, String?>>(
     context: context,

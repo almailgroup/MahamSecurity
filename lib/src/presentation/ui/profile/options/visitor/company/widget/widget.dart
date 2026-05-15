@@ -1,9 +1,11 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:readmore/readmore.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -27,6 +29,8 @@ class CompanyVisitorItemView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
     final ThemeData(:colorScheme) = context.theme;
     final localizations = context.localizations;
     final purpose = VisitOfPurpose.values.firstWhereOrNull((element) => element.type == data.purpose)?.value ?? '';
@@ -60,15 +64,20 @@ class CompanyVisitorItemView extends StatelessWidget {
                           CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                           VisitorRow(title: localizations.mobile, subTitle: data.mobile ?? ''),
                           VisitorRow(
-                            title: '${localizations.checkin}:',
-                            subTitle: data.checkIn?.toLocalString('yyyy-MM-dd') ?? '',
+                            title: localizations.checkin,
+                            subTitle: data.checkIn?.convertUtcToZone(timezone) ?? '',
                           ),
                           if (data.checkOut != null)
                             VisitorRow(
-                              title: '${localizations.checkout}:',
-                              subTitle: data.checkOut?.toLocalString('yyyy-MM-dd') ?? '',
+                              title: localizations.checkout,
+                              subTitle: data.checkOut?.convertUtcToZone(timezone) ?? '',
                             ),
-                          VisitorRow(title: localizations.vehicleNo, subTitle: data.vehicleNo ?? ''),
+                          if (!data.vehicleNo.isNullOrEmpty)
+                            VisitorRow(title: localizations.vehicleNo, subTitle: data.vehicleNo ?? ''),
+                          if (!data.civilId.isNullOrEmpty)
+                            VisitorRow(title: localizations.civilId, subTitle: data.civilId ?? ''),
+                          if (!data.passportNumber.isNullOrEmpty)
+                            VisitorRow(title: localizations.passportNumber, subTitle: data.passportNumber ?? ''),
                           VisitorRow(title: localizations.purpose, subTitle: purpose),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,7 +85,7 @@ class CompanyVisitorItemView extends StatelessWidget {
                             children: [
                               Flexible(
                                 child: Text(
-                                  '${localizations.notes}:',
+                                  localizations.notes,
                                   style: context.textTheme.bodyMedium?.copyWith(
                                     color: context.colorScheme.outline.applyOpacity(0.5),
                                   ),
@@ -365,7 +374,9 @@ Future<Map<String, String?>?> filterVisitorDialog({
   required bool isGuard,
 }) async {
   final l10n = context.localizations;
-  DateTime now = DateTime.now();
+  final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+  final timezone = commonRepo.getCompanyTimeZone();
+  DateTime now = getTimezoneCurrentDate(timezone);
 
   return await showDialog<Map<String, String?>>(
     context: context,

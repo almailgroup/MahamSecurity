@@ -18,17 +18,20 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
     required GuardRepository guardRepository,
     required UserRepository userRepository,
     required TaskRepository taskRepository,
+    required CommonRepository commonRepository,
     required LoadingHandler loadingHandler,
   }) : _loadingHandler = loadingHandler,
        _guardRepository = guardRepository,
        _userRepository = userRepository,
        _taskRepository = taskRepository,
+       _commonRepository = commonRepository,
        super(AddTaskState(args: args));
 
   final TaskResponseData? args;
   final GuardRepository _guardRepository;
   final UserRepository _userRepository;
   final TaskRepository _taskRepository;
+  final CommonRepository _commonRepository;
   final LoadingHandler _loadingHandler;
 
   Future<void> getGuardList() async {
@@ -131,14 +134,15 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
   bool isTaskDataEdited({required TaskType taskType}) {
     final original = state.args;
     final guard = original?.guard;
+    final timezone = _commonRepository.getCompanyTimeZone();
 
     final titleChanged = original?.title != state.title.value;
 
     final guardChanged = guard?.name != state.guard.value;
 
-    final fromDateChanged = original?.startDate?.toLocalString('yyyy-MM-dd') != state.fromDate.value;
+    final fromDateChanged = original?.startDate?.convertUtcToZone(timezone) != state.fromDate.value;
 
-    final toDateChanged = original?.endDate?.toLocalString('yyyy-MM-dd') != state.toDate.value;
+    final toDateChanged = original?.endDate?.convertUtcToZone(timezone) != state.toDate.value;
 
     final descriptionChanged = original?.description != state.description.value;
 
@@ -208,9 +212,9 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
     try {
       final result = await processRequest(
         () => _taskRepository.addTask(
-          title: state.title.value,
+          title: state.title.value.trim(),
           guardId: guardId ?? '',
-          description: state.description.value,
+          description: state.description.value.trim(),
           type: matchedTaskType?.value,
           startDate: state.fromDate.value,
           endDate: state.toDate.value,
@@ -256,12 +260,12 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
         final result = await processRequest(
           () => _taskRepository.updateTask(
             taskId: state.args?.id ?? '',
-            title: state.title.value,
+            title: state.title.value.trim(),
             guardId: guardId ?? '',
             type: matchedTaskType.value!,
             startDate: state.fromDate.value,
             endDate: state.toDate.value,
-            description: state.description.value,
+            description: state.description.value.trim(),
             taskDocument: state.taskDocument ?? [],
             removeTaskDocument: state.removeSelectImageList,
           ),

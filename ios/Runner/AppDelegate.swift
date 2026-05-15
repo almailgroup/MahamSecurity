@@ -12,8 +12,12 @@ import Firebase
      // Initialize Firebase
      FirebaseApp.configure()
 
+     if #available(iOS 10.0, *) {
+       UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
+     }
+
      // Provide API key for Google Maps
-     GMSServices.provideAPIKey("AIzaSyAnKbHzij1JaG3AVFfeiNkpmKa2aIy44fY")
+     GMSServices.provideAPIKey("AIzaSyAA_DTZQIpCwUwf3nG6Q6VphUX7re0FuJk")
 
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

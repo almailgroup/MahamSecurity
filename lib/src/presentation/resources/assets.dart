@@ -74,6 +74,8 @@ abstract interface class LanguageIcons {
   static const _path = 'assets/icons/language/';
   static const String english = '${_path}usa.png';
   static const String uae = '${_path}uae.png';
+  static const String india = '${_path}india.png';
+  static const String pak = '${_path}pak.png';
 }
 
 abstract interface class VectorImages {

@@ -1,12 +1,13 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
-import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -95,6 +96,8 @@ class GuardItemView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepository.getCompanyTimeZone();
     final ThemeData(:colorScheme) = context.theme;
     final l10n = context.localizations;
     return Center(
@@ -142,7 +145,19 @@ class GuardItemView extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Expanded(child: Text(data.name ?? '', style: context.textTheme.titleMedium)),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(data.name ?? '', style: context.textTheme.titleMedium),
+                                  if (!data.guard!.guardNumber.isNullOrEmpty)
+                                    Text(
+                                      'ID: ${data.guard?.guardNumber}',
+                                      style: context.textTheme.bodySmall?.copyWith(color: colorScheme.outline),
+                                    ),
+                                ],
+                              ),
+                            ),
                               const Gap(Spacing.xSmall),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.start,
@@ -210,7 +225,7 @@ class GuardItemView extends StatelessWidget {
                           ),
                           iconTextRow(
                             icon: Icons.access_time_filled,
-                            text: (data.guard?.joinDate ?? DateTime.now()).toLocalString('yyyy-MM-dd'),
+                            text: (data.guard?.joinDate ?? DateTime.now()).convertUtcToZone(timezone),
                             color: colorScheme.primary,
                             textColor: colorScheme.onSurface,
                             context: context,

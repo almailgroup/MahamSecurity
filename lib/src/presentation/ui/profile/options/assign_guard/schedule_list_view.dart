@@ -55,7 +55,9 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
   @override
   void initState() {
     _searchController = TextEditingController();
-    joinDate = DateTime.parse(userData?.createdAt?.toLocalString('yyyy-MM-dd') ?? '');
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
+    joinDate = DateTime.parse(userData?.createdAt?.convertUtcToZone(timezone, 'yyyy-MM-dd') ?? '');
     super.initState();
   }
 
@@ -77,6 +79,8 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
     final isSupervisor = {UserType.supervisor}.contains(userType);
     final canView = !isSupervisor || rolePermissionList.contains(RolePermissionEnum.schedulingList.key);
     final loading = context.select<ScheduleListBloc, bool>((value) => value.state.loading);
+    final commonRepo = RepositoryProvider.of<CommonRepository>(context);
+    final timezone = commonRepo.getCompanyTimeZone();
 
     Widget buildBody() {
       if (!canView) {
@@ -147,7 +151,7 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
                                   CancelStatus status = CancelStatus.values.firstWhere(
                                     (e) => e.value == list[index].isCancel,
                                   );
-                                  final today = DateTime.now();
+                                  final today = getTimezoneCurrentDate(timezone);
                                   final toDate = list[index].fromDate;
 
                                   if (toDate != null) {
@@ -190,42 +194,49 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
                                     },
                                   );
                                 },
-                                onTapEdit: () {
-                                  final today = DateTime.now();
-                                  final toDate = mergeDateAndTime(
-                                    list[index].fromDate.toString(),
+                                onTapEdit: () async {
+                                  final commonRepository = RepositoryProvider.of<CommonRepository>(context);
+                                  final timezone = commonRepository.getCompanyTimeZone();
+
+                                  DateTimeResult shiftDateTime = await convertCompanyTimeZoneToLocalTimeZone(
+                                    timezone,
+                                    timezone,
+                                    list[index].fromDate ?? getTimezoneCurrentDate(timezone),
+                                    list[index].toDate ?? getTimezoneCurrentDate(timezone),
                                     list[index].shift?.startTime ?? '',
+                                    list[index].shift?.endTime ?? '',
                                   );
 
-                                  if (toDate != null) {
-                                    final selected = DateTime.parse(toDate.toString());
+                                  final today = getTimezoneCurrentDate(timezone);
+                                  final toDate = shiftDateTime.startDateTime;
 
-                                    if (!selected.isAfter(today)) {
-                                      return showErrorMessage(
-                                        context: context,
-                                        content: localizations.youCannotEditRunningOrPastSchedules,
-                                      );
-                                    }
-                                    context
-                                        .push(
-                                          '${context.currentPath}/assign-guard',
-                                          extra: ScheduleResponseData(
-                                            id: list[index].id,
-                                            moduleType: FormActionType.edit.value,
-                                            site: list[index].site,
-                                            shift: list[index].shift,
-                                            guard: list[index].guard,
-                                            fromDate: list[index].fromDate,
-                                            toDate: list[index].toDate,
-                                            instructions: list[index].instructions,
-                                          ),
-                                        )
-                                        .then((value) {
-                                          if (value == true && context.mounted) {
-                                            context.read<ScheduleListBloc>().add(const RefreshPaginationList());
-                                          }
-                                        });
+                                  final selected = DateTime.parse(toDate.toString());
+
+                                  if (!selected.isAfter(today)) {
+                                    return showErrorMessage(
+                                      context: context,
+                                      content: localizations.youCannotEditRunningOrPastSchedules,
+                                    );
                                   }
+                                  context
+                                      .push(
+                                        '${context.currentPath}/assign-guard',
+                                        extra: ScheduleResponseData(
+                                          id: list[index].id,
+                                          moduleType: FormActionType.edit.value,
+                                          site: list[index].site,
+                                          shift: list[index].shift,
+                                          guard: list[index].guard,
+                                          fromDate: shiftDateTime.startDateTime,
+                                          toDate: shiftDateTime.endDateTime,
+                                          instructions: list[index].instructions,
+                                        ),
+                                      )
+                                      .then((value) {
+                                        if (value == true && context.mounted) {
+                                          context.read<ScheduleListBloc>().add(const RefreshPaginationList());
+                                        }
+                                      });
                                 },
                               ),
                             ),

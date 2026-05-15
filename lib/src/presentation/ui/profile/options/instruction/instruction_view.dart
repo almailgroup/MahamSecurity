@@ -19,7 +19,7 @@ class InstructionView extends StatelessWidget {
       UserType.subAdmin => throw UnimplementedError(),
       UserType.company => const CompanyInstructionView(),
       UserType.supervisor => const CompanyInstructionView(),
-      UserType.guard => const SecurityInstructionView(),
+      UserType.guard => throw UnimplementedError(),
       UserType.patrolling => throw UnimplementedError(),
       UserType.maintenance => throw UnimplementedError(),
       UserType.sites => throw UnimplementedError(),

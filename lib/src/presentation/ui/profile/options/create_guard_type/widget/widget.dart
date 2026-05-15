@@ -297,7 +297,9 @@ Future<void> onActiveInActiveGuardType({
 /// create or update guard type dialog
 Future<bool> createOrUpdateGuardTypeDialog({required BuildContext context, GuardType? existingType, int? index}) async {
   final l10n = context.localizations;
+  final createGuardTypeBloc = context.read<CreateGuardTypeBloc>();
   final typeTextController = TextEditingController(text: existingType?.title ?? '');
+  final canSubmitNotifier = ValueNotifier<bool>(typeTextController.text.trim().isNotEmpty);
 
   final result = await showDialog<bool>(
     context: context,
@@ -315,54 +317,56 @@ Future<bool> createOrUpdateGuardTypeDialog({required BuildContext context, Guard
                 controller: typeTextController,
                 hintText: l10n.enterGuardType,
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
+                onChanged: (value) => canSubmitNotifier.value = value.trim().isNotEmpty,
               ),
             ],
           ),
         ),
-        action: Row(
-          spacing: Spacing.small,
-          children: [
-            Flexible(
-              child: ElevatedButton(
-                onPressed: () => context.pop(),
-                style: ElevatedButtonSecondaryStyle(context),
-                child: Text(context.localizations.cancel),
+        action: ValueListenableBuilder<bool>(
+          valueListenable: canSubmitNotifier,
+          builder: (ctx, canSubmit, _) => Row(
+            spacing: Spacing.small,
+            children: [
+              Flexible(
+                child: ElevatedButton(
+                  onPressed: () => ctx.pop(),
+                  style: ElevatedButtonSecondaryStyle(ctx),
+                  child: Text(ctx.localizations.cancel),
+                ),
               ),
-            ),
-            Flexible(
-              child: ElevatedButton(
-                onPressed: () async {
-                  if (typeTextController.text.isEmpty) {
-                    showErrorMessage(context: context, content: l10n.pleaseAddGuardType);
-                    return;
-                  }
-                  final name = typeTextController.text.trim();
-                  bool isSuccess = false;
+              Flexible(
+                child: ElevatedButton(
+                  onPressed: canSubmit
+                      ? () async {
+                          final name = typeTextController.text.trim();
+                          bool isSuccess = false;
 
-                  if (isEdit) {
-                    isSuccess = await context.read<CreateGuardTypeBloc>().onUpdateGuardType(
-                      updatedType: existingType.copyWith(title: name),
-                      index: index!,
-                    );
-                    if (isSuccess && context.mounted) {
-                      showSuccessMessage(context: context, content: context.localizations.guardTypeUpdatedSuccessfully);
-                    }
-                  } else {
-                    isSuccess = await context.read<CreateGuardTypeBloc>().onCreateGuardType(guardType: name);
-                    if (isSuccess && context.mounted) {
-                      showSuccessMessage(context: context, content: context.localizations.guardTypeCreatedSuccessfully);
-                    }
-                  }
+                          if (isEdit) {
+                            isSuccess = await createGuardTypeBloc.onUpdateGuardType(
+                              updatedType: existingType.copyWith(title: name),
+                              index: index!,
+                            );
+                            if (isSuccess && ctx.mounted) {
+                              showSuccessMessage(context: ctx, content: ctx.localizations.guardTypeUpdatedSuccessfully);
+                            }
+                          } else {
+                            isSuccess = await createGuardTypeBloc.onCreateGuardType(guardType: name);
+                            if (isSuccess && ctx.mounted) {
+                              showSuccessMessage(context: ctx, content: ctx.localizations.guardTypeCreatedSuccessfully);
+                            }
+                          }
 
-                  if (context.mounted) {
-                    context.pop(isSuccess);
-                  }
-                },
-                style: ElevatedButtonPrimaryStyle(context),
-                child: Text(isEdit ? l10n.update : l10n.create),
+                          if (ctx.mounted) {
+                            ctx.pop(isSuccess);
+                          }
+                        }
+                      : null,
+                  style: ElevatedButtonPrimaryStyle(ctx),
+                  child: Text(isEdit ? l10n.update : l10n.create),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         // description: '------------------------------------',
         descriptionTextAlign: AlignmentDirectional.center,
@@ -415,7 +419,6 @@ Future<String?> commonFilterStatusDialog({required BuildContext context, require
           style: ElevatedButtonPrimaryStyle(context),
           child: Text(l10n.apply),
         ),
-        // description: '------------------------------------',
         descriptionTextAlign: AlignmentDirectional.center,
       );
     },
