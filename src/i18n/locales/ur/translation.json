@@ -381,7 +381,9 @@
     "no_addtional_notes": "کوئی اضافی نوٹس فراہم نہیں کیا گیا۔",
     "guard_doc_images": "ملازم دستاویز اور تصاویر",
     "document": "دستاویزات",
-    "guard_number": "ملازم نمبر",
+    "guard_number": "ملازم آئی ڈی",
+    "guard_number_placeholder": "ملازم آئی ڈی درج کریں",
+    "guard_number_max": "ملازم آئی ڈی زیادہ سے زیادہ 50 حروف کی ہونی چاہیے",
     "invalid_file_type": "صرف PNG، JPG، JPEG، WEBP، PDF فائلوں کی اجازت ہے!"
   },
   "site": {

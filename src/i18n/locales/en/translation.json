@@ -381,7 +381,9 @@
     "no_addtional_notes": "No Additional Notes Provided",
     "guard_doc_images": "Employee Document & Images",
     "document": "Documents",
-    "guard_number": "Employee Number",
+    "guard_number": "Employee Id",
+    "guard_number_placeholder": "Enter employee id",
+    "guard_number_max": "Employee Id must be at most 50 characters",
     "invalid_file_type": "Only PNG, JPG, JPEG, WEBP, PDF files are allowed!"
   },
   "site": {

@@ -365,7 +365,9 @@
     "no_addtional_notes": "Keine zusätzlichen Hinweise vorhanden",
     "guard_doc_images": "Wächterdokumente & Bilder",
     "document": "Dokumente",
-    "guard_number": "Wachnummer",
+    "guard_number": "Mitarbeiter-ID",
+    "guard_number_placeholder": "Mitarbeiter-ID eingeben",
+    "guard_number_max": "Mitarbeiter-ID darf höchstens 50 Zeichen haben",
     "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG-, WEBP- und PDF-Dateien zulässig!"
   },
   "site": {

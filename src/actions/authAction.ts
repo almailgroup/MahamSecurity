@@ -630,6 +630,8 @@ export interface UpdateGuardPayload {
     name: string;
     email: string;
     mobile: string;
+    /** Employee / guard identifier; optional on update */
+    guardNumber?: string;
     gender: string;
     dateOfBirth: Date | null;
     height: string;

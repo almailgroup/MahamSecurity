@@ -153,6 +153,11 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             value={guardData?.email}
                                                         />
                                                         <FormField
+                                                            icon={Users}
+                                                            label={t("guard_module.guard_number")}
+                                                            value={guardData?.guard?.guardNumber}
+                                                        />
+                                                        <FormField
                                                             icon={Phone}
                                                             label={t("guard_module.mobile")}
                                                             value={guardData?.mobile}

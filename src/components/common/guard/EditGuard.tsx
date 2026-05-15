@@ -212,6 +212,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             name: guardData?.name ?? "",
             email: guardData?.email ?? "",
             mobile: guardData?.mobile ?? "",
+            guardNumber: guardData?.guard?.guardNumber ?? "",
             gender: guardData?.guard?.gender ?? "",
             dateOfBirth: guardData?.guard?.dateOfBirth ? new Date(guardData.guard.dateOfBirth) : null,
             height: guardData?.guard?.height ?? "",
@@ -275,6 +276,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const payload: UpdateGuardPayload = {
                     ...restValues,
+                    guardNumber:
+                        typeof values.guardNumber === "string" && values.guardNumber.trim().length > 0
+                            ? values.guardNumber.trim()
+                            : undefined,
                     joinDate:
                         values.joinDate instanceof Date
                             ? formatDateAsYmd(values.joinDate)
@@ -579,6 +584,23 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 {...getFieldProps("email")}
                                             />
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
+                                        </div>
+
+                                        <div className="col-span-2">
+                                            <label htmlFor="guardNumber" className="block text-sm font-medium">
+                                                {t("guard_module.guard_number")}
+                                            </label>
+                                            <Input
+                                                id="guardNumber"
+                                                type="text"
+                                                placeholder={t("guard_module.guard_number_placeholder")}
+                                                {...getFieldProps("guardNumber")}
+                                            />
+                                            <ErrorMessage
+                                                name="guardNumber"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-md"
+                                            />
                                         </div>
 
                                         {/* Mobile */}

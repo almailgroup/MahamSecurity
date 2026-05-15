@@ -380,7 +380,9 @@
     "no_addtional_notes": "لم يتم تقديم ملاحظات إضافية",
     "guard_doc_images": "وثائق وصور الموظف",
     "document": "الوثائق",
-    "guard_number": "رقم الموظف",
+    "guard_number": "معرّف الموظف",
+    "guard_number_placeholder": "أدخل معرّف الموظف",
+    "guard_number_max": "يجب ألا يتجاوز معرّف الموظف 50 حرفًا",
     "invalid_file_type": "يسمح فقط بملفات PNG, JPG, JPEG, WEBP, PDF!"
   },
   "site": {

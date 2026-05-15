@@ -619,6 +619,11 @@ export const updateGuardValidationSchema = (t: any) =>
             .max(20, { message: t("guard_module.phone_max") })
       ),
 
+      guardNumber: z.preprocess((val) => {
+         if (val === "" || val === undefined || val === null) return undefined;
+         return String(val).trim();
+      }, z.string().max(50, { message: t("guard_module.guard_number_max") }).optional()),
+
       gender: z.preprocess(
          (val) => (val === "" ? undefined : val),
          z.enum(["male", "female", "other"], {
