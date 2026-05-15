@@ -576,6 +576,7 @@ async function getGuardById(req: Request, res: Response) {
             notes: "$guard.notes",
             language: "$guard.language",
             addedBy: "$guard.addedBy",
+            guardNumber: "$guard.guardNumber",
           },
           guardType: {
             _id: "$guardType._id",
