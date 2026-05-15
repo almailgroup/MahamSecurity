@@ -190,3 +190,13 @@ export const formatDateInTimezone = (
   }
 };
 
+export const getTimezoneCurrentDate = (
+  timezone?: string | null
+): Date => {
+  if (!timezone || timezone.trim() === "") {
+    return new Date();
+  }
+
+  return moment.tz(timezone).toDate();
+};
+

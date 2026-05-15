@@ -31,7 +31,7 @@ import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
@@ -68,6 +68,18 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const { adminData } = useStore();
    const companyTimezone = adminData?.attendanceTimezone;
 
+   /**
+    * Parse a YYYY-MM-DD string directly into a Date object (in local browser time).
+    * No timezone conversion—treats the string as-is in local time.
+    */
+   const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
+      if (!dateString) return undefined;
+      const [year, month, day] = dateString.split("-").map(Number);
+      if (!year || !month || !day) return undefined;
+      const date = new Date(year, month - 1, day);
+      return isNaN(date.getTime()) ? undefined : date;
+   };
+
    /** Convert a YYYY-MM-DD string or Date to a Date object at midnight for display in the company timezone. */
    const toCompanyTimezoneDate = (value: Date | string | null | undefined): Date | undefined => {
       if (!value) return undefined;
@@ -78,7 +90,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    };
 
    /** Today's date as a Date object in the company timezone (for minDate). */
-   const todayInCompanyTz = toCompanyTimezoneDate(new Date()) ?? new Date();
+   const todayInCompanyTz = toCompanyTimezoneDate(getTimezoneCurrentDate(companyTimezone)) ?? new Date();
    const [searchText, setSearchText] = useState("");
    const [currentPage, setCurrentPage] = useState(1);
    const [limit, setLimit] = useState(10);
@@ -86,7 +98,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const [listSiteData, setListSiteData] = useState<any>([]);
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
-   const schemaAdd = taskAddValidationSchema(t);
+   const schemaAdd = taskAddValidationSchema(t, companyTimezone);
    const schema = schemaAdd;
 
    const { data: guardData, isFetching: guardFetching } = useQuery(
@@ -267,10 +279,21 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       }
    }, [editData]);
 
+   /**
+    * Convert a Date from the picker (in browser local time) to YYYY-MM-DD string.
+    * Do NOT apply timezone conversion here—the picker already shows the correct local date.
+    */
+   const dateToYYYYMMDD = (date: Date): string => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+   };
+
    const handleStartDateChange = (date: Date | undefined) => {
       if (viewMode) return;
       if (date) {
-         setFieldValue("startDate", formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD"));
+         setFieldValue("startDate", dateToYYYYMMDD(date));
       } else {
          setFieldValue("startDate", "");
       }
@@ -283,7 +306,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const handleEndDateChange = (date: Date | undefined) => {
       if (viewMode) return;
       if (date) {
-         setFieldValue("endDate", formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD"));
+         setFieldValue("endDate", dateToYYYYMMDD(date));
       } else {
          setFieldValue("endDate", "");
       }
@@ -631,7 +654,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                              <span className="text-red-600">*</span>
                                           </label>
                                           <AdvanceDatePicker
-                                             date={toCompanyTimezoneDate(values.startDate)}
+                                             date={parseLocalYYYYMMDD(values.startDate)}
                                              onDateChange={handleStartDateChange}
                                              placeholder={t("date_time_picker.placeholder")}
                                              minDate={todayInCompanyTz}
@@ -651,10 +674,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                              <span className="text-red-600">*</span>
                                           </label>
                                           <AdvanceDatePicker
-                                             date={toCompanyTimezoneDate(values.endDate)}
+                                             date={parseLocalYYYYMMDD(values.endDate)}
                                              onDateChange={handleEndDateChange}
                                              placeholder={t("date_time_picker.placeholder")}
-                                             minDate={toCompanyTimezoneDate(values.startDate) ?? todayInCompanyTz}
+                                             minDate={parseLocalYYYYMMDD(values.startDate) ?? todayInCompanyTz}
                                              today={todayInCompanyTz}
                                              // minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
                                              disabled={isEndDateDisabled("endDate")}

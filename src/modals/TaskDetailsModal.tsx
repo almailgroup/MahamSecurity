@@ -26,7 +26,7 @@ import { getGuardList } from "@/actions/authAction";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import Image from "next/image";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
@@ -63,8 +63,21 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
    const useStore = useAuthStore();
    const { adminData } = useStore();
    const companyTimezone = adminData?.attendanceTimezone;
+
+   /**
+    * Parse a YYYY-MM-DD string directly into a Date object (in local browser time).
+    * No timezone conversion—treats the string as-is in local time.
+    */
+   const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
+      if (!dateString) return undefined;
+      const [year, month, day] = dateString.split("-").map(Number);
+      if (!year || !month || !day) return undefined;
+      const date = new Date(year, month - 1, day);
+      return isNaN(date.getTime()) ? undefined : date;
+   };
+
    const todayInCompanyTz = (() => {
-      const ymd = formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD");
+      const ymd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
       const d = new Date(ymd + "T00:00:00");
       return isNaN(d.getTime()) ? new Date() : d;
    })();
@@ -78,7 +91,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
 
-   const schemaAdd = taskAddValidationSchema(t);
+   const schemaAdd = taskAddValidationSchema(t, companyTimezone);
    const schema = schemaAdd;
 
    const isViewMode = viewMode;
@@ -182,16 +195,27 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       }
    }, [editData]);
 
+   /**
+    * Convert a Date from the picker (in browser local time) to YYYY-MM-DD string.
+    * Do NOT apply timezone conversion here—the picker already shows the correct local date.
+    */
+   const dateToYYYYMMDD = (date: Date): string => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+   };
+
    const handleStartDateChange = (date: Date | undefined) => {
       if (isViewMode) return;
-      const dateString = date ? formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD") : "";
+      const dateString = date ? dateToYYYYMMDD(date) : "";
       setFieldValue("startDate", dateString);
       setFieldError("startDate", "");
    };
 
    const handleEndDateChange = (date: Date | undefined) => {
       if (isViewMode) return;
-      const dateString = date ? formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD") : "";
+      const dateString = date ? dateToYYYYMMDD(date) : "";
       setFieldValue("endDate", dateString);
       setFieldError("endDate", "");
    };
@@ -440,7 +464,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        ) : (
                                           <>
                                              <AdvanceDatePicker
-                                                date={values.startDate || undefined}
+                                                date={parseLocalYYYYMMDD(values.startDate)}
                                                 onDateChange={handleStartDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
                                                 minDate={todayInCompanyTz}
@@ -464,10 +488,10 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        ) : (
                                           <>
                                              <AdvanceDatePicker
-                                                date={values.endDate || undefined}
+                                                date={parseLocalYYYYMMDD(values.endDate)}
                                                 onDateChange={handleEndDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
-                                                minDate={values.startDate ? new Date(values.startDate + "T00:00:00") : todayInCompanyTz}
+                                                minDate={parseLocalYYYYMMDD(values.startDate) ?? todayInCompanyTz}
                                                 today={todayInCompanyTz}
                                                 disabled={isEndDateDisabled("endDate")}
                                              />

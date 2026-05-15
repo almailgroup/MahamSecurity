@@ -26,7 +26,7 @@ import { getGuardList } from "@/actions/authAction";
 import moment from "moment";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 
 const todayDate = new Date().toISOString().split("T")[0];
 
@@ -59,8 +59,32 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    const useStore = useAuthStore();
    const { adminData } = useStore();
    const companyTimezone = adminData?.attendanceTimezone;
+
+   /**
+    * Parse a YYYY-MM-DD string directly into a Date object (in local browser time).
+    * No timezone conversion—treats the string as-is in local time.
+    */
+   const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
+      if (!dateString) return undefined;
+      const [year, month, day] = dateString.split("-").map(Number);
+      if (!year || !month || !day) return undefined;
+      const date = new Date(year, month - 1, day);
+      return isNaN(date.getTime()) ? undefined : date;
+   };
+
+   /**
+    * Convert a Date from the picker (in browser local time) to YYYY-MM-DD string.
+    * Do NOT apply timezone conversion here—the picker already shows the correct local date.
+    */
+   const dateToYYYYMMDD = (date: Date): string => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+   };
+
    const todayInCompanyTz = (() => {
-      const ymd = formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD");
+      const ymd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
       const d = new Date(ymd + "T00:00:00");
       return isNaN(d.getTime()) ? new Date() : d;
    })();
@@ -194,7 +218,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
          guardId: editData?.guard?._id ?? "",
          siteId: editData?.site?._id ?? "",
          shiftId: editData?.shift?._id ?? "",
-         fromDate: editData?.fromDate ? formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD") : formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD"),
+         fromDate: editData?.fromDate ? formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD") : formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD"),
          toDate: editData?.toDate ? formatDateInTimezone(editData.toDate, companyTimezone, "YYYY-MM-DD") : "",
          instructions: Array.isArray(editData?.instructions)
             ? editData.instructions.map((instruction: any) =>
@@ -260,7 +284,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    // Helper functions to handle date changes - Fixed to properly handle cleared dates
    const handleFromDateChange = (date: Date | undefined) => {
       // Fix: Handle undefined/cleared dates properly
-      const dateString = date ? formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD") : "";
+      const dateString = date ? dateToYYYYMMDD(date) : "";
       setFieldValue("fromDate", dateString);
       setFieldError("fromDate", ""); // Clear error when date is selected or cleared
 
@@ -279,7 +303,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
    const handleToDateChange = (date: Date | undefined) => {
       // Fix: Handle undefined/cleared dates properly
-      const dateString = date ? formatDateInTimezone(date, companyTimezone, "YYYY-MM-DD") : "";
+      const dateString = date ? dateToYYYYMMDD(date) : "";
       setFieldValue("toDate", dateString);
       setFieldError("toDate", ""); // Clear error when date is selected or cleared
    };
@@ -450,7 +474,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                        <span className="text-red-600">*</span>
                                     </label>
                                     <SingleDatePicker
-                                       date={values.fromDate ? formatDateInTimezone(values.fromDate, companyTimezone) : undefined}
+                                       date={values.fromDate}
                                        onDateChange={handleFromDateChange}
                                        placeholder={t("date_time_picker.placeholder")}
                                        disabled={shouldDisableFields}
@@ -465,13 +489,13 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                        <span className="text-red-600">*</span>
                                     </label>
                                     <SingleDatePicker
-                                       date={values.toDate ? formatDateInTimezone(values.toDate, companyTimezone) : undefined}
+                                       date={values.toDate}
                                        onDateChange={handleToDateChange}
                                        placeholder={t("date_time_picker.placeholder")}
                                        // disabled={shouldDisableFields}
                                        minDate={
                                           values.fromDate
-                                             ? new Date(convertArabicToEnglishNumbers(values.fromDate))
+                                             ? parseLocalYYYYMMDD(values.fromDate)
                                              : undefined
                                        }
                                        today={todayInCompanyTz}

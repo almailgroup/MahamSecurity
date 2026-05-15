@@ -61,16 +61,24 @@ export function SingleDatePicker({
 
    // Convert formatted string to Date object for internal use
    const dateObject = useMemo(() => {
-      return date ? moment(date, "DD-MM-YYYY").toDate() : undefined;
+      if (!date) return undefined;
+      const strictDdMmYyyy = moment(date, "DD-MM-YYYY", true);
+      if (strictDdMmYyyy.isValid()) return strictDdMmYyyy.toDate();
+
+      const strictYyyyMmDd = moment(date, "YYYY-MM-DD", true);
+      if (strictYyyyMmDd.isValid()) return strictYyyyMmDd.toDate();
+
+      const fallback = moment(date);
+      return fallback.isValid() ? fallback.toDate() : undefined;
    }, [date]);
 
    useEffect(() => {
       if (date) {
-         // Use the formatted string directly if it matches DD-MM-YYYY format
          if (moment(date, "DD-MM-YYYY", true).isValid()) {
             setInputValue(date.replace(/-/g, "/")); // Convert DD-MM-YYYY to DD/MM/YYYY for display
+         } else if (moment(date, "YYYY-MM-DD", true).isValid()) {
+            setInputValue(format(moment(date, "YYYY-MM-DD").toDate(), "dd/MM/yyyy"));
          } else {
-            // Fallback: try to parse and format
             const parsedDate = moment(date).toDate();
             if (isValid(parsedDate)) {
                setInputValue(format(parsedDate, "dd/MM/yyyy"));

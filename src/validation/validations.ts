@@ -1,6 +1,28 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+
+const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
+   if (!dateString) return undefined;
+   const [year, month, day] = dateString.split("-").map(Number);
+   if (!year || !month || !day) return undefined;
+   const date = new Date(year, month - 1, day);
+   if (Number.isNaN(date.getTime())) return undefined;
+   date.setHours(0, 0, 0, 0);
+   return date;
+};
+
+const getTodayInTimezone = (timezone?: string): Date => {
+   if (timezone) {
+      const ymd = formatDateInTimezone(new Date(), timezone, "YYYY-MM-DD");
+      const today = parseLocalYYYYMMDD(ymd);
+      if (today) return today;
+   }
+   const today = new Date();
+   today.setHours(0, 0, 0, 0);
+   return today;
+};
 
 export const loginEmailValidationSchema = (t: any) =>
    z.object({
@@ -1761,7 +1783,7 @@ export const applyLeaveValidationSchema = (t: any) =>
          .min(1, { message: t("scheduling.to_date_required") }),
    });
 
-export const taskAddValidationSchema = (t: any) =>
+export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
    z
       .object({
          guardId: z
@@ -1803,9 +1825,10 @@ export const taskAddValidationSchema = (t: any) =>
             .refine(
                (dateString) => {
                   if (!dateString) return true;
-                  const date = new Date(dateString);
-                  const today = new Date();
-                  today.setHours(0, 0, 0, 0);
+                  const date = parseLocalYYYYMMDD(dateString);
+                  if (!date) return false;
+                  const today = getTodayInTimezone(companyTimezone);
+                  console.log("Validating endDate:", { date, today });
                   return date >= today;
                },
                {

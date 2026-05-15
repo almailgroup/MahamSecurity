@@ -25,7 +25,7 @@ import { usePathname, useRouter } from "next/navigation";
 import moment from "moment";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 import FileUploader from "@/components/ui/FileUploader";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -482,7 +482,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const { adminData } = useStore();
    const companyTimezone = adminData?.attendanceTimezone;
    const todayInCompanyTz = (() => {
-      const ymd = formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD");
+      const ymd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
       const d = new Date(ymd + "T00:00:00");
       return isNaN(d.getTime()) ? new Date() : d;
    })();

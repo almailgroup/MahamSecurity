@@ -8,7 +8,7 @@ import { useParams } from "next/navigation";
 import { arSA, enUS } from "date-fns/locale";
 import { useEffect, useMemo } from "react";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 
 interface DatePickerProps {
    className?: string;
@@ -44,7 +44,7 @@ const DatePickerRage = ({
 
    // Compute "today" in the company timezone so maxDate and the today highlight are correct
    const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
-   const todayYmd = formatDateInTimezone(new Date(), tz, "YYYY-MM-DD");
+   const todayYmd = formatDateInTimezone(getTimezoneCurrentDate(tz), tz, "YYYY-MM-DD");
    const currentDate = new Date(todayYmd + "T00:00:00");
 
    // Use highlightDates with a custom class so only the timezone-correct today is highlighted.
