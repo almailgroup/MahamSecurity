@@ -177,6 +177,10 @@
     "weekoff_year_required": "वर्ष आवश्यक है.",
     "weekoff_year_number": "वर्ष एक संख्या होनी चाहिए.",
     "weekoff_date_invalid": "अमान्य सप्ताह अवकाश की तारीख.",
+    "guardNumber_string": "कर्मचारी नंबर एक स्ट्रिंग होना चाहिए।",
+    "guardNumber_min": "कर्मचारी नंबर आवश्यक है।",
+    "guardNumber_max": "कर्मचारी नंबर 30 अक्षरों से अधिक नहीं हो सकता।",
+    "guardNumber_format": "कर्मचारी नंबर में केवल अक्षर, अंक और हाइफ़न हो सकते हैं।",
     "title_alpha_only": "शीर्षक में केवल वर्णमाला वर्ण होने चाहिए।",
     "name_no_special_characters": "नाम में विशेष वर्ण नहीं होने चाहिए.",
     "language_required": "भाषा आवश्यक है.",
@@ -564,7 +568,8 @@
     "Cannot_deactivate_guard_with_active_schedules": "सक्रिय शेड्यूल वाले कर्मचारी को निष्क्रिय नहीं किया जा सकता. पहले शेड्यूल रद्द करें.",
     "Cannot_delete_guard_with_active_schedules": "सक्रिय शेड्यूल वाले कर्मचारी को हटाया नहीं जा सकता. पहले शेड्यूल रद्द करें.",
     "Guard_not_found_or_not_in_company": "नियुक्त कर्मचारी नहीं मिला या वह आपकी कंपनी का नहीं है।",
-    "guardId_must_be_array": "कर्मचारी आईडी एक सरणी होनी चाहिए।"
+    "guardId_must_be_array": "कर्मचारी आईडी एक सरणी होनी चाहिए।",
+    "Guard_number_already_exists": "यह कर्मचारी नंबर पहले से उपयोग में है। कृपया दूसरा चुनें।"
   },
   "company": {
     "Company_email_already_exists": "यह ईमेल पहले से मौजूद है।",

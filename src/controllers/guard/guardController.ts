@@ -647,6 +647,7 @@ async function updateGuard(req: Request, res: Response) {
       height,
       weight,
       guardType,
+      guardNumber,
       joinDate,
       guardDocument,
       removeDocument,
@@ -724,6 +725,14 @@ async function updateGuard(req: Request, res: Response) {
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     ) as Record<string, unknown>;
 
+    if (
+      guardNumber !== undefined &&
+      guardNumber !== null &&
+      String(guardNumber).trim() !== ""
+    ) {
+      guardUpdateData.guardNumber = String(guardNumber).trim();
+    }
+
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
     if (joinDate !== undefined && joinDate !== null && joinDate !== "") {
       guardUpdateData.joinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
@@ -781,6 +790,18 @@ async function updateGuard(req: Request, res: Response) {
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_updated");
   } catch (error: any) {
+    if (
+      error?.code === 11000 &&
+      (error?.keyPattern?.guardNumber !== undefined ||
+        error?.keyValue?.guardNumber !== undefined)
+    ) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "guard.Guard_number_already_exists",
+        StatusCodes.BAD_REQUEST
+      );
+    }
     return await prepareErrorResponse(
       req,
       res,
