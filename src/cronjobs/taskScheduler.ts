@@ -105,7 +105,7 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
 }
 
 // Function to process daily tasks for a specific company timezone
-async function processDailyTasks(companyId: mongoose.Types.ObjectId, timezone: string) {
+async function processDailyTasks(companyId: mongoose.Types.ObjectId, timezone: string, company: any) {
   try {
     // Get today's date range in company's timezone
     const today = moment.tz(timezone).startOf("day").toDate();
@@ -113,8 +113,23 @@ async function processDailyTasks(companyId: mongoose.Types.ObjectId, timezone: s
 
     console.log(`Processing daily tasks for company ${companyId} in timezone ${timezone}: ${today} to ${endOfDay}`);
 
+    const companyGuards = await User.find({
+      companyId: company,
+      userType: UserType.GUARD,
+      isDeleted: 0,
+    })
+      .select("_id")
+      .lean();
+
+    const guardIds = companyGuards.map((guard) => guard._id);
+
+    if (!guardIds.length) {
+      console.log(`No guards found for company ${companyId}`);
+      return;
+    }
     const activeTasks = await Task.find({
       type: TaskType.DAILY,
+      guardId: { $in: guardIds },
       startDate: { $lte: endOfDay },
       endDate: { $gte: today },
       isDeleted: 0,
@@ -208,7 +223,7 @@ async function processTasks() {
     console.log("Checking all companies for midnight in their respective timezones");
 
     // Get all active companies with timezone
-    const companies = await Company.find({ isDeleted: 0 }).select("_id attendanceTimezone").lean();
+    const companies = await Company.find({ isDeleted: 0 }).select("_id attendanceTimezone company").lean();
 
     if (!companies.length) {
       console.log("No active companies found");
@@ -226,7 +241,7 @@ async function processTasks() {
       // Check if it's exactly midnight in the company's timezone
       if (hour === 0 && minute === 0) {
         console.log(`It's midnight in ${timezone} for company ${company._id}`);
-        await processDailyTasks(company._id, timezone);
+        await processDailyTasks(company._id, timezone,company.company);
       }
 
       // Check if it's exactly Saturday midnight in the company's timezone
