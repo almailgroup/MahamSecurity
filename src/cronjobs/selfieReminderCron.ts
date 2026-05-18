@@ -92,6 +92,7 @@ const processSelfieReminderNotifications = async () => {
           recipientId: guardUser._id.toString(),
           notificationType: NotificationType.SELFIE_REMINDER,
           message: "Please upload your attendance image within 5 minutes. If not uploaded, the system will mark you absent automatically",
+          attendanceId: attendance._id.toString(),
         });
       } catch (notificationError) {
         // Rollback claim so next cron tick can retry.

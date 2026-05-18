@@ -42,6 +42,7 @@ export const sendNotification = async (data: any) => {
     schedulingId,
     complainId,
     ticketId,
+    attendanceId
   } = data;
   let title = "";
   let body = "";
@@ -420,6 +421,7 @@ export const sendNotification = async (data: any) => {
         senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.SELFIE_REMINDER,
+        attendanceId
       });
       break;
     }
