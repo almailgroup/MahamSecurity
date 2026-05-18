@@ -944,6 +944,7 @@
     "schedule_document_must_be_array": "शेड्यूल दस्तावेज़ एक सरणी होना चाहिए.",
     "scheduleremove_document_must_be_array": "शेड्यूल रिमूव दस्तावेज़ एक सरणी होना चाहिए।",
     "Task_already_exists_for_guard_in_same_timeframe": "इस कर्मचारी के लिए समान समय सीमा में एक कार्य पहले से मौजूद है।",
+    "Guard_schedule_required": "कृपया इस कर्मचारी के लिए कार्य निर्धारित करने से पहले शेड्यूल जोड़ें।",
     "description_required": "विवरण आवश्यक है.",
     "description_min_length": "विवरण कम से कम 2 अक्षर लंबा होना चाहिए."
   },

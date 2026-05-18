@@ -944,6 +944,7 @@
     "schedule_document_must_be_array": "Schedule document must be an array.",
     "scheduleremove_document_must_be_array": "Schedule remove document must be an array.",
     "Task_already_exists_for_guard_in_same_timeframe": "A task already exists for this employee in the same timeframe.",
+    "Guard_schedule_required": "Please add a schedule for this employee before assigning the task.",
     "description_required": "Description is required.",
     "description_min_length": "Description must be at least 2 characters long."
   },
