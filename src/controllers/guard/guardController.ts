@@ -590,18 +590,10 @@ async function getGuardById(req: Request, res: Response) {
               in: {
                 year: "$$p.year",
                 weekoffDates: {
-                  $map: {
-                    input: {
-                      $cond: {
-                        if: { $isArray: "$$p.weekoffDates" },
-                        then: "$$p.weekoffDates",
-                        else: [] as unknown as Date[],
-                      },
-                    },
-                    as: "d",
-                    in: {
-                      $dateToString: { format: "%Y-%m-%d", date: "$$d", timezone: "UTC" },
-                    },
+                  $cond: {
+                    if: { $isArray: "$$p.weekoffDates" },
+                    then: "$$p.weekoffDates",
+                    else: [] as unknown as Date[],
                   },
                 },
               },
