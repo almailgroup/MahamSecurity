@@ -203,7 +203,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 }
 
                 const { weekoffDateKeys, ...rest } = values;
-                const weekoffDates = buildWeekoffPayload(weekoffDateKeys, undefined);
+                const weekoffDates = buildWeekoffPayload(
+                    weekoffDateKeys,
+                    undefined,
+                    adminData?.attendanceTimezone
+                );
                 const payload: AddGuardPayload = {
                     ...rest,
                     joinDate:
@@ -782,6 +786,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         value={values.weekoffDateKeys}
                                         onChange={(next) => setFieldValue("weekoffDateKeys", next)}
                                         t={t}
+                                        attendanceTimezone={adminData?.attendanceTimezone}
                                     />
                                 </div>
 

@@ -31,7 +31,12 @@ import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
 import { updateGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
-import { buildWeekoffPayload, flattenWeekoffFromApi } from "@/lib/weekoffDates";
+import {
+    buildWeekoffPayload,
+    flattenWeekoffFromApi,
+    toYearWiseWeekoffPlans,
+    type WeekoffDatesApiInput,
+} from "@/lib/weekoffDates";
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -70,7 +75,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
     const useStore = useAuthStore();
     const { adminData } = useStore();
-    console.log("🚀 ~ file: EditGuard.tsx:34 ~ EditGuard ~ adminData:", adminData);
+    const companyTimezone = adminData?.attendanceTimezone;
 
     /** Convert a date value to a Date object shifted into the company's attendance timezone for display. */
     const toCompanyTimezoneDate = (value: Date | string | null | undefined): Date | undefined => {
@@ -232,7 +237,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             stateId: guardData?.stateId ?? "",
             cityId: guardData?.cityId ?? "",
             weekoffDateKeys: flattenWeekoffFromApi(
-                (guardData as { weekoffDates?: { year: number; weekoffDates: string[] }[] } | undefined)?.weekoffDates
+                (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates,
+                companyTimezone
             ),
         },
         validateOnBlur: false,
@@ -290,8 +296,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     guardDocument: [...uploadedFileObjects],
                     weekoffDates: buildWeekoffPayload(
                         weekoffDateKeys,
-                        (guardData as { weekoffDates?: { year: number; weekoffDates: string[] }[] } | undefined)
-                            ?.weekoffDates
+                        toYearWiseWeekoffPlans(
+                            (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates
+                        ),
+                        companyTimezone
                     ),
                 };
                 await editGuard(payload);
@@ -759,6 +767,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 value={values.weekoffDateKeys}
                                                 onChange={(next) => setFieldValue("weekoffDateKeys", next)}
                                                 t={t}
+                                                attendanceTimezone={companyTimezone}
                                             />
                                         </div>
 
