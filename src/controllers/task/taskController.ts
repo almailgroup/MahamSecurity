@@ -219,6 +219,23 @@ const scheduleImmediateTaskIfNeeded = async (
   }
 };
 
+const guardHasActiveSchedule = async (
+  guardId: string,
+  companyId: any,
+  rangeStart: Date,
+  rangeEnd: Date
+) => {
+  const schedule = await Scheduling.findOne({
+    guardId,
+    companyId,
+    isDeleted: 0,
+    isCancel: 1,
+    fromDate: { $lte: rangeStart },
+    toDate: { $gte: rangeEnd },
+  });
+  return !!schedule;
+};
+
 // Create and update task
 export const createAndUpdateTask = async (req: Request, res: Response) => {
   try {
@@ -272,16 +289,35 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
       const rawStart = startDate?.$date ?? startDate;
       const rawEnd = endDate?.$date ?? endDate;
-      const newStartDate = normalizeJoinDateToStoredInstant(rawStart, companyAttendanceTz);
-      const newEndDate = normalizeCompanyLocalDayEndToStoredInstant(rawEnd, companyAttendanceTz);
+      const newStartDate = rawStart
+        ? normalizeJoinDateToStoredInstant(rawStart, companyAttendanceTz)
+        : task.startDate;
+      const newEndDate = rawEnd
+        ? normalizeCompanyLocalDayEndToStoredInstant(rawEnd, companyAttendanceTz)
+        : task.endDate;
       // Allow endDate update if not in the past (company-local calendar)
       const todayKey = calendarDateKeyInZone(new Date(), attendanceZone);
-      const newEndKey = calendarDateKeyInZone(rawEnd, attendanceZone);
+      const newEndKey = calendarDateKeyInZone(rawEnd || task.endDate, attendanceZone);
       if (newEndKey < todayKey) {
         return prepareErrorResponse(
           req,
           res,
           "task.end_date_cannot_be_past",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      const hasSchedule = await guardHasActiveSchedule(
+        guardId,
+        companyId,
+        newStartDate,
+        newEndDate
+      );
+      if (!hasSchedule) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "task.Guard_schedule_required",
           StatusCodes.BAD_REQUEST
         );
       }
@@ -328,6 +364,20 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         endDate?.$date ?? endDate,
         companyAttendanceTz
       );
+      const hasSchedule = await guardHasActiveSchedule(
+        guardId,
+        companyId,
+        rangeStart,
+        rangeEnd
+      );
+      if (!hasSchedule) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "task.Guard_schedule_required",
+          StatusCodes.BAD_REQUEST
+        );
+      }
       const existingTask = await Task.findOne({
         guardId,
         isDeleted: 0,

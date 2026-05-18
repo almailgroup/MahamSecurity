@@ -944,6 +944,7 @@
     "schedule_document_must_be_array": "شیڈول دستاویز ایک صف ہونی چاہیے۔",
     "scheduleremove_document_must_be_array": "دستاویز کو ہٹانے کا شیڈول ایک صف ہونا ضروری ہے۔",
     "Task_already_exists_for_guard_in_same_timeframe": "اسی ٹائم فریم میں اس ملازم کے لیے ایک کام پہلے سے موجود ہے۔",
+    "Guard_schedule_required": "براہ کرم اس ملازم کے لیے شیڈول شامل کریں اس سے پہلے کہ آپ ٹاسک تفویض کریں۔",
     "description_required": "تفصیل درکار ہے۔",
     "description_min_length": "تفصیل کم از کم 2 حروف کی ہونی چاہیے۔"
   },

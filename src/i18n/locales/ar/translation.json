@@ -945,6 +945,7 @@
     "schedule_document_must_be_array": "مستندات الجدول لازم تكون مصفوفة",
     "scheduleremove_document_must_be_array": "مستندات حذف الجدول لازم تكون مصفوفة",
     "Task_already_exists_for_guard_in_same_timeframe": "في مهمة موجودة لهالموظف بنفس الفترة",
+    "Guard_schedule_required": "يرجى إضافة جدول لهذا الموظف قبل تعيين المهمة.",
     "description_required": "الوصف مطلوب",
     "description_min_length": "الوصف لازم يكون حرفين على الأقل"
   },

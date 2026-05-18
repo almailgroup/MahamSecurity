@@ -924,6 +924,7 @@
     "schedule_document_must_be_array": "Geplantes Dokument muss ein Array sein.",
     "scheduleremove_document_must_be_array": "Zu entfernendes Dokument muss ein Array sein.",
     "Task_already_exists_for_guard_in_same_timeframe": "Für diesen Wachmann existiert bereits eine Aufgabe im gleichen Zeitraum.",
+    "Guard_schedule_required": "Bitte fügen Sie für diesen Mitarbeiter einen Dienstplan hinzu, bevor Sie die Aufgabe zuweisen.",
     "description_required": "Beschreibung ist erforderlich.",
     "description_min_length": "Beschreibung muss mindestens 2 Zeichen lang sein."
   },
