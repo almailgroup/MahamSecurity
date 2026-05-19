@@ -24,6 +24,8 @@ import IconPdf from "@/components/icons/IconPdf";
 import { usePathname, useRouter } from "next/navigation";
 import moment from "moment";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 import FileUploader from "@/components/ui/FileUploader";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -476,6 +478,15 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
+   const todayInCompanyTz = (() => {
+      const ymd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
+      const d = new Date(ymd + "T00:00:00");
+      return isNaN(d.getTime()) ? new Date() : d;
+   })();
+
    return (
       <Dialog open={open} as="div" className="relative z-20 focus:outline-none !top-10" onClose={() => {}}>
          <DialogBackdrop className="fixed inset-0 bg-black/60" />
@@ -547,6 +558,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                        placeholder={t("leave.select_date")}
                                        minDate={leaveFromMinDate}
                                        maxDate={leaveDateWindowMax}
+                                       today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
                                  </div>
@@ -569,6 +581,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                              : leaveFromMinDate
                                        }
                                        maxDate={leaveDateWindowMax}
+                                       today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
                                  </div>

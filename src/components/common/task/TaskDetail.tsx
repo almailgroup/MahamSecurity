@@ -9,10 +9,11 @@ import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
-import moment from "moment";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { convertToEnglishNumerals, convertToArabicNumerals } from "@/utils/numeralUtils";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 type task = {
     _id: string;
@@ -27,6 +28,9 @@ type task = {
 };
 
 const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -133,7 +137,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             header: t("task.start_date"),
             cell: ({ getValue }) => {
                 const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                return formatDateInTimezone(value as string | undefined, companyTimezone);
             },
         },
         {
@@ -141,7 +145,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             header: t("task.end_date"),
             cell: ({ getValue }) => {
                 const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                return formatDateInTimezone(value as string | undefined, companyTimezone);
             },
         },
         {
@@ -226,6 +230,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                                 endDate={endDate}
                                 setStartDate={setStartDate}
                                 setEndDate={setEndDate}
+                                timezone={companyTimezone}
                             />
                         </div>
                     </>

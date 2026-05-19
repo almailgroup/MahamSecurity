@@ -13,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import moment from "moment";
 import LeaveRejectModal from "@/modals/LeaveRejectModal";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { approveRejectLeave, leaveList, LeavePayload, siteLeaveList } from "@/actions/leaveAction";
@@ -22,6 +21,8 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import moment from "moment-timezone";
 
 const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -43,6 +44,17 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const [filterLeaveSite, setFilterLeaveSite] = useState("");
     const companyTimezone = adminData?.attendanceTimezone ?? "";
 
+    /** Convert a picker-selected Date to midnight of that calendar date in the company timezone. */
+    const toTzDate = (date: Date | null): Date | null => {
+        if (!date) return null;
+        const tz = companyTimezone;
+        const ymd = moment(date).tz(tz).format("YYYY-MM-DD");
+        return moment.tz(ymd, "YYYY-MM-DD", tz).toDate();
+    };
+
+    const handleSetStartDate = (date: Date | null) => setStartDate(toTzDate(date));
+    const handleSetEndDate = (date: Date | null) => setEndDate(toTzDate(date));
+
     // Fixed regular leave list query
     const {
         data: listData,
@@ -59,8 +71,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-                startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : undefined, // Convert Arabic numerals to English
-                endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : undefined, // Convert Arabic numerals to English
+                startDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
+                endDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 leaveType: filterLeave,
                 isPermission: true,
                 isAll: true,
@@ -97,8 +109,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-                startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : undefined, // Convert Arabic numerals to English
-                endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : undefined, // Convert Arabic numerals to English
+                startDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
+                endDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 leaveType: filterLeaveSite,
             });
 
@@ -207,32 +219,6 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 header: t("leave.user_name"),
             };
 
-    const companyDateFormatter = useMemo(() => {
-        if (!companyTimezone) return null;
-        try {
-            return new Intl.DateTimeFormat("en-GB", {
-                timeZone: companyTimezone,
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-            });
-        } catch {
-            return null;
-        }
-    }, [companyTimezone]);
-
-    const formatDateByCompanyTimezone = (dateValue?: string) => {
-        if (!dateValue) return "-";
-        const parsed = new Date(dateValue);
-        if (Number.isNaN(parsed.getTime())) {
-            return moment(dateValue).format("DD-MM-YYYY");
-        }
-        if (companyDateFormatter) {
-            return companyDateFormatter.format(parsed).replace(/\//g, "-");
-        }
-        return moment(parsed).format("DD-MM-YYYY");
-    };
-
     const columns: ColumnDef<LeavePayload>[] = [
         {
             accessorKey: "id",
@@ -260,7 +246,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             cell: ({ getValue }) => {
                 const value: any = getValue();
                 const startdate = value?.[0]?.date;
-                return formatDateByCompanyTimezone(startdate);
+                return formatDateInTimezone(startdate, companyTimezone);
             },
         },
         {
@@ -269,7 +255,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             cell: ({ getValue }) => {
                 const value: any = getValue();
                 const endDate = value?.[value?.length - 1]?.date;
-                return formatDateByCompanyTimezone(endDate);
+                return formatDateInTimezone(endDate, companyTimezone);
             },
         },
         {
@@ -486,8 +472,9 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                     noMaxDate={true}
                                     startDate={startDate}
                                     endDate={endDate}
-                                    setStartDate={setStartDate}
-                                    setEndDate={setEndDate}
+                                    setStartDate={handleSetStartDate}
+                                    setEndDate={handleSetEndDate}
+                                    timezone={companyTimezone}
                                 />
                             </div>
                         </div>

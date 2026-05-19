@@ -221,7 +221,8 @@ div:where(.swal2-container) div:where(.swal2-popup) {
 }
 
 .react-datepicker {
-  @apply dark:bg-background dark:text-white dark:border-primary/40
+  @apply dark:bg-background dark:text-white dark:border-primary/40;
+  --datepicker-today-color: transparent;
 }
 .react-datepicker__header{
   @apply dark:bg-primary/40
@@ -247,6 +248,35 @@ div:where(.swal2-container) div:where(.swal2-popup) {
 .react-datepicker__quarter-text--keyboard-selected, 
 .react-datepicker__year-text--keyboard-selected{
   @apply dark:!bg-primary
+}
+
+/* Neutralise the library's browser-clock-based today highlight */
+.react-datepicker__day--today,
+.react-datepicker__day--today:hover,
+[data-theme="dark"] .react-datepicker__day--today,
+.dark .react-datepicker__day--today,
+.react-datepicker__day--today:not(.tz-today),
+.react-datepicker__day--today:not(.tz-today):hover {
+  font-weight: inherit !important;
+  background-color: transparent !important;
+  background: transparent !important;
+  color: inherit !important;
+  border-radius: 50% !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Timezone-correct today highlight */
+.react-datepicker__day.tz-today,
+.react-datepicker__day.tz-today:hover,
+[data-theme="dark"] .react-datepicker__day.tz-today,
+.dark .react-datepicker__day.tz-today {
+  background-color: #216ba5 !important;
+  background: #216ba5 !important;
+  color: #fff !important;
+  border-radius: 50% !important;
+  font-weight: bold !important;
 }
 
 .rdp-root {

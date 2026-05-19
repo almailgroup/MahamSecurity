@@ -118,6 +118,13 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
         });
       }
 
+      case NotificationType.SUPPORT_TICKET_REPLY: {
+        return t("notification.ticketReply", {
+          sender: senderName,
+          subject: notification?.supportTicketDetails?.subject || "",
+        });
+      }
+
       case NotificationType.SUPPORT_TICKET_CLOSED: {
         return t("notification.ticketClosed", {
           sender: senderName,
@@ -140,6 +147,34 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
           guard: appliedForName,
           days: totalDays,
         })}`;
+      }
+
+      case NotificationType.COMPLAIN_ESCALATED: {
+        return t("notification.complainEscalated", {
+          sender: senderName,
+          subject: notification?.complains?.subject || "",
+        });
+      }
+
+      case NotificationType.SELFIE_REMINDER: {
+        return t("notification.selfieReminder", { sender: senderName });
+      }
+
+      case NotificationType.COMPLAIN_REPLY: {
+        return t("notification.complainReply", {
+          sender: senderName,
+          subject: notification?.complains?.subject || "",
+        });
+      }
+
+      case NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE: {
+        const statusCode = notification?.complainStatus || notification?.complains?.status;
+        const statusText = complainStatusMap[statusCode] || "Updated";
+        return t("notification.complainReplyAndStatus", {
+          sender: senderName,
+          subject: notification?.complains?.subject || "",
+          status: statusText,
+        });
       }
 
       default:

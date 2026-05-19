@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { format } from "date-fns";
 import { ar, enUS } from "date-fns/locale";
@@ -14,7 +14,13 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, CalendarDays, X } from "lucide-react";
-import { formatIsoDateDisplay } from "@/lib/weekoffDates";
+import {
+  formatIsoDateDisplay,
+  isWeekoffCalendarDaySelected,
+  normalizeWeekoffDateKey,
+  sortWeekoffDateValues,
+  toWeekoffApiDateString,
+} from "@/lib/weekoffDates";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { cn } from "@/lib/utils";
 
@@ -37,12 +43,13 @@ export type WeekoffDatesFieldProps = {
   value: string[];
   onChange: (next: string[]) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
+  /** Company attendance timezone (e.g. Asia/Kolkata) — API UTC dates are shown in this zone. */
+  attendanceTimezone?: string;
 };
 
-export function WeekoffDatesField({ value, onChange, t }: WeekoffDatesFieldProps) {
+export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: WeekoffDatesFieldProps) {
   const params = useParams() as { lng?: string };
   const lng = params?.lng ?? "en";
-  // date-fns has no Urdu (ur) locale in this version; English month names for ur.
   const locale = lng === "ar" ? ar : enUS;
 
   const monthLabels = useMemo(
@@ -64,28 +71,60 @@ export function WeekoffDatesField({ value, onChange, t }: WeekoffDatesFieldProps
     return labels;
   }, [locale]);
 
-  const selected = useMemo(() => new Set(value), [value]);
   const [open, setOpen] = useState(false);
   const [displayYear, setDisplayYear] = useState(() => new Date().getFullYear());
 
-  const sortedList = useMemo(() => [...value].sort(), [value]);
+  const syncDisplayYearFromValue = useCallback(() => {
+    if (!value.length) return;
+    const years = value
+      .map((v) => normalizeWeekoffDateKey(v, attendanceTimezone))
+      .filter((k): k is string => Boolean(k))
+      .map((k) => parseInt(k.slice(0, 4), 10))
+      .filter((y) => Number.isFinite(y));
+    if (years.length) {
+      setDisplayYear(Math.min(...years));
+    }
+  }, [value, attendanceTimezone]);
 
-  const toggleKey = (key: string) => {
-    const next = new Set(selected);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    const sorted: string[] = [];
-    next.forEach((k) => sorted.push(k));
-    sorted.sort();
-    onChange(sorted);
+  useEffect(() => {
+    if (open) {
+      syncDisplayYearFromValue();
+    }
+  }, [open, syncDisplayYearFromValue]);
+
+  const sortedList = useMemo(
+    () => sortWeekoffDateValues(value, attendanceTimezone),
+    [value, attendanceTimezone]
+  );
+
+  const toggleKey = (calendarKey: string) => {
+    if (isWeekoffCalendarDaySelected(calendarKey, value, attendanceTimezone)) {
+      onChange(
+        sortWeekoffDateValues(
+          value.filter((v) => normalizeWeekoffDateKey(v, attendanceTimezone) !== calendarKey),
+          attendanceTimezone
+        )
+      );
+      return;
+    }
+    onChange(
+      sortWeekoffDateValues(
+        [...value, toWeekoffApiDateString(calendarKey, value, attendanceTimezone)],
+        attendanceTimezone
+      )
+    );
   };
 
   const clearAll = () => onChange([]);
 
   const removeDate = (iso: string) => {
-    const next = value.filter((k) => k !== iso);
-    next.sort();
-    onChange(next);
+    const key = normalizeWeekoffDateKey(iso, attendanceTimezone);
+    onChange(
+      sortWeekoffDateValues(
+        value.filter((v) => v !== iso && normalizeWeekoffDateKey(v, attendanceTimezone) !== key),
+        attendanceTimezone
+      )
+    );
   };
 
   return (
@@ -101,10 +140,7 @@ export function WeekoffDatesField({ value, onChange, t }: WeekoffDatesFieldProps
           "hover:bg-background hover:text-foreground dark:hover:bg-card/60"
         )}
         onClick={() => {
-          const yFromSelection = value.length
-            ? Math.min(...value.map((k) => parseInt(k.slice(0, 4), 10)))
-            : new Date().getFullYear();
-          setDisplayYear(Number.isFinite(yFromSelection) ? yFromSelection : new Date().getFullYear());
+          syncDisplayYearFromValue();
           setOpen(true);
         }}
       >
@@ -137,7 +173,7 @@ export function WeekoffDatesField({ value, onChange, t }: WeekoffDatesFieldProps
                 className={cn("text-foreground", lng !== "ar" && "tabular-nums")}
                 dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
               >
-                {formatIsoDateDisplay(iso, lng)}
+                {formatIsoDateDisplay(iso, lng, attendanceTimezone)}
               </span>
               <button
                 type="button"
@@ -233,7 +269,7 @@ export function WeekoffDatesField({ value, onChange, t }: WeekoffDatesFieldProps
                           dir="ltr"
                           className={cn(
                             "aspect-square max-h-8 rounded-sm text-xs",
-                            selected.has(cell.key)
+                            isWeekoffCalendarDaySelected(cell.key, value, attendanceTimezone)
                               ? "bg-primary font-semibold !text-white hover:bg-primary hover:!text-white"
                               : "text-foreground hover:bg-transparent"
                           )}

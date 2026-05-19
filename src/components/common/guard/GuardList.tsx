@@ -22,6 +22,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 type Guard = {
     _id: string;
@@ -331,7 +332,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             header: t("guard_module.join_date"),
             cell: ({ getValue }) => {
                 const value = getValue();
-                return value ? moment(value as string).format("DD-MM-YYYY") : "-";
+                const timezone = adminData?.attendanceTimezone;
+                return formatDateInTimezone(value as string, timezone, "DD-MM-YYYY");
             },
         },
         {

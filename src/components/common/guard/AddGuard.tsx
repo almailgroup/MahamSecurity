@@ -34,6 +34,8 @@ import { buildWeekoffPayload } from "@/lib/weekoffDates";
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import FileUploader from "@/components/ui/FileUploader";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -73,6 +75,14 @@ const getAdultMaxBirthDate = () => {
 };
 
 const AddGuard = ({ t }: { t: (key: string) => string }) => {
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone;
+    const todayInCompanyTz = (() => {
+        const ymd = formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD");
+        const d = new Date(ymd + "T00:00:00");
+        return isNaN(d.getTime()) ? new Date() : d;
+    })();
     const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
@@ -193,7 +203,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 }
 
                 const { weekoffDateKeys, ...rest } = values;
-                const weekoffDates = buildWeekoffPayload(weekoffDateKeys, undefined);
+                const weekoffDates = buildWeekoffPayload(
+                    weekoffDateKeys,
+                    undefined,
+                    adminData?.attendanceTimezone
+                );
                 const payload: AddGuardPayload = {
                     ...rest,
                     joinDate:
@@ -221,7 +235,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
                 } else {
-                    toast.success("Guard added successfully.");
+                    toast.success(data.message||"Guard added successfully.");
                     router.push(`list`);
                     queryClient.invalidateQueries(["GuardList"]);
                 }
@@ -624,6 +638,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         onDateChange={handleFromDateChange}
                                         placeholder={t("date_time_picker.placeholder")}
                                         maxDate={getAdultMaxBirthDate()}
+                                        today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="dateOfBirth" component="div" className="text-red-500 text-sm mt-1" />
                                 </div>
@@ -760,6 +775,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         // disabled={shouldDisableFields}
                                         minDate={GUARD_JOIN_DATE_MIN}
                                         maxDate={getGuardJoinDateMax()}
+                                        today={todayInCompanyTz}
                                     />
 
                                     <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
@@ -770,6 +786,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         value={values.weekoffDateKeys}
                                         onChange={(next) => setFieldValue("weekoffDateKeys", next)}
                                         t={t}
+                                        attendanceTimezone={adminData?.attendanceTimezone}
                                     />
                                 </div>
 

@@ -23,6 +23,7 @@ import ComplainHistoryModal from "@/modals/ComplainHistoryModal";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 type ComplainListProps = {
     t: TranslationFunction;
@@ -50,6 +51,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    const companyTimezone = adminData?.attendanceTimezone;
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList"], []),
@@ -311,6 +313,14 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
             },
         },
         {
+            accessorKey: "createdAt",
+            header: t("ticket.created_at"),
+            cell: ({ getValue }) => {
+                const value = getValue() as string | undefined;
+                return formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A");
+            },
+        },
+        {
             accessorKey: "status",
             header: t("general_module.status"),
             cell: ({ row }) => {
@@ -323,9 +333,10 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 };
                 const statusInfo: any = statusMap[data?.status] || { label: t("complain.unknown"), variant: "light" };
                 const canChangeStatus =
-                    [UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                        permissions.includes("complaint_reply"));
+                    data?.status !== 3 &&
+                    ([UserType.COMPANY].includes(adminData.userType) ||
+                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                            permissions.includes("complaint_reply")));
                 return (
                     <div>
                         {canChangeStatus ? (

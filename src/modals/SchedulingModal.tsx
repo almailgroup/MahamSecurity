@@ -25,6 +25,8 @@ import { getGuardList } from "@/actions/authAction";
 // import { MultiSelect } from "@/components/ui/multi-select";
 import moment from "moment";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 
 const todayDate = new Date().toISOString().split("T")[0];
 
@@ -54,11 +56,43 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    const [selectedSiteId, setSelectedSiteId] = useState<string>("");
    // Add state to track if form has been initialized
    const [formInitialized, setFormInitialized] = useState(false);
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
+
+   /**
+    * Parse a YYYY-MM-DD string directly into a Date object (in local browser time).
+    * No timezone conversion—treats the string as-is in local time.
+    */
+   const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
+      if (!dateString) return undefined;
+      const [year, month, day] = dateString.split("-").map(Number);
+      if (!year || !month || !day) return undefined;
+      const date = new Date(year, month - 1, day);
+      return isNaN(date.getTime()) ? undefined : date;
+   };
+
+   /**
+    * Convert a Date from the picker (in browser local time) to YYYY-MM-DD string.
+    * Do NOT apply timezone conversion here—the picker already shows the correct local date.
+    */
+   const dateToYYYYMMDD = (date: Date): string => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+   };
+
+   const todayInCompanyTz = (() => {
+      const ymd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
+      const d = new Date(ymd + "T00:00:00");
+      return isNaN(d.getTime()) ? new Date() : d;
+   })();
 
    // Check if fields should be disabled (when editing and fromDate is less than current date)
    const shouldDisableFields = useMemo(() => {
       if (!editData?.fromDate) return false;
-      const fromDate = moment(editData.fromDate).format("YYYY-MM-DD");
+      const fromDate = formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD");
       return fromDate < todayDate;
    }, [editData?.fromDate]);
 
@@ -184,8 +218,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
          guardId: editData?.guard?._id ?? "",
          siteId: editData?.site?._id ?? "",
          shiftId: editData?.shift?._id ?? "",
-         fromDate: editData?.fromDate ? moment(editData.fromDate).format("YYYY-MM-DD") : "",
-         toDate: editData?.toDate ? moment(editData.toDate).format("YYYY-MM-DD") : "",
+         fromDate: editData?.fromDate ? formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD") : formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD"),
+         toDate: editData?.toDate ? formatDateInTimezone(editData.toDate, companyTimezone, "YYYY-MM-DD") : "",
          instructions: Array.isArray(editData?.instructions)
             ? editData.instructions.map((instruction: any) =>
                typeof instruction === "string" ? instruction : instruction._id
@@ -250,7 +284,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    // Helper functions to handle date changes - Fixed to properly handle cleared dates
    const handleFromDateChange = (date: Date | undefined) => {
       // Fix: Handle undefined/cleared dates properly
-      const dateString = date ? moment(date).format("YYYY-MM-DD") : "";
+      const dateString = date ? dateToYYYYMMDD(date) : "";
       setFieldValue("fromDate", dateString);
       setFieldError("fromDate", ""); // Clear error when date is selected or cleared
 
@@ -269,12 +303,13 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
    const handleToDateChange = (date: Date | undefined) => {
       // Fix: Handle undefined/cleared dates properly
-      const dateString = date ? moment(date).format("YYYY-MM-DD") : "";
+      const dateString = date ? dateToYYYYMMDD(date) : "";
       setFieldValue("toDate", dateString);
       setFieldError("toDate", ""); // Clear error when date is selected or cleared
    };
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
+   console.log({values})
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -439,11 +474,11 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                        <span className="text-red-600">*</span>
                                     </label>
                                     <SingleDatePicker
-                                       date={values.fromDate ? moment(values.fromDate).format("DD-MM-YYYY") : undefined}
+                                       date={values.fromDate}
                                        onDateChange={handleFromDateChange}
                                        placeholder={t("date_time_picker.placeholder")}
                                        disabled={shouldDisableFields}
-                                       minDate={new Date(todayDate)}
+                                       today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
                                  </div>
@@ -454,15 +489,16 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                        <span className="text-red-600">*</span>
                                     </label>
                                     <SingleDatePicker
-                                       date={values.toDate ? moment(values.toDate).format("DD-MM-YYYY") : undefined}
+                                       date={values.toDate}
                                        onDateChange={handleToDateChange}
                                        placeholder={t("date_time_picker.placeholder")}
                                        // disabled={shouldDisableFields}
                                        minDate={
                                           values.fromDate
-                                             ? new Date(convertArabicToEnglishNumbers(values.fromDate))
-                                             : new Date(todayDate)
+                                             ? parseLocalYYYYMMDD(values.fromDate)
+                                             : undefined
                                        }
+                                       today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
                                  </div>

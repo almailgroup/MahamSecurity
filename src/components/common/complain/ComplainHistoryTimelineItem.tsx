@@ -1,5 +1,6 @@
 import { ComplainHistoryAction, type ComplainHistoryEntry } from "./complainHistoryTypes";
-import { format } from "date-fns";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 type Props = {
    entry: ComplainHistoryEntry;
@@ -85,13 +86,11 @@ const buildSentence = (
 };
 
 const ComplainHistoryTimelineItem = ({ entry, isLast, t, getStatusLabel, getActionLabel }: Props) => {
-   const formattedTime = (() => {
-      try {
-         return format(new Date(entry.createdAt), "dd MMM yyyy, hh:mm a");
-      } catch {
-         return entry.createdAt;
-      }
-   })();
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
+
+   const formattedTime = formatDateInTimezone(entry.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A");
 
    const sentence = buildSentence(entry, t, getStatusLabel);
    const actorName = entry.actionBy?.name ?? t("complain.history_placeholder");

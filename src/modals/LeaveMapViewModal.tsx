@@ -5,6 +5,8 @@ import { X } from "lucide-react";
 import moment from "moment";
 import { GoogleMap, Marker, useJsApiLoader } from "@react-google-maps/api";
 import type { Libraries } from "@react-google-maps/api/dist/utils/make-load-script-url";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 interface Attendance {
    _id: string;
@@ -131,6 +133,9 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
       libraries,
    });
 
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
    const [selectedLocation, setSelectedLocation] = useState<LocationEntry | null>(null);
    const [allLocations, setAllLocations] = useState<LocationEntry[]>([]);
    const [map, setMap] = useState<google.maps.Map | null>(null);
@@ -144,7 +149,7 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
             locations.push({
                id: `checkin-${attendance?._id}`,
                type: "checkin",
-               time: moment(attendance?.checkIn).format("hh:mm A"),
+               time: formatDateInTimezone(attendance?.checkIn, companyTimezone, "hh:mm A"),
                address: attendance?.checkInLocation?.address?.fullAddress,
                latLng: coordinatesPairToLatLng(raw),
                attendanceId: attendance?._id,
@@ -161,7 +166,7 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
             locations.push({
                id: `checkout-${attendance?._id}`,
                type: "checkout",
-               time: moment(attendance?.checkOut).format("hh:mm A"),
+               time: formatDateInTimezone(attendance?.checkOut, companyTimezone, "hh:mm A"),
                address: attendance?.checkOutLocation?.address?.fullAddress,
                latLng: coordinatesPairToLatLng(rawOut),
                attendanceId: attendance?._id,
@@ -176,7 +181,7 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
    }, [attendances]);
 
    const formatDate = (dateString: string) => {
-      return moment(dateString).format("DD MMM YYYY");
+      return formatDateInTimezone(dateString, companyTimezone, "DD MMM YYYY");
    };
 
    const handleLocationSelect = useCallback(

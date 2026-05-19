@@ -31,7 +31,12 @@ import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
 import { updateGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
-import { buildWeekoffPayload, flattenWeekoffFromApi } from "@/lib/weekoffDates";
+import {
+    buildWeekoffPayload,
+    flattenWeekoffFromApi,
+    toYearWiseWeekoffPlans,
+    type WeekoffDatesApiInput,
+} from "@/lib/weekoffDates";
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -41,6 +46,8 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 const todayDate = new Date().toISOString().split("T")[0];
 
@@ -66,14 +73,27 @@ const getAdultMaxBirthDate = () => {
 
 const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone;
+
+    /** Convert a date value to a Date object shifted into the company's attendance timezone for display. */
+    const toCompanyTimezoneDate = (value: Date | string | null | undefined): Date | undefined => {
+        if (!value) return undefined;
+        const tz = adminData?.attendanceTimezone;
+        const formatted = formatDateInTimezone(value, tz, "YYYY-MM-DD");
+        if (!formatted || formatted === "-") return undefined;
+        const parsed = new Date(formatted + "T00:00:00");
+        return isNaN(parsed.getTime()) ? undefined : parsed;
+    };
+
+    const todayInCompanyTz = toCompanyTimezoneDate(new Date()) ?? new Date();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
     const [countryId, setCountryId] = useState<any>();
     const [stateId, setStateId] = useState<any>();
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
-    const [currentPage, setCurrentPage] = useState(1);
-    const [limit, setLimit] = useState(10);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
     const updateGuardSchema = updateGuardValidationSchema(t);
@@ -197,6 +217,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             name: guardData?.name ?? "",
             email: guardData?.email ?? "",
             mobile: guardData?.mobile ?? "",
+            guardNumber: guardData?.guard?.guardNumber ?? "",
             gender: guardData?.guard?.gender ?? "",
             dateOfBirth: guardData?.guard?.dateOfBirth ? new Date(guardData.guard.dateOfBirth) : null,
             height: guardData?.guard?.height ?? "",
@@ -216,7 +237,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             stateId: guardData?.stateId ?? "",
             cityId: guardData?.cityId ?? "",
             weekoffDateKeys: flattenWeekoffFromApi(
-                (guardData as { weekoffDates?: { year: number; weekoffDates: string[] }[] } | undefined)?.weekoffDates
+                (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates,
+                companyTimezone
             ),
         },
         validateOnBlur: false,
@@ -260,6 +282,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const payload: UpdateGuardPayload = {
                     ...restValues,
+                    guardNumber:
+                        typeof values.guardNumber === "string" && values.guardNumber.trim().length > 0
+                            ? values.guardNumber.trim()
+                            : undefined,
                     joinDate:
                         values.joinDate instanceof Date
                             ? formatDateAsYmd(values.joinDate)
@@ -270,8 +296,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     guardDocument: [...uploadedFileObjects],
                     weekoffDates: buildWeekoffPayload(
                         weekoffDateKeys,
-                        (guardData as { weekoffDates?: { year: number; weekoffDates: string[] }[] } | undefined)
-                            ?.weekoffDates
+                        toYearWiseWeekoffPlans(
+                            (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates
+                        ),
+                        companyTimezone
                     ),
                 };
                 await editGuard(payload);
@@ -294,7 +322,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
                 } else {
-                    toast.success("Guard updated successfully.");
+                    toast.success(data.message ||"Guard updated successfully.");
                     router.push(`list`);
                     queryClient.invalidateQueries(["GuardList"]);
                 }
@@ -312,9 +340,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         isLoading: isGuardTypeLoading,
         refetch,
     } = useQuery(
-        ["guardTypeList", currentPage, limit],
+        ["guardTypeList"],
         async () => {
-            const response = await getGuardTypeList({ page: currentPage, limit, isPermission: true });
+            const response = await getGuardTypeList({ page: 1, limit: 500, isPermission: true });
             if (response?.status == 2) {
                 handleApiError(response);
             }
@@ -323,15 +351,18 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         {
             enabled: true,
             refetchOnWindowFocus: false,
-            keepPreviousData: true,
         }
     );
 
     useEffect(() => {
-        if (guardTypeData?.length > 0 && !values.guardType) {
-            setFieldValue("guardType", guardTypeData[0]._id);
+        if (!values.guardType) {
+            if (guardData?.guardType?._id) {
+                setFieldValue("guardType", guardData.guardType._id);
+            } else if (guardTypeData?.data?.length > 0) {
+                setFieldValue("guardType", guardTypeData.data[0]._id);
+            }
         }
-    }, [guardTypeData, values.guardType, setFieldValue]);
+    }, [guardData?.guardType?._id, guardTypeData?.data, values.guardType, setFieldValue]);
 
     useEffect(() => {
         if (guardData?.guardDocuments && guardData.guardDocuments.length > 0) {
@@ -563,6 +594,23 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
+                                        <div className="col-span-2">
+                                            <label htmlFor="guardNumber" className="block text-sm font-medium">
+                                                {t("guard_module.guard_number")}
+                                            </label>
+                                            <Input
+                                                id="guardNumber"
+                                                type="text"
+                                                placeholder={t("guard_module.guard_number_placeholder")}
+                                                {...getFieldProps("guardNumber")}
+                                            />
+                                            <ErrorMessage
+                                                name="guardNumber"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-md"
+                                            />
+                                        </div>
+
                                         {/* Mobile */}
                                         <div>
                                             <label htmlFor="number" className="block text-sm font-medium">
@@ -615,10 +663,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <AdvanceDatePicker
-                                                date={values.dateOfBirth || undefined}
+                                                date={toCompanyTimezoneDate(values.dateOfBirth) || undefined}
                                                 onDateChange={handleFromDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
                                                 maxDate={getAdultMaxBirthDate()}
+                                                today={todayInCompanyTz}
                                             />
                                             <ErrorMessage
                                                 name="dateOfBirth"
@@ -667,12 +716,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 onValueChange={(value) => setFieldValue("guardType", value)}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
-                                                    <SelectValue placeholder={t("guard_module.select_guard_type")}>
-                                                        {Array.isArray(guardTypeData)
-                                                            ? guardTypeData.find((g: any) => g._id === values.guardType)?.title
-                                                            : t("guard_module.select_guard_type")}
-                                                    </SelectValue>
-                                                </SelectTrigger>
+                                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                                            </SelectTrigger>
 
                                                 <SelectContent>
                                                     <SelectGroup>
@@ -682,12 +727,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                             <SelectItem value="loading">{t("common.loading")}</SelectItem>
                                                         )}
 
-                                                        {Array.isArray(guardTypeData) &&
-                                                            guardTypeData.map((pkg: any) => (
+                                                        {Array.isArray(guardTypeData?.data) &&
+                                                            guardTypeData.data.map((pkg: any) => (
                                                                 <SelectItem key={pkg._id} value={pkg._id}>
                                                                     {pkg.title}
                                                                 </SelectItem>
                                                             ))}
+
+                                                        {guardData?.guardType &&
+                                                            !guardTypeData?.data?.find((g: any) => g._id === guardData.guardType._id) && (
+                                                                <SelectItem key={guardData.guardType._id} value={guardData.guardType._id}>
+                                                                    {guardData.guardType.title}
+                                                                </SelectItem>
+                                                            )}
                                                     </SelectGroup>
                                                 </SelectContent>
                                             </Select>
@@ -698,15 +750,15 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 {t("guard_module.join_date")}
                                             </label>
                                             <AdvanceDatePicker
-                                                date={values.joinDate || undefined}
+                                                date={toCompanyTimezoneDate(values.joinDate) || undefined}
                                                 onDateChange={handleJoinDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
                                                 // disabled={shouldDisableFields}
                                                 minDate={GUARD_JOIN_DATE_MIN}
                                                 maxDate={getGuardJoinDateMax()}
                                                 disabled={true}
+                                                today={todayInCompanyTz}
                                             />
-
                                             <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
                                         </div>
 
@@ -715,6 +767,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 value={values.weekoffDateKeys}
                                                 onChange={(next) => setFieldValue("weekoffDateKeys", next)}
                                                 t={t}
+                                                attendanceTimezone={companyTimezone}
                                             />
                                         </div>
 

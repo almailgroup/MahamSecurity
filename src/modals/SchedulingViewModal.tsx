@@ -6,6 +6,8 @@ import { X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { SchedulingPayload } from "@/actions/schedulingAction";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 interface Props {
    open: boolean;
@@ -15,6 +17,9 @@ interface Props {
 }
 
 const SchedulingViewModal: FC<Props> = ({ open, close, editData, t }) => {
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
    const start = editData?.shift?.startTime;
    const end = editData?.shift?.endTime;
    const formattedStart = moment(start, "HH:mm").format("hh:mm A");
@@ -79,14 +84,14 @@ const SchedulingViewModal: FC<Props> = ({ open, close, editData, t }) => {
                         <div className="flex">
                            <div className="text-sm font-medium w-1/2 text-muted">{t("scheduling.from_date")}</div>
                            <div className="w-1/2">
-                              {editData?.fromDate ? moment(editData?.fromDate).format("DD-MM-YYYY") : "-"}
+                              {formatDateInTimezone(editData?.fromDate, companyTimezone)}
                            </div>
                         </div>
 
                         <div className="flex">
                            <div className="text-sm font-medium w-1/2 text-muted">{t("scheduling.to_date")}</div>
                            <div className="w-1/2">
-                              {editData?.toDate ? moment(editData?.toDate).format("DD-MM-YYYY") : "-"}
+                              {formatDateInTimezone(editData?.toDate, companyTimezone)}
                            </div>
                         </div>
                      </div>

@@ -29,6 +29,7 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -49,31 +50,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
 
-    const companyDateFormatter = useMemo(() => {
-        if (!companyTimezone) return null;
-        try {
-            return new Intl.DateTimeFormat("en-GB", {
-                timeZone: companyTimezone,
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-            });
-        } catch {
-            return null;
-        }
-    }, [companyTimezone]);
 
-    const formatDateByCompanyTimezone = (dateValue?: string) => {
-        if (!dateValue) return "-";
-        const parsed = new Date(dateValue);
-        if (Number.isNaN(parsed.getTime())) {
-            return moment(dateValue).format("DD-MM-YYYY");
-        }
-        if (companyDateFormatter) {
-            return companyDateFormatter.format(parsed).replace(/\//g, "-");
-        }
-        return moment(parsed).format("DD-MM-YYYY");
-    };
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList"], []),
@@ -372,7 +349,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             header: t("scheduling.from_date"),
             cell: ({ getValue }) => {
                 const value = getValue() as string | undefined;
-                return formatDateByCompanyTimezone(value);
+                return formatDateInTimezone(value, companyTimezone);
             },
         },
         {
@@ -380,7 +357,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             header: t("scheduling.to_date"),
             cell: ({ getValue }) => {
                 const value = getValue() as string | undefined;
-                return formatDateByCompanyTimezone(value);
+                return formatDateInTimezone(value, companyTimezone);
             },
         },
         {
@@ -607,6 +584,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                 endDate={endDate}
                                 setStartDate={setStartDate}
                                 setEndDate={setEndDate}
+                                timezone={companyTimezone}
                             />
                         </div>
                     </div>

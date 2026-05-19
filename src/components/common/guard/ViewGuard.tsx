@@ -14,11 +14,15 @@ import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight, EyeIcon } f
 import ImagePreviewModal from "../ImagePreviewModal";
 import moment from "moment";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: string }) => {
     const { navigateTo } = useAppNavigation();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
     const companyId = searchParams.get("companyId");
@@ -149,6 +153,11 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             value={guardData?.email}
                                                         />
                                                         <FormField
+                                                            icon={Users}
+                                                            label={t("guard_module.guard_number")}
+                                                            value={guardData?.guard?.guardNumber}
+                                                        />
+                                                        <FormField
                                                             icon={Phone}
                                                             label={t("guard_module.mobile")}
                                                             value={guardData?.mobile}
@@ -161,20 +170,20 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                         <FormField
                                                             icon={Calendar}
                                                             label={t("guard_module.date_of_birth")}
-                                                            value={
-                                                                guardData?.guard?.dateOfBirth
-                                                                    ? moment(guardData?.guard?.dateOfBirth).format("DD/MM/YYYY")
-                                                                    : ""
-                                                            }
+                                                            value={formatDateInTimezone(
+                                                                guardData?.guard?.dateOfBirth,
+                                                                adminData?.attendanceTimezone,
+                                                                "DD/MM/YYYY"
+                                                            )}
                                                         />
                                                         <FormField
                                                             icon={Calendar}
                                                             label={t("guard_module.join_date")}
-                                                            value={
-                                                                guardData?.guard?.joinDate
-                                                                    ? moment(guardData?.guard?.joinDate).format("DD/MM/YYYY")
-                                                                    : ""
-                                                            }
+                                                            value={formatDateInTimezone(
+                                                                guardData?.guard?.joinDate,
+                                                                adminData?.attendanceTimezone,
+                                                                "DD/MM/YYYY"
+                                                            )}
                                                         />
                                                     </div>
                                                 </div>

@@ -24,8 +24,9 @@ import { taskAddValidationSchema } from "@/validation/validations";
 import "react-quill/dist/quill.snow.css";
 import { getGuardList } from "@/actions/authAction";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
-import moment from "moment";
 import Image from "next/image";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
@@ -59,6 +60,27 @@ interface Props {
 const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
+
+   /**
+    * Parse a YYYY-MM-DD string directly into a Date object (in local browser time).
+    * No timezone conversion—treats the string as-is in local time.
+    */
+   const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
+      if (!dateString) return undefined;
+      const [year, month, day] = dateString.split("-").map(Number);
+      if (!year || !month || !day) return undefined;
+      const date = new Date(year, month - 1, day);
+      return isNaN(date.getTime()) ? undefined : date;
+   };
+
+   const todayInCompanyTz = (() => {
+      const ymd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
+      const d = new Date(ymd + "T00:00:00");
+      return isNaN(d.getTime()) ? new Date() : d;
+   })();
    const [searchText, setSearchText] = useState("");
    const [currentPage, setCurrentPage] = useState(1);
    const [limit, setLimit] = useState(10);
@@ -69,7 +91,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
 
-   const schemaAdd = taskAddValidationSchema(t);
+   const schemaAdd = taskAddValidationSchema(t, companyTimezone);
    const schema = schemaAdd;
 
    const isViewMode = viewMode;
@@ -94,9 +116,9 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       initialValues: {
          taskId: editData?._id ?? "",
          guardId: editData?.guard?._id ?? "",
-         startDate: editData?.startDate ?? "",
+         startDate: editData?.startDate ? formatDateInTimezone(editData.startDate, companyTimezone, "YYYY-MM-DD") : "",
          note: editData?.note ?? "",
-         endDate: editData?.endDate ?? "",
+         endDate: editData?.endDate ? formatDateInTimezone(editData.endDate, companyTimezone, "YYYY-MM-DD") : "",
          type: editData?.type ? editData.type.toString() : "2",
          description: editData?.task?.description ?? "",
          scheduledTaskDocuments: editData?.scheduledTaskDocuments ?? [],
@@ -173,16 +195,27 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       }
    }, [editData]);
 
+   /**
+    * Convert a Date from the picker (in browser local time) to YYYY-MM-DD string.
+    * Do NOT apply timezone conversion here—the picker already shows the correct local date.
+    */
+   const dateToYYYYMMDD = (date: Date): string => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+   };
+
    const handleStartDateChange = (date: Date | undefined) => {
       if (isViewMode) return;
-      const dateString = date ? moment(date).format("YYYY-MM-DD") : "";
+      const dateString = date ? dateToYYYYMMDD(date) : "";
       setFieldValue("startDate", dateString);
       setFieldError("startDate", "");
    };
 
    const handleEndDateChange = (date: Date | undefined) => {
       if (isViewMode) return;
-      const dateString = date ? moment(date).format("YYYY-MM-DD") : "";
+      const dateString = date ? dateToYYYYMMDD(date) : "";
       setFieldValue("endDate", dateString);
       setFieldError("endDate", "");
    };
@@ -285,7 +318,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                           {t("task.startDate")}
                                        </label>
                                        <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
-                                          {values.startDate ? moment(values.startDate).format("DD/MM/YYYY") : "-"}
+                                          {values.startDate || "-"}
                                        </div>
                                     </div>
                                     <div>
@@ -293,7 +326,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                           {t("task.endDate")}
                                        </label>
                                        <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
-                                          {values.endDate ? moment(values.endDate).format("DD/MM/YYYY") : "-"}
+                                          {values.endDate || "-"}
                                        </div>
                                     </div>
                                  </div>
@@ -426,19 +459,16 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        <label className="block text-sm font-medium mb-1">{t("task.startDate")}</label>
                                        {isViewMode ? (
                                           <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                                             {values.startDate ? moment(values.startDate).format("DD/MM/YYYY") : "-"}
+                                             {values.startDate || "-"}
                                           </div>
                                        ) : (
                                           <>
                                              <AdvanceDatePicker
-                                                date={values.startDate || undefined}
+                                                date={parseLocalYYYYMMDD(values.startDate)}
                                                 onDateChange={handleStartDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
-                                                minDate={
-                                                   new Date(
-                                                      new Date(todayDate).setDate(new Date(todayDate).getDate() + 1)
-                                                   )
-                                                }
+                                                minDate={todayInCompanyTz}
+                                                today={todayInCompanyTz}
                                                 disabled={isFieldDisabled("startDate")}
                                              />
                                              <ErrorMessage
@@ -453,27 +483,16 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        <label className="block text-sm font-medium mb-1">{t("task.endDate")}</label>
                                        {isViewMode ? (
                                           <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                                             {values.endDate ? moment(values.endDate).format("DD/MM/YYYY") : "-"}
+                                             {values.endDate || "-"}
                                           </div>
                                        ) : (
                                           <>
                                              <AdvanceDatePicker
-                                                date={values.endDate || undefined}
+                                                date={parseLocalYYYYMMDD(values.endDate)}
                                                 onDateChange={handleEndDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
-                                                minDate={
-                                                   values.startDate
-                                                      ? new Date(
-                                                         new Date(values.startDate).setDate(
-                                                            new Date(values.startDate).getDate() + 1
-                                                         )
-                                                      )
-                                                      : new Date(
-                                                         new Date(todayDate).setDate(
-                                                            new Date(todayDate).getDate() + 1
-                                                         )
-                                                      )
-                                                }
+                                                minDate={parseLocalYYYYMMDD(values.startDate) ?? todayInCompanyTz}
+                                                today={todayInCompanyTz}
                                                 disabled={isEndDateDisabled("endDate")}
                                              />
                                              <ErrorMessage

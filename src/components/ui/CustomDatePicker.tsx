@@ -25,6 +25,8 @@ type SingleDatePickerProps = {
    minDate?: Date;
    maxDate?: Date;
    disabledFuture?: boolean;
+   /** Override "today" date for timezone-correct highlighting */
+   today?: Date;
 };
 
 export function SingleDatePicker({
@@ -35,6 +37,7 @@ export function SingleDatePicker({
    minDate,
    maxDate,
    disabledFuture = false,
+   today,
 }: SingleDatePickerProps) {
    const params = useParams() as { lng: string; webUser: string };
    const { lng, webUser } = params;
@@ -58,16 +61,24 @@ export function SingleDatePicker({
 
    // Convert formatted string to Date object for internal use
    const dateObject = useMemo(() => {
-      return date ? moment(date, "DD-MM-YYYY").toDate() : undefined;
+      if (!date) return undefined;
+      const strictDdMmYyyy = moment(date, "DD-MM-YYYY", true);
+      if (strictDdMmYyyy.isValid()) return strictDdMmYyyy.toDate();
+
+      const strictYyyyMmDd = moment(date, "YYYY-MM-DD", true);
+      if (strictYyyyMmDd.isValid()) return strictYyyyMmDd.toDate();
+
+      const fallback = moment(date);
+      return fallback.isValid() ? fallback.toDate() : undefined;
    }, [date]);
 
    useEffect(() => {
       if (date) {
-         // Use the formatted string directly if it matches DD-MM-YYYY format
          if (moment(date, "DD-MM-YYYY", true).isValid()) {
             setInputValue(date.replace(/-/g, "/")); // Convert DD-MM-YYYY to DD/MM/YYYY for display
+         } else if (moment(date, "YYYY-MM-DD", true).isValid()) {
+            setInputValue(format(moment(date, "YYYY-MM-DD").toDate(), "dd/MM/yyyy"));
          } else {
-            // Fallback: try to parse and format
             const parsedDate = moment(date).toDate();
             if (isValid(parsedDate)) {
                setInputValue(format(parsedDate, "dd/MM/yyyy"));
@@ -335,6 +346,7 @@ export function SingleDatePicker({
                         <DayPicker
                            mode="single"
                            selected={dateObject}
+                           today={today}
                            onSelect={(newDate) => {
                               if (newDate) {
                                  // Fix: Ensure we preserve the exact date without timezone issues
@@ -363,8 +375,11 @@ export function SingleDatePicker({
                               },
                            }}
                            modifiersClassNames={{
-                              selected: "bg-teal-500 rounded text-white hover:bg-teal-600",
-                              today: "bg-purple-300 rounded",
+                              selected: "!bg-primary rounded-full text-white hover:!bg-primary/80",
+                              today: "rounded-full font-bold",
+                           }}
+                           modifiersStyles={{
+                              today: { color: "var(--color-primary, #216ba5)", backgroundColor: "rgba(33,107,165,0.15)" },
                            }}
                            classNames={classNames}
                            weekStartsOn={isRTL ? 6 : 1} // Start week on Sunday for Arabic, Monday for others

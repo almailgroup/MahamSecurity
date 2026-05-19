@@ -74,7 +74,7 @@ const SiteTable = ({ t, tableClass, lng }: SiteTableProps) => {
             cell: ({ row }) => {
                 const data: any = row.original;
                 return (
-                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"} className="capitalize">
                         {data?.isActive === 1 ? t("common.active") : t("common.inactive")}
                     </Badge>
                 );

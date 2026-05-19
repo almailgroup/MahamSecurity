@@ -33,6 +33,7 @@ import LeaveRejectedModal from "./LeaveRejectModal";
 import { buckLeaveUpdateValidationSchema } from "@/validation/validations";
 import { SearchInput } from "@/components/ui/search-input";
 import { formatYear } from "@/utils/numeralUtils";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 interface BonusModalProps {
    isOpen: boolean;
@@ -52,6 +53,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
    const [btnLoading, setBtnLoading] = useState(false);
    const useStore = useAuthStore();
    const { adminData } = useStore();
+   const companyTimezone = adminData?.attendanceTimezone;
    const [openModal, setOpenModal] = useState(false);
    const [editData, setEditData] = useState<LeavePayload | null>(null);
    const [actionType, setActionType] = useState<"approve" | "reject" | null>(null);
@@ -564,21 +566,12 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
 
                                                                <TD>
                                                                   {/* Start Date */}
-                                                                  {guard.leaveDate?.[0]?.date
-                                                                     ? moment(guard.leaveDate[0].date).format(
-                                                                        "DD-MM-YYYY"
-                                                                     )
-                                                                     : "-"}
+                                                                  {formatDateInTimezone(guard.leaveDate?.[0]?.date, companyTimezone)}
                                                                </TD>
 
                                                                <TD>
                                                                   {/* End Date */}
-                                                                  {guard.leaveDate?.[guard.leaveDate.length - 1]?.date
-                                                                     ? moment(
-                                                                        guard.leaveDate[guard.leaveDate.length - 1]
-                                                                           .date
-                                                                     ).format("DD-MM-YYYY")
-                                                                     : "-"}
+                                                                  {formatDateInTimezone(guard.leaveDate?.[guard.leaveDate.length - 1]?.date, companyTimezone)}
                                                                </TD>
 
                                                                <TD>
