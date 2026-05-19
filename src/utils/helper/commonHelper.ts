@@ -1,8 +1,11 @@
+import crypto from "crypto";
 import phone from "phone";
 import { Guard } from "../../models/guardModel";
-import moment from "moment";
-import { UserType } from "../enum";
-import { User } from "../../models/userModel";
+
+const GUARD_NUMBER_PREFIX = "EMP";
+const GUARD_NUMBER_DIGIT_LENGTH = 6;
+const GUARD_NUMBER_MAX_VALUE = 10 ** GUARD_NUMBER_DIGIT_LENGTH;
+const GUARD_NUMBER_GENERATION_MAX_ATTEMPTS = 25;
 
 // export function checkValidPhoneNumber(phoneNum: string) {
 //   const phoneCheck = phone(phoneNum);
@@ -63,22 +66,20 @@ export const calculateTax = (amount: number, taxSlabs: any[]): number => {
   return Math.round(totalTax * 100) / 100; // Round to 2 decimal places
 };
 
-export const generateUniqueNumber = async (companyId: string): Promise<string> => {
-  const prefix = "GRD";
-  const currentYear = moment().format("YYYY");
+const formatRandomGuardNumber = (): string => {
+  const randomDigits = crypto.randomInt(0, GUARD_NUMBER_MAX_VALUE);
+  return `${GUARD_NUMBER_PREFIX}${String(randomDigits).padStart(GUARD_NUMBER_DIGIT_LENGTH, "0")}`;
+};
 
-  const guard = await User.findOne({ companyId: companyId, userType: UserType.GUARD }).sort({ createdAt: -1 });
-
-  // Find the last guard of this company
-  const lastEntry = await Guard.findOne({ user: guard?._id }).sort({ createdAt: -1 }).lean();
-
-  // Filter out result if populate didn't match
-  if (!lastEntry || !lastEntry.user || !lastEntry.guardNumber) {
-    return `${prefix}${currentYear}001`;
+/** Globally unique guard number: EMP + 6 random digits (not scoped to company). */
+export const generateUniqueNumber = async (): Promise<string> => {
+  for (let attempt = 0; attempt < GUARD_NUMBER_GENERATION_MAX_ATTEMPTS; attempt += 1) {
+    const candidate = formatRandomGuardNumber();
+    const exists = await Guard.exists({ guardNumber: candidate });
+    if (!exists) {
+      return candidate;
+    }
   }
 
-  const lastNumber = parseInt(lastEntry.guardNumber.slice(-3), 10);
-  const newNumber = lastNumber + 1;
-
-  return `${prefix}${currentYear}${String(newNumber).padStart(3, "0")}`;
+  throw new Error("Unable to generate a unique guard employee number. Please try again.");
 };
