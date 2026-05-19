@@ -723,7 +723,11 @@
     "coordinates": "Coordinates",
     "no_location_data": "No location data available",
     "check_in": "Check-in",
-    "check_out": "Check-out"
+    "check_out": "Check-out",
+    "map_loading": "Loading map…",
+    "map_load_error": "Could not load Google Maps",
+    "map_missing_api_key": "Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to your environment to show the map.",
+    "open_in_google_maps": "Open in Google Maps"
   },
   "month": {
     "jan": "Jan",

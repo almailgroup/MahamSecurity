@@ -723,7 +723,11 @@
     "coordinates": "نقاط",
     "no_location_data": "مقام کا کوئی ڈیٹا دستیاب نہیں ہے۔",
     "check_in": "چیک ان",
-    "check_out": "چیک آؤٹ"
+    "check_out": "چیک آؤٹ",
+    "map_loading": "نقشہ لوڈ ہو رہا ہے…",
+    "map_load_error": "Google Maps لوڈ نہیں ہو سکا",
+    "map_missing_api_key": "نقشہ دکھانے کے لیے اپنے ماحول میں NEXT_PUBLIC_GOOGLE_MAPS_API_KEY شامل کریں۔",
+    "open_in_google_maps": "Google Maps میں کھولیں"
   },
   "month": {
     "jan": "جنوری",

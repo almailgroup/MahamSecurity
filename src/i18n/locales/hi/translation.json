@@ -723,7 +723,11 @@
     "coordinates": "COORDINATES",
     "no_location_data": "कोई स्थान डेटा उपलब्ध नहीं है",
     "check_in": "चेक इन",
-    "check_out": "चेक आउट"
+    "check_out": "चेक आउट",
+    "map_loading": "मानचित्र लोड हो रहा है…",
+    "map_load_error": "Google Maps लोड नहीं हो सका",
+    "map_missing_api_key": "मानचित्र दिखाने के लिए अपने वातावरण में NEXT_PUBLIC_GOOGLE_MAPS_API_KEY जोड़ें।",
+    "open_in_google_maps": "Google Maps में खोलें"
   },
   "month": {
     "jan": "जनवरी",

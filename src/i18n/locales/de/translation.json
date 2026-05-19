@@ -687,7 +687,11 @@
     "full_day_off": "Ganzer Tag frei",
     "missing": "FEHLEND",
     "no_attendance_records": "Keine Anwesenheitsdaten",
-    "schedule_not_found": "Dienstplan nicht gefunden"
+    "schedule_not_found": "Dienstplan nicht gefunden",
+    "map_loading": "Karte wird geladen…",
+    "map_load_error": "Google Maps konnte nicht geladen werden",
+    "map_missing_api_key": "Fügen Sie NEXT_PUBLIC_GOOGLE_MAPS_API_KEY zu Ihrer Umgebung hinzu, um die Karte anzuzeigen.",
+    "open_in_google_maps": "In Google Maps öffnen"
   },
   "month": {
     "jan": "Jan",

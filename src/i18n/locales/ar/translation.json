@@ -722,7 +722,11 @@
     "coordinates": "الإحداثيات",
     "no_location_data": "ما فيه بيانات موقع",
     "check_in": "تحقق في",
-    "check_out": "الدفع"
+    "check_out": "الدفع",
+    "map_loading": "جاري تحميل الخريطة…",
+    "map_load_error": "تعذر تحميل Google Maps",
+    "map_missing_api_key": "أضف NEXT_PUBLIC_GOOGLE_MAPS_API_KEY إلى البيئة لعرض الخريطة.",
+    "open_in_google_maps": "فتح في Google Maps"
   },
   "month": {
     "jan": "يناير",
