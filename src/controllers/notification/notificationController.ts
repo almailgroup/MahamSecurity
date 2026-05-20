@@ -42,7 +42,8 @@ export const sendNotification = async (data: any) => {
     schedulingId,
     complainId,
     ticketId,
-    attendanceId
+    attendanceId,
+    siteId
   } = data;
   let title = "";
   let body = "";
@@ -65,6 +66,7 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.SOS_NOTIFICATION,
         address,
         location,
+        siteId,
       });
       notification = {
         ...notification?.toObject?.(),
@@ -719,6 +721,27 @@ async function notificationList(req: Request, res: Response) {
       {
         $unwind: {
           path: "$supportTicketDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+              },
+            },
+          ],
+          as: "siteDetails",
+        },
+      },
+      {
+        $unwind: {
+          path: "$siteDetails",
           preserveNullAndEmptyArrays: true,
         },
       },
