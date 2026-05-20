@@ -3,3 +3,5 @@ uploads
 package-lock.json
 .env.dev
 .env
+.cursor
+.DS_Store

@@ -510,6 +510,9 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const skip = (page - 1) * limit;
+    const search = (req.query.search as string)?.trim();
+    const regex = search ? { $regex: search, $options: "i" } : null;
+    const guardTypeId = (req.query.guardTypeId as string)?.trim();
 
     if (!month || !year) return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
 
@@ -572,6 +575,29 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
         },
       },
       { $unwind: "$guardDetails" },
+      ...(search
+        ? [
+            {
+              $match: {
+                $or: [
+                  { "guard.name": regex },
+                  { "guard.email": regex },
+                  { "guardDetails.guardNumber": regex },
+                  { "guardDetails.guardType.title": regex },
+                ],
+              },
+            },
+          ]
+        : []),
+      ...(guardTypeId
+        ? [
+            {
+              $match: {
+                "guardDetails.guardType._id": new Types.ObjectId(guardTypeId),
+              },
+            },
+          ]
+        : []),
 
       {
         $lookup: {
@@ -1272,7 +1298,7 @@ const sendPayslipEmail = async (req: Request, res: Response) => {
         args: ["--no-sandbox", "--disable-setuid-sandbox"],
       });
       const page = await browser.newPage();
-      await page.setContent(html, { waitUntil: "networkidle0" });
+      await page.setContent(html, { waitUntil: "networkidle0" as any });
       const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
       await browser.close();
 
@@ -1556,7 +1582,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
       // executablePath: '/usr/bin/chromium-browser',
     });
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0" });
+    await page.setContent(html, { waitUntil: "networkidle0" as any });
     const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
     await browser.close();
 

@@ -2882,7 +2882,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
       // executablePath: '/usr/bin/chromium-browser',
     });
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0" });
+    await page.setContent(html, { waitUntil: "networkidle0" as any });
     const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
     await browser.close();
 
@@ -3083,7 +3083,7 @@ const sendEmailFunction = async (req: Request, res: Response) => {
       // executablePath: '/usr/bin/chromium-browser',
     });
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0" });
+    await page.setContent(html, { waitUntil: "networkidle0" as any });
     const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
     await browser.close();
 
