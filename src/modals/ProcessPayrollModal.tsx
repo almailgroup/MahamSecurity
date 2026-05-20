@@ -592,15 +592,15 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                                              onValueChange={(value) => handleLimitChange(Number(value))}
                                              defaultValue={String(limit)}
                                           >
-                                             <SelectTrigger className="w-[100px]">
+                                             <SelectTrigger className="w-[100px] h-10 bg-background dark:bg-secondary border border-border outline-0 text-secondary dark:text-white/80">
                                                 <SelectValue placeholder={String(limit)} />
                                              </SelectTrigger>
-                                             <SelectContent>
-                                                <SelectItem value="10">10</SelectItem>
-                                                <SelectItem value="20">20</SelectItem>
-                                                <SelectItem value="30">30</SelectItem>
-                                                <SelectItem value="40">40</SelectItem>
-                                                <SelectItem value="50">50</SelectItem>
+                                             <SelectContent className="bg-background dark:bg-secondary border-border">
+                                                <SelectItem value="10" className="text-secondary dark:text-white/80 cursor-pointer">10</SelectItem>
+                                                <SelectItem value="20" className="text-secondary dark:text-white/80 cursor-pointer">20</SelectItem>
+                                                <SelectItem value="30" className="text-secondary dark:text-white/80 cursor-pointer">30</SelectItem>
+                                                <SelectItem value="40" className="text-secondary dark:text-white/80 cursor-pointer">40</SelectItem>
+                                                <SelectItem value="50" className="text-secondary dark:text-white/80 cursor-pointer">50</SelectItem>
                                              </SelectContent>
                                           </Select>
                                        </div>
