@@ -12,6 +12,7 @@ import Loading2 from "@/components/common/loader2";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import { bulkMonthlySummary, releaseSalaryInBulk, sendPayslipByEmail } from "@/actions/payrollAction";
+import { getGuardTypeList } from "@/actions/authAction";
 import { Loader, X } from "lucide-react";
 import { SearchInput } from "@/components/ui/search-input";
 import { downloadExcel } from "@/lib/excelUtils";
@@ -35,6 +36,22 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
    t,
 }) => {
    const [searchText, setSearchText] = useState("");
+   const [guardTypeId, setGuardTypeId] = useState<string>("all");
+   const [guardTypes, setGuardTypes] = useState<any[]>([]);
+
+   useEffect(() => {
+      const fetchGuardTypes = async () => {
+         const response = await getGuardTypeList({ page: 1, limit: 500, isPermission: true });
+         if (response?.status == 2) {
+            handleApiError(response);
+         }
+         setGuardTypes(response?.data || []);
+      };
+      if (isOpen) {
+         fetchGuardTypes();
+      }
+   }, [isOpen]);
+
    const [currentPage, setCurrentPage] = useState(1);
    const [limit, setLimit] = useState(10);
    const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
@@ -62,13 +79,16 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
    } = useQuery(
       ["monthlySummary", selectedYear, selectedMonth],
       async () => {
-         const response = await bulkMonthlySummary({
+         const payload: any = {
             month: selectedMonth,
             year: selectedYear,
             page: currentPage,
             limit: limit,
-         });
-         console.log(response);
+         };
+         if (searchText) payload.search = searchText;
+         if (guardTypeId && guardTypeId !== "all") payload.guardTypeId = guardTypeId;
+
+         const response = await bulkMonthlySummary(payload);
 
          if (response?.status === 2) {
             handleApiError(response);
@@ -343,7 +363,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
       if (isOpen) {
          fetchBulkMonthlySummary();
       }
-   }, [currentPage, limit, isOpen]);
+   }, [currentPage, limit, guardTypeId, isOpen]);
 
    // Handle search
    const handleSearch = () => {
@@ -356,6 +376,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
       setSelectedRows(new Set());
       setIsAllSelected(false);
       setSearchText("");
+      setGuardTypeId("all");
       setCurrentPage(1);
    };
 
@@ -402,6 +423,27 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                                        }, 0);
                                     }}
                                  />
+                                 <Select
+                                    value={guardTypeId}
+                                    onValueChange={(val) => {
+                                       setGuardTypeId(val);
+                                       setCurrentPage(1);
+                                    }}
+                                 >
+                                    <SelectTrigger className="w-[180px] h-10 bg-background dark:bg-secondary border border-border outline-0 text-secondary dark:text-white/80">
+                                       <SelectValue placeholder={t("payroll.employee_type") || "Employee Type"} />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-background dark:bg-secondary border-border">
+                                       <SelectItem value="all" className="text-secondary dark:text-white/80 cursor-pointer">
+                                          {t("common.all") || "All"}
+                                       </SelectItem>
+                                       {guardTypes.map((type: any) => (
+                                          <SelectItem key={type._id} value={type._id} className="text-secondary dark:text-white/80 cursor-pointer">
+                                             {type.title}
+                                          </SelectItem>
+                                       ))}
+                                    </SelectContent>
+                                 </Select>
                               </div>
 
                               <div className="flex gap-2">

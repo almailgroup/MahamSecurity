@@ -386,6 +386,8 @@ export interface BulkMonthlySummaryPayload {
   year: number;
   page: number;
   limit: number;
+  search?: string;
+  guardTypeId?: string;
 }
 
 export async function bulkMonthlySummary(params: BulkMonthlySummaryPayload) {
