@@ -4,6 +4,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { NotificationType, UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
+import { Attendance } from "../../models/attendanceModel";
 import { sendNotification } from "../notification/notificationController";
 
 export const sosAlertNotification = async (req: Request, res: Response) => {
@@ -101,6 +102,18 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
     });
 
     if (recipientUsers && recipientUsers.length !== 0) {
+      let siteId = null;
+      const currentAttendance = await Attendance.findOne({
+        userId: senderId,
+        checkIn: { $gte: today, $lt: tomorrow },
+        checkOut: null,
+        isDeleted: 0,
+      }).populate("schedulingId", "siteId");
+
+      if (currentAttendance && currentAttendance.schedulingId) {
+        siteId = (currentAttendance.schedulingId as any).siteId;
+      }
+
       await Promise.all(
         recipientUsers.map(
           async ({ recipientId, userType }) =>
@@ -118,6 +131,7 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
                 zipCode: zipcode,
               },
               location: { coordinates: coordinates },
+              siteId,
             })
         )
       );
