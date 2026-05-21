@@ -1,4 +1,4 @@
-{
+﻿{
   "app": {
     "connection_established": "تم تشغيل التطبيق على المنفذ: {{port}}",
     "failure_connection": "عذراً، تم إيقاف اتصال التطبيق المؤقت."
@@ -715,7 +715,6 @@
     "Shift_deleted_successfully": "تم حذف الوردية بنجاح",
     "Cannot_deactivate_shift_with_active_schedules": "ما تقدر توقف الوردية عندها جداول موظفين نشطة",
     "Cannot_delete_shift_with_active_schedules": "ما تقدر تحذف الوردية عندها جداول موظفين نشطة"
-
   },
   "scheduling": {
     "Scheduling_Not_found": "الجدولة غير موجودة",
@@ -891,7 +890,17 @@
     "email_sent_sucessfully": "تم إرسال الإيميل بنجاح"
   },
   "sos": {
-    "sos_send": "تم إرسال التنبيه بنجاح"
+    "sos_send": "تم إرسال التنبيه بنجاح",
+    "sos": "تنبيهات SOS",
+    "sos_list": "سجل SOS",
+    "no_sos_found": "لم يتم العثور على تنبيهات SOS",
+    "view_more": "عرض المزيد",
+    "group": {
+      "today": "اليوم",
+      "tomorrow": "غداً",
+      "yesterday": "أمس",
+      "last_week": "الأسبوع الماضي"
+    }
   },
   "support": {
     "Ticket_created_successfully": "تم إنشاء التذكرة بنجاح",

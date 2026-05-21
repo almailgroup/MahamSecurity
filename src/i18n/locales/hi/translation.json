@@ -1,4 +1,4 @@
-{
+﻿{
   "app": {
     "connection_established": "बूम..पोर्ट पर काम कर रहा ऐप:{{port}}",
     "failure_connection": "उफ़, किसी तरह अस्थायी ऐप कनेक्शन बंद हो गया।"
@@ -890,7 +890,17 @@
     "email_sent_sucessfully": "ईमेल सफलतापूर्वक भेजा गया."
   },
   "sos": {
-    "sos_send": "अलर्ट सफलतापूर्वक भेजा गया."
+    "sos_send": "अलर्ट सफलतापूर्वक भेजा गया.",
+    "sos": "एसओएस अलर्ट",
+    "sos_list": "एसओएस इतिहास",
+    "no_sos_found": "कोई एसओएस अलर्ट नहीं मिला",
+    "view_more": "और देखें",
+    "group": {
+      "today": "आज",
+      "tomorrow": "कल",
+      "yesterday": "बीता हुआ कल",
+      "last_week": "पिछले सप्ताह"
+    }
   },
   "support": {
     "Ticket_created_successfully": "टिकट सफलतापूर्वक बनाया गया.",

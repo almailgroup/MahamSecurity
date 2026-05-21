@@ -1,4 +1,4 @@
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 
 export interface SignInBodyPayload {
   type: number; // 1 for mobile, 2 for email
@@ -17,6 +17,7 @@ export interface UserPayload {
   name?: string;
   role?: number;
   userType?: number;
+  companyId?: mongoose.ObjectId;
 }
 
 export interface SendMobileOtpBodyPayload {

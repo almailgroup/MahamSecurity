@@ -890,7 +890,17 @@
     "email_sent_sucessfully": "Email Sent sucessfully."
   },
   "sos": {
-    "sos_send": "Alert sent successfully."
+    "sos_send": "Alert sent successfully.",
+    "sos": "SOS Alerts",
+    "sos_list": "SOS History",
+    "no_sos_found": "No SOS alerts found",
+    "view_more": "View More",
+    "group": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday",
+      "last_week": "Last Week"
+    }
   },
   "support": {
     "Ticket_created_successfully": "Ticket created successfully.",
