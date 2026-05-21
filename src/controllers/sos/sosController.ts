@@ -1,11 +1,13 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
-import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
 import { NotificationType, UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
 import { Attendance } from "../../models/attendanceModel";
 import { sendNotification } from "../notification/notificationController";
+import { Notification } from "../../models/notificationModel";
+import { UserPayload } from "../../utils/interface/user";
 
 export const sosAlertNotification = async (req: Request, res: Response) => {
   try {
@@ -147,6 +149,79 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
   }
 };
 
+export const sosHistoryList = async (req: Request, res: Response) => {
+  try {
+    const { _id: userId } = req.user as UserPayload;
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
+
+    const notifications = await Notification.aggregate([
+      {
+        $match: {
+          userId: userId,
+          notificationType: NotificationType.SOS_NOTIFICATION,
+        },
+      },
+      {
+        $sort: { createdAt: -1 },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "senderId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                profileImage: 1,
+              },
+            },
+          ],
+          as: "sender",
+        },
+      },
+      {
+        $unwind: {
+          path: "$sender",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $project: {
+          updatedAt: 0,
+          __v: 0,
+        },
+      },
+      {
+        $facet: {
+          data: [{ $skip: skip }, { $limit: limit }],
+          total: [{ $count: "count" }],
+        },
+      },
+    ]);
+
+    const data = notifications[0]?.data || [];
+    const totalDocuments = notifications[0]?.total[0]?.count || 0;
+
+    return preparePaginationResponse(StatusCodes.OK, req, res, data, {
+      total: totalDocuments,
+      page: page,
+      limit: limit,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   sosAlertNotification,
+  sosHistoryList,
 };

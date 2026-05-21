@@ -5,6 +5,7 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import sosController from "../../controllers/sos/sosController";
 import { validation } from "../../utils/validations/validateRequest";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const sosRoutesArray: RouteProps[] = [
     {
@@ -13,6 +14,15 @@ const sosRoutesArray: RouteProps[] = [
         handler: sosController.sosAlertNotification,
         validation: validation("sosAlertValidator"),
         middleware: [JwtAuth([UserType.GUARD])],
+    },
+    {
+        method: "get",
+        path: "/history",
+        handler: sosController.sosHistoryList,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["sos_list"] })
+        ],
     },
 ];
 

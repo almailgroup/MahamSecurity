@@ -1,4 +1,4 @@
-{
+﻿{
   "app": {
     "connection_established": "BOOM..APP پورٹ پر کام کر رہی ہے:{{port}}",
     "failure_connection": "افوہ، کسی طرح عارضی ایپ کنکشن رک گیا۔"
@@ -890,7 +890,17 @@
     "email_sent_sucessfully": "ای میل کامیابی سے بھیج دی گئی۔"
   },
   "sos": {
-    "sos_send": "الرٹ کامیابی سے بھیج دیا گیا۔"
+    "sos_send": "الرٹ کامیابی سے بھیج دیا گیا۔",
+    "sos": "ایس او ایس الرٹس",
+    "sos_list": "ایس او ایس تاریخ",
+    "no_sos_found": "کوئی ایس او ایس الرٹ نہیں ملا",
+    "view_more": "مزید دیکھیں",
+    "group": {
+      "today": "آج",
+      "tomorrow": "کل",
+      "yesterday": "گزشتہ کل",
+      "last_week": "پچھلا ہفتہ"
+    }
   },
   "support": {
     "Ticket_created_successfully": "ٹکٹ کامیابی کے ساتھ بن گیا۔",
