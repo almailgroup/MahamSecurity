@@ -91,6 +91,7 @@ export enum NotificationType {
   SELFIE_REMINDER = 15,
   COMPLAIN_REPLY = 16,
   COMPLAIN_REPLY_AND_STATUS_UPDATE = 17,
+  SOS_RESPONSE = 18,
 }
 
 export enum TaskType {

@@ -24,6 +24,13 @@ const sosRoutesArray: RouteProps[] = [
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["sos_list"] })
         ],
     },
+    {
+        method: "post",
+        path: "/response",
+        handler: sosController.addSosResponse,
+        validation: validation("sosResponseValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD])],
+    },
 ];
 
 const router = Router();
