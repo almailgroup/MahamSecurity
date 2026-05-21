@@ -765,7 +765,7 @@ async function notificationList(req: Request, res: Response) {
       },
       {
         $lookup: {
-          from: "soses",
+          from: "sos",
           localField: "sosId",
           foreignField: "_id",
           pipeline: [
