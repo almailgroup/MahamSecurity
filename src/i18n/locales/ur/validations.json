@@ -125,7 +125,9 @@
     "shift_required": "شفٹ ضروری ہے",
     "guard_required": "گارڈ ضروری ہے",
     "from_date_required": "شروع کی تاریخ ضروری ہے",
-    "to_date_required": "اختتامی تاریخ ضروری ہے"
+    "to_date_required": "اختتامی تاریخ ضروری ہے",
+    "from_date_cannot_be_past": "شروع کی تاریخ ماضی میں نہیں ہو سکتی",
+    "to_date_cannot_be_past": "اختتامی تاریخ ماضی میں نہیں ہو سکتی"
   },
   "leavesetting": {
     "annualpaidleave_required": "سالانہ تنخواہ دار چھٹی ضروری ہے",

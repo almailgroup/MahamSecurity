@@ -1,7 +1,7 @@
 ﻿import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 
 const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
    if (!dateString) return undefined;
@@ -15,7 +15,7 @@ const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined =>
 
 const getTodayInTimezone = (timezone?: string): Date => {
    if (timezone) {
-      const ymd = formatDateInTimezone(new Date(), timezone, "YYYY-MM-DD");
+      const ymd = formatDateInTimezone(getTimezoneCurrentDate(timezone), timezone, "YYYY-MM-DD");
       const today = parseLocalYYYYMMDD(ymd);
       if (today) return today;
    }
@@ -1339,7 +1339,7 @@ export const instructionEditValidationSchema = (t: any) =>
          }),
    });
 
-export const schedulingValidationSchema = (t: any) =>
+export const schedulingValidationSchema = (t: any, companyTimezone?: string) =>
    z.object({
       guardId: z
          .string()
@@ -1356,11 +1356,29 @@ export const schedulingValidationSchema = (t: any) =>
       fromDate: z
          .string()
          .trim()
-         .min(1, { message: t("scheduling.from_date_required") }),
+         .min(1, { message: t("scheduling.from_date_required") })
+         .refine(
+            (dateString) => {
+               const date = parseLocalYYYYMMDD(dateString);
+               if (!date) return false;
+               const today = getTodayInTimezone(companyTimezone);
+               return date >= today;
+            },
+            { message: t("scheduling.from_date_cannot_be_past") }
+         ),
       toDate: z
          .string()
          .trim()
-         .min(1, { message: t("scheduling.to_date_required") }),
+         .min(1, { message: t("scheduling.to_date_required") })
+         .refine(
+            (dateString) => {
+               const date = parseLocalYYYYMMDD(dateString);
+               if (!date) return false;
+               const today = getTodayInTimezone(companyTimezone);
+               return date >= today;
+            },
+            { message: t("scheduling.to_date_cannot_be_past") }
+         ),
       instructions: z.array(z.string().trim()).optional(),
       // .min(1, { message: t("scheduling.instruction_required") })
    });

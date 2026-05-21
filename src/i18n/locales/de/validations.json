@@ -123,7 +123,9 @@
         "shift_required": "Schicht ist erforderlich",
         "guard_required": "Wache ist erforderlich",
         "from_date_required": "Von-Datum ist erforderlich",
-        "to_date_required": "Bis-Datum ist erforderlich"
+        "to_date_required": "Bis-Datum ist erforderlich",
+        "from_date_cannot_be_past": "Das Von-Datum darf nicht in der Vergangenheit liegen",
+        "to_date_cannot_be_past": "Das Bis-Datum darf nicht in der Vergangenheit liegen"
     },
     "leavesetting": {
         "annualpaidleave_required": "Jährlicher bezahlter Urlaub ist erforderlich",

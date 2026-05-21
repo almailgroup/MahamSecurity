@@ -125,7 +125,9 @@
     "shift_required": "शिफ्ट आवश्यक है",
     "guard_required": "गार्ड आवश्यक है",
     "from_date_required": "आरंभ तिथि आवश्यक है",
-    "to_date_required": "समाप्ति तिथि आवश्यक है"
+    "to_date_required": "समाप्ति तिथि आवश्यक है",
+    "from_date_cannot_be_past": "आरंभ तिथि अतीत की नहीं हो सकती",
+    "to_date_cannot_be_past": "समाप्ति तिथि अतीत की नहीं हो सकती"
   },
   "leavesetting": {
     "annualpaidleave_required": "वार्षिक पेड लीव आवश्यक है",

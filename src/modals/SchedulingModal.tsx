@@ -28,8 +28,6 @@ import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 
-const todayDate = new Date().toISOString().split("T")[0];
-
 // Helper function to convert Arabic numerals to Western numerals
 const convertArabicToEnglishNumbers = (str: string): string => {
    const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
@@ -89,14 +87,16 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       return isNaN(d.getTime()) ? new Date() : d;
    })();
 
-   // Check if fields should be disabled (when editing and fromDate is less than current date)
+   const todayYmd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
+
+   // Check if fields should be disabled (when editing and fromDate is before today in company timezone)
    const shouldDisableFields = useMemo(() => {
       if (!editData?.fromDate) return false;
       const fromDate = formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD");
-      return fromDate < todayDate;
-   }, [editData?.fromDate]);
+      return fromDate < todayYmd;
+   }, [editData?.fromDate, companyTimezone, todayYmd]);
 
-   const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t);
+   const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t, companyTimezone);
 
    const {
       data: siteData,
@@ -288,13 +288,10 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       setFieldValue("fromDate", dateString);
       setFieldError("fromDate", ""); // Clear error when date is selected or cleared
 
-      // Clear toDate if fromDate is changed and toDate exists
+      // Clear toDate when it falls before the new from date or before today
       if (values.toDate && date) {
-         const toDate = new Date(values.toDate);
-         const fromDate = new Date(date);
-
-         // If fromDate is after toDate, clear toDate
-         if (fromDate > toDate) {
+         const toDate = parseLocalYYYYMMDD(values.toDate);
+         if (toDate && (date > toDate || toDate < todayInCompanyTz)) {
             setFieldValue("toDate", "");
             setFieldError("toDate", "");
          }
@@ -309,7 +306,12 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    };
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
-   console.log({values})
+
+   const toDateMin = useMemo(() => {
+      const from = parseLocalYYYYMMDD(values.fromDate);
+      if (from && from >= todayInCompanyTz) return from;
+      return todayInCompanyTz;
+   }, [values.fromDate, todayInCompanyTz]);
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -478,6 +480,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                        onDateChange={handleFromDateChange}
                                        placeholder={t("date_time_picker.placeholder")}
                                        disabled={shouldDisableFields}
+                                       minDate={todayInCompanyTz}
                                        today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
@@ -492,12 +495,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                        date={values.toDate}
                                        onDateChange={handleToDateChange}
                                        placeholder={t("date_time_picker.placeholder")}
-                                       // disabled={shouldDisableFields}
-                                       minDate={
-                                          values.fromDate
-                                             ? parseLocalYYYYMMDD(values.fromDate)
-                                             : undefined
-                                       }
+                                       minDate={toDateMin}
                                        today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
