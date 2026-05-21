@@ -1,4 +1,4 @@
-﻿{
+{
   "auth": {
     "login": "Login",
     "title": "Login to your account",
@@ -1600,5 +1600,17 @@
     "fri": "Fri",
     "sat": "Sat",
     "date_format_tooltip": "Date must be in format: day/month/year (e.g., 03/10/2025)"
+  },
+  "sos": {
+    "sos": "SOS Alerts",
+    "sos_list": "SOS History",
+    "no_sos_found": "No SOS alerts found",
+    "view_more": "View More",
+    "group": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday",
+      "last_week": "Last Week"
+    }
   }
 }
