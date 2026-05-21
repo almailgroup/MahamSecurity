@@ -1611,6 +1611,9 @@
       "tomorrow": "Tomorrow",
       "yesterday": "Yesterday",
       "last_week": "Last Week"
-    }
+    },
+    "type_response": "Type a response...",
+    "response_added": "Response added successfully",
+    "you": "You"
   }
 }

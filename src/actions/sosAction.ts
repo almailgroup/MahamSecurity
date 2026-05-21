@@ -28,3 +28,27 @@ export async function sosHistoryList(payload: SosListPayload) {
     );
   }
 }
+
+export interface SosResponsePayload {
+  sosId: string;
+  message: string;
+}
+
+export async function addSosResponse(payload: SosResponsePayload) {
+  try {
+    const response = await createAxiosPrivate().post(
+      ADMIN_API_URL.sosResponse,
+      { ...payload }
+    );
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+}

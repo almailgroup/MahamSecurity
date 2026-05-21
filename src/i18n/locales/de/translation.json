@@ -1,4 +1,4 @@
-﻿{
+{
   "auth": {
     "login": "Anmelden",
     "title": "Melden Sie sich in Ihrem Konto an",
@@ -1480,6 +1480,9 @@
       "tomorrow": "Morgen",
       "yesterday": "Gestern",
       "last_week": "Letzte Woche"
-    }
+    },
+    "type_response": "Geben Sie eine Antwort ein...",
+    "response_added": "Antwort erfolgreich hinzugefügt",
+    "you": "Du"
   }
 }

@@ -4,22 +4,46 @@ import { Card, CardContent } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
 import { Clock, ShieldAlert } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import moment from "moment";
 import NotificationListSkeleton from "../notification/NotificationListSkeleton";
-import { sosHistoryList } from "@/actions/sosAction";
+import { sosHistoryList, addSosResponse } from "@/actions/sosAction";
+import { toast } from "react-toastify";
+import { MessageCircle, Send } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType } from "@/actions/clientCommon";
 
 const formatTime = (date: Date) => {
     return moment(date).format("hh:mm A");
 };
 
+const getRoleString = (type: number) => {
+    switch (type) {
+        case UserType.ADMIN: return "Admin";
+        case UserType.SUB_ADMIN: return "Sub Admin";
+        case UserType.COMPANY: return "Company";
+        case UserType.SUPERVISOR: return "Supervisor";
+        case UserType.GUARD: return "Employee";
+        case UserType.PATROLLING: return "Patrolling";
+        case UserType.MAINTENANCE: return "Maintenance";
+        case UserType.SITES: return "Site";
+        default: return "";
+    }
+};
+
 const SosList = ({ t }: { t: (key: string) => string }) => {
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(50);
     const [totalSos, setTotalSos] = useState<number>(0);
     const [clickNextPage, setClickNextPage] = useState(true);
     const [sosAllData, setSosAllData] = useState<any[]>([]);
+    const [replyText, setReplyText] = useState<Record<string, string>>({});
+    const [isSubmitting, setIsSubmitting] = useState<Record<string, boolean>>({});
+    const queryClient = useQueryClient();
 
     const { data: sosAlerts, isFetching: isSosLoading } = useQuery(
         ["sos-history-list", currentPage, limit],
@@ -35,6 +59,7 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                 return uniqueSos;
             });
             setTotalSos(response?.meta?.total || 0);
+            setClickNextPage(false);
             return response?.data || [];
         },
         { enabled: true, refetchOnWindowFocus: false }
@@ -61,6 +86,47 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
     const handleNext = () => {
         setClickNextPage(true);
         setCurrentPage(currentPage + 1);
+    };
+
+    const handleReplyChange = (sosId: string, text: string) => {
+        setReplyText(prev => ({ ...prev, [sosId]: text }));
+    };
+
+    const handleReplySubmit = async (sosId: string) => {
+        const text = replyText[sosId]?.trim();
+        if (!text) return;
+
+        setIsSubmitting(prev => ({ ...prev, [sosId]: true }));
+        try {
+            const response = await addSosResponse({ sosId, message: text });
+            if (response.status === 2) {
+                handleApiError(response);
+            } else {
+                toast.success(t("sos.response_added") || "Response added successfully");
+                setReplyText(prev => ({ ...prev, [sosId]: "" }));
+                queryClient.invalidateQueries("sos-history-list");
+
+                // Optimistically update
+                setSosAllData(prev => prev.map(s => {
+                    if (s._id === sosId) {
+                        return {
+                            ...s,
+                            responses: [...(s.responses || []), {
+                                message: text,
+                                createdAt: new Date(),
+                                user: { name: t("sos.you") || "You" } // Simple optimistic placeholder
+                            }]
+                        };
+                    }
+                    return s;
+                }));
+            }
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to add response");
+        } finally {
+            setIsSubmitting(prev => ({ ...prev, [sosId]: false }));
+        }
     };
 
     return (
@@ -98,8 +164,12 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                                                             </AvatarFallback>
                                                         </Avatar>
                                                         <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-                                                            <p className="font-semibold text-lg text-red-600 truncate">
-                                                                {sos?.sender?.name}
+                                                            <p className="font-semibold text-lg flex items-center gap-2 text-red-600 truncate">
+                                                                {adminData?._id === sos?.sender?._id ? (
+                                                                    `${sos?.sender?.name} (${t("sos.you") || "You"})`
+                                                                ) : (
+                                                                    `${sos?.sender?.name} ${sos?.sender?.userType ? `(${getRoleString(sos.sender.userType)})` : ""}`
+                                                                )}
                                                             </p>
                                                             <p className="line-clamp-2 text-secondary/90 dark:text-white/90 break-words">
                                                                 {sos?.message || "Emergency SOS triggered!"}
@@ -122,6 +192,73 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                                                                 </span>
                                                             </p>
                                                         </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Responses Section */}
+                                                <div className="mt-4 border-t border-red-500/20 pt-4">
+                                                    {sos?.responses && sos.responses.length > 0 && (
+                                                        <div className="space-y-3 mb-4 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
+                                                            {[...sos.responses].sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((reply: any, rIdx: number) => (
+                                                                <div key={rIdx} className="flex items-start gap-3 bg-background/50 dark:bg-background/20 p-2.5 rounded-md">
+                                                                    <Avatar className="w-8 h-8 shrink-0">
+                                                                        {reply.user?.profileImage && (
+                                                                            <AvatarImage
+                                                                                src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${reply.user.profileImage}`}
+                                                                                alt={`${reply.user.name}`}
+                                                                            />
+                                                                        )}
+                                                                        <AvatarFallback className="text-xs bg-secondary/10">
+                                                                            {reply.user?.name?.charAt(0).toUpperCase()}
+                                                                        </AvatarFallback>
+                                                                    </Avatar>
+                                                                    <div className="flex-1 min-w-0">
+                                                                        <div className="flex items-baseline justify-between gap-2">
+                                                                            <p className="text-sm font-semibold truncate">
+                                                                                {adminData?._id === reply.user?._id ? (
+                                                                                    `${reply.user?.name} (${t("sos.you") || "You"})`
+                                                                                ) : (
+                                                                                    `${reply.user?.name} ${reply.user?.userType ? `(${getRoleString(reply.user.userType)})` : ""}`
+                                                                                )}
+                                                                            </p>
+                                                                            <p className="text-xs text-muted-foreground whitespace-nowrap">
+                                                                                {moment(reply.createdAt).fromNow()}
+                                                                            </p>
+                                                                        </div>
+                                                                        <p className="text-sm mt-0.5 text-secondary/90 dark:text-white/90 break-words">
+                                                                            {reply.message}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+
+                                                    {/* Response Input */}
+                                                    <div className="flex items-center gap-2">
+                                                        <Input
+                                                            placeholder={t("sos.type_response") || "Type a response..."}
+                                                            value={replyText[sos._id] || ""}
+                                                            onChange={(e) => handleReplyChange(sos._id, e.target.value)}
+                                                            className="w-full h-11 bg-background/50"
+                                                            groupClassName="flex-1 w-full"
+                                                            maxLength={255}
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Enter' && replyText[sos._id]?.trim().length >= 2) handleReplySubmit(sos._id);
+                                                            }}
+                                                        />
+                                                        <Button
+                                                            size="sm"
+                                                            onClick={() => handleReplySubmit(sos._id)}
+                                                            disabled={!replyText[sos._id]?.trim() || replyText[sos._id].trim().length < 2 || isSubmitting[sos._id]}
+                                                            className="h-11 px-4 shrink-0"
+                                                        >
+                                                            {isSubmitting[sos._id] ? (
+                                                                <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
+                                                            ) : (
+                                                                <Send className="w-4 h-4" />
+                                                            )}
+                                                        </Button>
                                                     </div>
                                                 </div>
                                             </CardContent>
