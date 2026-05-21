@@ -1,8 +1,10 @@
 import { Request } from "express";
 import { z } from "zod";
+import { Types } from "mongoose";
 import { objectIdValidator } from "../common/commonValidator";
 import moment from "moment-timezone";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../helper/userHelper";
+import { Scheduling } from "../../../models/schedulingModel";
 // 🔹 Base Schema
 const baseSchedulingSchema = (req: Request) =>
   z.object({
@@ -16,10 +18,32 @@ const baseSchedulingSchema = (req: Request) =>
     instructions: z.array(objectIdValidator(req, "instructionId")).default([]),
   });
 
+type DateRangeValidationOptions = {
+  skipFromFutureCheck?: boolean;
+  skipToFutureCheck?: boolean;
+};
+
+function isSameSchedulingDay(
+  dateValue: string | Date,
+  storedDate: Date,
+  timezone: string,
+  boundary: "start" | "end"
+) {
+  const submitted =
+    boundary === "start"
+      ? moment.tz(dateValue, timezone).startOf("day")
+      : moment.tz(dateValue, timezone).endOf("day");
+  const stored = moment(storedDate).tz(timezone);
+  const normalizedStored =
+    boundary === "start" ? stored.clone().startOf("day") : stored.clone().endOf("day");
+  return submitted.isSame(normalizedStored, "day");
+}
+
 async function validateDateRange(
   req: Request,
   data: { fromDate?: string; toDate?: string },
-  ctx: z.RefinementCtx
+  ctx: z.RefinementCtx,
+  options?: DateRangeValidationOptions
 ) {
   const companyId: any = await getCompanyId(req);
   const companyTimezone = await getCompanyAttendanceTimezone(companyId);
@@ -37,7 +61,7 @@ async function validateDateRange(
       message: req.t("validation.invalid_date_format"),
       path: ["fromDate"],
     });
-  } else if (fromValue !== null && fromValue < today) {
+  } else if (fromValue !== null && fromValue < today && !options?.skipFromFutureCheck) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: req.t("validation.from_date_must_be_future"),
@@ -51,7 +75,7 @@ async function validateDateRange(
       message: req.t("validation.invalid_date_format"),
       path: ["toDate"],
     });
-  } else if (toValue !== null && toValue < today) {
+  } else if (toValue !== null && toValue < today && !options?.skipToFutureCheck) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: req.t("validation.to_date_must_be_future"),
@@ -68,6 +92,35 @@ async function validateDateRange(
   }
 }
 
+async function getUpdateDateRangeOptions(
+  req: Request,
+  data: { schedulingId?: string; fromDate?: string; toDate?: string }
+): Promise<DateRangeValidationOptions | undefined> {
+  if (!data.schedulingId) return undefined;
+
+  const companyId: any = await getCompanyId(req);
+  const companyTimezone = await getCompanyAttendanceTimezone(companyId);
+  const scheduling = await Scheduling.findOne({
+    _id: new Types.ObjectId(data.schedulingId),
+    companyId: new Types.ObjectId(companyId),
+    isDeleted: 0,
+  });
+
+  if (!scheduling) return undefined;
+
+  const options: DateRangeValidationOptions = {};
+
+  // Edit: past from/to date unchanged → allow update without future-date error
+  if (data.fromDate && isSameSchedulingDay(data.fromDate, scheduling.fromDate, companyTimezone, "start")) {
+    options.skipFromFutureCheck = true;
+  }
+  if (data.toDate && isSameSchedulingDay(data.toDate, scheduling.toDate, companyTimezone, "end")) {
+    options.skipToFutureCheck = true;
+  }
+
+  return options;
+}
+
 //  Create Validator
 const schedulingValidator = (req: Request) =>
   baseSchedulingSchema(req).superRefine(async (data, ctx) => {
@@ -82,10 +135,10 @@ const updateSchedulingValidator = (req: Request) =>
       schedulingId: objectIdValidator(req, "schedulingId"),
     })
     .superRefine(async (data, ctx) => {
-      // Only validate if at least one date is present
-      if (data.fromDate || data.toDate) {
-        await validateDateRange(req, data, ctx);
-      }
+      if (!data.fromDate && !data.toDate) return;
+
+      const dateOptions = await getUpdateDateRangeOptions(req, data);
+      await validateDateRange(req, data, ctx, dateOptions);
     });
 
 export default {
