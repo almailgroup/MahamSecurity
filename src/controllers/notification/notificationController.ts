@@ -764,6 +764,27 @@ async function notificationList(req: Request, res: Response) {
         },
       },
       {
+        $lookup: {
+          from: "soses",
+          localField: "sosId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                message: 1,
+              },
+            },
+          ],
+          as: "sosDetails",
+        },
+      },
+      {
+        $unwind: {
+          path: "$sosDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
         $project: {
           updatedAt: 0,
           __v: 0,
