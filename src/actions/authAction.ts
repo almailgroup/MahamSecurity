@@ -80,6 +80,7 @@ interface ForgetPasswordGuardPayload {
     guardId: string;
     newPassword: string;
     confirmPassword: string;
+    otp?: string;
 }
 
 export async function forgetPasswordGuard(payload: ForgetPasswordGuardPayload) {

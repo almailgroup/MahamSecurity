@@ -1,8 +1,8 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { useCallback, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "react-query";
 import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
 import { sitesList } from "@/actions/siteAction";
 import Loading from "../loader";
@@ -41,6 +41,7 @@ type Guard = {
 
 const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const { navigateTo } = useAppNavigation();
+    const queryClient = useQueryClient();
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -214,6 +215,10 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         setSelectedGuard({ id: guard._id, name: guard.name });
         setChangePasswordModal(true);
     };
+
+    const handleRefreshUserData = useCallback(() => {
+        queryClient.invalidateQueries(["adminProfile"]);
+    }, [queryClient]);
 
     const handleChangePasswordModalClose = () => {
         setSelectedGuard(null);
@@ -619,6 +624,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     onClose={handleChangePasswordModalClose}
                     guardId={selectedGuard.id}
                     guardName={selectedGuard.name}
+                    userGoogle2faStatus={adminData?.google2faStatus || 2}
+                    onRefreshUserData={handleRefreshUserData}
                     t={t}
                 />
             )}

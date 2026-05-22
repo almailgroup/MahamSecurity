@@ -392,7 +392,13 @@
     "enter_new_password": "Enter new password",
     "confirm_new_password": "Confirm new password",
     "reset_password": "Reset Password",
-    "password_reset_success": "Password has been reset successfully"
+    "password_reset_success": "Password has been reset successfully",
+    "2fa_required": "Two-Factor Authentication Required",
+    "verify_2fa": "Verify Two-Factor Authentication",
+    "2fa_required_message": "Two-factor authentication must be enabled to reset employee passwords. This adds an extra layer of security.",
+    "2fa_required_description": "To protect your account and your employees, you must enable two-factor authentication before you can reset passwords.",
+    "enable_2fa": "Enable 2FA",
+    "enter_2fa_code": "Enter the 6-digit code from your authenticator app to continue"
   },
   "site": {
     "sites": "Sites",
@@ -1306,7 +1312,8 @@
     "switch_language": "Switch Language",
     "switch_theme": "Switch Theme",
     "created": "Created",
-    "updating": "Updating..."
+    "updating": "Updating...",
+    "verify": "Verify"
   },
   "validation": {
     "password_min": "Password must be at least 8 characters",
