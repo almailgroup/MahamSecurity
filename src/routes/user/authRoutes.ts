@@ -80,6 +80,16 @@ const authRoutesArray: RouteProps[] = [
     ],
   },
   {
+    method: "post",
+    path: "/forget-password-guard",
+    handler: authController.forgetPasswordGuard,
+    validation: validation("forgetPasswordGuardValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["company_changes_password"] }),
+    ],
+  },
+  {
     method: "get",
     path: "/refresh-token",
     handler: authController.refreshToken,

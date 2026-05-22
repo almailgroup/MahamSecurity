@@ -39,6 +39,7 @@ export default {
   resetPasswordValidator: authValidator.resetPasswordValidator,
   changePasswordValidator: authValidator.changePasswordValidator,
   pushtokenValidator: authValidator.pushtokenValidator,
+  forgetPasswordGuardValidator: authValidator.forgetPasswordGuardValidator,
 
   // user validator
   sendOtpToOldCredentialValidator: userValidator.sendOtpToOldCredentialValidator,

@@ -67,3 +67,9 @@ export interface ChangeCredentialPayload {
   mobile?: string;
   token: string;
 }
+
+export interface ForgetPasswordGuardPayload {
+  guardId: string;
+  newPassword: string;
+  confirmPassword: string;
+}
