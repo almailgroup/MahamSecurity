@@ -4,6 +4,7 @@ import apiRouteHandler from "../../utils/handler/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
 import guardTypeController from "../../controllers/guard/guardTypeController";
 import guardController from "../../controllers/guard/guardController";
+import deleteGuardController from "../../controllers/guard/deleteGuardController";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import { checkPackageLimitMiddleware } from "../../middlewares/packageLimit";
@@ -125,6 +126,15 @@ const guardRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_update"] }),
+        ],
+    },
+    {
+        method: "delete",
+        path: "/delete-all-guards-permanently",
+        handler: deleteGuardController.deleteAllGuardsPermanently,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_delete"] }),
         ],
     },
 ];

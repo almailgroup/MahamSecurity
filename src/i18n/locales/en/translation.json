@@ -890,7 +890,17 @@
     "email_sent_sucessfully": "Email Sent sucessfully."
   },
   "sos": {
-    "sos_send": "Alert sent successfully."
+    "sos_send": "Alert sent successfully.",
+    "sos": "SOS Alerts",
+    "sos_list": "SOS History",
+    "no_sos_found": "No SOS alerts found",
+    "view_more": "View More",
+    "group": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday",
+      "last_week": "Last Week"
+    }
   },
   "support": {
     "Ticket_created_successfully": "Ticket created successfully.",
@@ -901,8 +911,8 @@
     "Message_send": "Message send successfully.",
     "Ticket_closed_successfully": "Ticket closed successfully.",
     "You_are_not_authorized_to_respond_to_this_ticket": "You are not authorized to respond to this ticket.",
-    "ticket_is_closed": "Ticket is closed.",
-    "ticket_id_required": "Ticket id is required."
+    "ticket_is_closed": "This ticket is closed.",
+    "ticket_id_required": "Tocket id is required"
   },
   "taxSetting": {
     "already_exists": "Tax setting already exists for this company and country.",

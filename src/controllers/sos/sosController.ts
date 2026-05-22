@@ -1,11 +1,14 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
-import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
 import { NotificationType, UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
 import { Attendance } from "../../models/attendanceModel";
 import { sendNotification } from "../notification/notificationController";
+import { Notification } from "../../models/notificationModel";
+import { sos } from "../../models/sosModel";
+import { UserPayload } from "../../utils/interface/user";
 
 export const sosAlertNotification = async (req: Request, res: Response) => {
   try {
@@ -114,6 +117,25 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
         siteId = (currentAttendance.schedulingId as any).siteId;
       }
 
+      const sosEntry = await sos.create({
+        userId: senderId,
+        companyId: senderGuard.companyId,
+        siteId,
+        alertType: "emergency",
+        alertTime: today,
+        message,
+        address: {
+          fullAddress: address,
+          country,
+          state,
+          city,
+          street,
+          zipCode: zipcode,
+        },
+        location: { type: "Point", coordinates },
+        responses: []
+      });
+
       await Promise.all(
         recipientUsers.map(
           async ({ recipientId, userType }) =>
@@ -132,6 +154,7 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
               },
               location: { coordinates: coordinates },
               siteId,
+              sosId: sosEntry._id,
             })
         )
       );
@@ -147,6 +170,190 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
   }
 };
 
+export const sosHistoryList = async (req: Request, res: Response) => {
+  try {
+    const { _id: userId, userType, companyId } = req.user as UserPayload;
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
+
+    let matchCondition: any = {};
+    if (userType === UserType.COMPANY) {
+      matchCondition.companyId = userId;
+    } else if (userType === UserType.SITES) {
+      matchCondition.siteId = userId;
+    } else if (userType === UserType.SUPERVISOR) {
+      matchCondition.companyId = companyId;
+    } else if (userType === UserType.GUARD) {
+      matchCondition.companyId = companyId;
+    }
+
+    const sosData = await sos.aggregate([
+      {
+        $match: matchCondition,
+      },
+      {
+        $sort: { createdAt: -1 },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "userId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                profileImage: 1,
+                userType: 1,
+              },
+            },
+          ],
+          as: "sender",
+        },
+      },
+      {
+        $unwind: {
+          path: "$sender",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $unwind: {
+          path: "$responses",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "responses.userId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                profileImage: 1,
+                userType: 1,
+              }
+            }
+          ],
+          as: "responses.user"
+        }
+      },
+      {
+        $unwind: {
+          path: "$responses.user",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $group: {
+          _id: "$_id",
+          doc: { $first: "$$ROOT" },
+          responses: {
+            $push: {
+              $cond: [
+                { $ifNull: ["$responses._id", false] },
+                "$responses",
+                "$$REMOVE"
+              ]
+            }
+          }
+        }
+      },
+      {
+        $replaceRoot: {
+          newRoot: {
+            $mergeObjects: [
+              "$doc",
+              { responses: "$responses" }
+            ]
+          }
+        }
+      },
+      {
+        $sort: { createdAt: -1 }
+      },
+      {
+        $project: {
+          updatedAt: 0,
+          __v: 0,
+        },
+      },
+      {
+        $facet: {
+          data: [{ $skip: skip }, { $limit: limit }],
+          total: [{ $count: "count" }],
+        },
+      },
+    ]);
+
+    const data = sosData[0]?.data || [];
+    const totalDocuments = sosData[0]?.total[0]?.count || 0;
+
+    return preparePaginationResponse(StatusCodes.OK, req, res, data, {
+      total: totalDocuments,
+      page: page,
+      limit: limit,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const addSosResponse = async (req: Request, res: Response) => {
+  try {
+    const { _id: senderId, userType, companyId } = req.user as UserPayload;
+    const { message, sosId } = req.body;
+
+    const sosEntry = await sos.findById(sosId);
+    if (!sosEntry) {
+      return throwError("sos.sos_not_found", StatusCodes.NOT_FOUND);
+    }
+    const userCompanyId = userType === UserType.COMPANY ? senderId : companyId;
+    if (sosEntry.companyId?.toString() !== userCompanyId?.toString()) {
+      return throwError("error.unauthorized", StatusCodes.FORBIDDEN);
+    }
+    sosEntry.responses.push({
+      userId: senderId as any,
+      message,
+      createdAt: new Date(),
+    });
+
+    await sosEntry.save();
+
+    // Send push notification to the original guard
+    if (sosEntry.userId.toString() !== senderId.toString()) {
+      await sendNotification({
+        senderId,
+        recipientId: sosEntry.userId,
+        notificationType: NotificationType.SOS_RESPONSE,
+        message,
+        sosId: sosEntry._id,
+      });
+    }
+
+    return prepareSuccessResponse(StatusCodes.CREATED, req, res, "sos.response_added");
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   sosAlertNotification,
+  sosHistoryList,
+  addSosResponse,
 };

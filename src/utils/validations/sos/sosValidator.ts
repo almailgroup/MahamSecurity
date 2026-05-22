@@ -68,6 +68,22 @@ export const sosAlertValidator = (req: Request) =>
   });
 
 
+export const sosResponseValidator = (req: Request) =>
+  z.object({
+    message: z.preprocess(
+      val => val === "" ? undefined : val,
+      z.string({
+        required_error: req.t("validation.message_required"),
+      })
+        .min(2, req.t("validation.message_too_short"))
+        .max(255, req.t("ticket.msg_too_long"))
+    ),
+    sosId: z.string({
+      required_error: req.t("validation.sos_id_required"),
+    }).optional()
+  });
+
 export default {
   sosAlertValidator,
+  sosResponseValidator,
 };

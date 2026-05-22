@@ -4,9 +4,8 @@ import cors from "cors";
 import morgan from "morgan";
 import corsOptions from "./utils/corsOptions";
 import path, { join } from "path";
-import routes from "./routes";
-import { AppString } from "./utils/common/AppString";
-import errorHandler from "./utils/handler/errorHandler";
+import routes from "./routes"
+import errorHandler from './utils/handler/errorHandler';
 import i18nextMiddleware from "i18next-http-middleware";
 import i18next, { t } from "i18next";
 import { initI18n } from "./i18n/i18n";
@@ -49,5 +48,6 @@ app.use((error: any, req: Request, res: Response, next: NextFunction) => {
 });
 
 app.listen(() => {
-  console.log(AppString.app_connection_established + ENV.PORT);
+  const msg = t("app.connection_established", { port: ENV.PORT });
+  console.log(msg);
 });

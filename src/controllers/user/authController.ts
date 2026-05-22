@@ -55,7 +55,6 @@ async function ping(req: Request, res: Response) {
     StatusCodes.OK,
     req,
     res
-    // AppString.doctor_ping
   );
 }
 

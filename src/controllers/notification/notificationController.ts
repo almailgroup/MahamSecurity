@@ -43,7 +43,8 @@ export const sendNotification = async (data: any) => {
     complainId,
     ticketId,
     attendanceId,
-    siteId
+    siteId,
+    sosId
   } = data;
   let title = "";
   let body = "";
@@ -67,6 +68,7 @@ export const sendNotification = async (data: any) => {
         address,
         location,
         siteId,
+        sosId,
       });
       notification = {
         ...notification?.toObject?.(),
@@ -92,6 +94,22 @@ export const sendNotification = async (data: any) => {
           },
         },
       };
+      break;
+    }
+
+    case NotificationType.SOS_RESPONSE: {
+      title = "New Response on SOS Alert";
+      body = `${senderData?.name} replied to your SOS Alert: "${message}".`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SOS_RESPONSE,
+        sosId,
+      });
       break;
     }
 
@@ -742,6 +760,27 @@ async function notificationList(req: Request, res: Response) {
       {
         $unwind: {
           path: "$siteDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "sos",
+          localField: "sosId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                message: 1,
+              },
+            },
+          ],
+          as: "sosDetails",
+        },
+      },
+      {
+        $unwind: {
+          path: "$sosDetails",
           preserveNullAndEmptyArrays: true,
         },
       },

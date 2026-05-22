@@ -31,6 +31,7 @@ export const initI18n = async () => {
             interpolation: {
                 escapeValue: false,
             },
+            initImmediate: false
         });
 
     return i18next;

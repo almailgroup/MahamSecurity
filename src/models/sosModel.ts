@@ -3,8 +3,11 @@ import AppStatic from "../utils/common/AppStatic";
 
 export interface sosModelDoc {
     userId: mongoose.Types.ObjectId;
+    companyId?: mongoose.Types.ObjectId;
+    siteId?: mongoose.Types.ObjectId;
     alertType: string;
     alertTime: Date;
+    message?: string;
     address: {
         fullAddress: string;
         country: string;
@@ -19,6 +22,11 @@ export interface sosModelDoc {
     };
     notes?: string;
     isDeleted: number;
+    responses: {
+        userId: mongoose.Types.ObjectId;
+        message: string;
+        createdAt: Date;
+    }[];
 }
 
 const sosModelSchema = new Schema<sosModelDoc>(
@@ -28,6 +36,14 @@ const sosModelSchema = new Schema<sosModelDoc>(
             ref: AppStatic.modelConstants.UserModel,
             required: true,
         },
+        companyId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+        },
+        siteId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+        },
         alertType: {
             type: String,
             enum: ["emergency"],
@@ -35,6 +51,9 @@ const sosModelSchema = new Schema<sosModelDoc>(
         },
         alertTime: {
             type: Date,
+        },
+        message: {
+            type: String,
         },
         address: {
             fullAddress: String,
@@ -57,6 +76,13 @@ const sosModelSchema = new Schema<sosModelDoc>(
         notes: {
             type: String,
         },
+        responses: [
+            {
+                userId: { type: mongoose.Schema.Types.ObjectId, ref: AppStatic.modelConstants.UserModel },
+                message: { type: String, required: true },
+                createdAt: { type: Date, default: Date.now }
+            }
+        ],
         isDeleted: {
             type: Number,
             default: 0,

@@ -1,4 +1,4 @@
-{
+﻿{
   "auth": {
     "login": "Erfolgreich eingeloggt.",
     "generate_google_2fa": "Google 2FA erfolgreich generiert.",
@@ -872,7 +872,17 @@
     "email_sent_sucessfully": "E-Mail erfolgreich gesendet."
   },
   "sos": {
-    "sos_send": "Alarm erfolgreich gesendet."
+    "sos_send": "Alarm erfolgreich gesendet.",
+    "sos": "SOS-Alarme",
+    "sos_list": "SOS-Verlauf",
+    "no_sos_found": "Keine SOS-Alarme gefunden",
+    "view_more": "Mehr anzeigen",
+    "group": {
+      "today": "Heute",
+      "tomorrow": "Morgen",
+      "yesterday": "Gestern",
+      "last_week": "Letzte Woche"
+    }
   },
   "support": {
     "Ticket_created_successfully": "Ticket erfolgreich erstellt.",

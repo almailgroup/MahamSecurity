@@ -121,6 +121,7 @@ export default {
 
   //sos validator
   sosAlertValidator: sosValidator.sosAlertValidator,
+  sosResponseValidator: sosValidator.sosResponseValidator,
 
   //tax validator
   taxSettingValidator: taxSettingValidator.taxSettingValidator,
