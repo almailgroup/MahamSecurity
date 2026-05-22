@@ -285,6 +285,7 @@ const forgetPasswordGuardValidator = (req: Request) =>
       confirmPassword: z.string({
         required_error: req.t("validation.confirm_password_required"),
       }),
+      otp: z.string().optional(),
     })
     .superRefine((data, ctx: any) => {
       if (data.newPassword !== data.confirmPassword) {

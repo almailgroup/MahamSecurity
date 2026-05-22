@@ -661,12 +661,36 @@ async function logOut(req: Request, res: Response) {
 // Forget password for guard (Company/Supervisor only)
 async function forgetPasswordGuard(req: Request, res: Response) {
   try {
-    const { guardId, newPassword } = <ForgetPasswordGuardPayload>req.body;
+    const { guardId, newPassword, otp } = req.body;
     const loggedInUser = req.user;
 
     // Verify logged-in user is Company or Supervisor
     if (![UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType)) {
       return throwError("auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+
+    // Check if logged-in user has 2FA enabled
+    if (loggedInUser.google2faStatus === 2) {
+      return throwError("auth.2fa_required_for_password_reset", StatusCodes.FORBIDDEN);
+    }
+
+    // If 2FA is enabled, verify OTP
+    if (loggedInUser.google2faStatus === 1) {
+      if (!otp) {
+        return throwError("auth.otp_required", StatusCodes.BAD_REQUEST);
+      }
+
+      // Get user with 2FA secret
+      const userWithSecret = await User.findById(loggedInUser._id).select("google2faSecret");
+      if (!userWithSecret || !userWithSecret.google2faSecret) {
+        return throwError("auth.2fa_secret_not_found", StatusCodes.BAD_REQUEST);
+      }
+
+      // Verify the OTP
+      const isCodeValid = twofactor.verifyToken(userWithSecret.google2faSecret, otp);
+      if (!isCodeValid || isCodeValid.delta !== 0) {
+        return throwError("auth.invalid_g2a_otp", StatusCodes.BAD_REQUEST);
+      }
     }
 
     // Find the guard user
