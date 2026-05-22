@@ -12,6 +12,7 @@ const AUTH_API_URL = {
    google2faCheck: path(BASE_URL, "/user/auth/google-2fa-check"),
    google2faCheckLoginTime: path(BASE_URL, "/user/auth/google2fa-login"),
    changePassword: path(BASE_URL, "/user/auth/change-password"),
+   forgetPasswordGuard: path(BASE_URL, "/user/auth/forget-password-guard"),
    profile: path(BASE_URL, "/user/get-profile"),
    updateProfile: path(BASE_URL, "/user/update-personal-profile"),
    forgotPassword: path(BASE_URL, "/user/auth/forgot-password"),

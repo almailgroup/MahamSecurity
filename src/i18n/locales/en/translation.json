@@ -384,7 +384,15 @@
     "guard_number": "Employee Id",
     "guard_number_placeholder": "Enter employee id",
     "guard_number_max": "Employee Id must be at most 50 characters",
-    "invalid_file_type": "Only PNG, JPG, JPEG, WEBP, PDF files are allowed!"
+    "invalid_file_type": "Only PNG, JPG, JPEG, WEBP, PDF files are allowed!",
+    "change_password": "Change Password",
+    "change_password_for": "Change password for",
+    "new_password": "New Password",
+    "confirm_password": "Confirm Password",
+    "enter_new_password": "Enter new password",
+    "confirm_new_password": "Confirm new password",
+    "reset_password": "Reset Password",
+    "password_reset_success": "Password has been reset successfully"
   },
   "site": {
     "sites": "Sites",
@@ -1297,7 +1305,16 @@
     "save": "Save",
     "switch_language": "Switch Language",
     "switch_theme": "Switch Theme",
-    "created": "Created"
+    "created": "Created",
+    "updating": "Updating..."
+  },
+  "validation": {
+    "password_min": "Password must be at least 8 characters",
+    "password_max": "Password cannot exceed 20 characters",
+    "password_complexity": "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character",
+    "password_requirements": "Password must be 8-20 characters with uppercase, lowercase, number, and special character",
+    "confirm_password_required": "Confirm password is required",
+    "confirm_password_mismatch": "Passwords do not match"
   },
   "notification": {
     "sos_details": "SOS Alert Details",

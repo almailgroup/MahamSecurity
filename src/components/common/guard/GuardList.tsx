@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react";
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
+import ChangePasswordModal from "./ChangePasswordModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +47,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [total, setTotal] = useState(0);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
+    const [changePasswordModal, setChangePasswordModal] = useState(false);
+    const [selectedGuard, setSelectedGuard] = useState<{ id: string; name: string } | null>(null);
     const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
     const [viewData, setViewData] = useState<Guard | null>(null);
@@ -204,6 +207,17 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const handleImageModalClose = () => {
         setImagePreviewLink("");
         setImagePreviewModal(false);
+    };
+
+    // Handle change password modal
+    const handleChangePassword = (guard: Guard) => {
+        setSelectedGuard({ id: guard._id, name: guard.name });
+        setChangePasswordModal(true);
+    };
+
+    const handleChangePasswordModalClose = () => {
+        setSelectedGuard(null);
+        setChangePasswordModal(false);
     };
 
     const handleChangeStatus = async (data: any) => {
@@ -445,6 +459,25 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
 
                                                 {([UserType.COMPANY].includes(adminData.userType) ||
                                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                        permissions.includes("company_changes_password"))) && (
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <Button
+                                                                    size="icon-sm"
+                                                                    variant="lightWarning"
+                                                                    onClick={() => handleChangePassword(row.original)}
+                                                                >
+                                                                    <KeyRound size={20} />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>{t("guard_module.change_password")}</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+
+                                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                                         permissions.includes("guard_delete"))) && (
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
@@ -578,6 +611,15 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     modalOpen={imagePreviewModal}
                     modelClose={handleImageModalClose}
                     imagePreview={imagePreviewLink}
+                />
+            )}
+            {changePasswordModal && selectedGuard && (
+                <ChangePasswordModal
+                    isOpen={changePasswordModal}
+                    onClose={handleChangePasswordModalClose}
+                    guardId={selectedGuard.id}
+                    guardName={selectedGuard.name}
+                    t={t}
                 />
             )}
         </>

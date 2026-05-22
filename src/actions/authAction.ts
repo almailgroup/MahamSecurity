@@ -76,6 +76,28 @@ export async function changePassword(payload: ChangePasswordPayload) {
     }
 }
 
+interface ForgetPasswordGuardPayload {
+    guardId: string;
+    newPassword: string;
+    confirmPassword: string;
+}
+
+export async function forgetPasswordGuard(payload: ForgetPasswordGuardPayload) {
+    try {
+        const response = await createAxiosPrivate().post(AUTH_API_URL.forgetPasswordGuard, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
 interface UpdateProfilePayload {
     email: string;
     mobile: number;
