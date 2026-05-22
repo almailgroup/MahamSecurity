@@ -139,6 +139,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpSupportTicketList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_support_ticket_list"));
+  const cmpSosList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("sos_list"));
 
   return [
     {
@@ -656,6 +659,23 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...(cmpSosList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/sos`,
+              label: t("sos.sos"),
+              active: pathname.includes("/sos"),
+              icon: <SupportTicketIcon className="size-5 text-red-500" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpSupportTicketList
       ? [
         {
@@ -819,7 +839,18 @@ export function useMenuList(pathname: string): Group[] {
             },
           ],
         },
-
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/sos`,
+              label: t("sos.sos"),
+              active: pathname.includes("/sos"),
+              icon: <SupportTicketIcon className="size-5 text-red-500" />,
+              submenus: [],
+            },
+          ],
+        },
         {
           groupLabel: "",
           menus: [

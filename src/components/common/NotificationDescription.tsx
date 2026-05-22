@@ -177,6 +177,13 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
         });
       }
 
+      case NotificationType.SOS_RESPONSE: {
+        // Fallback text if the translation for `notification.sosResponse` doesn't exist yet
+        const defaultText = `${senderName} replied to your SOS: ${notification?.message || ""}`;
+        const translatedText = t("notification.sosResponse", { sender: senderName, message: notification?.message || "" });
+        return translatedText !== "notification.sosResponse" ? translatedText : defaultText;
+      }
+
       default:
         return "";
     }

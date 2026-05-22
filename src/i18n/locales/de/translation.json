@@ -1,4 +1,4 @@
-﻿{
+{
   "auth": {
     "login": "Anmelden",
     "title": "Melden Sie sich in Ihrem Konto an",
@@ -1477,5 +1477,20 @@
       "reply_and_status_changed": "Eine Antwort wurde hinzugefügt und der Status von {{from}} auf {{to}} geändert.",
       "auto_escalated_to_company": "Die Beschwerde wurde automatisch an das Unternehmen eskaliert."
     }
+  },
+  "sos": {
+    "sos": "SOS-Alarme",
+    "sos_list": "SOS-Verlauf",
+    "no_sos_found": "Keine SOS-Alarme gefunden",
+    "view_more": "Mehr anzeigen",
+    "group": {
+      "today": "Heute",
+      "tomorrow": "Morgen",
+      "yesterday": "Gestern",
+      "last_week": "Letzte Woche"
+    },
+    "type_response": "Geben Sie eine Antwort ein...",
+    "response_added": "Antwort erfolgreich hinzugefügt",
+    "you": "Du"
   }
 }

@@ -210,6 +210,10 @@ const ADMIN_API_URL = {
    complainUpdateStatus: path(BASE_URL, "/complain/update-complain-status"),
    complainDetails: path(BASE_URL, "/complain/get-complain-one-details"),
 
+   // sos
+   sosHistoryList: path(BASE_URL, "/sos/history"),
+   sosResponse: path(BASE_URL, "/sos/response"),
+
    // CMS Module
    listCms: path(BASE_URL, "/cms/get-cms"),
    listPublicCms: path(BASE_URL, "/cms/public-cms"),
