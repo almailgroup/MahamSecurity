@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import mongoose from "mongoose";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
@@ -468,8 +469,209 @@ export const addSosResponse = async (req: Request, res: Response) => {
   }
 };
 
+export const getSosDetails = async (req: Request, res: Response) => {
+  try {
+    const { _id: userId, userType, companyId } = req.user as UserPayload;
+    const sosId = req.params.id as string;
+
+    if (!sosId || !mongoose.Types.ObjectId.isValid(sosId)) {
+      return throwError("error.invalid_request", StatusCodes.BAD_REQUEST);
+    }
+
+    let matchCondition: any = { _id: new mongoose.Types.ObjectId(sosId) };
+    if (userType === UserType.COMPANY) {
+      matchCondition.companyId = userId;
+    } else if (userType === UserType.SITES) {
+      matchCondition.siteId = userId;
+    } else if (userType === UserType.SUPERVISOR) {
+      matchCondition.companyId = companyId;
+    } else if (userType === UserType.GUARD) {
+      matchCondition.companyId = companyId;
+    }
+
+    const sosData = await sos.aggregate([
+      {
+        $match: matchCondition,
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "userId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $lookup: {
+                from: "roles",
+                localField: "roleId",
+                foreignField: "_id",
+                as: "roleDetails"
+              }
+            },
+            {
+              $unwind: { path: "$roleDetails", preserveNullAndEmptyArrays: true }
+            },
+            {
+              $lookup: {
+                from: "guards",
+                localField: "_id",
+                foreignField: "user",
+                pipeline: [
+                  {
+                    $lookup: {
+                      from: "guardtypes",
+                      localField: "guardType",
+                      foreignField: "_id",
+                      as: "guardTypeDetails"
+                    }
+                  },
+                  {
+                    $unwind: { path: "$guardTypeDetails", preserveNullAndEmptyArrays: true }
+                  }
+                ],
+                as: "guardDetails"
+              }
+            },
+            {
+              $unwind: { path: "$guardDetails", preserveNullAndEmptyArrays: true }
+            },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                profileImage: 1,
+                userType: 1,
+                roleName: "$roleDetails.roleName",
+                guardTypeTitle: "$guardDetails.guardTypeDetails.title"
+              },
+            },
+          ],
+          as: "sender",
+        },
+      },
+      {
+        $unwind: {
+          path: "$sender",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $unwind: {
+          path: "$responses",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "responses.userId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $lookup: {
+                from: "roles",
+                localField: "roleId",
+                foreignField: "_id",
+                as: "roleDetails"
+              }
+            },
+            {
+              $unwind: { path: "$roleDetails", preserveNullAndEmptyArrays: true }
+            },
+            {
+              $lookup: {
+                from: "guards",
+                localField: "_id",
+                foreignField: "user",
+                pipeline: [
+                  {
+                    $lookup: {
+                      from: "guardtypes",
+                      localField: "guardType",
+                      foreignField: "_id",
+                      as: "guardTypeDetails"
+                    }
+                  },
+                  {
+                    $unwind: { path: "$guardTypeDetails", preserveNullAndEmptyArrays: true }
+                  }
+                ],
+                as: "guardDetails"
+              }
+            },
+            {
+              $unwind: { path: "$guardDetails", preserveNullAndEmptyArrays: true }
+            },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                profileImage: 1,
+                userType: 1,
+                roleName: "$roleDetails.roleName",
+                guardTypeTitle: "$guardDetails.guardTypeDetails.title"
+              },
+            }
+          ],
+          as: "responses.user"
+        }
+      },
+      {
+        $unwind: {
+          path: "$responses.user",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $group: {
+          _id: "$_id",
+          doc: { $first: "$$ROOT" },
+          responses: {
+            $push: {
+              $cond: [
+                { $ifNull: ["$responses._id", false] },
+                "$responses",
+                "$$REMOVE"
+              ]
+            }
+          }
+        }
+      },
+      {
+        $replaceRoot: {
+          newRoot: {
+            $mergeObjects: [
+              "$doc",
+              { responses: "$responses" }
+            ]
+          }
+        }
+      },
+      {
+        $project: {
+          updatedAt: 0,
+          __v: 0,
+        },
+      }
+    ]);
+
+    if (!sosData || sosData.length === 0) {
+      return throwError("error.not_found", StatusCodes.NOT_FOUND);
+    }
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "sos.sos_details_fetch", sosData[0]);
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   sosAlertNotification,
   sosHistoryList,
   addSosResponse,
+  getSosDetails,
 };
