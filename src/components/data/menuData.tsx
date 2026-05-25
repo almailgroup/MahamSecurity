@@ -42,10 +42,10 @@ type Group = {
 
 export function useMenuList(pathname: string): Group[] {
   const { admin, permissions } = permissionProvider();
+
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const hasSubAdmin = admin == 1;
-
   const params = useParams() as { lng: string; webUser: string };
   const { lng, webUser } = params;
   const { t } = useTranslation(lng);

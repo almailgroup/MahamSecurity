@@ -33,6 +33,16 @@ const getRoleString = (type: number) => {
     }
 };
 
+const getUserDisplayRole = (user: any) => {
+    if (user?.roleName) {
+        return user.roleName;
+    }
+    if (user?.userType === UserType.GUARD && user?.guardTypeTitle) {
+        return user.guardTypeTitle;
+    }
+    return getRoleString(user?.userType);
+};
+
 const SosList = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -168,7 +178,7 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                                                                 {adminData?._id === sos?.sender?._id ? (
                                                                     `${sos?.sender?.name} (${t("sos.you") || "You"})`
                                                                 ) : (
-                                                                    `${sos?.sender?.name} ${sos?.sender?.userType ? `(${getRoleString(sos.sender.userType)})` : ""}`
+                                                                    `${sos?.sender?.name} ${sos?.sender?.userType ? `(${getUserDisplayRole(sos.sender)})` : ""}`
                                                                 )}
                                                             </p>
                                                             <p className="line-clamp-2 text-secondary/90 dark:text-white/90 break-words">
@@ -218,7 +228,7 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                                                                                 {adminData?._id === reply.user?._id ? (
                                                                                     `${reply.user?.name} (${t("sos.you") || "You"})`
                                                                                 ) : (
-                                                                                    `${reply.user?.name} ${reply.user?.userType ? `(${getRoleString(reply.user.userType)})` : ""}`
+                                                                                    `${reply.user?.name} ${reply.user?.userType ? `(${getUserDisplayRole(reply.user)})` : ""}`
                                                                                 )}
                                                                             </p>
                                                                             <p className="text-xs text-muted-foreground whitespace-nowrap">

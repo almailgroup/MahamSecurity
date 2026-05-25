@@ -18,6 +18,8 @@ import permissionProvider from "@/context/PermissionProvider";
 import GuardTable from "@/components/common/dashboard/guardTable";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
+import DashboardSosAlerts from "@/components/common/dashboard/DashboardSosAlerts";
+
 const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
   const [loading, setLoading] = useState(false);
   const [packageRevenueYear, setPackageRevenueYear] = useState(moment().year().toString());
@@ -25,6 +27,10 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   const { adminData } = useStore();
   const userType = adminData?.userType;
   const { permissions } = permissionProvider();
+
+  const canViewSosAlerts =
+    [UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR,].includes(adminData.userType) && permissions.includes("sos_list"));
 
   const { data: cardData } = useQuery(
     useMemo(() => ["dashboardCard"], []),
@@ -286,9 +292,14 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
   return (
     <ContentLayout title={t("general_module.dashboard")}>
+      {/* Real-Time SOS Alerts on Dashboard */}
+      {canViewSosAlerts && <DashboardSosAlerts />}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xxl:grid-cols-4 gap-4 2xl:gap-6 mb-6">
         {renderDashboardCards()}
       </div>
+
+
       <div
         className={cn(
           "",
