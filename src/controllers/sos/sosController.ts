@@ -9,6 +9,7 @@ import { sendNotification } from "../notification/notificationController";
 import { Notification } from "../../models/notificationModel";
 import { sos } from "../../models/sosModel";
 import { UserPayload } from "../../utils/interface/user";
+import { emitSosUpdate } from "../../utils/helper/socketHelper";
 
 export const sosAlertNotification = async (req: Request, res: Response) => {
   try {
@@ -158,6 +159,26 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
             })
         )
       );
+      const fullSosEntry = await sos.aggregate([
+        { $match: { _id: sosEntry._id } },
+        {
+          $lookup: {
+            from: "users",
+            localField: "userId",
+            foreignField: "_id",
+            pipeline: [
+              { $project: { _id: 1, name: 1, profileImage: 1, userType: 1 } },
+            ],
+            as: "sender",
+          },
+        },
+        { $unwind: { path: "$sender", preserveNullAndEmptyArrays: true } },
+      ]);
+      if (fullSosEntry && fullSosEntry.length > 0) {
+        const targetUserIds = [senderId.toString(), ...recipientUsers.map(r => r.recipientId.toString())];
+        emitSosUpdate(targetUserIds, { type: "new", data: fullSosEntry[0] });
+      }
+
     }
     return prepareSuccessResponse(StatusCodes.CREATED, req, res, "sos.sos_send");
   } catch (error: any) {
@@ -202,11 +223,48 @@ export const sosHistoryList = async (req: Request, res: Response) => {
           foreignField: "_id",
           pipeline: [
             {
+              $lookup: {
+                from: "roles",
+                localField: "roleId",
+                foreignField: "_id",
+                as: "roleDetails"
+              }
+            },
+            {
+              $unwind: { path: "$roleDetails", preserveNullAndEmptyArrays: true }
+            },
+            {
+              $lookup: {
+                from: "guards",
+                localField: "_id",
+                foreignField: "user",
+                pipeline: [
+                  {
+                    $lookup: {
+                      from: "guardtypes",
+                      localField: "guardType",
+                      foreignField: "_id",
+                      as: "guardTypeDetails"
+                    }
+                  },
+                  {
+                    $unwind: { path: "$guardTypeDetails", preserveNullAndEmptyArrays: true }
+                  }
+                ],
+                as: "guardDetails"
+              }
+            },
+            {
+              $unwind: { path: "$guardDetails", preserveNullAndEmptyArrays: true }
+            },
+            {
               $project: {
                 _id: 1,
                 name: 1,
                 profileImage: 1,
                 userType: 1,
+                roleName: "$roleDetails.roleName",
+                guardTypeTitle: "$guardDetails.guardTypeDetails.title"
               },
             },
           ],
@@ -232,12 +290,49 @@ export const sosHistoryList = async (req: Request, res: Response) => {
           foreignField: "_id",
           pipeline: [
             {
+              $lookup: {
+                from: "roles",
+                localField: "roleId",
+                foreignField: "_id",
+                as: "roleDetails"
+              }
+            },
+            {
+              $unwind: { path: "$roleDetails", preserveNullAndEmptyArrays: true }
+            },
+            {
+              $lookup: {
+                from: "guards",
+                localField: "_id",
+                foreignField: "user",
+                pipeline: [
+                  {
+                    $lookup: {
+                      from: "guardtypes",
+                      localField: "guardType",
+                      foreignField: "_id",
+                      as: "guardTypeDetails"
+                    }
+                  },
+                  {
+                    $unwind: { path: "$guardTypeDetails", preserveNullAndEmptyArrays: true }
+                  }
+                ],
+                as: "guardDetails"
+              }
+            },
+            {
+              $unwind: { path: "$guardDetails", preserveNullAndEmptyArrays: true }
+            },
+            {
               $project: {
                 _id: 1,
                 name: 1,
                 profileImage: 1,
                 userType: 1,
-              }
+                roleName: "$roleDetails.roleName",
+                guardTypeTitle: "$guardDetails.guardTypeDetails.title"
+              },
             }
           ],
           as: "responses.user"
@@ -340,6 +435,27 @@ export const addSosResponse = async (req: Request, res: Response) => {
         sosId: sosEntry._id,
       });
     }
+
+    const targetUsers = await User.find({
+      companyId: sosEntry.companyId,
+      isDeleted: 0,
+    }).select("_id");
+    const targetUserIds = targetUsers.map(u => u._id.toString());
+    targetUserIds.push(sosEntry.companyId.toString());
+
+    const sender = await User.findById(senderId).select("_id name profileImage userType");
+    emitSosUpdate(targetUserIds, {
+      type: "reply",
+      data: {
+        sosId: sosEntry._id,
+        reply: {
+          userId: senderId,
+          message,
+          createdAt: new Date(),
+          user: sender
+        }
+      }
+    });
 
     return prepareSuccessResponse(StatusCodes.CREATED, req, res, "sos.response_added");
   } catch (error: any) {
