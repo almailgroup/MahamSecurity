@@ -189,8 +189,12 @@ async function generateGoogle2fa(req: Request, res: Response) {
     // check compnay package
     await checkCompanyPackageWithoutAuth(user);
 
-    // Generate 2FA secret and QR code
-    const secret = speakeasy.generateSecret({ length: 20 });
+    // Generate 2FA secret and QR code with custom issuer and account name
+    const userIdentifier = user.email || user.mobile || "User";
+    const secret = speakeasy.generateSecret({ 
+      length: 20,
+      name: `MAHAM:${userIdentifier}`
+    });
     QRCode.toDataURL(secret.otpauth_url, async (err: any, data_url: any) => {
       if (err) {
         console.error("QR Code generation error:", err);
@@ -229,9 +233,9 @@ async function google2faCheck(req: Request, res: Response) {
     // check compnay package
     await checkCompanyPackageWithoutAuth(user);
 
-    // Verify the OTP
-    const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp);
-    if (isCodeValid && isCodeValid.delta == 0) {
+    // Verify the OTP with time window tolerance
+    const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp, 2); // Allow 2 time windows (±60 seconds)
+    if (isCodeValid && Math.abs(isCodeValid.delta) <= 2) {
       const newStatus = user.google2faStatus === 2 ? 1 : 2;
       if (newStatus === 2) {
         await createUserActivity(userId, "Google Authenticator Off", `Google Authenticator is off`);
@@ -285,9 +289,9 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
     const result = detector.detect(userAgent);
     const browserName = `${result.os.name} ${result.client.type} ${result.client.name}`;
 
-    // Verify OTP
-    const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp);
-    if (isCodeValid && isCodeValid.delta == 0) {
+    // Verify OTP with time window tolerance
+    const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp, 2); // Allow 2 time windows (±60 seconds)
+    if (isCodeValid && Math.abs(isCodeValid.delta) <= 2) {
       const accessToken = generateJwtAccessToken({ id: user._id, userType: user.userType }, true);
 
       const refreshToken = generateJwtRefreshToken({ id: user._id, userType: user.userType }, true);
@@ -686,9 +690,9 @@ async function forgetPasswordGuard(req: Request, res: Response) {
         return throwError("auth.2fa_secret_not_found", StatusCodes.BAD_REQUEST);
       }
 
-      // Verify the OTP
-      const isCodeValid = twofactor.verifyToken(userWithSecret.google2faSecret, otp);
-      if (!isCodeValid || isCodeValid.delta !== 0) {
+      // Verify the OTP with time window tolerance
+      const isCodeValid = twofactor.verifyToken(userWithSecret.google2faSecret, otp, 2); // Allow 2 time windows (±60 seconds)
+      if (!isCodeValid || Math.abs(isCodeValid.delta) > 2) {
         return throwError("auth.invalid_g2a_otp", StatusCodes.BAD_REQUEST);
       }
     }
