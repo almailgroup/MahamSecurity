@@ -448,6 +448,8 @@
     "this_country_has_not_city": "This country has no cities",
     "this_state_has_not_city": "This state has no cities",
     "select_state_first": "Select state first",
+    "change_password": "Change Password",
+    "password_reset_success": "Site password has been reset successfully",
     "latitude": "Latitude",
     "longitude": "Longitude",
     "enter_latitude": "Enter latitude",

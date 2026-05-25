@@ -17,11 +17,22 @@ export default function DashboardClient() {
   const { t } = useTranslation(lng, "validations");
 
   useEffect(() => {
-    if ([UserType.SITES, UserType.ADMIN, UserType.COMPANY].includes(adminData.userType)) {
+    // adminData defaults to "" before zustand persist rehydrates — don't hide the dashboard yet
+    if (!adminData || typeof adminData !== "object") {
+      return;
+    }
+
+    const userType = Number(adminData.userType);
+    if (!userType) {
+      setHideShow(false);
+      return;
+    }
+
+    if ([UserType.SITES, UserType.ADMIN, UserType.COMPANY].includes(userType)) {
       setHideShow(true);
     } else if (
-      ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_dashboard")) ||
-      ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_dashboard"))
+      (userType === UserType.SUB_ADMIN && permissions.includes("admin_dashboard")) ||
+      (userType === UserType.SUPERVISOR && permissions.includes("company_dashboard"))
     ) {
       setHideShow(true);
     } else {

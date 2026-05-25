@@ -19,8 +19,12 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
    const { permissions, setPermissions } = permissionProvider();
    const [permissionReady, setPermissionReady] = useState(false);
 
+   const userType = Number(adminData?.userType);
+   const needsPermissionFetch =
+      !!isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(userType);
+
    const queryKey: [string] = useMemo(() => ["assignPermissionApi"], []);
-   const { data: roleData, isFetching } = useQuery(
+   useQuery(
       queryKey,
       async () => {
          const response = await assignPermissionList();
@@ -30,11 +34,21 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
          return response?.data;
       },
       {
-         enabled: !!isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType),
+         enabled: needsPermissionFetch,
          refetchOnWindowFocus: false,
          onSuccess: () => setPermissionReady(true),
       }
    );
+
+   useEffect(() => {
+      if (!isAuthenticated) {
+         setPermissionReady(false);
+         return;
+      }
+      if (!needsPermissionFetch) {
+         setPermissionReady(true);
+      }
+   }, [isAuthenticated, needsPermissionFetch]);
 
    const cleanPathname = useMemo(() => {
       const locale = ["en", "de", "fr", "hi", "ar"];

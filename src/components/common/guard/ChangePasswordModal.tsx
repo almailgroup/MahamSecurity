@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, Lock, Shield, AlertTriangle } from "lucide-react";
-import { forgetPasswordGuard, getProfile } from "@/actions/authAction";
+import { changePasswordGuardSite, getProfile, google2faVerify } from "@/actions/authAction";
 import Swal from "sweetalert2";
 import { z } from "zod";
 import CustomInputOtp from "@/components/ui/custom-input-otp";
@@ -18,8 +18,11 @@ import Loading2 from "../loader2";
 interface ChangePasswordModalProps {
     isOpen: boolean;
     onClose: () => void;
-    guardId: string;
-    guardName: string;
+    guardId?: string;
+    guardName?: string;
+    siteId?: string;
+    siteName?: string;
+    userType: "guard" | "site"; // Specify whether it's for guard or site
     t: (key: string) => string;
     userGoogle2faStatus: number; // 1 = enabled, 2 = disabled
     onRefreshUserData?: () => void; // Callback to refresh user data
@@ -30,7 +33,7 @@ const normalize2faStatus = (status: unknown): number => {
     return value === 1 ? 1 : 2;
 };
 
-const ChangePasswordModal = ({ isOpen, onClose, guardId, guardName, t, userGoogle2faStatus, onRefreshUserData }: ChangePasswordModalProps) => {
+const ChangePasswordModal = ({ isOpen, onClose, guardId, guardName, siteId, siteName, userType, t, userGoogle2faStatus, onRefreshUserData }: ChangePasswordModalProps) => {
     const router = useRouter();
     const useStore = useAuthStore();
     const { updateAdminData } = useStore();
@@ -43,6 +46,10 @@ const ChangePasswordModal = ({ isOpen, onClose, guardId, guardName, t, userGoogl
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [errors, setErrors] = useState<{ newPassword?: string; confirmPassword?: string }>({});
+
+    // Get the ID and name based on userType
+    const userId = userType === "guard" ? guardId : siteId;
+    const userName = userType === "guard" ? guardName : siteName;
 
     const apply2faStatus = (status: number) => {
         setCurrentGoogle2faStatus(status);
@@ -102,8 +109,37 @@ const ChangePasswordModal = ({ isOpen, onClose, guardId, guardName, t, userGoogl
             otp: "",
         },
         onSubmit: async (values) => {
-            // Move to password step after OTP verification
-            setStep("password");
+            if (values.otp.length !== 6) {
+                return;
+            }
+
+            setIsLoading(true);
+            try {
+                // Verify OTP using the google2faVerify API
+                const response = await google2faVerify({
+                    otp: values.otp,
+                });
+
+                if (response.status === 2) {
+                    // OTP verification failed
+                    Swal.fire({
+                        icon: "error",
+                        title: t("common.error") || "Error",
+                        text: response.error?.error || t("auth.invalid_g2a_otp") || "Invalid OTP",
+                    });
+                } else {
+                    // OTP verified successfully, move to password step
+                    setStep("password");
+                }
+            } catch (error: any) {
+                Swal.fire({
+                    icon: "error",
+                    title: t("common.error") || "Error",
+                    text: error.message || t("auth.invalid_g2a_otp") || "Invalid OTP",
+                });
+            } finally {
+                setIsLoading(false);
+            }
         },
     });
 
@@ -153,39 +189,35 @@ const ChangePasswordModal = ({ isOpen, onClose, guardId, guardName, t, userGoogl
 
         try {
             const payload: any = {
-                guardId,
                 newPassword,
                 confirmPassword,
             };
 
-            // Include OTP if 2FA is enabled (use currentGoogle2faStatus instead of prop)
-            if (currentGoogle2faStatus === 1 && formik.values.otp) {
-                payload.otp = formik.values.otp;
+            // Add the appropriate ID based on userType
+            if (userType === "guard") {
+                payload.guardId = guardId;
+            } else {
+                payload.siteId = siteId;
             }
 
-            const response = await forgetPasswordGuard(payload);
+            // Call the combined API
+            const response = await changePasswordGuardSite(payload);
 
             if (response.status === 2) {
                 // Error response
                 const errorMessage = response.error?.error || t("common.failedToUpdate") || "Failed to update password";
                 
-                // Check if error is related to 2FA
-                if (errorMessage.includes("Two-factor authentication") || errorMessage.includes("2FA")) {
+                // Only show "enable 2FA" step when 2FA is actually disabled on the account
+                if (
+                    (errorMessage.includes("Two-factor authentication") || errorMessage.includes("2FA")) &&
+                    currentGoogle2faStatus !== 1
+                ) {
                     Swal.fire({
                         icon: "error",
                         title: t("common.error") || "Error",
                         text: errorMessage,
                     });
                     setStep("2fa-required");
-                } else if (errorMessage.includes("OTP") || errorMessage.includes("otp")) {
-                    // OTP error - go back to OTP step
-                    Swal.fire({
-                        icon: "error",
-                        title: t("common.error") || "Error",
-                        text: errorMessage,
-                    });
-                    setStep("2fa-check");
-                    formik.setFieldValue("otp", "");
                 } else {
                     Swal.fire({
                         icon: "error",
@@ -195,13 +227,14 @@ const ChangePasswordModal = ({ isOpen, onClose, guardId, guardName, t, userGoogl
                 }
             } else {
                 // Success response
+                const successMessage = userType === "guard"
+                    ? t("guard_module.password_reset_success") || `Password for ${userName} has been reset successfully`
+                    : t("site.password_reset_success") || `Password for ${userName} has been reset successfully`;
+                    
                 Swal.fire({
                     icon: "success",
                     title: t("common.success") || "Success",
-                    text:
-                        response.message ||
-                        t("guard_module.password_reset_success") ||
-                        `Password for ${guardName} has been reset successfully`,
+                    text: response.message || successMessage,
                     timer: 2000,
                     showConfirmButton: false,
                 });
@@ -333,7 +366,7 @@ const ChangePasswordModal = ({ isOpen, onClose, guardId, guardName, t, userGoogl
                     <form onSubmit={handleSubmit} className="space-y-4 mt-4">
                         <div className="space-y-2">
                             <p className="text-sm text-muted-foreground">
-                                {t("guard_module.change_password_for") || "Change password for"}: <strong>{guardName}</strong>
+                                {t("guard_module.change_password_for") || "Change password for"}: <strong>{userName}</strong>
                             </p>
                         </div>
 

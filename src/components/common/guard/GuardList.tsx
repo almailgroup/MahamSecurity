@@ -63,18 +63,21 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [guardTypeFilter, setGuardTypeFilter] = useState("");
     const [siteFilter, setSiteFilter] = useState("");
 
+    const userType = Number(adminData?.userType);
+    const isAuthReady = adminData && typeof adminData === "object";
+
     const showSiteFilter =
-        adminData?.userType !== UserType.SITES &&
-        (![UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) || !!companyId);
+        userType !== UserType.SITES &&
+        (![UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) || !!companyId);
 
     const { data: guardTypeOptions = [] } = useQuery(
         useMemo(
-            () => ["guardTypesForGuardListFilter", companyId, adminData.userType],
-            [companyId, adminData.userType]
+            () => ["guardTypesForGuardListFilter", companyId, userType],
+            [companyId, userType]
         ),
         async () => {
             const params: Record<string, string | number> = { page: 1, limit: 500 };
-            if (companyId && [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType)) {
+            if (companyId && [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
                 params.companyId = companyId;
             }
             const response = await getGuardTypeList(params);
@@ -85,9 +88,11 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             return (response.data as { _id: string; title: string }[]) ?? [];
         },
         {
-            enabled: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(
-                adminData.userType
-            ),
+            enabled:
+                isAuthReady &&
+                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(
+                    userType
+                ),
             staleTime: 60_000,
             refetchOnWindowFocus: false,
         }
@@ -95,12 +100,12 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
 
     const { data: siteOptions = [] } = useQuery(
         useMemo(
-            () => ["sitesForGuardListFilter", companyId, adminData.userType],
-            [companyId, adminData.userType]
+            () => ["sitesForGuardListFilter", companyId, userType],
+            [companyId, userType]
         ),
         async () => {
             const params: Record<string, string | number> = { page: 1, limit: 500 };
-            if (companyId && [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType)) {
+            if (companyId && [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
                 params.companyId = companyId;
             }
             const response = await sitesList(params);
@@ -112,10 +117,9 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         },
         {
             enabled:
+                isAuthReady &&
                 showSiteFilter &&
-                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR].includes(
-                    adminData?.userType as UserType
-                ),
+                [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR].includes(userType),
             staleTime: 60_000,
             refetchOnWindowFocus: false,
         }
@@ -124,7 +128,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     // Create query key for react-query
     const {
         data: guardData,
-        isFetching,
+        isLoading,
         refetch,
     } = useQuery(
         useMemo(
@@ -163,12 +167,14 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             const response = await getGuardList(params);
             if (response?.status == 2) {
                 handleApiError(response);
+                setTotal(0);
+                return [];
             }
-            setTotal(response.meta.total);
-            return response.data;
+            setTotal(response?.meta?.total ?? 0);
+            return response?.data ?? [];
         },
         {
-            enabled: true,
+            enabled: isAuthReady,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
         }
@@ -364,8 +370,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 // const companyId = searchParams.get("id");
 
                 const canUpdateStatus =
-                    [UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_update"));
+                    [UserType.COMPANY].includes(userType) ||
+                    ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_update"));
 
                 // Create the badge element that's used in both cases
                 const badgeElement = (
@@ -397,14 +403,14 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         },
     ];
 
-    const isSite = [UserType.SITES].includes(adminData.userType);
-    const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+    const isSite = [UserType.SITES].includes(userType);
+    const isAdmin = [UserType.ADMIN].includes(userType);
     const isSubAdminWithPermissions =
-        [UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_guard_view");
+        [UserType.SUB_ADMIN].includes(userType) && permissions.includes("company_guard_view");
 
-    const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isCompany = [UserType.COMPANY].includes(userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) &&
+        [UserType.SUPERVISOR].includes(userType) &&
         (permissions.includes("guard_view") ||
             permissions.includes("guard_update") ||
             permissions.includes("guard_delete"));
@@ -417,12 +423,12 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {([UserType.ADMIN].includes(adminData.userType) ||
-                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                {([UserType.ADMIN].includes(userType) ||
+                                    ([UserType.SUB_ADMIN].includes(userType) &&
                                         permissions.includes("company_guard_view")) ||
-                                    [UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_view")) ||
-                                    adminData.userType === UserType.SITES) && (
+                                    [UserType.COMPANY].includes(userType) ||
+                                    ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_view")) ||
+                                    userType === UserType.SITES) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -443,8 +449,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     <>
                                         {!companyId && (
                                             <>
-                                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                {([UserType.COMPANY].includes(userType) ||
+                                                    ([UserType.SUPERVISOR].includes(userType) &&
                                                         permissions.includes("guard_update"))) && (
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
@@ -462,8 +468,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                                         </Tooltip>
                                                     )}
 
-                                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                {([UserType.COMPANY].includes(userType) ||
+                                                    ([UserType.SUPERVISOR].includes(userType) &&
                                                         permissions.includes("company_changes_password"))) && (
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
@@ -481,8 +487,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                                         </Tooltip>
                                                     )}
 
-                                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                {([UserType.COMPANY].includes(userType) ||
+                                                    ([UserType.SUPERVISOR].includes(userType) &&
                                                         permissions.includes("guard_delete"))) && (
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
@@ -527,7 +533,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     <>
@@ -601,8 +607,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                             <ArrowLeft className="me-1" /> {t("general_module.back")}
                         </Button>
                     ) : (
-                        ([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_add"))) && (
+                        ([UserType.COMPANY].includes(userType) ||
+                            ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_add"))) && (
                             <Button type="button" onClick={() => router.push("add")}>
                                 <Plus className="mr-2 h-4 w-4" />
                                 {t("guard_module.add_guard")}
@@ -624,6 +630,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     onClose={handleChangePasswordModalClose}
                     guardId={selectedGuard.id}
                     guardName={selectedGuard.name}
+                    userType="guard"
                     userGoogle2faStatus={adminData?.google2faStatus || 2}
                     onRefreshUserData={handleRefreshUserData}
                     t={t}
