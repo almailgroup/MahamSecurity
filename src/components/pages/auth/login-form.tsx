@@ -34,6 +34,7 @@ const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
   const [google2fa, setGoogle2fa] = useState(false);
   const [loginMethod, setLoginMethod] = useState("email"); // "email" or "mobile"
+  const [authPayload, setAuthPayload] = useState<any>({});
   const { setPermissions } = permissionProvider();
   const router = useRouter();
   const useStore = useAuthStore();
@@ -75,6 +76,7 @@ const LoginForm = () => {
         ...(loginMethod === "email" ? { email: values.email } : { mobile: values.mobile }),
         loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
       };
+      setAuthPayload(payload);
       await loginApi(payload);
     },
   });
@@ -163,7 +165,7 @@ const LoginForm = () => {
   return (
     <>
       {google2fa ? (
-        <Google2fa values={values} />
+        <Google2fa authPayload={authPayload} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card rtl:flex-row-reverse">
           {/* Left Panel */}

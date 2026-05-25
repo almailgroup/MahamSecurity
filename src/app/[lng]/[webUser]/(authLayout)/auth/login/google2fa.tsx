@@ -25,10 +25,10 @@ import permissionProvider from "@/context/PermissionProvider";
 import Cookies from "js-cookie";
 
 type Google2faProps = {
-  values: any;
+  authPayload: any;
 };
 
-export default function Google2fa({ values }: Google2faProps) {
+export default function Google2fa({ authPayload }: Google2faProps) {
   const params = useParams() as { lng: string, webUser: string };
   const { lng, webUser } = params;
   const { t } = useTranslation(lng, "validations");
@@ -81,9 +81,12 @@ export default function Google2fa({ values }: Google2faProps) {
     enableReinitialize: true,
     initialValues: {
       otp: "",
-      email: values.email ?? "",
-      mobile: values?.mobile ?? "",
-      type: values.email ? 2 : 1,
+      email: authPayload?.email ?? "",
+      mobile: authPayload?.mobile ?? "",
+      type: authPayload?.email ? 2 : 1,
+      deviceId: authPayload?.deviceId ?? "",
+      loginUserType: authPayload?.loginUserType ?? 0,
+      pushToken: authPayload?.pushToken ?? "",
     },
     validateOnBlur: false,
     validate: createZodValidator(schema),
