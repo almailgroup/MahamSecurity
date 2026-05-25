@@ -704,7 +704,7 @@ async function logOut(req: Request, res: Response) {
 // Combined forget password for guard and site (Company/Supervisor only)
 async function changePasswordGuardSite(req: Request, res: Response) {
   try {
-    const { guardId, siteId, newPassword } = req.body;
+    const { guardId, siteId, supervisorId, newPassword } = req.body;
     const loggedInUser = req.user;
 
     // Re-fetch 2FA status from DB (JWT user may omit fields; OTP is verified via /google-2fa-verify)
@@ -714,9 +714,9 @@ async function changePasswordGuardSite(req: Request, res: Response) {
     }
 
     // Determine which user type we're updating
-    const targetUserId = guardId || siteId;
-    const targetUserType = guardId ? UserType.GUARD : UserType.SITES;
-    const userTypeLabel = guardId ? "guard" : "site";
+    const targetUserId = guardId || siteId || supervisorId;
+    const targetUserType = guardId ? UserType.GUARD : siteId ? UserType.SITES : UserType.SUPERVISOR;
+    const userTypeLabel = guardId ? "guard" : siteId ? "site" : "supervisor";
 
     if (!targetUserId) {
       return throwError("validation.guard_or_site_id_required", StatusCodes.BAD_REQUEST);
@@ -740,21 +740,33 @@ async function changePasswordGuardSite(req: Request, res: Response) {
     });
 
     if (isEmpty(targetUser)) {
-      const errorKey = guardId ? "user.guard_not_found" : "user.site_not_found";
+      const errorKey = guardId
+        ? "user.guard_not_found"
+        : siteId
+          ? "user.site_not_found"
+          : "user.supervisor_not_found";
       return throwError(errorKey, StatusCodes.NOT_FOUND);
     }
 
     // Verify the target user belongs to the logged-in user's company
     if (loggedInUserRecord.userType === UserType.COMPANY) {
-      // Company can reset password for guards/sites in their company
+      // Company can reset password for guards/sites/supervisors in their company
       if (String(targetUser.companyId) !== String(loggedInUserRecord._id)) {
-        const errorKey = guardId ? "auth.guard_not_in_company" : "auth.site_not_in_company";
+        const errorKey = guardId
+          ? "auth.guard_not_in_company"
+          : siteId
+            ? "auth.site_not_in_company"
+            : "auth.supervisor_not_in_company";
         return throwError(errorKey, StatusCodes.FORBIDDEN);
       }
     } else if (loggedInUserRecord.userType === UserType.SUPERVISOR) {
-      // Supervisor can reset password for guards/sites in the same company
+      // Supervisor can reset password for guards/sites/supervisors in the same company
       if (String(targetUser.companyId) !== String(loggedInUserRecord.companyId)) {
-        const errorKey = guardId ? "auth.guard_not_in_company" : "auth.site_not_in_company";
+        const errorKey = guardId
+          ? "auth.guard_not_in_company"
+          : siteId
+            ? "auth.site_not_in_company"
+            : "auth.supervisor_not_in_company";
         return throwError(errorKey, StatusCodes.FORBIDDEN);
       }
     }
@@ -776,14 +788,20 @@ async function changePasswordGuardSite(req: Request, res: Response) {
     await invalidateAllUserTokens(targetUser._id.toString());
 
     // Create activity log
+    const activityLabel =
+      userTypeLabel === "guard" ? "Guard" : userTypeLabel === "site" ? "Site" : "Supervisor";
     await createUserActivity(
       loggedInUserRecord._id,
-      `${userTypeLabel === "guard" ? "Guard" : "Site"} password reset`,
+      `${activityLabel} password reset`,
       `Password reset for ${userTypeLabel} "${targetUser.name}" (${targetUser.email || targetUser.mobile})`
     );
 
-    const successKey = guardId ? "auth.guard_password_reset_success" : "auth.site_password_reset_success";
-    const nameKey = guardId ? "guardName" : "siteName";
+    const successKey = guardId
+      ? "auth.guard_password_reset_success"
+      : siteId
+        ? "auth.site_password_reset_success"
+        : "auth.supervisor_password_reset_success";
+    const nameKey = guardId ? "guardName" : siteId ? "siteName" : "supervisorName";
 
     return await prepareSuccessResponse(
       StatusCodes.OK,

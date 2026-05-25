@@ -309,6 +309,7 @@ const changePasswordGuardSiteValidator = (req: Request) =>
     .object({
       guardId: z.string().optional(),
       siteId: z.string().optional(),
+      supervisorId: z.string().optional(),
       newPassword: z
         .string({
           required_error: req.t("validation.password_required"),
@@ -325,16 +326,17 @@ const changePasswordGuardSiteValidator = (req: Request) =>
       }),
     })
     .superRefine((data, ctx: any) => {
-      // Ensure at least one ID is provided
-      if (!data.guardId && !data.siteId) {
+      const idCount = [data.guardId, data.siteId, data.supervisorId].filter(Boolean).length;
+
+      // Ensure exactly one target ID is provided
+      if (idCount === 0) {
         ctx.addIssue({
           path: ["guardId"],
           message: req.t("validation.guard_or_site_id_required"),
         });
       }
-      
-      // Ensure only one ID is provided
-      if (data.guardId && data.siteId) {
+
+      if (idCount > 1) {
         ctx.addIssue({
           path: ["guardId"],
           message: req.t("validation.only_one_id_allowed"),
