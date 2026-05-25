@@ -13,6 +13,7 @@ import speakeasy from "speakeasy";
 import {
   ChangePasswordBodyPayload,
   ForgotPasswordBodyPayload,
+  ForgetPasswordGuardPayload,
   google2faCheckPayload,
   ResendOtpBodyPayload,
   SignInBodyPayload,
@@ -657,6 +658,112 @@ async function logOut(req: Request, res: Response) {
   }
 }
 
+// Forget password for guard (Company/Supervisor only)
+async function forgetPasswordGuard(req: Request, res: Response) {
+  try {
+    const { guardId, newPassword, otp } = req.body;
+    const loggedInUser = req.user;
+
+    // Verify logged-in user is Company or Supervisor
+    if (![UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType)) {
+      return throwError("auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+
+    // Check if logged-in user has 2FA enabled
+    if (loggedInUser.google2faStatus === 2) {
+      return throwError("auth.2fa_required_for_password_reset", StatusCodes.FORBIDDEN);
+    }
+
+    // If 2FA is enabled, verify OTP
+    if (loggedInUser.google2faStatus === 1) {
+      if (!otp) {
+        return throwError("auth.otp_required", StatusCodes.BAD_REQUEST);
+      }
+
+      // Get user with 2FA secret
+      const userWithSecret = await User.findById(loggedInUser._id).select("google2faSecret");
+      if (!userWithSecret || !userWithSecret.google2faSecret) {
+        return throwError("auth.2fa_secret_not_found", StatusCodes.BAD_REQUEST);
+      }
+
+      // Verify the OTP
+      const isCodeValid = twofactor.verifyToken(userWithSecret.google2faSecret, otp);
+      if (!isCodeValid || isCodeValid.delta !== 0) {
+        return throwError("auth.invalid_g2a_otp", StatusCodes.BAD_REQUEST);
+      }
+    }
+
+    // Find the guard user
+    const guardUser = await User.findOne({
+      _id: guardId,
+      userType: UserType.GUARD,
+      isDeleted: 0,
+    });
+
+    if (isEmpty(guardUser)) {
+      return throwError("user.guard_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    // Verify the guard belongs to the logged-in user's company
+    if (loggedInUser.userType === UserType.COMPANY) {
+      // Company can reset password for guards in their company
+      if (String(guardUser.companyId) !== String(loggedInUser._id)) {
+        return throwError("auth.guard_not_in_company", StatusCodes.FORBIDDEN);
+      }
+    } else if (loggedInUser.userType === UserType.SUPERVISOR) {
+      // Supervisor can reset password for guards in the same company
+      if (String(guardUser.companyId) !== String(loggedInUser.companyId)) {
+        return throwError("auth.guard_not_in_company", StatusCodes.FORBIDDEN);
+      }
+    }
+
+    // Check if guard is active
+    if (guardUser.isActive !== 1) {
+      return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
+    }
+
+    // Check company package
+    await checkCompanyPackageWithoutAuth(guardUser);
+
+    // Prevent setting the same password
+    const isSamePassword = await compare(newPassword, guardUser.password);
+    if (isSamePassword) {
+      return throwError("validation.same_password", StatusCodes.CONFLICT);
+    }
+
+    // Hash and update password
+    const hashedPassword = bcryptPassword(newPassword);
+    await User.findByIdAndUpdate(guardId, { $set: { password: hashedPassword } });
+
+    // Force logout the guard from all devices
+    await emitForceLogout(guardUser._id.toString(), "Your password has been reset by admin");
+    await invalidateAllUserTokens(guardUser._id.toString());
+
+    // Create activity log
+    await createUserActivity(
+      loggedInUser._id,
+      "Guard password reset",
+      `Password reset for guard "${guardUser.name}" (${guardUser.email || guardUser.mobile})`
+    );
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "auth.guard_password_reset_success",
+      null,
+      { guardName: guardUser.name }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 export default {
   ping,
   loginUser,
@@ -670,4 +777,5 @@ export default {
   changePassword,
   refreshToken,
   logOut,
+  forgetPasswordGuard,
 };

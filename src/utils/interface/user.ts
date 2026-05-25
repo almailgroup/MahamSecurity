@@ -18,6 +18,7 @@ export interface UserPayload {
   role?: number;
   userType?: number;
   companyId?: mongoose.ObjectId;
+  google2faStatus?: number;
 }
 
 export interface SendMobileOtpBodyPayload {
@@ -66,4 +67,11 @@ export interface ChangeCredentialPayload {
   email?: string;
   mobile?: string;
   token: string;
+}
+
+export interface ForgetPasswordGuardPayload {
+  guardId: string;
+  newPassword: string;
+  confirmPassword: string;
+  otp?: string;
 }
