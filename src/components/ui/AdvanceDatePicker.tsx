@@ -15,6 +15,8 @@ import { isRtlLanguage } from "@/i18n/settings";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { toValidDateOrNull } from "@/helpers/timezoneHelper";
+import moment from "moment";
 
 type SingleDatePickerProps = {
    date: Date | string | undefined;
@@ -58,6 +60,17 @@ export function AdvanceDatePicker({
    const calendarRef = useRef<any>(null);
    const inputRef = useRef<any>(null);
    const containerRef = useRef<HTMLDivElement>(null);
+
+   const dateObject = useMemo(() => {
+      if (!date) return undefined;
+      if (date instanceof Date) return toValidDateOrNull(date) ?? undefined;
+      const strictDdMmYyyy = moment(date, "DD-MM-YYYY", true);
+      if (strictDdMmYyyy.isValid()) return strictDdMmYyyy.toDate();
+      const strictYyyyMmDd = moment(date, "YYYY-MM-DD", true);
+      if (strictYyyyMmDd.isValid()) return strictYyyyMmDd.toDate();
+      const fallback = moment(date);
+      return fallback.isValid() ? fallback.toDate() : undefined;
+   }, [date]);
 
    // Strict date validation
    const isValidDateString = useCallback(
@@ -191,12 +204,13 @@ export function AdvanceDatePicker({
          } else {
             // Invalid - restore last valid value
             const valueToRestore =
-               lastValidValue || (date ? convertToArabicNumerals(format(date, "dd/MM/yyyy", { locale }), lng) : "");
+               lastValidValue ||
+               (dateObject ? convertToArabicNumerals(format(dateObject, "dd/MM/yyyy", { locale }), lng) : "");
             inputElement.value = valueToRestore;
             setInputValue(valueToRestore);
          }
       }
-   }, [inputValue, lastValidValue, isValidDateString, date, onDateChange, lng, locale]);
+   }, [inputValue, lastValidValue, isValidDateString, dateObject, onDateChange, lng, locale]);
 
    // Multiple monitoring approaches
    useEffect(() => {
@@ -293,20 +307,17 @@ export function AdvanceDatePicker({
          return;
       }
 
-      try {
-         const formattedDate = format(date, "dd/MM/yyyy", { locale });
+      if (dateObject && isValid(dateObject)) {
+         const formattedDate = format(dateObject, "dd/MM/yyyy", { locale });
          const localizedDate = convertToArabicNumerals(formattedDate, lng);
          setInputValue(localizedDate);
          setLastValidValue(localizedDate);
 
-         // Keep DOM in sync
          if (inputRef.current && inputRef.current.value !== localizedDate) {
             inputRef.current.value = localizedDate;
          }
-      } catch (err) {
-         console.error("Date formatting error:", err);
       }
-   }, [date, locale, lng]);
+   }, [date, dateObject, locale, lng]);
 
    // Set default calendar month
    useEffect(() => {
@@ -321,12 +332,12 @@ export function AdvanceDatePicker({
          setCalendarMonth(maxDate);
       } else if (minDate) {
          setCalendarMonth(minDate);
-      } else if (date) {
-         setCalendarMonth(typeof date === "string" ? new Date(date) : date);
+      } else if (dateObject && isValid(dateObject)) {
+         setCalendarMonth(dateObject);
       } else {
          setCalendarMonth(new Date());
       }
-   }, [minDate, maxDate, date]);
+   }, [minDate, maxDate, dateObject]);
 
    const openCalendar = () => {
       if (!disabled) {
@@ -539,7 +550,7 @@ export function AdvanceDatePicker({
                      <div className="p-4 flex-shrink-0 overflow-y-auto max-h-[310px]">
                         <DayPicker
                            mode="single"
-                           selected={typeof date === "string" ? new Date(date) : date}
+                           selected={dateObject}
                            today={today}
                            onSelect={(newDate) => {
                               if (newDate) {

@@ -7,7 +7,7 @@ import { assignPermissionList } from "@/actions/roleAction";
 import { useQuery } from "react-query";
 import { UserType, WebUserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-// import { getRole } from "@/actions/authAction";
+import { languages } from "@/i18n/settings";
 
 const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
    const path = usePathname();
@@ -51,7 +51,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
    }, [isAuthenticated, needsPermissionFetch]);
 
    const cleanPathname = useMemo(() => {
-      const locale = ["en", "de", "fr", "hi", "ar"];
+      const locale = languages;
       const userTypes = [WebUserType.ADMIN_USER, WebUserType.COMPANY_USER, WebUserType.SITE_USER];
       let newPath = path || "/";
       const matchedLocale = locale.find((lng) => newPath.startsWith(`/${lng}/`) || newPath === `/${lng}`);
@@ -65,7 +65,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
       return newPath;
    }, [path]);
 
-   const handleRoutePermissions = () => {
+   const handleRoutePermissions = () => { 
       if (!path) return;
       const pathSegments = path.split("/");
 
@@ -130,7 +130,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
       if (isAuthenticated) {
          if (cleanPathname == "/google_authenticator") {
             return;
-         } else if (permissionGranted || cleanPathname == `/dashboard`) {
+         } else if (permissionGranted || cleanPathname == `/dashboard` || cleanPathname == `/permission_denied`) {
             return;
          } else {
             route.push(`/${lng}/${webUser}/permission_denied`);

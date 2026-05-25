@@ -200,3 +200,24 @@ export const getTimezoneCurrentDate = (
   return moment.tz(timezone).toDate();
 };
 
+/** Returns null when the value is missing or not a valid Date (avoids react-datepicker RangeError). */
+export const toValidDateOrNull = (value: Date | string | null | undefined): Date | null => {
+  if (value == null || value === "") return null;
+  const d = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/** Parse YYYY-MM-DD as local midnight; returns null if invalid. */
+export const parseYmdToLocalDate = (ymd: string | undefined | null): Date | null => {
+  if (!ymd || ymd === "-") return null;
+  const d = new Date(`${ymd}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/** Today at local midnight in the given IANA timezone (fallback: browser today). */
+export const getTimezoneTodayLocalDate = (timezone?: string | null): Date => {
+  const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
+  const ymd = formatDateInTimezone(getTimezoneCurrentDate(tz), tz, "YYYY-MM-DD");
+  return parseYmdToLocalDate(ymd) ?? new Date();
+};
+

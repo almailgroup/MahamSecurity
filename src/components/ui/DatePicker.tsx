@@ -8,7 +8,7 @@ import { useParams } from "next/navigation";
 import { arSA, enUS } from "date-fns/locale";
 import { useEffect, useMemo } from "react";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
-import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
+import { getTimezoneTodayLocalDate, toValidDateOrNull } from "@/helpers/timezoneHelper";
 
 interface DatePickerProps {
    className?: string;
@@ -42,18 +42,14 @@ const DatePickerRage = ({
       setEndDate(end);
    };
 
-   // Compute "today" in the company timezone so maxDate and the today highlight are correct
    const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
-   const todayYmd = formatDateInTimezone(getTimezoneCurrentDate(tz), tz, "YYYY-MM-DD");
-   const currentDate = new Date(todayYmd + "T00:00:00");
+   const currentDate = getTimezoneTodayLocalDate(tz);
+   const safeStartDate = toValidDateOrNull(startDate);
+   const safeEndDate = toValidDateOrNull(endDate);
 
    // Use highlightDates with a custom class so only the timezone-correct today is highlighted.
    // The library's built-in today (react-datepicker__day--today) is neutralised in globals.css.
-   const highlightDates = useMemo(
-      () => [{ "tz-today": [currentDate] }],
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      [todayYmd]
-   );
+   const highlightDates = useMemo(() => [{ "tz-today": [currentDate] }], [currentDate.getTime()]);
 
    const params = useParams() as { lng: string };
    const { lng } = params;
@@ -71,7 +67,7 @@ const DatePickerRage = ({
          }, 50);
          return () => clearInterval(interval);
       }
-   }, [lng, startDate, endDate]);
+   }, [lng, safeStartDate, safeEndDate]);
 
    return (
       <Col className={`w-1/3 ${className}`}>
@@ -79,10 +75,10 @@ const DatePickerRage = ({
             locale={lng === "ar" ? arSA : enUS}
             monthsShown={monthShow ?? 1}
             className="w-90 bg-transparent text-[#A1A1A1] placeholder-[#A1A1A1] outline-none caret-white text-sm"
-            selected={startDate}
+            selected={safeStartDate}
             onChange={onChange}
-            startDate={startDate}
-            endDate={endDate}
+            startDate={safeStartDate}
+            endDate={safeEndDate}
             selectsRange
             isClearable={isClearable !== 1}
             dateFormat="yyyy-MM-dd"

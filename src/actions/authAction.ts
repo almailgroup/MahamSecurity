@@ -76,9 +76,10 @@ export async function changePassword(payload: ChangePasswordPayload) {
     }
 }
 
-interface ChangePasswordGuardSitePayload {
+export interface ChangePasswordGuardSitePayload {
     guardId?: string;
     siteId?: string;
+    supervisorId?: string;
     newPassword: string;
     confirmPassword: string;
 }
