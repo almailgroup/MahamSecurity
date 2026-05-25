@@ -30,6 +30,9 @@ export interface google2faCheckPayload {
   mobile: string;
   email: string;
   otp: string;
+  pushToken?: string;
+  deviceId?: string;
+  loginUserType?: number;
 }
 
 export interface ForgotPasswordBodyPayload {
