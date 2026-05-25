@@ -1638,6 +1638,27 @@
     },
     "type_response": "Type a response...",
     "response_added": "Response added successfully",
-    "you": "You"
+    "you": "You",
+    "alert_details": "Alert details",
+    "reply": "Reply",
+    "emergency_alert": "Emergency Alert",
+    "emergency_sos_triggered": "Emergency SOS triggered!",
+    "address": "Address",
+    "location_coordinates": "Location Coordinates",
+    "open_in_google_maps": "Open in Google Maps",
+    "alert_initiator": "ALERT INITIATOR",
+    "responses": "RESPONSES",
+    "no_responses_yet": "No responses yet.",
+    "failed_to_add_response": "Failed to add response"
+  },
+  "roles": {
+    "admin": "Admin",
+    "sub_admin": "Sub Admin",
+    "company": "Company",
+    "supervisor": "Supervisor",
+    "guard": "Employee",
+    "patrolling": "Patrolling",
+    "maintenance": "Maintenance",
+    "site": "Site"
   }
 }

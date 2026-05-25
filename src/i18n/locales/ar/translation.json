@@ -1613,6 +1613,27 @@
     },
     "type_response": "اكتب ردًا...",
     "response_added": "تمت إضافة الرد بنجاح",
-    "you": "أنت"
+    "you": "أنت",
+    "alert_details": "تفاصيل التنبيه",
+    "reply": "رد",
+    "emergency_alert": "تنبيه طوارئ",
+    "emergency_sos_triggered": "تم تشغيل إنذار الطوارئ!",
+    "address": "العنوان",
+    "location_coordinates": "إحداثيات الموقع",
+    "open_in_google_maps": "فتح في خرائط جوجل",
+    "alert_initiator": "مطلق التنبيه",
+    "responses": "الردود",
+    "no_responses_yet": "لا توجد ردود بعد.",
+    "failed_to_add_response": "فشل في إضافة الرد"
+  },
+  "roles": {
+    "admin": "مسؤول",
+    "sub_admin": "مسؤول فرعي",
+    "company": "شركة",
+    "supervisor": "مشرف",
+    "guard": "موظف",
+    "patrolling": "دوريات",
+    "maintenance": "صيانة",
+    "site": "موقع"
   }
 }

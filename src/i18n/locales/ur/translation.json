@@ -1614,6 +1614,27 @@
     },
     "type_response": "ایک جواب ٹائپ کریں...",
     "response_added": "جواب کامیابی کے ساتھ شامل کر دیا گیا",
-    "you": "آپ"
+    "you": "آپ",
+    "alert_details": "الرٹ کی تفصیلات",
+    "reply": "جواب",
+    "emergency_alert": "ہنگامی الرٹ",
+    "emergency_sos_triggered": "ہنگامی SOS متحرک ہو گیا!",
+    "address": "پتہ",
+    "location_coordinates": "مقام کے نقاط",
+    "open_in_google_maps": "گوگل میپس میں کھولیں",
+    "alert_initiator": "الرٹ شروع کرنے والا",
+    "responses": "جوابات",
+    "no_responses_yet": "ابھی تک کوئی جواب نہیں.",
+    "failed_to_add_response": "جواب شامل کرنے میں ناکام"
+  },
+  "roles": {
+    "admin": "ایڈمن",
+    "sub_admin": "سب ایڈمن",
+    "company": "کمپنی",
+    "supervisor": "سپروائزر",
+    "guard": "ملازم",
+    "patrolling": "گشت",
+    "maintenance": "دیکھ بھال",
+    "site": "سائٹ"
   }
 }
