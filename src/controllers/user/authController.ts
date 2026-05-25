@@ -267,6 +267,45 @@ async function google2faCheck(req: Request, res: Response) {
   }
 }
 
+// Verify google 2fa OTP (without toggling status)
+async function google2faVerify(req: Request, res: Response) {
+  try {
+    const userId = req.user._id;
+    const { otp } = req.body;
+
+    const user = await User.findOne({ _id: userId, isActive: 1, isDeleted: 0 });
+    if (isEmpty(user)) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+    // check company package
+    await checkCompanyPackageWithoutAuth(user);
+
+    // Check if 2FA is enabled
+    if (user.google2faStatus !== 1) {
+      return throwError("auth.2fa_not_enabled", StatusCodes.BAD_REQUEST);
+    }
+
+    // Verify the OTP with time window tolerance
+    const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp, 2); // Allow 2 time windows (±60 seconds)
+    if (isCodeValid && Math.abs(isCodeValid.delta) <= 2) {
+      return await prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "auth.otp_verified"
+      );
+    } else {
+      return throwError("auth.invalid_g2a_otp", StatusCodes.BAD_REQUEST);
+    }
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 // Google2fa login
 async function google2faCheckLoginTime(req: Request, res: Response) {
   try {
@@ -662,101 +701,97 @@ async function logOut(req: Request, res: Response) {
   }
 }
 
-// Forget password for guard (Company/Supervisor only)
-async function forgetPasswordGuard(req: Request, res: Response) {
+// Combined forget password for guard and site (Company/Supervisor only)
+async function changePasswordGuardSite(req: Request, res: Response) {
   try {
-    const { guardId, newPassword, otp } = req.body;
+    const { guardId, siteId, newPassword } = req.body;
     const loggedInUser = req.user;
 
+    // Re-fetch 2FA status from DB (JWT user may omit fields; OTP is verified via /google-2fa-verify)
+    const loggedInUserRecord = await User.findById(loggedInUser._id).select("google2faStatus userType companyId _id");
+    if (isEmpty(loggedInUserRecord)) {
+      return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    // Determine which user type we're updating
+    const targetUserId = guardId || siteId;
+    const targetUserType = guardId ? UserType.GUARD : UserType.SITES;
+    const userTypeLabel = guardId ? "guard" : "site";
+
+    if (!targetUserId) {
+      return throwError("validation.guard_or_site_id_required", StatusCodes.BAD_REQUEST);
+    }
+
     // Verify logged-in user is Company or Supervisor
-    if (![UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType)) {
+    if (![UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUserRecord.userType)) {
       return throwError("auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
 
-    // Check if logged-in user has 2FA enabled
-    if (loggedInUser.google2faStatus === 2) {
+    // Check if logged-in user has 2FA enabled (OTP verified separately on /google-2fa-verify)
+    if (loggedInUserRecord.google2faStatus !== 1) {
       return throwError("auth.2fa_required_for_password_reset", StatusCodes.FORBIDDEN);
     }
 
-    // If 2FA is enabled, verify OTP
-    if (loggedInUser.google2faStatus === 1) {
-      if (!otp) {
-        return throwError("auth.otp_required", StatusCodes.BAD_REQUEST);
-      }
-
-      // Get user with 2FA secret
-      const userWithSecret = await User.findById(loggedInUser._id).select("google2faSecret");
-      if (!userWithSecret || !userWithSecret.google2faSecret) {
-        return throwError("auth.2fa_secret_not_found", StatusCodes.BAD_REQUEST);
-      }
-
-      // Verify the OTP with time window tolerance
-      const isCodeValid = twofactor.verifyToken(userWithSecret.google2faSecret, otp, 2); // Allow 2 time windows (±60 seconds)
-      if (!isCodeValid || Math.abs(isCodeValid.delta) > 2) {
-        return throwError("auth.invalid_g2a_otp", StatusCodes.BAD_REQUEST);
-      }
-    }
-
-    // Find the guard user
-    const guardUser = await User.findOne({
-      _id: guardId,
-      userType: UserType.GUARD,
+    // Find the target user (guard or site)
+    const targetUser = await User.findOne({
+      _id: targetUserId,
+      userType: targetUserType,
       isDeleted: 0,
     });
 
-    if (isEmpty(guardUser)) {
-      return throwError("user.guard_not_found", StatusCodes.NOT_FOUND);
+    if (isEmpty(targetUser)) {
+      const errorKey = guardId ? "user.guard_not_found" : "user.site_not_found";
+      return throwError(errorKey, StatusCodes.NOT_FOUND);
     }
 
-    // Verify the guard belongs to the logged-in user's company
-    if (loggedInUser.userType === UserType.COMPANY) {
-      // Company can reset password for guards in their company
-      if (String(guardUser.companyId) !== String(loggedInUser._id)) {
-        return throwError("auth.guard_not_in_company", StatusCodes.FORBIDDEN);
+    // Verify the target user belongs to the logged-in user's company
+    if (loggedInUserRecord.userType === UserType.COMPANY) {
+      // Company can reset password for guards/sites in their company
+      if (String(targetUser.companyId) !== String(loggedInUserRecord._id)) {
+        const errorKey = guardId ? "auth.guard_not_in_company" : "auth.site_not_in_company";
+        return throwError(errorKey, StatusCodes.FORBIDDEN);
       }
-    } else if (loggedInUser.userType === UserType.SUPERVISOR) {
-      // Supervisor can reset password for guards in the same company
-      if (String(guardUser.companyId) !== String(loggedInUser.companyId)) {
-        return throwError("auth.guard_not_in_company", StatusCodes.FORBIDDEN);
+    } else if (loggedInUserRecord.userType === UserType.SUPERVISOR) {
+      // Supervisor can reset password for guards/sites in the same company
+      if (String(targetUser.companyId) !== String(loggedInUserRecord.companyId)) {
+        const errorKey = guardId ? "auth.guard_not_in_company" : "auth.site_not_in_company";
+        return throwError(errorKey, StatusCodes.FORBIDDEN);
       }
     }
 
-    // Check if guard is active
-    if (guardUser.isActive !== 1) {
+    // Check if target user is active
+    if (targetUser.isActive !== 1) {
       return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
     }
 
     // Check company package
-    await checkCompanyPackageWithoutAuth(guardUser);
-
-    // Prevent setting the same password
-    const isSamePassword = await compare(newPassword, guardUser.password);
-    if (isSamePassword) {
-      return throwError("validation.same_password", StatusCodes.CONFLICT);
-    }
+    await checkCompanyPackageWithoutAuth(targetUser);
 
     // Hash and update password
     const hashedPassword = bcryptPassword(newPassword);
-    await User.findByIdAndUpdate(guardId, { $set: { password: hashedPassword } });
+    await User.findByIdAndUpdate(targetUserId, { $set: { password: hashedPassword } });
 
-    // Force logout the guard from all devices
-    await emitForceLogout(guardUser._id.toString(), "Your password has been reset by admin");
-    await invalidateAllUserTokens(guardUser._id.toString());
+    // Force logout the target user from all devices
+    await emitForceLogout(targetUser._id.toString(), "Your password has been reset by admin");
+    await invalidateAllUserTokens(targetUser._id.toString());
 
     // Create activity log
     await createUserActivity(
-      loggedInUser._id,
-      "Guard password reset",
-      `Password reset for guard "${guardUser.name}" (${guardUser.email || guardUser.mobile})`
+      loggedInUserRecord._id,
+      `${userTypeLabel === "guard" ? "Guard" : "Site"} password reset`,
+      `Password reset for ${userTypeLabel} "${targetUser.name}" (${targetUser.email || targetUser.mobile})`
     );
+
+    const successKey = guardId ? "auth.guard_password_reset_success" : "auth.site_password_reset_success";
+    const nameKey = guardId ? "guardName" : "siteName";
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
-      "auth.guard_password_reset_success",
+      successKey,
       null,
-      { guardName: guardUser.name }
+      { [nameKey]: targetUser.name }
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -773,6 +808,7 @@ export default {
   loginUser,
   generateGoogle2fa,
   google2faCheck,
+  google2faVerify,
   google2faCheckLoginTime,
   forgotPassword,
   verifyOtp,
@@ -781,5 +817,5 @@ export default {
   changePassword,
   refreshToken,
   logOut,
-  forgetPasswordGuard,
+  changePasswordGuardSite,
 };

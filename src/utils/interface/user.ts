@@ -75,3 +75,10 @@ export interface ForgetPasswordGuardPayload {
   confirmPassword: string;
   otp?: string;
 }
+
+export interface ForgetPasswordSitePayload {
+  siteId: string;
+  newPassword: string;
+  confirmPassword: string;
+  otp?: string;
+}

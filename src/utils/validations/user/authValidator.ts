@@ -61,6 +61,14 @@ const google2faCheckValidator = (req: Request) =>
         .min(1, req.t("validation.otp_required")),
     })
 
+const google2faVerifyValidator = (req: Request) =>
+  z
+    .object({
+      otp: z
+        .string({ required_error: req.t("validation.otp_required") })
+        .min(1, req.t("validation.otp_required")),
+    })
+
 const google2faCheckLoginTimeValidator = (req: Request) =>
   z
     .object({
@@ -296,9 +304,55 @@ const forgetPasswordGuardValidator = (req: Request) =>
       }
     });
 
+const changePasswordGuardSiteValidator = (req: Request) =>
+  z
+    .object({
+      guardId: z.string().optional(),
+      siteId: z.string().optional(),
+      newPassword: z
+        .string({
+          required_error: req.t("validation.password_required"),
+          invalid_type_error: req.t("validation.password_string"),
+        })
+        .min(8, req.t("validation.password_min"))
+        .max(20, req.t("validation.password_max"))
+        .regex(
+          /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/,
+          req.t("validation.password_complexity")
+        ),
+      confirmPassword: z.string({
+        required_error: req.t("validation.confirm_password_required"),
+      }),
+    })
+    .superRefine((data, ctx: any) => {
+      // Ensure at least one ID is provided
+      if (!data.guardId && !data.siteId) {
+        ctx.addIssue({
+          path: ["guardId"],
+          message: req.t("validation.guard_or_site_id_required"),
+        });
+      }
+      
+      // Ensure only one ID is provided
+      if (data.guardId && data.siteId) {
+        ctx.addIssue({
+          path: ["guardId"],
+          message: req.t("validation.only_one_id_allowed"),
+        });
+      }
+
+      if (data.newPassword !== data.confirmPassword) {
+        ctx.addIssue({
+          path: ["confirmPassword"],
+          message: req.t("validation.confirm_password_mismatch"),
+        });
+      }
+    });
+
 export default {
   loginValidator,
   google2faCheckValidator,
+  google2faVerifyValidator,
   google2faCheckLoginTimeValidator,
   forgotPasswordValidator,
   verifyOtpValidator,
@@ -306,5 +360,5 @@ export default {
   resetPasswordValidator,
   changePasswordValidator,
   pushtokenValidator,
-  forgetPasswordGuardValidator,
+  changePasswordGuardSiteValidator,
 };
