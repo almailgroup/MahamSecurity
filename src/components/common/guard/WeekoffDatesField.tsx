@@ -285,7 +285,18 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
             })}
           </div>
 
-          {/* Removed footer to match clean screenshot design */}
+          <div className="flex flex-row items-center justify-between p-4 sm:p-5 bg-gray-100 dark:bg-gray-800 border-t border-border">
+            <button
+              type="button"
+              className="text-sm font-semibold text-foreground hover:underline"
+              onClick={clearAll}
+            >
+              {t("guard_module.weekoff_clear_all")}
+            </button>
+            <Button type="button" onClick={() => setOpen(false)} className="bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold">
+              {t("guard_module.weekoff_done")}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
