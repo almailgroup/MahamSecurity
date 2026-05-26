@@ -266,7 +266,7 @@ const ChangePasswordModal = ({
 
     const renderFooter = (primary: React.ReactNode, showCancel = true) => (
         <div className="px-6 pb-6 mt-0">
-            <div className="flex w-full gap-3">
+            <div className="border-t border-border pt-4 flex w-full gap-3">
                 {showCancel && (
                     <div className="flex-1">
                         <Button type="button" variant="outline" className="w-full h-11 rounded-xl font-semibold text-[15px]" onClick={handleClose} disabled={isLoading}>
