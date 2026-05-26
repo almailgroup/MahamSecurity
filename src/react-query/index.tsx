@@ -1,6 +1,8 @@
 "use client";
 import React, { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "react-query";
+import SwalInit from "@/components/SwalInit";
+
 const queryClient = new QueryClient();
 
 interface ClientProviderProps {
@@ -8,7 +10,12 @@ interface ClientProviderProps {
 }
 
 const ClientProvider: React.FC<ClientProviderProps> = ({ children }) => {
-   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+   return (
+      <QueryClientProvider client={queryClient}>
+         <SwalInit />
+         {children}
+      </QueryClientProvider>
+   );
 };
 
 export default ClientProvider;

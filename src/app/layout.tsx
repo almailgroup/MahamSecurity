@@ -16,7 +16,6 @@ import MiddlewareProvider from "@/context/MiddlewareProvider";
 import NotificationProvider from "@/context/NotificationProvider";
 import { useTranslation } from "@/i18n";
 import { cookies } from "next/headers";
-
 export async function generateStaticParams() {
   return languages.map((lng) => ({ lng }));
 }

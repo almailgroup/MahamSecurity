@@ -1,5 +1,6 @@
 import moment from "moment";
 import ReactDatePicker from "react-datepicker";
+import { toValidDateOrNull } from "@/helpers/timezoneHelper";
 import "react-datepicker/dist/react-datepicker.css";
 import { Col } from "./input-group";
 import { Input } from "./input";
@@ -34,7 +35,9 @@ const DatePickerRange = ({
    onlyFuture = false,
 }: DatePickerRangeProps) => {
    const datePickerRef = useRef<ReactDatePicker>(null);
-   const currentDate = moment().toDate();
+   const currentDate = moment().startOf("day").toDate();
+   const safeStartDate = toValidDateOrNull(startDate);
+   const safeEndDate = toValidDateOrNull(endDate);
 
    const onChange = (dates: [Date | null, Date | null] | Date | null) => {
       if (isRange) {
@@ -82,10 +85,10 @@ const DatePickerRange = ({
             ref={datePickerRef}
             monthsShown={monthShow ?? 1}
             className="w-full bg-transparent text-[#A1A1A1] placeholder-[#A1A1A1] outline-none caret-white text-sm"
-            selected={startDate}
+            selected={safeStartDate}
             onChange={onChange}
-            startDate={isRange ? startDate : undefined}
-            endDate={isRange ? endDate : undefined}
+            startDate={isRange ? safeStartDate : undefined}
+            endDate={isRange ? safeEndDate : undefined}
             // selectsRange={isRange || undefined}
 
             isClearable={isClearable !== 1}

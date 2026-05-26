@@ -32,7 +32,8 @@
     "save": "Save",
     "resend_otp_in": "Resend OTP in",
     "user_not_login_web": "This user has not logged in through the web",
-    "invalid_user": "Invalid user"
+    "invalid_user": "Invalid user",
+    "invalid_g2a_otp": "Invalid OTP"
   },
   "general_module": {
     "dashboard": "Dashboard",
@@ -448,6 +449,8 @@
     "this_country_has_not_city": "This country has no cities",
     "this_state_has_not_city": "This state has no cities",
     "select_state_first": "Select state first",
+    "change_password": "Change Password",
+    "password_reset_success": "Site password has been reset successfully",
     "latitude": "Latitude",
     "longitude": "Longitude",
     "enter_latitude": "Enter latitude",
@@ -1118,7 +1121,21 @@
     "statusSuccess": "This supervisor has been {{status}} successfully",
     "deleteConfirmTitle": "Are you sure?",
     "deleteConfirmText": "You want to delete this supervisor?",
-    "deleteSuccess": "This supervisor has been deleted successfully"
+    "deleteSuccess": "This supervisor has been deleted successfully",
+    "change_password": "Change Password",
+    "change_password_for": "Change password for",
+    "new_password": "New Password",
+    "confirm_password": "Confirm Password",
+    "enter_new_password": "Enter new password",
+    "confirm_new_password": "Confirm new password",
+    "reset_password": "Reset Password",
+    "password_reset_success": "Supervisor password has been reset successfully",
+    "2fa_required": "Two-Factor Authentication Required",
+    "verify_2fa": "Verify Two-Factor Authentication",
+    "2fa_required_message": "Two-factor authentication must be enabled to reset supervisor passwords. This adds an extra layer of security.",
+    "2fa_required_description": "To protect your account and your supervisors, you must enable two-factor authentication before you can reset passwords.",
+    "enable_2fa": "Enable 2FA",
+    "enter_2fa_code": "Enter the 6-digit code from your authenticator app to continue"
   },
   "ticket": {
     "subject": "Subject",

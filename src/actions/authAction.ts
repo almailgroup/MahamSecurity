@@ -76,16 +76,17 @@ export async function changePassword(payload: ChangePasswordPayload) {
     }
 }
 
-interface ForgetPasswordGuardPayload {
-    guardId: string;
+export interface ChangePasswordGuardSitePayload {
+    guardId?: string;
+    siteId?: string;
+    supervisorId?: string;
     newPassword: string;
     confirmPassword: string;
-    otp?: string;
 }
 
-export async function forgetPasswordGuard(payload: ForgetPasswordGuardPayload) {
+export async function changePasswordGuardSite(payload: ChangePasswordGuardSitePayload) {
     try {
-        const response = await createAxiosPrivate().post(AUTH_API_URL.forgetPasswordGuard, payload);
+        const response = await createAxiosPrivate().post(AUTH_API_URL.changePasswordGuardSite, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
@@ -193,6 +194,26 @@ interface google2faCheckPayload {
 export async function google2faCheck(payload: google2faCheckPayload) {
     try {
         const response = await createAxiosPrivate().put(AUTH_API_URL.google2faCheck, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+interface google2faVerifyPayload {
+    otp: string;
+}
+
+export async function google2faVerify(payload: google2faVerifyPayload) {
+    try {
+        const response = await createAxiosPrivate().post(AUTH_API_URL.google2faVerify, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
