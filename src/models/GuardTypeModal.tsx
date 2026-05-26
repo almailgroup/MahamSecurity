@@ -141,7 +141,6 @@ const GuardTypeModal: FC<Props> = ({ open, close, editGuardTypeData, t }) => {
                            <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
                         </div>
                      </div>
-                     <div className="px-6 pb-5 pt-4">
                         <DialogFooter>
                            <Button
                               type="submit"
@@ -151,7 +150,6 @@ const GuardTypeModal: FC<Props> = ({ open, close, editGuardTypeData, t }) => {
                               {btnLoading ? <Loader className="animate-spin w-5 h-5" /> : editGuardTypeData ? t("common.update") : t("common.submit")}
                            </Button>
                         </DialogFooter>
-                     </div>
                   </form>
                </FormikProvider>
             </div>

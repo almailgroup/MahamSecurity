@@ -74,7 +74,7 @@ const DialogHeader = ({ className, children, ...props }: React.HTMLAttributes<HT
 DialogHeader.displayName = "DialogHeader";
 
 const DialogFooter = ({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-   <div className={cn("px-6 pb-4 pt-2 mt-auto", className)} {...props}>
+   <div className={cn("px-6 pb-6 pt-0 mt-auto", className)} {...props}>
       <div className="border-t border-border pt-4 flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 w-full">
          {children}
       </div>
