@@ -174,7 +174,7 @@ const ChangePasswordModal = ({
         .regex(
             /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/,
             t("validation.password_complexity") ||
-                "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
+            "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
         );
 
     const validateForm = () => {
@@ -213,8 +213,8 @@ const ChangePasswordModal = ({
                 ...(userType === "guard"
                     ? { guardId: guardId! }
                     : userType === "site"
-                      ? { siteId: siteId! }
-                      : { supervisorId: supervisorId! }),
+                        ? { siteId: siteId! }
+                        : { supervisorId: supervisorId! }),
             };
 
             const response = await changePasswordGuardSite(payload);
@@ -235,11 +235,11 @@ const ChangePasswordModal = ({
                 const successMessage =
                     userType === "guard"
                         ? t("guard_module.password_reset_success") ||
-                          `Password for ${userName} has been reset successfully`
+                        `Password for ${userName} has been reset successfully`
                         : userType === "site"
-                          ? t("site.password_reset_success") ||
+                            ? t("site.password_reset_success") ||
                             `Password for ${userName} has been reset successfully`
-                          : t("supervisor.password_reset_success") ||
+                            : t("supervisor.password_reset_success") ||
                             `Password for ${userName} has been reset successfully`;
 
                 toast.success(response.message || successMessage);
@@ -261,18 +261,22 @@ const ChangePasswordModal = ({
         step === "2fa-required"
             ? t(`${i18nPrefix}.2fa_required`) || t("guard_module.2fa_required") || "Two-Factor Authentication Required"
             : step === "2fa-check"
-              ? t(`${i18nPrefix}.verify_2fa`) || t("guard_module.verify_2fa") || "Verify Two-Factor Authentication"
-              : t(`${i18nPrefix}.change_password`) || t("guard_module.change_password") || "Change Password";
+                ? t(`${i18nPrefix}.verify_2fa`) || t("guard_module.verify_2fa") || "Verify Two-Factor Authentication"
+                : t(`${i18nPrefix}.change_password`) || t("guard_module.change_password") || "Change Password";
 
     const renderFooter = (primary: React.ReactNode, showCancel = true) => (
         <DialogFooter className="mt-0">
-            <div className="flex flex-col w-full space-y-2">
-                {primary}
+            <div className="flex w-full gap-3">
                 {showCancel && (
-                    <Button type="button" variant="outline" className="w-full h-11 rounded-xl font-semibold text-[15px]" onClick={handleClose} disabled={isLoading}>
-                        {t("common.cancel") || "Cancel"}
-                    </Button>
+                    <div className="flex-1">
+                        <Button type="button" variant="outline" className="w-full h-11 rounded-xl font-semibold text-[15px]" onClick={handleClose} disabled={isLoading}>
+                            {t("common.cancel") || "Cancel"}
+                        </Button>
+                    </div>
                 )}
+                <div className="flex-1">
+                    {primary}
+                </div>
             </div>
         </DialogFooter>
     );
@@ -286,7 +290,7 @@ const ChangePasswordModal = ({
                 }
             }}>
             <div className="flex min-h-full justify-center items-center px-4">
-                <DialogContent>
+                <DialogContent className="border-none !outline-none focus:outline-none focus-visible:outline-none">
                     <DialogHeader>
                         <DialogTitle>{modalTitle}</DialogTitle>
                     </DialogHeader>
