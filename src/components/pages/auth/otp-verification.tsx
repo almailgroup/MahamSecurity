@@ -192,7 +192,7 @@ const OtpVerify = () => {
         <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card rtl:flex-row-reverse">
             <div className="lg:col-span-3 xl:col-span-2 right-part">
                 <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
-                    <Image src={"/assets/images/auth/auth.svg"} className="" alt="" height={680} width={680} />
+                    <Image src={"/assets/images/auth/auth01.svg"} className="" alt="" height={680} width={680} />
                     {/* <H2 className={"text-white !leading-normal mt-auto"}>
                         {t("auth.login_description")} <br />
                         {t("auth.login_description1")}
