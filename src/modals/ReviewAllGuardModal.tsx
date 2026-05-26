@@ -13,7 +13,7 @@ import { downloadExcel } from "@/lib/excelUtils";
 import { toast } from "react-toastify";
 import Loading from "@/components/common/loader";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { formatYear } from "@/utils/numeralUtils";
 
@@ -431,93 +431,96 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
    };
 
    return (
-      <Dialog open={isOpen} onClose={() => { }} className="relative z-20 focus:outline-none">
-         <DialogBackdrop className="fixed inset-0 bg-black/60" />
-         <div className="fixed inset-0 z-10 overflow-y-auto">
-            <div className="">
-               <DialogPanel className="w-srceen h-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
-                  <Card className="mb-6 border-0">
-                     <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                        <CardTitle className="flex items-center gap-2">
-                           <Building className="h-5 w-5" />
-                           {t("payroll.monthly_salary_summury")} -{" "}
-                           {moment()
-                              .month(selectedMonth - 1)
-                              .format("MMMM")}
-                           , {formatYear(selectedYear)}
-                        </CardTitle>
-                        <div className="flex items-center gap-4">
-                           {paySlipData && paySlipData.length > 0 && (
-                              <div className="flex items-center justify-end">
-                                 <Button
-                                    onClick={handleDownloadExcel}
-                                    variant="outline"
-                                    disabled={btnLoading}
-                                    className="w-12 h-8 p-0 rounded-lg"
-                                 >
-                                    {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
-                                    <Download className="h-4 w-4" />
-                                 </Button>
-                              </div>
-                           )}
-                           <Button onClick={handleClose} variant="outline" className="w-8 h-8 p-0 rounded-lg">
-                              <X className="h-4 w-4" />
-                           </Button>
-                        </div>
-                     </CardHeader>
-
-                     <div>
-                        {/* Data Table */}
-                        <div className="p-4 xl:p-6">
-                           {isFetching ? (
-                              <Loading2 />
-                           ) : (
-                              <>
-                                 {moment()
-                                    .month(selectedMonth - 1)
-                                    .month() === moment().month() && (
-                                       <div className="p-4 flex flex-col items-end justify-between space-y-3">
-                                          <Button
-                                             size="sm"
-                                             onClick={handleProcessPayroll}
-                                             disabled={updatwSalarybtnLoading}
-                                          >
-                                             {updatwSalarybtnLoading ? (
-                                                <Loader className="w-4 h-4 animate-spin mr-2" />
-                                             ) : null}
-                                             {t("payroll.process_payroll")}
-                                          </Button>
-                                          {salaryUpdateAt && (
-                                             <span className="text-md font-semibold text-primary">
-                                                {t("payroll.last_processed")} :{" "}
-                                                {moment(salaryUpdateAt).format("MMMM D, YYYY, h:mm A")}
-                                             </span>
-                                          )}
-                                       </div>
-                                    )}
-                                 <DataTable
-                                    columns={columns}
-                                    data={paySlipData || []}
-                                    showCheckbox={false}
-                                    showPagination={true}
-                                    className="[&_>div]:overflow-x-auto"
-                                    tableClass="[&_>div]:min-w-[1700px]"
-                                    totalCount={total}
-                                    currentPage={currentPage}
-                                    limit={limit}
-                                    totalPages={Math.ceil(total / limit)}
-                                    onPageChange={handlePageChange}
-                                    handleLimitChange={handleLimitChange}
-                                    loadingComponent={<Loading />}
-                                    isLoading={isFetching}
-                                 />
-                              </>
-                           )}
-                        </div>
+      <Dialog
+         open={isOpen}
+         onOpenChange={v => {
+            if (!v) {
+               (() => { })();
+            }
+         }}>
+         <div className="">
+            <DialogContent>
+               <Card className="mb-6 border-0">
+                  <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+                     <CardTitle className="flex items-center gap-2">
+                        <Building className="h-5 w-5" />
+                        {t("payroll.monthly_salary_summury")} -{" "}
+                        {moment()
+                           .month(selectedMonth - 1)
+                           .format("MMMM")}
+                        , {formatYear(selectedYear)}
+                     </CardTitle>
+                     <div className="flex items-center gap-4">
+                        {paySlipData && paySlipData.length > 0 && (
+                           <div className="flex items-center justify-end">
+                              <Button
+                                 onClick={handleDownloadExcel}
+                                 variant="outline"
+                                 disabled={btnLoading}
+                                 className="w-12 h-8 p-0 rounded-lg"
+                              >
+                                 {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                 <Download className="h-4 w-4" />
+                              </Button>
+                           </div>
+                        )}
+                        <Button onClick={handleClose} variant="outline" className="w-8 h-8 p-0 rounded-lg">
+                           <X className="h-4 w-4" />
+                        </Button>
                      </div>
-                  </Card>
-               </DialogPanel>
-            </div>
+                  </CardHeader>
+
+                  <div>
+                     {/* Data Table */}
+                     <div className="p-4 xl:p-6">
+                        {isFetching ? (
+                           <Loading2 />
+                        ) : (
+                           <>
+                              {moment()
+                                 .month(selectedMonth - 1)
+                                 .month() === moment().month() && (
+                                    <div className="p-4 flex flex-col items-end justify-between space-y-3">
+                                       <Button
+                                          size="sm"
+                                          onClick={handleProcessPayroll}
+                                          disabled={updatwSalarybtnLoading}
+                                       >
+                                          {updatwSalarybtnLoading ? (
+                                             <Loader className="w-4 h-4 animate-spin mr-2" />
+                                          ) : null}
+                                          {t("payroll.process_payroll")}
+                                       </Button>
+                                       {salaryUpdateAt && (
+                                          <span className="text-md font-semibold text-primary">
+                                             {t("payroll.last_processed")} :{" "}
+                                             {moment(salaryUpdateAt).format("MMMM D, YYYY, h:mm A")}
+                                          </span>
+                                       )}
+                                    </div>
+                                 )}
+                              <DataTable
+                                 columns={columns}
+                                 data={paySlipData || []}
+                                 showCheckbox={false}
+                                 showPagination={true}
+                                 className="[&_>div]:overflow-x-auto"
+                                 tableClass="[&_>div]:min-w-[1700px]"
+                                 totalCount={total}
+                                 currentPage={currentPage}
+                                 limit={limit}
+                                 totalPages={Math.ceil(total / limit)}
+                                 onPageChange={handlePageChange}
+                                 handleLimitChange={handleLimitChange}
+                                 loadingComponent={<Loading />}
+                                 isLoading={isFetching}
+                              />
+                           </>
+                        )}
+                     </div>
+                  </div>
+               </Card>
+            </DialogContent>
          </div>
       </Dialog>
    );

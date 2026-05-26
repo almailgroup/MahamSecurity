@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
 import { Textarea } from "@/components/ui/textarea";
@@ -175,135 +175,133 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
 
    return (
       <>
-         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
-            <DialogBackdrop className="fixed inset-0 bg-black/60" />
-            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-               <div className="fixed inset-0 flex justify-center items-start mt-10">
-                  <DialogPanel
-                     transition
-                     className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
-                  >
-                     <div className="flex space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                        <DialogTitle
-                           as="h3"
-                           className="text-lg font-semibold leading-none tracking-tight rtl:text-right"
-                        >
+         <Dialog
+            open={open}
+            onOpenChange={v => {
+               if (!v) {
+                  (() => {})();
+               }
+            }}>
+
+
+            
+               <DialogContent>
+                  <div className="flex space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
+                     <DialogHeader><DialogTitle>
                            {t("ticket.ticket_create")}
-                        </DialogTitle>
+                        </DialogTitle></DialogHeader>
 
-                        <Button
-                           onClick={close}
-                           variant={"outline"}
-                           className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                        >
-                           <X className="h-3 w-3" />
-                        </Button>
-                     </div>
-                     <div className="dialog-body">
-                        <FormikProvider value={formik}>
-                           <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                              <div>
-                                 <label htmlFor="subject" className="block text-sm font-medium">
-                                    {t("ticket.subject")}
-                                    <span className="text-red-600">*</span>
-                                 </label>
-                                 <Input
-                                    id="subject"
-                                    type="text"
-                                    placeholder={t("ticket.enter_subject")}
-                                    // labelText={t("ticket.subject")}
-                                    {...getFieldProps("subject")}
-                                    onKeyDown={(e) => {
-                                       const allowedRegex = /^[a-zA-Z0-9 ]$/;
-                                       if (
-                                          // allow control keys
-                                          e.key.length === 1 &&
-                                          !allowedRegex.test(e.key)
-                                       ) {
-                                          e.preventDefault();
-                                       }
-                                    }}
-                                 />
-                                 <ErrorMessage name="subject" component="span" className="pt-1 text-red-600 text-sm" />
-                              </div>
+                     <Button
+                        onClick={close}
+                        variant={"outline"}
+                        className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
+                     >
+                        <X className="h-3 w-3" />
+                     </Button>
+                  </div>
+                  <div className="dialog-body">
+                     <FormikProvider value={formik}>
+                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                           <div>
+                              <label htmlFor="subject" className="block text-sm font-medium">
+                                 {t("ticket.subject")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <Input
+                                 id="subject"
+                                 type="text"
+                                 placeholder={t("ticket.enter_subject")}
+                                 // labelText={t("ticket.subject")}
+                                 {...getFieldProps("subject")}
+                                 onKeyDown={(e) => {
+                                    const allowedRegex = /^[a-zA-Z0-9 ]$/;
+                                    if (
+                                       // allow control keys
+                                       e.key.length === 1 &&
+                                       !allowedRegex.test(e.key)
+                                    ) {
+                                       e.preventDefault();
+                                    }
+                                 }}
+                              />
+                              <ErrorMessage name="subject" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
 
-                              <div>
-                                 <label htmlFor="message" className="block text-sm font-medium mb-2">
-                                    {t("ticket.write_msg")}
-                                    <span className="text-red-600">*</span>
-                                 </label>
-                                 <Textarea
-                                    id="message"
-                                    placeholder={t("ticket.enter_msg")}
-                                    rows={4}
-                                    {...getFieldProps("message")}
-                                    className="w-full p-2 border border-border rounded-md"
-                                 />
-                                 <ErrorMessage name="message" component="span" className="pt-1 text-red-600 text-sm" />
-                              </div>
+                           <div>
+                              <label htmlFor="message" className="block text-sm font-medium mb-2">
+                                 {t("ticket.write_msg")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <Textarea
+                                 id="message"
+                                 placeholder={t("ticket.enter_msg")}
+                                 rows={4}
+                                 {...getFieldProps("message")}
+                                 className="w-full p-2 border border-border rounded-md"
+                              />
+                              <ErrorMessage name="message" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
 
-                              <div className="mt-4">
-                                 <label className="block text-sm">{t("leave.upload_file")}</label>
-                                 {/* <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} /> */}
+                           <div className="mt-4">
+                              <label className="block text-sm">{t("leave.upload_file")}</label>
+                              {/* <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} /> */}
 
-                                 <FileUploader
-                                    onChange={handleFileChange}
-                                    multiple
-                                    maxFiles={5}
-                                    accept="image/*,.pdf"
-                                    className="my-custom-class"
-                                    selectedFiles={values.mediaMessage
-                                       .filter((file: any) => file?.file instanceof File)
-                                       .map((doc: any) => doc.file)} // Extract the File objects
-                                    selectFileText={t("common.select_image")}
-                                    selectedFilesText={t("common.image_selected")}
-                                    fileTypeText={t("common.support_img_pdf_file_types")}
-                                 />
+                              <FileUploader
+                                 onChange={handleFileChange}
+                                 multiple
+                                 maxFiles={5}
+                                 accept="image/*,.pdf"
+                                 className="my-custom-class"
+                                 selectedFiles={values.mediaMessage
+                                    .filter((file: any) => file?.file instanceof File)
+                                    .map((doc: any) => doc.file)} // Extract the File objects
+                                 selectFileText={t("common.select_image")}
+                                 selectedFilesText={t("common.image_selected")}
+                                 fileTypeText={t("common.support_img_pdf_file_types")}
+                              />
 
-                                 <div className="flex flex-wrap mt-3 gap-2">
-                                    {formik.values.mediaMessage.map((file: any, index: number) => (
-                                       <div
-                                          key={index}
-                                          className="relative w-24 h-24 border rounded-lg bg-gray-50 dark:bg-gray-800"
+                              <div className="flex flex-wrap mt-3 gap-2">
+                                 {formik.values.mediaMessage.map((file: any, index: number) => (
+                                    <div
+                                       key={index}
+                                       className="relative w-24 h-24 border rounded-lg bg-gray-50 dark:bg-gray-800"
+                                    >
+                                       {isImage(file.name) ? (
+                                          <Image
+                                             src={file.path || "/placeholder.svg"}
+                                             alt={`preview-${index}`}
+                                             className="object-cover w-full h-full rounded-lg"
+                                             fill
+                                             sizes="96px"
+                                          />
+                                       ) : (
+                                          <div className="flex flex-col items-center justify-center h-full p-2">
+                                             <IconPdf className="w-100" />
+                                          </div>
+                                       )}
+
+                                       <button
+                                          type="button"
+                                          onClick={() => handleRemoveImage(index)}
+                                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
                                        >
-                                          {isImage(file.name) ? (
-                                             <Image
-                                                src={file.path || "/placeholder.svg"}
-                                                alt={`preview-${index}`}
-                                                className="object-cover w-full h-full rounded-lg"
-                                                fill
-                                                sizes="96px"
-                                             />
-                                          ) : (
-                                             <div className="flex flex-col items-center justify-center h-full p-2">
-                                                <IconPdf className="w-100" />
-                                             </div>
-                                          )}
-
-                                          <button
-                                             type="button"
-                                             onClick={() => handleRemoveImage(index)}
-                                             className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
-                                          >
-                                             <X className="w-3 h-3" />
-                                          </button>
-                                       </div>
-                                    ))}
-                                 </div>
+                                          <X className="w-3 h-3" />
+                                       </button>
+                                    </div>
+                                 ))}
                               </div>
+                           </div>
 
-                              <div className="border-t border-border pt-4">
-                                 <Button type="submit" disabled={btnLoading} className="w-full">
-                                    {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
-                                 </Button>
-                              </div>
-                           </form>
-                        </FormikProvider>
-                     </div>
-                  </DialogPanel>
-               </div>
-            </div>
-         </Dialog>
+                           <div className="border-t border-border pt-4">
+                              <Button type="submit" disabled={btnLoading} className="w-full">
+                                 {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
+                              </Button>
+                           </div>
+                        </form>
+                     </FormikProvider>
+                  </div>
+               </DialogContent>
+            </Dialog>
       </>
    );
 };

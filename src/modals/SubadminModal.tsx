@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { subadminAddValidationSchema, subadminEditValidationSchema } from "@/validation/validations";
@@ -140,16 +140,19 @@ const SubadminModal: FC<Props> = ({ open, close, editData, t }) => {
 
    return (
       <>
-         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
-            <DialogBackdrop className="fixed inset-0 bg-black/60" />
-            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-               <div className="fixed inset-0 flex justify-center items-start mt-10">
-                  <DialogPanel
-                     transition
-                     className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
-                  >
-                     <div className="flex space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                        <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
+         <Dialog
+            open={open}
+            onOpenChange={v => {
+               if (!v) {
+                  (() => {})();
+               }
+            }}>
+
+
+            
+               <DialogContent>
+                  <div className="flex space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
+                     <DialogHeader><DialogTitle>
                            {adminData.userType === UserType.ADMIN || adminData.userType === UserType.SUB_ADMIN
                               ? editData
                                  ? t("subadmin.edit_subadmin")
@@ -157,142 +160,140 @@ const SubadminModal: FC<Props> = ({ open, close, editData, t }) => {
                               : editData
                                  ? t("subadmin.edit_supervisor")
                                  : t("subadmin.add_supervisor")}
-                        </DialogTitle>
+                        </DialogTitle></DialogHeader>
 
-                        <Button
-                           onClick={close}
-                           variant={"outline"}
-                           className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                        >
-                           <X className="h-3 w-3" />
-                        </Button>
-                     </div>
-                     <div className="dialog-body">
-                        <FormikProvider value={formik}>
-                           <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                     <Button
+                        onClick={close}
+                        variant={"outline"}
+                        className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
+                     >
+                        <X className="h-3 w-3" />
+                     </Button>
+                  </div>
+                  <div className="dialog-body">
+                     <FormikProvider value={formik}>
+                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                           <div>
+                              <label htmlFor="name" className="block text-sm font-medium mb-1">
+                                 {t("subadmin.names")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <Input
+                                 id="name"
+                                 type="text"
+                                 placeholder={t("subadmin.enter_name")}
+                                 {...getFieldProps("name")}
+                                 onKeyDown={(e) => {
+                                    const allowedRegex = /^[a-zA-Z ]$/;
+                                    if (
+                                       // allow control keys
+                                       e.key.length === 1 &&
+                                       !allowedRegex.test(e.key)
+                                    ) {
+                                       e.preventDefault();
+                                    }
+                                 }}
+                              />
+                              <ErrorMessage name="name" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
+
+                           <div>
+                              <label htmlFor="email" className="block text-sm font-medium mb-2">
+                                 {t("auth.email")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <Input
+                                 type="email"
+                                 id="email"
+                                 placeholder={t("subadmin.enter_email")}
+                                 {...getFieldProps("email")}
+                              />
+                              <ErrorMessage name="email" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
+
+                           <div>
+                              <label htmlFor="mobile" className="block text-sm font-medium mb-2">
+                                 {t("auth.mobile_no")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <PhoneInput
+                                 field={{
+                                    name: "mobile",
+                                    value: formik.values.mobile,
+                                    onChange: (value: string) => setFieldValue("mobile", value),
+                                    onBlur: () => setFieldTouched("mobile", true),
+                                 }}
+                              />
+                              <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
+
+                           {!editData && (
                               <div>
                                  <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                    {t("subadmin.names")}
+                                    {t("auth.Password")}
                                     <span className="text-red-600">*</span>
                                  </label>
-                                 <Input
-                                    id="name"
-                                    type="text"
-                                    placeholder={t("subadmin.enter_name")}
-                                    {...getFieldProps("name")}
-                                    onKeyDown={(e) => {
-                                       const allowedRegex = /^[a-zA-Z ]$/;
-                                       if (
-                                          // allow control keys
-                                          e.key.length === 1 &&
-                                          !allowedRegex.test(e.key)
-                                       ) {
-                                          e.preventDefault();
-                                       }
-                                    }}
+                                 <InputPassWord
+                                    type="password"
+                                    {...getFieldProps("password")}
+                                    placeholder={t("subadmin.enter_password")}
+                                    autoComplete="new-password"
+                                    id="password"
                                  />
-                                 <ErrorMessage name="name" component="span" className="pt-1 text-red-600 text-sm" />
-                              </div>
-
-                              <div>
-                                 <label htmlFor="email" className="block text-sm font-medium mb-2">
-                                    {t("auth.email")}
-                                    <span className="text-red-600">*</span>
-                                 </label>
-                                 <Input
-                                    type="email"
-                                    id="email"
-                                    placeholder={t("subadmin.enter_email")}
-                                    {...getFieldProps("email")}
+                                 <ErrorMessage
+                                    name="password"
+                                    component="span"
+                                    className="pt-1 text-red-600 text-sm"
                                  />
-                                 <ErrorMessage name="email" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
+                           )}
 
-                              <div>
-                                 <label htmlFor="mobile" className="block text-sm font-medium mb-2">
-                                    {t("auth.mobile_no")}
-                                    <span className="text-red-600">*</span>
-                                 </label>
-                                 <PhoneInput
-                                    field={{
-                                       name: "mobile",
-                                       value: formik.values.mobile,
-                                       onChange: (value: string) => setFieldValue("mobile", value),
-                                       onBlur: () => setFieldTouched("mobile", true),
-                                    }}
-                                 />
-                                 <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
-                              </div>
-
-                              {!editData && (
-                                 <div>
-                                    <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                       {t("auth.Password")}
-                                       <span className="text-red-600">*</span>
-                                    </label>
-                                    <InputPassWord
-                                       type="password"
-                                       {...getFieldProps("password")}
-                                       placeholder={t("subadmin.enter_password")}
-                                       autoComplete="new-password"
-                                       id="password"
-                                    />
-                                    <ErrorMessage
-                                       name="password"
-                                       component="span"
-                                       className="pt-1 text-red-600 text-sm"
-                                    />
-                                 </div>
-                              )}
-
-                              <div>
-                                 <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                    {t("subadmin.role")}
-                                    <span className="text-red-600">*</span>
-                                 </label>
-                                 <Select
-                                    value={getFieldProps("roleId").value}
-                                    onValueChange={(value) => setFieldValue("roleId", value)}
-                                 >
-                                    <SelectTrigger className="input-class h-10 text-sm">
-                                       <SelectValue placeholder={t("subadmin.select_role")} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                       {roleData && roleData.length > 0 ? (
-                                          roleData.map((role: any) => (
-                                             <SelectItem key={role._id} value={role._id} className="text-sm">
-                                                {role.roleName}
-                                             </SelectItem>
-                                          ))
-                                       ) : (
-                                          <div className="px-3 py-2 text-sm text-muted-foreground rtl:text-end">
-                                             {t("subadmin.no_role_found")}
-                                          </div>
-                                       )}
-                                    </SelectContent>
-                                 </Select>
-
-                                 <ErrorMessage name="roleId" component="span" className="pt-1 text-red-600 text-sm" />
-                              </div>
-
-                              <div className="border-t border-border pt-4">
-                                 <Button type="submit" disabled={btnLoading} className="w-full">
-                                    {btnLoading ? (
-                                       <Loader className="w-4 h-4 animate-spin" />
-                                    ) : editData ? (
-                                       t("common.update")
+                           <div>
+                              <label htmlFor="name" className="block text-sm font-medium mb-1">
+                                 {t("subadmin.role")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <Select
+                                 value={getFieldProps("roleId").value}
+                                 onValueChange={(value) => setFieldValue("roleId", value)}
+                              >
+                                 <SelectTrigger className="input-class h-10 text-sm">
+                                    <SelectValue placeholder={t("subadmin.select_role")} />
+                                 </SelectTrigger>
+                                 <SelectContent>
+                                    {roleData && roleData.length > 0 ? (
+                                       roleData.map((role: any) => (
+                                          <SelectItem key={role._id} value={role._id} className="text-sm">
+                                             {role.roleName}
+                                          </SelectItem>
+                                       ))
                                     ) : (
-                                       t("common.submit")
+                                       <div className="px-3 py-2 text-sm text-muted-foreground rtl:text-end">
+                                          {t("subadmin.no_role_found")}
+                                       </div>
                                     )}
-                                 </Button>
-                              </div>
-                           </form>
-                        </FormikProvider>
-                     </div>
-                  </DialogPanel>
-               </div>
-            </div>
-         </Dialog>
+                                 </SelectContent>
+                              </Select>
+
+                              <ErrorMessage name="roleId" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
+
+                           <div className="border-t border-border pt-4">
+                              <Button type="submit" disabled={btnLoading} className="w-full">
+                                 {btnLoading ? (
+                                    <Loader className="w-4 h-4 animate-spin" />
+                                 ) : editData ? (
+                                    t("common.update")
+                                 ) : (
+                                    t("common.submit")
+                                 )}
+                              </Button>
+                           </div>
+                        </form>
+                     </FormikProvider>
+                  </div>
+               </DialogContent>
+            </Dialog>
       </>
    );
 };

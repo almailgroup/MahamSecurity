@@ -2,7 +2,7 @@
 
 import type { FC } from "react";
 import { useMemo } from "react";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Loader, X } from "lucide-react";
 import { useQuery } from "react-query";
@@ -63,54 +63,56 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
    };
 
    return (
-      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
-         <DialogBackdrop className="fixed inset-0 bg-black/60" />
-         <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-            <div className="fixed inset-0 flex justify-center items-start mt-10 p-4">
-               <DialogPanel className="w-full max-w-lg rounded-xl border border-border bg-white shadow-lg dark:bg-sidebar dark:shadow-secondary/30">
-                  <div className="flex items-start justify-between gap-2 border-b border-primary/50 px-4 py-3">
-                     <div className="min-w-0">
-                        <DialogTitle as="h3" className="text-lg font-semibold text-primary">
+      <Dialog
+         open={open}
+         onOpenChange={v => {
+            if (!v) {
+               (() => {})();
+            }
+         }}>
+         
+            <DialogContent>
+               <div className="flex items-start justify-between gap-2 border-b border-primary/50 px-4 py-3">
+                  <div className="min-w-0">
+                     <DialogHeader><DialogTitle>
                            {t("complain.history_title")}
-                        </DialogTitle>
-                        {complainSubject ? (
-                           <p className="mt-1 truncate text-sm text-muted-foreground" title={complainSubject}>
-                              {complainSubject}
-                           </p>
-                        ) : null}
-                     </div>
-                     <Button
-                        type="button"
-                        onClick={close}
-                        variant="outline"
-                        className="h-8 w-8 shrink-0 p-0 rounded-lg"
-                     >
-                        <X className="h-3.5 w-3.5" />
-                     </Button>
-                  </div>
-                  <div className="px-4 py-3">
-                     {isFetching ? (
-                        <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-                           <Loader className="h-4 w-4 animate-spin" />
-                           <span>{t("common.loading")}</span>
-                        </div>
-                     ) : isError ? (
-                        <p className="py-8 text-center text-sm text-red-600">
-                           {t("complain.history_load_failed")}
+                        </DialogTitle></DialogHeader>
+                     {complainSubject ? (
+                        <p className="mt-1 truncate text-sm text-muted-foreground" title={complainSubject}>
+                           {complainSubject}
                         </p>
-                     ) : (
-                        <ComplainHistoryTimeline
-                           entries={entries}
-                           t={t}
-                           getStatusLabel={getStatusLabel}
-                           getActionLabel={getActionLabel}
-                        />
-                     )}
+                     ) : null}
                   </div>
-               </DialogPanel>
-            </div>
-         </div>
-      </Dialog>
+                  <Button
+                     type="button"
+                     onClick={close}
+                     variant="outline"
+                     className="h-8 w-8 shrink-0 p-0 rounded-lg"
+                  >
+                     <X className="h-3.5 w-3.5" />
+                  </Button>
+               </div>
+               <div className="px-4 py-3">
+                  {isFetching ? (
+                     <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+                        <Loader className="h-4 w-4 animate-spin" />
+                        <span>{t("common.loading")}</span>
+                     </div>
+                  ) : isError ? (
+                     <p className="py-8 text-center text-sm text-red-600">
+                        {t("complain.history_load_failed")}
+                     </p>
+                  ) : (
+                     <ComplainHistoryTimeline
+                        entries={entries}
+                        t={t}
+                        getStatusLabel={getStatusLabel}
+                        getActionLabel={getActionLabel}
+                     />
+                  )}
+               </div>
+            </DialogContent>
+         </Dialog>
    );
 };
 

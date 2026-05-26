@@ -59,9 +59,9 @@ const HolidayModal: FC<HolidayModalProps> = ({
 
    return (
       <Dialog open={open} onOpenChange={handleClose}>
-         <DialogContent className="sm:max-w-md">
+         <DialogContent>
             <DialogHeader>
-               <DialogTitle className="rtl:text-right">{t("holiday.add_holiday")}</DialogTitle>
+               <DialogHeader><DialogTitle>{t("holiday.add_holiday")}</DialogTitle></DialogHeader>
             </DialogHeader>
             <div className="space-y-4">
                <div>
