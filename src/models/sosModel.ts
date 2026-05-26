@@ -46,7 +46,6 @@ const sosModelSchema = new Schema<sosModelDoc>(
         },
         alertType: {
             type: String,
-            enum: ["emergency"],
             default: "emergency",
         },
         alertTime: {

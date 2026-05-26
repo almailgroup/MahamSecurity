@@ -2,6 +2,11 @@ import { Server, Socket } from "socket.io";
 import { UserClient } from "../utils/interface/socket";
 import { supporChatHandler } from "./supporChatHandler";
 import { getUnreadNotificationCount } from "../utils/helper/notificationHelper";
+import { User } from "../models/userModel";
+import { UserType } from "../utils/enum";
+import { sos } from "../models/sosModel";
+import mongoose from "mongoose";
+import { pushActiveSosAlerts } from "../utils/helper/socketHelper";
 const userMap = new Map<string, UserClient[]>();
 
 function addClientToUserMap(uId: string, clientId: string) {
@@ -35,6 +40,14 @@ async function socketProvider(io: Server, client: Socket, userId: string) {
     if (socket) {
         let count: any = await getUnreadNotificationCount(userId);
         socket.emit("notificationCount", { count });
+
+        client.on("getActiveSosAlerts", async () => {
+            try {
+                await pushActiveSosAlerts(userId, socket);
+            } catch (error) {
+                console.error("Error pushing active SOS on connect:", error);
+            }
+        });
     }
     client.on("error", (err) => {
         if (err && err.message === "unauthorized event") {

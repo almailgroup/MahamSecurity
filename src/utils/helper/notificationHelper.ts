@@ -54,7 +54,9 @@ function flattenAndStringify(obj: any, prefix = ""): Record<string, string> {
         const value = obj[key];
         const prefixedKey = prefix ? `${prefix}.${key}` : key;
 
-        if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+        if (value instanceof mongoose.Types.ObjectId || value?._bsontype === "ObjectID" || (value?.constructor?.name === "ObjectId")) {
+            result[prefixedKey] = value.toString();
+        } else if (typeof value === "object" && value !== null && !Array.isArray(value)) {
             Object.assign(result, flattenAndStringify(value, prefixedKey));
         } else {
             result[prefixedKey] = String(value);

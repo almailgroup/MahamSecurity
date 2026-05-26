@@ -13,6 +13,7 @@ import speakeasy from "speakeasy";
 import {
   ChangePasswordBodyPayload,
   ForgotPasswordBodyPayload,
+  ForgetPasswordGuardPayload,
   google2faCheckPayload,
   ResendOtpBodyPayload,
   SignInBodyPayload,
@@ -111,6 +112,11 @@ async function loginUser(req: Request, res: Response) {
     // check compnay package
     await checkCompanyPackageWithoutAuth(user);
 
+    // If Google 2FA is enabled, return response with 2FA status
+    if (user.google2faStatus === 1) {
+      return await prepareSuccessResponse(200, req, res, "2fa_enable");
+    }
+
     // Generate access and refresh tokens
     const accessToken = generateJwtAccessToken(
       { id: user._id, userType: user.userType, deviceId },
@@ -121,11 +127,6 @@ async function loginUser(req: Request, res: Response) {
       { id: user._id, userType: user.userType, deviceId },
       true
     );
-
-    // If Google 2FA is enabled, return response with 2FA status
-    if (user.google2faStatus === 1) {
-      return await prepareSuccessResponse(200, req, res, "2fa_enable");
-    }
 
     // Store tokens in Redis
     await redisClient.lpush(
@@ -188,8 +189,12 @@ async function generateGoogle2fa(req: Request, res: Response) {
     // check compnay package
     await checkCompanyPackageWithoutAuth(user);
 
-    // Generate 2FA secret and QR code
-    const secret = speakeasy.generateSecret({ length: 20 });
+    // Generate 2FA secret and QR code with custom issuer and account name
+    const userIdentifier = user.email || user.mobile || "User";
+    const secret = speakeasy.generateSecret({ 
+      length: 20,
+      name: `MAHAM:${userIdentifier}`
+    });
     QRCode.toDataURL(secret.otpauth_url, async (err: any, data_url: any) => {
       if (err) {
         console.error("QR Code generation error:", err);
@@ -228,9 +233,9 @@ async function google2faCheck(req: Request, res: Response) {
     // check compnay package
     await checkCompanyPackageWithoutAuth(user);
 
-    // Verify the OTP
-    const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp);
-    if (isCodeValid && isCodeValid.delta == 0) {
+    // Verify the OTP with time window tolerance
+    const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp, 2); // Allow 2 time windows (±60 seconds)
+    if (isCodeValid && Math.abs(isCodeValid.delta) <= 2) {
       const newStatus = user.google2faStatus === 2 ? 1 : 2;
       if (newStatus === 2) {
         await createUserActivity(userId, "Google Authenticator Off", `Google Authenticator is off`);
@@ -262,31 +267,94 @@ async function google2faCheck(req: Request, res: Response) {
   }
 }
 
+// Verify google 2fa OTP (without toggling status)
+async function google2faVerify(req: Request, res: Response) {
+  try {
+    const userId = req.user._id;
+    const { otp } = req.body;
+
+    const user = await User.findOne({ _id: userId, isActive: 1, isDeleted: 0 });
+    if (isEmpty(user)) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+    // check company package
+    await checkCompanyPackageWithoutAuth(user);
+
+    // Check if 2FA is enabled
+    if (user.google2faStatus !== 1) {
+      return throwError("auth.2fa_not_enabled", StatusCodes.BAD_REQUEST);
+    }
+
+    // Verify the OTP with time window tolerance
+    const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp, 2); // Allow 2 time windows (±60 seconds)
+    if (isCodeValid && Math.abs(isCodeValid.delta) <= 2) {
+      return await prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "auth.otp_verified"
+      );
+    } else {
+      return throwError("auth.invalid_g2a_otp", StatusCodes.BAD_REQUEST);
+    }
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 // Google2fa login
 async function google2faCheckLoginTime(req: Request, res: Response) {
   try {
-    const { type, email, mobile, otp } = <google2faCheckPayload>req.body;
+    const { type, email, mobile, otp, pushToken, deviceId, loginUserType } = <google2faCheckPayload>req.body;
 
-    const filter: any = { isActive: 1, isDeleted: 0 };
+    const filter: any = { isDeleted: 0 };
     if (type === 1 && mobile) filter.mobile = mobile;
     else if (type === 2 && email) filter.email = email;
 
     const user = await User.findOne(filter).select(
-      "_id password name email mobile profileImage userType google2faStatus google2faSecret companyId"
+      "_id password name email mobile profileImage userType google2faStatus google2faSecret companyId roleId isActive"
     );
     if (isEmpty(user)) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+    const ipAdd = req.ip.split(":").pop();
+    const userAgent = req.get("User-Agent") || "";
+    const result = detector.detect(userAgent);
+    const browserName = `${result.os.name} ${result.client.type} ${result.client.name}`;
+    const isReactNative = userAgent.includes("okhttp") || userAgent.includes("ReactNative");
+    const isFlutter = userAgent.includes("Dart");
+    const isBrowser =
+      userAgent.includes("Mozilla") || userAgent.includes("Chrome") || userAgent.includes("Safari");
+
+    // Check login type
+    checkLoginUserType(user, loginUserType);
+
+    if ([UserType.GUARD].includes(user.userType) && isBrowser) {
+      return throwError("user.user_not_login_web", StatusCodes.FORBIDDEN);
+    }
+    if (
+      [UserType.ADMIN, UserType.SUB_ADMIN, UserType.SITES].includes(user.userType) &&
+      (isReactNative || isFlutter)
+    ) {
+      return throwError("user.user_not_login_app", StatusCodes.FORBIDDEN);
+    }
+
+    if (user.isActive !== 1) return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
+
+    if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(user.userType)) {
+      const role = await Role.findOne({ _id: user.roleId, isDeleted: 0 });
+      if (role?.status == 2) return throwError("role.role_inactive", StatusCodes.NOT_FOUND);
+    }
 
     // check compnay package
     await checkCompanyPackageWithoutAuth(user);
 
-    const ipAdd = req.ip.split(":").pop();
-    const userAgent = req.get("User-Agent");
-    const result = detector.detect(userAgent);
-    const browserName = `${result.os.name} ${result.client.type} ${result.client.name}`;
-
-    // Verify OTP
-    const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp);
-    if (isCodeValid && isCodeValid.delta == 0) {
+    // Verify OTP with time window tolerance
+    const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp, 2); // Allow 2 time windows (±60 seconds)
+    if (isCodeValid && Math.abs(isCodeValid.delta) <= 2) {
       const accessToken = generateJwtAccessToken({ id: user._id, userType: user.userType }, true);
 
       const refreshToken = generateJwtRefreshToken({ id: user._id, userType: user.userType }, true);
@@ -301,6 +369,11 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         `Successful sign in from IP "${ipAdd}" and device is "${browserName}"`
       );
 
+      if (pushToken && deviceId) {
+        await PushToken.create({ userId: user._id, deviceId, pushToken });
+        await createAndSubscribeNotification(user._id, pushToken, deviceId);
+      }
+
       const attendanceTimezone =
         user.userType === UserType.COMPANY ? await getCompanyAttendanceTimezone(String(user._id)) : undefined;
 
@@ -311,6 +384,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         mobile: user.mobile,
         profileImage: user.profileImage,
         userType: user.userType,
+        google2faStatus: user.google2faStatus,
         ...(attendanceTimezone ? { attendanceTimezone } : {}),
       };
 
@@ -657,11 +731,132 @@ async function logOut(req: Request, res: Response) {
   }
 }
 
+// Combined forget password for guard and site (Company/Supervisor only)
+async function changePasswordGuardSite(req: Request, res: Response) {
+  try {
+    const { guardId, siteId, supervisorId, newPassword } = req.body;
+    const loggedInUser = req.user;
+
+    // Re-fetch 2FA status from DB (JWT user may omit fields; OTP is verified via /google-2fa-verify)
+    const loggedInUserRecord = await User.findById(loggedInUser._id).select("google2faStatus userType companyId _id");
+    if (isEmpty(loggedInUserRecord)) {
+      return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    // Determine which user type we're updating
+    const targetUserId = guardId || siteId || supervisorId;
+    const targetUserType = guardId ? UserType.GUARD : siteId ? UserType.SITES : UserType.SUPERVISOR;
+    const userTypeLabel = guardId ? "guard" : siteId ? "site" : "supervisor";
+
+    if (!targetUserId) {
+      return throwError("validation.guard_or_site_id_required", StatusCodes.BAD_REQUEST);
+    }
+
+    // Verify logged-in user is Company or Supervisor
+    if (![UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUserRecord.userType)) {
+      return throwError("auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+
+    // Check if logged-in user has 2FA enabled (OTP verified separately on /google-2fa-verify)
+    if (loggedInUserRecord.google2faStatus !== 1) {
+      return throwError("auth.2fa_required_for_password_reset", StatusCodes.FORBIDDEN);
+    }
+
+    // Find the target user (guard or site)
+    const targetUser = await User.findOne({
+      _id: targetUserId,
+      userType: targetUserType,
+      isDeleted: 0,
+    });
+
+    if (isEmpty(targetUser)) {
+      const errorKey = guardId
+        ? "user.guard_not_found"
+        : siteId
+          ? "user.site_not_found"
+          : "user.supervisor_not_found";
+      return throwError(errorKey, StatusCodes.NOT_FOUND);
+    }
+
+    // Verify the target user belongs to the logged-in user's company
+    if (loggedInUserRecord.userType === UserType.COMPANY) {
+      // Company can reset password for guards/sites/supervisors in their company
+      if (String(targetUser.companyId) !== String(loggedInUserRecord._id)) {
+        const errorKey = guardId
+          ? "auth.guard_not_in_company"
+          : siteId
+            ? "auth.site_not_in_company"
+            : "auth.supervisor_not_in_company";
+        return throwError(errorKey, StatusCodes.FORBIDDEN);
+      }
+    } else if (loggedInUserRecord.userType === UserType.SUPERVISOR) {
+      // Supervisor can reset password for guards/sites/supervisors in the same company
+      if (String(targetUser.companyId) !== String(loggedInUserRecord.companyId)) {
+        const errorKey = guardId
+          ? "auth.guard_not_in_company"
+          : siteId
+            ? "auth.site_not_in_company"
+            : "auth.supervisor_not_in_company";
+        return throwError(errorKey, StatusCodes.FORBIDDEN);
+      }
+    }
+
+    // Check if target user is active
+    if (targetUser.isActive !== 1) {
+      return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
+    }
+
+    // Check company package
+    await checkCompanyPackageWithoutAuth(targetUser);
+
+    // Hash and update password
+    const hashedPassword = bcryptPassword(newPassword);
+    await User.findByIdAndUpdate(targetUserId, { $set: { password: hashedPassword } });
+
+    // Force logout the target user from all devices
+    await emitForceLogout(targetUser._id.toString(), "Your password has been reset by admin");
+    await invalidateAllUserTokens(targetUser._id.toString());
+
+    // Create activity log
+    const activityLabel =
+      userTypeLabel === "guard" ? "Guard" : userTypeLabel === "site" ? "Site" : "Supervisor";
+    await createUserActivity(
+      loggedInUserRecord._id,
+      `${activityLabel} password reset`,
+      `Password reset for ${userTypeLabel} "${targetUser.name}" (${targetUser.email || targetUser.mobile})`
+    );
+
+    const successKey = guardId
+      ? "auth.guard_password_reset_success"
+      : siteId
+        ? "auth.site_password_reset_success"
+        : "auth.supervisor_password_reset_success";
+    const nameKey = guardId ? "guardName" : siteId ? "siteName" : "supervisorName";
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      successKey,
+      null,
+      { [nameKey]: targetUser.name }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 export default {
   ping,
   loginUser,
   generateGoogle2fa,
   google2faCheck,
+  google2faVerify,
   google2faCheckLoginTime,
   forgotPassword,
   verifyOtp,
@@ -670,4 +865,5 @@ export default {
   changePassword,
   refreshToken,
   logOut,
+  changePasswordGuardSite,
 };

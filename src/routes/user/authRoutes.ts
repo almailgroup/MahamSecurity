@@ -39,6 +39,15 @@ const authRoutesArray: RouteProps[] = [
   },
   {
     method: "post",
+    path: "/google-2fa-verify",
+    handler: authController.google2faVerify,
+    validation: validation("google2faVerifyValidator"),
+    middleware: [
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]),
+    ],
+  },
+  {
+    method: "post",
     path: "/google2fa-login",
     handler: authController.google2faCheckLoginTime,
     validation: validation("google2faCheckLoginTimeValidator"),
@@ -77,6 +86,16 @@ const authRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
       checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_changes_password"], [UserType.SUPERVISOR]: ["company_changes_password"] }),
+    ],
+  },
+  {
+    method: "post",
+    path: "/change-password-guard-site",
+    handler: authController.changePasswordGuardSite,
+    validation: validation("changePasswordGuardSiteValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["company_changes_password"] }),
     ],
   },
   {
