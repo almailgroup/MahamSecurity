@@ -13,7 +13,7 @@ import {
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import CompanyModal from "@/models/CompanyModal";
+import CompanyModal from "@/modals/CompanyModal";
 import Swal from "sweetalert2";
 import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
