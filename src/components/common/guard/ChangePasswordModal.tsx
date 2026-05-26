@@ -265,7 +265,7 @@ const ChangePasswordModal = ({
                 : t(`${i18nPrefix}.change_password`) || t("guard_module.change_password") || "Change Password";
 
     const renderFooter = (primary: React.ReactNode, showCancel = true) => (
-        <DialogFooter className="mt-0">
+        <div className="px-6 pb-6 mt-0">
             <div className="flex w-full gap-3">
                 {showCancel && (
                     <div className="flex-1">
@@ -278,7 +278,7 @@ const ChangePasswordModal = ({
                     {primary}
                 </div>
             </div>
-        </DialogFooter>
+        </div>
     );
 
     return (
