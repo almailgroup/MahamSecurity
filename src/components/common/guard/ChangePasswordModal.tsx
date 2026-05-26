@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeOff, Loader, X } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
     changePasswordGuardSite,
     getProfile,
@@ -265,14 +265,16 @@ const ChangePasswordModal = ({
               : t(`${i18nPrefix}.change_password`) || t("guard_module.change_password") || "Change Password";
 
     const renderFooter = (primary: React.ReactNode, showCancel = true) => (
-        <div className="border-t border-border pt-4 space-y-2">
-            {primary}
-            {showCancel && (
-                <Button type="button" variant="outline" className="w-full" onClick={handleClose} disabled={isLoading}>
-                    {t("common.cancel") || "Cancel"}
-                </Button>
-            )}
-        </div>
+        <DialogFooter className="mt-0">
+            <div className="flex flex-col w-full space-y-2">
+                {primary}
+                {showCancel && (
+                    <Button type="button" variant="outline" className="w-full h-11 rounded-xl font-semibold text-[15px]" onClick={handleClose} disabled={isLoading}>
+                        {t("common.cancel") || "Cancel"}
+                    </Button>
+                )}
+            </div>
+        </DialogFooter>
     );
 
     return (
@@ -297,19 +299,21 @@ const ChangePasswordModal = ({
                         ) : null}
 
                         {step === "2fa-required" && !isCheckingStatus && (
-                            <div className="space-y-4 px-6 py-4">
-                                <p className="text-sm text-muted-foreground">
-                                    {t(`${i18nPrefix}.2fa_required_message`) ||
-                                        t("guard_module.2fa_required_message") ||
-                                        "Two-factor authentication must be enabled to reset employee passwords. This adds an extra layer of security."}
-                                </p>
-                                <p className="text-sm text-muted-foreground">
-                                    {t(`${i18nPrefix}.2fa_required_description`) ||
-                                        t("guard_module.2fa_required_description") ||
-                                        "To protect your account and your employees, you must enable two-factor authentication before you can reset passwords."}
-                                </p>
+                            <div className="flex flex-col h-full">
+                                <div className="space-y-4 px-6 py-4 flex-1">
+                                    <p className="text-sm text-muted-foreground">
+                                        {t(`${i18nPrefix}.2fa_required_message`) ||
+                                            t("guard_module.2fa_required_message") ||
+                                            "Two-factor authentication must be enabled to reset employee passwords. This adds an extra layer of security."}
+                                    </p>
+                                    <p className="text-sm text-muted-foreground">
+                                        {t(`${i18nPrefix}.2fa_required_description`) ||
+                                            t("guard_module.2fa_required_description") ||
+                                            "To protect your account and your employees, you must enable two-factor authentication before you can reset passwords."}
+                                    </p>
+                                </div>
                                 {renderFooter(
-                                    <Button type="button" className="w-full" onClick={handleEnable2FA}>
+                                    <Button type="button" className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm" onClick={handleEnable2FA}>
                                         {t(`${i18nPrefix}.enable_2fa`) || t("guard_module.enable_2fa") || "Enable 2FA"}
                                     </Button>
                                 )}
@@ -318,27 +322,29 @@ const ChangePasswordModal = ({
 
                         {step === "2fa-check" && !isCheckingStatus && (
                             <FormikProvider value={formik}>
-                                <form onSubmit={formik.handleSubmit} className="space-y-4 px-6 py-4">
-                                    <div>
-                                        <label className="block text-sm font-medium mb-1">
-                                            {t(`${i18nPrefix}.enter_2fa_code`) ||
-                                                t("guard_module.enter_2fa_code") ||
-                                                "Enter the 6-digit code from your authenticator app"}
-                                            <span className="text-red-600">*</span>
-                                        </label>
-                                        <div className="flex justify-center pt-2 pb-1">
-                                            <CustomInputOtp
-                                                errorClassName="w-full flex items-center justify-center pt-4"
-                                                className=""
-                                                formik={formik}
-                                                handleSubmit={formik.handleSubmit}
-                                            />
+                                <form onSubmit={formik.handleSubmit} className="flex flex-col h-full">
+                                    <div className="space-y-4 px-6 py-4 flex-1">
+                                        <div>
+                                            <label className="block text-sm font-medium mb-1">
+                                                {t(`${i18nPrefix}.enter_2fa_code`) ||
+                                                    t("guard_module.enter_2fa_code") ||
+                                                    "Enter the 6-digit code from your authenticator app"}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <div className="flex justify-center pt-2 pb-1">
+                                                <CustomInputOtp
+                                                    errorClassName="w-full flex items-center justify-center pt-4"
+                                                    className=""
+                                                    formik={formik}
+                                                    handleSubmit={formik.handleSubmit}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
                                     {renderFooter(
                                         <Button
                                             type="submit"
-                                            className="w-full"
+                                            className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm"
                                             disabled={isLoading || formik.values.otp.length !== 6}
                                         >
                                             {isLoading ? (
@@ -353,97 +359,98 @@ const ChangePasswordModal = ({
                         )}
 
                         {step === "password" && !isCheckingStatus && (
-                            <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                                <p className="text-sm text-muted-foreground">
-                                    {t(`${i18nPrefix}.change_password_for`) ||
-                                        t("guard_module.change_password_for") ||
-                                        "Change password for"}
-                                    :{" "}
-                                    <span className="font-medium text-foreground">{userName}</span>
-                                </p>
-
-                                <div>
-                                    <label htmlFor="newPassword" className="block text-sm font-medium mb-1">
-                                        {t(`${i18nPrefix}.new_password`) || t("guard_module.new_password") || "New Password"}
-                                        <span className="text-red-600">*</span>
-                                    </label>
-                                    <div className="relative">
-                                        <Input
-                                            id="newPassword"
-                                            type={showNewPassword ? "text" : "password"}
-                                            value={newPassword}
-                                            onChange={(e) => {
-                                                setNewPassword(e.target.value);
-                                                if (errors.newPassword) {
-                                                    setErrors({ ...errors, newPassword: undefined });
-                                                }
-                                            }}
-                                            placeholder={
-                                                t(`${i18nPrefix}.enter_new_password`) ||
-                                                t("guard_module.enter_new_password") ||
-                                                "Enter new password"
-                                            }
-                                            className={`input-class h-10 text-sm ${errors.newPassword ? "border-red-500" : ""}`}
-                                            disabled={isLoading}
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowNewPassword(!showNewPassword)}
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                                        >
-                                            {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                                        </button>
-                                    </div>
-                                    {errors.newPassword && (
-                                        <span className="pt-1 text-red-600 text-sm">{errors.newPassword}</span>
-                                    )}
-                                    <p className="text-xs text-muted-foreground mt-1">
-                                        {t("validation.password_requirements") ||
-                                            "Password must be 8-20 characters with uppercase, lowercase, number, and special character"}
+                            <form onSubmit={handleSubmit} className="flex flex-col h-full">
+                                <div className="space-y-4 px-6 py-4 flex-1">
+                                    <p className="text-sm text-muted-foreground">
+                                        {t(`${i18nPrefix}.change_password_for`) ||
+                                            t("guard_module.change_password_for") ||
+                                            "Change password for"}
+                                        :{" "}
+                                        <span className="font-medium text-foreground">{userName}</span>
                                     </p>
-                                </div>
 
-                                <div>
-                                    <label htmlFor="confirmPassword" className="block text-sm font-medium mb-1">
-                                        {t(`${i18nPrefix}.confirm_password`) ||
-                                            t("guard_module.confirm_password") ||
-                                            "Confirm Password"}
-                                        <span className="text-red-600">*</span>
-                                    </label>
-                                    <div className="relative">
-                                        <Input
-                                            id="confirmPassword"
-                                            type={showConfirmPassword ? "text" : "password"}
-                                            value={confirmPassword}
-                                            onChange={(e) => {
-                                                setConfirmPassword(e.target.value);
-                                                if (errors.confirmPassword) {
-                                                    setErrors({ ...errors, confirmPassword: undefined });
+                                    <div>
+                                        <label htmlFor="newPassword" className="block text-sm font-medium mb-1">
+                                            {t(`${i18nPrefix}.new_password`) || t("guard_module.new_password") || "New Password"}
+                                            <span className="text-red-600">*</span>
+                                        </label>
+                                        <div className="relative">
+                                            <Input
+                                                id="newPassword"
+                                                type={showNewPassword ? "text" : "password"}
+                                                value={newPassword}
+                                                onChange={(e) => {
+                                                    setNewPassword(e.target.value);
+                                                    if (errors.newPassword) {
+                                                        setErrors({ ...errors, newPassword: undefined });
+                                                    }
+                                                }}
+                                                placeholder={
+                                                    t(`${i18nPrefix}.enter_new_password`) ||
+                                                    t("guard_module.enter_new_password") ||
+                                                    "Enter new password"
                                                 }
-                                            }}
-                                            placeholder={
-                                                t(`${i18nPrefix}.confirm_new_password`) ||
-                                                t("guard_module.confirm_new_password") ||
-                                                "Confirm new password"
-                                            }
-                                            className={`input-class h-10 text-sm ${errors.confirmPassword ? "border-red-500" : ""}`}
-                                            disabled={isLoading}
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                                        >
-                                            {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                                        </button>
+                                                className={`input-class h-10 text-sm ${errors.newPassword ? "border-red-500" : ""}`}
+                                                disabled={isLoading}
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowNewPassword(!showNewPassword)}
+                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                            >
+                                                {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                            </button>
+                                        </div>
+                                        {errors.newPassword && (
+                                            <span className="pt-1 text-red-600 text-sm">{errors.newPassword}</span>
+                                        )}
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            {t("validation.password_requirements") ||
+                                                "Password must be 8-20 characters with uppercase, lowercase, number, and special character"}
+                                        </p>
                                     </div>
-                                    {errors.confirmPassword && (
-                                        <span className="pt-1 text-red-600 text-sm">{errors.confirmPassword}</span>
-                                    )}
-                                </div>
 
+                                    <div>
+                                        <label htmlFor="confirmPassword" className="block text-sm font-medium mb-1">
+                                            {t(`${i18nPrefix}.confirm_password`) ||
+                                                t("guard_module.confirm_password") ||
+                                                "Confirm Password"}
+                                            <span className="text-red-600">*</span>
+                                        </label>
+                                        <div className="relative">
+                                            <Input
+                                                id="confirmPassword"
+                                                type={showConfirmPassword ? "text" : "password"}
+                                                value={confirmPassword}
+                                                onChange={(e) => {
+                                                    setConfirmPassword(e.target.value);
+                                                    if (errors.confirmPassword) {
+                                                        setErrors({ ...errors, confirmPassword: undefined });
+                                                    }
+                                                }}
+                                                placeholder={
+                                                    t(`${i18nPrefix}.confirm_new_password`) ||
+                                                    t("guard_module.confirm_new_password") ||
+                                                    "Confirm new password"
+                                                }
+                                                className={`input-class h-10 text-sm ${errors.confirmPassword ? "border-red-500" : ""}`}
+                                                disabled={isLoading}
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                            >
+                                                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                            </button>
+                                        </div>
+                                        {errors.confirmPassword && (
+                                            <span className="pt-1 text-red-600 text-sm">{errors.confirmPassword}</span>
+                                        )}
+                                    </div>
+                                </div>
                                 {renderFooter(
-                                    <Button type="submit" className="w-full" disabled={isLoading}>
+                                    <Button type="submit" className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm" disabled={isLoading}>
                                         {isLoading ? (
                                             <Loader className="w-4 h-4 animate-spin" />
                                         ) : (
