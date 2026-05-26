@@ -751,7 +751,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        </div>
                                     </div>
                                  </div>
-                                 <div className="px-4 py-2 border-t border-primary/50 flex items-center justify-end gap-2">
+                                 <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700 flex items-center justify-end gap-2">
                                     <Button type="submit" disabled={btnLoading} className="w-full">
                                        {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : getButtonText()}
                                     </Button>

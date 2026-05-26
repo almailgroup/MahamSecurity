@@ -347,9 +347,8 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
       <Dialog
          open={isOpen}
          onOpenChange={v => { if (!v) { handleClose(); } }}>
-         <div className="flex items-center justify-center">
-            <DialogContent>
-               <Card className="mb-6 border-0">
+            <DialogContent className="max-w-[100vw] w-full h-[100vh] !rounded-none border-0 p-0 overflow-hidden flex flex-col">
+               <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
                   <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                      <CardTitle>
                         {t("bank_details.bank_details")} -{" "}
@@ -668,7 +667,6 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                   </div>
                </Card>
             </DialogContent>
-         </div>
       </Dialog>
    );
 };

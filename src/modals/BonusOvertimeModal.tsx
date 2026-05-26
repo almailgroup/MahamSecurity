@@ -300,9 +300,8 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
       <Dialog
          open={isOpen}
          onOpenChange={v => { if (!v) { handleClose(); } }}>
-         <div className="flex items-center justify-center">
-            <DialogContent>
-               <Card className="mb-6 h-full border-0">
+            <DialogContent className="max-w-[100vw] w-full h-[100vh] !rounded-none border-0 p-0 overflow-hidden flex flex-col">
+               <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
                   <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                      <CardTitle>
                         {t("bank_details.bonus_and_overtime_modal")} -{" "}
@@ -532,7 +531,6 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                   </div>
                </Card>
             </DialogContent>
-         </div>
       </Dialog>
    );
 };

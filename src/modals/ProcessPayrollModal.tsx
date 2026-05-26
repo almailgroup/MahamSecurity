@@ -386,9 +386,8 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
       <Dialog
          open={isOpen}
          onOpenChange={v => { if (!v) { handleClose(); } }}>
-         <div className="">
-            <DialogContent>
-               <Card className="mb-6 border-0">
+            <DialogContent className="max-w-[100vw] w-full h-[100vh] !rounded-none border-0 p-0 overflow-hidden flex flex-col">
+               <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
                   <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                      <CardTitle>
                         {t("payroll.guard") || "Guards"} -{" "}
@@ -405,7 +404,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                         <X className="h-4 w-4" />
                      </Button>
                   </CardHeader>
-                  <div className="p-4 xl:p-6">
+                  <div className="flex-1 overflow-auto p-4 xl:p-6">
                      <Card className="mb-4">
                         <div className="flex gap-2 justify-between items-center p-4 xl:px-6">
                            <div className="flex items-center gap-2">
@@ -620,7 +619,6 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                   </div>
                </Card>
             </DialogContent>
-         </div>
       </Dialog>
    );
 };

@@ -14,7 +14,7 @@ const VideoPreviewModal: React.FC<CommonModalTypeProps> = ({ modalOpen, modelClo
   };
   return (
     <Dialog open={modalOpen} onOpenChange={handleClose}>
-      <DialogContent className="flex items-center justify-center border-input border shadow-none py-10">
+      <DialogContent>
         {videoPreview && (
           <div className="w-full">
             <video controls className="w-full h-full object-contain max-h-[400px]">

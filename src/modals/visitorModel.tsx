@@ -62,7 +62,6 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                   <div className="flex">
                      <div className="text-sm font-medium w-1/2 text-muted">
                         {t("visitor.visitor_name")}
-                        <span className="text-red-600">*</span>
                      </div>
                      <div className="w-1/2">{editData?.name ?? "-"}</div>
                   </div>
@@ -70,7 +69,6 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                   <div className="flex">
                      <div className="text-sm font-medium w-1/2 text-muted">
                         {t("visitor.visitor_mobile")}
-                        <span className="text-red-600">*</span>
                      </div>
                      <div className="w-1/2">{editData?.mobile ?? "-"}</div>
                   </div>
@@ -78,7 +76,6 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                   <div className="flex">
                      <div className="text-sm font-medium w-1/2 text-muted">
                         {t("visitor.vehicle_no")}
-                        <span className="text-red-600">*</span>
                      </div>
                      <div className="w-1/2">{editData?.vehicleNo ?? "-"}</div>
                   </div>
@@ -86,7 +83,6 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                   <div className="flex">
                      <div className="text-sm font-medium w-1/2 text-muted">
                         {t("visitor.purpose")}
-                        <span className="text-red-600">*</span>
                      </div>
                      <div className="w-1/2">
                         {editData?.purpose !== undefined ? getPurposeText(editData.purpose) : "-"}
@@ -96,7 +92,6 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                   <div className="flex">
                      <div className="text-sm font-medium w-1/2 text-muted">
                         {t("visitor.guard_name")}
-                        <span className="text-red-600">*</span>
                      </div>
                      <div className="w-1/2">{editData?.guard?.name ?? "-"}</div>
                   </div>
@@ -104,7 +99,6 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                   <div className="flex">
                      <div className="text-sm font-medium w-1/2 text-muted">
                         {t("visitor.site_name")}
-                        <span className="text-red-600">*</span>
                      </div>
                      <div className="w-1/2">{editData?.site?.name ?? "-"}</div>
                   </div>
@@ -128,7 +122,6 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                      <div className="flex">
                         <div className="text-sm font-medium w-1/2 text-muted">
                            {t("visitor.notes")}
-                           <span className="text-red-600">*</span>
                         </div>
                         <div className="w-1/2">{editData?.notes ?? "-"}</div>
                      </div>
@@ -138,7 +131,6 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                      <div className="flex">
                         <div className="text-sm font-medium w-1/2 text-muted">
                            {t("visitor.total_duration")}
-                           <span className="text-red-600">*</span>
                         </div>
                         <div className="w-1/2">
                            {(() => {

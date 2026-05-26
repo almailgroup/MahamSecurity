@@ -71,27 +71,15 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
             }
          }}>
          <DialogContent>
-            <div className="flex items-start justify-between gap-2 border-b border-primary/50 px-4 py-3">
-               <div className="min-w-0">
-                  <DialogHeader><DialogTitle>
-                        {t("complain.history_title")}
-                     </DialogTitle></DialogHeader>
-                  {complainSubject ? (
-                     <p className="mt-1 truncate text-sm text-muted-foreground" title={complainSubject}>
-                        {complainSubject}
-                     </p>
-                  ) : null}
-               </div>
-               <Button
-                  type="button"
-                  onClick={close}
-                  variant="outline"
-                  className="h-8 w-8 shrink-0 p-0 rounded-lg"
-               >
-                  <X className="h-3.5 w-3.5" />
-               </Button>
-            </div>
-            <div className="px-4 py-3">
+            <DialogHeader>
+               <DialogTitle>{t("complain.history_title")}</DialogTitle>
+               {complainSubject ? (
+                  <p className="mt-1 truncate text-sm text-muted-foreground font-normal" title={complainSubject}>
+                     {complainSubject}
+                  </p>
+               ) : null}
+            </DialogHeader>
+            <div className="px-6 py-4">
                {isFetching ? (
                   <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
                      <Loader className="h-4 w-4 animate-spin" />

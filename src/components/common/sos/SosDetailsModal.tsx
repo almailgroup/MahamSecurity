@@ -105,9 +105,9 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-2xl sm:max-w-[600px] p-0 overflow-hidden bg-[#F8F9FB] dark:bg-card border-none rounded-2xl max-h-[90vh] flex flex-col gap-0 shadow-lg">
+            <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0">
                 {/* Header */}
-                <div className="flex items-center justify-between px-4 py-4 bg-white dark:bg-background border-b z-10 sticky top-0">
+                <div className="flex items-center justify-between px-4 py-4 bg-white dark:bg-background border-b shrink-0">
                     <button onClick={onClose} className="p-1 -ml-1 text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">
                         <ChevronLeft size={24} />
                     </button>
@@ -123,7 +123,7 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                     </button>
                 </div>
 
-                <div className={`overflow-y-auto flex-1 p-4 custom-scrollbar ${isReplying && !isLoading && sos ? 'pb-24' : 'pb-4'}`}>
+                <div className="overflow-y-auto flex-1 p-4 custom-scrollbar pb-4">
                     {isLoading || !sos ? (
                         <div className="flex justify-center py-20">
                             <span className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></span>
@@ -249,7 +249,7 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
 
                 {/* Reply Input Sticky Footer */}
                 {isReplying && !isLoading && sos && (
-                    <div className="bg-white dark:bg-background border-t p-4 absolute bottom-0 left-0 w-full animate-in slide-in-from-bottom-2 shadow-[0_-4px_10px_-4px_rgba(0,0,0,0.1)]">
+                    <div className="bg-white dark:bg-background border-t p-4 shrink-0 animate-in slide-in-from-bottom-2 shadow-[0_-4px_10px_-4px_rgba(0,0,0,0.1)]">
                         <div className="flex items-stretch gap-2">
                             <Textarea
                                 ref={replyInputRef}

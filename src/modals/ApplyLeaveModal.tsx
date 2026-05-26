@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { X, Timer, Loader } from "lucide-react";
 import DateItem, { type LeaveDate } from "../pages/DateItem";
 import { Button } from "@/components/ui/button";
@@ -496,18 +496,11 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
             }
          }}>
          <DialogContent>
-            <DialogHeader><DialogTitle>
-                  <p className="text-xl text-primary font-semibold py-1 px-1">
-                     {editData ? t("leave.edit_leave") : t("leave.apply_leave")}
-                  </p>
-                  <Button
-                     onClick={handleClose}
-                     variant={"outline"}
-                     className="absolute end-4 top-4 mt-0 w-5 h-5 p-0 rounded-lg"
-                  >
-                     <X className="h-3 w-3" />
-                  </Button>
-               </DialogTitle></DialogHeader>
+            <DialogHeader>
+               <DialogTitle>
+                  {editData ? t("leave.edit_leave") : t("leave.apply_leave")}
+               </DialogTitle>
+            </DialogHeader>
             <div>
                <FormikProvider value={formik}>
                   <form onSubmit={handleSubmit}>
@@ -545,8 +538,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                            <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
                         </div>
 
-                        <div className="w-full flex items-center justify-between bg-[#fbfbff] dark:bg-secondary gap-2.5 sm:gap-4 border rounded-lg p-2 mb-2.5 relative z-50">
-                           <div className="flex items-start flex-col relative">
+                        <div className="w-full flex items-start justify-between bg-[#fbfbff] dark:bg-secondary gap-2.5 sm:gap-4 border rounded-lg p-2 mb-2.5 relative z-50">
+                           <div className="flex items-start flex-col relative flex-1">
                               <label className="text-sm text-gray-500 mb-1">
                                  {t("leave.from")}
                                  <span className="text-red-600">*</span>
@@ -560,12 +553,14 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                  maxDate={leaveDateWindowMax}
                                  today={todayInCompanyTz}
                               />
-                              <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
+                              <ErrorMessage name="fromDate" component="p" className="text-red-600 text-xs mt-1" />
                            </div>
-                           <p className="bg-[#EAECF0] dark:bg-primary/60 text-xs py-1 px-1.5 rounded-md inline-block flex-shrink-0">
-                              {daysDifference} {t("leave.days")}
-                           </p>
-                           <div className="flex items-end flex-col relative">
+                           <div className="mt-7 flex-shrink-0">
+                              <p className="bg-[#EAECF0] dark:bg-primary/60 text-xs py-1 px-1.5 rounded-md inline-block">
+                                 {daysDifference} {t("leave.days")}
+                              </p>
+                           </div>
+                           <div className="flex items-end flex-col relative flex-1">
                               <label className="text-sm text-gray-500 mb-1">
                                  {t("leave.to")}
                                  <span className="text-red-600">*</span>
@@ -583,7 +578,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                  maxDate={leaveDateWindowMax}
                                  today={todayInCompanyTz}
                               />
-                              <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
+                              <ErrorMessage name="toDate" component="p" className="text-red-600 text-xs mt-1 text-right" />
                            </div>
                         </div>
 
@@ -793,7 +788,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                      </div>
 
                      {/* Action Buttons */}
-                     <div className="px-4 py-2 border-t border-primary/50 flex items-center justify-end gap-2">
+                     <DialogFooter className="pb-2">
                         <Button size={"sm"} variant="outline" type="button" onClick={handleClose}>
                            {t("leave.cancel")}
                         </Button>
@@ -806,7 +801,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               t("common.submit")
                            )}
                         </Button>
-                     </div>
+                     </DialogFooter>
                   </form>
                </FormikProvider>
             </div>
