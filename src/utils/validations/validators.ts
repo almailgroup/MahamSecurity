@@ -32,6 +32,7 @@ export default {
   // User auth validator
   loginValidator: authValidator.loginValidator,
   google2faCheckValidator: authValidator.google2faCheckValidator,
+  google2faVerifyValidator: authValidator.google2faVerifyValidator,
   google2faCheckLoginTimeValidator: authValidator.google2faCheckLoginTimeValidator,
   forgotPasswordValidator: authValidator.forgotPasswordValidator,
   verifyOtpValidator: authValidator.verifyOtpValidator,
@@ -39,7 +40,7 @@ export default {
   resetPasswordValidator: authValidator.resetPasswordValidator,
   changePasswordValidator: authValidator.changePasswordValidator,
   pushtokenValidator: authValidator.pushtokenValidator,
-  forgetPasswordGuardValidator: authValidator.forgetPasswordGuardValidator,
+  changePasswordGuardSiteValidator: authValidator.changePasswordGuardSiteValidator,
 
   // user validator
   sendOtpToOldCredentialValidator: userValidator.sendOtpToOldCredentialValidator,
