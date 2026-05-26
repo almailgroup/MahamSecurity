@@ -164,22 +164,13 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
          open={isOpen}
          onOpenChange={v => {
             if (!v) {
-               (() => {})();
+               onClose();
             }
          }}>
          <DialogContent>
-            <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-               <DialogHeader><DialogTitle>
-                     {t("salary.release_salary")}
-                  </DialogTitle></DialogHeader>
-               <Button
-                  onClick={onClose}
-                  variant={"outline"}
-                  className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-               >
-                  <X className="h-3 w-3" />
-               </Button>
-            </div>
+            <DialogHeader><DialogTitle>
+                  {t("salary.release_salary")}
+               </DialogTitle></DialogHeader>
             <div className="dialog-body p-6 pt-0">
                <FormikProvider value={formik}>
                   <form onSubmit={handleSubmit} className="space-y-4 px-1 py-3">

@@ -511,28 +511,18 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          open={open}
          onOpenChange={v => {
             if (!v) {
-               (() => {})();
+               close();
             }
          }}>
-         
-            <DialogContent>
-               <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                  <DialogHeader><DialogTitle>
-                        {getModalTitle()}
-                     </DialogTitle></DialogHeader>
-                  <Button
-                     onClick={close}
-                     variant={"outline"}
-                     className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                  >
-                     <X className="h-3 w-3" />
-                  </Button>
-               </div>
-               <div className="dialog-body">
-                  <div className="space-y-4 px-6 py-4">{renderContent()}</div>
-               </div>
-            </DialogContent>
-         </Dialog>
+         <DialogContent>
+            <DialogHeader><DialogTitle>
+                  {getModalTitle()}
+               </DialogTitle></DialogHeader>
+            <div className="dialog-body">
+               <div className="space-y-4 px-6 py-4">{renderContent()}</div>
+            </div>
+         </DialogContent>
+      </Dialog>
    );
 };
 

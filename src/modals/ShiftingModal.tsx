@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { sitesList } from "@/actions/siteAction";
@@ -221,208 +221,193 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
             open={open}
             onOpenChange={v => {
                if (!v) {
-                  (() => {})();
+                  close();
                }
             }}>
 
 
             <DialogContent>
-               <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative rtl:text-right">
-                  <DialogHeader><DialogTitle>
-                        {editData ? t("shifting.edit_shift") : t("shifting.add_shift")}
-                     </DialogTitle></DialogHeader>
-
-                  <Button
-                     onClick={close}
-                     variant={"outline"}
-                     className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                  >
-                     <X className="h-3 w-3" />
-                  </Button>
-               </div>
+               <DialogHeader><DialogTitle>
+                     {editData ? t("shifting.edit_shift") : t("shifting.add_shift")}
+                  </DialogTitle></DialogHeader>
                <div className="dialog-body">
                   <FormikProvider value={formik}>
-                     <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                        <div>
-                           <label htmlFor="name" className="block text-sm font-medium mb-1">
-                              {t("shifting.site")}
-                              <span className="text-red-600">*</span>
-                           </label>
+                     <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                           <div>
+                              <label htmlFor="name" className="block text-sm font-medium mb-1">
+                                 {t("shifting.site")}
+                                 <span className="text-red-600">*</span>
+                              </label>
 
-                           {!editData ? (
+                              {!editData ? (
+                                 <Select
+                                    value={getFieldProps("siteId").value}
+                                    onValueChange={(value) => setFieldValue("siteId", value)}
+                                 >
+                                    <SelectTrigger className="input-class h-10 text-sm">
+                                       <SelectValue placeholder={t("shifting.select_site")} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                       {siteData && siteData.length > 0 ? (
+                                          siteData.map((site: any) => (
+                                             <SelectItem key={site._id} value={site._id} className="text-sm">
+                                                {site.name}
+                                             </SelectItem>
+                                          ))
+                                       ) : (
+                                          <div className="px-3 py-2 text-sm text-muted-foreground">
+                                             {t("general_module.no_sites_found")}
+                                          </div>
+                                       )}
+                                    </SelectContent>
+                                 </Select>
+                              ) : (
+                                 // <Select
+                                 //     value={getFieldProps("siteId").value}
+                                 //     onValueChange={(value) => setFieldValue("siteId", value)}
+                                 //     onOpenChange={(open) => {
+                                 //         if (open) {
+                                 //             setSearchText(""); // Clear the search text when dropdown opens
+                                 //         }
+                                 //     }}
+                                 // >
+                                 //     <SelectTrigger className="input-class h-10 text-sm">
+                                 //         <SelectValue placeholder={t("shifting.select_site")} />
+                                 //     </SelectTrigger>
+                                 //     <SelectContent>
+                                 //         <div
+                                 //             ref={listInnerRef}
+                                 //             onScroll={onScroll}
+                                 //             className="relative max-h-60 overflow-y-auto pt-10"
+                                 //         >
+                                 //             <SelectGroup>
+                                 //                 <SelectLabel>{t("shifting.select_site")}</SelectLabel>
+                                 //                 <div className='flex absolute top-0 w-full'>
+                                 //                     <Input
+                                 //                         placeholder={t("shifting.search_site")}
+                                 //                         value={searchText}
+                                 //                         onKeyDown={(ev: any) => {
+                                 //                             if (ev.keyCode == 13) {
+                                 //                                 handleSearch()
+                                 //                             }
+                                 //                             ev.stopPropagation()
+                                 //                         }}
+                                 //                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchText(e.target.value)}
+                                 //                         className='w-[calc(100%-40px)] rounded-e-none'
+                                 //                     />
+                                 //                     <div className="search flex justify-center items-center bg-primary/10 z-10 w-10 h-full border border-[#F1F2FB] rounded-e-md absolute right-0">
+                                 //                         <Search className='size-4 cursor-pointer' onClick={() => handleSearch()} />
+                                 //                     </div>
+                                 //                 </div>
+                                 //                 {listSiteData?.map((country: any) => (
+                                 //                     <SelectItem key={country._id} value={country._id} className="text-sm">
+                                 //                         {country.name}
+                                 //                     </SelectItem>
+                                 //                 ))}
+                                 //             </SelectGroup>
+                                 //         </div>
+                                 //     </SelectContent>
+                                 // </Select>
+                                 (<Input value={editData.site?.name} disabled className="input-class h-[40px]" />)
+                              )}
+                              <ErrorMessage name="siteId" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
+                           {/* <div>
+                                         <Input
+                                             id="name"
+                                             type="text"
+                                             placeholder={t("shifting.enter_shift_name")}
+                                             labelText={t("shifting.shift_name")}
+                                             {...getFieldProps("shiftName")}
+                                         />
+                                         <ErrorMessage
+                                             name="shiftName"
+                                             component="span"
+                                             className="pt-1 text-red-600 text-sm"
+                                         />
+                                     </div> */}
+                           <div>
+                              <label htmlFor="name" className="block text-sm font-medium mb-1">
+                                 {t("shifting.shift_name")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+
                               <Select
-                                 value={getFieldProps("siteId").value}
-                                 onValueChange={(value) => setFieldValue("siteId", value)}
+                                 value={getFieldProps("shiftName").value}
+                                 onValueChange={(value) => {
+                                    setFieldValue("shiftName", value);
+                                 }}
                               >
                                  <SelectTrigger className="input-class h-10 text-sm">
-                                    <SelectValue placeholder={t("shifting.select_site")} />
+                                    <SelectValue placeholder={t("shifting.select_shift_name")} />
                                  </SelectTrigger>
                                  <SelectContent>
-                                    {siteData && siteData.length > 0 ? (
-                                       siteData.map((site: any) => (
-                                          <SelectItem key={site._id} value={site._id} className="text-sm">
-                                             {site.name}
-                                          </SelectItem>
-                                       ))
-                                    ) : (
-                                       <div className="px-3 py-2 text-sm text-muted-foreground">
-                                          {t("general_module.no_sites_found")}
-                                       </div>
-                                    )}
+                                    <SelectGroup>
+                                       <SelectItem value="Morning">{t("shifting.morning")}</SelectItem>
+                                       <SelectItem value="Afternoon">{t("shifting.afternoon")}</SelectItem>
+                                       <SelectItem value="Evening">{t("shifting.evening")}</SelectItem>
+                                    </SelectGroup>
                                  </SelectContent>
                               </Select>
-                           ) : (
-                              // <Select
-                              //     value={getFieldProps("siteId").value}
-                              //     onValueChange={(value) => setFieldValue("siteId", value)}
-                              //     onOpenChange={(open) => {
-                              //         if (open) {
-                              //             setSearchText(""); // Clear the search text when dropdown opens
-                              //         }
-                              //     }}
-                              // >
-                              //     <SelectTrigger className="input-class h-10 text-sm">
-                              //         <SelectValue placeholder={t("shifting.select_site")} />
-                              //     </SelectTrigger>
-                              //     <SelectContent>
-                              //         <div
-                              //             ref={listInnerRef}
-                              //             onScroll={onScroll}
-                              //             className="relative max-h-60 overflow-y-auto pt-10"
-                              //         >
-                              //             <SelectGroup>
-                              //                 <SelectLabel>{t("shifting.select_site")}</SelectLabel>
-                              //                 <div className='flex absolute top-0 w-full'>
-                              //                     <Input
-                              //                         placeholder={t("shifting.search_site")}
-                              //                         value={searchText}
-                              //                         onKeyDown={(ev: any) => {
-                              //                             if (ev.keyCode == 13) {
-                              //                                 handleSearch()
-                              //                             }
-                              //                             ev.stopPropagation()
-                              //                         }}
-                              //                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchText(e.target.value)}
-                              //                         className='w-[calc(100%-40px)] rounded-e-none'
-                              //                     />
-                              //                     <div className="search flex justify-center items-center bg-primary/10 z-10 w-10 h-full border border-[#F1F2FB] rounded-e-md absolute right-0">
-                              //                         <Search className='size-4 cursor-pointer' onClick={() => handleSearch()} />
-                              //                     </div>
-                              //                 </div>
-                              //                 {listSiteData?.map((country: any) => (
-                              //                     <SelectItem key={country._id} value={country._id} className="text-sm">
-                              //                         {country.name}
-                              //                     </SelectItem>
-                              //                 ))}
-                              //             </SelectGroup>
-                              //         </div>
-                              //     </SelectContent>
-                              // </Select>
-                              (<Input value={editData.site?.name} disabled className="input-class h-[40px]" />)
-                           )}
-                           <ErrorMessage name="siteId" component="span" className="pt-1 text-red-600 text-sm" />
-                        </div>
+                              <ErrorMessage
+                                 name="shiftName"
+                                 component="span"
+                                 className="pt-1 text-red-600 text-sm"
+                              />
+                           </div>
+                           <div>
+                              <label htmlFor="startTime" className="block text-sm font-medium mb-1">
+                                 {t("shifting.start_time")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <TimeInput
+                                 // label={t("shifting.start_time")}
+                                 value={values.startTime}
+                                 onChange={(value) => setFieldValue("startTime", value)}
+                                 placeholder={t("shifting.select_start_time")}
+                                 t={t}
+                                 lng={lng}
+                              />
+                              <ErrorMessage
+                                 name="startTime"
+                                 component="span"
+                                 className="pt-1 text-red-600 text-sm"
+                              />
+                           </div>
+                           <div>
+                              <label htmlFor="endTime" className="block text-sm font-medium mb-1">
+                                 {t("shifting.end_time")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <TimeInput
+                                 // label={t("shifting.end_time")}
+                                 value={values.endTime}
+                                 onChange={(value) => setFieldValue("endTime", value)}
+                                 placeholder={t("shifting.select_end_time")}
+                                 t={t}
+                                 lng={lng}
+                              />
+                              <ErrorMessage name="endTime" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
+                           {/* <label htmlFor="description" className="block text-sm font-medium">
+                                         {t("shifting.description")}
+                                     </label>
+                                     <div>
+                                         <Textarea
+                                             id="description"
+                                             placeholder={t("shifting.enter_description")}
+                                             rows={4}
+                                             {...getFieldProps("description")}
+                                             className="w-full p-2 border border-border rounded-md"
+                                         />
+                                         <ErrorMessage
+                                             name="description"
+                                             component="span"
+                                             className="pt-1 text-red-600 text-sm"
+                                         />
+                                     </div> */}
 
-                        {/* <div>
-                                      <Input
-                                          id="name"
-                                          type="text"
-                                          placeholder={t("shifting.enter_shift_name")}
-                                          labelText={t("shifting.shift_name")}
-                                          {...getFieldProps("shiftName")}
-                                      />
-                                      <ErrorMessage
-                                          name="shiftName"
-                                          component="span"
-                                          className="pt-1 text-red-600 text-sm"
-                                      />
-                                  </div> */}
-
-                        <div>
-                           <label htmlFor="name" className="block text-sm font-medium mb-1">
-                              {t("shifting.shift_name")}
-                              <span className="text-red-600">*</span>
-                           </label>
-
-                           <Select
-                              value={getFieldProps("shiftName").value}
-                              onValueChange={(value) => {
-                                 setFieldValue("shiftName", value);
-                              }}
-                           >
-                              <SelectTrigger className="input-class h-10 text-sm">
-                                 <SelectValue placeholder={t("shifting.select_shift_name")} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                 <SelectGroup>
-                                    <SelectItem value="Morning">{t("shifting.morning")}</SelectItem>
-                                    <SelectItem value="Afternoon">{t("shifting.afternoon")}</SelectItem>
-                                    <SelectItem value="Evening">{t("shifting.evening")}</SelectItem>
-                                 </SelectGroup>
-                              </SelectContent>
-                           </Select>
-                           <ErrorMessage
-                              name="shiftName"
-                              component="span"
-                              className="pt-1 text-red-600 text-sm"
-                           />
-                        </div>
-
-                        <div>
-                           <label htmlFor="startTime" className="block text-sm font-medium mb-1">
-                              {t("shifting.start_time")}
-                              <span className="text-red-600">*</span>
-                           </label>
-                           <TimeInput
-                              // label={t("shifting.start_time")}
-                              value={values.startTime}
-                              onChange={(value) => setFieldValue("startTime", value)}
-                              placeholder={t("shifting.select_start_time")}
-                              t={t}
-                              lng={lng}
-                           />
-                           <ErrorMessage
-                              name="startTime"
-                              component="span"
-                              className="pt-1 text-red-600 text-sm"
-                           />
-                        </div>
-
-                        <div>
-                           <label htmlFor="endTime" className="block text-sm font-medium mb-1">
-                              {t("shifting.end_time")}
-                              <span className="text-red-600">*</span>
-                           </label>
-                           <TimeInput
-                              // label={t("shifting.end_time")}
-                              value={values.endTime}
-                              onChange={(value) => setFieldValue("endTime", value)}
-                              placeholder={t("shifting.select_end_time")}
-                              t={t}
-                              lng={lng}
-                           />
-                           <ErrorMessage name="endTime" component="span" className="pt-1 text-red-600 text-sm" />
-                        </div>
-
-                        {/* <label htmlFor="description" className="block text-sm font-medium">
-                                      {t("shifting.description")}
-                                  </label>
-                                  <div>
-                                      <Textarea
-                                          id="description"
-                                          placeholder={t("shifting.enter_description")}
-                                          rows={4}
-                                          {...getFieldProps("description")}
-                                          className="w-full p-2 border border-border rounded-md"
-                                      />
-                                      <ErrorMessage
-                                          name="description"
-                                          component="span"
-                                          className="pt-1 text-red-600 text-sm"
-                                      />
-                                  </div> */}
-
-                        <div className="border-t border-border pt-4">
+                        </div><DialogFooter>
                            <Button type="submit" disabled={btnLoading} className="w-full">
                               {btnLoading ? (
                                  <Loader className="w-4 h-4 animate-spin" />
@@ -432,8 +417,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
                                  t("common.submit")
                               )}
                            </Button>
-                        </div>
-                     </form>
+                        </DialogFooter></form>
                   </FormikProvider>
                </div>
             </DialogContent>

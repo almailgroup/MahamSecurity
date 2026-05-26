@@ -50,122 +50,112 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
          open={open}
          onOpenChange={v => {
             if (!v) {
-               (() => {})();
+               close();
             }
          }}>
-         
-            <DialogContent>
-               <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                  <DialogHeader><DialogTitle>
-                        {t("visitor.visitor_details")}
-                     </DialogTitle></DialogHeader>
-                  <Button
-                     onClick={close}
-                     variant={"outline"}
-                     className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                  >
-                     <X className="h-3 w-3" />
-                  </Button>
-               </div>
-               <div className="dialog-body">
-                  <div className="space-y-4 px-6 py-4">
-                     <div className="flex">
-                        <div className="text-sm font-medium w-1/2 text-muted">
-                           {t("visitor.visitor_name")}
-                           <span className="text-red-600">*</span>
-                        </div>
-                        <div className="w-1/2">{editData?.name ?? "-"}</div>
+         <DialogContent>
+            <DialogHeader><DialogTitle>
+                  {t("visitor.visitor_details")}
+               </DialogTitle></DialogHeader>
+            <div className="dialog-body">
+               <div className="space-y-4 px-6 py-4">
+                  <div className="flex">
+                     <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("visitor.visitor_name")}
+                        <span className="text-red-600">*</span>
                      </div>
-
-                     <div className="flex">
-                        <div className="text-sm font-medium w-1/2 text-muted">
-                           {t("visitor.visitor_mobile")}
-                           <span className="text-red-600">*</span>
-                        </div>
-                        <div className="w-1/2">{editData?.mobile ?? "-"}</div>
-                     </div>
-
-                     <div className="flex">
-                        <div className="text-sm font-medium w-1/2 text-muted">
-                           {t("visitor.vehicle_no")}
-                           <span className="text-red-600">*</span>
-                        </div>
-                        <div className="w-1/2">{editData?.vehicleNo ?? "-"}</div>
-                     </div>
-
-                     <div className="flex">
-                        <div className="text-sm font-medium w-1/2 text-muted">
-                           {t("visitor.purpose")}
-                           <span className="text-red-600">*</span>
-                        </div>
-                        <div className="w-1/2">
-                           {editData?.purpose !== undefined ? getPurposeText(editData.purpose) : "-"}
-                        </div>
-                     </div>
-
-                     <div className="flex">
-                        <div className="text-sm font-medium w-1/2 text-muted">
-                           {t("visitor.guard_name")}
-                           <span className="text-red-600">*</span>
-                        </div>
-                        <div className="w-1/2">{editData?.guard?.name ?? "-"}</div>
-                     </div>
-
-                     <div className="flex">
-                        <div className="text-sm font-medium w-1/2 text-muted">
-                           {t("visitor.site_name")}
-                           <span className="text-red-600">*</span>
-                        </div>
-                        <div className="w-1/2">{editData?.site?.name ?? "-"}</div>
-                     </div>
-
-                     <div className="flex">
-                        <div className="text-sm font-medium w-1/2 text-muted">{t("visitor.check_in")}</div>
-                        <div className="w-1/2">
-                           {formatDateInTimezone(editData?.checkIn, companyTimezone, "DD-MM-YYYY, hh:mm A")}
-                        </div>
-                     </div>
-
-                     <div className="flex">
-                        <div className="text-sm font-medium w-1/2 text-muted">{t("visitor.check_out")}</div>
-                        <div className="w-1/2">
-                           {formatDateInTimezone(editData?.checkOut, companyTimezone, "DD-MM-YYYY, hh:mm A")}
-                        </div>
-                     </div>
-
-
-                     {editData?.notes && (
-                        <div className="flex">
-                           <div className="text-sm font-medium w-1/2 text-muted">
-                              {t("visitor.notes")}
-                              <span className="text-red-600">*</span>
-                           </div>
-                           <div className="w-1/2">{editData?.notes ?? "-"}</div>
-                        </div>
-                     )}
-
-                     {editData?.checkIn && editData?.checkOut && (
-                        <div className="flex">
-                           <div className="text-sm font-medium w-1/2 text-muted">
-                              {t("visitor.total_duration")}
-                              <span className="text-red-600">*</span>
-                           </div>
-                           <div className="w-1/2">
-                              {(() => {
-                                 const checkIn = moment(editData.checkIn);
-                                 const checkOut = moment(editData.checkOut);
-                                 const duration = moment.duration(checkOut.diff(checkIn));
-                                 const hours = Math.floor(duration.asHours());
-                                 const minutes = duration.minutes();
-                                 return `${hours}h ${minutes}m`;
-                              })()}
-                           </div>
-                        </div>
-                     )}
+                     <div className="w-1/2">{editData?.name ?? "-"}</div>
                   </div>
+
+                  <div className="flex">
+                     <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("visitor.visitor_mobile")}
+                        <span className="text-red-600">*</span>
+                     </div>
+                     <div className="w-1/2">{editData?.mobile ?? "-"}</div>
+                  </div>
+
+                  <div className="flex">
+                     <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("visitor.vehicle_no")}
+                        <span className="text-red-600">*</span>
+                     </div>
+                     <div className="w-1/2">{editData?.vehicleNo ?? "-"}</div>
+                  </div>
+
+                  <div className="flex">
+                     <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("visitor.purpose")}
+                        <span className="text-red-600">*</span>
+                     </div>
+                     <div className="w-1/2">
+                        {editData?.purpose !== undefined ? getPurposeText(editData.purpose) : "-"}
+                     </div>
+                  </div>
+
+                  <div className="flex">
+                     <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("visitor.guard_name")}
+                        <span className="text-red-600">*</span>
+                     </div>
+                     <div className="w-1/2">{editData?.guard?.name ?? "-"}</div>
+                  </div>
+
+                  <div className="flex">
+                     <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("visitor.site_name")}
+                        <span className="text-red-600">*</span>
+                     </div>
+                     <div className="w-1/2">{editData?.site?.name ?? "-"}</div>
+                  </div>
+
+                  <div className="flex">
+                     <div className="text-sm font-medium w-1/2 text-muted">{t("visitor.check_in")}</div>
+                     <div className="w-1/2">
+                        {formatDateInTimezone(editData?.checkIn, companyTimezone, "DD-MM-YYYY, hh:mm A")}
+                     </div>
+                  </div>
+
+                  <div className="flex">
+                     <div className="text-sm font-medium w-1/2 text-muted">{t("visitor.check_out")}</div>
+                     <div className="w-1/2">
+                        {formatDateInTimezone(editData?.checkOut, companyTimezone, "DD-MM-YYYY, hh:mm A")}
+                     </div>
+                  </div>
+
+
+                  {editData?.notes && (
+                     <div className="flex">
+                        <div className="text-sm font-medium w-1/2 text-muted">
+                           {t("visitor.notes")}
+                           <span className="text-red-600">*</span>
+                        </div>
+                        <div className="w-1/2">{editData?.notes ?? "-"}</div>
+                     </div>
+                  )}
+
+                  {editData?.checkIn && editData?.checkOut && (
+                     <div className="flex">
+                        <div className="text-sm font-medium w-1/2 text-muted">
+                           {t("visitor.total_duration")}
+                           <span className="text-red-600">*</span>
+                        </div>
+                        <div className="w-1/2">
+                           {(() => {
+                              const checkIn = moment(editData.checkIn);
+                              const checkOut = moment(editData.checkOut);
+                              const duration = moment.duration(checkOut.diff(checkIn));
+                              const hours = Math.floor(duration.asHours());
+                              const minutes = duration.minutes();
+                              return `${hours}h ${minutes}m`;
+                           })()}
+                        </div>
+                     </div>
+                  )}
                </div>
-            </DialogContent>
-         </Dialog>
+            </div>
+         </DialogContent>
+      </Dialog>
    );
 };
 

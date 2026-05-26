@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 import { Loader, Play, X } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
 import { Textarea } from "@/components/ui/textarea";
@@ -356,168 +356,156 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
             open={open}
             onOpenChange={v => {
                if (!v) {
-                  (() => {})();
+                  close();
                }
             }}>
 
 
             
                <DialogContent>
-                  <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                     <DialogHeader><DialogTitle>
-                           {editData ? t("complain.edit_complain") : t("complain.add_complain")}
-                        </DialogTitle></DialogHeader>
-
-                     <Button
-                        onClick={close}
-                        variant={"outline"}
-                        className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                     >
-                        <X className="h-3 w-3" />
-                     </Button>
-                  </div>
+                  <DialogHeader><DialogTitle>
+                        {editData ? t("complain.edit_complain") : t("complain.add_complain")}
+                     </DialogTitle></DialogHeader>
                   <div className="dialog-body">
                      <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                           <div>
-                              <label htmlFor="description" className="block text-sm font-medium">
-                                 {t("ticket.subject")}
-                                 <span className="text-red-600">*</span>
-                              </label>
-                              <Input
-                                 id="subject"
-                                 type="text"
-                                 placeholder={t("ticket.enter_subject")}
-                                 {...getFieldProps("subject")}
-                                 onKeyDown={(e) => {
-                                    const allowedRegex = /^[a-zA-Z0-9 ]$/;
-                                    if (
-                                       // allow control keys
-                                       e.key.length === 1 &&
-                                       !allowedRegex.test(e.key)
-                                    ) {
-                                       e.preventDefault();
-                                    }
-                                 }}
-                              />
-                              <ErrorMessage name="subject" component="span" className="pt-1 text-red-600 text-sm" />
-                           </div>
+                        <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                              <div>
+                                 <label htmlFor="description" className="block text-sm font-medium">
+                                    {t("ticket.subject")}
+                                    <span className="text-red-600">*</span>
+                                 </label>
+                                 <Input
+                                    id="subject"
+                                    type="text"
+                                    placeholder={t("ticket.enter_subject")}
+                                    {...getFieldProps("subject")}
+                                    onKeyDown={(e) => {
+                                       const allowedRegex = /^[a-zA-Z0-9 ]$/;
+                                       if (
+                                          // allow control keys
+                                          e.key.length === 1 &&
+                                          !allowedRegex.test(e.key)
+                                       ) {
+                                          e.preventDefault();
+                                       }
+                                    }}
+                                 />
+                                 <ErrorMessage name="subject" component="span" className="pt-1 text-red-600 text-sm" />
+                              </div>
+                              <div>
+                                 <label htmlFor="description" className="block text-sm font-medium">
+                                    {t("shifting.description")}
+                                    <span className="text-red-600">*</span>
+                                 </label>
+                                 <Textarea
+                                    id="description"
+                                    placeholder={t("shifting.enter_description")}
+                                    rows={4}
+                                    {...getFieldProps("description")}
+                                    className="w-full p-2 border border-border rounded-md"
+                                 />
+                                 <ErrorMessage
+                                    name="description"
+                                    component="span"
+                                    className="pt-1 text-red-600 text-sm"
+                                 />
+                              </div>
+                              {/* File Upload */}
+                              <div className="mt-4">
+                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    {t("leave.upload_file")}
+                                 </label>
 
-                           <div>
-                              <label htmlFor="description" className="block text-sm font-medium">
-                                 {t("shifting.description")}
-                                 <span className="text-red-600">*</span>
-                              </label>
-                              <Textarea
-                                 id="description"
-                                 placeholder={t("shifting.enter_description")}
-                                 rows={4}
-                                 {...getFieldProps("description")}
-                                 className="w-full p-2 border border-border rounded-md"
-                              />
-                              <ErrorMessage
-                                 name="description"
-                                 component="span"
-                                 className="pt-1 text-red-600 text-sm"
-                              />
-                           </div>
+                                 <FileUploader
+                                    onChange={handleFileChange}
+                                    multiple
+                                    maxFiles={5}
+                                    accept="image/*,video/*"
+                                    disabled={uploadingFiles}
+                                    className="my-custom-class"
+                                    selectedFiles={values.complainDocument
+                                       .filter((file: any) => file?.file instanceof File)
+                                       .map((doc: any) => doc.file)} // Extract the File objects
+                                    selectFileText={t("common.select_image")}
+                                    selectedFilesText={t("common.image_selected")}
+                                    fileTypeText={t("common.support_img_video_file_types")}
+                                 />
+                                 {/* 
+                                            <input
+                                                type="file"
+                                                accept="image/*,video/*"
+                                                multiple
+                                                onChange={handleFileChange}
+                                                disabled={uploadingFiles}
+                                                className="mt-1 block w-full text-sm text-gray-700 dark:text-gray-300 disabled:opacity-50"
+                                            /> */}
 
-                           {/* File Upload */}
-                           <div className="mt-4">
-                              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                 {t("leave.upload_file")}
-                              </label>
+                                 {/* Show loading message when processing files */}
+                                 {uploadingFiles && (
+                                    <div className="flex items-center gap-2 mt-2 text-sm text-blue-600 dark:text-blue-400">
+                                       <Loader className="w-4 h-4 animate-spin" />
+                                       <span>Processing video files...</span>
+                                    </div>
+                                 )}
 
-                              <FileUploader
-                                 onChange={handleFileChange}
-                                 multiple
-                                 maxFiles={5}
-                                 accept="image/*,video/*"
-                                 disabled={uploadingFiles}
-                                 className="my-custom-class"
-                                 selectedFiles={values.complainDocument
-                                    .filter((file: any) => file?.file instanceof File)
-                                    .map((doc: any) => doc.file)} // Extract the File objects
-                                 selectFileText={t("common.select_image")}
-                                 selectedFilesText={t("common.image_selected")}
-                                 fileTypeText={t("common.support_img_video_file_types")}
-                              />
-                              {/* 
-                                         <input
-                                             type="file"
-                                             accept="image/*,video/*"
-                                             multiple
-                                             onChange={handleFileChange}
-                                             disabled={uploadingFiles}
-                                             className="mt-1 block w-full text-sm text-gray-700 dark:text-gray-300 disabled:opacity-50"
-                                         /> */}
+                                 <div className="flex flex-wrap gap-2 mt-3">
+                                    {formik.values.complainDocument.map((file: any, index: number) => (
+                                       <div
+                                          key={index}
+                                          className="relative w-24 h-24 border rounded-lg bg-gray-50 dark:bg-gray-800 overflow-hidden"
+                                       >
+                                          {/* Image Preview */}
+                                          {isImage(file.name) ? (
+                                             <Image
+                                                src={file.path || "/placeholder.svg"}
+                                                alt={`preview-${index}`}
+                                                className="object-cover w-full h-full"
+                                                fill
+                                                sizes="96px"
+                                                onClick={() => handleClickImage(file.path)}
+                                             />
+                                          ) : isVideo(file.name) ? (
+                                             <div className="relative w-full h-full">
+                                                {file.thumbnail ? (
+                                                   <Image
+                                                      src={file.thumbnail}
+                                                      alt={`video-thumbnail-${index}`}
+                                                      className="object-cover w-full h-full"
+                                                      fill
+                                                      sizes="96px"
+                                                   />
+                                                ) : (
+                                                   <div className="flex items-center justify-center w-full h-full bg-gray-200 dark:bg-gray-700">
+                                                      <Play className="w-8 h-8 text-gray-500" />
+                                                   </div>
+                                                )}
 
-                              {/* Show loading message when processing files */}
-                              {uploadingFiles && (
-                                 <div className="flex items-center gap-2 mt-2 text-sm text-blue-600 dark:text-blue-400">
-                                    <Loader className="w-4 h-4 animate-spin" />
-                                    <span>Processing video files...</span>
-                                 </div>
-                              )}
-
-                              <div className="flex flex-wrap gap-2 mt-3">
-                                 {formik.values.complainDocument.map((file: any, index: number) => (
-                                    <div
-                                       key={index}
-                                       className="relative w-24 h-24 border rounded-lg bg-gray-50 dark:bg-gray-800 overflow-hidden"
-                                    >
-                                       {/* Image Preview */}
-                                       {isImage(file.name) ? (
-                                          <Image
-                                             src={file.path || "/placeholder.svg"}
-                                             alt={`preview-${index}`}
-                                             className="object-cover w-full h-full"
-                                             fill
-                                             sizes="96px"
-                                             onClick={() => handleClickImage(file.path)}
-                                          />
-                                       ) : isVideo(file.name) ? (
-                                          <div className="relative w-full h-full">
-                                             {file.thumbnail ? (
-                                                <Image
-                                                   src={file.thumbnail}
-                                                   alt={`video-thumbnail-${index}`}
-                                                   className="object-cover w-full h-full"
-                                                   fill
-                                                   sizes="96px"
-                                                />
-                                             ) : (
-                                                <div className="flex items-center justify-center w-full h-full bg-gray-200 dark:bg-gray-700">
-                                                   <Play className="w-8 h-8 text-gray-500" />
-                                                </div>
-                                             )}
-
-                                             {/* Centered Video Play Icon Overlay */}
-                                             <div
-                                                className="absolute inset-0 flex items-center justify-center"
-                                                onClick={() => handleClickVideo(file?.path)}
-                                             >
-                                                <div className="bg-black bg-opacity-60 rounded-full p-2 hover:bg-opacity-80 transition-all duration-200">
-                                                   <Play className="w-6 h-6 text-white fill-white" />
+                                                {/* Centered Video Play Icon Overlay */}
+                                                <div
+                                                   className="absolute inset-0 flex items-center justify-center"
+                                                   onClick={() => handleClickVideo(file?.path)}
+                                                >
+                                                   <div className="bg-black bg-opacity-60 rounded-full p-2 hover:bg-opacity-80 transition-all duration-200">
+                                                      <Play className="w-6 h-6 text-white fill-white" />
+                                                   </div>
                                                 </div>
                                              </div>
-                                          </div>
-                                       ) : null}
+                                          ) : null}
 
-                                       {/* Remove Button */}
-                                       <button
-                                          type="button"
-                                          onClick={() => handleRemoveImage(index)}
-                                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors z-10"
-                                       >
-                                          <X className="w-3 h-3" />
-                                       </button>
-                                    </div>
-                                 ))}
+                                          {/* Remove Button */}
+                                          <button
+                                             type="button"
+                                             onClick={() => handleRemoveImage(index)}
+                                             className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors z-10"
+                                          >
+                                             <X className="w-3 h-3" />
+                                          </button>
+                                       </div>
+                                    ))}
+                                 </div>
                               </div>
-                           </div>
 
-                           <div className="border-t border-border pt-4">
+                           </div><DialogFooter>
                               <Button
                                  type="submit"
                                  disabled={btnLoading || uploadingFiles || isResolvedEdit}
@@ -538,8 +526,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                     t("common.submit")
                                  )}
                               </Button>
-                           </div>
-                        </form>
+                           </DialogFooter></form>
                      </FormikProvider>
                   </div>
                </DialogContent>

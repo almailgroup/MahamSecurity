@@ -492,7 +492,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          open={open}
          onOpenChange={v => {
             if (!v) {
-               (() => {})();
+               close();
             }
          }}>
          <DialogContent>

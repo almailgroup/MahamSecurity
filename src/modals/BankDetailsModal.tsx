@@ -346,11 +346,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
    return (
       <Dialog
          open={isOpen}
-         onOpenChange={v => {
-            if (!v) {
-               (() => { })();
-            }
-         }}>
+         onOpenChange={v => { if (!v) { handleClose(); } }}>
          <div className="flex items-center justify-center">
             <DialogContent>
                <Card className="mb-6 border-0">

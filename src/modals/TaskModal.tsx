@@ -425,26 +425,16 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
             open={open}
             onOpenChange={v => {
                if (!v) {
-                  (() => {})();
+                  close();
                }
             }}>
 
 
             
                <DialogContent>
-                  <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                     <DialogHeader><DialogTitle>
-                           {getModalTitle()}
-                        </DialogTitle></DialogHeader>
-
-                     <Button
-                        onClick={close}
-                        variant={"outline"}
-                        className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                     >
-                        <X className="h-3 w-3" />
-                     </Button>
-                  </div>
+                  <DialogHeader><DialogTitle>
+                        {getModalTitle()}
+                     </DialogTitle></DialogHeader>
                   <div className="dialog-body">
                      {viewMode ? (
                         // View Mode - Display data using HTML tags without input fields
@@ -555,219 +545,218 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                      ) : (
                         // Edit/Add Mode - Display form inputs
                         (<FormikProvider value={formik}>
-                           <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                              <div className="p-4 max-h-[500px] overflow-y-auto overflow-x-visible space-y-2.5">
-                                 {/* Title */}
-                                 <div>
-                                    <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                       {t("task.title")}
-                                       <span className="text-red-600">*</span>
-                                    </label>
-                                    <Input
-                                       id="name"
-                                       type="text"
-                                       placeholder={t("task.enter_title")}
-                                       // labelText={t("task.title")}
-                                       {...getFieldProps("title")}
-                                    />
-                                    <ErrorMessage
-                                       name="title"
-                                       component="span"
-                                       className="pt-1 text-red-600 text-sm"
-                                    />
-                                 </div>
-
-                                 {/* Guard and Type */}
-                                 <div className="grid md:grid-cols-2 grid-cols-1 gap-4">
+                           <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                                 <div className="p-4 max-h-[500px] overflow-y-auto overflow-x-visible space-y-2.5">
+                                    {/* Title */}
                                     <div>
-                                       <label htmlFor="guardId" className="block text-sm font-medium mb-1">
-                                          {t("task.guard")}
+                                       <label htmlFor="name" className="block text-sm font-medium mb-1">
+                                          {t("task.title")}
                                           <span className="text-red-600">*</span>
                                        </label>
-                                       <Select
-                                          value={getFieldProps("guardId").value}
-                                          onValueChange={(value) => setFieldValue("guardId", value)}
-                                          disabled={isFieldDisabled("guardId")}
-                                       >
-                                          <SelectTrigger className="input-class h-10 text-sm">
-                                             <SelectValue placeholder={t("task.select_guard")} />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                             {guardData && guardData.length > 0 ? (
-                                                guardData.map((guard: any) => (
-                                                   <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                                      {guard.name}
-                                                   </SelectItem>
-                                                ))
-                                             ) : (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                   {t("general_module.no_guards_found")}
-                                                </div>
-                                             )}
-                                          </SelectContent>
-                                       </Select>
-                                       <ErrorMessage
-                                          name="guardId"
-                                          component="p"
-                                          className="text-red-600 text-sm mt-1"
+                                       <Input
+                                          id="name"
+                                          type="text"
+                                          placeholder={t("task.enter_title")}
+                                          // labelText={t("task.title")}
+                                          {...getFieldProps("title")}
                                        />
-                                    </div>
-
-                                    <div>
-                                       <label htmlFor="type" className="block text-sm font-medium mb-1">
-                                          {t("task.type")}
-                                          <span className="text-red-600">*</span>
-                                       </label>
-                                       <Select
-                                          value={values.type.toString()}
-                                          onValueChange={(value) => setFieldValue("type", Number(value))}
-                                          disabled={!!editData?.type}
-                                       >
-                                          <SelectTrigger className="input-class text-muted h-10 text-sm">
-                                             <SelectValue placeholder={t("task.select_type")} />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                             <SelectGroup>
-                                                <SelectLabel>{t("task.select_type")}</SelectLabel>
-                                                <SelectItem value="1"> {t("task.daily")}</SelectItem>
-                                                <SelectItem value="2"> {t("task.weekly")}</SelectItem>
-                                             </SelectGroup>
-                                          </SelectContent>
-                                       </Select>
                                        <ErrorMessage
-                                          name="type"
+                                          name="title"
                                           component="span"
-                                          className="text-red-600 text-sm mt-1"
-                                       />
-                                    </div>
-                                 </div>
-
-                                 {/* Start Date and End Date */}
-                                 <div className="grid md:grid-cols-2 grid-cols-1 gap-4">
-                                    <div>
-                                       <label htmlFor="startDate" className="block text-sm font-medium mb-1">
-                                          {t("task.startDate")}
-                                          <span className="text-red-600">*</span>
-                                       </label>
-                                       <AdvanceDatePicker
-                                          date={parseLocalYYYYMMDD(values.startDate)}
-                                          onDateChange={handleStartDateChange}
-                                          placeholder={t("date_time_picker.placeholder")}
-                                          minDate={todayInCompanyTz}
-                                          today={todayInCompanyTz}
-                                          disabled={isFieldDisabled("startDate")}
-                                       />
-                                       <ErrorMessage
-                                          name="startDate"
-                                          component="div"
-                                          className="text-red-500 text-sm mt-1"
+                                          className="pt-1 text-red-600 text-sm"
                                        />
                                     </div>
 
-                                    <div>
-                                       <label htmlFor="endDate" className="block text-sm font-medium mb-1">
-                                          {t("task.endDate")}
-                                          <span className="text-red-600">*</span>
-                                       </label>
-                                       <AdvanceDatePicker
-                                          date={parseLocalYYYYMMDD(values.endDate)}
-                                          onDateChange={handleEndDateChange}
-                                          placeholder={t("date_time_picker.placeholder")}
-                                          minDate={parseLocalYYYYMMDD(values.startDate) ?? todayInCompanyTz}
-                                          today={todayInCompanyTz}
-                                          // minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
-                                          disabled={isEndDateDisabled("endDate")}
-                                       />
-                                       <ErrorMessage
-                                          name="endDate"
-                                          component="div"
-                                          className="text-red-500 text-sm mt-1"
-                                       />
-                                    </div>
-                                 </div>
-
-                                 {/* Description */}
-                                 <div>
-                                    <label htmlFor="description" className="block text-sm font-medium mb-1">
-                                       {t("task.description")}
-                                       <span className="text-red-600">*</span>
-                                    </label>
-                                    <textarea
-                                       id="description"
-                                       name="description"
-                                       value={values.description}
-                                       onChange={handleChange}
-                                       onBlur={handleBlur}
-                                       placeholder={t("task.enter_description")}
-                                       className="w-full h-[100px] p-3 border border-border rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-secondary"
-                                    />
-                                    <ErrorMessage
-                                       name="description"
-                                       component="span"
-                                       className="pt-1 text-red-600 text-sm"
-                                    />
-                                 </div>
-
-                                 {/* Images */}
-                                 <div>
-                                    <label className="block text-sm font-medium mb-1">
-                                       {t("task.upload_image")}
-                                    </label>
-                                    <FileUploader
-                                       // ref={fileInputRef}
-                                       onChange={handleFileChange}
-                                       multiple
-                                       maxFiles={5}
-                                       accept="image/*"
-                                       className="my-custom-class"
-                                       selectedFiles={values.taskDocument
-                                          .filter((file: any) => file?.file instanceof File)
-                                          .map((doc: any) => doc.file)} // Extract the File objects
-                                       selectFileText={t("common.select_image")}
-                                       selectedFilesText={t("common.image_selected")}
-                                       fileTypeText={t("common.supported_guard_file_types")}
-                                    />
-                                    <ErrorMessage
-                                       name="taskDocument"
-                                       component="span"
-                                       className="block mt-1 pt-1  text-red-500 text-sm"
-                                    />
-
-                                    <div className="flex flex-wrap mt-2 gap-2">
-                                       {(formik.values.taskDocument || []).map((file: any, idx: any) => (
-                                          <div
-                                             key={idx}
-                                             className="relative w-24 h-24 border rounded overflow-hidden"
+                                    {/* Guard and Type */}
+                                    <div className="grid md:grid-cols-2 grid-cols-1 gap-4">
+                                       <div>
+                                          <label htmlFor="guardId" className="block text-sm font-medium mb-1">
+                                             {t("task.guard")}
+                                             <span className="text-red-600">*</span>
+                                          </label>
+                                          <Select
+                                             value={getFieldProps("guardId").value}
+                                             onValueChange={(value) => setFieldValue("guardId", value)}
+                                             disabled={isFieldDisabled("guardId")}
                                           >
-                                             {isPDF(file) ? (
-                                                <IconPdf />
-                                             ) : (
-                                                <Image
-                                                   src={file.path}
-                                                   alt={`preview - ${idx}`}
-                                                   className="object-cover"
-                                                   fill
-                                                />
-                                             )}
-                                             <button
-                                                type="button"
-                                                onClick={() => handleRemoveImage(idx)}
-                                                className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
+                                             <SelectTrigger className="input-class h-10 text-sm">
+                                                <SelectValue placeholder={t("task.select_guard")} />
+                                             </SelectTrigger>
+                                             <SelectContent>
+                                                {guardData && guardData.length > 0 ? (
+                                                   guardData.map((guard: any) => (
+                                                      <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                                                         {guard.name}
+                                                      </SelectItem>
+                                                   ))
+                                                ) : (
+                                                   <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                      {t("general_module.no_guards_found")}
+                                                   </div>
+                                                )}
+                                             </SelectContent>
+                                          </Select>
+                                          <ErrorMessage
+                                             name="guardId"
+                                             component="p"
+                                             className="text-red-600 text-sm mt-1"
+                                          />
+                                       </div>
+
+                                       <div>
+                                          <label htmlFor="type" className="block text-sm font-medium mb-1">
+                                             {t("task.type")}
+                                             <span className="text-red-600">*</span>
+                                          </label>
+                                          <Select
+                                             value={values.type.toString()}
+                                             onValueChange={(value) => setFieldValue("type", Number(value))}
+                                             disabled={!!editData?.type}
+                                          >
+                                             <SelectTrigger className="input-class text-muted h-10 text-sm">
+                                                <SelectValue placeholder={t("task.select_type")} />
+                                             </SelectTrigger>
+                                             <SelectContent>
+                                                <SelectGroup>
+                                                   <SelectLabel>{t("task.select_type")}</SelectLabel>
+                                                   <SelectItem value="1"> {t("task.daily")}</SelectItem>
+                                                   <SelectItem value="2"> {t("task.weekly")}</SelectItem>
+                                                </SelectGroup>
+                                             </SelectContent>
+                                          </Select>
+                                          <ErrorMessage
+                                             name="type"
+                                             component="span"
+                                             className="text-red-600 text-sm mt-1"
+                                          />
+                                       </div>
+                                    </div>
+
+                                    {/* Start Date and End Date */}
+                                    <div className="grid md:grid-cols-2 grid-cols-1 gap-4">
+                                       <div>
+                                          <label htmlFor="startDate" className="block text-sm font-medium mb-1">
+                                             {t("task.startDate")}
+                                             <span className="text-red-600">*</span>
+                                          </label>
+                                          <AdvanceDatePicker
+                                             date={parseLocalYYYYMMDD(values.startDate)}
+                                             onDateChange={handleStartDateChange}
+                                             placeholder={t("date_time_picker.placeholder")}
+                                             minDate={todayInCompanyTz}
+                                             today={todayInCompanyTz}
+                                             disabled={isFieldDisabled("startDate")}
+                                          />
+                                          <ErrorMessage
+                                             name="startDate"
+                                             component="div"
+                                             className="text-red-500 text-sm mt-1"
+                                          />
+                                       </div>
+
+                                       <div>
+                                          <label htmlFor="endDate" className="block text-sm font-medium mb-1">
+                                             {t("task.endDate")}
+                                             <span className="text-red-600">*</span>
+                                          </label>
+                                          <AdvanceDatePicker
+                                             date={parseLocalYYYYMMDD(values.endDate)}
+                                             onDateChange={handleEndDateChange}
+                                             placeholder={t("date_time_picker.placeholder")}
+                                             minDate={parseLocalYYYYMMDD(values.startDate) ?? todayInCompanyTz}
+                                             today={todayInCompanyTz}
+                                             // minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
+                                             disabled={isEndDateDisabled("endDate")}
+                                          />
+                                          <ErrorMessage
+                                             name="endDate"
+                                             component="div"
+                                             className="text-red-500 text-sm mt-1"
+                                          />
+                                       </div>
+                                    </div>
+
+                                    {/* Description */}
+                                    <div>
+                                       <label htmlFor="description" className="block text-sm font-medium mb-1">
+                                          {t("task.description")}
+                                          <span className="text-red-600">*</span>
+                                       </label>
+                                       <textarea
+                                          id="description"
+                                          name="description"
+                                          value={values.description}
+                                          onChange={handleChange}
+                                          onBlur={handleBlur}
+                                          placeholder={t("task.enter_description")}
+                                          className="w-full h-[100px] p-3 border border-border rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-secondary"
+                                       />
+                                       <ErrorMessage
+                                          name="description"
+                                          component="span"
+                                          className="pt-1 text-red-600 text-sm"
+                                       />
+                                    </div>
+
+                                    {/* Images */}
+                                    <div>
+                                       <label className="block text-sm font-medium mb-1">
+                                          {t("task.upload_image")}
+                                       </label>
+                                       <FileUploader
+                                          // ref={fileInputRef}
+                                          onChange={handleFileChange}
+                                          multiple
+                                          maxFiles={5}
+                                          accept="image/*"
+                                          className="my-custom-class"
+                                          selectedFiles={values.taskDocument
+                                             .filter((file: any) => file?.file instanceof File)
+                                             .map((doc: any) => doc.file)} // Extract the File objects
+                                          selectFileText={t("common.select_image")}
+                                          selectedFilesText={t("common.image_selected")}
+                                          fileTypeText={t("common.supported_guard_file_types")}
+                                       />
+                                       <ErrorMessage
+                                          name="taskDocument"
+                                          component="span"
+                                          className="block mt-1 pt-1  text-red-500 text-sm"
+                                       />
+
+                                       <div className="flex flex-wrap mt-2 gap-2">
+                                          {(formik.values.taskDocument || []).map((file: any, idx: any) => (
+                                             <div
+                                                key={idx}
+                                                className="relative w-24 h-24 border rounded overflow-hidden"
                                              >
-                                                <X className="w-4 h-4 text-red-600" />
-                                             </button>
-                                          </div>
-                                       ))}
+                                                {isPDF(file) ? (
+                                                   <IconPdf />
+                                                ) : (
+                                                   <Image
+                                                      src={file.path}
+                                                      alt={`preview - ${idx}`}
+                                                      className="object-cover"
+                                                      fill
+                                                   />
+                                                )}
+                                                <button
+                                                   type="button"
+                                                   onClick={() => handleRemoveImage(idx)}
+                                                   className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
+                                                >
+                                                   <X className="w-4 h-4 text-red-600" />
+                                                </button>
+                                             </div>
+                                          ))}
+                                       </div>
                                     </div>
                                  </div>
-                              </div>
-
-                              <div className="px-4 py-2 border-t border-primary/50 flex items-center justify-end gap-2">
-                                 <Button type="submit" disabled={btnLoading} className="w-full">
-                                    {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : getButtonText()}
-                                 </Button>
-                              </div>
-                           </form>
+                                 <div className="px-4 py-2 border-t border-primary/50 flex items-center justify-end gap-2">
+                                    <Button type="submit" disabled={btnLoading} className="w-full">
+                                       {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : getButtonText()}
+                                    </Button>
+                                 </div>
+                              </div></form>
                         </FormikProvider>)
                      )}
                   </div>

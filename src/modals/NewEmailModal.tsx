@@ -98,44 +98,35 @@ const NewEmailModal: FC<NewEmailModalProps> = ({ open, close, setVerifyOtpModalO
          open={open}
          onOpenChange={v => {
             if (!v) {
-               (() => {})();
+               close();
             }
          }}>
          <DialogContent>
-            <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-               <DialogHeader><DialogTitle>
-                     {t("general_module.new_email")}
-                  </DialogTitle></DialogHeader>
-               <Button
-                  onClick={close}
-                  variant={"outline"}
-                  className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-               >
-                  <X className="h-3 w-3" />
-               </Button>
-            </div>
+            <DialogHeader><DialogTitle>
+                  {t("general_module.new_email")}
+               </DialogTitle></DialogHeader>
             <div className="dialog-body">
                <FormikProvider value={formik}>
-                  <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                     <div className="grid grid-cols-1 gap-5 mb-3 mt-1">
-                        <div>
-                           <label htmlFor="email" className="block text-sm font-medium mb-2">
-                              {t("general_module.new_email_address")}
-                              <span className="text-red-600">*</span>
-                           </label>
-                           <InputIcon
-                              type="email"
-                              placeholder={t("general_module.enter_email_address")}
-                              {...getFieldProps("email")}
-                           />
-                           <ErrorMessage name="email" component="span" className="pt-1 text-red-600 text-sm" />
-                        </div>
+                  <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                        <div className="grid grid-cols-1 gap-5 mb-3 mt-1">
+                           <div>
+                              <label htmlFor="email" className="block text-sm font-medium mb-2">
+                                 {t("general_module.new_email_address")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <InputIcon
+                                 type="email"
+                                 placeholder={t("general_module.enter_email_address")}
+                                 {...getFieldProps("email")}
+                              />
+                              <ErrorMessage name="email" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
 
-                        <Button type="submit" disabled={btnLoading} size="sm">
-                           {btnLoading ? <Loader /> : t("general_module.send_otp")}
-                        </Button>
-                     </div>
-                  </form>
+                           <Button type="submit" disabled={btnLoading} size="sm">
+                              {btnLoading ? <Loader /> : t("general_module.send_otp")}
+                           </Button>
+                        </div>
+                     </div></form>
                </FormikProvider>
             </div>
          </DialogContent>

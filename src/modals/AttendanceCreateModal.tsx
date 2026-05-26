@@ -5,7 +5,7 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { manualCreateAttendanceValidationSchema } from "@/validation/validations";
 import type { AttendanceData } from "@/components/common/attendance/AttendanceListItem";
@@ -165,182 +165,168 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
             open={open}
             onOpenChange={v => {
                if (!v) {
-                  (() => {})();
+                  close();
                }
             }}>
 
 
             
                <DialogContent>
-                  <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                     <DialogHeader><DialogTitle>
-                           {t("attendance.create_attendance")}
-                        </DialogTitle></DialogHeader>
-
-                     <Button
-                        onClick={close}
-                        variant={"outline"}
-                        className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                     >
-                        <X className="h-3 w-3" />
-                     </Button>
-                  </div>
+                  <DialogHeader><DialogTitle>
+                        {t("attendance.create_attendance")}
+                     </DialogTitle></DialogHeader>
                   <div className="dialog-body">
                      <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                           <div>
-                              <label htmlFor="guardId" className="block text-sm font-medium mb-1">
-                                 {t("scheduling.guard")}
-                              </label>
-                              <Input
-                                 type="text"
-                                 value={getFieldProps("guardName").value}
-                                 placeholder={t("bank_details.enter_bonus")}
-                                 disabled={true}
-                              />
-                              {/* <Select
-                                             value={getFieldProps("guardId").value}
-                                             onValueChange={handleGuardChange}
-                                             disabled={editData?.guard?._id ? true : false}
-                                         >
-                                             <SelectTrigger className="input-class h-10 text-sm">
-                                                 <SelectValue placeholder={t("scheduling.select_guard")} />
-                                             </SelectTrigger>
-                                             <SelectContent>
-                                                 {guardData && guardData.length > 0 ? (
-                                                     guardData.map((guard: any) => (
-                                                         <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                                             {guard.name}
-                                                         </SelectItem>
-                                                     ))
-                                                 ) : (
-                                                     <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                         {t("general_module.no_guards_found")}
-                                                     </div>
-                                                 )}
-                                             </SelectContent>
-                                         </Select> */}
-                              <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
-                           </div>
+                        <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                              <div>
+                                 <label htmlFor="guardId" className="block text-sm font-medium mb-1">
+                                    {t("scheduling.guard")}
+                                 </label>
+                                 <Input
+                                    type="text"
+                                    value={getFieldProps("guardName").value}
+                                    placeholder={t("bank_details.enter_bonus")}
+                                    disabled={true}
+                                 />
+                                 {/* <Select
+                                                value={getFieldProps("guardId").value}
+                                                onValueChange={handleGuardChange}
+                                                disabled={editData?.guard?._id ? true : false}
+                                            >
+                                                <SelectTrigger className="input-class h-10 text-sm">
+                                                    <SelectValue placeholder={t("scheduling.select_guard")} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {guardData && guardData.length > 0 ? (
+                                                        guardData.map((guard: any) => (
+                                                            <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                                                                {guard.name}
+                                                            </SelectItem>
+                                                        ))
+                                                    ) : (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("general_module.no_guards_found")}
+                                                        </div>
+                                                    )}
+                                                </SelectContent>
+                                            </Select> */}
+                                 <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
+                              </div>
+                              <div>
+                                 <label htmlFor="schedulingId" className="block text-sm font-medium mb-1">
+                                    {t("attendance.schedule")}
+                                 </label>
 
-                           <div>
-                              <label htmlFor="schedulingId" className="block text-sm font-medium mb-1">
-                                 {t("attendance.schedule")}
-                              </label>
+                                 <textarea
+                                    value={getFieldProps("scheduleName").value}
+                                    disabled={true}
+                                    className="w-full px-3 py-2 rounded-md bg-lightPrimary-20 text-sm resize-none min-h-[50px] text-gray-400 dark:bg-primary/5 border"
+                                    rows={2}
+                                    style={{ wordWrap: "break-word", whiteSpace: "pre-wrap" }}
+                                 />
+                                 {/* <Select
+                                                value={getFieldProps("schedulingId").value}
+                                                onValueChange={handleScheduleChange}
+                                                disabled={editData?.schedule?._id ? true : false}
+                                            >
+                                                <SelectTrigger className="input-class h-10 text-sm">
+                                                    <SelectValue placeholder={t("attendance.select_schedule")} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {!schedulingData || schedulingData.length === 0 ? (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("attendance.no_schedule_found")}
+                                                        </div>
+                                                    ) : (
+                                                        schedulingData.map((schedule: any) => {
+                                                            const start = moment(schedule?.shift?.startTime, "HH:mm").format("hh:mm A")
+                                                            const end = moment(schedule?.shift?.endTime, "HH:mm").format("hh:mm A")
 
-                              <textarea
-                                 value={getFieldProps("scheduleName").value}
-                                 disabled={true}
-                                 className="w-full px-3 py-2 rounded-md bg-lightPrimary-20 text-sm resize-none min-h-[50px] text-gray-400 dark:bg-primary/5 border"
-                                 rows={2}
-                                 style={{ wordWrap: "break-word", whiteSpace: "pre-wrap" }}
-                              />
-                              {/* <Select
-                                             value={getFieldProps("schedulingId").value}
-                                             onValueChange={handleScheduleChange}
-                                             disabled={editData?.schedule?._id ? true : false}
-                                         >
-                                             <SelectTrigger className="input-class h-10 text-sm">
-                                                 <SelectValue placeholder={t("attendance.select_schedule")} />
-                                             </SelectTrigger>
-                                             <SelectContent>
-                                                 {!schedulingData || schedulingData.length === 0 ? (
-                                                     <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                         {t("attendance.no_schedule_found")}
-                                                     </div>
-                                                 ) : (
-                                                     schedulingData.map((schedule: any) => {
-                                                         const start = moment(schedule?.shift?.startTime, "HH:mm").format("hh:mm A")
-                                                         const end = moment(schedule?.shift?.endTime, "HH:mm").format("hh:mm A")
+                                                            return (
+                                                                <SelectItem key={schedule._id} value={schedule._id} className="text-sm">
+                                                                    {schedule?.site?.name} ({schedule?.shift?.shiftName} {start} - {end})
+                                                                    {schedule?.fromDate && ` - ${moment(schedule.fromDate).format("DD/MM/YYYY")}`}
+                                                                    {schedule?.toDate && ` to ${moment(schedule.toDate).format("DD/MM/YYYY")}`}
+                                                                </SelectItem>
+                                                            )
+                                                        })
+                                                    )}
+                                                </SelectContent>
+                                            </Select> */}
+                                 <ErrorMessage
+                                    name="schedulingId"
+                                    component="p"
+                                    className="text-red-600 text-sm mt-1"
+                                 />
+                              </div>
+                              <div>
+                                 <label htmlFor="date" className="block text-sm font-medium mb-1">
+                                    {t("attendance.date")}
+                                 </label>
+                                 <Input
+                                    type="text"
+                                    value={values.date ? moment(values.date, "YYYY-MM-DD").format("DD/MM/YYYY") : ""}
+                                    placeholder={t("date_time_picker.placeholder")}
+                                    disabled={true}
+                                    readOnly
+                                 />
+                                 {/* <SingleDatePicker
+                                                date={values.date ? moment(values.date).format("DD-MM-YYYY") : undefined}
+                                                onDateChange={(date) => {
+                                                    const formattedDate = date ? moment(date).format("YYYY-MM-DD") : ""
+                                                    setFieldValue("date", formattedDate)
+                                                }}
+                                                placeholder={t("date_time_picker.placeholder")}
+                                                minDate={selectedSchedule?.fromDate ? new Date(selectedSchedule.fromDate) : undefined}
+                                                maxDate={selectedSchedule?.toDate ? new Date(selectedSchedule.toDate) : undefined}
+                                                disabled={editData?.date ? true : false}
+                                            /> */}
+                                 <ErrorMessage name="date" component="p" className="text-red-600 text-sm mt-1" />
+                              </div>
+                              <div>
+                                 <label htmlFor="checkInTime" className="block text-sm font-medium mb-1">
+                                    {t("attendance.select_start_time")}
+                                    <span className="text-red-600">*</span>
+                                 </label>
+                                 <TimeInput
+                                    // label={t("attendance.check_in_time")}
+                                    value={values.checkInTime}
+                                    onChange={(value) => setFieldValue("checkInTime", value)}
+                                    placeholder={t("attendance.select_start_time")}
+                                    t={t}
+                                    lng={lng}
+                                 />
+                                 <ErrorMessage
+                                    name="checkInTime"
+                                    component="span"
+                                    className="pt-1 text-red-600 text-sm"
+                                 />
+                              </div>
+                              <div>
+                                 <label htmlFor="checkOutTime" className="block text-sm font-medium mb-1">
+                                    {t("attendance.select_end_time")}
+                                    <span className="text-red-600">*</span>
+                                 </label>
+                                 <TimeInput
+                                    // label={t("attendance.check_out_time")}
+                                    value={values.checkOutTime}
+                                    onChange={(value) => setFieldValue("checkOutTime", value)}
+                                    placeholder={t("attendance.select_end_time")}
+                                    t={t}
+                                    lng={lng}
+                                 />
+                                 <ErrorMessage
+                                    name="checkOutTime"
+                                    component="span"
+                                    className="pt-1 text-red-600 text-sm"
+                                 />
+                              </div>
 
-                                                         return (
-                                                             <SelectItem key={schedule._id} value={schedule._id} className="text-sm">
-                                                                 {schedule?.site?.name} ({schedule?.shift?.shiftName} {start} - {end})
-                                                                 {schedule?.fromDate && ` - ${moment(schedule.fromDate).format("DD/MM/YYYY")}`}
-                                                                 {schedule?.toDate && ` to ${moment(schedule.toDate).format("DD/MM/YYYY")}`}
-                                                             </SelectItem>
-                                                         )
-                                                     })
-                                                 )}
-                                             </SelectContent>
-                                         </Select> */}
-                              <ErrorMessage
-                                 name="schedulingId"
-                                 component="p"
-                                 className="text-red-600 text-sm mt-1"
-                              />
-                           </div>
-
-                           <div>
-                              <label htmlFor="date" className="block text-sm font-medium mb-1">
-                                 {t("attendance.date")}
-                              </label>
-                              <Input
-                                 type="text"
-                                 value={values.date ? moment(values.date, "YYYY-MM-DD").format("DD/MM/YYYY") : ""}
-                                 placeholder={t("date_time_picker.placeholder")}
-                                 disabled={true}
-                                 readOnly
-                              />
-                              {/* <SingleDatePicker
-                                             date={values.date ? moment(values.date).format("DD-MM-YYYY") : undefined}
-                                             onDateChange={(date) => {
-                                                 const formattedDate = date ? moment(date).format("YYYY-MM-DD") : ""
-                                                 setFieldValue("date", formattedDate)
-                                             }}
-                                             placeholder={t("date_time_picker.placeholder")}
-                                             minDate={selectedSchedule?.fromDate ? new Date(selectedSchedule.fromDate) : undefined}
-                                             maxDate={selectedSchedule?.toDate ? new Date(selectedSchedule.toDate) : undefined}
-                                             disabled={editData?.date ? true : false}
-                                         /> */}
-                              <ErrorMessage name="date" component="p" className="text-red-600 text-sm mt-1" />
-                           </div>
-
-                           <div>
-                              <label htmlFor="checkInTime" className="block text-sm font-medium mb-1">
-                                 {t("attendance.select_start_time")}
-                                 <span className="text-red-600">*</span>
-                              </label>
-                              <TimeInput
-                                 // label={t("attendance.check_in_time")}
-                                 value={values.checkInTime}
-                                 onChange={(value) => setFieldValue("checkInTime", value)}
-                                 placeholder={t("attendance.select_start_time")}
-                                 t={t}
-                                 lng={lng}
-                              />
-                              <ErrorMessage
-                                 name="checkInTime"
-                                 component="span"
-                                 className="pt-1 text-red-600 text-sm"
-                              />
-                           </div>
-
-                           <div>
-                              <label htmlFor="checkOutTime" className="block text-sm font-medium mb-1">
-                                 {t("attendance.select_end_time")}
-                                 <span className="text-red-600">*</span>
-                              </label>
-                              <TimeInput
-                                 // label={t("attendance.check_out_time")}
-                                 value={values.checkOutTime}
-                                 onChange={(value) => setFieldValue("checkOutTime", value)}
-                                 placeholder={t("attendance.select_end_time")}
-                                 t={t}
-                                 lng={lng}
-                              />
-                              <ErrorMessage
-                                 name="checkOutTime"
-                                 component="span"
-                                 className="pt-1 text-red-600 text-sm"
-                              />
-                           </div>
-                           <div className="border-t border-border pt-4">
+                           </div><DialogFooter>
                               <Button type="submit" disabled={btnLoading} className="w-full">
                                  {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
                               </Button>
-                           </div>
-                        </form>
+                           </DialogFooter></form>
                      </FormikProvider>
                   </div>
                </DialogContent>

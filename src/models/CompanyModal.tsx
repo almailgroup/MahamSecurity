@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { InputPassWord } from "@/components/ui/input-password";
 import { FC, useMemo, useRef, useState } from "react";
@@ -205,27 +205,17 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
          open={open}
          onOpenChange={v => {
             if (!v) {
-               (() => {})();
+               close();
             }
          }}>
-         
-            <DialogContent>
-               <div className="flex space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                  <DialogHeader><DialogTitle>
-                        {editDeviceData ? t("company_module.edit_company") : t("company_module.add_company")}
-                     </DialogTitle></DialogHeader>
-                  <Button
-                     onClick={close}
-                     variant={"outline"}
-                     className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                  >
-                     <X className="h-3 w-3" />
-                  </Button>
-               </div>
-               <div className="px-6 py-4 overflow-y-auto" style={{ maxHeight: "calc(90vh - 80px)" }}>
-                  <div className="dialog-body">
-                     <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+         <DialogContent>
+            <DialogHeader><DialogTitle>
+                  {editDeviceData ? t("company_module.edit_company") : t("company_module.add_company")}
+               </DialogTitle></DialogHeader>
+            <div className="px-6 py-4 overflow-y-auto" style={{ maxHeight: "calc(90vh - 80px)" }}>
+               <div className="dialog-body">
+                  <FormikProvider value={formik}>
+                     <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
                            <label htmlFor="name" className="block text-sm font-medium">
                               {t("company_module.name")}
                               <span className="text-red-600">*</span>
@@ -306,7 +296,6 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                               {t("company_module.select_package")}
                               <span className="text-red-600">*</span>
                            </label>
-
                            <div className="flex flex-col gap-1 min-w-[130px]">
                               <Select
                                  value={values.packageId}
@@ -447,19 +436,19 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                                  className="text-red-500 text-sm mt-1"
                               />
                            </div>
-                           <div className="border-t border-border pt-4">
-                              <Button type="submit" disabled={btnLoading} className="w-full">
-                                 {/* {btnLoading ? <Loader /> : t("company_module.submit")}*/}
-                                 {btnLoading ? <Loader /> : editDeviceData ? t("common.update") : t("common.submit")}
-                              </Button>
-                           </div>
-                        </form>
-                     </FormikProvider>
-                  </div>
-                  <div style={{ height: "65px" }} />
+
+                        </div><DialogFooter>
+                           <Button type="submit" disabled={btnLoading} className="w-full">
+                              {/* {btnLoading ? <Loader /> : t("company_module.submit")}*/}
+                              {btnLoading ? <Loader /> : editDeviceData ? t("common.update") : t("common.submit")}
+                           </Button>
+                        </DialogFooter></form>
+                  </FormikProvider>
                </div>
-            </DialogContent>
-         </Dialog>
+               <div style={{ height: "65px" }} />
+            </div>
+         </DialogContent>
+      </Dialog>
    );
 };
 

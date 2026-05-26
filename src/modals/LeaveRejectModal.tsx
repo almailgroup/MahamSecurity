@@ -6,7 +6,7 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { approveRejectLeave, approveRejectLeavePayload, LeavePayload } from "@/actions/leaveAction";
@@ -83,49 +83,38 @@ const LeaveRejectedModal: FC<Props> = ({ open, close, editData, t }) => {
             open={open}
             onOpenChange={v => {
                if (!v) {
-                  (() => {})();
+                  close();
                }
             }}>
 
 
             
                <DialogContent>
-                  <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                     <DialogHeader><DialogTitle>
-                           {t("leave.reject_reason")}
-                        </DialogTitle></DialogHeader>
-
-                     <Button
-                        onClick={close}
-                        variant={"outline"}
-                        className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                     >
-                        <X className="h-3 w-3" />
-                     </Button>
-                  </div>
+                  <DialogHeader><DialogTitle>
+                        {t("leave.reject_reason")}
+                     </DialogTitle></DialogHeader>
                   <div className="dialog-body">
                      <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                           <div>
-                              <Input
-                                 id="rejectionReason"
-                                 type="text"
-                                 placeholder={t("leave.enter_reason")}
-                                 {...getFieldProps("rejectionReason")}
-                              />
-                              <ErrorMessage
-                                 name="rejectionReason"
-                                 component="span"
-                                 className="pt-1 text-red-600 text-sm"
-                              />
-                           </div>
+                        <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                              <div>
+                                 <Input
+                                    id="rejectionReason"
+                                    type="text"
+                                    placeholder={t("leave.enter_reason")}
+                                    {...getFieldProps("rejectionReason")}
+                                 />
+                                 <ErrorMessage
+                                    name="rejectionReason"
+                                    component="span"
+                                    className="pt-1 text-red-600 text-sm"
+                                 />
+                              </div>
 
-                           <div className="border-t border-border pt-4">
+                           </div><DialogFooter>
                               <Button type="submit" disabled={btnLoading} className="w-full">
                                  {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
                               </Button>
-                           </div>
-                        </form>
+                           </DialogFooter></form>
                      </FormikProvider>
                   </div>
                </DialogContent>

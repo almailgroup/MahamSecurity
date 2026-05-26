@@ -398,11 +398,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
    return (
       <Dialog
          open={isOpen}
-         onOpenChange={v => {
-            if (!v) {
-               (() => { })();
-            }
-         }}>
+         onOpenChange={v => { if (!v) { handleClose(); } }}>
          <div className="flex items-center justify-center">
             <DialogContent>
                <Card className="mb-6 h-full border-0">

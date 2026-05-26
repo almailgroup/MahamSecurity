@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { FC, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
@@ -137,23 +137,17 @@ const PackageModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
          open={open}
          onOpenChange={v => {
             if (!v) {
-               (() => {})();
+               close();
             }
          }}>
-         
-            <DialogContent>
-               <div className="flex justify-between items-center px-6 py-4 border-b border-border">
-                  <DialogHeader><DialogTitle>
-                        {editDeviceData ? t("package.edit_package") : t("package.add_package")}
-                     </DialogTitle></DialogHeader>
-                  <Button onClick={close} variant="outline" className="w-5 h-5 p-0 rounded-lg">
-                     <X className="h-3 w-3" />
-                  </Button>
-               </div>
-               <div className="px-6 py-4 overflow-y-auto" style={{ maxHeight: "calc(90vh - 80px)" }}>
-                  <div className="dialog-body">
-                     <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+         <DialogContent>
+            <DialogHeader><DialogTitle>
+                  {editDeviceData ? t("package.edit_package") : t("package.add_package")}
+               </DialogTitle></DialogHeader>
+            <div className="px-6 py-4 overflow-y-auto" style={{ maxHeight: "calc(90vh - 80px)" }}>
+               <div className="dialog-body">
+                  <FormikProvider value={formik}>
+                     <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
                            <label htmlFor="title" className="block text-sm font-medium">
                               {t("package.title")}
                               <span className="text-red-600">*</span>
@@ -168,7 +162,6 @@ const PackageModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                               />
                               <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
                            </div>
-
                            <label htmlFor="amount" className="block text-sm font-medium">
                               {t("package.amount")}
                               <span className="text-red-600">*</span>
@@ -190,7 +183,6 @@ const PackageModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                               />
                               <ErrorMessage name="amount" component="span" className="pt-1 text-red-600 text-sm" />
                            </div>
-
                            <label htmlFor="guardLimit" className="block text-sm font-medium">
                               {t("package.guardLimit")}
                               <span className="text-red-600">*</span>
@@ -210,7 +202,6 @@ const PackageModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                                  className="pt-1 text-red-600 text-sm"
                               />
                            </div>
-
                            <label htmlFor="siteLimit" className="block text-sm font-medium">
                               {t("package.siteLimit")}
                               <span className="text-red-600">*</span>
@@ -231,17 +222,16 @@ const PackageModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                               />
                            </div>
 
-                           <div className="border-t border-border pt-4">
-                              <Button type="submit" disabled={btnLoading} className="w-full">
-                                 {btnLoading ? <Loader /> : editDeviceData ? t("common.update") : t("common.submit")}
-                              </Button>
-                           </div>
-                        </form>
-                     </FormikProvider>
-                  </div>
+                        </div><DialogFooter>
+                           <Button type="submit" disabled={btnLoading} className="w-full">
+                              {btnLoading ? <Loader /> : editDeviceData ? t("common.update") : t("common.submit")}
+                           </Button>
+                        </DialogFooter></form>
+                  </FormikProvider>
                </div>
-            </DialogContent>
-         </Dialog>
+            </div>
+         </DialogContent>
+      </Dialog>
    );
 };
 

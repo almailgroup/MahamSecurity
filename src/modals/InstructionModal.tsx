@@ -215,107 +215,94 @@ const InstructionModal: FC<Props> = ({ open, close, editData, t }) => {
             open={open}
             onOpenChange={v => {
                if (!v) {
-                  (() => {})();
+                  close();
                }
             }}>
 
 
             
                <DialogContent>
-                  <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative rtl:text-right">
-                     <DialogHeader><DialogTitle>
-                           {editData ? t("instruction.edit_instruction") : t("instruction.add_instruction")}
-                        </DialogTitle></DialogHeader>
-
-                     <Button
-                        onClick={close}
-                        variant={"outline"}
-                        className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                     >
-                        <X className="h-3 w-3" />
-                     </Button>
-                  </div>
+                  <DialogHeader><DialogTitle>
+                        {editData ? t("instruction.edit_instruction") : t("instruction.add_instruction")}
+                     </DialogTitle></DialogHeader>
                   <div className="dialog-body">
                      <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                           <div>
-                              <label htmlFor="siteId" className="block text-sm font-medium mb-1">
-                                 {t("instruction.site")}
+                        <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                              <div>
+                                 <label htmlFor="siteId" className="block text-sm font-medium mb-1">
+                                    {t("instruction.site")}
+                                    <span className="text-red-600">*</span>
+                                 </label>
+
+                                 <Select
+                                    value={getFieldProps("site").value}
+                                    onValueChange={(value) => setFieldValue("site", value)}
+                                    disabled={!!editData}
+                                 >
+                                    <SelectTrigger className="input-class h-10 text-md">
+                                       <SelectValue placeholder={t("instruction.select_site")} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                       {siteData && siteData.length > 0 ? (
+                                          siteData?.map((site: any) => (
+                                             <SelectItem key={site._id} value={site._id} className="text-md">
+                                                {site.name}
+                                             </SelectItem>
+                                          ))
+                                       ) : (
+                                          <div className="px-3 py-2 text-sm text-muted-foreground">
+                                             {t("general_module.no_sites_found")}
+                                          </div>
+                                       )}
+                                    </SelectContent>
+                                 </Select>
+                                 <ErrorMessage name="site" component="p" className="text-red-600 text-sm mt-1" />
+                              </div>
+                              <div>
+                                 <label className="block text-sm font-medium mb-1">
+                                    {t("instruction.title")}
+                                    <span className="text-red-600">*</span>
+                                 </label>
+                                 <Input
+                                    id="name"
+                                    type="text"
+                                    placeholder={t("instruction.enter_title")}
+                                    // labelText={t("instruction.title")}
+                                    {...getFieldProps("title")}
+                                 />
+                                 <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
+                              </div>
+                              <label htmlFor="description" className="block text-sm font-medium">
+                                 {t("instruction.description")}
                                  <span className="text-red-600">*</span>
                               </label>
-
-                              <Select
-                                 value={getFieldProps("site").value}
-                                 onValueChange={(value) => setFieldValue("site", value)}
-                                 disabled={!!editData}
-                              >
-                                 <SelectTrigger className="input-class h-10 text-md">
-                                    <SelectValue placeholder={t("instruction.select_site")} />
-                                 </SelectTrigger>
-                                 <SelectContent>
-                                    {siteData && siteData.length > 0 ? (
-                                       siteData?.map((site: any) => (
-                                          <SelectItem key={site._id} value={site._id} className="text-md">
-                                             {site.name}
-                                          </SelectItem>
-                                       ))
+                              <div>
+                                 <ReactQuill
+                                    id="description"
+                                    theme="snow"
+                                    value={values.description}
+                                    onChange={(value) => setFieldValue("description", value)}
+                                    placeholder={t("instruction.enter_instruction")}
+                                    className="[&_.ql-editor]:h-[200px]"
+                                 />
+                                 <ErrorMessage
+                                    name="description"
+                                    component="span"
+                                    className="pt-10 text-red-600 text-sm"
+                                 />
+                              </div>
+                              <div className="border-border pt-9">
+                                 <Button type="submit" disabled={btnLoading} className="w-full">
+                                    {btnLoading ? (
+                                       <Loader className="w-4 h-4 animate-spin" />
+                                    ) : editData ? (
+                                       t("common.update")
                                     ) : (
-                                       <div className="px-3 py-2 text-sm text-muted-foreground">
-                                          {t("general_module.no_sites_found")}
-                                       </div>
+                                       t("common.submit")
                                     )}
-                                 </SelectContent>
-                              </Select>
-                              <ErrorMessage name="site" component="p" className="text-red-600 text-sm mt-1" />
-                           </div>
-
-                           <div>
-                              <label className="block text-sm font-medium mb-1">
-                                 {t("instruction.title")}
-                                 <span className="text-red-600">*</span>
-                              </label>
-                              <Input
-                                 id="name"
-                                 type="text"
-                                 placeholder={t("instruction.enter_title")}
-                                 // labelText={t("instruction.title")}
-                                 {...getFieldProps("title")}
-                              />
-                              <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
-                           </div>
-
-                           <label htmlFor="description" className="block text-sm font-medium">
-                              {t("instruction.description")}
-                              <span className="text-red-600">*</span>
-                           </label>
-                           <div>
-                              <ReactQuill
-                                 id="description"
-                                 theme="snow"
-                                 value={values.description}
-                                 onChange={(value) => setFieldValue("description", value)}
-                                 placeholder={t("instruction.enter_instruction")}
-                                 className="[&_.ql-editor]:h-[200px]"
-                              />
-                              <ErrorMessage
-                                 name="description"
-                                 component="span"
-                                 className="pt-10 text-red-600 text-sm"
-                              />
-                           </div>
-
-                           <div className="border-border pt-9">
-                              <Button type="submit" disabled={btnLoading} className="w-full">
-                                 {btnLoading ? (
-                                    <Loader className="w-4 h-4 animate-spin" />
-                                 ) : editData ? (
-                                    t("common.update")
-                                 ) : (
-                                    t("common.submit")
-                                 )}
-                              </Button>
-                           </div>
-                        </form>
+                                 </Button>
+                              </div>
+                           </div></form>
                      </FormikProvider>
                   </div>
                </DialogContent>

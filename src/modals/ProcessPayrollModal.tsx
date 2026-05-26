@@ -385,11 +385,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
    return (
       <Dialog
          open={isOpen}
-         onOpenChange={v => {
-            if (!v) {
-               (() => { })();
-            }
-         }}>
+         onOpenChange={v => { if (!v) { handleClose(); } }}>
          <div className="">
             <DialogContent>
                <Card className="mb-6 border-0">

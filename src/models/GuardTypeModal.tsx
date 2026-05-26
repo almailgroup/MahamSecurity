@@ -1,7 +1,6 @@
 "use client";;
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Description } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { FC, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
@@ -112,62 +111,52 @@ const GuardTypeModal: FC<Props> = ({ open, close, editGuardTypeData, t }) => {
    return (
       <Dialog
          open={open}
-         onOpenChange={v => {
-            if (!v) {
-               (() => {})();
-            }
-         }}>
+         onOpenChange={v => { if (!v) { handleClose(); } }}>
          {/* <div className="flex min-h-full items-center justify-center p-4"> */}
-         
-            <DialogContent>
-               <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                  <DialogHeader><DialogTitle>
-                        {" "}
-                        {editGuardTypeData
-                           ? t("guard_type_module.edit_guard_type")
-                           : t("guard_type_module.add_guard_type")}
-                     </DialogTitle></DialogHeader>
-                  <Description className="text-sm text-muted-foreground">
-                     {/* {editResellerData
-                                 ? "Update the reseller details below."
-                                 : "Fill out the form below to add a new reseller."} */}
-                  </Description>
-                  <Button
-                     onClick={close}
-                     variant="outline"
-                     className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                  >
-                     <X className="h-3 w-3" />
-                     <span className="sr-only">Close</span>
-                  </Button>
-               </div>
-               <div className="dialog-body">
-                  <FormikProvider value={formik}>
-                     <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+         <DialogContent>
+            <DialogHeader>
+               <DialogTitle className="text-xl font-bold text-gray-900 dark:text-white">
+                  {editGuardTypeData
+                     ? t("guard_type_module.edit_guard_type")
+                     : t("guard_type_module.add_guard_type")}
+               </DialogTitle>
+            </DialogHeader>
+            <div className="dialog-body">
+               <FormikProvider value={formik}>
+                  <form onSubmit={handleSubmit} className="flex flex-col">
+                     <div className="px-6 pt-5 pb-4 space-y-4">
                         {editGuardTypeData && <input type="hidden" {...getFieldProps("_id")} />}
-                        <label htmlFor="title" className="block text-sm font-medium">
-                           {t("guard_type_module.guard_type")}
-                           <span className="text-red-600">*</span>
-                        </label>
                         <div>
+                           <label htmlFor="title" className="block text-sm font-semibold mb-2">
+                              {t("guard_type_module.guard_type")}
+                              <span className="text-red-500">*</span>
+                           </label>
                            <Input
                               id="title"
                               type="text"
                               placeholder={t("guard_type_module.enter_guard_type")}
                               {...getFieldProps("title")}
+                              className="w-full bg-gray-50 border border-gray-200 rounded-lg h-11 focus-visible:ring-1 focus-visible:ring-[#0084ff]"
                            />
                            <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
                         </div>
-                        <div className="border-t border-border pt-4">
-                           <Button type="submit" disabled={btnLoading} className="w-full">
-                              {btnLoading ? <Loader /> : editGuardTypeData ? t("common.update") : t("common.submit")}
+                     </div>
+                     <div className="px-6 pb-5 pt-4">
+                        <DialogFooter>
+                           <Button
+                              type="submit"
+                              disabled={btnLoading}
+                              className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm"
+                           >
+                              {btnLoading ? <Loader className="animate-spin w-5 h-5" /> : editGuardTypeData ? t("common.update") : t("common.submit")}
                            </Button>
-                        </div>
-                     </form>
-                  </FormikProvider>
-               </div>
-            </DialogContent>
-         </Dialog>
+                        </DialogFooter>
+                     </div>
+                  </form>
+               </FormikProvider>
+            </div>
+         </DialogContent>
+      </Dialog>
    );
 };
 
