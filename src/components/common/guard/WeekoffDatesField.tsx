@@ -8,9 +8,6 @@ import { isRtlLanguage } from "@/i18n/settings";
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, CalendarDays, X } from "lucide-react";
@@ -201,8 +198,8 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
           dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
           className="max-w-[min(96vw,1100px)] max-h-[90vh] overflow-y-auto gap-0 p-0"
         >
-          <DialogHeader className="p-6 pb-2 space-y-4 border-b border-border">
-            <div className="flex items-center justify-center gap-4">
+          <div className="p-4 sm:p-6 pb-4 border-b border-border">
+            <div className="flex items-center justify-between relative">
               <Button
                 type="button"
                 variant="outline"
@@ -216,12 +213,12 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <DialogTitle
-                className="text-2xl font-semibold tracking-tight text-center flex-1"
+              <div
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[22px] font-bold tracking-tight text-center"
                 dir="ltr"
               >
                 {lng === "ar" ? convertToArabicNumerals(String(displayYear), "ar") : displayYear}
-              </DialogTitle>
+              </div>
               <Button
                 type="button"
                 variant="outline"
@@ -236,7 +233,7 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
-          </DialogHeader>
+          </div>
 
           <div className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8">
             {monthLabels.map((monthName, monthIndex) => {
@@ -288,14 +285,7 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
             })}
           </div>
 
-          <DialogFooter className="flex-row justify-between sm:justify-between gap-2 p-4 border-t border-border bg-muted/20">
-            <Button type="button" variant="ghost" onClick={clearAll}>
-              {t("guard_module.weekoff_clear_all")}
-            </Button>
-            <Button type="button" onClick={() => setOpen(false)}>
-              {t("guard_module.weekoff_done")}
-            </Button>
-          </DialogFooter>
+          {/* Removed footer to match clean screenshot design */}
         </DialogContent>
       </Dialog>
     </div>
