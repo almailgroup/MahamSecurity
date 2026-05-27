@@ -456,8 +456,8 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 <ChangePasswordModal
                     isOpen={changePasswordModal}
                     onClose={handleChangePasswordModalClose}
-                    siteId={selectedSite.id}
-                    siteName={selectedSite.name}
+                    userId={selectedSite.id}
+                    userName={selectedSite.name}
                     userType="site"
                     userGoogle2faStatus={adminData?.google2faStatus || 2}
                     onRefreshUserData={handleRefreshUserData}

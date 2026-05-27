@@ -352,8 +352,8 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 <ChangePasswordModal
                     isOpen={changePasswordModal}
                     onClose={handleChangePasswordModalClose}
-                    supervisorId={selectedSupervisor.id}
-                    supervisorName={selectedSupervisor.name}
+                    userId={selectedSupervisor.id}
+                    userName={selectedSupervisor.name}
                     userType="supervisor"
                     userGoogle2faStatus={adminData?.google2faStatus || 2}
                     onRefreshUserData={handleRefreshUserData}

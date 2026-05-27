@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { twoFaValidationSchema } from "@/validation/validations";
 import { FormikProvider, useFormik } from "formik";
-import { Loader, X } from "lucide-react";
+import { Loader } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
