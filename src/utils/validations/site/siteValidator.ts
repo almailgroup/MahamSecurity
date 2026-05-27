@@ -22,6 +22,7 @@ const siteValidator = (req: Request) =>
 
     email: z
       .string({ required_error: req.t("validation.email_required") })
+      .trim()
       .email(req.t("validation.email_invalid"))
       .min(1, req.t("validation.email_required"))
       .superRefine(async (email, ctx: any) => {
@@ -167,7 +168,7 @@ const siteUpdateValidator = (req: Request) =>
         })
         .optional(),
 
-      email: z.string().email(req.t("validation.invalid_email")).optional(),
+      email: z.string().trim().email(req.t("validation.invalid_email")).optional(),
 
       mobile: z
         .string({

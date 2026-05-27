@@ -24,7 +24,7 @@ const loginValidator = (req: Request) =>
       //   req.t("validation.password_complexity")
       // ),
       mobile: z.string().optional(),
-      email: z.string().email(req.t("validation.invalid_email")).optional(),
+      email: z.string().trim().email(req.t("validation.invalid_email")).optional(),
     })
     .superRefine((data, ctx: any) => {
       if (data?.type == 1 && !data?.mobile) {
@@ -84,7 +84,7 @@ const google2faCheckLoginTimeValidator = (req: Request) =>
 
       mobile: z.string().optional(),
 
-      email: z.string().email(req.t("validation.invalid_email")).optional(),
+      email: z.string().trim().email(req.t("validation.invalid_email")).optional(),
     })
     .superRefine((data, ctx: any) => {
       if (data?.type == 1 && !data?.mobile) {
@@ -122,7 +122,7 @@ const forgotPasswordValidator = (req: Request) =>
         .min(1)
         .max(2),
       mobile: z.string().optional(),
-      email: z.string().optional(),
+      email: z.string().trim().optional(),
     })
     .superRefine((data, ctx: any) => {
       if (data?.type == 1 && !data.mobile) {

@@ -13,7 +13,7 @@ export const emailSmtpValidator = (req: Request) =>
     ),
 
     senderEmail: z.preprocess(
-      val => val === "" ? undefined : val,
+      val => typeof val === "string" ? val.trim() : (val === "" ? undefined : val),
       z.string({
         required_error: req.t("validation.senderEmail_required"),
       })
