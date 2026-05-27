@@ -473,7 +473,8 @@
     "enter_allowed_radius": "Enter kilometers",
     "allowed_radius_hint": "Distance from the site center in kilometers (required). Valid range: 0.001 km to 100 km.",
     "allowed_radius_required": "Allowed radius is required",
-    "allowed_radius_invalid": "Enter a valid radius between 0.001 km and 100 km"
+    "allowed_radius_invalid": "Enter a valid radius between 0.001 km and 100 km",
+    "qr_code": "QR Code"
   },
   "shifting": {
     "shift_list": "Shifting List",

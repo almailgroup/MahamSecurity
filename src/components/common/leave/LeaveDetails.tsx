@@ -7,8 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import Error404Container from "@/components/Other/Error/Error404";
 import { approveRejectLeave, getLeaveDetails, LeavePayload } from "@/actions/leaveAction";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { ArrowLeft, Calendar, Clock, User, FileText } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, User, FileText, Activity } from "lucide-react";
 import Image from "next/image";
 import IconPdf from "@/components/icons/IconPdf";
 import ImagePreviewModal from "../ImagePreviewModal";
@@ -67,11 +66,6 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
         }
     }, [leaveId, router]);
 
-    // Helper functions
-    const getLeaveTypeLabel = (type: number) => {
-        return t(`leave.types.${type}`, { defaultValue: "Unknown" });
-    };
-
     const getLeaveStatusLabel = (status: number) => {
         const keyMap: Record<number, string> = {
             [LeaveStatus.PENDING]: "pending",
@@ -79,7 +73,6 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
             [LeaveStatus.REJECTED]: "rejected",
             [LeaveStatus.CANCELLED]: "cancelled",
         };
-
         const key = keyMap[status];
         return t(`leave.${key}`, { defaultValue: "Unknown" });
     };
@@ -87,20 +80,16 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
     const getBadgeClass = (status: number) => {
         switch (status) {
             case LeaveStatus.PENDING:
-                return "bg-yellow-100 text-yellow-800 border-yellow-200"; // lightWarning
+                return "bg-yellow-100 text-yellow-800 border-yellow-200";
             case LeaveStatus.APPROVED:
-                return "bg-green-100 text-green-800 border-green-200"; // lightSuccess
+                return "bg-green-100 text-green-800 border-green-200";
             case LeaveStatus.REJECTED:
-                return "bg-red-100 text-red-800 border-red-200"; // lightCancel
+                return "bg-red-100 text-red-800 border-red-200";
             case LeaveStatus.CANCELLED:
-                return "bg-red-100 text-red-800 border-red-200"; // lightCancel
+                return "bg-red-100 text-red-800 border-red-200";
             default:
                 return "bg-gray-100 text-gray-800 border-gray-200";
         }
-    };
-
-    const getDurationTypeLabel = (durationType: number) => {
-        return t(`leave.duration_types.${durationType}`, { defaultValue: "Unknown" });
     };
 
     // Get leave details
@@ -118,7 +107,6 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
             if (response?.errorCode == 400 || response?.errorCode == 404 || response?.errorCode == 500) {
                 setShowError404(true);
             }
-
             return response?.data;
         },
         {
@@ -128,8 +116,6 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
         }
     );
 
-    // approve leave
-    // approve leave
     const handleLeaveApprovedData = async (data: LeavePayload) => {
         const confirmed = await Swal.fire({
             title: t("leave.approveConfirmTitle"),
@@ -158,7 +144,6 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
             },
             allowOutsideClick: () => !Swal.isLoading(),
         });
-
         if (confirmed.isConfirmed) {
             refetch();
         }
@@ -168,7 +153,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
         setEditData(data);
         setOpenModal(true);
     };
-    // Handle modal close
+
     const handleModalClose = () => {
         setOpenModal(false);
         setEditData(null);
@@ -208,8 +193,8 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
     ) : (
         <>
             <div className="container mx-auto px-4 py-6 max-w-6xl">
+                {/* Top action bar */}
                 <div className="mb-6 flex items-center justify-between">
-                    {/* Left side - Back button */}
                     <Button
                         variant="lightPrimary"
                         size="sm"
@@ -220,7 +205,6 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                         {t("general_module.back")}
                     </Button>
 
-                    {/* Right side - Approve & Reject */}
                     {leaveData?.status === LeaveStatus.PENDING && (
                         <div className="flex gap-3">
                             {([UserType.COMPANY].includes(adminData.userType) ||
@@ -237,7 +221,6 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                         <Button size="sm" variant="lightSuccess" onClick={() => handleLeaveApprovedData(leaveData)}>
                                             {t("leave.approve")}
                                         </Button>
-
                                         <Button size="sm" variant="lightDanger" onClick={() => handleRejectData(leaveData)}>
                                             {t("leave.reject")}
                                         </Button>
@@ -248,216 +231,226 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                 </div>
 
                 <div className="grid gap-6">
-                    {/* User Information */}
-                    <Card>
-                        <CardHeader>
-                            <div className="flex items-center gap-2">
-                                <User className="w-5 h-5 text-primary" />
-                                <h2 className="text-lg font-semibold">{t("leave.user_info")}</h2>
-                            </div>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="grid xl:grid-cols-2 sm:grid-cols-1 gap-4">
-                                <div className="border border-border p-4 rounded-lg bg-background">
-                                    <div className="flex items-start">
-                                        <span className="text-primary text-sm font-medium whitespace-nowrap">
-                                            {t("leave.user_name")}:&nbsp;
-                                        </span>
-                                        <span className="text-sm">{leaveData?.userId?.name || "-"}</span>
+                    {/* ── User Information ── */}
+                    <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+                        <div className="bg-muted/30 border-b border-border px-6 py-4">
+                            <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                                <User className="w-5 h-5" />
+                                {t("leave.user_info")}
+                            </h2>
+                        </div>
+                        <div className="p-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <User className="w-5 h-5 text-blue-600" />
+                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                            {t("leave.user_name")}
+                                        </label>
+                                    </div>
+                                    <div className="font-medium text-lg leading-relaxed">
+                                        {leaveData?.userId?.name || <span className="text-gray-400 italic">-</span>}
                                     </div>
                                 </div>
-                                <div className="border border-border p-4 rounded-lg bg-background">
-                                    <div className="flex items-start">
-                                        <span className="text-primary text-sm font-medium whitespace-nowrap">
-                                            {t("leave.user_email")}:&nbsp;
-                                        </span>
-                                        <span className="text-sm">{leaveData?.userId?.email || "-"}</span>
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <FileText className="w-5 h-5 text-blue-600" />
+                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                            {t("leave.user_email")}
+                                        </label>
+                                    </div>
+                                    <div className="font-medium text-lg leading-relaxed">
+                                        {leaveData?.userId?.email || <span className="text-gray-400 italic">-</span>}
                                     </div>
                                 </div>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </div>
+                    </div>
 
-                    {/* Leave Information */}
-                    <Card>
-                        <CardHeader>
-                            <div className="flex items-center gap-2">
-                                <Calendar className="w-5 h-5 text-primary" />
-                                <h2 className="text-lg font-semibold">{t("leave.leave_detail")}</h2>
-                            </div>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="grid xl:grid-cols-4 lg:grid-cols-2 sm:grid-cols-2 grid-cols-1 gap-4 mb-4">
-                                <div className="border border-border p-4 rounded-lg bg-background">
-                                    <div className="flex items-start">
-                                        <span className="text-primary text-sm font-medium whitespace-nowrap">
-                                            {t("leave.status")}:&nbsp;
-                                        </span>
+                    {/* ── Leave Information ── */}
+                    <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+                        <div className="bg-muted/30 border-b border-border px-6 py-4">
+                            <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                                <Calendar className="w-5 h-5" />
+                                {t("leave.leave_detail")}
+                            </h2>
+                        </div>
+                        <div className="p-6 grid gap-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <Activity className="w-5 h-5 text-blue-600" />
+                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                            {t("leave.status")}
+                                        </label>
+                                    </div>
+                                    <div className="font-medium text-lg leading-relaxed">
                                         <Badge className={`${getBadgeClass(leaveData?.status)} text-sm`}>
-                                            {/* {t(`leave.${getLeaveStatusLabel(leaveData?.status)?.toLowerCase()}`)} */}
                                             {getLeaveStatusLabel(leaveData?.status)}
                                         </Badge>
                                     </div>
                                 </div>
 
-                                <div className="border border-border p-4 rounded-lg bg-background">
-                                    <div className="flex items-start">
-                                        <span className="text-primary text-sm font-medium whitespace-nowrap">
-                                            {t("leave.leave_type")}:&nbsp;
-                                        </span>
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <FileText className="w-5 h-5 text-blue-600" />
+                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                            {t("leave.leave_type")}
+                                        </label>
+                                    </div>
+                                    <div className="font-medium text-lg leading-relaxed">
                                         <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-sm">
                                             {t(`leave.types.${leaveData?.leaveType}`)}
                                         </Badge>
                                     </div>
                                 </div>
 
-                                <div className="border border-border p-4 rounded-lg bg-background">
-                                    <div className="flex items-start">
-                                        <span className="text-primary text-sm font-medium whitespace-nowrap">
-                                            {t("leave.total_days")}:&nbsp;
-                                        </span>
-                                        <span className="text-sm text-green-700">
-                                            {leaveData?.totalDays || 0} {t("leave.days")}
-                                        </span>
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <Calendar className="w-5 h-5 text-blue-600" />
+                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                            {t("leave.total_days")}
+                                        </label>
+                                    </div>
+                                    <div className="font-medium text-lg leading-relaxed text-green-600 dark:text-green-400">
+                                        {leaveData?.totalDays || 0} {t("leave.days")}
                                     </div>
                                 </div>
 
-                                <div className="border border-border p-4 rounded-lg bg-background">
-                                    <div className="flex items-start">
-                                        <span className="text-primary text-sm font-medium whitespace-nowrap">
-                                            {t("leave.applied_on")}:&nbsp;
-                                        </span>
-                                        <span className="text-sm">
-                                            {formatDateInTimezone(leaveData?.createdAt, companyTimezone, "DD MMM YYYY")}
-                                        </span>
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <Clock className="w-5 h-5 text-blue-600" />
+                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                            {t("leave.applied_on")}
+                                        </label>
+                                    </div>
+                                    <div className="font-medium text-lg leading-relaxed">
+                                        {formatDateInTimezone(leaveData?.createdAt, companyTimezone, "DD MMM YYYY") || <span className="text-gray-400 italic">-</span>}
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="m-3">
-                                <h2>{t("leave.leave_date")}</h2>
-                            </div>
-
-                            <div className="border border-border rounded-lg bg-background overflow-hidden w-30">
-                                <div className="divide-y divide-border">
-                                    {leaveData?.leaveDate && leaveData.leaveDate.length > 0 ? (
-                                        leaveData.leaveDate.map((item: any, index: number) => (
-                                            <div key={index} className="flex items-center justify-between p-3">
-                                                <div className="flex items-center gap-3">
-                                                    <Badge className="bg-primary">{formatDateInTimezone(item.date, companyTimezone, "DD MMM YYYY")}</Badge>
+                            {/* Leave Dates */}
+                            <div>
+                                <h3 className="text-base font-semibold mb-3 text-foreground">{t("leave.leave_date")}</h3>
+                                <div className="border border-border rounded-xl overflow-hidden">
+                                    <div className="divide-y divide-border">
+                                        {leaveData?.leaveDate && leaveData.leaveDate.length > 0 ? (
+                                            leaveData.leaveDate.map((item: any, index: number) => (
+                                                <div key={index} className="flex items-center justify-between px-6 py-4">
+                                                    <Badge className="bg-blue-100 text-blue-800 border border-blue-200 dark:bg-primary dark:text-primary-foreground dark:border-transparent">
+                                                        {formatDateInTimezone(item.date, companyTimezone, "DD MMM YYYY")}
+                                                    </Badge>
+                                                    <Badge
+                                                        className={`text-xs ${
+                                                            item.durationType === LeaveDurationType.FULL_DAY
+                                                                ? "bg-purple-100 text-purple-800 border-purple-200"
+                                                                : item.durationType === LeaveDurationType.FIRST_HALF
+                                                                    ? "bg-blue-100 text-blue-800 border-blue-200"
+                                                                    : "bg-amber-100 text-amber-800 border-amber-200"
+                                                        }`}
+                                                    >
+                                                        {t(`leave.duration_types.${item.durationType}`)}
+                                                    </Badge>
                                                 </div>
-                                                <Badge
-                                                    className={`
-                                            ${item.durationType === LeaveDurationType.FULL_DAY
-                                                            ? "bg-purple-100 text-purple-800 border-purple-200"
-                                                            : item.durationType === LeaveDurationType.FIRST_HALF
-                                                                ? "bg-blue-100 text-blue-800 border-blue-200"
-                                                                : "bg-amber-100 text-amber-800 border-amber-200"
-                                                        }
-                                            text-xs
-                                        `}
-                                                >
-                                                    {t(`leave.duration_types.${item.durationType}`)}
-                                                </Badge>
+                                            ))
+                                        ) : (
+                                            <div className="px-6 py-4 text-center text-muted-foreground">
+                                                {t("leave.no_available_leaves")}
                                             </div>
-                                        ))
-                                    ) : (
-                                        <div className="p-4 text-center text-muted-foreground">
-                                            {t("leave.no_available_leaves")}
-                                        </div>
-                                    )}
+                                        )}
+                                    </div>
                                 </div>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </div>
+                    </div>
 
-                    {/* Reason */}
-                    <Card>
-                        <CardHeader>
-                            <div className="flex items-center gap-2">
-                                <FileText className="w-5 h-5 text-primary" />
-                                <h2 className="text-lg font-semibold">{t("leave.leave_reason")}</h2>
+                    {/* ── Leave Reason ── */}
+                    <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+                        <div className="bg-muted/30 border-b border-border px-6 py-4">
+                            <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                                <FileText className="w-5 h-5" />
+                                {t("leave.leave_reason")}
+                            </h2>
+                        </div>
+                        <div className="p-6">
+                            <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
+                                <p className="text-base leading-relaxed">
+                                    {leaveData?.reason || <span className="text-gray-400 italic">-</span>}
+                                </p>
                             </div>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="bg-background border border-border p-4 rounded-lg">
-                                <p className="leading-relaxed text-sm">{leaveData?.reason ?? "-"}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                        </div>
+                    </div>
 
-                    {/* Approval Information */}
+                    {/* ── Approval / Rejection Information ── */}
                     {(leaveData?.status === LeaveStatus.APPROVED || leaveData?.status === LeaveStatus.REJECTED) && (
-                        <Card>
-                            <CardHeader>
-                                <div className="flex items-center gap-2">
-                                    <Clock className="w-5 h-5 text-primary" />
-                                    <h2 className="text-lg font-semibold">
-                                        {leaveData.status === LeaveStatus.APPROVED ? t("leave.approval") : t("leave.rejection")}{" "}
-                                        {t("leave.info")}
-                                    </h2>
-                                </div>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="grid xl:grid-cols-2 sm:grid-cols-1 gap-4">
-                                    <div className="border border-border p-4 rounded-lg bg-background">
-                                        <div className="flex items-start">
-                                            <span className="text-primary text-sm font-medium whitespace-nowrap">
-                                                {leaveData.status === LeaveStatus.APPROVED
-                                                    ? t("leave.approved_by")
-                                                    : t("leave.rejected_by")}
-                                                &nbsp;
-                                            </span>
-                                            <span className="text-sm">{leaveData?.approvedBy?.name || "-"}</span>
+                        <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+                            <div className="bg-muted/30 border-b border-border px-6 py-4">
+                                <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                                    <Clock className="w-5 h-5" />
+                                    {leaveData.status === LeaveStatus.APPROVED ? t("leave.approval") : t("leave.rejection")}{" "}
+                                    {t("leave.info")}
+                                </h2>
+                            </div>
+                            <div className="p-6 grid gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <User className="w-5 h-5 text-blue-600" />
+                                            <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                                {leaveData.status === LeaveStatus.APPROVED ? t("leave.approved_by") : t("leave.rejected_by")}
+                                            </label>
+                                        </div>
+                                        <div className="font-medium text-lg leading-relaxed">
+                                            {leaveData?.approvedBy?.name || <span className="text-gray-400 italic">-</span>}
                                         </div>
                                     </div>
-                                    <div className="border border-border p-4 rounded-lg bg-background">
-                                        <div className="flex items-start">
-                                            <span className="text-primary text-sm font-medium whitespace-nowrap">
-                                                {leaveData.status === LeaveStatus.APPROVED
-                                                    ? t("leave.approve_on")
-                                                    : t("leave.reject_on")}
-                                                &nbsp;
-                                            </span>
-                                            <span className="text-sm">
-                                                {formatDateInTimezone(leaveData?.approvedAt, companyTimezone, "DD MMM YYYY, hh:mm A")}
-                                            </span>
+                                    <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <Clock className="w-5 h-5 text-blue-600" />
+                                            <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                                {leaveData.status === LeaveStatus.APPROVED ? t("leave.approve_on") : t("leave.reject_on")}
+                                            </label>
+                                        </div>
+                                        <div className="font-medium text-lg leading-relaxed">
+                                            {formatDateInTimezone(leaveData?.approvedAt, companyTimezone, "DD MMM YYYY, hh:mm A") || <span className="text-gray-400 italic">-</span>}
                                         </div>
                                     </div>
                                 </div>
+
                                 {leaveData?.rejectionReason && (
-                                    <div className="mt-4">
-                                        <p className="text-primary text-sm mb-3 mt-5 font-medium">
-                                            {t("leave.rejection_reason")}:
-                                        </p>
-                                        <div className="border border-border p-4 rounded-lg bg-background">
-                                            <p className="text-sm">{leaveData.rejectionReason}</p>
+                                    <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <FileText className="w-5 h-5 text-blue-600" />
+                                            <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                                {t("leave.rejection_reason")}
+                                            </label>
                                         </div>
+                                        <p className="text-base leading-relaxed">{leaveData.rejectionReason}</p>
                                     </div>
                                 )}
-                            </CardContent>
-                        </Card>
+                            </div>
+                        </div>
                     )}
 
-                    {/* Attachments */}
+                    {/* ── Attachments ── */}
                     {leaveData?.document && leaveData.document.length > 0 && (
-                        <Card>
-                            <CardHeader>
-                                <div className="flex items-center gap-2">
-                                    <FileText className="w-5 h-5 text-primary" />
-                                    <h2 className="text-lg font-semibold">{t("leave.attachment")}</h2>
-                                </div>
-                            </CardHeader>
-                            <CardContent>
+                        <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+                            <div className="bg-muted/30 border-b border-border px-6 py-4">
+                                <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                                    <FileText className="w-5 h-5" />
+                                    {t("leave.attachment")}
+                                </h2>
+                            </div>
+                            <div className="p-6">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                                     {leaveData.document.map((attachment: any, idx: number) => {
                                         const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
                                         const isImageFile = imageTypes.includes(attachment.fileType);
-
                                         return (
                                             <div
                                                 key={idx}
-                                                className="border border-border p-2 rounded-lg bg-background flex flex-col items-center justify-center"
+                                                className="bg-card rounded-xl border border-border p-2 flex flex-col items-center justify-center hover:shadow-md transition-all duration-200"
                                             >
                                                 {isImageFile ? (
                                                     <Image
@@ -466,7 +459,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                                         alt="media"
                                                         height={180}
                                                         width={200}
-                                                        className="object-cover cursor-pointer"
+                                                        className="object-cover cursor-pointer rounded-lg"
                                                     />
                                                 ) : (
                                                     <div
@@ -480,27 +473,27 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                         );
                                     })}
                                 </div>
-                            </CardContent>
-                        </Card>
-                    )}
-
-                    {imagePreviewModal && (
-                        <ImagePreviewModal
-                            modalOpen={imagePreviewModal}
-                            modelClose={handleImageModalClose}
-                            imagePreview={imagePreviewLink}
-                        />
-                    )}
-                    {openModal && <LeaveRejectedModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
-                    {openLeaveModal && (
-                        <ApplyLeaveModal
-                            open={openLeaveModal}
-                            close={handleLeaveApplyModalClose}
-                            editData={editLeaveData}
-                            t={t}
-                        />
+                            </div>
+                        </div>
                     )}
                 </div>
+
+                {imagePreviewModal && (
+                    <ImagePreviewModal
+                        modalOpen={imagePreviewModal}
+                        modelClose={handleImageModalClose}
+                        imagePreview={imagePreviewLink}
+                    />
+                )}
+                {openModal && <LeaveRejectedModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
+                {openLeaveModal && (
+                    <ApplyLeaveModal
+                        open={openLeaveModal}
+                        close={handleLeaveApplyModalClose}
+                        editData={editLeaveData}
+                        t={t}
+                    />
+                )}
             </div>
         </>
     );

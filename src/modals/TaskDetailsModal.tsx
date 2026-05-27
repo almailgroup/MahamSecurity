@@ -288,7 +288,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
                                        {t("task.guard")}
                                     </label>
-                                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
+                                    <div className="text-sm text-gray-600 dark:text-gray-400">
                                        {guardData?.find((guard: any) => guard._id === values.guardId)?.name ||
                                           t("general_module.not_assigned")}
                                     </div>
@@ -297,7 +297,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
                                        {t("task.type")}
                                     </label>
-                                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
+                                    <div className="text-sm text-gray-600 dark:text-gray-400">
                                        {values.type === "1" ? t("task.daily") : t("task.weekly")}
                                     </div>
                                  </div>
@@ -308,7 +308,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
                                        {t("task.startDate")}
                                     </label>
-                                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
+                                    <div className="text-sm text-gray-600 dark:text-gray-400">
                                        {values.startDate || "-"}
                                     </div>
                                  </div>
@@ -316,7 +316,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
                                        {t("task.endDate")}
                                     </label>
-                                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
+                                    <div className="text-sm text-gray-600 dark:text-gray-400">
                                        {values.endDate || "-"}
                                     </div>
                                  </div>
@@ -326,7 +326,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  <div>
                                     <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
                                     {isViewMode ? (
-                                       <div className="p-2 bg-gray-50 dark:bg-gray-800 dark:text-gray-100 rounded-md border border-gray-300 dark:border-gray-600 text-sm min-h-[40px]">
+                                       <div className="text-sm text-gray-600 dark:text-gray-400">
                                           {values.note || "-"}
                                        </div>
                                     ) : (

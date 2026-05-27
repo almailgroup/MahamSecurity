@@ -44,6 +44,7 @@ interface DataTableProps<TData, TValue> {
     showPagination?: boolean;
     headerActions?: React.ReactNode;
     headerFilters?: React.ReactNode; // New prop for filters
+    headerDatePicker?: React.ReactNode; // New prop for date picker
     isLoading?: boolean;
     loadingComponent?: React.ReactNode;
     emptyState?: React.ReactNode;
@@ -68,6 +69,7 @@ export function DataTable<TData, TValue>({
     showPagination = true,
     headerActions,
     headerFilters, // New prop
+    headerDatePicker, // New prop
     isLoading = false,
     loadingComponent,
     emptyState,
@@ -188,7 +190,7 @@ export function DataTable<TData, TValue>({
 
     return (
         <Card className={`mb-6 ${className}`}>
-            {(title || searchKey || headerActions || headerFilters) && (
+            {(title || searchKey || headerActions || headerFilters || headerDatePicker) && (
                 <CardHeader className="flex flex-col gap-4">
                     {/* First Row: Title */}
                     {title && (
@@ -197,58 +199,71 @@ export function DataTable<TData, TValue>({
                         </div>
                     )}
 
-                    {/* Second Row: Search + Filters on left, Actions on right */}
-                    <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ")}>
-                        {/* Left side: Search + Filters */}
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-wrap w-full">
-                            {searchKey && (
-                                <div className="relative flex items-center gap-2 max-w-xs">
-                                    <div className="relative flex-1">
-                                        <Input
-                                            placeholder={searchPlaceholder || t("common.searchPlaceholder")}
-                                            onKeyDown={(ev) => {
-                                                if (ev.key === "Enter") handleSearch();
-                                            }}
-                                            onChange={(e) => setSearchValue(e.target.value)}
-                                            type="text"
-                                            value={searchValue}
-                                            className="pe-10"
-                                        />
-                                        <div className="absolute end-0 top-0 h-full flex items-center">
-                                            {searchValue && (
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="h-full px-2 hover:bg-transparent"
-                                                    onClick={handleClearSearch}
-                                                >
-                                                    <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                                                    <span className="sr-only">Clear search</span>
-                                                </Button>
-                                            )}
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                className="h-full px-3 hover:bg-transparent"
-                                                onClick={handleSearch}
-                                            >
-                                                <Search className="h-4 w-4 text-muted-foreground" />
-                                                <span className="sr-only">Search</span>
-                                            </Button>
+                    {/* Second Row: Search + Actions on top, Filters below */}
+                    {(searchKey || headerFilters || headerActions || headerDatePicker) && (
+                        <div className="flex flex-col gap-4 w-full">
+                            {/* Top row: Search and Actions */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
+                                <div className="flex flex-col sm:flex-row sm:items-center gap-1 w-full">
+                                    {searchKey && (
+                                        <div className="relative flex items-center w-full max-w-[200px]">
+                                            <div className="relative w-full">
+                                                <Input
+                                                    placeholder={searchPlaceholder || t("common.searchPlaceholder")}
+                                                    onKeyDown={(ev) => {
+                                                        if (ev.key === "Enter") handleSearch();
+                                                    }}
+                                                    onChange={(e) => setSearchValue(e.target.value)}
+                                                    type="text"
+                                                    value={searchValue}
+                                                    className="pe-10 w-full"
+                                                />
+                                                <div className="absolute end-0 top-0 h-full flex items-center">
+                                                    {searchValue && (
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="h-full px-2 hover:bg-transparent"
+                                                            onClick={handleClearSearch}
+                                                        >
+                                                            <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                                                            <span className="sr-only">Clear search</span>
+                                                        </Button>
+                                                    )}
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="h-full px-3 hover:bg-transparent"
+                                                        onClick={handleSearch}
+                                                    >
+                                                        <Search className="h-4 w-4 text-muted-foreground" />
+                                                        <span className="sr-only">Search</span>
+                                                    </Button>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
+                                    )}
+                                    {headerDatePicker && (
+                                        <div className="flex items-center w-full sm:w-auto">
+                                            {headerDatePicker}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Right side: Action buttons */}
+                                {headerActions && <div className="flex items-center gap-2 shrink-0">{headerActions}</div>}
+                            </div>
+
+                            {/* Bottom row: Filters */}
+                            {headerFilters && (
+                                <div className="flex flex-wrap items-center gap-2 w-full">
+                                    {headerFilters}
                                 </div>
                             )}
-
-                            {/* Filters */}
-                            {headerFilters && <div className="flex items-center gap-2">{headerFilters}</div>}
                         </div>
-
-                        {/* Right side: Action buttons */}
-                        {headerActions && <div className="flex items-center gap-2">{headerActions}</div>}
-                    </div>
+                    )}
                 </CardHeader>
             )}
 
@@ -304,7 +319,7 @@ export function DataTable<TData, TValue>({
                     {showPagination && data.length > 0 && (
                         <div className="flex items-center justify-between px-4 py-2 border-t">
                             <div className="flex w-full gap-5 items-center">
-                                <span className="text-sm text-gray-600">{t("common.rows_per_page")}</span>
+                                <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{t("common.rows_per_page")}</span>
                                 <Select value={String(internalPageSize)} onValueChange={handlePageSizeChange}>
                                     <SelectTrigger className="w-[100px]">
                                         <SelectValue placeholder={convertToArabicNumerals(String(internalPageSize), lng)} />

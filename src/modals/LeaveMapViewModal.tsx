@@ -256,12 +256,12 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
 
    const modalShell = (children: React.ReactNode) => (
       <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-         <div className="bg-white w-full max-w-6xl h-[80vh] rounded-lg overflow-hidden flex flex-col">
-            <div className="bg-gray-800 text-white px-4 py-3 flex justify-between items-center shrink-0">
+         <div className="bg-card w-full max-w-6xl h-[80vh] rounded-lg overflow-hidden flex flex-col border border-border shadow-lg">
+            <div className="bg-card text-foreground px-4 py-3 flex justify-between items-center shrink-0 border-b border-border">
                <h2 className="text-lg font-medium">
                   {t("attendance.map_view")} - {formatDate(date)} - {guardName}
                </h2>
-               <button type="button" onClick={onClose} className="text-white hover:text-gray-300">
+               <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground">
                   <X className="h-5 w-5" />
                </button>
             </div>
@@ -298,17 +298,17 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
 
    return modalShell(
       <div className="flex flex-1 min-h-0 overflow-hidden">
-         <div className="w-64 bg-gray-900 text-white overflow-y-auto shrink-0">
-            <div className="p-4 border-b border-gray-700">
-               <h3 className="text-sm font-medium text-gray-300">{t("attendance.web_clock_in")}</h3>
+         <div className="w-64 bg-card text-foreground overflow-y-auto shrink-0 border-r border-border">
+            <div className="p-4 border-b border-border">
+               <h3 className="text-sm font-medium text-foreground">{t("attendance.web_clock_in")}</h3>
             </div>
 
             {allLocations.map((location) => (
                <button
                   type="button"
                   key={location.id}
-                  className={`w-full text-left cursor-pointer transition-colors p-4 border-b border-gray-700 flex items-center gap-3 ${
-                     selectedLocation?.id === location.id ? "bg-gray-700" : "hover:bg-gray-800"
+                  className={`w-full text-left cursor-pointer transition-colors p-4 border-b border-border flex items-center gap-3 ${
+                     selectedLocation?.id === location.id ? "bg-primary/10 dark:bg-white/10" : "hover:bg-muted"
                   }`}
                   onClick={() => handleLocationSelect(location)}
                >
@@ -328,7 +328,7 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
                         </span>
                         <span className="font-medium">{location.time}</span>
                      </div>
-                     <div className="text-xs text-gray-400 truncate">
+                     <div className="text-xs text-muted-foreground truncate">
                         {location?.address?.length > 25 ? `${location?.address?.substring(0, 25)}...` : location?.address}
                      </div>
                   </div>

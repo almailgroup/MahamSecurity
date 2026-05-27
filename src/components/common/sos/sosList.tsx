@@ -155,7 +155,7 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                     <CardContent className="grid grid-cols-1 gap-x-6 gap-y-4 pt-4">
                         {Object.entries(groupedSos).map(([groupLabel, alerts]) => (
                             <div key={groupLabel} className="space-y-2">
-                                <p className="text-sm font-semibold text-primary">{groupLabel}</p>
+                                <p className="text-sm font-semibold text-primary dark:text-white">{groupLabel}</p>
                                 <div className="grid md:grid-cols-2 gap-x-6 gap-y-3">
                                     {alerts.map((sos: any, index: number) => (
                                         <Card
@@ -197,10 +197,10 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                                                                     {t("sos.location_coordinates")}: [{sos.location.coordinates[1]}, {sos.location.coordinates[0]}]
                                                                 </p>
                                                             )}
-                                                            <p className="text-sm flex items-center gap-2 mt-1">
-                                                                <Clock size={16} className="text-secondary/60 dark:text-primary/60" />
+                                                            <p className="text-sm flex items-center gap-2 mt-1 text-secondary/80 dark:text-white/90">
+                                                                <Clock size={16} className="text-secondary/60 dark:text-white/80" />
                                                                 {formatTime(sos?.createdAt)}{" "}
-                                                                <span className="text-secondary/50 dark:text-primary/50">
+                                                                <span className="text-secondary/50 dark:text-white/60">
                                                                     {moment(sos?.createdAt).format("MMMM D, YYYY")}
                                                                 </span>
                                                             </p>

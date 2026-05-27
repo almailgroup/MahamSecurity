@@ -58,8 +58,8 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
                 <Tooltip delayDuration={100}>
                     <TooltipTrigger asChild>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="lightSecondary" className="relative h-8 w-8 rounded-full">
-                                <span className="text-sm font-semibold text-primary">
+                            <Button variant="lightSecondary" className="relative h-8 w-8 rounded-full group">
+                                <span className="text-sm font-semibold group-hover:text-white dark:text-white">
                                     {getCurrentLanguage().code.toUpperCase()}
                                 </span>
                             </Button>

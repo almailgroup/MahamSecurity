@@ -290,7 +290,7 @@ const ChangePasswordModal = ({
                 }
             }}>
             <div className="flex min-h-full justify-center items-center px-4">
-                <DialogContent className="border-none !outline-none focus:outline-none focus-visible:outline-none">
+                <DialogContent className="!outline-none focus:outline-none focus-visible:outline-none">
                     <DialogHeader>
                         <DialogTitle>{modalTitle}</DialogTitle>
                     </DialogHeader>
@@ -317,8 +317,8 @@ const ChangePasswordModal = ({
                                     </p>
                                 </div>
                                 {renderFooter(
-                                    <Button type="button" className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm" onClick={handleEnable2FA}>
-                                        {t(`${i18nPrefix}.enable_2fa`) || t("guard_module.enable_2fa") || "Enable 2FA"}
+                                    <Button type="button" className="w-full h-11 rounded-xl font-semibold text-[15px] shadow-sm" onClick={handleEnable2FA}>
+                                        {t("guard_module.setup_authenticator_app") || t(`${i18nPrefix}.enable_2fa`) || t("guard_module.enable_2fa") || "Enable 2FA"}
                                     </Button>
                                 )}
                             </div>
@@ -348,7 +348,7 @@ const ChangePasswordModal = ({
                                     {renderFooter(
                                         <Button
                                             type="submit"
-                                            className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm"
+                                            className="w-full h-11 rounded-xl font-semibold text-[15px] shadow-sm"
                                             disabled={isLoading || formik.values.otp.length !== 6}
                                         >
                                             {isLoading ? (
@@ -454,7 +454,7 @@ const ChangePasswordModal = ({
                                     </div>
                                 </div>
                                 {renderFooter(
-                                    <Button type="submit" className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm" disabled={isLoading}>
+                                    <Button type="submit" className="w-full h-11 rounded-xl font-semibold text-[15px] shadow-sm" disabled={isLoading}>
                                         {isLoading ? (
                                             <Loader className="w-4 h-4 animate-spin" />
                                         ) : (

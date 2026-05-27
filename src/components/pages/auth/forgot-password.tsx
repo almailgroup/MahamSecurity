@@ -192,7 +192,7 @@ const ForgotPassword = () => {
                                         <button
                                             type="button"
                                             onClick={toggleLoginMethod}
-                                            className="text-primary hover:underline text-sm"
+                                            className="text-primary dark:text-gray-300 hover:underline text-sm"
                                         >
                                             {forgotPasswordMethod === "email"
                                                 ? t("auth.forgot_password_with_mobile")

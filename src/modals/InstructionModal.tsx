@@ -276,7 +276,7 @@ const InstructionModal: FC<Props> = ({ open, close, editData, t }) => {
                                  {t("instruction.description")}
                                  <span className="text-red-600">*</span>
                               </label>
-                              <div>
+                              <div className="rounded-md border border-input focus-within:outline-none focus-within:ring-1 focus-within:ring-input bg-transparent overflow-hidden [&_.ql-toolbar]:border-none [&_.ql-toolbar]:border-b [&_.ql-toolbar]:border-input [&_.ql-toolbar]:bg-transparent [&_.ql-container]:border-none [&_.ql-container]:bg-transparent">
                                  <ReactQuill
                                     id="description"
                                     theme="snow"
@@ -285,12 +285,12 @@ const InstructionModal: FC<Props> = ({ open, close, editData, t }) => {
                                     placeholder={t("instruction.enter_instruction")}
                                     className="[&_.ql-editor]:h-[200px]"
                                  />
+                              </div>
                                  <ErrorMessage
                                     name="description"
                                     component="span"
                                     className="pt-10 text-red-600 text-sm"
                                  />
-                              </div>
                               <div className="border-border pt-9">
                                  <Button type="submit" disabled={btnLoading} className="w-full">
                                     {btnLoading ? (

@@ -89,7 +89,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Building2 size={28} />}
               title={t("dashboard.total_companies")}
               count={convertToArabicNumerals(String(cardData?.company?.totalCompanies ?? 0), lng)}
@@ -102,7 +102,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<MapPin size={28} />}
               title={t("dashboard.total_sites")}
               count={convertToArabicNumerals(String(cardData?.sites?.totalSites ?? 0), lng)}
@@ -115,7 +115,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
               count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
@@ -134,7 +134,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<MapPin size={28} />}
               title={t("dashboard.total_sites")}
               count={convertToArabicNumerals(String(cardData?.sites?.totalSites ?? 0), lng)}
@@ -147,7 +147,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
               count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
@@ -206,7 +206,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
               count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
@@ -219,7 +219,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<UserRound size={28} />}
               title={t("dashboard.total_visitors")}
               count={convertToArabicNumerals(String(cardData?.visitor?.totalVisitors ?? 0), lng)}
@@ -232,7 +232,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<ClipboardList size={28} />}
               title={t("dashboard.total_tasks")}
               count={convertToArabicNumerals(String(cardData?.task?.totalTasks ?? 0), lng)}

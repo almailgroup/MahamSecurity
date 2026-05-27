@@ -1,7 +1,7 @@
 import { google2faCheck } from "@/actions/authAction";
 import { Button } from "@/components/ui/button";
 import CustomInputOtp from "@/components/ui/custom-input-otp";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { twoFaValidationSchema } from "@/validation/validations";
 import { FormikProvider, useFormik } from "formik";
@@ -82,49 +82,38 @@ export function GoogleAuthenticatorModal({
         <Dialog
             open={isOpen}
             onOpenChange={v => {
-                if (!v) {
-                    (() => {})();
-                }
+                if (!v) close();
             }}>
-            <div className="flex min-h-full items-center justify-center p-4">
-                <DialogContent>
-                    <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                        <DialogHeader><DialogTitle>
-                                {messageStatus == 0
-                                    ? t("authenticator.enable")
-                                    : messageStatus == 1
-                                        ? t("authenticator.disable")
-                                        : t("authenticator.enter_code")}
-                            </DialogTitle></DialogHeader>
-                        <Button
-                            onClick={close}
-                            variant={"outline"}
-                            className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                        >
-                            <X className="h-3 w-3" />
-                        </Button>
-                    </div>
-                    <div className="dialog-body">
-                        <FormikProvider value={formik}>
-                            <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                                <div className="grid grid-cols-1 gap-5 mb-3 mt-5">
-                                    <div className="">
-                                        <CustomInputOtp
-                                            errorClassName="w-full flex items-center justify-center pt-4"
-                                            className=""
-                                            formik={formik}
-                                            handleSubmit={handleSubmit}
-                                        />
-                                    </div>
-                                    <Button type="submit" disabled={true} size="sm">
-                                        {btnLoading ? <Loader /> : t("auth.verify")}
-                                    </Button>
-                                </div>
-                            </form>
-                        </FormikProvider>
-                    </div>
-                </DialogContent>
-            </div>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>
+                        {messageStatus == 0
+                            ? t("authenticator.enable")
+                            : messageStatus == 1
+                                ? t("authenticator.disable")
+                                : t("authenticator.enter_code")}
+                    </DialogTitle>
+                </DialogHeader>
+                <div className="dialog-body">
+                    <FormikProvider value={formik}>
+                        <form onSubmit={handleSubmit} className="flex flex-col">
+                            <div className="px-6 pt-5 pb-4 space-y-4 flex flex-col items-center">
+                                <CustomInputOtp
+                                    errorClassName="w-full flex items-center justify-center pt-4"
+                                    className=""
+                                    formik={formik}
+                                    handleSubmit={handleSubmit}
+                                />
+                            </div>
+                            <DialogFooter>
+                                <Button type="submit" disabled={btnLoading} className="w-full">
+                                    {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("auth.verify")}
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    </FormikProvider>
+                </div>
+            </DialogContent>
         </Dialog>
     );
 }

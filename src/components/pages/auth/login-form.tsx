@@ -257,7 +257,7 @@ const LoginForm = () => {
                         />
                         <Link
                           href={`/${currentLang}/${webUser}/auth/forgot-password`}
-                          className="absolute right-1 text-xs text-primary hover:underline mb-5 mt-2"
+                          className="absolute right-1 text-xs text-primary dark:text-gray-300 hover:underline mb-5 mt-2"
                         >
                           {t("auth.forgot_password")}
                         </Link>
@@ -276,7 +276,7 @@ const LoginForm = () => {
                         <button
                           type="button"
                           onClick={toggleLoginMethod}
-                          className="text-primary hover:underline text-sm"
+                          className="text-primary dark:text-gray-300 hover:underline text-sm"
                         >
                           {loginMethod === "email"
                             ? t("auth.login_with_mobile")

@@ -62,12 +62,12 @@ const PhoneInput: FC<PhoneInputProps> = ({
          className="relative"
          defaultCountry="kw"
          inputClassName={cn(
-            "text-dark dark:!text-white !font-medium !flex-grow !border !border-border !h-[40px] !rounded-md flex items-center relative !bg-background dark:!bg-secondary border-border rtl:text-right",
+            "text-dark dark:!text-white !font-medium !flex-grow !border !border-input !h-[40px] !rounded-md flex items-center relative !bg-transparent focus:!outline-none focus:!ring-1 focus:!ring-input rtl:text-right",
             isRtlLanguage(lng) ? "!pe-16" : "!ps-16"
          )}
          countrySelectorStyleProps={{
             buttonClassName:
-               "!border-0 !border-e !pe-1 !border-border !bg-background dark:!bg-secondary absolute !top-1/2 tranform -translate-y-1/2 !start-2 w-[50px] !h-auto !z-10",
+               "!border-0 !border-e !pe-1 !border-input !bg-transparent absolute !top-1/2 tranform -translate-y-1/2 !start-2 w-[50px] !h-auto !z-10",
             dropdownStyleProps: {
                className: cn(
                   "!bg-card !border !border-border !outlined-none p-2 !w-[327px] sm:!w-[400px] rounded-[4px] overflow-hidden start-0",

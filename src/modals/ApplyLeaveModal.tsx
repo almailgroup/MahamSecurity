@@ -506,7 +506,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                   <form onSubmit={handleSubmit}>
                      <div className="p-4 max-h-[500px] overflow-y-auto overflow-x-visible">
                         <div className="mb-3">
-                           <label htmlFor="guardId" className="block text-sm font-medium mb-1">
+                           <label htmlFor="guardId" className="block text-sm font-medium mb-2">
                               {t("scheduling.guard")}
                               <span className="text-red-600">*</span>
                            </label>
@@ -538,9 +538,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                            <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
                         </div>
 
-                        <div className="w-full flex items-start justify-between bg-[#fbfbff] dark:bg-secondary gap-2.5 sm:gap-4 border rounded-lg p-2 mb-2.5 relative z-50">
+                        <div className="w-full flex items-start justify-between gap-2.5 sm:gap-4 border border-input rounded-lg p-2 mb-2.5 relative z-50">
                            <div className="flex items-start flex-col relative flex-1">
-                              <label className="text-sm text-gray-500 mb-1">
+                              <label className="text-sm text-gray-500 mb-2">
                                  {t("leave.from")}
                                  <span className="text-red-600">*</span>
                               </label>
@@ -561,7 +561,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               </p>
                            </div>
                            <div className="flex items-end flex-col relative flex-1">
-                              <label className="text-sm text-gray-500 mb-1">
+                              <label className="text-sm text-gray-500 mb-2">
                                  {t("leave.to")}
                                  <span className="text-red-600">*</span>
                               </label>
@@ -583,7 +583,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                         </div>
 
                         <div className="mb-3">
-                           <label htmlFor="leaveType" className="block text-sm font-medium mb-1">
+                           <label htmlFor="leaveType" className="block text-sm font-medium mb-2">
                               {t("leave.leave_type_title")}
                               <span className="text-red-600">*</span>
                            </label>
@@ -676,27 +676,29 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                         </div>
 
                         <div className="mb-2.5">
-                           <div className="bg-[#EAECF0] dark:bg-secondary rounded-md inline-flex gap-1 p-1">
-                              <Button
+                           <div className="inline-flex h-10 items-center justify-center rounded-md bg-secondary/10 dark:bg-primary/20 p-1">
+                              <button
                                  type="button"
-                                 className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${status === "Fullday"
-                                    ? "bg-primary/50 dark:bg-primary/60 dark:text-white"
-                                    : "bg-transparent"
-                                    }`}
+                                 className={`inline-flex items-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-all shadow-none ${
+                                    status === "Fullday"
+                                       ? "bg-primary/90 dark:bg-primary text-white shadow-sm"
+                                       : "bg-card dark:bg-card text-gray-400 hover:bg-primary/20 hover:text-primary dark:hover:text-white"
+                                 }`}
                                  onClick={() => setStatus("Fullday")}
                               >
                                  {t("leave.full_days")}
-                              </Button>
-                              <Button
+                              </button>
+                              <button
                                  type="button"
-                                 className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${status === "Custom"
-                                    ? "bg-primary/50 dark:bg-primary/60 dark:text-white"
-                                    : "bg-transparent"
-                                    }`}
+                                 className={`inline-flex items-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-all shadow-none ${
+                                    status === "Custom"
+                                       ? "bg-primary/90 dark:bg-primary text-white shadow-sm"
+                                       : "bg-card dark:bg-card text-gray-400 hover:bg-primary/20 hover:text-primary dark:hover:text-white"
+                                 }`}
                                  onClick={() => setStatus("Custom")}
                               >
                                  {t("leave.custom")}
-                              </Button>
+                              </button>
                            </div>
                            <div className="mt-1.5">
                               {status === "Custom" && dateRange.length > 0 && (
@@ -721,7 +723,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                         </div>
 
                         <div className="mb-3">
-                           <label htmlFor="reason" className="block text-sm font-medium mb-1">
+                           <label htmlFor="reason" className="block text-sm font-medium mb-2">
                               {t("leave.reason")}
                               <span className="text-red-600">*</span>
                            </label>
@@ -730,14 +732,13 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               placeholder={t("leave.enter_reasons")}
                               rows={4}
                               {...getFieldProps("reason")}
-                              className="w-full p-2 border border-border rounded-md"
                            />
                            <ErrorMessage name="reason" component="p" className="text-red-600 text-sm mt-1" />
                         </div>
 
                         {/* File Upload */}
                         <div className="mt-4">
-                           <label className="block text-sm">{t("leave.upload_file")}</label>
+                           <label className="block text-sm mb-2">{t("leave.upload_file")}</label>
                            {/* <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} /> */}
                            <FileUploader
                               onChange={handleFileChange}

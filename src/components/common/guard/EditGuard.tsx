@@ -1,6 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useState, useMemo, useEffect } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
@@ -567,7 +568,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                     <div className="grid grid-cols-2 gap-4">
                                         {/* Name */}
                                         <div>
-                                            <label htmlFor="name" className="block text-sm">
+                                            <label htmlFor="name" className="block text-sm mb-1.5">
                                                 {t("guard_module.name")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -582,7 +583,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Email */}
                                         <div>
-                                            <label htmlFor="email" className="block text-sm">
+                                            <label htmlFor="email" className="block text-sm mb-1.5">
                                                 {t("guard_module.email")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -596,7 +597,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div className="col-span-2">
-                                            <label htmlFor="guardNumber" className="block text-sm font-medium">
+                                            <label htmlFor="guardNumber" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.guard_number")}
                                             </label>
                                             <Input
@@ -614,7 +615,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Mobile */}
                                         <div>
-                                            <label htmlFor="number" className="block text-sm font-medium">
+                                            <label htmlFor="number" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.mobile")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -630,7 +631,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="gender" className="block text-sm font-medium">
+                                            <label htmlFor="gender" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.gender")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -679,7 +680,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Height */}
                                         <div>
-                                            <label htmlFor="height" className="block text-sm">
+                                            <label htmlFor="height" className="block text-sm mb-1.5">
                                                 {t("guard_module.height")}
                                             </label>
                                             <Input
@@ -694,7 +695,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Weight */}
                                         <div>
-                                            <label htmlFor="weight" className="block text-sm">
+                                            <label htmlFor="weight" className="block text-sm mb-1.5">
                                                 {t("guard_module.weight")}
                                             </label>
                                             <Input
@@ -708,7 +709,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="guardType" className="block text-sm font-medium">
+                                            <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.select_guard_type")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -768,7 +769,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="package" className="block text-md">
+                                            <label htmlFor="package" className="block text-md mb-1.5">
                                                 {t("guard_module.join_date")}
                                             </label>
                                             <AdvanceDatePicker
@@ -800,7 +801,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <div className="relative">
-                                                <InputIcon
+                                                <Input
                                                     id="address"
                                                     type="text"
                                                     placeholder={t("guard_module.enterAddress")}
@@ -954,14 +955,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Notes */}
                                         <div>
-                                            <label htmlFor="notes" className="block text-sm">
+                                            <label htmlFor="notes" className="block text-sm mb-1.5">
                                                 {t("guard_module.notes")}
                                                 <span className="text-red-600">*</span>
                                             </label>
-                                            <Input
+                                            <Textarea
                                                 id="notes"
-                                                type="text"
                                                 placeholder={t("guard_module.enter_notes")}
+                                                className="h-[120px] resize-none"
                                                 {...getFieldProps("notes")}
                                             />
                                             <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-md" />
@@ -969,7 +970,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* File Upload */}
                                         <div className="mt-1">
-                                            <label className="block text-sm">{t("guard_module.guard_image")}</label>
+                                            <label className="block text-sm mb-1.5">{t("guard_module.guard_image")}</label>
                                             {/* <input type="file" accept="image/*" multiple onChange={handleFileChange} /> */}
                                             <FileUploader
                                                 onChange={handleFileChange}
@@ -993,7 +994,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                             <div className="flex flex-wrap mt-2 gap-2">
                                                 {formik.values.guardDocument.map((file: any, idx: any) => (
-                                                    <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
+                                                    <div key={idx} className="relative w-24 h-24 border border-input rounded overflow-hidden">
                                                         {isPDF(file) ? (
                                                             <IconPdf />
                                                         ) : (

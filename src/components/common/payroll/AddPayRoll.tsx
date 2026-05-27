@@ -431,7 +431,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
 
                                             <div className="flex flex-wrap mt-2 gap-2">
                                                 {(formik.values.attachments ?? []).map((file: any, idx: any) => (
-                                                    <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
+                                                    <div key={idx} className="relative w-24 h-24 border border-input rounded overflow-hidden">
                                                         <Image
                                                             src={file.path}
                                                             alt={`preview-${idx}`}

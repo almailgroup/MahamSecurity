@@ -112,12 +112,12 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                         <ChevronLeft size={24} />
                     </button>
                     <span className="font-bold text-lg">{t("sos.alert_details")}</span>
-                    <button 
+                    <button
                         onClick={() => {
                             setIsReplying(true);
                             setTimeout(() => replyInputRef.current?.focus(), 100);
-                        }} 
-                        className="text-primary font-semibold p-1 hover:opacity-80 transition-opacity"
+                        }}
+                        className="text-primary dark:text-white font-semibold p-1 hover:opacity-80 transition-opacity"
                     >
                         {t("sos.reply")}
                     </button>
@@ -131,27 +131,27 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                     ) : (
                         <div className="space-y-6">
                             {/* Alert Main Details */}
-                            <div className="bg-white dark:bg-background rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-800 space-y-3">
+                            <div className="bg-white dark:bg-background rounded-xl p-4 shadow-sm border border-border space-y-3">
                                 <h3 className="font-bold text-lg text-gray-900 dark:text-white">
                                     {sos.message || t("sos.emergency_alert")}
                                 </h3>
-                                
+
                                 <div className="space-y-2">
-                                    <div className="flex items-center gap-2 text-primary font-medium">
+                                    <div className="flex items-center gap-2 text-primary dark:text-white/90 font-medium">
                                         <Clock size={18} className="shrink-0" />
                                         <span>{moment(sos.createdAt).format("MMMM DD, YYYY • hh:mm A")}</span>
                                     </div>
-                                    
+
                                     {sos.address?.fullAddress && (
                                         <div className="flex items-start gap-2 text-gray-600 dark:text-gray-300">
-                                            <MapPin size={18} className="shrink-0 mt-0.5 text-primary" />
+                                            <MapPin size={18} className="shrink-0 mt-0.5 text-primary dark:text-white/90" />
                                             <span className="text-[15px] leading-relaxed">{sos.address.fullAddress}</span>
                                         </div>
                                     )}
                                 </div>
 
                                 {sos.location?.coordinates && sos.location.coordinates.length === 2 && (
-                                    <div className="mt-4 overflow-hidden rounded-xl border border-gray-100 dark:border-gray-800">
+                                    <div className="mt-4 overflow-hidden rounded-xl border border-border">
                                         <iframe
                                             width="100%"
                                             height="180"
@@ -163,9 +163,9 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                         ></iframe>
                                         <div className="bg-white dark:bg-background p-3 flex items-center gap-2 cursor-pointer border-t">
                                             <MapIcon size={18} className="text-primary" />
-                                            <a 
-                                                href={`https://www.google.com/maps?q=${sos.location.coordinates[1]},${sos.location.coordinates[0]}`} 
-                                                target="_blank" 
+                                            <a
+                                                href={`https://www.google.com/maps?q=${sos.location.coordinates[1]},${sos.location.coordinates[0]}`}
+                                                target="_blank"
                                                 rel="noreferrer"
                                                 className="text-primary font-semibold text-sm hover:underline"
                                             >
@@ -181,8 +181,8 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                 <h4 className="font-bold text-gray-500 dark:text-gray-400 text-sm tracking-wider uppercase ml-1">
                                     {t("sos.alert_initiator")}
                                 </h4>
-                                <div className="bg-white dark:bg-background rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-800 flex items-center gap-4">
-                                    <Avatar className="w-14 h-14 border border-gray-100 dark:border-gray-800 rounded-xl">
+                                <div className="bg-white dark:bg-background rounded-xl p-4 shadow-sm border border-border flex items-center gap-4">
+                                    <Avatar className="w-14 h-14 border border-border rounded-xl">
                                         <AvatarImage
                                             src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${sos.sender?.profileImage}`}
                                             alt={`${sos.sender?.name}`}
@@ -211,7 +211,7 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                 {sos.responses && sos.responses.length > 0 ? (
                                     <div className="space-y-3">
                                         {[...sos.responses].sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((reply: any, rIdx: number) => (
-                                            <div key={rIdx} className="bg-white dark:bg-background rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-800 flex items-start gap-3">
+                                            <div key={rIdx} className="bg-white dark:bg-background rounded-xl p-4 shadow-sm border border-border flex items-start gap-3">
                                                 <Avatar className="w-10 h-10 shrink-0">
                                                     <AvatarImage
                                                         src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${reply.user?.profileImage}`}
@@ -238,7 +238,7 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="bg-white dark:bg-background rounded-xl p-6 shadow-sm border border-gray-100 dark:border-gray-800 text-center text-gray-500">
+                                    <div className="bg-white dark:bg-background rounded-xl p-6 shadow-sm border border-border text-center text-gray-500">
                                         {t("sos.no_responses_yet")}
                                     </div>
                                 )}
@@ -256,7 +256,7 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                 placeholder={t("sos.type_response")}
                                 value={replyText}
                                 onChange={(e) => setReplyText(e.target.value)}
-                                className="flex-1 bg-[#F8F9FB] dark:bg-card min-h-[72px] max-h-[150px] resize-y rounded-xl"
+                                className="flex-1 bg-transparent min-h-[72px] max-h-[150px] resize-y"
                                 maxLength={255}
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter' && !e.shiftKey) {
@@ -269,7 +269,7 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"
-                                    className="h-8 w-8 rounded-lg bg-gray-200 text-gray-600 hover:bg-gray-300 hover:text-gray-900 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-100 transition-colors"
+                                    className="h-8 w-8 rounded-lg bg-gray-100 dark:bg-gray-800/60 text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
                                     onClick={() => setIsReplying(false)}
                                 >
                                     <X size={16} />

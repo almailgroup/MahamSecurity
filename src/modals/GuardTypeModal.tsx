@@ -136,7 +136,7 @@ const GuardTypeModal: FC<Props> = ({ open, close, editGuardTypeData, t }) => {
                               type="text"
                               placeholder={t("guard_type_module.enter_guard_type")}
                               {...getFieldProps("title")}
-                              className="w-full bg-gray-50 border border-gray-200 rounded-lg h-11 focus-visible:ring-1 focus-visible:ring-[#0084ff]"
+                              className="w-full rounded-lg h-11"
                            />
                            <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
                         </div>
@@ -145,7 +145,7 @@ const GuardTypeModal: FC<Props> = ({ open, close, editGuardTypeData, t }) => {
                            <Button
                               type="submit"
                               disabled={btnLoading}
-                              className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm"
+                              className="w-full h-11 rounded-xl font-semibold text-[15px] shadow-sm"
                            >
                               {btnLoading ? <Loader className="animate-spin w-5 h-5" /> : editGuardTypeData ? t("common.update") : t("common.submit")}
                            </Button>
