@@ -134,12 +134,12 @@ export default function Google2fa({ authPayload }: Google2faProps) {
                   </div>
                   <div className="mt-4">
                     <Button
-                      disabled={true}
+                      disabled={btnLoading}
                       className={cn("w-full uppercase", buttonVariants())}
                       type="submit"
                       size={"sm"}
                     >
-                      {btnLoading ? <Loader /> : "Submit"}
+                      {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : "Submit"}
                     </Button>
                   </div>
                 </form>

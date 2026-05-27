@@ -84,7 +84,7 @@ export interface ChangePasswordGuardSitePayload {
 
 export async function changePasswordGuardSite(payload: ChangePasswordGuardSitePayload) {
     try {
-        const response = await createAxiosPrivate().post(AUTH_API_URL.changePasswordGuardSite, payload);
+        const response = await createAxiosPrivate().post(AUTH_API_URL.resetUserPassword, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
