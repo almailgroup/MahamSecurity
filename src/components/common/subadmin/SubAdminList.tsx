@@ -1,8 +1,8 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { Edit, Plus, Trash2, KeyRound } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SubadminModal from "@/modals/SubadminModal";
+import ChangePasswordModal from "../guard/ChangePasswordModal";
 import { deleteSubadmin, subadminList, SubadminPayload, updateSubadminStatus } from "@/actions/subadminAction";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -27,11 +28,14 @@ const SubadminList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const [total, setTotal] = useState(0);
     const [openModal, setOpenModal] = useState(false);
     const [editData, setEditData] = useState<SubadminPayload | null>(null);
+    const [changePasswordModal, setChangePasswordModal] = useState(false);
+    const [selectedSubadmin, setSelectedSubadmin] = useState<{ id: string; name: string } | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    const queryClient = useQueryClient();
 
     const {
         data: listData,
@@ -81,6 +85,21 @@ const SubadminList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const handleEditData = (data: SubadminPayload) => {
         setEditData(data);
         setOpenModal(true);
+    };
+
+    // Handle change password modal
+    const handleChangePassword = (subadmin: SubadminPayload) => {
+        setSelectedSubadmin({ id: subadmin._id, name: subadmin.name });
+        setChangePasswordModal(true);
+    };
+
+    const handleRefreshUserData = useCallback(() => {
+        queryClient.invalidateQueries(["adminProfile"]);
+    }, [queryClient]);
+
+    const handleChangePasswordModalClose = () => {
+        setSelectedSubadmin(null);
+        setChangePasswordModal(false);
     };
 
     // Handle modal close
@@ -236,6 +255,22 @@ const SubadminList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
+                                {[UserType.ADMIN].includes(adminData.userType) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightWarning"
+                                                    onClick={() => handleChangePassword(row.original)}
+                                                >
+                                                    <KeyRound size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("subadmin.change_password")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
                                 {([UserType.ADMIN].includes(adminData.userType) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("sub_admin_delete"))) && (
@@ -313,6 +348,18 @@ const SubadminList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
             />
 
             {openModal && <SubadminModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
+            {changePasswordModal && selectedSubadmin && (
+                <ChangePasswordModal
+                    isOpen={changePasswordModal}
+                    onClose={handleChangePasswordModalClose}
+                    userId={selectedSubadmin.id}
+                    userName={selectedSubadmin.name}
+                    userType="subadmin"
+                    userGoogle2faStatus={adminData?.google2faStatus || 2}
+                    onRefreshUserData={handleRefreshUserData}
+                    t={t}
+                />
+            )}
         </>
     );
 };

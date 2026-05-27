@@ -23,13 +23,9 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 interface ChangePasswordModalProps {
     isOpen: boolean;
     onClose: () => void;
-    guardId?: string;
-    guardName?: string;
-    siteId?: string;
-    siteName?: string;
-    supervisorId?: string;
-    supervisorName?: string;
-    userType: "guard" | "site" | "supervisor";
+    userId: string;
+    userName: string;
+    userType: "guard" | "site" | "supervisor" | "subadmin";
     t: (key: string) => string;
     userGoogle2faStatus: number;
     onRefreshUserData?: () => void;
@@ -43,12 +39,8 @@ const normalize2faStatus = (status: unknown): number => {
 const ChangePasswordModal = ({
     isOpen,
     onClose,
-    guardId,
-    guardName,
-    siteId,
-    siteName,
-    supervisorId,
-    supervisorName,
+    userId,
+    userName,
     userType,
     t,
     userGoogle2faStatus,
@@ -69,11 +61,11 @@ const ChangePasswordModal = ({
     const [isLoading, setIsLoading] = useState(false);
     const [errors, setErrors] = useState<{ newPassword?: string; confirmPassword?: string }>({});
 
-    const userName =
-        userType === "guard" ? guardName : userType === "site" ? siteName : supervisorName;
-
     const i18nPrefix =
-        userType === "supervisor" ? "supervisor" : userType === "site" ? "site" : "guard_module";
+        userType === "supervisor" ? "supervisor" : 
+        userType === "site" ? "site" : 
+        userType === "subadmin" ? "subadmin" : 
+        "guard_module";
 
     const apply2faStatus = (status: number) => {
         setCurrentGoogle2faStatus(status);
@@ -208,13 +200,9 @@ const ChangePasswordModal = ({
 
         try {
             const payload: ChangePasswordGuardSitePayload = {
+                userId,
                 newPassword,
                 confirmPassword,
-                ...(userType === "guard"
-                    ? { guardId: guardId! }
-                    : userType === "site"
-                      ? { siteId: siteId! }
-                      : { supervisorId: supervisorId! }),
             };
 
             const response = await changePasswordGuardSite(payload);
@@ -239,8 +227,11 @@ const ChangePasswordModal = ({
                         : userType === "site"
                           ? t("site.password_reset_success") ||
                             `Password for ${userName} has been reset successfully`
-                          : t("supervisor.password_reset_success") ||
-                            `Password for ${userName} has been reset successfully`;
+                          : userType === "supervisor"
+                            ? t("supervisor.password_reset_success") ||
+                              `Password for ${userName} has been reset successfully`
+                            : t("subadmin.password_reset_success") ||
+                              `Password for ${userName} has been reset successfully`;
 
                 toast.success(response.message || successMessage);
                 handleClose();

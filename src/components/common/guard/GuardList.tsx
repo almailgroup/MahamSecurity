@@ -628,8 +628,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 <ChangePasswordModal
                     isOpen={changePasswordModal}
                     onClose={handleChangePasswordModalClose}
-                    guardId={selectedGuard.id}
-                    guardName={selectedGuard.name}
+                    userId={selectedGuard.id}
+                    userName={selectedGuard.name}
                     userType="guard"
                     userGoogle2faStatus={adminData?.google2faStatus || 2}
                     onRefreshUserData={handleRefreshUserData}
