@@ -41,6 +41,7 @@ import { PayrollSetting } from "../../models/payrollSettingModel";
 import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
 import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper";
+import faceRecognitionService from "../../services/faceRecognitionService";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -73,7 +74,9 @@ async function createGuard(req: Request, res: Response) {
       joinDate,
       guardDocument,
       notes,
+      profileImage,
     } = req.body;
+    await faceRecognitionService.validateReferenceFaceImage(profileImage);
     const hashedPassword = bcryptPassword(password);
     const trimmedName = name?.trim();
     const trimmedNote = notes?.trim();
@@ -87,6 +90,7 @@ async function createGuard(req: Request, res: Response) {
       name: trimmedName,
       email,
       mobile,
+      profileImage,
       userType: UserType.GUARD,
       password: hashedPassword,
       companyId: companyIdFromUser,
@@ -645,6 +649,7 @@ async function updateGuard(req: Request, res: Response) {
       removeDocument,
       notes,
       weekoffDates,
+      profileImage,
     } = req.body;
 
     const trimmedName = name?.trim();
@@ -659,6 +664,10 @@ async function updateGuard(req: Request, res: Response) {
 
     if (!guard) {
       throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (profileImage) {
+      await faceRecognitionService.validateReferenceFaceImage(profileImage);
     }
 
     // Store original email and mobile before update
@@ -696,6 +705,7 @@ async function updateGuard(req: Request, res: Response) {
         name: trimmedName,
         email,
         mobile,
+        profileImage,
         ...mergedAddress,
         countryId,
         location: { coordinates },

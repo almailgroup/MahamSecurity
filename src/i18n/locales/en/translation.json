@@ -96,7 +96,9 @@
     "package_not_found": "Package not found.",
     "expiry_date_in_past": "Company package has expired.",
     "Contact_company_expire_package": "Your company package has expired, please contact the company to renew it.",
-    "expiry_date_must_be_future": "Expiry date must be in the future."
+    "expiry_date_must_be_future": "Expiry date must be in the future.",
+    "Face_recognition_not_configured": "Face verification is not configured. Contact support.",
+    "S3_storage_not_configured": "File storage (S3) is not configured. Contact support."
   },
   "validation": {
     "token_required": "Token is required.",
@@ -587,7 +589,10 @@
     "Cannot_delete_guard_with_active_schedules": "Cannot delete employee with active schedules. Cancel schedules first.",
     "Guard_not_found_or_not_in_company": "The assigned employee was not found or does not belong to your company.",
     "guardId_must_be_array": "Employee IDs must be an array.",
-    "Guard_number_already_exists": "This employee number is already in use. Please choose a different one."
+    "Guard_number_already_exists": "This employee number is already in use. Please choose a different one.",
+    "Profile_image_required": "Profile image is required for face registration.",
+    "Invalid_profile_image_path": "Invalid profile image path.",
+    "No_face_detected_in_profile_image": "No face detected in profile image. Upload a clear front-facing photo."
   },
   "company": {
     "Company_email_already_exists": "This Email already exists.",
@@ -836,6 +841,10 @@
     "Scheduling_not_started": "You cannot check in before the scheduled time.",
     "Scheduling_not_update": "You cannot update attendance before the scheduled time.",
     "Profile_image_required_before_checkin": "Please upload profile image before check-in.",
+    "Check_in_image_required": "Check-in selfie image is required.",
+    "Invalid_check_in_image_path": "Invalid check-in image path.",
+    "No_face_detected_in_check_in_image": "No face detected in check-in image. Try again with a clear front-facing photo.",
+    "Face_verification_failed": "Face verification failed. Check-in image does not match the registered profile.",
     "Site_location_or_allowed_radius_not_configured": "Site location or allowed radius is not configured.",
     "Not_in_site_location": "You are not in site location."
   },

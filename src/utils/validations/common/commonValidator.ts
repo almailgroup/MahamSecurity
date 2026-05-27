@@ -19,6 +19,19 @@ export const objectIdValidator = (req: Request, fieldName: string, isOptional: b
   return isOptional ? baseValidator.optional() : baseValidator;
 };
 
+/** Relative path returned by upload API (e.g. profile/image_123.jpg). */
+export const uploadRelativePathValidator = (req: Request, requiredMessageKey: string) =>
+  z
+    .string({
+      required_error: req.t(requiredMessageKey),
+      invalid_type_error: req.t(requiredMessageKey),
+    })
+    .trim()
+    .min(1, req.t(requiredMessageKey))
+    .refine((val) => !val.includes("..") && !val.startsWith("/") && !val.startsWith("\\"), {
+      message: req.t("guard.Invalid_profile_image_path"),
+    });
+
 export const MINIMUM_AGE = 18;
 
 export const validateMinimumAge = (dateString: string, minimumAge: number = MINIMUM_AGE) => {

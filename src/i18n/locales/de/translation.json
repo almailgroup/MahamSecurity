@@ -64,7 +64,9 @@
     "package_not_found": "Paket nicht gefunden.",
     "expiry_date_in_past": "Das Firmenpaket ist abgelaufen.",
     "Contact_company_expire_package": "Dein Firmenpaket ist abgelaufen. Bitte kontaktiere das Unternehmen, um es zu verlängern.",
-    "expiry_date_must_be_future": "Ablaufdatum muss in der Zukunft liegen."
+    "expiry_date_must_be_future": "Ablaufdatum muss in der Zukunft liegen.",
+    "Face_recognition_not_configured": "Gesichtserkennung ist nicht konfiguriert. Support kontaktieren.",
+    "S3_storage_not_configured": "Dateispeicher (S3) ist nicht konfiguriert. Support kontaktieren."
   },
   "validation": {
     "token_required": "Token ist erforderlich.",
@@ -551,7 +553,10 @@
     "Cannot_delete_guard_with_active_schedules": "Mitarbeiter mit aktiven Zeitplänen kann nicht gelöscht werden. Bitte Zeitpläne zuerst stornieren.",
     "Guard_not_found_or_not_in_company": "Der zugewiesene Mitarbeiter wurde nicht gefunden oder gehört nicht zu Ihrem Unternehmen.",
     "guardId_must_be_array": "Mitarbeiter-IDs müssen ein Array sein.",
-    "Guard_number_already_exists": "Diese Mitarbeiternummer ist bereits vergeben. Bitte eine andere wählen."
+    "Guard_number_already_exists": "Diese Mitarbeiternummer ist bereits vergeben. Bitte eine andere wählen.",
+    "Profile_image_required": "Profilbild ist für die Gesichtsregistrierung erforderlich.",
+    "Invalid_profile_image_path": "Ungültiger Profilbild-Pfad.",
+    "No_face_detected_in_profile_image": "Kein Gesicht im Profilbild erkannt. Laden Sie ein klares Frontalfoto hoch."
   },
   "company": {
     "Company_email_already_exists": "Diese E-Mail existiert bereits.",
@@ -800,6 +805,10 @@
     "Scheduling_not_started": "Sie können sich nicht vor dem geplanten Zeitpunkt einchecken.",
     "Scheduling_not_update": "Sie können die Anwesenheit nicht vor dem geplanten Zeitpunkt aktualisieren.",
     "Profile_image_required_before_checkin": "Bitte laden Sie vor dem Check-in ein Profilbild hoch.",
+    "Check_in_image_required": "Check-in-Selfie-Bild ist erforderlich.",
+    "Invalid_check_in_image_path": "Ungültiger Check-in-Bildpfad.",
+    "No_face_detected_in_check_in_image": "Kein Gesicht im Check-in-Bild erkannt. Versuchen Sie es mit einem klaren Frontalfoto erneut.",
+    "Face_verification_failed": "Gesichtsverifizierung fehlgeschlagen. Check-in-Bild stimmt nicht mit dem registrierten Profil überein.",
     "Site_location_or_allowed_radius_not_configured": "Standortposition oder erlaubter Radius ist nicht konfiguriert.",
     "Not_in_site_location": "Sie befinden sich nicht am Standort."
   },

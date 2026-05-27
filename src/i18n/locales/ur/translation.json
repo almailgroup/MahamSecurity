@@ -82,7 +82,9 @@
     "package_not_found": "پیکیج نہیں ملا۔",
     "expiry_date_in_past": "کمپنی کے پیکج کی میعاد ختم ہو گئی ہے۔",
     "Contact_company_expire_package": "آپ کے کمپنی کے پیکیج کی میعاد ختم ہو گئی ہے، براہ کرم اس کی تجدید کے لیے کمپنی سے رابطہ کریں۔",
-    "expiry_date_must_be_future": "میعاد ختم ہونے کی تاریخ مستقبل میں ہونی چاہیے۔"
+    "expiry_date_must_be_future": "میعاد ختم ہونے کی تاریخ مستقبل میں ہونی چاہیے۔",
+    "Face_recognition_not_configured": "چہرے کی تصدیق ترتیب نہیں دی گئی۔ سپورٹ سے رابطہ کریں۔",
+    "S3_storage_not_configured": "فائل اسٹوریج (S3) ترتیب نہیں دی گئی۔ سپورٹ سے رابطہ کریں۔"
   },
   "validation": {
     "token_required": "ٹوکن درکار ہے۔",
@@ -569,7 +571,10 @@
     "Cannot_delete_guard_with_active_schedules": "فعال نظام الاوقات کے ساتھ ملازم کو حذف نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
     "Guard_not_found_or_not_in_company": "تفویض کردہ ملازم نہیں ملا یا اس کا تعلق آپ کی کمپنی سے نہیں ہے۔",
     "guardId_must_be_array": "ملازم آئی ڈی کا ایک صف ہونا ضروری ہے۔",
-    "Guard_number_already_exists": "یہ ملازم نمبر پہلے سے استعمال میں ہے۔ براہ کرم کوئی دوسرا منتخب کریں۔"
+    "Guard_number_already_exists": "یہ ملازم نمبر پہلے سے استعمال میں ہے۔ براہ کرم کوئی دوسرا منتخب کریں۔",
+    "Profile_image_required": "چہرے کی رجسٹریشن کے لیے پروفائل تصویر ضروری ہے۔",
+    "Invalid_profile_image_path": "غلط پروفائل تصویر کا راستہ۔",
+    "No_face_detected_in_profile_image": "پروفائل تصویر میں چہرہ نہیں ملا۔ واضح سامنے کی تصویر اپ لوڈ کریں۔"
   },
   "company": {
     "Company_email_already_exists": "یہ ای میل پہلے سے موجود ہے۔",
@@ -818,6 +823,10 @@
     "Scheduling_not_started": "آپ مقررہ وقت سے پہلے چیک ان نہیں کر سکتے۔",
     "Scheduling_not_update": "آپ مقررہ وقت سے پہلے حاضری کو اپ ڈیٹ نہیں کر سکتے۔",
     "Profile_image_required_before_checkin": "چیک اِن سے پہلے پروفائل تصویر اپ لوڈ کریں۔",
+    "Check_in_image_required": "چیک اِن سیلفی تصویر ضروری ہے۔",
+    "Invalid_check_in_image_path": "غلط چیک اِن تصویر کا راستہ۔",
+    "No_face_detected_in_check_in_image": "چیک اِن تصویر میں چہرہ نہیں ملا۔ واضح سامنے کی تصویر سے دوبارہ کوشش کریں۔",
+    "Face_verification_failed": "چہرے کی تصدیق ناکام۔ چیک اِن تصویر رجسٹرڈ پروفائل سے میل نہیں کھاتی۔",
     "Site_location_or_allowed_radius_not_configured": "سائٹ لوکیشن یا اجازت شدہ ریڈیئس کنفیگر نہیں ہے۔",
     "Not_in_site_location": "آپ سائٹ لوکیشن میں نہیں ہیں۔"
   },

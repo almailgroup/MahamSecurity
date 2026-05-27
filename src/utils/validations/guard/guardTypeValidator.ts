@@ -1,7 +1,11 @@
 import { Request } from "express";
 import { z } from "zod";
 import moment from "moment-timezone";
-import { objectIdValidator, validateMinimumAge } from "../common/commonValidator";
+import {
+  objectIdValidator,
+  uploadRelativePathValidator,
+  validateMinimumAge,
+} from "../common/commonValidator";
 import {
   checkValidGuardType,
   emailExistsForOtherUser,
@@ -305,6 +309,8 @@ const guardValidator = (req: Request) =>
 
     weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
 
+    profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required"),
+
     countryId: objectIdValidator(req, "countryId"),
     stateId: objectIdValidator(req, "stateId", true).optional(),
     cityId: objectIdValidator(req, "cityId", true).optional(),
@@ -469,6 +475,8 @@ const guardupdateValidator = (req: Request) =>
         .optional(),
 
       weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
+
+      profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required").optional(),
 
       // guardDocument: z
       //   .array(

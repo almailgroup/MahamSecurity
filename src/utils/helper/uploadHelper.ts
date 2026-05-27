@@ -14,6 +14,7 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../handler/errorHandler";
 import { Types } from "mongoose";
 import { Document } from "../../models/documentModel";
+import { buildStoredImagePath, isS3StorageEnabled, uploadLocalFileToS3 } from "./s3StorageHelper";
 
 const ffmpeg = require("fluent-ffmpeg");
 ffmpeg.setFfmpegPath(process.env.FFMPEG_PATH || "/usr/bin/ffmpeg");
@@ -69,7 +70,11 @@ export const uploadFiles = async (req: Request, res: Response, next: NextFunctio
                 const filePath = path.join(destination, fileName);
                 writeFileSync(filePath, buffer);
 
-                const fileDetails = await processFileData([{ filename: fileName, path: filePath }], destination, type);
+                const fileDetails = await processFileData(
+                    [{ filename: fileName, path: filePath, mimetype: mimeType }],
+                    destination,
+                    type
+                );
                 return await prepareSuccessResponse(StatusCodes.OK, req, res, "upload.File_uploaded", { file: fileDetails[0] });
             }
 
@@ -174,11 +179,18 @@ async function processFileData(files: any[], destination: string, type: string) 
                 thumbnail = await generateThumbnail(file, destination, type);
             }
 
+            const storedPath = `${type}/${file.filename}`;
+
+            if (isS3StorageEnabled()) {
+                const localPath = file.path || path.join(destination, file.filename);
+                await uploadLocalFileToS3(localPath, storedPath, file.mimetype);
+            }
+
             return {
                 name: file.originalname,
                 size: file.size,
                 type: file.mimetype,
-                path: `${type}/${file.filename}`,
+                path: buildStoredImagePath(storedPath),
                 thumbnail,
             };
         })

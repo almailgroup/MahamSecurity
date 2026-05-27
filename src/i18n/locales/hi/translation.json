@@ -82,7 +82,9 @@
     "package_not_found": "पैकेज नहीं मिला.",
     "expiry_date_in_past": "कंपनी का पैकेज समाप्त हो गया है.",
     "Contact_company_expire_package": "आपकी कंपनी का पैकेज समाप्त हो गया है, कृपया इसे नवीनीकृत करने के लिए कंपनी से संपर्क करें।",
-    "expiry_date_must_be_future": "समाप्ति तिथि भविष्य में होनी चाहिए."
+    "expiry_date_must_be_future": "समाप्ति तिथि भविष्य में होनी चाहिए.",
+    "Face_recognition_not_configured": "चेहरा सत्यापन कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।",
+    "S3_storage_not_configured": "फ़ाइल स्टोरेज (S3) कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।"
   },
   "validation": {
     "token_required": "टोकन आवश्यक है.",
@@ -569,7 +571,10 @@
     "Cannot_delete_guard_with_active_schedules": "सक्रिय शेड्यूल वाले कर्मचारी को हटाया नहीं जा सकता. पहले शेड्यूल रद्द करें.",
     "Guard_not_found_or_not_in_company": "नियुक्त कर्मचारी नहीं मिला या वह आपकी कंपनी का नहीं है।",
     "guardId_must_be_array": "कर्मचारी आईडी एक सरणी होनी चाहिए।",
-    "Guard_number_already_exists": "यह कर्मचारी नंबर पहले से उपयोग में है। कृपया दूसरा चुनें।"
+    "Guard_number_already_exists": "यह कर्मचारी नंबर पहले से उपयोग में है। कृपया दूसरा चुनें।",
+    "Profile_image_required": "चेहरा पंजीकरण के लिए प्रोफाइल छवि आवश्यक है।",
+    "Invalid_profile_image_path": "अमान्य प्रोफाइल छवि पथ।",
+    "No_face_detected_in_profile_image": "प्रोफाइल छवि में चेहरा नहीं मिला। स्पष्ट सामने की फोटो अपलोड करें।"
   },
   "company": {
     "Company_email_already_exists": "यह ईमेल पहले से मौजूद है।",
@@ -818,6 +823,10 @@
     "Scheduling_not_started": "आप निर्धारित समय से पहले चेक इन नहीं कर सकते.",
     "Scheduling_not_update": "आप निर्धारित समय से पहले उपस्थिति अपडेट नहीं कर सकते.",
     "Profile_image_required_before_checkin": "चेक-इन से पहले प्रोफाइल इमेज अपलोड करें।",
+    "Check_in_image_required": "चेक-इन सेल्फी छवि आवश्यक है।",
+    "Invalid_check_in_image_path": "अमान्य चेक-इन छवि पथ।",
+    "No_face_detected_in_check_in_image": "चेक-इन छवि में चेहरा नहीं मिला। स्पष्ट सामने की फोटो से पुनः प्रयास करें।",
+    "Face_verification_failed": "चेहरा सत्यापन विफल। चेक-इन छवि पंजीकृत प्रोफाइल से मेल नहीं खाती।",
     "Site_location_or_allowed_radius_not_configured": "साइट लोकेशन या अनुमति रेडियस कॉन्फ़िगर नहीं है।",
     "Not_in_site_location": "आप साइट लोकेशन में नहीं हैं।"
   },

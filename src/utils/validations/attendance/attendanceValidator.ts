@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { Request } from "express";
-import { objectIdValidator } from "../common/commonValidator";
+import { objectIdValidator, uploadRelativePathValidator } from "../common/commonValidator";
 
 const checkInValidator = (req: Request) =>
   z.object({
     schedulingId: objectIdValidator(req, "schedulingId"),
+    checkInImage: uploadRelativePathValidator(req, "attendance.Check_in_image_required"),
     deviceInfo: z.string().optional(),
     address: z
       .string({
