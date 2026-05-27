@@ -285,4 +285,9 @@ export const routeArray = [
       permissionName: [{ company: ["common_setting_view"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
+   {
+      routeName: "/sos",
+      permissionName: [{ company: ["sos_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   }
 ];

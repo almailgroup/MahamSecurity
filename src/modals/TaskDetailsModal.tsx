@@ -7,7 +7,7 @@ import { type FC, useState, useMemo, useEffect, useRef } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useQuery, useQueryClient } from "react-query";
 import { X } from "lucide-react";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import {
    Select,
@@ -264,118 +264,109 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
 
    return (
       <>
-         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
-            <DialogBackdrop className="fixed inset-0 bg-black/60" />
-            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-               <div className="fixed inset-0 flex justify-center items-start mt-10">
-                  <DialogPanel
-                     transition
-                     className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
-                  >
-                     <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                        <DialogTitle
-                           as="h3"
-                           className="text-lg font-semibold leading-none tracking-tight flex items-center gap-2"
-                        >
-                           {getModalTitle()}
-                        </DialogTitle>
-                        <Button
-                           onClick={close}
-                           variant={"outline"}
-                           className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                        >
-                           <X className="h-3 w-3" />
-                        </Button>
-                     </div>
-                     <div className="dialog-body">
-                        <FormikProvider value={formik}>
-                           {isViewMode ? (
-                              <div className="space-y-4 px-6 py-4">
-                                 {/* Guard and Type */}
-                                 <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                       <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
-                                          {t("task.guard")}
-                                       </label>
-                                       <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
-                                          {guardData?.find((guard: any) => guard._id === values.guardId)?.name ||
-                                             t("general_module.not_assigned")}
-                                       </div>
-                                    </div>
-                                    <div>
-                                       <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
-                                          {t("task.type")}
-                                       </label>
-                                       <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
-                                          {values.type === "1" ? t("task.daily") : t("task.weekly")}
-                                       </div>
+         <Dialog
+            open={open}
+            onOpenChange={v => {
+               if (!v) {
+                  close();
+               }
+            }}>
+
+
+            
+               <DialogContent>
+                  <DialogHeader><DialogTitle>
+                        {getModalTitle()}
+                     </DialogTitle></DialogHeader>
+                  <div className="dialog-body">
+                     <FormikProvider value={formik}>
+                        {isViewMode ? (
+                           <div className="space-y-4 px-6 py-4">
+                              {/* Guard and Type */}
+                              <div className="grid grid-cols-2 gap-4">
+                                 <div>
+                                    <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
+                                       {t("task.guard")}
+                                    </label>
+                                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
+                                       {guardData?.find((guard: any) => guard._id === values.guardId)?.name ||
+                                          t("general_module.not_assigned")}
                                     </div>
                                  </div>
-                                 {/* Start Date and End Date */}
-                                 <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                       <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
-                                          {t("task.startDate")}
-                                       </label>
-                                       <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
-                                          {values.startDate || "-"}
-                                       </div>
-                                    </div>
-                                    <div>
-                                       <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
-                                          {t("task.endDate")}
-                                       </label>
-                                       <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
-                                          {values.endDate || "-"}
-                                       </div>
+                                 <div>
+                                    <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
+                                       {t("task.type")}
+                                    </label>
+                                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
+                                       {values.type === "1" ? t("task.daily") : t("task.weekly")}
                                     </div>
                                  </div>
-                                 {/* note */}
-                                 {editData?.note && (
+                              </div>
+                              {/* Start Date and End Date */}
+                              <div className="grid grid-cols-2 gap-4">
+                                 <div>
+                                    <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
+                                       {t("task.startDate")}
+                                    </label>
+                                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
+                                       {values.startDate || "-"}
+                                    </div>
+                                 </div>
+                                 <div>
+                                    <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
+                                       {t("task.endDate")}
+                                    </label>
+                                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
+                                       {values.endDate || "-"}
+                                    </div>
+                                 </div>
+                              </div>
+                              {/* note */}
+                              {editData?.note && (
+                                 <div>
+                                    <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
+                                    {isViewMode ? (
+                                       <div className="p-2 bg-gray-50 dark:bg-gray-800 dark:text-gray-100 rounded-md border border-gray-300 dark:border-gray-600 text-sm min-h-[40px]">
+                                          {values.note || "-"}
+                                       </div>
+                                    ) : (
+                                       <>
+                                          <Input id="note" type="text" {...getFieldProps("note")} />
+                                          <ErrorMessage
+                                             name="title"
+                                             component="span"
+                                             className="pt-1 text-red-600 text-sm"
+                                          />
+                                       </>
+                                    )}
+                                 </div>
+                              )}
+                              {/* Images */}
+                              {formik.values.scheduledTaskDocuments &&
+                                 formik.values.scheduledTaskDocuments.length > 0 && (
                                     <div>
-                                       <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
-                                       {isViewMode ? (
-                                          <div className="p-2 bg-gray-50 dark:bg-gray-800 dark:text-gray-100 rounded-md border border-gray-300 dark:border-gray-600 text-sm min-h-[40px]">
-                                             {values.note || "-"}
-                                          </div>
-                                       ) : (
-                                          <>
-                                             <Input id="note" type="text" {...getFieldProps("note")} />
-                                             <ErrorMessage
-                                                name="title"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                             />
-                                          </>
-                                       )}
+                                       <label className="block text-sm font-medium mb-1">{t("task.images")}</label>
+                                       <div className="flex flex-wrap mt-2 gap-2">
+                                          {formik.values.scheduledTaskDocuments.map((file: any, idx: any) => (
+                                             <div
+                                                key={idx}
+                                                className="relative w-24 h-24 border rounded overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                                                onClick={() => handleClickImage(file.path || "/placeholder.svg")}
+                                             >
+                                                <Image
+                                                   src={file.path || "/placeholder.svg"}
+                                                   alt={`preview-${idx}`}
+                                                   className="object-cover"
+                                                   fill
+                                                />
+                                             </div>
+                                          ))}
+                                       </div>
                                     </div>
                                  )}
-                                 {/* Images */}
-                                 {formik.values.scheduledTaskDocuments &&
-                                    formik.values.scheduledTaskDocuments.length > 0 && (
-                                       <div>
-                                          <label className="block text-sm font-medium mb-1">{t("task.images")}</label>
-                                          <div className="flex flex-wrap mt-2 gap-2">
-                                             {formik.values.scheduledTaskDocuments.map((file: any, idx: any) => (
-                                                <div
-                                                   key={idx}
-                                                   className="relative w-24 h-24 border rounded overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
-                                                   onClick={() => handleClickImage(file.path || "/placeholder.svg")}
-                                                >
-                                                   <Image
-                                                      src={file.path || "/placeholder.svg"}
-                                                      alt={`preview-${idx}`}
-                                                      className="object-cover"
-                                                      fill
-                                                   />
-                                                </div>
-                                             ))}
-                                          </div>
-                                       </div>
-                                    )}
-                              </div>
-                           ) : (
-                              <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                           </div>
+                        ) : (
+                           <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
                                  {/* Guard and Type */}
                                  <div className="grid grid-cols-2 gap-4">
                                     <div>
@@ -569,49 +560,44 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        ))}
                                     </div>
                                  </div>
-                              </form>
-                           )}
-                        </FormikProvider>
-                     </div>
-                  </DialogPanel>
-               </div>
-            </div>
-         </Dialog>
-
+                              </div></form>
+                        )}
+                     </FormikProvider>
+                  </div>
+               </DialogContent>
+            </Dialog>
          {/* Image Preview Modal */}
          <Dialog
             open={imagePreviewModal}
-            as="div"
-            className="relative z-50 focus:outline-none"
-            onClose={() => {}}
-         >
-            <DialogBackdrop className="fixed inset-0 bg-black/80" />
-            <div className="fixed inset-0 z-10 flex items-center justify-center p-4">
-               <DialogPanel
-                  transition
-                  className="relative w-auto max-w-md rounded-lg bg-white dark:bg-gray-900 shadow-xl duration-300 ease-out data-[closed]:scale-95 data-[closed]:opacity-0"
-               >
-                  <div className="relative p-4">
-                     <Button
-                        onClick={handleImageModalClose}
-                        variant="outline"
-                        size="icon-md"
-                        className="absolute top-2 right-2 z-10 bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800"
-                     >
-                        <X className="h-4 w-4" />
-                     </Button>
-                     <div className="w-full max-h-[70vh] flex items-center justify-center overflow-auto rounded-md">
-                        <Image
-                           src={imagePreviewLink || "/placeholder.svg"}
-                           alt="Preview"
-                           width={400}
-                           height={300}
-                           className="object-contain max-w-full max-h-[60vh]"
-                        />
-                     </div>
+            onOpenChange={v => {
+               if (!v) {
+                  close();
+               }
+            }}>
+
+
+            <DialogContent>
+               <div className="relative p-4">
+                  <Button
+                     onClick={handleImageModalClose}
+                     variant="outline"
+                     size="icon-md"
+                     className="absolute top-2 right-2 z-10 bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800"
+                  >
+                     <X className="h-4 w-4" />
+                  </Button>
+                  <div className="w-full max-h-[70vh] flex items-center justify-center overflow-auto rounded-md">
+                     <Image
+                        src={imagePreviewLink || "/placeholder.svg"}
+                        alt="Preview"
+                        width={400}
+                        height={300}
+                        className="object-contain max-w-full max-h-[60vh]"
+                     />
                   </div>
-               </DialogPanel>
-            </div>
+               </div>
+            </DialogContent>
+
          </Dialog>
       </>
    );

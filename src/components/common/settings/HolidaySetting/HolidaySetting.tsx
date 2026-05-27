@@ -3,7 +3,7 @@ import { companyHolidaySettings, getCompanyHolidaySettings, HolidaySettingsPaylo
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
-import HolidayModal from "@/models/HolidayModal";
+import HolidayModal from "@/modals/HolidayModal";
 import { CalendarIcon, ChevronLeft, ChevronRight, Loader, Trash2, X } from "lucide-react";
 import moment from "moment-timezone";
 import { useEffect, useState } from "react";
@@ -203,10 +203,10 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                     onClick={() => handleDateClick(day)}
                     disabled={!updatePermission}
                     className={`aspect-square p-1 rounded-lg transition-all duration-200 relative group border-2 ${selected
-                            ? "bg-primary text-white border-gray-200 shadow-custom-shadow"
-                            : todayClass
-                                ? "bg-teal-500 text-white border-teal-500 shadow-md"
-                                : "bg-white dark:bg-sidebar text-gray-700 dark:text-gray-400 border-gray-200 dark:border-gray-400 hover:border-primary/30 hover:bg-primary/50 dark:hover:text-white"
+                        ? "bg-primary text-white border-gray-200 shadow-custom-shadow"
+                        : todayClass
+                            ? "bg-teal-500 text-white border-teal-500 shadow-md"
+                            : "bg-white dark:bg-sidebar text-gray-700 dark:text-gray-400 border-gray-200 dark:border-gray-400 hover:border-primary/30 hover:bg-primary/50 dark:hover:text-white"
                         }`}
                 >
                     <div className="flex flex-col items-center justify-center h-full">

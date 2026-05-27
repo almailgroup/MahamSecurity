@@ -19,7 +19,7 @@ export const initSwalForRadixDialogs = () => {
 
     const originalFire = Swal.fire.bind(Swal);
 
-    Swal.fire = (...args: Parameters<typeof Swal.fire>): Promise<SweetAlertResult> => {
+    Swal.fire = ((...args: any[]): Promise<SweetAlertResult> => {
         const options: SweetAlertOptions =
             typeof args[0] === "string"
                 ? {
@@ -38,7 +38,7 @@ export const initSwalForRadixDialogs = () => {
                 userDidOpen?.(popup);
             },
         });
-    };
+    }) as any;
 };
 
 export const fireSwal = (options: SweetAlertOptions) => {

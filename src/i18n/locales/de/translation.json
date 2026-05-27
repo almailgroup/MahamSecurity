@@ -1483,6 +1483,27 @@
     },
     "type_response": "Geben Sie eine Antwort ein...",
     "response_added": "Antwort erfolgreich hinzugefügt",
-    "you": "Du"
+    "you": "Du",
+    "alert_details": "Alarmdetails",
+    "reply": "Antworten",
+    "emergency_alert": "Notfallalarm",
+    "emergency_sos_triggered": "Notfall-SOS ausgelöst!",
+    "address": "Adresse",
+    "location_coordinates": "Standortkoordinaten",
+    "open_in_google_maps": "In Google Maps öffnen",
+    "alert_initiator": "ALARMAUSLÖSER",
+    "responses": "ANTWORTEN",
+    "no_responses_yet": "Noch keine Antworten.",
+    "failed_to_add_response": "Fehler beim Hinzufügen der Antwort"
+  },
+  "roles": {
+    "admin": "Administrator",
+    "sub_admin": "Unteradministrator",
+    "company": "Unternehmen",
+    "supervisor": "Aufsichtsperson",
+    "guard": "Mitarbeiter",
+    "patrolling": "Patrouillieren",
+    "maintenance": "Wartung",
+    "site": "Standort"
   }
 }

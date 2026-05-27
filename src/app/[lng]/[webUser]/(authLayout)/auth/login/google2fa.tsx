@@ -12,6 +12,7 @@ import { twoFaValidationSchema } from "@/validation/validations";
 import { useFormik } from "formik";
 import { Loader } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMutation } from "react-query";
@@ -25,10 +26,10 @@ import permissionProvider from "@/context/PermissionProvider";
 import Cookies from "js-cookie";
 
 type Google2faProps = {
-  values: any;
+  authPayload: any;
 };
 
-export default function Google2fa({ values }: Google2faProps) {
+export default function Google2fa({ authPayload }: Google2faProps) {
   const params = useParams() as { lng: string, webUser: string };
   const { lng, webUser } = params;
   const { t } = useTranslation(lng, "validations");
@@ -81,9 +82,12 @@ export default function Google2fa({ values }: Google2faProps) {
     enableReinitialize: true,
     initialValues: {
       otp: "",
-      email: values.email ?? "",
-      mobile: values?.mobile ?? "",
-      type: values.email ? 2 : 1,
+      email: authPayload?.email ?? "",
+      mobile: authPayload?.mobile ?? "",
+      type: authPayload?.email ? 2 : 1,
+      deviceId: authPayload?.deviceId ?? "",
+      loginUserType: authPayload?.loginUserType ?? 0,
+      pushToken: authPayload?.pushToken ?? "",
     },
     validateOnBlur: false,
     validate: createZodValidator(schema),
@@ -100,24 +104,18 @@ export default function Google2fa({ values }: Google2faProps) {
   const { handleSubmit } = formik;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card">
+    <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card rtl:flex-row-reverse">
       <div className="lg:col-span-3 xl:col-span-2 right-part">
-        <div style={{ backgroundImage: `url(${ImagePath}/auth/login-bg.webp)` }} className="bg-cover bg-center h-full px-4 sm:px-6 py-10 lg:p-10 lg:flex flex-col lg:items-start lg:justify-between">
-          <Link href={`/${lng}/${webUser}`} className="lg:hidden block mb-6">
-            <MainLogo className="h-10 text-primary dark:text-white" />
-          </Link>
-          <H2 className={"text-white !leading-normal mt-auto"}>
-            Set your Partner <br />
-            Recruitment on Auto Pilot
-          </H2>
+        <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
+          <Image src={"/assets/images/auth/auth.svg"} className="" alt="" height={680} width={680} />
         </div>
       </div>
-      <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-10 xl:p-10 lg:min-h-screen">
+      <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-14 xl:py-20 lg:min-h-screen relative">
         <div className="flex flex-col max-w-md mx-auto h-full">
           <Link href={`/${lng}/${webUser}`} className="hidden lg:block">
-            <MainLogo className="h-10 text-primary dark:text-white" />
+            <MainLogo className="h-16 text-primary dark:text-white mx-auto" />
           </Link>
-          <div className="lg:pt-16 xl:pt-20 ">
+          <div className="lg:pt-12 xl:pt-16">
             <div className="">
               <H1 variant="h2" className={"mb-5 text-primary"}>
                 Google Authenticator

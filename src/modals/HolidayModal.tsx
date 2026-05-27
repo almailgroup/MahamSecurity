@@ -6,7 +6,7 @@ import { FC, useState } from "react";
 import { toast } from "react-toastify";
 import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import moment from "moment";
 
@@ -59,11 +59,11 @@ const HolidayModal: FC<HolidayModalProps> = ({
 
    return (
       <Dialog open={open} onOpenChange={handleClose}>
-         <DialogContent className="sm:max-w-md">
+         <DialogContent>
             <DialogHeader>
-               <DialogTitle className="rtl:text-right">{t("holiday.add_holiday")}</DialogTitle>
+               <DialogTitle>{t("holiday.add_holiday")}</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
+            <div className="space-y-4 px-6 pt-4 pb-4">
                <div>
                   <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                      {t("holiday.selected_dates")}
@@ -84,15 +84,15 @@ const HolidayModal: FC<HolidayModalProps> = ({
                      className="mt-1 h-11 rounded-lg border-gray-300"
                   />
                </div>
-               <div className="flex justify-end gap-2">
-                  <Button variant="outline" onClick={handleClose}>
-                     {t("button.cancel")}
-                  </Button>
-                  <Button onClick={handleAddLeave} disabled={!leaveTitle.trim()} className="">
-                     {t("button.add_leave")}
-                  </Button>
-               </div>
             </div>
+            <DialogFooter>
+               <Button variant="outline" onClick={handleClose}>
+                  {t("button.cancel")}
+               </Button>
+               <Button onClick={handleAddLeave} disabled={!leaveTitle.trim()} className="">
+                  {t("button.add_leave")}
+               </Button>
+            </DialogFooter>
          </DialogContent>
       </Dialog>
    );

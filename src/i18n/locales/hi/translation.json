@@ -1655,6 +1655,27 @@
     },
     "type_response": "एक प्रतिक्रिया टाइप करें...",
     "response_added": "प्रतिक्रिया सफलतापूर्वक जोड़ी गई",
-    "you": "आप"
+    "you": "आप",
+    "alert_details": "अलर्ट विवरण",
+    "reply": "उत्तर",
+    "emergency_alert": "आपातकालीन अलर्ट",
+    "emergency_sos_triggered": "आपातकालीन एसओएस ट्रिगर हुआ!",
+    "address": "पता",
+    "location_coordinates": "स्थान निर्देशांक",
+    "open_in_google_maps": "Google Maps में खोलें",
+    "alert_initiator": "अलर्ट शुरू करने वाला",
+    "responses": "प्रतिक्रियाएं",
+    "no_responses_yet": "अभी तक कोई प्रतिक्रिया नहीं.",
+    "failed_to_add_response": "प्रतिक्रिया जोड़ने में विफल"
+  },
+  "roles": {
+    "admin": "व्यवस्थापक",
+    "sub_admin": "उप व्यवस्थापक",
+    "company": "कंपनी",
+    "supervisor": "पर्यवेक्षक",
+    "guard": "कर्मचारी",
+    "patrolling": "गश्त",
+    "maintenance": "रखरखाव",
+    "site": "साइट"
   }
 }

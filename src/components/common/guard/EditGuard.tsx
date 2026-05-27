@@ -322,7 +322,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
                 } else {
-                    toast.success(data.message ||"Guard updated successfully.");
+                    toast.success(data.message || "Guard updated successfully.");
                     router.push(`list`);
                     queryClient.invalidateQueries(["GuardList"]);
                 }
@@ -346,13 +346,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             if (response?.status == 2) {
                 handleApiError(response);
             }
-            return response.data;
+            return response;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
         }
     );
+    console.log(guardTypeData);
 
     useEffect(() => {
         if (!values.guardType) {
@@ -716,8 +717,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 onValueChange={(value) => setFieldValue("guardType", value)}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
-                                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                                            </SelectTrigger>
+                                                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                                                </SelectTrigger>
 
                                                 <SelectContent>
                                                     <SelectGroup>
@@ -727,19 +728,40 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                             <SelectItem value="loading">{t("common.loading")}</SelectItem>
                                                         )}
 
-                                                        {Array.isArray(guardTypeData?.data) &&
-                                                            guardTypeData.data.map((pkg: any) => (
-                                                                <SelectItem key={pkg._id} value={pkg._id}>
-                                                                    {pkg.title}
-                                                                </SelectItem>
-                                                            ))}
-
-                                                        {guardData?.guardType &&
-                                                            !guardTypeData?.data?.find((g: any) => g._id === guardData.guardType._id) && (
-                                                                <SelectItem key={guardData.guardType._id} value={guardData.guardType._id}>
-                                                                    {guardData.guardType.title}
-                                                                </SelectItem>
-                                                            )}
+                                                        {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
+                                                            (() => {
+                                                                const activeGuardTypes = guardTypeData.data.filter(
+                                                                    (pkg: any) => pkg.isActive == 1
+                                                                );
+                                                                
+                                                                return (
+                                                                    <>
+                                                                        {activeGuardTypes.length > 0 ? (
+                                                                            activeGuardTypes.map((pkg: any) => (
+                                                                                <SelectItem key={pkg._id} value={pkg._id}>
+                                                                                    {pkg.title}
+                                                                                </SelectItem>
+                                                                            ))
+                                                                        ) : (
+                                                                            !guardData?.guardType && (
+                                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                                    {t("general_module.no_data_found")}
+                                                                                </div>
+                                                                            )
+                                                                        )}
+                                                                        {guardData?.guardType && !activeGuardTypes.find((g: any) => g._id === guardData.guardType._id) && (
+                                                                            <SelectItem key={guardData.guardType._id} value={guardData.guardType._id}>
+                                                                                {guardData.guardType.title}
+                                                                            </SelectItem>
+                                                                        )}
+                                                                    </>
+                                                                );
+                                                            })()
+                                                        ) : (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("general_module.no_data_found")}
+                                                            </div>
+                                                        )}
                                                     </SelectGroup>
                                                 </SelectContent>
                                             </Select>

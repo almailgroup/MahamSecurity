@@ -12,6 +12,7 @@ import { sosHistoryList, addSosResponse } from "@/actions/sosAction";
 import { toast } from "react-toastify";
 import { MessageCircle, Send } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import SosDetailsModal from "./SosDetailsModal";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 
@@ -19,18 +20,28 @@ const formatTime = (date: Date) => {
     return moment(date).format("hh:mm A");
 };
 
-const getRoleString = (type: number) => {
+const getRoleString = (type: number, t: (key: string) => string) => {
     switch (type) {
-        case UserType.ADMIN: return "Admin";
-        case UserType.SUB_ADMIN: return "Sub Admin";
-        case UserType.COMPANY: return "Company";
-        case UserType.SUPERVISOR: return "Supervisor";
-        case UserType.GUARD: return "Employee";
-        case UserType.PATROLLING: return "Patrolling";
-        case UserType.MAINTENANCE: return "Maintenance";
-        case UserType.SITES: return "Site";
+        case UserType.ADMIN: return t("roles.admin");
+        case UserType.SUB_ADMIN: return t("roles.sub_admin");
+        case UserType.COMPANY: return t("roles.company");
+        case UserType.SUPERVISOR: return t("roles.supervisor");
+        case UserType.GUARD: return t("roles.guard");
+        case UserType.PATROLLING: return t("roles.patrolling");
+        case UserType.MAINTENANCE: return t("roles.maintenance");
+        case UserType.SITES: return t("roles.site");
         default: return "";
     }
+};
+
+const getUserDisplayRole = (user: any, t: (key: string) => string) => {
+    if (user?.roleName) {
+        return user.roleName;
+    }
+    if (user?.userType === UserType.GUARD && user?.guardTypeTitle) {
+        return user.guardTypeTitle;
+    }
+    return getRoleString(user?.userType, t);
 };
 
 const SosList = ({ t }: { t: (key: string) => string }) => {
@@ -43,6 +54,7 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
     const [sosAllData, setSosAllData] = useState<any[]>([]);
     const [replyText, setReplyText] = useState<Record<string, string>>({});
     const [isSubmitting, setIsSubmitting] = useState<Record<string, boolean>>({});
+    const [selectedSosId, setSelectedSosId] = useState<string | null>(null);
     const queryClient = useQueryClient();
 
     const { data: sosAlerts, isFetching: isSosLoading } = useQuery(
@@ -102,7 +114,7 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
             if (response.status === 2) {
                 handleApiError(response);
             } else {
-                toast.success(t("sos.response_added") || "Response added successfully");
+                toast.success(t("sos.response_added"));
                 setReplyText(prev => ({ ...prev, [sosId]: "" }));
                 queryClient.invalidateQueries("sos-history-list");
 
@@ -114,7 +126,7 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                             responses: [...(s.responses || []), {
                                 message: text,
                                 createdAt: new Date(),
-                                user: { name: t("sos.you") || "You" } // Simple optimistic placeholder
+                                user: { name: t("sos.you") } // Simple optimistic placeholder
                             }]
                         };
                     }
@@ -123,7 +135,7 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
             }
         } catch (error) {
             console.error(error);
-            toast.error("Failed to add response");
+            toast.error(t("sos.failed_to_add_response"));
         } finally {
             setIsSubmitting(prev => ({ ...prev, [sosId]: false }));
         }
@@ -148,7 +160,8 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                                     {alerts.map((sos: any, index: number) => (
                                         <Card
                                             key={index}
-                                            className="bg-red-500/10 border-red-500/20 dark:border-red-500/20 p-3"
+                                            className="bg-red-500/10 border-red-500/20 dark:border-red-500/20 p-3 cursor-pointer hover:bg-red-500/20 transition-colors"
+                                            onClick={() => setSelectedSosId(sos._id)}
                                         >
                                             <CardContent className="p-0 xl:p-0">
                                                 <div className="flex items-start justify-between gap-4 w-full">
@@ -166,22 +179,22 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                                                         <div className="flex flex-col gap-1.5 flex-1 min-w-0">
                                                             <p className="font-semibold text-lg flex items-center gap-2 text-red-600 truncate">
                                                                 {adminData?._id === sos?.sender?._id ? (
-                                                                    `${sos?.sender?.name} (${t("sos.you") || "You"})`
+                                                                    `${sos?.sender?.name} (${t("sos.you")})`
                                                                 ) : (
-                                                                    `${sos?.sender?.name} ${sos?.sender?.userType ? `(${getRoleString(sos.sender.userType)})` : ""}`
+                                                                    `${sos?.sender?.name} ${sos?.sender?.userType ? `(${getUserDisplayRole(sos.sender, t)})` : ""}`
                                                                 )}
                                                             </p>
                                                             <p className="line-clamp-2 text-secondary/90 dark:text-white/90 break-words">
-                                                                {sos?.message || "Emergency SOS triggered!"}
+                                                                {sos?.message || t("sos.emergency_sos_triggered")}
                                                             </p>
                                                             {sos?.address?.fullAddress && (
                                                                 <p className="text-sm font-medium mt-1 break-words">
-                                                                    <span className="font-semibold">Address:</span> {sos.address.fullAddress}
+                                                                    <span className="font-semibold">{t("sos.address")}:</span> {sos.address.fullAddress}
                                                                 </p>
                                                             )}
                                                             {sos?.location?.coordinates && sos.location.coordinates.length === 2 && (
                                                                 <p className="text-xs font-medium text-red-500/80">
-                                                                    Location Coordinates: [{sos.location.coordinates[1]}, {sos.location.coordinates[0]}]
+                                                                    {t("sos.location_coordinates")}: [{sos.location.coordinates[1]}, {sos.location.coordinates[0]}]
                                                                 </p>
                                                             )}
                                                             <p className="text-sm flex items-center gap-2 mt-1">
@@ -195,72 +208,6 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                                                     </div>
                                                 </div>
 
-                                                {/* Responses Section */}
-                                                <div className="mt-4 border-t border-red-500/20 pt-4">
-                                                    {sos?.responses && sos.responses.length > 0 && (
-                                                        <div className="space-y-3 mb-4 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
-                                                            {[...sos.responses].sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((reply: any, rIdx: number) => (
-                                                                <div key={rIdx} className="flex items-start gap-3 bg-background/50 dark:bg-background/20 p-2.5 rounded-md">
-                                                                    <Avatar className="w-8 h-8 shrink-0">
-                                                                        {reply.user?.profileImage && (
-                                                                            <AvatarImage
-                                                                                src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${reply.user.profileImage}`}
-                                                                                alt={`${reply.user.name}`}
-                                                                            />
-                                                                        )}
-                                                                        <AvatarFallback className="text-xs bg-secondary/10">
-                                                                            {reply.user?.name?.charAt(0).toUpperCase()}
-                                                                        </AvatarFallback>
-                                                                    </Avatar>
-                                                                    <div className="flex-1 min-w-0">
-                                                                        <div className="flex items-baseline justify-between gap-2">
-                                                                            <p className="text-sm font-semibold truncate">
-                                                                                {adminData?._id === reply.user?._id ? (
-                                                                                    `${reply.user?.name} (${t("sos.you") || "You"})`
-                                                                                ) : (
-                                                                                    `${reply.user?.name} ${reply.user?.userType ? `(${getRoleString(reply.user.userType)})` : ""}`
-                                                                                )}
-                                                                            </p>
-                                                                            <p className="text-xs text-muted-foreground whitespace-nowrap">
-                                                                                {moment(reply.createdAt).fromNow()}
-                                                                            </p>
-                                                                        </div>
-                                                                        <p className="text-sm mt-0.5 text-secondary/90 dark:text-white/90 break-words">
-                                                                            {reply.message}
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    )}
-
-                                                    {/* Response Input */}
-                                                    <div className="flex items-center gap-2">
-                                                        <Input
-                                                            placeholder={t("sos.type_response") || "Type a response..."}
-                                                            value={replyText[sos._id] || ""}
-                                                            onChange={(e) => handleReplyChange(sos._id, e.target.value)}
-                                                            className="w-full h-11 bg-background/50"
-                                                            groupClassName="flex-1 w-full"
-                                                            maxLength={255}
-                                                            onKeyDown={(e) => {
-                                                                if (e.key === 'Enter' && replyText[sos._id]?.trim().length >= 2) handleReplySubmit(sos._id);
-                                                            }}
-                                                        />
-                                                        <Button
-                                                            size="sm"
-                                                            onClick={() => handleReplySubmit(sos._id)}
-                                                            disabled={!replyText[sos._id]?.trim() || replyText[sos._id].trim().length < 2 || isSubmitting[sos._id]}
-                                                            className="h-11 px-4 shrink-0"
-                                                        >
-                                                            {isSubmitting[sos._id] ? (
-                                                                <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
-                                                            ) : (
-                                                                <Send className="w-4 h-4" />
-                                                            )}
-                                                        </Button>
-                                                    </div>
-                                                </div>
                                             </CardContent>
                                         </Card>
                                     ))}
@@ -286,6 +233,12 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
                     )
                 )}
             </Card>
+
+            <SosDetailsModal
+                sosId={selectedSosId}
+                isOpen={!!selectedSosId}
+                onClose={() => setSelectedSosId(null)}
+            />
         </>
     );
 };

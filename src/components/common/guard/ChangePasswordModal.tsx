@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeOff, Loader, X } from "lucide-react";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
     changePasswordGuardSite,
     getProfile,
@@ -166,7 +166,7 @@ const ChangePasswordModal = ({
         .regex(
             /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/,
             t("validation.password_complexity") ||
-                "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
+            "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
         );
 
     const validateForm = () => {
@@ -223,9 +223,9 @@ const ChangePasswordModal = ({
                 const successMessage =
                     userType === "guard"
                         ? t("guard_module.password_reset_success") ||
-                          `Password for ${userName} has been reset successfully`
+                        `Password for ${userName} has been reset successfully`
                         : userType === "site"
-                          ? t("site.password_reset_success") ||
+                            ? t("site.password_reset_success") ||
                             `Password for ${userName} has been reset successfully`
                           : userType === "supervisor"
                             ? t("supervisor.password_reset_success") ||
@@ -252,52 +252,50 @@ const ChangePasswordModal = ({
         step === "2fa-required"
             ? t(`${i18nPrefix}.2fa_required`) || t("guard_module.2fa_required") || "Two-Factor Authentication Required"
             : step === "2fa-check"
-              ? t(`${i18nPrefix}.verify_2fa`) || t("guard_module.verify_2fa") || "Verify Two-Factor Authentication"
-              : t(`${i18nPrefix}.change_password`) || t("guard_module.change_password") || "Change Password";
+                ? t(`${i18nPrefix}.verify_2fa`) || t("guard_module.verify_2fa") || "Verify Two-Factor Authentication"
+                : t(`${i18nPrefix}.change_password`) || t("guard_module.change_password") || "Change Password";
 
     const renderFooter = (primary: React.ReactNode, showCancel = true) => (
-        <div className="border-t border-border pt-4 space-y-2">
-            {primary}
-            {showCancel && (
-                <Button type="button" variant="outline" className="w-full" onClick={handleClose} disabled={isLoading}>
-                    {t("common.cancel") || "Cancel"}
-                </Button>
-            )}
+        <div className="px-6 pb-6 mt-0">
+            <div className="border-t border-border pt-4 flex w-full gap-3">
+                {showCancel && (
+                    <div className="flex-1">
+                        <Button type="button" variant="outline" className="w-full h-11 rounded-xl font-semibold text-[15px]" onClick={handleClose} disabled={isLoading}>
+                            {t("common.cancel") || "Cancel"}
+                        </Button>
+                    </div>
+                )}
+                <div className="flex-1">
+                    {primary}
+                </div>
+            </div>
         </div>
     );
 
     return (
-        <Dialog open={isOpen} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
-            <DialogBackdrop className="fixed inset-0 bg-black/60" />
-            <div className="fixed inset-0 z-10 w-screen h-screen overflow-y-auto">
-                <div className="flex min-h-full justify-center items-center px-4">
-                    <DialogPanel
-                        transition
-                        className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
-                    >
-                        <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative rtl:text-right">
-                            <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
-                                {modalTitle}
-                            </DialogTitle>
-                            <Button
-                                type="button"
-                                onClick={handleClose}
-                                variant="outline"
-                                className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                            >
-                                <X className="h-3 w-3" />
-                            </Button>
-                        </div>
+        <Dialog
+            open={isOpen}
+            onOpenChange={v => {
+                if (!v) {
+                    handleClose();
+                }
+            }}>
+            <div className="flex min-h-full justify-center items-center px-4">
+                <DialogContent className="border-none !outline-none focus:outline-none focus-visible:outline-none">
+                    <DialogHeader>
+                        <DialogTitle>{modalTitle}</DialogTitle>
+                    </DialogHeader>
 
-                        <div className="dialog-body">
-                            {step === "loading" || isCheckingStatus ? (
-                                <div className="flex justify-center py-10">
-                                    <Loading2 />
-                                </div>
-                            ) : null}
+                    <div className="dialog-body">
+                        {step === "loading" || isCheckingStatus ? (
+                            <div className="flex justify-center py-10">
+                                <Loading2 />
+                            </div>
+                        ) : null}
 
-                            {step === "2fa-required" && !isCheckingStatus && (
-                                <div className="space-y-4 px-6 py-4">
+                        {step === "2fa-required" && !isCheckingStatus && (
+                            <div className="flex flex-col h-full">
+                                <div className="space-y-4 px-6 py-4 flex-1">
                                     <p className="text-sm text-muted-foreground">
                                         {t(`${i18nPrefix}.2fa_required_message`) ||
                                             t("guard_module.2fa_required_message") ||
@@ -308,17 +306,19 @@ const ChangePasswordModal = ({
                                             t("guard_module.2fa_required_description") ||
                                             "To protect your account and your employees, you must enable two-factor authentication before you can reset passwords."}
                                     </p>
-                                    {renderFooter(
-                                        <Button type="button" className="w-full" onClick={handleEnable2FA}>
-                                            {t(`${i18nPrefix}.enable_2fa`) || t("guard_module.enable_2fa") || "Enable 2FA"}
-                                        </Button>
-                                    )}
                                 </div>
-                            )}
+                                {renderFooter(
+                                    <Button type="button" className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm" onClick={handleEnable2FA}>
+                                        {t(`${i18nPrefix}.enable_2fa`) || t("guard_module.enable_2fa") || "Enable 2FA"}
+                                    </Button>
+                                )}
+                            </div>
+                        )}
 
-                            {step === "2fa-check" && !isCheckingStatus && (
-                                <FormikProvider value={formik}>
-                                    <form onSubmit={formik.handleSubmit} className="space-y-4 px-6 py-4">
+                        {step === "2fa-check" && !isCheckingStatus && (
+                            <FormikProvider value={formik}>
+                                <form onSubmit={formik.handleSubmit} className="flex flex-col h-full">
+                                    <div className="space-y-4 px-6 py-4 flex-1">
                                         <div>
                                             <label className="block text-sm font-medium mb-1">
                                                 {t(`${i18nPrefix}.enter_2fa_code`) ||
@@ -335,25 +335,27 @@ const ChangePasswordModal = ({
                                                 />
                                             </div>
                                         </div>
-                                        {renderFooter(
-                                            <Button
-                                                type="submit"
-                                                className="w-full"
-                                                disabled={isLoading || formik.values.otp.length !== 6}
-                                            >
-                                                {isLoading ? (
-                                                    <Loader className="w-4 h-4 animate-spin" />
-                                                ) : (
-                                                    t("common.verify") || "Verify & Continue"
-                                                )}
-                                            </Button>
-                                        )}
-                                    </form>
-                                </FormikProvider>
-                            )}
+                                    </div>
+                                    {renderFooter(
+                                        <Button
+                                            type="submit"
+                                            className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm"
+                                            disabled={isLoading || formik.values.otp.length !== 6}
+                                        >
+                                            {isLoading ? (
+                                                <Loader className="w-4 h-4 animate-spin" />
+                                            ) : (
+                                                t("common.verify") || "Verify & Continue"
+                                            )}
+                                        </Button>
+                                    )}
+                                </form>
+                            </FormikProvider>
+                        )}
 
-                            {step === "password" && !isCheckingStatus && (
-                                <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                        {step === "password" && !isCheckingStatus && (
+                            <form onSubmit={handleSubmit} className="flex flex-col h-full">
+                                <div className="space-y-4 px-6 py-4 flex-1">
                                     <p className="text-sm text-muted-foreground">
                                         {t(`${i18nPrefix}.change_password_for`) ||
                                             t("guard_module.change_password_for") ||
@@ -441,23 +443,22 @@ const ChangePasswordModal = ({
                                             <span className="pt-1 text-red-600 text-sm">{errors.confirmPassword}</span>
                                         )}
                                     </div>
-
-                                    {renderFooter(
-                                        <Button type="submit" className="w-full" disabled={isLoading}>
-                                            {isLoading ? (
-                                                <Loader className="w-4 h-4 animate-spin" />
-                                            ) : (
-                                                t(`${i18nPrefix}.reset_password`) ||
-                                                t("guard_module.reset_password") ||
-                                                "Reset Password"
-                                            )}
-                                        </Button>
-                                    )}
-                                </form>
-                            )}
-                        </div>
-                    </DialogPanel>
-                </div>
+                                </div>
+                                {renderFooter(
+                                    <Button type="submit" className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm" disabled={isLoading}>
+                                        {isLoading ? (
+                                            <Loader className="w-4 h-4 animate-spin" />
+                                        ) : (
+                                            t(`${i18nPrefix}.reset_password`) ||
+                                            t("guard_module.reset_password") ||
+                                            "Reset Password"
+                                        )}
+                                    </Button>
+                                )}
+                            </form>
+                        )}
+                    </div>
+                </DialogContent>
             </div>
         </Dialog>
     );

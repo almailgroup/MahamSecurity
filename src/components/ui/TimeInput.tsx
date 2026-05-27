@@ -240,30 +240,28 @@ const TimeInput: FC<{
                dir={isRTL ? "rtl" : "ltr"}
             />
             <div
-               className={`absolute ${
-                  isRTL ? "start-3" : "end-3"
-               } top-1/2 transform -translate-y-1/2 flex items-center gap-1`}
+               className={`absolute ${isRTL ? "start-3" : "end-3"
+                  } top-1/2 transform -translate-y-1/2 flex items-center gap-1`}
             >
                {value && (
                   <X
                      className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-red-500 transition-colors"
                      onClick={handleClearTime}
-                     // title="Clear time"
+                  // title="Clear time"
                   />
                )}
                <Clock
                   className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
                   onClick={handleClockClick}
-                  // title="Select time"
+               // title="Select time"
                />
             </div>
 
             {showTimePicker && (
                <div
                   ref={timePickerRef}
-                  className={`absolute left-0 z-50 bg-gray-200 dark:bg-gray-800 rounded-lg shadow-custom-shadow overflow-hidden w-full ${
-                     openAbove ? "bottom-full mb-1" : "top-full mt-1"
-                  }`}
+                  className={`absolute left-0 z-50 bg-gray-200 dark:bg-gray-800 rounded-lg shadow-custom-shadow overflow-hidden w-full ${openAbove ? "bottom-full mb-1" : "top-full mt-1"
+                     }`}
                >
                   {/* Header */}
                   <div className="px-4 py-3 border-b border-gray-700">
@@ -284,11 +282,10 @@ const TimeInput: FC<{
                         {hours.map((hour) => (
                            <div
                               key={hour.value}
-                              className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${
-                                 selectedHour === hour.value
+                              className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedHour === hour.value
                                     ? "bg-primary/80 text-white"
                                     : "hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300"
-                              }`}
+                                 }`}
                               onClick={() => setSelectedHour(hour.value)}
                            >
                               {hour.display}
@@ -301,11 +298,10 @@ const TimeInput: FC<{
                         {minutes.map((minute) => (
                            <div
                               key={minute.value}
-                              className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${
-                                 selectedMinute === minute.value
+                              className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedMinute === minute.value
                                     ? "bg-primary/80 text-white"
                                     : "hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300"
-                              }`}
+                                 }`}
                               onClick={() => setSelectedMinute(minute.value)}
                            >
                               {minute.display}
@@ -318,11 +314,10 @@ const TimeInput: FC<{
                         {periods.map((period) => (
                            <div
                               key={period.value}
-                              className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${
-                                 selectedPeriod === period.value
+                              className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${selectedPeriod === period.value
                                     ? "bg-primary/80 text-white"
                                     : "hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300"
-                              }`}
+                                 }`}
                               onClick={() => setSelectedPeriod(period.value)}
                            >
                               {period.display}
@@ -333,9 +328,8 @@ const TimeInput: FC<{
 
                   {/* Footer Buttons */}
                   <div
-                     className={`flex ${
-                        isRTL ? "flex-row-reverse" : ""
-                     } justify-between p-3 bg-gray-300 dark:bg-gray-800 border-t border-gray-700`}
+                     className={`flex ${isRTL ? "flex-row-reverse" : ""
+                        } justify-between p-3 bg-gray-300 dark:bg-gray-800 border-t border-gray-700`}
                   >
                      <button
                         onClick={handleClearTime}
