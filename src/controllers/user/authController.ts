@@ -112,6 +112,11 @@ async function loginUser(req: Request, res: Response) {
     // check compnay package
     await checkCompanyPackageWithoutAuth(user);
 
+    // If Google 2FA is enabled, return response with 2FA status
+    if (user.google2faStatus === 1) {
+      return await prepareSuccessResponse(200, req, res, "2fa_enable");
+    }
+
     // Generate access and refresh tokens
     const accessToken = generateJwtAccessToken(
       { id: user._id, userType: user.userType, deviceId },
@@ -122,11 +127,6 @@ async function loginUser(req: Request, res: Response) {
       { id: user._id, userType: user.userType, deviceId },
       true
     );
-
-    // If Google 2FA is enabled, return response with 2FA status
-    if (user.google2faStatus === 1) {
-      return await prepareSuccessResponse(200, req, res, "2fa_enable");
-    }
 
     // Store tokens in Redis
     await redisClient.lpush(
@@ -309,24 +309,48 @@ async function google2faVerify(req: Request, res: Response) {
 // Google2fa login
 async function google2faCheckLoginTime(req: Request, res: Response) {
   try {
-    const { type, email, mobile, otp } = <google2faCheckPayload>req.body;
+    const { type, email, mobile, otp, pushToken, deviceId, loginUserType } = <google2faCheckPayload>req.body;
 
-    const filter: any = { isActive: 1, isDeleted: 0 };
+    const filter: any = { isDeleted: 0 };
     if (type === 1 && mobile) filter.mobile = mobile;
     else if (type === 2 && email) filter.email = email;
 
     const user = await User.findOne(filter).select(
-      "_id password name email mobile profileImage userType google2faStatus google2faSecret companyId"
+      "_id password name email mobile profileImage userType google2faStatus google2faSecret companyId roleId isActive"
     );
     if (isEmpty(user)) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
 
-    // check compnay package
-    await checkCompanyPackageWithoutAuth(user);
-
     const ipAdd = req.ip.split(":").pop();
-    const userAgent = req.get("User-Agent");
+    const userAgent = req.get("User-Agent") || "";
     const result = detector.detect(userAgent);
     const browserName = `${result.os.name} ${result.client.type} ${result.client.name}`;
+    const isReactNative = userAgent.includes("okhttp") || userAgent.includes("ReactNative");
+    const isFlutter = userAgent.includes("Dart");
+    const isBrowser =
+      userAgent.includes("Mozilla") || userAgent.includes("Chrome") || userAgent.includes("Safari");
+
+    // Check login type
+    checkLoginUserType(user, loginUserType);
+
+    if ([UserType.GUARD].includes(user.userType) && isBrowser) {
+      return throwError("user.user_not_login_web", StatusCodes.FORBIDDEN);
+    }
+    if (
+      [UserType.ADMIN, UserType.SUB_ADMIN, UserType.SITES].includes(user.userType) &&
+      (isReactNative || isFlutter)
+    ) {
+      return throwError("user.user_not_login_app", StatusCodes.FORBIDDEN);
+    }
+
+    if (user.isActive !== 1) return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
+
+    if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(user.userType)) {
+      const role = await Role.findOne({ _id: user.roleId, isDeleted: 0 });
+      if (role?.status == 2) return throwError("role.role_inactive", StatusCodes.NOT_FOUND);
+    }
+
+    // check compnay package
+    await checkCompanyPackageWithoutAuth(user);
 
     // Verify OTP with time window tolerance
     const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp, 2); // Allow 2 time windows (±60 seconds)
@@ -345,6 +369,11 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         `Successful sign in from IP "${ipAdd}" and device is "${browserName}"`
       );
 
+      if (pushToken && deviceId) {
+        await PushToken.create({ userId: user._id, deviceId, pushToken });
+        await createAndSubscribeNotification(user._id, pushToken, deviceId);
+      }
+
       const attendanceTimezone =
         user.userType === UserType.COMPANY ? await getCompanyAttendanceTimezone(String(user._id)) : undefined;
 
@@ -355,6 +384,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         mobile: user.mobile,
         profileImage: user.profileImage,
         userType: user.userType,
+        google2faStatus: user.google2faStatus,
         ...(attendanceTimezone ? { attendanceTimezone } : {}),
       };
 
