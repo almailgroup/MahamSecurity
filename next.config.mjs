@@ -2,6 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  productionSourceMaps: false,
   images: {
     unoptimized: true,
     domains: [
