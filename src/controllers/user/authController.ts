@@ -785,6 +785,23 @@ async function resetUserPassword(req: Request, res: Response) {
       targetUser.companyId
     );
 
+    // Additional validation for SITES: Ensure the guard is assigned to their site
+    if (loggedInUserRecord.userType === UserType.SITES && targetUser.userType === UserType.GUARD) {
+      const { Scheduling } = await import("../../models/schedulingModel");
+      
+      // Check if the guard is scheduled to this site
+      const guardScheduling = await Scheduling.findOne({
+        siteId: loggedInUserRecord._id,
+        guardId: targetUser._id,
+        isDeleted: 0,
+        isCancel: 1, // 1 = Not cancelled
+      });
+
+      if (!guardScheduling) {
+        return throwError("auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
+      }
+    }
+
     // Check company package (skip for SUB_ADMIN as they don't have company)
     if (targetUser.userType !== UserType.SUB_ADMIN) {
       await checkCompanyPackageWithoutAuth(targetUser);

@@ -550,9 +550,12 @@ export function getUserTypeInfo(userType: UserType): {
  * - ADMIN can reset: [SUB_ADMIN]
  * - COMPANY can reset: [GUARD, SITES, SUPERVISOR] (in their company)
  * - SUPERVISOR can reset: [GUARD, SITES, SUPERVISOR] (in same company)
- * - SITES can reset: [GUARD] (in same company)
+ * - SITES can reset: [GUARD] (only guards assigned to their site)
+ * 
+ * Note: For SITES resetting GUARD passwords, additional validation is required
+ * to check if the guard is actually assigned to that site via Scheduling.
  */
-export function   validatePasswordResetAuthorization(
+export function validatePasswordResetAuthorization(
   loggedInUserType: UserType,
   targetUserType: UserType,
   loggedInUserId: string | Types.ObjectId | ObjectId,
