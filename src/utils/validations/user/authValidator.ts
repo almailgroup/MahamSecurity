@@ -304,7 +304,7 @@ const forgetPasswordGuardValidator = (req: Request) =>
       }
     });
 
-const changePasswordGuardSiteValidator = (req: Request) =>
+const resetUserPasswordValidator = (req: Request) =>
   z
     .object({
       userId: z.string({
@@ -345,5 +345,5 @@ export default {
   resetPasswordValidator,
   changePasswordValidator,
   pushtokenValidator,
-  changePasswordGuardSiteValidator,
+  resetUserPasswordValidator,
 };

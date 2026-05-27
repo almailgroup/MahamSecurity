@@ -90,11 +90,11 @@ const authRoutesArray: RouteProps[] = [
   },
   {
     method: "post",
-    path: "/change-password-guard-site",
-    handler: authController.changePasswordGuardSite,
-    validation: validation("changePasswordGuardSiteValidator"),
+    path: "/reset-user-password",
+    handler: authController.resetUserPassword,
+    validation: validation("resetUserPasswordValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+      JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
       checkUserPermissionMiddleware({ 
         [UserType.SUPERVISOR]: ["company_changes_password"],
         [UserType.SUB_ADMIN]: ["admin_changes_password"]

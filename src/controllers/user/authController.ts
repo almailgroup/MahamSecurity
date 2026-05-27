@@ -32,7 +32,7 @@ import {
 } from "../../utils/helper/notificationHelper";
 import { generateOtpToken, resendOTP, verifyOtpByType } from "../../utils/helper/otpHelper";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
-import { createUserActivity, findUser, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
+import { createUserActivity, findUser, getCompanyAttendanceTimezone, getUserTypeInfo, validatePasswordResetAuthorization } from "../../utils/helper/userHelper";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { throwError } from "../../utils/handler/errorHandler";
 import { verify } from "jsonwebtoken";
@@ -191,7 +191,7 @@ async function generateGoogle2fa(req: Request, res: Response) {
 
     // Generate 2FA secret and QR code with custom issuer and account name
     const userIdentifier = user.email || user.mobile || "User";
-    const secret = speakeasy.generateSecret({ 
+    const secret = speakeasy.generateSecret({
       length: 20,
       name: `MAHAM:${userIdentifier}`
     });
@@ -282,6 +282,11 @@ async function google2faVerify(req: Request, res: Response) {
     // Check if 2FA is enabled
     if (user.google2faStatus !== 1) {
       return throwError("auth.2fa_not_enabled", StatusCodes.BAD_REQUEST);
+    }
+
+    // Check if 2FA secret exists
+    if (!user.google2faSecret) {
+      return throwError("auth.2fa_secret_not_found", StatusCodes.BAD_REQUEST);
     }
 
     // Verify the OTP with time window tolerance
@@ -731,8 +736,8 @@ async function logOut(req: Request, res: Response) {
   }
 }
 
-// Combined forget password for guard, site, supervisor, and sub-admin (Company/Supervisor/Admin only)
-async function changePasswordGuardSite(req: Request, res: Response) {
+// Combined forget password for guard, site, supervisor, and sub-admin (Company/Supervisor/Admin/Sites only)
+async function resetUserPassword(req: Request, res: Response) {
   try {
     const { userId, newPassword } = req.body;
     const loggedInUser = req.user;
@@ -743,12 +748,8 @@ async function changePasswordGuardSite(req: Request, res: Response) {
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
     }
 
-    if (!userId) {
-      return throwError("validation.user_id_required", StatusCodes.BAD_REQUEST);
-    }
-
-    // Verify logged-in user is Admin, Company, or Supervisor
-    if (![UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUserRecord.userType)) {
+    // Verify logged-in user is Admin, Company, Supervisor, or Sites
+    if (![UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(loggedInUserRecord.userType)) {
       return throwError("auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
 
@@ -756,6 +757,9 @@ async function changePasswordGuardSite(req: Request, res: Response) {
     if (loggedInUserRecord.google2faStatus !== 1) {
       return throwError("auth.2fa_required_for_password_reset", StatusCodes.FORBIDDEN);
     }
+
+    // Note: The actual 2FA secret validation happens in the /google-2fa-verify endpoint
+    // which is called before this endpoint in the frontend flow
 
     // Find the target user and determine their role
     const targetUser = await User.findOne({
@@ -767,46 +771,19 @@ async function changePasswordGuardSite(req: Request, res: Response) {
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
     }
 
-    // Determine user type label based on the target user's role
-    const userTypeLabel = 
-      targetUser.userType === UserType.GUARD ? "guard" : 
-      targetUser.userType === UserType.SITES ? "site" : 
-      targetUser.userType === UserType.SUPERVISOR ? "supervisor" :
-      targetUser.userType === UserType.SUB_ADMIN ? "subadmin" : "user";
-
-    // Validate that the target user is a valid type for password reset
-    if (![UserType.GUARD, UserType.SITES, UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(targetUser.userType)) {
-      return throwError("auth.invalid_user_type_for_password_reset", StatusCodes.BAD_REQUEST);
-    }
-
-    // Authorization checks based on logged-in user type
-    if (loggedInUserRecord.userType === UserType.ADMIN) {
-      // Admin can only reset password for SUB_ADMIN users
-      if (targetUser.userType !== UserType.SUB_ADMIN) {
-        return throwError("auth.admin_can_only_reset_subadmin_password", StatusCodes.FORBIDDEN);
-      }
-    } else if (loggedInUserRecord.userType === UserType.COMPANY) {
-      // Company can reset password for guards/sites/supervisors in their company
-      if (targetUser.userType === UserType.SUB_ADMIN) {
-        return throwError("auth.company_cannot_reset_subadmin_password", StatusCodes.FORBIDDEN);
-      }
-      if (String(targetUser.companyId) !== String(loggedInUserRecord._id)) {
-        return throwError("auth.user_not_in_company", StatusCodes.FORBIDDEN);
-      }
-    } else if (loggedInUserRecord.userType === UserType.SUPERVISOR) {
-      // Supervisor can reset password for guards/sites/supervisors in the same company
-      if (targetUser.userType === UserType.SUB_ADMIN) {
-        return throwError("auth.supervisor_cannot_reset_subadmin_password", StatusCodes.FORBIDDEN);
-      }
-      if (String(targetUser.companyId) !== String(loggedInUserRecord.companyId)) {
-        return throwError("auth.user_not_in_company", StatusCodes.FORBIDDEN);
-      }
-    }
-
     // Check if target user is active
     if (targetUser.isActive !== 1) {
       return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
     }
+
+    // Validate authorization using positive inclusion logic
+    validatePasswordResetAuthorization(
+      loggedInUserRecord.userType,
+      targetUser.userType,
+      loggedInUserRecord._id,
+      loggedInUserRecord.companyId,
+      targetUser.companyId
+    );
 
     // Check company package (skip for SUB_ADMIN as they don't have company)
     if (targetUser.userType !== UserType.SUB_ADMIN) {
@@ -821,38 +798,23 @@ async function changePasswordGuardSite(req: Request, res: Response) {
     await emitForceLogout(targetUser._id.toString(), "Your password has been reset by admin");
     await invalidateAllUserTokens(targetUser._id.toString());
 
+    // Get user type information from helper
+    const userTypeInfo = getUserTypeInfo(targetUser.userType);
+
     // Create activity log
-    const activityLabel =
-      userTypeLabel === "guard" ? "Guard" : 
-      userTypeLabel === "site" ? "Site" : 
-      userTypeLabel === "supervisor" ? "Supervisor" :
-      "Sub-Admin";
     await createUserActivity(
       loggedInUserRecord._id,
-      `${activityLabel} password reset`,
-      `Password reset for ${userTypeLabel} "${targetUser.name}" (${targetUser.email || targetUser.mobile})`
+      `${userTypeInfo.activityLabel} password reset`,
+      `Password reset for ${userTypeInfo.label.toLowerCase()} "${targetUser.name}" (${targetUser.email || targetUser.mobile})`
     );
-
-    // Determine success message key based on user type
-    const successKey = 
-      targetUser.userType === UserType.GUARD ? "auth.guard_password_reset_success" :
-      targetUser.userType === UserType.SITES ? "auth.site_password_reset_success" :
-      targetUser.userType === UserType.SUPERVISOR ? "auth.supervisor_password_reset_success" :
-      "auth.subadmin_password_reset_success";
-    
-    const nameKey = 
-      targetUser.userType === UserType.GUARD ? "guardName" :
-      targetUser.userType === UserType.SITES ? "siteName" :
-      targetUser.userType === UserType.SUPERVISOR ? "supervisorName" :
-      "subadminName";
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
-      successKey,
+      userTypeInfo.successKey,
       null,
-      { [nameKey]: targetUser.name }
+      { [userTypeInfo.nameKey]: targetUser.name }
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -878,5 +840,5 @@ export default {
   changePassword,
   refreshToken,
   logOut,
-  changePasswordGuardSite,
+  resetUserPassword,
 };

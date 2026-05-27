@@ -937,11 +937,13 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
     const attendances = result[0]?.data || [];
     const total = result[0]?.total[0]?.count || 0;
 
+    console.log("respnse : ",  attendances)
     return preparePaginationResponse(StatusCodes.OK, req, res, attendances, {
       total,
       page: page || 1,
       limit: limit || total,
     });
+
   } catch (error: any) {
     console.error("Get guard daily attendance error:", error);
     return prepareErrorResponse(

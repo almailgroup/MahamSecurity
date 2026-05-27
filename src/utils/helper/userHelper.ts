@@ -491,3 +491,98 @@ export const checkGuardActiveSchedules = async (guardId: string) => {
 export const inactiveShifting = async (siteId: string) => {
   await Shifting.updateMany({ siteId: new mongoose.Types.ObjectId(siteId) }, { $set: { isActive: 2 } });
 };
+
+/**
+ * Get user type information for password reset operations
+ * Returns labels, activity labels, success keys, and name keys for different user types
+ */
+export function getUserTypeInfo(userType: UserType): {
+  label: string;
+  activityLabel: string;
+  successKey: string;
+  nameKey: string;
+} {
+  const userTypeMap: Record<
+    number,
+    { label: string; activityLabel: string; successKey: string; nameKey: string }
+  > = {
+    [UserType.GUARD]: {
+      label: "Guard",
+      activityLabel: "Guard",
+      successKey: "auth.guard_password_reset_success",
+      nameKey: "guardName",
+    },
+    [UserType.SITES]: {
+      label: "Site",
+      activityLabel: "Site",
+      successKey: "auth.site_password_reset_success",
+      nameKey: "siteName",
+    },
+    [UserType.SUPERVISOR]: {
+      label: "Supervisor",
+      activityLabel: "Supervisor",
+      successKey: "auth.supervisor_password_reset_success",
+      nameKey: "supervisorName",
+    },
+    [UserType.SUB_ADMIN]: {
+      label: "Sub-Admin",
+      activityLabel: "Sub-Admin",
+      successKey: "auth.guard_password_reset_success",
+      nameKey: "guardName",
+    },
+  };
+
+  return (
+    userTypeMap[userType] || {
+      label: "user",
+      activityLabel: "User",
+      successKey: "auth.guard_password_reset_success",
+      nameKey: "guardName",
+    }
+  );
+}
+
+/**
+ * Validate password reset authorization using positive inclusion logic
+ * Checks if the logged-in user has permission to reset the target user's password
+ * 
+ * Authorization rules:
+ * - ADMIN can reset: [SUB_ADMIN]
+ * - COMPANY can reset: [GUARD, SITES, SUPERVISOR] (in their company)
+ * - SUPERVISOR can reset: [GUARD, SITES, SUPERVISOR] (in same company)
+ * - SITES can reset: [GUARD] (in same company)
+ */
+export function   validatePasswordResetAuthorization(
+  loggedInUserType: UserType,
+  targetUserType: UserType,
+  loggedInUserId: string | Types.ObjectId | ObjectId,
+  loggedInCompanyId: string | Types.ObjectId | ObjectId | undefined,
+  targetCompanyId: string | Types.ObjectId | ObjectId | undefined
+): void {
+  // Define which user types each role can reset passwords for
+  const authorizationRules: Partial<Record<UserType, UserType[]>> = {
+    [UserType.ADMIN]: [UserType.SUB_ADMIN],
+    [UserType.COMPANY]: [UserType.GUARD, UserType.SITES, UserType.SUPERVISOR],
+    [UserType.SUPERVISOR]: [UserType.GUARD, UserType.SITES, UserType.SUPERVISOR],
+    [UserType.SITES]: [UserType.GUARD],
+  };
+
+  const allowedTargetTypes = authorizationRules[loggedInUserType] || [];
+
+  // Check if target user type is in the allowed list
+  if (!allowedTargetTypes.includes(targetUserType)) {
+    throwError("auth.unauthorized_to_reset_this_user_type", StatusCodes.FORBIDDEN);
+  }
+
+  // For COMPANY, SUPERVISOR, and SITES, verify they're in the same company
+  if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(loggedInUserType)) {
+    const loggedInCompanyIdStr = loggedInUserType === UserType.COMPANY 
+      ? String(loggedInUserId) 
+      : String(loggedInCompanyId);
+    const targetCompanyIdStr = String(targetCompanyId);
+
+    if (loggedInCompanyIdStr !== targetCompanyIdStr) {
+      throwError("auth.user_not_in_company", StatusCodes.FORBIDDEN);
+    }
+  }
+}
