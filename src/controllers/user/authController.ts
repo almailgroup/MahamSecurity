@@ -701,10 +701,10 @@ async function logOut(req: Request, res: Response) {
   }
 }
 
-// Combined forget password for guard and site (Company/Supervisor only)
+// Combined forget password for guard, site, supervisor, and sub-admin (Company/Supervisor/Admin only)
 async function changePasswordGuardSite(req: Request, res: Response) {
   try {
-    const { guardId, siteId, supervisorId, newPassword } = req.body;
+    const { userId, newPassword } = req.body;
     const loggedInUser = req.user;
 
     // Re-fetch 2FA status from DB (JWT user may omit fields; OTP is verified via /google-2fa-verify)
@@ -713,17 +713,12 @@ async function changePasswordGuardSite(req: Request, res: Response) {
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
     }
 
-    // Determine which user type we're updating
-    const targetUserId = guardId || siteId || supervisorId;
-    const targetUserType = guardId ? UserType.GUARD : siteId ? UserType.SITES : UserType.SUPERVISOR;
-    const userTypeLabel = guardId ? "guard" : siteId ? "site" : "supervisor";
-
-    if (!targetUserId) {
-      return throwError("validation.guard_or_site_id_required", StatusCodes.BAD_REQUEST);
+    if (!userId) {
+      return throwError("validation.user_id_required", StatusCodes.BAD_REQUEST);
     }
 
-    // Verify logged-in user is Company or Supervisor
-    if (![UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUserRecord.userType)) {
+    // Verify logged-in user is Admin, Company, or Supervisor
+    if (![UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUserRecord.userType)) {
       return throwError("auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
 
@@ -732,42 +727,49 @@ async function changePasswordGuardSite(req: Request, res: Response) {
       return throwError("auth.2fa_required_for_password_reset", StatusCodes.FORBIDDEN);
     }
 
-    // Find the target user (guard or site)
+    // Find the target user and determine their role
     const targetUser = await User.findOne({
-      _id: targetUserId,
-      userType: targetUserType,
+      _id: userId,
       isDeleted: 0,
-    });
+    }).select("_id name email mobile userType companyId isActive");
 
     if (isEmpty(targetUser)) {
-      const errorKey = guardId
-        ? "user.guard_not_found"
-        : siteId
-          ? "user.site_not_found"
-          : "user.supervisor_not_found";
-      return throwError(errorKey, StatusCodes.NOT_FOUND);
+      return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
     }
 
-    // Verify the target user belongs to the logged-in user's company
-    if (loggedInUserRecord.userType === UserType.COMPANY) {
+    // Determine user type label based on the target user's role
+    const userTypeLabel = 
+      targetUser.userType === UserType.GUARD ? "guard" : 
+      targetUser.userType === UserType.SITES ? "site" : 
+      targetUser.userType === UserType.SUPERVISOR ? "supervisor" :
+      targetUser.userType === UserType.SUB_ADMIN ? "subadmin" : "user";
+
+    // Validate that the target user is a valid type for password reset
+    if (![UserType.GUARD, UserType.SITES, UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(targetUser.userType)) {
+      return throwError("auth.invalid_user_type_for_password_reset", StatusCodes.BAD_REQUEST);
+    }
+
+    // Authorization checks based on logged-in user type
+    if (loggedInUserRecord.userType === UserType.ADMIN) {
+      // Admin can only reset password for SUB_ADMIN users
+      if (targetUser.userType !== UserType.SUB_ADMIN) {
+        return throwError("auth.admin_can_only_reset_subadmin_password", StatusCodes.FORBIDDEN);
+      }
+    } else if (loggedInUserRecord.userType === UserType.COMPANY) {
       // Company can reset password for guards/sites/supervisors in their company
+      if (targetUser.userType === UserType.SUB_ADMIN) {
+        return throwError("auth.company_cannot_reset_subadmin_password", StatusCodes.FORBIDDEN);
+      }
       if (String(targetUser.companyId) !== String(loggedInUserRecord._id)) {
-        const errorKey = guardId
-          ? "auth.guard_not_in_company"
-          : siteId
-            ? "auth.site_not_in_company"
-            : "auth.supervisor_not_in_company";
-        return throwError(errorKey, StatusCodes.FORBIDDEN);
+        return throwError("auth.user_not_in_company", StatusCodes.FORBIDDEN);
       }
     } else if (loggedInUserRecord.userType === UserType.SUPERVISOR) {
       // Supervisor can reset password for guards/sites/supervisors in the same company
+      if (targetUser.userType === UserType.SUB_ADMIN) {
+        return throwError("auth.supervisor_cannot_reset_subadmin_password", StatusCodes.FORBIDDEN);
+      }
       if (String(targetUser.companyId) !== String(loggedInUserRecord.companyId)) {
-        const errorKey = guardId
-          ? "auth.guard_not_in_company"
-          : siteId
-            ? "auth.site_not_in_company"
-            : "auth.supervisor_not_in_company";
-        return throwError(errorKey, StatusCodes.FORBIDDEN);
+        return throwError("auth.user_not_in_company", StatusCodes.FORBIDDEN);
       }
     }
 
@@ -776,12 +778,14 @@ async function changePasswordGuardSite(req: Request, res: Response) {
       return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
     }
 
-    // Check company package
-    await checkCompanyPackageWithoutAuth(targetUser);
+    // Check company package (skip for SUB_ADMIN as they don't have company)
+    if (targetUser.userType !== UserType.SUB_ADMIN) {
+      await checkCompanyPackageWithoutAuth(targetUser);
+    }
 
     // Hash and update password
     const hashedPassword = bcryptPassword(newPassword);
-    await User.findByIdAndUpdate(targetUserId, { $set: { password: hashedPassword } });
+    await User.findByIdAndUpdate(userId, { $set: { password: hashedPassword } });
 
     // Force logout the target user from all devices
     await emitForceLogout(targetUser._id.toString(), "Your password has been reset by admin");
@@ -789,19 +793,28 @@ async function changePasswordGuardSite(req: Request, res: Response) {
 
     // Create activity log
     const activityLabel =
-      userTypeLabel === "guard" ? "Guard" : userTypeLabel === "site" ? "Site" : "Supervisor";
+      userTypeLabel === "guard" ? "Guard" : 
+      userTypeLabel === "site" ? "Site" : 
+      userTypeLabel === "supervisor" ? "Supervisor" :
+      "Sub-Admin";
     await createUserActivity(
       loggedInUserRecord._id,
       `${activityLabel} password reset`,
       `Password reset for ${userTypeLabel} "${targetUser.name}" (${targetUser.email || targetUser.mobile})`
     );
 
-    const successKey = guardId
-      ? "auth.guard_password_reset_success"
-      : siteId
-        ? "auth.site_password_reset_success"
-        : "auth.supervisor_password_reset_success";
-    const nameKey = guardId ? "guardName" : siteId ? "siteName" : "supervisorName";
+    // Determine success message key based on user type
+    const successKey = 
+      targetUser.userType === UserType.GUARD ? "auth.guard_password_reset_success" :
+      targetUser.userType === UserType.SITES ? "auth.site_password_reset_success" :
+      targetUser.userType === UserType.SUPERVISOR ? "auth.supervisor_password_reset_success" :
+      "auth.subadmin_password_reset_success";
+    
+    const nameKey = 
+      targetUser.userType === UserType.GUARD ? "guardName" :
+      targetUser.userType === UserType.SITES ? "siteName" :
+      targetUser.userType === UserType.SUPERVISOR ? "supervisorName" :
+      "subadminName";
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
