@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { deleteCookies } from "@/actions/common";
 import { AUTH_API_URL } from "./axios";
 import Security from "./security";
+import { redirect } from "next/navigation";
 const BASE_URL_NODE = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export const createAxiosPrivate = (): AxiosInstance => {
@@ -58,7 +59,8 @@ export const createAxiosPrivate = (): AxiosInstance => {
          return decryptedData?.data;
       } catch (error) {
          await deleteCookies(pathUser ?? "");
-         window.location.href = `../auth/login`;
+         // window.location.href = `../auth/login`;
+         redirect(`/auth/login`);
          return null;
       }
    };

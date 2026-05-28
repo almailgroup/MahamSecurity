@@ -2,10 +2,10 @@ import CryptoJS from "crypto-js";
 import { serialize, unserialize } from "php-serialize";
 import base64 from "base-64";
 
-const ENCRYPTION_KEY = process.env.NEXT_PUBLIC_API_KEY_ENC ?? "";
-const DECRYPTION_KEY = process.env.NEXT_PUBLIC_API_KEY_DEC ?? "";
-const API_ENCRYPTION_VI_KEY = process.env.NEXT_PUBLIC_API_ENCRYPT_VI_KEY ?? "";
-const API_DECRYPTION_VI_KEY = process.env.NEXT_PUBLIC_API_DECRYPT_VI_KEY ?? "";
+const ENCRYPTION_KEY = process.env.API_KEY_ENC ?? "";
+const DECRYPTION_KEY = process.env.API_KEY_DEC ?? "";
+const API_ENCRYPTION_VI_KEY = process.env.API_ENCRYPT_VI_KEY ?? "";
+const API_DECRYPTION_VI_KEY = process.env.API_DECRYPT_VI_KEY ?? "";
 
 if (!ENCRYPTION_KEY || !DECRYPTION_KEY || !API_ENCRYPTION_VI_KEY || !API_DECRYPTION_VI_KEY) {
    throw new Error("Encryption keys are not properly configured in environment variables");
@@ -26,7 +26,7 @@ class Security {
       ).toString();
 
       if (!value) {
-         alert("Encrypt data is invalid.");
+         throw new Error("Encrypt data is invalid.");
       }
       var base64Vi = base64.encode(iv);
       var mac = this.hash(base64Vi, value, ENCRYPTION_KEY);
