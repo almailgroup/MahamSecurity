@@ -1108,6 +1108,7 @@
     "enter_name": "नाम दर्ज करें",
     "enter_email": "ईमेल दर्ज करें",
     "enter_password": "पास वर्ड दर्ज करें",
+    "change_password": "पासवर्ड बदलें",
     "statusConfirmTitle": "क्या आपको यकीन है?",
     "statusConfirmText": "आप इस सबएडमिन को {{action}} करना चाहते हैं?",
     "statusSuccess": "यह सबएडमिन सफलतापूर्वक {{status}} हो गया है",

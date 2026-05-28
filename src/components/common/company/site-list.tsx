@@ -1,13 +1,14 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { EyeIcon } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { EyeIcon, KeyRound } from "lucide-react";
+import { useMemo, useState, useCallback } from "react";
+import { useQuery, useQueryClient } from "react-query";
 import { getSiteByCompany } from "@/actions/taskAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
+import ChangePasswordModal from "../guard/ChangePasswordModal";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
@@ -15,6 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType } from "@/actions/clientCommon";
 
 type Sites = {
     _id: string;
@@ -34,10 +37,15 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [changePasswordModal, setChangePasswordModal] = useState(false);
+    const [selectedSite, setSelectedSite] = useState<{ id: string; name: string } | null>(null);
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const companyId: any = searchParams.get("id");
     const [viewData, setViewData] = useState<Sites | null>(null);
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const queryClient = useQueryClient();
 
     const STATUS_LABELS: Record<number, string> = {
         1: "Pending",
@@ -114,6 +122,20 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
         setImagePreviewModal(false);
     };
 
+    const handleChangePassword = (site: Sites) => {
+        setSelectedSite({ id: site._id, name: site.name });
+        setChangePasswordModal(true);
+    };
+
+    const handleRefreshUserData = useCallback(() => {
+        // Refetch site list if needed
+    }, [queryClient]);
+
+    const handleChangePasswordModalClose = () => {
+        setSelectedSite(null);
+        setChangePasswordModal(false);
+    };
+
     const columns: ColumnDef<Sites>[] = [
         {
             accessorKey: "id",
@@ -165,6 +187,19 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     <p>{t("guard_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
+
+                            {[UserType.SUB_ADMIN].includes(adminData.userType) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleChangePassword(row.original)}>
+                                            <KeyRound size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("site.change_password")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
                         </div>
                     </TooltipProvider>
                 );
@@ -213,6 +248,19 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                     modalOpen={imagePreviewModal}
                     modelClose={handleImageModalClose}
                     imagePreview={imagePreviewLink}
+                />
+            )}
+
+            {changePasswordModal && selectedSite && (
+                <ChangePasswordModal
+                    isOpen={changePasswordModal}
+                    onClose={handleChangePasswordModalClose}
+                    userId={selectedSite.id}
+                    userName={selectedSite.name}
+                    userType="site"
+                    userGoogle2faStatus={adminData?.google2faStatus || 2}
+                    onRefreshUserData={handleRefreshUserData}
+                    t={t}
                 />
             )}
         </>

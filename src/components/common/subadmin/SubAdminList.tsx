@@ -224,12 +224,13 @@ const SubadminList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         },
     ];
     const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+    const isSubAdmin = [UserType.SUB_ADMIN].includes(adminData.userType);
     const isSupervisorWithPermissions =
-        [UserType.SUB_ADMIN].includes(adminData.userType) &&
+        isSubAdmin &&
         (permissions.includes("sub_admin_delete") || permissions.includes("sub_admin_update"));
 
     {
-        (isAdmin || isSupervisorWithPermissions) &&
+        (isAdmin || isSubAdmin || isSupervisorWithPermissions) &&
             columns.push({
                 id: "actions",
                 header: t("general_module.action"),
@@ -255,7 +256,11 @@ const SubadminList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
-                                {[UserType.ADMIN].includes(adminData.userType) && (
+                                {/* Change Password button - show for ADMIN and SUB_ADMIN with permission, but not for own account */}
+                                {([UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && 
+                                        row.original._id !== adminData._id && 
+                                        permissions.includes("subadmin_changes_password"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button

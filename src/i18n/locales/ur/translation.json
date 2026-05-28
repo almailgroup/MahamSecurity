@@ -1108,6 +1108,7 @@
     "enter_name": "نام درج کریں۔",
     "enter_email": "ای میل درج کریں۔",
     "enter_password": "پاس ورڈ درج کریں۔",
+    "change_password": "پاس ورڈ تبدیل کریں",
     "statusConfirmTitle": "کیا آپ کو یقین ہے؟",
     "statusConfirmText": "آپ اس ذیلی منتظم کو {{action}} کرنا چاہتے ہیں؟",
     "statusSuccess": "یہ سب ایڈمن کامیابی سے {{status}} ہو گیا ہے۔",
