@@ -151,6 +151,7 @@ async function loginUser(req: Request, res: Response) {
       mobile: user.mobile,
       profileImage: user.profileImage,
       userType: user.userType,
+      roleId: user.roleId,
       google2faStatus: user.google2faStatus,
       ...(attendanceTimezone ? { attendanceTimezone } : {}),
     };
@@ -389,6 +390,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         mobile: user.mobile,
         profileImage: user.profileImage,
         userType: user.userType,
+        roleId: user.roleId,
         google2faStatus: user.google2faStatus,
         ...(attendanceTimezone ? { attendanceTimezone } : {}),
       };
@@ -748,8 +750,8 @@ async function resetUserPassword(req: Request, res: Response) {
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
     }
 
-    // Verify logged-in user is Admin, Company, Supervisor, or Sites
-    if (![UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(loggedInUserRecord.userType)) {
+    // Verify logged-in user is Admin, Company, Supervisor, Sites, or Sub-Admin
+    if (![UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.SUB_ADMIN].includes(loggedInUserRecord.userType)) {
       return throwError("auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
 
@@ -785,6 +787,73 @@ async function resetUserPassword(req: Request, res: Response) {
       targetUser.companyId
     );
 
+    // Two-layer permission validation:
+    // Layer 1 (Middleware): Checks if user has AT LEAST ONE password change permission (gate-keeping)
+    // Layer 2 (Controller): Validates the SPECIFIC permission for the target user type
+    if (loggedInUserRecord.userType === UserType.SUB_ADMIN) {
+      // SUB_ADMIN cannot change their own password
+      if (targetUser.userType === UserType.SUB_ADMIN && targetUser._id.toString() === loggedInUserRecord._id.toString()) {
+        return throwError("auth.cannot_change_own_password", StatusCodes.FORBIDDEN);
+      }
+
+      // Validate specific permission for target user type
+      const permissionMap: Record<UserType, string | undefined> = {
+        [UserType.ADMIN]: undefined,
+        [UserType.COMPANY]: "company_changes_password",
+        [UserType.GUARD]: "guard_changes_password",
+        [UserType.SITES]: "site_changes_password",
+        [UserType.SUPERVISOR]: "supervisor_changes_password",
+        [UserType.SUB_ADMIN]: "subadmin_changes_password",
+        [UserType.MAINTENANCE]: undefined,
+        [UserType.PATROLLING]: undefined,
+      };
+
+      const requiredPermission = permissionMap[targetUser.userType as UserType];
+      if (requiredPermission) {
+        const { isPermission } = await import("../../middlewares/userPermission");
+        const hasPermission = await isPermission(
+          loggedInUserRecord._id.toString(),
+          loggedInUserRecord.userType,
+          { [UserType.SUB_ADMIN]: [requiredPermission] }
+        );
+
+        if (!hasPermission) {
+          return throwError("auth.no_permission_to_reset_password", StatusCodes.FORBIDDEN);
+        }
+      }
+    } else if (loggedInUserRecord.userType === UserType.SUPERVISOR) {
+      // SUPERVISOR cannot change their own password
+      if (targetUser.userType === UserType.SUPERVISOR && targetUser._id.toString() === loggedInUserRecord._id.toString()) {
+        return throwError("auth.cannot_change_own_password", StatusCodes.FORBIDDEN);
+      }
+
+      // Validate specific permission for target user type
+      const permissionMap: Record<UserType, string | undefined> = {
+        [UserType.ADMIN]: undefined,
+        [UserType.COMPANY]: "supervisor_company_changes_password",
+        [UserType.GUARD]: "supervisor_guard_changes_password",
+        [UserType.SITES]: "supervisor_site_changes_password",
+        [UserType.SUPERVISOR]: "supervisor_supervisor_changes_password",
+        [UserType.SUB_ADMIN]: undefined,
+        [UserType.MAINTENANCE]: undefined,
+        [UserType.PATROLLING]: undefined,
+      };
+
+      const requiredPermission = permissionMap[targetUser.userType as UserType];
+      if (requiredPermission) {
+        const { isPermission } = await import("../../middlewares/userPermission");
+        const hasPermission = await isPermission(
+          loggedInUserRecord._id.toString(),
+          loggedInUserRecord.userType,
+          { [UserType.SUPERVISOR]: [requiredPermission] }
+        );
+
+        if (!hasPermission) {
+          return throwError("auth.no_permission_to_reset_password", StatusCodes.FORBIDDEN);
+        }
+      }
+    }
+
     // Additional validation for SITES: Ensure the guard is assigned to their site
     if (loggedInUserRecord.userType === UserType.SITES && targetUser.userType === UserType.GUARD) {
       const { Scheduling } = await import("../../models/schedulingModel");
@@ -800,11 +869,6 @@ async function resetUserPassword(req: Request, res: Response) {
       if (!guardScheduling) {
         return throwError("auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
       }
-    }
-
-    // Check company package (skip for SUB_ADMIN as they don't have company)
-    if (targetUser.userType !== UserType.SUB_ADMIN) {
-      await checkCompanyPackageWithoutAuth(targetUser);
     }
 
     // Hash and update password

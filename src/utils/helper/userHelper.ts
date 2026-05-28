@@ -565,6 +565,7 @@ export function validatePasswordResetAuthorization(
   // Define which user types each role can reset passwords for
   const authorizationRules: Partial<Record<UserType, UserType[]>> = {
     [UserType.ADMIN]: [UserType.SUB_ADMIN],
+    [UserType.SUB_ADMIN]: [UserType.COMPANY, UserType.GUARD, UserType.SITES, UserType.SUPERVISOR, UserType.SUB_ADMIN],
     [UserType.COMPANY]: [UserType.GUARD, UserType.SITES, UserType.SUPERVISOR],
     [UserType.SUPERVISOR]: [UserType.GUARD, UserType.SITES, UserType.SUPERVISOR],
     [UserType.SITES]: [UserType.GUARD],
