@@ -590,3 +590,65 @@ export function validatePasswordResetAuthorization(
     }
   }
 }
+
+/**
+ * Get permission map for password reset based on user type
+ * Returns a mapping of target user types to required permission strings
+ */
+export function getPasswordResetPermissionMap(loggedInUserType: UserType): Record<UserType, string | undefined> {
+  const subAdminPermissionMap: Record<UserType, string | undefined> = {
+    [UserType.ADMIN]: undefined,
+    [UserType.COMPANY]: "company_changes_password",
+    [UserType.GUARD]: "guard_changes_password",
+    [UserType.SITES]: "site_changes_password",
+    [UserType.SUPERVISOR]: "supervisor_changes_password",
+    [UserType.SUB_ADMIN]: "subadmin_changes_password",
+    [UserType.MAINTENANCE]: undefined,
+    [UserType.PATROLLING]: undefined,
+  };
+
+  const supervisorPermissionMap: Record<UserType, string | undefined> = {
+    [UserType.ADMIN]: undefined,
+    [UserType.COMPANY]: "supervisor_company_changes_password",
+    [UserType.GUARD]: "supervisor_guard_changes_password",
+    [UserType.SITES]: "supervisor_site_changes_password",
+    [UserType.SUPERVISOR]: "supervisor_supervisor_changes_password",
+    [UserType.SUB_ADMIN]: undefined,
+    [UserType.MAINTENANCE]: undefined,
+    [UserType.PATROLLING]: undefined,
+  };
+
+  if (loggedInUserType === UserType.SUB_ADMIN) {
+    return subAdminPermissionMap;
+  } else if (loggedInUserType === UserType.SUPERVISOR) {
+    return supervisorPermissionMap;
+  }
+
+  // Return empty map for other user types
+  return {
+    [UserType.ADMIN]: undefined,
+    [UserType.COMPANY]: undefined,
+    [UserType.GUARD]: undefined,
+    [UserType.SITES]: undefined,
+    [UserType.SUPERVISOR]: undefined,
+    [UserType.SUB_ADMIN]: undefined,
+    [UserType.MAINTENANCE]: undefined,
+    [UserType.PATROLLING]: undefined,
+  };
+}
+
+/**
+ * Check if a user is attempting to change their own password
+ * Used to prevent SUB_ADMIN and SUPERVISOR from changing their own passwords via reset endpoint
+ */
+export function isChangingOwnPassword(
+  loggedInUserId: string | Types.ObjectId | ObjectId,
+  targetUserId: string | Types.ObjectId | ObjectId,
+  loggedInUserType: UserType,
+  targetUserType: UserType
+): boolean {
+  return (
+    loggedInUserType === targetUserType &&
+    String(loggedInUserId) === String(targetUserId)
+  );
+}
