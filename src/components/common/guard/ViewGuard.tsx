@@ -111,24 +111,35 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                 {/* Two fields per row */}
                                 <div className="min-h-screen bg-background p-6 rounded-xl">
                                     <div className="max-w-6xl mx-auto">
-                                        {/* Header */}
-                                        <div className="text-center mb-8">
-                                            <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4">
-                                                {guardData?.profileImage ? (
-                                                    <Image
-                                                        src={`${BASE_URL || "your-base-url"}/${guardData.profileImage}`}
-                                                        alt="Guard Profile"
-                                                        width={64}
-                                                        height={64}
-                                                        className="w-full h-full object-cover"
-                                                    />
-                                                ) : (
-                                                    <Users className="w-8 h-8 text-white" />
-                                                )}
-                                            </div>
-                                            <h1 className="text-3xl font-bold mb-2">{t("guard_module.guard_profile")}</h1>
-                                            <p className="text-gray-500">{t("guard_module.guard_info")}</p>
-                                        </div>
+                                         {/* Header */}
+                                         <div className="text-center mb-10 flex flex-col items-center justify-center">
+                                             <div className="relative group mb-4">
+                                                 {/* Decorative background ring/glow */}
+                                                 <div className="absolute inset-0 bg-blue-600/20 rounded-full blur-md group-hover:bg-blue-600/30 transition-all duration-300"></div>
+                                                 
+                                                 <div className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white dark:border-zinc-900 shadow-xl bg-muted flex items-center justify-center">
+                                                     {guardData?.profileImage ? (
+                                                         <Image
+                                                             src={`${BASE_URL || "your-base-url"}/${guardData.profileImage}`}
+                                                             alt="Guard Profile"
+                                                             width={112}
+                                                             height={112}
+                                                             className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-300"
+                                                         />
+                                                     ) : (
+                                                         <div className="w-full h-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center">
+                                                             <User className="w-12 h-12 text-white/90" />
+                                                         </div>
+                                                     )}
+                                                 </div>
+                                             </div>
+                                             <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+                                                 {guardData?.name || t("guard_module.guard_profile")}
+                                             </h1>
+                                             <p className="text-sm font-medium text-muted-foreground mt-2 max-w-md bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 px-4 py-1.5 rounded-full inline-block">
+                                                 {t("guard_module.guard_profile")}
+                                             </p>
+                                         </div>
 
                                         {/* Main Content */}
                                         <div className="grid gap-6">
