@@ -94,11 +94,24 @@ const authRoutesArray: RouteProps[] = [
     handler: authController.resetUserPassword,
     validation: validation("resetUserPasswordValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+      JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.SUB_ADMIN]),
+      // Gate-keeping: Check if user has AT LEAST ONE password change permission
+      // Specific permission for target user type is validated in controller
       checkUserPermissionMiddleware({
-        [UserType.SUPERVISOR]: ["company_changes_password"],
-        [UserType.SUB_ADMIN]: ["admin_changes_password"]
-      }),
+        [UserType.SUB_ADMIN]: [
+          "company_changes_password",
+          "guard_changes_password",
+          "site_changes_password",
+          "supervisor_changes_password",
+          "subadmin_changes_password"
+        ],
+        [UserType.SUPERVISOR]: [
+          "supervisor_company_changes_password",
+          "supervisor_guard_changes_password",
+          "supervisor_site_changes_password",
+          "supervisor_supervisor_changes_password"
+        ]
+      }, true), // true = OR logic (at least one permission required)
     ],
   },
   {

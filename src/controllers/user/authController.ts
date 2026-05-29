@@ -1,26 +1,29 @@
 import { Request, Response } from "express";
-import { User } from "../../models/userModel";
 import { compare } from "bcrypt";
+import { verify } from "jsonwebtoken";
+import { isEmpty } from "lodash";
+import { StatusCodes } from "http-status-codes";
 import DeviceDetector from "node-device-detector";
 import Os from "os";
+import QRCode from "qrcode";
+import speakeasy from "speakeasy";
+import * as twofactor from "node-2fa";
+import { User } from "../../models/userModel";
+import { PushToken } from "../../models/pushTokenModel";
+import { Role } from "../../models/roleModel";
+import { Scheduling } from "../../models/schedulingModel";
 import redisClient, {
   invalidateAllUserTokens,
   safeDecrement,
 } from "../../utils/helper/redisHelper";
-import { PushToken } from "../../models/pushTokenModel";
-import QRCode from "qrcode";
-import speakeasy from "speakeasy";
 import {
   ChangePasswordBodyPayload,
   ForgotPasswordBodyPayload,
-  ForgetPasswordGuardPayload,
   google2faCheckPayload,
   ResendOtpBodyPayload,
   SignInBodyPayload,
   VerifyOtpBodyPayload,
 } from "../../utils/interface/user";
-import * as twofactor from "node-2fa";
-import { isEmpty } from "lodash";
 import {
   generateJwtAccessToken,
   generateJwtRefreshToken,
@@ -32,17 +35,23 @@ import {
 } from "../../utils/helper/notificationHelper";
 import { generateOtpToken, resendOTP, verifyOtpByType } from "../../utils/helper/otpHelper";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
-import { createUserActivity, findUser, getCompanyAttendanceTimezone, getUserTypeInfo, validatePasswordResetAuthorization } from "../../utils/helper/userHelper";
+import {
+  createUserActivity,
+  findUser,
+  getCompanyAttendanceTimezone,
+  getUserTypeInfo,
+  validatePasswordResetAuthorization,
+  getPasswordResetPermissionMap,
+  isChangingOwnPassword,
+} from "../../utils/helper/userHelper";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { throwError } from "../../utils/handler/errorHandler";
-import { verify } from "jsonwebtoken";
 import { ENV } from "../../utils/config/envConfig";
-import { StatusCodes } from "http-status-codes";
 import { tokenVerificationType, UserType } from "../../utils/enum";
 import { checkCompanyPackageWithoutAuth } from "../../middlewares/checkCompanyPackage";
-import { Role } from "../../models/roleModel";
 import { checkLoginUserType } from "../../utils/helper/authHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
+import { isPermission } from "../../middlewares/userPermission";
 
 const detector = new DeviceDetector({
   clientIndexes: true,
@@ -151,6 +160,7 @@ async function loginUser(req: Request, res: Response) {
       mobile: user.mobile,
       profileImage: user.profileImage,
       userType: user.userType,
+      roleId: user.roleId,
       google2faStatus: user.google2faStatus,
       ...(attendanceTimezone ? { attendanceTimezone } : {}),
     };
@@ -389,6 +399,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         mobile: user.mobile,
         profileImage: user.profileImage,
         userType: user.userType,
+        roleId: user.roleId,
         google2faStatus: user.google2faStatus,
         ...(attendanceTimezone ? { attendanceTimezone } : {}),
       };
@@ -743,13 +754,22 @@ async function resetUserPassword(req: Request, res: Response) {
     const loggedInUser = req.user;
 
     // Re-fetch 2FA status from DB (JWT user may omit fields; OTP is verified via /google-2fa-verify)
-    const loggedInUserRecord = await User.findById(loggedInUser._id).select("google2faStatus userType companyId _id");
+    const loggedInUserRecord = await User.findById(loggedInUser._id).select(
+      "google2faStatus userType companyId _id"
+    );
     if (isEmpty(loggedInUserRecord)) {
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
     }
 
-    // Verify logged-in user is Admin, Company, Supervisor, or Sites
-    if (![UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(loggedInUserRecord.userType)) {
+    // Verify logged-in user is Admin, Company, Supervisor, Sites, or Sub-Admin
+    const allowedUserTypes = [
+      UserType.ADMIN,
+      UserType.COMPANY,
+      UserType.SUPERVISOR,
+      UserType.SITES,
+      UserType.SUB_ADMIN,
+    ];
+    if (!allowedUserTypes.includes(loggedInUserRecord.userType)) {
       return throwError("auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
 
@@ -785,9 +805,57 @@ async function resetUserPassword(req: Request, res: Response) {
       targetUser.companyId
     );
 
-    // Check company package (skip for SUB_ADMIN as they don't have company)
-    if (targetUser.userType !== UserType.SUB_ADMIN) {
-      await checkCompanyPackageWithoutAuth(targetUser);
+    // Two-layer permission validation:
+    // Layer 1 (Middleware): Checks if user has AT LEAST ONE password change permission (gate-keeping)
+    // Layer 2 (Controller): Validates the SPECIFIC permission for the target user type
+    const userTypesRequiringPermissionCheck = [UserType.SUB_ADMIN, UserType.SUPERVISOR];
+    
+    if (userTypesRequiringPermissionCheck.includes(loggedInUserRecord.userType)) {
+      // Check if user is attempting to change their own password
+      if (
+        isChangingOwnPassword(
+          loggedInUserRecord._id,
+          targetUser._id,
+          loggedInUserRecord.userType,
+          targetUser.userType
+        )
+      ) {
+        return throwError("auth.cannot_change_own_password", StatusCodes.FORBIDDEN);
+      }
+
+      // Get permission map for the logged-in user type
+      const permissionMap = getPasswordResetPermissionMap(loggedInUserRecord.userType);
+      const requiredPermission = permissionMap[targetUser.userType as UserType];
+
+      if (requiredPermission) {
+        const hasPermission = await isPermission(
+          loggedInUserRecord._id.toString(),
+          loggedInUserRecord.userType,
+          { [loggedInUserRecord.userType]: [requiredPermission] }
+        );
+
+        if (!hasPermission) {
+          return throwError("auth.no_permission_to_reset_password", StatusCodes.FORBIDDEN);
+        }
+      }
+    }
+
+    // Additional validation for SITES: Ensure the guard is assigned to their site
+    if (
+      loggedInUserRecord.userType === UserType.SITES &&
+      targetUser.userType === UserType.GUARD
+    ) {
+      // Check if the guard is scheduled to this site
+      const guardScheduling = await Scheduling.findOne({
+        siteId: loggedInUserRecord._id,
+        guardId: targetUser._id,
+        isDeleted: 0,
+        isCancel: 1, // 1 = Not cancelled
+      });
+
+      if (!guardScheduling) {
+        return throwError("auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
+      }
     }
 
     // Hash and update password
@@ -795,18 +863,19 @@ async function resetUserPassword(req: Request, res: Response) {
     await User.findByIdAndUpdate(userId, { $set: { password: hashedPassword } });
 
     // Force logout the target user from all devices
-    await emitForceLogout(targetUser._id.toString(), "Your password has been reset by admin");
+    const logoutMessage = "auth.password_reset_by_admin";
+    await emitForceLogout(targetUser._id.toString(), logoutMessage);
     await invalidateAllUserTokens(targetUser._id.toString());
 
     // Get user type information from helper
     const userTypeInfo = getUserTypeInfo(targetUser.userType);
 
     // Create activity log
-    await createUserActivity(
-      loggedInUserRecord._id,
-      `${userTypeInfo.activityLabel} password reset`,
-      `Password reset for ${userTypeInfo.label.toLowerCase()} "${targetUser.name}" (${targetUser.email || targetUser.mobile})`
-    );
+    const activityTitle = `${userTypeInfo.activityLabel} password reset`;
+    const activityDescription = `Password reset for ${userTypeInfo.label.toLowerCase()} "${targetUser.name}" (${
+      targetUser.email || targetUser.mobile
+    })`;
+    await createUserActivity(loggedInUserRecord._id, activityTitle, activityDescription);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,

@@ -7,9 +7,12 @@ import { throwError } from "../utils/handler/errorHandler";
 import { User } from "../models/userModel";
 import { Role } from "../models/roleModel";
 
-export const checkUserPermissionMiddleware = (requiredPermissions: {
-  [key in UserType]?: string[];
-}) => {
+export const checkUserPermissionMiddleware = (
+  requiredPermissions: {
+    [key in UserType]?: string[];
+  },
+  useOrLogic: boolean = false
+) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { _id, userType }: UserPayload = req.user;
@@ -29,7 +32,12 @@ export const checkUserPermissionMiddleware = (requiredPermissions: {
 
       const permissionsForRole = requiredPermissions[userType as UserType] || [];
 
-      const hasAccess = permissionsForRole.every((perm: string) => userPermissions.includes(perm));
+      // If useOrLogic is true, check if user has AT LEAST ONE of the required permissions
+      // Otherwise, check if user has ALL required permissions
+      const hasAccess = useOrLogic
+        ? permissionsForRole.some((perm: string) => userPermissions.includes(perm))
+        : permissionsForRole.every((perm: string) => userPermissions.includes(perm));
+
       if (!hasAccess) {
         return throwError(
           "You do not have the required permissions to access this module.",
