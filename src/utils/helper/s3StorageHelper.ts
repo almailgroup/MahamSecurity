@@ -1,6 +1,8 @@
 import fs from "fs";
 import path from "path";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, ListObjectsV2Command, GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import md5 from "md5";
 import { throwError } from "../handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 import { sanitizeRelativeUploadPath } from "./imageFileHelper";
@@ -195,3 +197,59 @@ export async function uploadLocalFileToS3(
     })
   );
 }
+
+export async function getUploadSignedUrlHelper(params: {
+  fileType: string;
+  fileSize: number;
+  fileName: string;
+  folderName?: string;
+  privateBucket?: boolean;
+}) {
+  const { fileType, fileSize, fileName, folderName, privateBucket } = params;
+  const date = Date.now();
+  const fileExt = (fileName ?? "").split('.').pop()?.toLowerCase() || "";
+  const fileKey = `${folderName ? folderName : "images"}/${fileName ? `${date}_${md5(fileName)}.${fileExt}` : `${date}`}`;
+
+  const bucket = process.env.AWS_S3_BUCKET;
+
+  const putObjectCommand = new PutObjectCommand({
+    Bucket: bucket,
+    Key: fileKey,
+    ContentType: fileType,
+  });
+
+  const url = await getSignedUrl(getS3Client(), putObjectCommand, { expiresIn: 60 });
+  return { url, fileKey };
+}
+
+
+export async function deleteImageS3BucketHelper(params: { fileKey: string; privateBucket?: boolean }) {
+  const { fileKey, privateBucket } = params;
+  const isM3U8 = fileKey.endsWith(".m3u8");
+  const bucket = process.env.AWS_S3_BUCKET;
+
+  if (isM3U8) {
+    const listCommand = new ListObjectsV2Command({
+      Bucket: bucket,
+      Prefix: `${fileKey.replace("/index.m3u8", "")}/`,
+    });
+    const { Contents } = await getS3Client().send(listCommand);
+    if (!Contents || Contents.length === 0) {
+      return true;
+    }
+    const deleteParams = {
+      Bucket: bucket,
+      Delete: { Objects: Contents.map(obj => ({ Key: obj.Key! })) },
+    };
+    await getS3Client().send(new DeleteObjectsCommand(deleteParams));
+    return true;
+  } else {
+    const deleteParams = {
+      Bucket: bucket,
+      Key: fileKey,
+    };
+    await getS3Client().send(new DeleteObjectCommand(deleteParams));
+    return true;
+  }
+}
+

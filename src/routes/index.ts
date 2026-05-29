@@ -31,9 +31,21 @@ import notificationRoutes from "./notification/notificationRoutes";
 import complainRoutes from "./complain/complainRoutes";
 import cmsRouter from "./cms/cmsRouter";
 import settingRouter from "./setting/settingRouter";
+import JwtAuth from "../middlewares/jwtAuth";
+import { UserType } from "../utils/enum";
 
 const router = Router();
 router.post("/upload-file", use(uploadHelper.uploadFiles));
+router.post(
+    "/get-upload-signed-url",
+    JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
+    use(uploadHelper.getUploadSignedUrl)
+);
+router.post(
+    "/delete-s3-file",
+    JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
+    use(uploadHelper.deleteS3File)
+);
 // router.delete('/remove-file', use(uploadHelper.removeFile))
 
 router.use("/user", userRoutes);

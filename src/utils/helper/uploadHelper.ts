@@ -14,7 +14,7 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../handler/errorHandler";
 import { Types } from "mongoose";
 import { Document } from "../../models/documentModel";
-import { buildStoredImagePath, isS3StorageEnabled, uploadLocalFileToS3 } from "./s3StorageHelper";
+import { buildStoredImagePath, isS3StorageEnabled, uploadLocalFileToS3, getUploadSignedUrlHelper, deleteImageS3BucketHelper, resolveS3Location } from "./s3StorageHelper";
 
 const ffmpeg = require("fluent-ffmpeg");
 ffmpeg.setFfmpegPath(process.env.FFMPEG_PATH || "/usr/bin/ffmpeg");
@@ -274,19 +274,129 @@ async function createDocuments(
     return createdDocuments.map((doc) => doc._id);
 }
 
-// Remove guard documents
-async function removeDocuments(docIds: string[], userId: string, type: number) {
+// Remove guard documents and delete files from S3/local storage
+export async function removeDocuments(docIds: string[], userId: string, type: number) {
     const documents = await Document.find({
         _id: { $in: docIds },
         user: userId,
         type: type,
         isDeleted: 0,
     });
+
     for (const doc of documents) {
-        const filePath = path.join(process.cwd(), "uploads", doc.fileUrl);
-        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+        try {
+            // Delete main file
+            if (doc.fileUrl) {
+                if (isS3StorageEnabled()) {
+                    const { key } = resolveS3Location(doc.fileUrl);
+                    if (key) {
+                        await deleteImageS3BucketHelper({ fileKey: key });
+                    }
+                }
+                // else {
+                //     const filePath = path.join(process.cwd(), "uploads", doc.fileUrl);
+                //     if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+                // }
+            }
+
+            // Delete thumbnail if it exists
+            if (doc.thumbnail) {
+                if (isS3StorageEnabled()) {
+                    const { key } = resolveS3Location(doc.thumbnail);
+                    if (key) {
+                        await deleteImageS3BucketHelper({ fileKey: key });
+                    }
+                } else {
+                    const thumbPath = path.join(process.cwd(), "uploads", doc.thumbnail);
+                    if (fs.existsSync(thumbPath)) fs.unlinkSync(thumbPath);
+                }
+            }
+        } catch (err) {
+            console.error(`Failed to delete S3/local file for document ${doc._id}:`, err);
+        }
     }
+
     await Document.updateMany({ _id: { $in: docIds } }, { $set: { isDeleted: 1 } });
 }
 
-export default { uploadFiles, removeFile, createDocuments, removeDocuments };
+export const getUploadSignedUrl = async (req: Request, res: Response) => {
+    try {
+        const { files } = req.body;
+
+        if (!files || !Array.isArray(files)) {
+            return await prepareErrorResponse(req, res, "error.Missing_required_parameters", StatusCodes.BAD_REQUEST);
+        }
+
+        const results = [];
+        for (const file of files) {
+            const { fileType: fType, fileSize: fSize, fileName: fName, folderName: fFolder, privateBucket: fPrivate } = file;
+            if (!fType || !fName) {
+                return await prepareErrorResponse(req, res, "error.Missing_required_parameters", StatusCodes.BAD_REQUEST);
+            }
+            const data = await getUploadSignedUrlHelper({
+                fileType: fType,
+                fileSize: fSize,
+                fileName: fName,
+                folderName: fFolder,
+                privateBucket: fPrivate
+            });
+            results.push(data);
+        }
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, undefined, results);
+    } catch (error: any) {
+        console.error("Failed to generate signed URL:", error);
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const deleteS3File = async (req: Request, res: Response) => {
+    try {
+        const { fileKey, privateBucket } = req.body;
+        if (!fileKey) {
+            return await prepareErrorResponse(req, res, "error.Missing_required_parameters", StatusCodes.BAD_REQUEST);
+        }
+
+        const helper = async (item: any) => {
+            if (typeof item === "string" && item) {
+                await deleteImageS3BucketHelper({ fileKey: item, privateBucket });
+            } else if (typeof item === "object" && item !== null) {
+                const keysToDelete = [
+                    item.thumbnail,
+                    item.video,
+                    item.path,
+                    item.fileUrl,
+                    item.fileKey
+                ];
+                for (const key of keysToDelete) {
+                    if (key && typeof key === "string") {
+                        await deleteImageS3BucketHelper({ fileKey: key, privateBucket });
+                    }
+                }
+            }
+        };
+
+        if (Array.isArray(fileKey)) {
+            await Promise.all(fileKey.map((item) => helper(item)));
+        } else {
+            await helper(fileKey);
+        }
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "upload.File_removed_successfully");
+    } catch (error: any) {
+        console.error("Failed to delete S3 file:", error);
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export default { uploadFiles, removeFile, createDocuments, removeDocuments, getUploadSignedUrl, deleteS3File };
+

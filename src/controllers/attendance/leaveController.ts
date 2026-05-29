@@ -38,6 +38,7 @@ import { checkUserPermission } from "../../middlewares/userPermission";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
 import { isEmpty } from "lodash";
 import { Salary } from "../../models/salaryModel";
+import { removeDocuments as removeDocumentsUploadHelper } from "../../utils/helper/uploadHelper";
 
 const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -1397,17 +1398,7 @@ async function createDocuments(
 }
 
 async function removeDocuments(docIds: string[], userId: string) {
-  const documents = await DocumentModel.find({
-    _id: { $in: docIds },
-    user: userId,
-    type: UserDocumentType.LEAVE_DOC,
-    isDeleted: 0,
-  });
-  for (const doc of documents) {
-    const filePath = path.join(process.cwd(), "uploads", doc.fileUrl);
-    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-  }
-  await DocumentModel.updateMany({ _id: { $in: docIds } }, { $set: { isDeleted: 1 } });
+  await removeDocumentsUploadHelper(docIds, userId, UserDocumentType.LEAVE_DOC);
 }
 
 export default {

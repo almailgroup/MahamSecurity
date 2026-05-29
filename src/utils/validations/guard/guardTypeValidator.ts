@@ -309,7 +309,7 @@ const guardValidator = (req: Request) =>
 
     weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
 
-    profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required"),
+    profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required").optional().nullable(),
 
     countryId: objectIdValidator(req, "countryId"),
     stateId: objectIdValidator(req, "stateId", true).optional(),
@@ -476,7 +476,7 @@ const guardupdateValidator = (req: Request) =>
 
       weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
 
-      profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required").optional(),
+      profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required").optional().nullable(),
 
       // guardDocument: z
       //   .array(

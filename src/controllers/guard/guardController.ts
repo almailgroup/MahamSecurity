@@ -76,7 +76,9 @@ async function createGuard(req: Request, res: Response) {
       notes,
       profileImage,
     } = req.body;
-    await faceRecognitionService.validateReferenceFaceImage(profileImage);
+    if (profileImage) {
+      await faceRecognitionService.validateReferenceFaceImage(profileImage);
+    }
     const hashedPassword = bcryptPassword(password);
     const trimmedName = name?.trim();
     const trimmedNote = notes?.trim();
@@ -90,7 +92,7 @@ async function createGuard(req: Request, res: Response) {
       name: trimmedName,
       email,
       mobile,
-      profileImage,
+      profileImage:profileImage || null,
       userType: UserType.GUARD,
       password: hashedPassword,
       companyId: companyIdFromUser,
@@ -666,7 +668,7 @@ async function updateGuard(req: Request, res: Response) {
       throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
     }
 
-    if (profileImage) {
+    if (profileImage && profileImage !== guard.profileImage) {
       await faceRecognitionService.validateReferenceFaceImage(profileImage);
     }
 
@@ -705,7 +707,6 @@ async function updateGuard(req: Request, res: Response) {
         name: trimmedName,
         email,
         mobile,
-        profileImage,
         ...mergedAddress,
         countryId,
         location: { coordinates },
@@ -713,6 +714,12 @@ async function updateGuard(req: Request, res: Response) {
     );
     userUpdateData.stateId = stateId || null;
     userUpdateData.cityId = cityId || null;
+
+    if (profileImage === null || profileImage === "") {
+      userUpdateData.profileImage = null;
+    } else if (profileImage) {
+      userUpdateData.profileImage = profileImage;
+    }
 
     // Separate data for Guard model
     const guardUpdateData = Object.fromEntries(

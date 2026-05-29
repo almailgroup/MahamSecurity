@@ -19,6 +19,7 @@ import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
 import { getUnreadNotificationCount } from "../../utils/helper/notificationHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
+import faceRecognitionService from "../../services/faceRecognitionService";
 
 // Get user profile
 async function getProfile(req: Request, res: Response) {
@@ -113,6 +114,14 @@ async function updatePersonalDetails(req: Request, res: Response) {
                 profileImage,
             }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
         );
+
+        // ONLY validate the profile image using face recognition if the user is a Guard and image has changed
+        if (profileImage && user.userType === UserType.GUARD) {
+            const currentUser = await User.findById(user._id).select("profileImage");
+            if (currentUser && currentUser.profileImage !== profileImage) {
+                await faceRecognitionService.validateReferenceFaceImage(profileImage);
+            }
+        }
 
         // Validate emailToken if provided
         if (emailToken) {
