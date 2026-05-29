@@ -25,7 +25,7 @@ const authRoutesArray: RouteProps[] = [
     path: "/generate-google-2fa",
     handler: authController.generateGoogle2fa,
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
     ],
   },
   {
@@ -34,7 +34,7 @@ const authRoutesArray: RouteProps[] = [
     handler: authController.google2faCheck,
     validation: validation("google2faCheckValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
     ],
   },
   {
@@ -43,7 +43,7 @@ const authRoutesArray: RouteProps[] = [
     handler: authController.google2faVerify,
     validation: validation("google2faVerifyValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES, UserType.GUARD]),
     ],
   },
   {
@@ -90,12 +90,28 @@ const authRoutesArray: RouteProps[] = [
   },
   {
     method: "post",
-    path: "/change-password-guard-site",
-    handler: authController.changePasswordGuardSite,
-    validation: validation("changePasswordGuardSiteValidator"),
+    path: "/reset-user-password",
+    handler: authController.resetUserPassword,
+    validation: validation("resetUserPasswordValidator"),
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["company_changes_password"] }),
+      JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.SUB_ADMIN]),
+      // Gate-keeping: Check if user has AT LEAST ONE password change permission
+      // Specific permission for target user type is validated in controller
+      checkUserPermissionMiddleware({
+        [UserType.SUB_ADMIN]: [
+          "company_changes_password",
+          "guard_changes_password",
+          "site_changes_password",
+          "supervisor_changes_password",
+          "subadmin_changes_password"
+        ],
+        [UserType.SUPERVISOR]: [
+          "supervisor_company_changes_password",
+          "supervisor_guard_changes_password",
+          "supervisor_site_changes_password",
+          "supervisor_supervisor_changes_password"
+        ]
+      }, true), // true = OR logic (at least one permission required)
     ],
   },
   {

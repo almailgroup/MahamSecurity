@@ -11,6 +11,7 @@ import i18next, { t } from "i18next";
 import { initI18n } from "./i18n/i18n";
 import { createDirectoryIfNotExists } from "./utils/common";
 import { applySecurityHeaders } from "./utils/helmetConfig";
+import { apiLoggerMiddleware } from "./middlewares/apiLoggerMiddleware";
 
 initI18n().catch((e) => console.log(e));
 
@@ -32,6 +33,9 @@ app.use(morgan("dev"));
 // Manage JSON data
 app.use(express.json({ limit: "100mb" }));
 app.use(express.urlencoded({ extended: true, limit: "100mb" }));
+
+// API Request & Response Logger Middleware
+app.use(apiLoggerMiddleware);
 
 app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "ejs");

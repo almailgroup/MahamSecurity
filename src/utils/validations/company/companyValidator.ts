@@ -28,6 +28,7 @@ export const companyValidator = (req: Request) =>
 
     email: z
       .string({ required_error: req.t("validation.email_required") })
+      .trim()
       .email(req.t("validation.email_invalid"))
       .min(1, req.t("validation.email_required"))
       .superRefine(async (email, ctx: any) => {
@@ -132,6 +133,7 @@ export const updatedcompanyValidator = (req: Request) =>
     ),
     email: z
       .string({ required_error: req.t("validation.email_required") })
+      .trim()
       .email(req.t("validation.email_invalid"))
       .min(1, req.t("validation.email_required")),
     mobile: z.string({

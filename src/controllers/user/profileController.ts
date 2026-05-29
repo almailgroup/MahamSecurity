@@ -42,6 +42,7 @@ async function getProfile(req: Request, res: Response) {
                     isDeleted: 0,
                     updatedAt: 0,
                     __v: 0,
+                    google2faSecret: 0, // Exclude secret but we'll add a flag below
                 },
             },
         ]);
@@ -50,7 +51,19 @@ async function getProfile(req: Request, res: Response) {
             throwError("user.user_not_found", StatusCodes.NOT_FOUND);
         }
 
-        userData = { ...user, allowedRadius: user.allowedRadius ?? null };
+        // Check if google2faSecret exists (without exposing the actual secret)
+        const userWithSecret = await User.findById(_id).select("google2faSecret google2faStatus").lean();
+        const has2faSecret = !!(userWithSecret?.google2faSecret && userWithSecret.google2faSecret.trim());
+        
+        // If 2FA is enabled but secret is missing, it's an inconsistent state
+        const is2faInconsistent = userWithSecret?.google2faStatus === 1 && !has2faSecret;
+
+        userData = { 
+            ...user, 
+            allowedRadius: user.allowedRadius ?? null,
+            has2faSecret,
+            is2faInconsistent
+        };
 
         // Get additional data based on user type
         switch (userType) {
@@ -65,6 +78,7 @@ async function getProfile(req: Request, res: Response) {
                 const companyId = await getCompanyId(req);
                 const supervisor: any = await User.findOne({ _id: companyId });
                 userData.startDate = supervisor.createdAt;
+                break;
 
             case UserType.GUARD:
                 const guard = await Guard.findOne({ user: _id })
