@@ -15,7 +15,7 @@ import moment from "moment-timezone";
 import IconPdf from "@/components/icons/IconPdf";
 import { SocketContext } from "@/context/SocketProvider";
 import EmojiPicker from "emoji-picker-react";
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import permissionProvider from "@/context/PermissionProvider";
 import { toast } from "react-toastify";
@@ -137,7 +137,7 @@ const generateVideoThumbnail = (file: File): Promise<string> => {
 export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCompoProps) {
     const params = useParams() as { lng: string };
     const { lng } = params;
-    const { t } = useTranslation(lng, "validations");
+    const { t } = useTranslation(lng, ["validations", "translation"]);
     const route = useRouter();
     const pathname: any = usePathname();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
@@ -157,7 +157,9 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const fileInputRef = useRef<HTMLInputElement>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
-    const companyTimezone = adminData?.attendanceTimezone;
+    const companyTimezone = adminData?.attendanceTimezone && moment.tz.zone(adminData.attendanceTimezone)
+        ? adminData.attendanceTimezone
+        : moment.tz.guess();
     const [page, setPage] = useState(1);
     const [loadingMore, setLoadingMore] = useState(false);
     const [hasMore, setHasMore] = useState(true);
@@ -554,7 +556,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 // scrollToBottom();
             },
             onError: (error: any) => {
-                Swal.fire("Error", error.message || "Failed to send message", "error");
+                Swal.fire(t("translation:common.error"), error.message || t("translation:leavePolicy.something_went_wrong"), "error");
             },
         }
     );
@@ -563,7 +565,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const handleSendMessage = async () => {
         if (!message.trim() && selectedFiles.length === 0) return;
         if (message.length > 500) {
-            toast.error("Your message is too long! Please keep it under 500 characters.");
+            toast.error(t("translation:ticket.msg_too_long"));
             return;
         }
         try {
@@ -573,14 +575,14 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             if (selectedFiles.length > 0) {
                 const filesToUpload = selectedFiles.map((fp) => fp.file);
                 try {
-                    const uploadedFiles = await uploadMultipleFiles(filesToUpload, "support");
+                    const uploadedFiles = await uploadS3File(filesToUpload, "support");
                     uploadedFileNames = uploadedFiles.map((uploaded: any) => uploaded.path);
 
                     if (!uploadedFileNames || uploadedFileNames.length === 0) {
                         throw new Error("Failed to upload files");
                     }
-                } catch (error: any) {
-                    Swal.fire("Error", `Failed to upload files: ${error.message}`, "error");
+                 } catch (error: any) {
+                    Swal.fire(t("translation:common.error"), `${t("translation:common.failed_to_upload")}: ${error.message}`, "error");
                     return;
                 }
             }
@@ -608,7 +610,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             // setSelectedFiles([])
             setShowEmojiPicker(false);
         } catch (error: any) {
-            Swal.fire("Error", error.message || "Failed to send message", "error");
+            Swal.fire(t("translation:common.error"), error.message || t("translation:leavePolicy.something_went_wrong"), "error");
         } finally {
             // setLoading(false)
         }

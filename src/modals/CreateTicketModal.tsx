@@ -16,7 +16,7 @@ import { CreateTicketValidationSchema } from "@/validation/validations";
 import { createSupportTicket, type CreateTicketPayload } from "@/actions/supportTicketAction";
 import Image from "next/image";
 import IconPdf from "@/components/icons/IconPdf";
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
 import FileUploader from "@/components/ui/FileUploader";
 
 interface Props {
@@ -55,10 +55,10 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
             if (values.mediaMessage && values.mediaMessage.length > 0) {
                const filesToUpload = values.mediaMessage.map((item: any) => item.file);
                try {
-                  const uploadedFiles = await uploadMultipleFiles(filesToUpload, "support");
+                  const uploadedFiles = await uploadS3File(filesToUpload, "support");
                   uploadedFilePaths = uploadedFiles.map((uploaded: any) => uploaded.path);
                } catch (uploadError: any) {
-                  toast.error(uploadError.message || "Failed to upload files.");
+                  toast.error(uploadError.message || t("common.failed_to_upload"));
                   setBtnLoading(false);
                   return;
                }

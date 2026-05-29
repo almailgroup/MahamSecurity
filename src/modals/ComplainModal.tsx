@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ComplainValidationSchema } from "@/validation/validations";
 import { addComplain, editComplain } from "@/actions/complainAction";
 import type { AddComplainPayload, ComplainPayload, EditComplainPayload } from "@/actions/complainTypes";
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import FileUploader from "@/components/ui/FileUploader";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
@@ -155,7 +155,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
 
             if (filesToUpload.length > 0) {
                try {
-                  const uploadedFiles = await uploadMultipleFiles(filesToUpload, "document");
+                  const uploadedFiles = await uploadS3File(filesToUpload, "document");
 
                   const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
                      name: filesToUpload[index].name,
@@ -167,7 +167,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
 
                   uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
                } catch (uploadError: any) {
-                  toast.error(uploadError.message || "Failed to upload files.");
+                  toast.error(uploadError.message || t("common.failed_to_upload"));
                   setBtnLoading(false);
                   return;
                }

@@ -652,6 +652,7 @@ export interface AddGuardPayload {
     cityId: string;
     /** Year-wise ISO dates (YYYY-MM-DD); optional on create */
     weekoffDates?: YearWiseWeekoffPayload[];
+    profileImage?: string | null;
 }
 
 export async function addGuardApi(payload: AddGuardPayload) {
@@ -700,6 +701,7 @@ export interface UpdateGuardPayload {
     cityId: string;
     guardId?: string;
     weekoffDates?: YearWiseWeekoffPayload[];
+    profileImage?: string | null;
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {

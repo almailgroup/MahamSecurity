@@ -1275,6 +1275,7 @@
   },
   "common": {
     "failedToUpdate": "स्थिति अपडेट करने में विफल",
+    "failed_to_upload": "फ़ाइलें अपलोड करने में विफल।",
     "failedToDelete": "हटाने में विफल",
     "yes": "हाँ",
     "no": "नहीं",

@@ -26,7 +26,7 @@ import { getGuardList } from "@/actions/authAction";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import moment from "moment";
 import Image from "next/image";
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
 import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
@@ -188,12 +188,12 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
          let uploadedFileObjects: any = [];
          const newFiles = values.taskDocument.filter((item: any) => item.file && item.file instanceof File);
 
-         const filesToUpload = newFiles.map((item: any) => item.file);
+         const filesToUpload: File[] = newFiles.map((item: any) => item.file);
          console.log("filesToUpload", filesToUpload);
 
          if (filesToUpload.length > 0) {
             try {
-               const uploadedFiles = await uploadMultipleFiles(filesToUpload, "document");
+               const uploadedFiles = await uploadS3File(filesToUpload, "document");
                const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
                   name: filesToUpload[index].name,
                   size: filesToUpload[index].size,
@@ -203,7 +203,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                }));
                uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
             } catch (uploadError: any) {
-               toast.error(uploadError.message || "Failed to upload files.");
+               toast.error(uploadError.message || t("common.failed_to_upload"));
                setBtnLoading(false);
                return;
             }

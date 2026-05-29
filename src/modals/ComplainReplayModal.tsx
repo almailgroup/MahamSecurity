@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ComplainReplyValidationSchema } from "@/validation/validations";
 import { replyComplainStatus } from "@/actions/complainAction";
 import { ComplainPayload, ReplyComplainPayload } from "@/actions/complainTypes";
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useParams, usePathname, useRouter } from "next/navigation";
@@ -126,7 +126,7 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
             // 2. Upload new files (if any)
             if (filesToUpload.length > 0) {
                try {
-                  const uploadedFiles = await uploadMultipleFiles(filesToUpload, "document");
+                  const uploadedFiles = await uploadS3File(filesToUpload, "document");
 
                   const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
                      name: filesToUpload[index].name,
@@ -137,11 +137,11 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                   }));
 
                   uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
-               } catch (uploadError: any) {
-                  toast.error(uploadError.message || "Failed to upload files.");
-                  setBtnLoading(false);
-                  return;
-               }
+                } catch (uploadError: any) {
+                   toast.error(uploadError.message || t("common.failed_to_upload"));
+                   setBtnLoading(false);
+                   return;
+                }
             }
 
             const payload: any = {

@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { format, eachDayOfInterval, isValid } from "date-fns";
 import { applyLeaveValidationSchema } from "@/validation/validations";
 import Image from "next/image";
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
 import IconPdf from "@/components/icons/IconPdf";
 import { usePathname, useRouter } from "next/navigation";
 import moment from "moment";
@@ -307,7 +307,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
             if (filesToUpload.length > 0) {
                try {
-                  const uploadedFiles = await uploadMultipleFiles(filesToUpload, "document");
+                  const uploadedFiles = await uploadS3File(filesToUpload, "document");
 
                   const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
                      name: filesToUpload[index].name,
@@ -319,7 +319,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
                   uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
                } catch (uploadError: any) {
-                  toast.error(uploadError.message || "Failed to upload files.");
+                  toast.error(uploadError.message || t("common.failed_to_upload"));
                   setBtnLoading(false);
                   return;
                }

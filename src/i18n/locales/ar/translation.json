@@ -1274,6 +1274,7 @@
   },
   "common": {
     "failedToUpdate": "فشل تحديث الحالة",
+    "failed_to_upload": "فشل في تحميل الملفات.",
     "failedToDelete": "فشل الحذف",
     "yes": "نعم",
     "no": "لا",

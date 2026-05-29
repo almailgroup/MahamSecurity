@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { payRollValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Loading from "../loader";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 export interface FileDetail {
@@ -82,7 +82,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                 const filesToUpload = (values.attachments ?? []).map((item: any) => item.file); // Use actual File objects
                 if (filesToUpload.length > 0) {
                     try {
-                        const uploadedFiles = await uploadMultipleFiles(filesToUpload, "document");
+                        const uploadedFiles = await uploadS3File(filesToUpload, "document");
                         uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
                             name: filesToUpload[index].name,
                             fileSize: filesToUpload[index].size,
@@ -91,7 +91,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                             thumbnail: null, // or generate if needed
                         }));
                     } catch (uploadError: any) {
-                        toast.error(uploadError.message || "Failed to upload files.");
+                        toast.error(uploadError.message || t("common.failed_to_upload"));
                         setBtnLoading(false);
                         return;
                     }
@@ -135,13 +135,13 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
 
     const { mutateAsync: uploadProfile } = useMutation(
         async (data: any) => {
-            const response = await uploadMultipleFiles(data, "document");
+            const response = await uploadS3File(data, "document");
             return response;
         },
         {
             onSuccess: async (res) => { },
             onError: (error: any) => {
-                const errorMessage = error || "Something went wrong! Please try again.";
+                const errorMessage = error || t("cms.something_went_wrong");
                 toast.error(errorMessage);
             },
             onSettled: () => setBtnLoading(false),

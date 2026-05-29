@@ -1214,6 +1214,7 @@
   },
   "common": {
     "failedToUpdate": "Status-Update fehlgeschlagen",
+    "failed_to_upload": "Fehler beim Hochladen der Dateien.",
     "failedToDelete": "Löschen fehlgeschlagen",
     "yes": "Ja",
     "cancel": "Abbrechen",

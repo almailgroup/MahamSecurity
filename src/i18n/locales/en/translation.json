@@ -1275,6 +1275,7 @@
   },
   "common": {
     "failedToUpdate": "Failed to update status",
+    "failed_to_upload": "Failed to upload files.",
     "failedToDelete": "Failed to delete",
     "yes": "Yes",
     "no": "No",
