@@ -193,7 +193,7 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                      <FormikProvider value={formik}>
                         <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
                               <div>
-                                 <label htmlFor="subject" className="block text-sm font-medium">
+                                 <label htmlFor="subject" className="block text-sm font-medium mb-2">
                                     {t("ticket.subject")}
                                     <span className="text-red-600">*</span>
                                  </label>
@@ -226,12 +226,12 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                                     placeholder={t("ticket.enter_msg")}
                                     rows={4}
                                     {...getFieldProps("message")}
-                                    className="w-full p-2 border border-border rounded-md"
+                                    className="resize-none"
                                  />
                                  <ErrorMessage name="message" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
                               <div className="mt-4">
-                                 <label className="block text-sm">{t("leave.upload_file")}</label>
+                                 <label className="block text-sm font-medium mb-2">{t("leave.upload_file")}</label>
                                  {/* <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} /> */}
 
                                  <FileUploader

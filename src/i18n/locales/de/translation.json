@@ -436,7 +436,8 @@
     "enter_allowed_radius": "Kilometer eingeben",
     "allowed_radius_hint": "Entfernung vom Standortzentrum in Kilometern (Pflicht). Zulässiger Bereich: 0,001 km bis 100 km.",
     "allowed_radius_required": "Erlaubter Radius ist erforderlich",
-    "allowed_radius_invalid": "Geben Sie einen gültigen Radius zwischen 0,001 km und 100 km ein"
+    "allowed_radius_invalid": "Geben Sie einen gültigen Radius zwischen 0,001 km und 100 km ein",
+    "qr_code": "QR-Code"
   },
   "shifting": {
     "shift_list": "Schichtenliste",
@@ -1063,6 +1064,7 @@
     "enter_name": "Name eingeben",
     "enter_email": "E-Mail eingeben",
     "enter_password": "Passwort eingeben",
+    "change_password": "Passwort ändern",
     "statusConfirmTitle": "Sind Sie sicher?",
     "statusConfirmText": "Möchten Sie diesen Sub-Admin {{action}}?",
     "statusSuccess": "Dieser Sub-Admin wurde erfolgreich {{status}}",

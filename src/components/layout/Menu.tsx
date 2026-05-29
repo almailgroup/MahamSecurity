@@ -103,12 +103,12 @@ export function Menu({ isOpen }: MenuProps) {
               {groupLabel === "" ? (
                 <></>
               ) : (sidebarToogleFlag && groupLabel) || sidebarToogleFlag === undefined ? (
-                <p className="text-sm font-medium text-white px-4 pb-2 max-w-[248px] truncate">{groupLabel}</p>
+                <p className="text-sm font-medium text-gray-800 dark:text-white px-4 pb-2 max-w-[248px] truncate">{groupLabel}</p>
               ) : !sidebarToogleFlag && sidebarToogleFlag !== undefined && groupLabel ? (
                 <TooltipProvider>
                   <Tooltip delayDuration={100}>
                     <TooltipTrigger className="w-full">
-                      <div className="w-full flex justify-center items-center text-white">
+                      <div className="w-full flex justify-center items-center text-gray-800 dark:text-white">
                         <Ellipsis className="h-5 w-5" />
                       </div>
                     </TooltipTrigger>
@@ -129,8 +129,8 @@ export function Menu({ isOpen }: MenuProps) {
                           <Button
                             variant={active ? "white" : "ghost"}
                             className={cn(
-                              "w-full justify-start h-10 mb-1 text-white/80 hover:text-white hover:bg-primary/50 gap-3",
-                              active ? "text-white bg-primary" : "",
+                              "w-full justify-start h-10 mb-1 gap-3",
+                              active ? "text-white bg-primary hover:bg-primary hover:text-white" : "text-gray-600 dark:text-white/80 hover:text-gray-900 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-primary/50",
                               isRtlLanguage(lng) ? "flex-row-reverse" : ""
                             )}
                             asChild
@@ -186,7 +186,7 @@ export function Menu({ isOpen }: MenuProps) {
                       }}
                       variant="default"
                       className={cn(
-                        "w-full justify-center h-10 mt-5 text-white bg-white/20 hover:bg-primary gap-3",
+                        "w-full justify-center h-10 mt-5 text-gray-800 bg-gray-200 dark:text-white dark:bg-white/20 hover:text-white hover:bg-red-500 dark:hover:bg-primary gap-3",
                         isRtlLanguage(lng) ? "flex-row-reverse" : ""
                       )}
                     >

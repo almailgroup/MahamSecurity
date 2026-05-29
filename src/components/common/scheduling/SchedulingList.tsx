@@ -576,17 +576,19 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                 )}
                             </>
                         )}
-
-                        <div>
-                            <DatePickerRange
-                                noMaxDate={true}
-                                startDate={startDate}
-                                endDate={endDate}
-                                setStartDate={setStartDate}
-                                setEndDate={setEndDate}
-                                timezone={companyTimezone}
-                            />
-                        </div>
+                    </div>
+                }
+                headerDatePicker={
+                    <div className="w-full sm:w-[260px]">
+                        <DatePickerRange
+                            className="!w-full"
+                            noMaxDate={true}
+                            startDate={startDate}
+                            endDate={endDate}
+                            setStartDate={setStartDate}
+                            setEndDate={setEndDate}
+                            timezone={companyTimezone}
+                        />
                     </div>
                 }
                 headerActions={

@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Eye, EyeOff, Loader, X } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Eye, EyeOff, Loader } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
     changePasswordGuardSite,
     getProfile,
@@ -23,13 +23,9 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 interface ChangePasswordModalProps {
     isOpen: boolean;
     onClose: () => void;
-    guardId?: string;
-    guardName?: string;
-    siteId?: string;
-    siteName?: string;
-    supervisorId?: string;
-    supervisorName?: string;
-    userType: "guard" | "site" | "supervisor";
+    userId: string;
+    userName: string;
+    userType: "guard" | "site" | "supervisor" | "subadmin";
     t: (key: string) => string;
     userGoogle2faStatus: number;
     onRefreshUserData?: () => void;
@@ -43,12 +39,8 @@ const normalize2faStatus = (status: unknown): number => {
 const ChangePasswordModal = ({
     isOpen,
     onClose,
-    guardId,
-    guardName,
-    siteId,
-    siteName,
-    supervisorId,
-    supervisorName,
+    userId,
+    userName,
     userType,
     t,
     userGoogle2faStatus,
@@ -69,11 +61,15 @@ const ChangePasswordModal = ({
     const [isLoading, setIsLoading] = useState(false);
     const [errors, setErrors] = useState<{ newPassword?: string; confirmPassword?: string }>({});
 
-    const userName =
-        userType === "guard" ? guardName : userType === "site" ? siteName : supervisorName;
-
     const i18nPrefix =
-        userType === "supervisor" ? "supervisor" : userType === "site" ? "site" : "guard_module";
+        userType === "supervisor" ? "supervisor" :
+            userType === "site" ? "site" :
+                userType === "subadmin" ? "subadmin" :
+                    "guard_module";
+
+    // For subadmin, site, and supervisor, use guard_module as fallback since translations might not exist
+    // Only guard_module has all the required translation keys
+    const translationPrefix = "guard_module";
 
     const apply2faStatus = (status: number) => {
         setCurrentGoogle2faStatus(status);
@@ -114,7 +110,15 @@ const ChangePasswordModal = ({
 
                 const fresh2faStatus = normalize2faStatus(profileResponse.data.google2faStatus);
                 setCurrentGoogle2faStatus(fresh2faStatus);
-                setStep(fresh2faStatus === 1 ? "2fa-check" : "2fa-required");
+
+                // Check if 2FA is in an inconsistent state (enabled but no secret)
+                if (profileResponse.data.is2faInconsistent) {
+                    // Force to 2fa-required step to make user re-enable 2FA
+                    setStep("2fa-required");
+                } else {
+                    setStep(fresh2faStatus === 1 ? "2fa-check" : "2fa-required");
+                }
+
                 updateAdminData(profileResponse.data);
                 onRefreshUserData?.();
             } catch (error) {
@@ -147,7 +151,15 @@ const ChangePasswordModal = ({
                 const response = await google2faVerify({ otp: values.otp });
 
                 if (response.status === 2) {
-                    toast.error(response.error?.error || t("auth.invalid_g2a_otp") || "Invalid OTP");
+                    const errorMsg = response.error?.error || t("auth.invalid_g2a_otp") || "Invalid OTP";
+
+                    // Check if the error is about missing 2FA secret
+                    if (errorMsg.includes("secret") || errorMsg.includes("2fa_secret_not_found")) {
+                        toast.error("Your 2FA setup is incomplete. Please disable and re-enable 2FA from settings.");
+                        setStep("2fa-required");
+                    } else {
+                        toast.error(errorMsg);
+                    }
                 } else {
                     setStep("password");
                 }
@@ -208,13 +220,9 @@ const ChangePasswordModal = ({
 
         try {
             const payload: ChangePasswordGuardSitePayload = {
+                userId,
                 newPassword,
                 confirmPassword,
-                ...(userType === "guard"
-                    ? { guardId: guardId! }
-                    : userType === "site"
-                        ? { siteId: siteId! }
-                        : { supervisorId: supervisorId! }),
             };
 
             const response = await changePasswordGuardSite(payload);
@@ -232,15 +240,11 @@ const ChangePasswordModal = ({
                     toast.error(errorMessage);
                 }
             } else {
+                // Use a generic success message that works for all user types
                 const successMessage =
-                    userType === "guard"
-                        ? t("guard_module.password_reset_success") ||
-                        `Password for ${userName} has been reset successfully`
-                        : userType === "site"
-                            ? t("site.password_reset_success") ||
-                            `Password for ${userName} has been reset successfully`
-                            : t("supervisor.password_reset_success") ||
-                            `Password for ${userName} has been reset successfully`;
+                    t("guard_module.password_reset_success") ||
+                    t("auth.password_updated") ||
+                    `Password for ${userName} has been reset successfully`;
 
                 toast.success(response.message || successMessage);
                 handleClose();
@@ -259,10 +263,10 @@ const ChangePasswordModal = ({
 
     const modalTitle =
         step === "2fa-required"
-            ? t(`${i18nPrefix}.2fa_required`) || t("guard_module.2fa_required") || "Two-Factor Authentication Required"
+            ? t(`${translationPrefix}.2fa_required`) || t("guard_module.2fa_required") || "Two-Factor Authentication Required"
             : step === "2fa-check"
-                ? t(`${i18nPrefix}.verify_2fa`) || t("guard_module.verify_2fa") || "Verify Two-Factor Authentication"
-                : t(`${i18nPrefix}.change_password`) || t("guard_module.change_password") || "Change Password";
+                ? t(`${translationPrefix}.verify_2fa`) || t("guard_module.verify_2fa") || "Verify Two-Factor Authentication"
+                : t(`${translationPrefix}.change_password`) || t("guard_module.change_password") || "Change Password";
 
     const renderFooter = (primary: React.ReactNode, showCancel = true) => (
         <div className="px-6 pb-6 mt-0">
@@ -290,7 +294,7 @@ const ChangePasswordModal = ({
                 }
             }}>
             <div className="flex min-h-full justify-center items-center px-4">
-                <DialogContent className="border-none !outline-none focus:outline-none focus-visible:outline-none">
+                <DialogContent className="!outline-none focus:outline-none focus-visible:outline-none">
                     <DialogHeader>
                         <DialogTitle>{modalTitle}</DialogTitle>
                     </DialogHeader>
@@ -306,19 +310,19 @@ const ChangePasswordModal = ({
                             <div className="flex flex-col h-full">
                                 <div className="space-y-4 px-6 py-4 flex-1">
                                     <p className="text-sm text-muted-foreground">
-                                        {t(`${i18nPrefix}.2fa_required_message`) ||
+                                        {t(`${translationPrefix}.2fa_required_message`) ||
                                             t("guard_module.2fa_required_message") ||
                                             "Two-factor authentication must be enabled to reset employee passwords. This adds an extra layer of security."}
                                     </p>
                                     <p className="text-sm text-muted-foreground">
-                                        {t(`${i18nPrefix}.2fa_required_description`) ||
+                                        {t(`${translationPrefix}.2fa_required_description`) ||
                                             t("guard_module.2fa_required_description") ||
                                             "To protect your account and your employees, you must enable two-factor authentication before you can reset passwords."}
                                     </p>
                                 </div>
                                 {renderFooter(
-                                    <Button type="button" className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm" onClick={handleEnable2FA}>
-                                        {t(`${i18nPrefix}.enable_2fa`) || t("guard_module.enable_2fa") || "Enable 2FA"}
+                                    <Button type="button" className="w-full h-11 rounded-xl font-semibold text-[15px] shadow-sm" onClick={handleEnable2FA}>
+                                        {t(`${translationPrefix}.enable_2fa`) || t("guard_module.enable_2fa") || "Enable 2FA"}
                                     </Button>
                                 )}
                             </div>
@@ -330,7 +334,7 @@ const ChangePasswordModal = ({
                                     <div className="space-y-4 px-6 py-4 flex-1">
                                         <div>
                                             <label className="block text-sm font-medium mb-1">
-                                                {t(`${i18nPrefix}.enter_2fa_code`) ||
+                                                {t(`${translationPrefix}.enter_2fa_code`) ||
                                                     t("guard_module.enter_2fa_code") ||
                                                     "Enter the 6-digit code from your authenticator app"}
                                                 <span className="text-red-600">*</span>
@@ -348,7 +352,7 @@ const ChangePasswordModal = ({
                                     {renderFooter(
                                         <Button
                                             type="submit"
-                                            className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm"
+                                            className="w-full h-11 rounded-xl font-semibold text-[15px] shadow-sm"
                                             disabled={isLoading || formik.values.otp.length !== 6}
                                         >
                                             {isLoading ? (
@@ -366,7 +370,7 @@ const ChangePasswordModal = ({
                             <form onSubmit={handleSubmit} className="flex flex-col h-full">
                                 <div className="space-y-4 px-6 py-4 flex-1">
                                     <p className="text-sm text-muted-foreground">
-                                        {t(`${i18nPrefix}.change_password_for`) ||
+                                        {t(`${translationPrefix}.change_password_for`) ||
                                             t("guard_module.change_password_for") ||
                                             "Change password for"}
                                         :{" "}
@@ -375,7 +379,7 @@ const ChangePasswordModal = ({
 
                                     <div>
                                         <label htmlFor="newPassword" className="block text-sm font-medium mb-1">
-                                            {t(`${i18nPrefix}.new_password`) || t("guard_module.new_password") || "New Password"}
+                                            {t(`${translationPrefix}.new_password`) || t("guard_module.new_password") || "New Password"}
                                             <span className="text-red-600">*</span>
                                         </label>
                                         <div className="relative">
@@ -390,7 +394,7 @@ const ChangePasswordModal = ({
                                                     }
                                                 }}
                                                 placeholder={
-                                                    t(`${i18nPrefix}.enter_new_password`) ||
+                                                    t(`${translationPrefix}.enter_new_password`) ||
                                                     t("guard_module.enter_new_password") ||
                                                     "Enter new password"
                                                 }
@@ -416,7 +420,7 @@ const ChangePasswordModal = ({
 
                                     <div>
                                         <label htmlFor="confirmPassword" className="block text-sm font-medium mb-1">
-                                            {t(`${i18nPrefix}.confirm_password`) ||
+                                            {t(`${translationPrefix}.confirm_password`) ||
                                                 t("guard_module.confirm_password") ||
                                                 "Confirm Password"}
                                             <span className="text-red-600">*</span>
@@ -433,7 +437,7 @@ const ChangePasswordModal = ({
                                                     }
                                                 }}
                                                 placeholder={
-                                                    t(`${i18nPrefix}.confirm_new_password`) ||
+                                                    t(`${translationPrefix}.confirm_new_password`) ||
                                                     t("guard_module.confirm_new_password") ||
                                                     "Confirm new password"
                                                 }
@@ -454,11 +458,11 @@ const ChangePasswordModal = ({
                                     </div>
                                 </div>
                                 {renderFooter(
-                                    <Button type="submit" className="w-full h-11 rounded-xl bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold text-[15px] shadow-sm" disabled={isLoading}>
+                                    <Button type="submit" className="w-full h-11 rounded-xl font-semibold text-[15px] shadow-sm" disabled={isLoading}>
                                         {isLoading ? (
                                             <Loader className="w-4 h-4 animate-spin" />
                                         ) : (
-                                            t(`${i18nPrefix}.reset_password`) ||
+                                            t(`${translationPrefix}.reset_password`) ||
                                             t("guard_module.reset_password") ||
                                             "Reset Password"
                                         )}

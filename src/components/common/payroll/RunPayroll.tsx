@@ -245,14 +245,14 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
                                 <Listbox value={selectedYear} onChange={setSelectedYear}>
                                     <div className="relative">
-                                        <ListboxButton className="relative w-full h-9 cursor-pointer rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-secondary/80 py-2 pl-3 pr-10 text-left shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm text-gray-900 dark:text-gray-100">
+                                        <ListboxButton className="relative w-full cursor-pointer rounded-md bg-transparent py-2 pl-3 pr-10 text-left border border-input focus:outline-none focus-visible:ring-1 focus-visible:ring-input sm:text-sm text-gray-900 dark:text-gray-100">
                                             <span className="block truncate">{formatYear(+selectedYear)}</span>
                                             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
                                                 <ChevronsUpDownIcon className="h-4 w-4 text-gray-400 dark:text-gray-500" />
                                             </span>
                                         </ListboxButton>
 
-                                        <ListboxOptions className="absolute z-10 mt-1 max-h-60 theme-scrollbar w-full overflow-auto rounded-md bg-white dark:bg-background py-1 text-sm shadow-lg ring-1 ring-black dark:ring-gray-600 ring-opacity-5 focus:outline-none">
+                                        <ListboxOptions className="absolute z-10 mt-1 max-h-60 theme-scrollbar w-full overflow-auto rounded-md bg-card border border-border py-1 text-sm shadow-md focus:outline-none">
                                             {years.map((year) => (
                                                 <ListboxOption
                                                     key={year}
@@ -276,7 +276,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                 </Listbox>
                             </div>
 
-                            <div className="flex justify-between gap-2 border dark:border-gray-600 rounded-lg p-2.5 overflow-x-auto theme-scrollbar bg-white dark:bg-secondary/80">
+                            <div className="flex justify-between gap-2 border dark:border-gray-600 rounded-lg p-2.5 overflow-x-auto theme-scrollbar">
                                 {months.map((m, idx) => {
                                     const isSelected = idx === selectedMonthIndex;
                                     const isDisabled = m.status === PayrollStatus.UPCOMING;
@@ -393,7 +393,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                         </div> */}
 
                             <div className="">
-                                <div className="border dark:border-gray-600 p-4 w-full rounded-md bg-white dark:bg-secondary/80">
+                                <div className="border dark:border-gray-600 p-4 w-full rounded-md">
                                     <div className="flex border-b dark:border-gray-600 pb-4">
                                         <p className="text-sm text-gray-900 dark:text-gray-100">{t("payroll.run_payroll")}</p>
                                     </div>
@@ -549,7 +549,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                             </div> */}
                             </div>
                             <div className="w-full">
-                                <div className="p-6 bg-white dark:bg-secondary/80 rounded-md border dark:border-gray-600 pt-2 pb-2">
+                                <div className="p-6 rounded-md border dark:border-gray-600 pt-2 pb-2">
                                     {/* <div className="flex justify-between items-center">
                                     <div className="flex gap-2">
                                         <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Payroll Outcome</p>

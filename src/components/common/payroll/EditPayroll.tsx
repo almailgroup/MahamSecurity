@@ -244,7 +244,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                 <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                            <label htmlFor="guard" className="block text-md">
+                                            <label htmlFor="guard" className="block text-md mb-2">
                                                 {t("payroll.select_guard")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -253,7 +253,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="basicWage" className="block text-md">
+                                            <label htmlFor="basicWage" className="block text-md mb-2">
                                                 {t("payroll.basicwage")}
                                             </label>
                                             <Input
@@ -272,7 +272,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="grossWage" className="block text-md">
+                                            <label htmlFor="grossWage" className="block text-md mb-2">
                                                 {t("payroll.grosswage")}
                                             </label>
                                             <Input
@@ -291,7 +291,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="netWage" className="block text-md">
+                                            <label htmlFor="netWage" className="block text-md mb-2">
                                                 {t("payroll.netwage")}
                                             </label>
                                             <Input
@@ -306,7 +306,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="hourlyWage" className="block text-md">
+                                            <label htmlFor="hourlyWage" className="block text-md mb-2">
                                                 {t("payroll.hourlywage")}
                                             </label>
                                             <Input
@@ -325,7 +325,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="overTimeWage" className="block text-sm">
+                                            <label htmlFor="overTimeWage" className="block text-sm mb-2">
                                                 {t("payroll.overTimewage")} (HourlyWage Multiplier for overtime, e.g., 1.5 means
                                                 150%)
                                             </label>
@@ -345,7 +345,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="accountNumber" className="block text-sm">
+                                            <label htmlFor="accountNumber" className="block text-sm mb-2">
                                                 {t("payroll.accountNumber")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -363,7 +363,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="accountHolderName" className="block text-sm">
+                                            <label htmlFor="accountHolderName" className="block text-sm mb-2">
                                                 {t("payroll.accountHolderName")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -381,7 +381,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="bankName" className="block text-sm">
+                                            <label htmlFor="bankName" className="block text-sm mb-2">
                                                 {t("payroll.bankName")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -395,7 +395,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="swiftCode" className="block text-sm">
+                                            <label htmlFor="swiftCode" className="block text-sm mb-2">
                                                 {t("payroll.swiftCode")}
                                                 <span className="text-red-600">*</span>
                                             </label>

@@ -319,7 +319,7 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                            <ErrorMessage name="status" component="span" className="pt-1 text-red-600 text-sm" />
                         </div>
                         <div>
-                           <label htmlFor="description" className="block text-sm font-medium">
+                           <label htmlFor="reply" className="block text-sm font-medium mb-1">
                               {t("complain.reply")}
                            </label>
                            <Textarea
@@ -327,7 +327,6 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                               placeholder={t("complain.enter_reply")}
                               rows={4}
                               {...getFieldProps("reply")}
-                              className="w-full p-2 border border-border rounded-md"
                            />
                            <ErrorMessage name="reply" component="span" className="pt-1 text-red-600 text-sm" />
                         </div>

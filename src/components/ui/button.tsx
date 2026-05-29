@@ -9,9 +9,9 @@ const buttonVariants = cva(
       variants: {
          variant: {
             default: "bg-primary text-white hover:bg-primary/90",
-            lightPrimary: "bg-primary/20 text-primary hover:bg-primary hover:text-white",
+            lightPrimary: "bg-primary/20 text-primary hover:bg-primary hover:text-white dark:text-white dark:bg-white/10 dark:hover:bg-white/20",
             secondary: "bg-secondary text-white hover:bg-secondary/80",
-            lightSecondary: "bg-secondary/20 text-secondary hover:bg-secondary hover:text-white dark:text-white",
+            lightSecondary: "bg-secondary/20 text-secondary hover:bg-secondary hover:text-white dark:text-white dark:bg-white/10 dark:hover:bg-white/20",
             success: "bg-green-700 text-white",
             lightSuccess: "bg-green-700/20 text-green-700 hover:bg-green-700/90 hover:text-white",
             danger: "bg-red-700 text-white",
@@ -21,7 +21,7 @@ const buttonVariants = cva(
             white: "bg-white text-primary hover:bg-primary/80",
             ghost: "hover:bg-accent hover:text-accent-foreground",
             link: "text-primary underline-offset-4 hover:underline",
-            outline: "border border-border bg-background hover:bg-primary hover:text-white",
+            outline: "border border-border bg-transparent hover:bg-primary hover:text-white",
          },
          size: {
             default: "h-10 px-4 py-2",

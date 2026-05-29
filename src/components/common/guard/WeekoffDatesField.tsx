@@ -133,7 +133,7 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
         type="button"
         variant="outline"
         className={cn(
-          "w-full justify-start gap-2 h-auto min-h-10 py-2 px-3 text-left font-normal",
+          "w-full justify-start gap-2 h-auto min-h-10 py-2 px-3 text-left font-normal border-input focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input",
           "hover:bg-background hover:text-foreground dark:hover:bg-card/60"
         )}
         onClick={() => {
@@ -152,9 +152,9 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
       {sortedList.length > 0 && (
         <ul
           className={cn(
-            "flex flex-wrap gap-2.5 rounded-xl border border-border/80 p-3 text-sm",
-            "bg-card shadow-sm ring-1 ring-black/[0.04]",
-            "dark:border-border dark:bg-muted/30 dark:shadow-none dark:ring-white/[0.06]"
+            "flex flex-wrap gap-2.5 rounded-md border border-input p-3 text-sm",
+            "bg-transparent",
+            "dark:border-input dark:bg-transparent"
           )}
         >
           {sortedList.map((iso) => (
@@ -285,15 +285,16 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
             })}
           </div>
 
-          <div className="flex flex-row items-center justify-between p-4 sm:p-5 bg-gray-100 dark:bg-gray-800 border-t border-border">
+          <div className="flex flex-row items-center justify-between p-4 sm:p-5 border-t border-border">
             <Button
               type="button"
-              className="bg-[#3da373] hover:bg-[#349065] text-black font-semibold rounded-lg px-6 py-2"
+              variant="outline"
+              className="font-semibold rounded-lg px-6 py-2"
               onClick={clearAll}
             >
               {t("guard_module.weekoff_clear_all")}
             </Button>
-            <Button type="button" onClick={() => setOpen(false)} className="bg-[#0084ff] hover:bg-[#0070d9] text-white font-semibold">
+            <Button type="button" onClick={() => setOpen(false)} className="font-semibold">
               {t("guard_module.weekoff_done")}
             </Button>
           </div>

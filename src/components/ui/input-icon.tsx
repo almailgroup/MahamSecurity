@@ -5,12 +5,12 @@ import { cva } from "class-variance-authority";
 import ErrorMessage from "../common/ErrorMessage";
 
 const inputIconVariants = cva(
-   "flex items-center w-full rounded-md text-secondary dark:text-white/80 border border-border outline-0 bg-background disabled:cursor-not-allowed disabled:opacity-50 gap-2",
+   "flex items-center w-full rounded-md text-secondary dark:text-white/80 border border-input outline-0 focus-within:outline-none focus-within:ring-1 focus-within:ring-input bg-transparent disabled:cursor-not-allowed disabled:opacity-50 gap-2",
    {
       variants: {
          variant: {
             default: "",
-            outline: "focus-visible:text-white focus-visible:outline-primary dark:text-white bg-background",
+            outline: "focus-visible:text-white focus-visible:outline-primary dark:text-white bg-transparent",
          },
          size: {
             default: "h-10 px-4 text-base",
@@ -74,7 +74,7 @@ const InputIcon = React.forwardRef<HTMLInputElement, InputIconProps>(
                   type={type}
                   id={id}
                   ref={ref}
-                  className={cn("outline-0 bg-transparent border-0 w-full h-full", inputClassName)}
+                  className={cn("outline-0 focus:outline-none focus:ring-0 bg-transparent border-0 w-full h-full", inputClassName)}
                   autoComplete={autoComplete}
                   {...props}
                />

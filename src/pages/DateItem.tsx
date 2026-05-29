@@ -102,7 +102,7 @@ const DateItem: React.FC<DateItemProps> = ({
          {localLeaveData.map((item, index) => (
             <div
                key={item.date}
-               className="flex items-center justify-between p-3 bg-gray-50 dark:bg-secondary/50 rounded-lg border"
+               className="flex items-center justify-between p-3 bg-transparent rounded-lg border"
             >
                <div className="flex-1">
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300">

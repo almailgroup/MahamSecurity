@@ -1,0 +1,90 @@
+[
+  {
+    "permissionName": "company_changes_password",
+    "en": {
+      "showName": "Change Company Password",
+      "moduleName": "Company Management"
+    },
+    "ar": {
+      "showName": "تغيير كلمة مرور الشركة",
+      "moduleName": "إدارة الشركة"
+    },
+    "hi": {
+      "showName": "कंपनी पासवर्ड बदलें",
+      "moduleName": "कंपनी प्रबंधन"
+    },
+    "ur": {
+      "showName": "کمپنی پاس ورڈ تبدیل کریں",
+      "moduleName": "کمپنی مینجمنٹ"
+    },
+    "type": 2,
+    "status": 1,
+    "isDeleted": 0
+  },
+  {
+    "permissionName": "guard_changes_password",
+    "en": {
+      "showName": "Change Employee Password",
+      "moduleName": "Employee Management"
+    },
+    "ar": {
+      "showName": "تغيير كلمة مرور الموظف",
+      "moduleName": "إدارة الموظفين"
+    },
+    "hi": {
+      "showName": "कर्मचारी पासवर्ड बदलें",
+      "moduleName": "कर्मचारी प्रबंधन"
+    },
+    "ur": {
+      "showName": "ملازم پاس ورڈ تبدیل کریں",
+      "moduleName": "ملازم مینجمنٹ"
+    },
+    "type": 2,
+    "status": 1,
+    "isDeleted": 0
+  },
+  {
+    "permissionName": "site_changes_password",
+    "en": {
+      "showName": "Change Site Password",
+      "moduleName": "Site Management"
+    },
+    "ar": {
+      "showName": "تغيير كلمة مرور الموقع",
+      "moduleName": "إدارة الموقع"
+    },
+    "hi": {
+      "showName": "साइट पासवर्ड बदलें",
+      "moduleName": "साइट प्रबंधन"
+    },
+    "ur": {
+      "showName": "سائٹ پاس ورڈ تبدیل کریں",
+      "moduleName": "سائٹ مینجمنٹ"
+    },
+    "type": 2,
+    "status": 1,
+    "isDeleted": 0
+  },
+  {
+    "permissionName": "supervisor_changes_password",
+    "en": {
+      "showName": "Change Supervisor Password",
+      "moduleName": "Supervisor Management"
+    },
+    "ar": {
+      "showName": "تغيير كلمة مرور المشرف",
+      "moduleName": "إدارة المشرفين"
+    },
+    "hi": {
+      "showName": "पर्यवेक्षक पासवर्ड बदलें",
+      "moduleName": "पर्यवेक्षक प्रबंधन"
+    },
+    "ur": {
+      "showName": "نگران پاس ورڈ تبدیل کریں",
+      "moduleName": "نگران مینجمنٹ"
+    },
+    "type": 2,
+    "status": 1,
+    "isDeleted": 0
+  }
+]

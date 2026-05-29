@@ -473,7 +473,8 @@
     "enter_allowed_radius": "کلومیٹر درج کریں",
     "allowed_radius_hint": "سائٹ مرکز سے فاصلہ کلومیٹر میں (ضروری)۔ درست حد: 0.001 کلومیٹر سے 100 کلومیٹر تک۔",
     "allowed_radius_required": "اجازت شدہ رداس ضروری ہے",
-    "allowed_radius_invalid": "0.001 سے 100 کلومیٹر کے درمیان درست رداس درج کریں"
+    "allowed_radius_invalid": "0.001 سے 100 کلومیٹر کے درمیان درست رداس درج کریں",
+    "qr_code": "کیو آر کوڈ"
   },
   "shifting": {
     "shift_list": "فہرست کو تبدیل کرنا",
@@ -1108,6 +1109,7 @@
     "enter_name": "نام درج کریں۔",
     "enter_email": "ای میل درج کریں۔",
     "enter_password": "پاس ورڈ درج کریں۔",
+    "change_password": "پاس ورڈ تبدیل کریں",
     "statusConfirmTitle": "کیا آپ کو یقین ہے؟",
     "statusConfirmText": "آپ اس ذیلی منتظم کو {{action}} کرنا چاہتے ہیں؟",
     "statusSuccess": "یہ سب ایڈمن کامیابی سے {{status}} ہو گیا ہے۔",

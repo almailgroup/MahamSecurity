@@ -429,15 +429,15 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                                     setCurrentPage(1);
                                  }}
                               >
-                                 <SelectTrigger className="w-[180px] h-10 bg-background dark:bg-secondary border border-border outline-0 text-secondary dark:text-white/80">
+                                 <SelectTrigger className="w-[180px] h-10">
                                     <SelectValue placeholder={t("payroll.employee_type") || "Employee Type"} />
                                  </SelectTrigger>
-                                 <SelectContent className="bg-background dark:bg-secondary border-border">
-                                    <SelectItem value="all" className="text-secondary dark:text-white/80 cursor-pointer">
+                                 <SelectContent>
+                                    <SelectItem value="all" className="cursor-pointer">
                                        {t("common.all") || "All"}
                                     </SelectItem>
                                     {guardTypes.map((type: any) => (
-                                       <SelectItem key={type._id} value={type._id} className="text-secondary dark:text-white/80 cursor-pointer">
+                                       <SelectItem key={type._id} value={type._id} className="cursor-pointer">
                                           {type.title}
                                        </SelectItem>
                                     ))}
@@ -591,15 +591,15 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                                           onValueChange={(value) => handleLimitChange(Number(value))}
                                           defaultValue={String(limit)}
                                        >
-                                          <SelectTrigger className="w-[100px] h-10 bg-background dark:bg-secondary border border-border outline-0 text-secondary dark:text-white/80">
+                                          <SelectTrigger className="w-[100px] h-10">
                                              <SelectValue placeholder={String(limit)} />
                                           </SelectTrigger>
-                                          <SelectContent className="bg-background dark:bg-secondary border-border">
-                                             <SelectItem value="10" className="text-secondary dark:text-white/80 cursor-pointer">10</SelectItem>
-                                             <SelectItem value="20" className="text-secondary dark:text-white/80 cursor-pointer">20</SelectItem>
-                                             <SelectItem value="30" className="text-secondary dark:text-white/80 cursor-pointer">30</SelectItem>
-                                             <SelectItem value="40" className="text-secondary dark:text-white/80 cursor-pointer">40</SelectItem>
-                                             <SelectItem value="50" className="text-secondary dark:text-white/80 cursor-pointer">50</SelectItem>
+                                          <SelectContent>
+                                             <SelectItem value="10" className="cursor-pointer">10</SelectItem>
+                                             <SelectItem value="20" className="cursor-pointer">20</SelectItem>
+                                             <SelectItem value="30" className="cursor-pointer">30</SelectItem>
+                                             <SelectItem value="40" className="cursor-pointer">40</SelectItem>
+                                             <SelectItem value="50" className="cursor-pointer">50</SelectItem>
                                           </SelectContent>
                                        </Select>
                                     </div>

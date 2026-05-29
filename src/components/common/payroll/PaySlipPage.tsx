@@ -250,7 +250,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
               <Listbox value={selectedYear} onChange={setSelectedYear}>
                 <ListboxButton
                   className={clsx(
-                    "w-[200px] rounded border border-primary p-2 text-sm font-medium flex items-center justify-between",
+                    "h-10 w-[200px] rounded border border-primary px-3 text-sm font-medium flex items-center justify-between",
                     "focus:outline-none data-[focus]:outline-2 data-[focus]:-outline-offset-2 data-[focus]:outline-white/25",
                     "dark:border-muted"
                   )}
@@ -283,7 +283,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
               ) : (
                 // onClick={() => setModalOpen(true)}
                 <Button
-                  className="px-2 text-sm rounded border border-primary bg-white text-primary hover:text-white font-semibold dark:bg-card dark:text-primary-foreground"
+                  className="h-10 px-3 text-sm rounded border border-primary bg-transparent text-primary hover:bg-primary hover:text-white font-semibold dark:bg-transparent dark:text-primary-foreground"
                   onClick={handleDownloadPdf}
                   disabled={downloadFlag}
                 >
@@ -302,9 +302,8 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
               )}
               <Button
                 variant="lightPrimary"
-                size="sm"
                 onClick={() => navigateTo("payroll/list")}
-                className="flex items-center gap-2"
+                className="h-10 flex items-center gap-2 px-3"
               >
                 <ArrowLeft className="w-4 h-4" />
                 {t("general_module.back")}
@@ -319,12 +318,11 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                     <li
                       key={month}
                       className={clsx(
-                        "rounded-md px-1 md:px-2 cursor-pointer border dark:border-white/20 text-black text-sm mb-1 ",
-                        month === selectedMonth ? "bg-slate-300" : "",
-                        "hover:bg-slate-200",
-                        "dark:bg-card",
-                        "dark:text-foreground",
-                        "dark:hover:bg-muted"
+                        "rounded-md px-1 md:px-2 cursor-pointer border dark:border-white/20 text-black text-sm mb-1",
+                        "dark:text-foreground transition-colors",
+                        month === selectedMonth
+                          ? "bg-slate-300 dark:bg-muted"
+                          : "dark:bg-card hover:bg-slate-200 dark:hover:bg-muted"
                       )}
                       onClick={() => {
                         setSelectedMonth(month);
@@ -363,20 +361,17 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                   {!paySlipData?.isSalaryGiven ? (
                     <div className="flex flex-1 flex-col items-center justify-center py-12 gap-4">
                       {/* Enhanced container with gradient background */}
-                      <div className="bg-gradient-to-br from-red-50/50 to-red-50/50 dark:from-red-950/20 dark:to-red-950/20 rounded-2xl p-8 border border-red-100/50 dark:border-red-800/30 max-w-lg w-full text-center relative overflow-hidden">
-                        {/* Background decoration */}
-                        <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-red-500/5 dark:from-red-500/10 dark:to-red-500/10"></div>
-
+                      <div className="bg-muted/30 dark:bg-muted/20 rounded-2xl p-8 border border-border max-w-lg w-full text-center relative overflow-hidden shadow-sm">
                         {/* Enhanced icon with container */}
                         <div className="relative mb-6">
-                          <div className="w-20 h-20 bg-white dark:bg-red-800/20 rounded-full shadow-lg flex items-center justify-center mx-auto ring-4 ring-red-50 dark:ring-red-900/30 transition-transform duration-300 hover:scale-105">
-                            <FileX className="w-12 h-12 text-red-500 dark:text-red-700" />
+                          <div className="w-20 h-20 bg-gray-200 dark:bg-gray-500 rounded-full shadow-sm flex items-center justify-center mx-auto ring-4 ring-gray-100 dark:ring-gray-600 transition-transform duration-300 hover:scale-105">
+                            <FileX className="w-10 h-10 text-gray-700 dark:text-gray-200" />
                           </div>
 
                           {/* Decorative elements */}
-                          <div className="absolute -top-2 -right-2 w-4 h-4 bg-red-200 dark:bg-red-700 rounded-full opacity-60 animate-pulse"></div>
+                          <div className="absolute -top-2 -right-2 w-4 h-4 bg-muted-foreground/20 rounded-full opacity-60 animate-pulse"></div>
                           <div
-                            className="absolute -bottom-1 -left-3 w-3 h-3 bg-red-200 dark:bg-red-700 rounded-full opacity-40 animate-pulse"
+                            className="absolute -bottom-1 -left-3 w-3 h-3 bg-muted-foreground/20 rounded-full opacity-40 animate-pulse"
                             style={{ animationDelay: "0.5s" }}
                           ></div>
                         </div>
@@ -590,7 +585,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                       </div> */}
                             </div>
 
-                            <div className="bg-gray-200 my-4 p-2 dark:bg-secondary rounded-sm">
+                            <div className="bg-gray-200 my-4 p-2 dark:bg-muted rounded-sm">
                               <div className="flex justify-between text-sm font-semibold sm:w-[60%] lg:w-[40%] ms-auto">
                                 <span>{t("salary.payable_salary")}:</span>
                                 <span>${paySlipData?.payrollSummary?.netSalary?.toFixed(2)}</span>
@@ -693,17 +688,17 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
         <Card className="md:col-span-3 flex items-center justify-center min-h-[700px] p-6">
           <CardContent className="text-center max-w-lg w-full">
             {/* Main content container with subtle background */}
-            <div className="bg-gradient-to-br from-blue-50/50 to-indigo-50/50 dark:from-blue-950/20 dark:to-indigo-950/20 rounded-2xl p-8 border border-blue-100/50 dark:border-blue-800/30">
+            <div className="bg-muted/30 dark:bg-muted/20 rounded-2xl p-8 border border-border">
               {/* Icon container with enhanced styling */}
               <div className="relative mb-6">
-                <div className="w-20 h-20 bg-white dark:bg-gray-800 rounded-full shadow-lg flex items-center justify-center mx-auto mb-4 ring-4 ring-blue-50 dark:ring-blue-900/30 transition-transform duration-300 hover:scale-105">
-                  <AlertCircle className="w-10 h-10 text-blue-500 dark:text-blue-400" />
+                <div className="w-20 h-20 bg-gray-200 dark:bg-gray-500 rounded-full shadow-sm flex items-center justify-center mx-auto mb-4 ring-4 ring-gray-100 dark:ring-gray-600 transition-transform duration-300 hover:scale-105">
+                  <AlertCircle className="w-10 h-10 text-gray-700 dark:text-gray-200" />
                 </div>
 
                 {/* Decorative elements */}
-                <div className="absolute -top-2 -right-2 w-4 h-4 bg-blue-200 dark:bg-blue-700 rounded-full opacity-60 animate-pulse"></div>
+                <div className="absolute -top-2 -right-2 w-4 h-4 bg-muted-foreground/20 rounded-full opacity-60 animate-pulse"></div>
                 <div
-                  className="absolute -bottom-1 -left-3 w-3 h-3 bg-indigo-200 dark:bg-indigo-700 rounded-full opacity-40 animate-pulse"
+                  className="absolute -bottom-1 -left-3 w-3 h-3 bg-muted-foreground/20 rounded-full opacity-40 animate-pulse"
                   style={{ animationDelay: "0.5s" }}
                 ></div>
               </div>
@@ -718,17 +713,17 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                 {t("salary.guard_not_joined_yet", { joinDate: formatDateInTimezone(guardData?.guard?.joinDate, companyTimezone, "D MMM, YYYY") }) ||
                   "This guard has not joined yet, so no salary data is available."}
               </p>
-              <h5 className="text-lg font-semibold text-primary mb-2">
+              <h5 className="text-lg font-semibold text-muted-foreground mb-2">
                 {guardData?.name || "N/A"} ({guardData?.email || "N/A"})
               </h5>
               {/* Join date info with enhanced styling */}
               {joinDateMoment && (
-                <div className="bg-white/60 dark:bg-gray-800/60 rounded-xl p-4 mb-6 border border-blue-100/50 dark:border-blue-800/30 backdrop-blur-sm">
+                <div className="rounded-md p-4 mb-6 border border-input">
                   <div className="flex items-center justify-center gap-2 text-gray-700 dark:text-gray-200">
-                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                    <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
                     <p className="text-sm font-medium">
                       <strong>{t("general_module.joining_date")}:</strong>{" "}
-                      <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                      <span className="text-gray-600 dark:text-gray-400 font-semibold">
                         {formatDateInTimezone(guardData?.guard?.joinDate, companyTimezone, "D MMM, YYYY")}
                       </span>
                     </p>
@@ -749,7 +744,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                 variant="lightPrimary"
                 size="sm"
                 onClick={() => navigateTo("payroll/list")}
-                className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-200 dark:focus:ring-blue-800 shadow-lg hover:shadow-xl"
+                className="px-6 py-3 bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-medium rounded-xl transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-gray-200 dark:focus:ring-gray-800 shadow-lg hover:shadow-xl"
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 {t("general_module.back")}

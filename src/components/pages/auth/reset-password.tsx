@@ -125,7 +125,7 @@ const ResetPassword = () => {
         <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card rtl:flex-row-reverse">
             <div className="lg:col-span-3 xl:col-span-2 right-part">
                 <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
-                    <Image src={"/assets/images/auth/auth.svg"} className="" alt="" height={680} width={680} />
+                    <Image src={"/assets/images/auth/auth01.svg"} className="" alt="" height={680} width={680} />
                     {/* <H2 className={"text-white !leading-normal mt-auto"}>
                         {t("auth.login_description")} <br />
                         {t("auth.login_description1")}
@@ -138,21 +138,21 @@ const ResetPassword = () => {
                 <LanguageDropdown currentLang={currentLang} onLanguageChange={handleLanguageChange} />
 
                 <div className="flex flex-col max-w-md mx-auto h-full">
-                    <Link href={`/${lng}/${webUser}`} className="hidden lg:block">
-                        <MainLogo className="h-10 text-primary dark:text-white" />
+                    <Link href={`/${lng}/${webUser}`} className="hidden lg:block mt-10 lg:mt-16">
+                        <MainLogo className="h-16 text-primary dark:text-white mx-auto" />
                     </Link>
 
-                    <div className="lg:pt-16 xl:pt-20">
+                    <div className="lg:pt-12 xl:pt-16 text-center">
                         <H1 variant="h2" className="mb-5 text-primary">
                             {t("auth.reset_password")}
                         </H1>
-                        <p className="text-muted">{t("auth.reset_password_description")}</p>
+
 
                         <FormikProvider value={formik}>
                             <form onSubmit={handleSubmit}>
-                                <div className="grid grid-cols-1 gap-4 mt-5">
+                                <div className="grid grid-cols-1 gap-4 mt-5 text-left">
                                     <div className="md:col-span-2">
-                                        <label htmlFor="password" className="block text-sm font-medium">
+                                        <label htmlFor="password" className="block text-sm font-medium mb-2">
                                             {t("auth.Password")}
                                             <span className="text-red-600">*</span>
                                         </label>
@@ -167,12 +167,12 @@ const ResetPassword = () => {
                                         <ErrorMessage
                                             name="password"
                                             component="span"
-                                            className="text-red-600 text-sm block mt-[2px]"
+                                            className="pt-1 text-red-600 text-sm"
                                         />
                                     </div>
 
                                     <div className="md:col-span-2">
-                                        <label htmlFor="confirmPassword" className="block text-sm font-medium">
+                                        <label htmlFor="confirmPassword" className="block text-sm font-medium mb-2">
                                             {t("general_module.confirm_password")}
                                             <span className="text-red-600">*</span>
                                         </label>
@@ -187,7 +187,7 @@ const ResetPassword = () => {
                                         <ErrorMessage
                                             name="confirmPassword"
                                             component="span"
-                                            className="text-red-600 text-sm block mt-[2px]"
+                                            className="pt-1 text-red-600 text-sm"
                                         />
                                     </div>
 

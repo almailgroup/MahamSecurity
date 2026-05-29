@@ -220,13 +220,15 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             },
         },
     ];
+    const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+    const isSubAdmin = [UserType.SUB_ADMIN].includes(adminData.userType);
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
         [UserType.SUPERVISOR].includes(adminData.userType) &&
-        (permissions.includes("supervisor_update") || permissions.includes("supervisor_delete"));
+        (permissions.includes("supervisor_update") || permissions.includes("supervisor_delete") || permissions.includes("supervisor_changes_password"));
 
     {
-        (isCompany || isSupervisorWithPermissions) &&
+        (isAdmin || isSubAdmin || isCompany || isSupervisorWithPermissions) &&
             columns.push({
                 id: "actions",
                 header: t("general_module.action"),
@@ -234,8 +236,10 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                {([UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("supervisor_update")) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("supervisor_update"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -252,9 +256,13 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
-                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                {/* Change Password button - show for ADMIN, COMPANY, SUPERVISOR, and SUB_ADMIN with permission, but not for own account */}
+                                {([UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("company_changes_password"))) && (
+                                        row.original._id !== adminData._id &&
+                                        permissions.includes("supervisor_supervisor_changes_password")) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("supervisor_changes_password"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -270,8 +278,10 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
-                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                {([UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("supervisor_delete")) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("supervisor_delete"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -352,8 +362,8 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 <ChangePasswordModal
                     isOpen={changePasswordModal}
                     onClose={handleChangePasswordModalClose}
-                    supervisorId={selectedSupervisor.id}
-                    supervisorName={selectedSupervisor.name}
+                    userId={selectedSupervisor.id}
+                    userName={selectedSupervisor.name}
                     userType="supervisor"
                     userGoogle2faStatus={adminData?.google2faStatus || 2}
                     onRefreshUserData={handleRefreshUserData}

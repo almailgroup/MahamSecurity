@@ -6,12 +6,12 @@ import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { forwardRef, InputHTMLAttributes, ReactNode, useState } from "react";
 
 const inputPasswordVariants = cva(
-   "flex items-center w-full rounded-md text-secondary dark:text-white/80 border border-border outline-0 bg-background dark:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 gap-2",
+   "flex items-center w-full rounded-md text-secondary dark:text-white/80 border border-input outline-0 focus-within:outline-none focus-within:ring-1 focus-within:ring-input bg-transparent disabled:cursor-not-allowed disabled:opacity-50 gap-2",
    {
       variants: {
          variant: {
             default: "",
-            outline: "focus-visible:text-white focus-visible:outline-primary dark:text-white bg-background",
+            outline: "focus-visible:text-white focus-visible:outline-primary dark:text-white bg-transparent",
          },
          size: {
             default: "h-10 px-4 text-base",
@@ -72,7 +72,7 @@ const InputPassWord = forwardRef<HTMLInputElement, InputPasswordProps>(
                   type={showPassword ? "text" : "password"}
                   id={id}
                   ref={ref}
-                  className={cn("outline-0 bg-transparent border-0 w-full h-full", inputClassName)}
+                  className={cn("outline-0 focus:outline-none focus:ring-0 bg-transparent border-0 w-full h-full", inputClassName)}
                   {...props}
                />
                <button type="button" className={cn(iconClassName)} onClick={() => setShowPassword(!showPassword)}>

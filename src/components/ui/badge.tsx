@@ -9,7 +9,7 @@ const badgeVariants = cva(
       variants: {
          variant: {
             default: "border-primary bg-primary text-white",
-            lightPrimary: "border-primary/20 bg-primary/20 text-primary",
+            lightPrimary: "border-primary/20 bg-primary/20 text-primary dark:text-white/90 dark:bg-white/10 dark:border-white/20",
             secondary: "border-secondary bg-secondary text-white",
             lightSecondary: "border-secondary/20 bg-secondary/20 text-secondary dark:text-white",
             success: "border-green-700 bg-green-700 text-white",

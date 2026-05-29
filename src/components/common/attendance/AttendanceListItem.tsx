@@ -441,8 +441,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               <div className="w-[8%] py-3 flex items-center justify-center">
                 <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
                   <PopoverTrigger asChild>
-                    <Button className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group">
-                      <Eye className="h-4 w-4 text-primary group-hover:text-white" />
+                    <Button className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary dark:border-white hover:bg-primary dark:hover:bg-white/20 group">
+                      <Eye className="h-4 w-4 text-primary dark:text-white group-hover:text-white" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0 bg-white dark:bg-gray-600" align="end">
@@ -473,8 +473,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               <div className="w-[8%] py-3 flex items-center justify-center">
                 <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
                   <PopoverTrigger asChild>
-                    <Button className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group">
-                      <Eye className="h-4 w-4 text-primary group-hover:text-white" />
+                    <Button className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary dark:border-white hover:bg-primary dark:hover:bg-white/20 group">
+                      <Eye className="h-4 w-4 text-primary dark:text-white group-hover:text-white" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0 bg-white dark:bg-gray-600" align="end">
@@ -528,8 +528,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             <div className="w-[8%] py-3 flex items-center justify-center">
               <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
                 <PopoverTrigger asChild>
-                  <Button className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group">
-                    <Eye className="h-4 w-4 text-primary group-hover:text-white" />
+                  <Button className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary dark:border-white hover:bg-primary dark:hover:bg-white/20 group">
+                    <Eye className="h-4 w-4 text-primary dark:text-white group-hover:text-white" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0 bg-white dark:bg-gray-600" align="end">

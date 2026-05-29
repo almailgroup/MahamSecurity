@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { isRtlLanguage } from "@/i18n/settings";
+import { ModeSwitch } from "@/components/common/moodSwitch";
 
 export const languages = [
     { code: "en", title: "English", flag: "/public/assets/images/flags/en-flag.svg" },
@@ -31,13 +32,14 @@ const LanguageDropdown = ({ currentLang, onLanguageChange }: LanguageDropdownPro
     const { lng, webUser } = params;
     const { t } = useTranslation(lng, "validations");
     return (
-        <div className={`absolute top-5 ${isRtlLanguage(currentLang) ? "left-5" : "right-5"}`}>
+        <div className={`absolute top-5 ${isRtlLanguage(currentLang) ? "left-5" : "right-5"} flex items-center gap-2`}>
+            <ModeSwitch t={t as any} />
             <DropdownMenu>
                 <TooltipProvider disableHoverableContent>
                     <Tooltip delayDuration={100}>
                         <TooltipTrigger asChild>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="lightSecondary" className="h-10 w-10 rounded-full">
+                                <Button variant="lightSecondary" className="h-8 w-8 rounded-full text-xs" size="icon-sm">
                                     {currentLang.toUpperCase()}
                                 </Button>
                             </DropdownMenuTrigger>

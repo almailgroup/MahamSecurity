@@ -509,7 +509,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                             <div className="grid grid-cols-2 gap-4">
                                 {/* Name */}
                                 <div>
-                                    <label htmlFor="name" className="block text-md">
+                                    <label htmlFor="name" className="block text-md mb-1.5">
                                         {t("guard_module.name")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -524,7 +524,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Email */}
                                 <div>
-                                    <label htmlFor="email" className="block text-md">
+                                    <label htmlFor="email" className="block text-md mb-1.5">
                                         {t("guard_module.email")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -541,13 +541,13 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Mobile */}
                                 {/* <div>
-                                    <label htmlFor="mobile" className="block text-sm">{t("guard_module.mobile")}</label>
+                                    <label htmlFor="mobile" className="block text-sm mb-1.5">{t("guard_module.mobile")}</label>
                                     <Input id="mobile" type="text" placeholder={t("guard_module.enter_mobile")} {...getFieldProps("mobile")} />
                                     <ErrorMessage name="mobile" component="span" className="pt-1 text-red-500 text-md" />
                                 </div> */}
 
                                 <div>
-                                    <label htmlFor="number" className="block text-md">
+                                    <label htmlFor="number" className="block text-md mb-1.5">
                                         {t("guard_module.mobile")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -564,7 +564,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Password */}
                                 <div>
-                                    <label htmlFor="password" className="block text-md">
+                                    <label htmlFor="password" className="block text-md mb-1.5">
                                         {t("guard_module.password")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -579,7 +579,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 <div>
-                                    <label htmlFor="gender" className="block text-md">
+                                    <label htmlFor="gender" className="block text-md mb-1.5">
                                         {t("guard_module.gender")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -641,7 +641,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Height */}
                                 <div>
-                                    <label htmlFor="height" className="block text-md">
+                                    <label htmlFor="height" className="block text-md mb-1.5">
                                         {t("guard_module.height")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -658,7 +658,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Weight */}
                                 <div>
-                                    <label htmlFor="weight" className="block text-md">
+                                    <label htmlFor="weight" className="block text-md mb-1.5">
                                         {t("guard_module.weight")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -675,13 +675,13 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Language */}
                                 {/* <div>
-                                    <label htmlFor="language" className="block text-sm">{t("guard_module.language")}</label>
+                                    <label htmlFor="language" className="block text-sm mb-1.5">{t("guard_module.language")}</label>
                                     <Input id="language" type="text" placeholder={t("guard_module.enter_language")} {...getFieldProps("language")} />
                                     <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div> */}
 
                                 <div>
-                                    <label htmlFor="package" className="block text-md">
+                                    <label htmlFor="package" className="block text-md mb-1.5">
                                         {t("guard_module.select_guard_type")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -760,7 +760,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         placeholder="Enter the date"
                                         className="w-full"
                                     /> */}
-                                    <label htmlFor="package" className="block text-md">
+                                    <label htmlFor="package" className="block text-md mb-1.5">
                                         {t("guard_module.join_date")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -942,24 +942,21 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Zipcode */}
                                 {/* <div>
-                                    <label htmlFor="zipcode" className="block text-sm">{t("guard_module.zipcode")}</label>
+                                    <label htmlFor="zipcode" className="block text-sm mb-1.5">{t("guard_module.zipcode")}</label>
                                     <Input id="zipcode" type="text" placeholder={t("guard_module.enter_zipcode")} {...getFieldProps("zipcode")} />
                                     <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-500 text-md" />
                                 </div> */}
 
                                 {/* Notes */}
                                 <div>
-                                    <label htmlFor="notes" className="block text-sm">
+                                    <label htmlFor="notes" className="block text-sm mb-1.5">
                                         {t("guard_module.notes")}
                                         <span className="text-red-600">*</span>
                                     </label>
                                     <Textarea
                                         id="notes"
                                         placeholder={t("guard_module.enter_notes")}
-                                        className={cn(
-                                            "h-full max-h-[calc(100%-34px)]",
-                                            formik.values.guardDocument.length > 0 && "max-h-[calc(100%-22px)]"
-                                        )}
+                                        className="h-[120px] resize-none"
                                         {...getFieldProps("notes")}
                                     />
                                     <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
@@ -967,7 +964,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* File Upload */}
                                 <div className={cn("mt-0")}>
-                                    <label className="block text-md">{t("guard_module.guard_image")}</label>
+                                    <label className="block text-md mb-1.5">{t("guard_module.guard_image")}</label>
                                     {/* <input type="file" accept="image/*" multiple onChange={handleFileChange} /> */}
                                     <div className={cn("", formik.values.guardDocument.length > 0 && "border rounded-md")}>
                                         <FileUploader
@@ -991,7 +988,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <div className="flex flex-wrap p-2 gap-2">
                                             {formik.values.guardDocument.map((file, idx) => (
-                                                <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
+                                                <div key={idx} className="relative w-24 h-24 border border-input rounded overflow-hidden">
                                                     {isPDF(file) ? (
                                                         <IconPdf />
                                                     ) : (

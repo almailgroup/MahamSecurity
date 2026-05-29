@@ -445,6 +445,28 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         </Tooltip>
                                     )}
 
+                                {/* Change Password button - available for ADMIN, COMPANY, SITES, SUPERVISOR, and SUB_ADMIN */}
+                                {([UserType.ADMIN, UserType.COMPANY, UserType.SITES].includes(userType) ||
+                                    ([UserType.SUPERVISOR].includes(userType) &&
+                                        permissions.includes("supervisor_guard_changes_password")) ||
+                                    ([UserType.SUB_ADMIN].includes(userType) &&
+                                        permissions.includes("guard_changes_password"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightWarning"
+                                                    onClick={() => handleChangePassword(row.original)}
+                                                >
+                                                    <KeyRound size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("guard_module.change_password")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+
                                 {adminData?.userType !== UserType.SITES && (
                                     <>
                                         {!companyId && (
@@ -464,25 +486,6 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                                             </TooltipTrigger>
                                                             <TooltipContent>
                                                                 <p>{t("guard_module.edit")}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-
-                                                {([UserType.COMPANY].includes(userType) ||
-                                                    ([UserType.SUPERVISOR].includes(userType) &&
-                                                        permissions.includes("company_changes_password"))) && (
-                                                        <Tooltip>
-                                                            <TooltipTrigger asChild>
-                                                                <Button
-                                                                    size="icon-sm"
-                                                                    variant="lightWarning"
-                                                                    onClick={() => handleChangePassword(row.original)}
-                                                                >
-                                                                    <KeyRound size={20} />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t("guard_module.change_password")}</p>
                                                             </TooltipContent>
                                                         </Tooltip>
                                                     )}
@@ -628,8 +631,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 <ChangePasswordModal
                     isOpen={changePasswordModal}
                     onClose={handleChangePasswordModalClose}
-                    guardId={selectedGuard.id}
-                    guardName={selectedGuard.name}
+                    userId={selectedGuard.id}
+                    userName={selectedGuard.name}
                     userType="guard"
                     userGoogle2faStatus={adminData?.google2faStatus || 2}
                     onRefreshUserData={handleRefreshUserData}
