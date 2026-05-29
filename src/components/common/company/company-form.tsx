@@ -1,8 +1,8 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit, Globe, List, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { Edit, Globe, List, Plus, Trash2, KeyRound } from "lucide-react";
+import { useMemo, useState, useCallback } from "react";
+import { useQuery, useQueryClient } from "react-query";
 import {
     getCompany,
     deleteCompanyApi,
@@ -14,6 +14,7 @@ import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import CompanyModal from "@/modals/CompanyModal";
+import ChangePasswordModal from "../guard/ChangePasswordModal";
 import Swal from "sweetalert2";
 import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
@@ -45,10 +46,13 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
     const [editDeviceData, setEditDeviceData] = useState<Company | null>(null);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
+    const [changePasswordModal, setChangePasswordModal] = useState(false);
+    const [selectedCompany, setSelectedCompany] = useState<{ id: string; name: string } | null>(null);
     const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    const queryClient = useQueryClient();
 
     // Create query key for react-query
     const {
@@ -140,6 +144,22 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
     const handleImageModalClose = () => {
         setImagePreviewLink("");
         setImagePreviewModal(false);
+    };
+
+    // Handle change password
+    const handleChangePassword = (company: Company) => {
+        setSelectedCompany({ id: company._id, name: company.name });
+        setChangePasswordModal(true);
+    };
+
+    // Handle refresh user data
+    const handleRefreshUserData = useCallback(() => {
+        refetch();
+    }, [queryClient]);
+
+    const handleChangePasswordModalClose = () => {
+        setSelectedCompany(null);
+        setChangePasswordModal(false);
     };
 
     const handleChangeStatus = async (data: UpdateCompanyStatusPayload) => {
@@ -293,14 +313,17 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
     ];
 
     const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+    const isSubAdmin = [UserType.SUB_ADMIN].includes(adminData.userType);
     const isSubAdminWithPermissions =
-        [UserType.SUB_ADMIN].includes(adminData.userType) &&
+        isSubAdmin &&
         (permissions.includes("company_update") ||
             permissions.includes("company_delete") ||
             permissions.includes("company_guard_list") ||
             permissions.includes("company_site_list"));
+    
+    // Always show actions column for admin or any sub-admin
     {
-        (isAdmin || isSubAdminWithPermissions) &&
+        (isAdmin || isSubAdmin) &&
             columns.push({
                 id: "actions",
                 header: t("company_module.actions"),
@@ -382,6 +405,25 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
+
+                                {/* Change Password button - show for ADMIN and SUB_ADMIN with permission */}
+                                {([UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_changes_password"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightWarning"
+                                                    onClick={() => handleChangePassword(row.original)}
+                                                >
+                                                    <KeyRound size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("guard_module.change_password")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
                             </div>
                         </TooltipProvider>
                     );
@@ -448,6 +490,19 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
                     modalOpen={imagePreviewModal}
                     modelClose={handleImageModalClose}
                     imagePreview={imagePreviewLink}
+                />
+            )}
+
+            {changePasswordModal && selectedCompany && (
+                <ChangePasswordModal
+                    isOpen={changePasswordModal}
+                    onClose={handleChangePasswordModalClose}
+                    userId={selectedCompany.id}
+                    userName={selectedCompany.name}
+                    userType="guard"
+                    userGoogle2faStatus={adminData?.google2faStatus || 2}
+                    onRefreshUserData={handleRefreshUserData}
+                    t={t}
                 />
             )}
         </>

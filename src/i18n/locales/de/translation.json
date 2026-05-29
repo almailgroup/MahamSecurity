@@ -1064,6 +1064,7 @@
     "enter_name": "Name eingeben",
     "enter_email": "E-Mail eingeben",
     "enter_password": "Passwort eingeben",
+    "change_password": "Passwort ändern",
     "statusConfirmTitle": "Sind Sie sicher?",
     "statusConfirmText": "Möchten Sie diesen Sub-Admin {{action}}?",
     "statusSuccess": "Dieser Sub-Admin wurde erfolgreich {{status}}",

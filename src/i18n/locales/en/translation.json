@@ -1109,6 +1109,7 @@
     "enter_name": "Enter name",
     "enter_email": "Enter email",
     "enter_password": "Enter password",
+    "change_password": "Change Password",
     "statusConfirmTitle": "Are you sure?",
     "statusConfirmText": "You want to {{action}} this subadmin?",
     "statusSuccess": "This subadmin has been {{status}} successfully",

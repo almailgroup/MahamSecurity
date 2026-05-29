@@ -285,15 +285,16 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         },
     ];
     const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+    const isSubAdmin = [UserType.SUB_ADMIN].includes(adminData.userType);
     const isSubAdminWithPermissions =
-        [UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_site_view");
+        isSubAdmin && permissions.includes("company_site_view");
 
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
         [UserType.SUPERVISOR].includes(adminData.userType) &&
         (permissions.includes("site_view") || permissions.includes("site_update") || permissions.includes("site_delete"));
     {
-        (isAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions) &&
+        (isAdmin || isSubAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions) &&
             columns.push({
                 id: "actions",
                 header: t("company_module.actions"),
@@ -322,6 +323,30 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
+                                
+                                {/* Change Password button - show for ADMIN, SUB_ADMIN, COMPANY, and SUPERVISOR with permission */}
+                                {([UserType.ADMIN].includes(adminData.userType) ||
+                                    [UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("supervisor_site_changes_password")) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("site_changes_password"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightWarning"
+                                                    onClick={() => handleChangePassword(row.original)}
+                                                >
+                                                    <KeyRound size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("site.change_password")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+
                                 {!companyId && (
                                     <>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
@@ -339,25 +364,6 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                                     </TooltipTrigger>
                                                     <TooltipContent>
                                                         <p>{t("general_module.edit")}</p>
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                            )}
-
-                                        {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                                permissions.includes("company_changes_password"))) && (
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <Button
-                                                            size="icon-sm"
-                                                            variant="lightWarning"
-                                                            onClick={() => handleChangePassword(row.original)}
-                                                        >
-                                                            <KeyRound size={20} />
-                                                        </Button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        <p>{t("site.change_password")}</p>
                                                     </TooltipContent>
                                                 </Tooltip>
                                             )}

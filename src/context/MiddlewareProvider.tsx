@@ -20,8 +20,9 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
    const [permissionReady, setPermissionReady] = useState(false);
 
    const userType = Number(adminData?.userType);
-   const needsPermissionFetch =
-      !!isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(userType);
+   const needsPermissionFetch = Boolean(
+      isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(userType)
+   );
 
    const queryKey: [string] = useMemo(() => ["assignPermissionApi"], []);
    useQuery(

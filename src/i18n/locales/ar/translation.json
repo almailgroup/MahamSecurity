@@ -1108,6 +1108,7 @@
     "enter_name": "أدخل الاسم",
     "enter_email": "أدخل الإيميل",
     "enter_password": "أدخل كلمة المرور",
+    "change_password": "تغيير كلمة المرور",
     "statusConfirmTitle": "هل أنت متأكد؟",
     "statusConfirmText": "تبي {{action}} هالمدير الفرعي؟",
     "statusSuccess": "تم {{status}} المدير الفرعي بنجاح",
