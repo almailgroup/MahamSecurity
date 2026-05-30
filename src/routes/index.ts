@@ -33,16 +33,19 @@ import cmsRouter from "./cms/cmsRouter";
 import settingRouter from "./setting/settingRouter";
 import JwtAuth from "../middlewares/jwtAuth";
 import { UserType } from "../utils/enum";
+import decryptedData from "../middlewares/secure/decryptData";
 
 const router = Router();
 router.post("/upload-file", use(uploadHelper.uploadFiles));
 router.post(
     "/get-upload-signed-url",
+    decryptedData.DecryptedData,
     JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
-    use(uploadHelper.getUploadSignedUrl)
+    use(uploadHelper.getUploadSignedUrl),
 );
 router.post(
     "/delete-s3-file",
+    decryptedData.DecryptedData,
     JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
     use(uploadHelper.deleteS3File)
 );
