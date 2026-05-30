@@ -23,7 +23,7 @@ const moveCompanyPasswordToProfile = async () => {
     // Update "Change Company Password" permissions from "Company" to "Company Profile"
     const companyPasswordUpdate = await Permission.updateMany(
       {
-        permissionName: { $in: ["company_changes_password", "supervisor_company_changes_password"] },
+        permissionName: { $in: ["company_changes_password"] },
         isDeleted: 0,
       },
       {
@@ -44,8 +44,7 @@ const moveCompanyPasswordToProfile = async () => {
     const updatedPermissions = await Permission.find({
       permissionName: {
         $in: [
-          "company_changes_password",
-          "supervisor_company_changes_password",
+          "company_changes_password"
         ],
       },
       isDeleted: 0,
