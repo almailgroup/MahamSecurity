@@ -3,19 +3,19 @@
     "permissionName": "company_changes_password",
     "en": {
       "showName": "Change Company Password",
-      "moduleName": "Company Management"
+      "moduleName": "Company Profile"
     },
     "ar": {
       "showName": "تغيير كلمة مرور الشركة",
-      "moduleName": "إدارة الشركة"
+      "moduleName": "ملف الشركة"
     },
     "hi": {
       "showName": "कंपनी पासवर्ड बदलें",
-      "moduleName": "कंपनी प्रबंधन"
+      "moduleName": "कंपनी प्रोफ़ाइल"
     },
     "ur": {
       "showName": "کمپنی پاس ورڈ تبدیل کریں",
-      "moduleName": "کمپنی مینجمنٹ"
+      "moduleName": "کمپنی پروفائل"
     },
     "type": 2,
     "status": 1,
@@ -25,19 +25,19 @@
     "permissionName": "guard_changes_password",
     "en": {
       "showName": "Change Employee Password",
-      "moduleName": "Employee Management"
+      "moduleName": "Guard"
     },
     "ar": {
       "showName": "تغيير كلمة مرور الموظف",
-      "moduleName": "إدارة الموظفين"
+      "moduleName": "الحارس"
     },
     "hi": {
       "showName": "कर्मचारी पासवर्ड बदलें",
-      "moduleName": "कर्मचारी प्रबंधन"
+      "moduleName": "गार्ड"
     },
     "ur": {
       "showName": "ملازم پاس ورڈ تبدیل کریں",
-      "moduleName": "ملازم مینجمنٹ"
+      "moduleName": "گارڈ"
     },
     "type": 2,
     "status": 1,
@@ -47,19 +47,19 @@
     "permissionName": "site_changes_password",
     "en": {
       "showName": "Change Site Password",
-      "moduleName": "Site Management"
+      "moduleName": "Site"
     },
     "ar": {
       "showName": "تغيير كلمة مرور الموقع",
-      "moduleName": "إدارة الموقع"
+      "moduleName": "الموقع"
     },
     "hi": {
       "showName": "साइट पासवर्ड बदलें",
-      "moduleName": "साइट प्रबंधन"
+      "moduleName": "साइट"
     },
     "ur": {
       "showName": "سائٹ پاس ورڈ تبدیل کریں",
-      "moduleName": "سائٹ مینجمنٹ"
+      "moduleName": "سائٹ"
     },
     "type": 2,
     "status": 1,
@@ -69,19 +69,19 @@
     "permissionName": "supervisor_changes_password",
     "en": {
       "showName": "Change Supervisor Password",
-      "moduleName": "Supervisor Management"
+      "moduleName": "Supervisor"
     },
     "ar": {
       "showName": "تغيير كلمة مرور المشرف",
-      "moduleName": "إدارة المشرفين"
+      "moduleName": "المشرف"
     },
     "hi": {
       "showName": "पर्यवेक्षक पासवर्ड बदलें",
-      "moduleName": "पर्यवेक्षक प्रबंधन"
+      "moduleName": "पर्यवेक्षक"
     },
     "ur": {
       "showName": "نگران پاس ورڈ تبدیل کریں",
-      "moduleName": "نگران مینجمنٹ"
+      "moduleName": "نگران"
     },
     "type": 2,
     "status": 1,
