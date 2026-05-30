@@ -609,7 +609,7 @@ export function getPasswordResetPermissionMap(loggedInUserType: UserType): Recor
 
   const supervisorPermissionMap: Record<UserType, string | undefined> = {
     [UserType.ADMIN]: undefined,
-    [UserType.COMPANY]: "supervisor_company_changes_password",
+    [UserType.COMPANY]: undefined,
     [UserType.GUARD]: "supervisor_guard_changes_password",
     [UserType.SITES]: "supervisor_site_changes_password",
     [UserType.SUPERVISOR]: "supervisor_supervisor_changes_password",

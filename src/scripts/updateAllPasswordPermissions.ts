@@ -30,7 +30,7 @@ const updateAllPasswordPermissions = async () => {
     // 1. Update "Change Company Password" permissions
     const companyPasswordUpdate = await Permission.updateMany(
       {
-        permissionName: { $in: ["company_changes_password", "supervisor_company_changes_password"] },
+        permissionName: { $in: ["company_changes_password"] },
         isDeleted: 0,
       },
       {
@@ -120,7 +120,6 @@ const updateAllPasswordPermissions = async () => {
       permissionName: {
         $in: [
           "company_changes_password",
-          "supervisor_company_changes_password",
           "guard_changes_password",
           "supervisor_guard_changes_password",
           "site_changes_password",
