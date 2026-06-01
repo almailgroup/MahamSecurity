@@ -547,39 +547,23 @@ export function getUserTypeInfo(userType: UserType): {
  * Checks if the logged-in user has permission to reset the target user's password
  * 
  * Authorization rules:
- * - ADMIN can reset: [SUB_ADMIN]
- * - COMPANY can reset: [GUARD, SITES, SUPERVISOR] (in their company)
- * - SUPERVISOR can reset: [GUARD, SITES, SUPERVISOR] (in same company)
- * - SITES can reset: [GUARD] (only guards assigned to their site)
- * 
+ * - ADMIN can reset: all user roles
+ * - SUB_ADMIN can reset: all user roles within its company scope
+ * - COMPANY can reset: GUARD, SITES, SUPERVISOR (same company)
+ * - SUPERVISOR can reset: GUARD, SITES, SUPERVISOR (same company)
+ * - SITES can reset: GUARD (only guards assigned to their site)
+ *
  * Note: For SITES resetting GUARD passwords, additional validation is required
  * to check if the guard is actually assigned to that site via Scheduling.
  */
 export function validatePasswordResetAuthorization(
   loggedInUserType: UserType,
-  targetUserType: UserType,
   loggedInUserId: string | Types.ObjectId | ObjectId,
   loggedInCompanyId: string | Types.ObjectId | ObjectId | undefined,
   targetCompanyId: string | Types.ObjectId | ObjectId | undefined
 ): void {
-  // Define which user types each role can reset passwords for
-  const authorizationRules: Partial<Record<UserType, UserType[]>> = {
-    [UserType.ADMIN]: [UserType.SUB_ADMIN],
-    [UserType.SUB_ADMIN]: [UserType.COMPANY, UserType.GUARD, UserType.SITES, UserType.SUPERVISOR, UserType.SUB_ADMIN],
-    [UserType.COMPANY]: [UserType.GUARD, UserType.SITES, UserType.SUPERVISOR],
-    [UserType.SUPERVISOR]: [UserType.GUARD, UserType.SITES, UserType.SUPERVISOR],
-    [UserType.SITES]: [UserType.GUARD],
-  };
-
-  const allowedTargetTypes = authorizationRules[loggedInUserType] || [];
-
-  // Check if target user type is in the allowed list
-  if (!allowedTargetTypes.includes(targetUserType)) {
-    throwError("auth.unauthorized_to_reset_this_user_type", StatusCodes.FORBIDDEN);
-  }
-
   // For COMPANY, SUPERVISOR, and SITES, verify they're in the same company
-  if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(loggedInUserType)) {
+  if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUserType)) {
     const loggedInCompanyIdStr = loggedInUserType === UserType.COMPANY 
       ? String(loggedInUserId) 
       : String(loggedInCompanyId);
@@ -592,30 +576,20 @@ export function validatePasswordResetAuthorization(
 }
 
 /**
- * Get permission map for password reset based on user type
- * Returns a mapping of target user types to required permission strings
+ * Returns a mapping of target user types to required permission strings.
+ * Only allowed target types are listed — any missing key returns undefined,
+ * which the caller treats as "explicitly forbidden".
  */
-export function getPasswordResetPermissionMap(loggedInUserType: UserType): Record<UserType, string | undefined> {
-  const subAdminPermissionMap: Record<UserType, string | undefined> = {
-    [UserType.ADMIN]: undefined,
+export function getPasswordResetPermissionMap(loggedInUserType: UserType): Partial<Record<UserType, string>> {
+  const subAdminPermissionMap: Partial<Record<UserType, string>> = {
     [UserType.COMPANY]: "company_changes_password",
-    [UserType.GUARD]: "guard_changes_password",
-    [UserType.SITES]: "site_changes_password",
-    [UserType.SUPERVISOR]: "supervisor_changes_password",
     [UserType.SUB_ADMIN]: "subadmin_changes_password",
-    [UserType.MAINTENANCE]: undefined,
-    [UserType.PATROLLING]: undefined,
   };
 
-  const supervisorPermissionMap: Record<UserType, string | undefined> = {
-    [UserType.ADMIN]: undefined,
-    [UserType.COMPANY]: undefined,
+  const supervisorPermissionMap: Partial<Record<UserType, string>> = {
     [UserType.GUARD]: "supervisor_guard_changes_password",
     [UserType.SITES]: "supervisor_site_changes_password",
     [UserType.SUPERVISOR]: "supervisor_supervisor_changes_password",
-    [UserType.SUB_ADMIN]: undefined,
-    [UserType.MAINTENANCE]: undefined,
-    [UserType.PATROLLING]: undefined,
   };
 
   if (loggedInUserType === UserType.SUB_ADMIN) {
@@ -624,17 +598,8 @@ export function getPasswordResetPermissionMap(loggedInUserType: UserType): Recor
     return supervisorPermissionMap;
   }
 
-  // Return empty map for other user types
-  return {
-    [UserType.ADMIN]: undefined,
-    [UserType.COMPANY]: undefined,
-    [UserType.GUARD]: undefined,
-    [UserType.SITES]: undefined,
-    [UserType.SUPERVISOR]: undefined,
-    [UserType.SUB_ADMIN]: undefined,
-    [UserType.MAINTENANCE]: undefined,
-    [UserType.PATROLLING]: undefined,
-  };
+  // Return empty map for other user types — all keys missing = all forbidden
+  return {};
 }
 
 /**

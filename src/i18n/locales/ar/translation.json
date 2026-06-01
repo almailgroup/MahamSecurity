@@ -48,14 +48,19 @@
     "site_not_in_company": "هذا الموقع لا ينتمي إلى شركتك.",
     "supervisor_not_in_company": "هذا المشرف لا ينتمي إلى شركتك.",
     "guard_not_assigned_to_site": "هذا الموظف غير مخصص لموقعك.",
+    "sites_can_only_reset_guard_password": "يمكن للمواقع فقط إعادة تعيين كلمات مرور الحراس المعينين لموقعهم.",
     "unauthorized_to_reset_this_user_type": "أنت غير مصرح لك بإعادة تعيين كلمات المرور لهذا النوع من المستخدمين.",
+    "cannot_change_own_password": "لا يمكنك إعادة تعيين كلمة مرورك الخاصة عبر هذه النقطة. استخدم خيار تغيير كلمة المرور بدلاً من ذلك.",
+    "no_permission_to_reset_password": "ليس لديك صلاحية إعادة تعيين كلمة المرور لهذا النوع من المستخدمين.",
     "user_not_in_company": "هذا المستخدم لا ينتمي إلى شركتك.",
     "2fa_required_for_password_reset": "يجب تمكين المصادقة الثنائية لإعادة تعيين كلمات المرور.",
     "2fa_secret_not_found": "لم يتم العثور على سر المصادقة الثنائية.",
     "access_denied": "تم رفض الوصول. الأدوار المطلوبة: [${allowed}]، دورك الحالي: ${currentRole}",
     "token_expired_or_invalidated": "انتهت صلاحية الرمز أو تم إلغاؤه",
     "access_token_missing": "رمز الوصول غير موجود.",
-    "invalid_token_payload": "بيانات الرمز غير صالحة."
+    "invalid_token_payload": "بيانات الرمز غير صالحة.",
+    "admin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين.",
+    "subadmin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين الفرعيين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين."
   },
   "user": {
     "created_successfully": "تم إنشاء المستخدم بنجاح.",

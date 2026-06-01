@@ -30,14 +30,19 @@
     "site_not_in_company": "Dieser Standort gehört nicht zu Ihrem Unternehmen.",
     "supervisor_not_in_company": "Dieser Supervisor gehört nicht zu Ihrem Unternehmen.",
     "guard_not_assigned_to_site": "Dieser Mitarbeiter ist Ihrem Standort nicht zugewiesen.",
+    "sites_can_only_reset_guard_password": "Standorte können nur Passwörter für ihnen zugewiesene Wachleute zurücksetzen.",
     "unauthorized_to_reset_this_user_type": "Sie sind nicht berechtigt, Passwörter für diesen Benutzertyp zurückzusetzen.",
+    "cannot_change_own_password": "Sie können Ihr eigenes Passwort nicht über diesen Endpunkt zurücksetzen. Verwenden Sie stattdessen die Option Passwort ändern.",
+    "no_permission_to_reset_password": "Sie haben keine Berechtigung, das Passwort für diesen Benutzertyp zurückzusetzen.",
     "user_not_in_company": "Dieser Benutzer gehört nicht zu Ihrem Unternehmen.",
     "2fa_required_for_password_reset": "Zwei-Faktor-Authentifizierung muss aktiviert sein, um Passwörter zurückzusetzen.",
     "2fa_secret_not_found": "Zwei-Faktor-Authentifizierungsgeheimnis nicht gefunden.",
     "access_denied": "Zugriff verweigert. Erforderliche Rollen: [${allowed}], aber deine Rolle ist: ${currentRole}",
     "token_expired_or_invalidated": "Token ist abgelaufen oder ungültig gemacht worden.",
     "access_token_missing": "Zugriffstoken fehlt.",
-    "invalid_token_payload": "Ungültiger Token-Payload."
+    "invalid_token_payload": "Ungültiger Token-Payload.",
+    "admin_cannot_reset_guard_site_password": "Administratoren können Passwörter für Standort- oder Mitarbeiterbenutzer nicht zurücksetzen.",
+    "subadmin_cannot_reset_guard_site_password": "Unteradministratoren können Passwörter für Standort- oder Mitarbeiterbenutzer nicht zurücksetzen."
   },
   "user": {
     "created_successfully": "Benutzer erfolgreich erstellt.",
