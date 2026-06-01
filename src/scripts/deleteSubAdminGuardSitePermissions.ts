@@ -31,7 +31,7 @@ async function deleteSubAdminGuardSitePermissions() {
 
     // Find the permissions to delete
     const permissionsToDelete = await Permission.find({
-      permissionName: { $in: ["guard_changes_password", "site_changes_password"] },
+      permissionName: { $in: ["guard_changes_password", "site_changes_password", "supervisor_changes_password"] },
       isDeleted: 0,
     });
 
@@ -67,7 +67,7 @@ async function deleteSubAdminGuardSitePermissions() {
     // Step 3: Verify the changes
     console.log("\n🔍 Verifying changes...");
     const remainingPermissions = await Permission.find({
-      permissionName: { $in: ["guard_changes_password", "site_changes_password"] },
+      permissionName: { $in: ["guard_changes_password", "site_changes_password", "supervisor_changes_password"] },
       isDeleted: 0,
     });
 
@@ -83,7 +83,6 @@ async function deleteSubAdminGuardSitePermissions() {
       permissionName: {
         $in: [
           "company_changes_password",
-          "supervisor_changes_password",
           "subadmin_changes_password",
         ],
       },
@@ -97,7 +96,7 @@ async function deleteSubAdminGuardSitePermissions() {
     console.log("\n📝 Summary:");
     console.log(`   - Permissions deleted: ${permissionDeleteResult.modifiedCount}`);
     console.log(`   - Roles updated: ${roleUpdateResult.modifiedCount}`);
-    console.log(`   - SUB_ADMIN can now only reset: COMPANY, SUPERVISOR, SUB_ADMIN passwords`);
+    console.log(`   - SUB_ADMIN can now only reset: COMPANY, SUB_ADMIN passwords`);
 
     await mongoose.disconnect();
     console.log("\n✅ Disconnected from MongoDB");

@@ -790,16 +790,16 @@ async function resetUserPassword(req: Request, res: Response) {
       return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
     }
 
-    // ADMIN restrictions: Cannot reset SITES or GUARD passwords
+    // ADMIN restrictions: Cannot reset SITES, GUARD, or SUPERVISOR passwords
     if (loggedInUserRecord.userType === UserType.ADMIN) {
-      if ([UserType.GUARD, UserType.SITES].includes(targetUser.userType)) {
+      if ([UserType.GUARD, UserType.SITES, UserType.SUPERVISOR].includes(targetUser.userType)) {
         return throwError("auth.admin_cannot_reset_guard_site_password", StatusCodes.FORBIDDEN);
       }
     }
 
-    // SUB_ADMIN restrictions: Cannot reset SITES or GUARD passwords
+    // SUB_ADMIN restrictions: Cannot reset SITES, GUARD, or SUPERVISOR passwords
     if (loggedInUserRecord.userType === UserType.SUB_ADMIN) {
-      if ([UserType.GUARD, UserType.SITES].includes(targetUser.userType)) {
+      if ([UserType.GUARD, UserType.SITES, UserType.SUPERVISOR].includes(targetUser.userType)) {
         return throwError("auth.subadmin_cannot_reset_guard_site_password", StatusCodes.FORBIDDEN);
       }
     }

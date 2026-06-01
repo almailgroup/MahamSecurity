@@ -581,11 +581,11 @@ export function validatePasswordResetAuthorization(
  */
 export function getPasswordResetPermissionMap(loggedInUserType: UserType): Record<UserType, string | undefined> {
   const subAdminPermissionMap: Record<UserType, string | undefined> = {
-    [UserType.ADMIN]: undefined, // SUB_ADMIN cannot reset ADMIN passwords
+    [UserType.ADMIN]: undefined,     // SUB_ADMIN cannot reset ADMIN passwords
     [UserType.COMPANY]: "company_changes_password",
-    [UserType.GUARD]: undefined, // SUB_ADMIN cannot reset GUARD passwords
-    [UserType.SITES]: undefined, // SUB_ADMIN cannot reset SITES passwords
-    [UserType.SUPERVISOR]: "supervisor_changes_password",
+    [UserType.GUARD]: undefined,     // SUB_ADMIN cannot reset GUARD passwords
+    [UserType.SITES]: undefined,     // SUB_ADMIN cannot reset SITES passwords
+    [UserType.SUPERVISOR]: undefined, // SUB_ADMIN cannot reset SUPERVISOR passwords
     [UserType.SUB_ADMIN]: "subadmin_changes_password",
     [UserType.MAINTENANCE]: undefined,
     [UserType.PATROLLING]: undefined,

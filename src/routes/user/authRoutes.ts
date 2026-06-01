@@ -100,7 +100,6 @@ const authRoutesArray: RouteProps[] = [
       checkUserPermissionMiddleware({
         [UserType.SUB_ADMIN]: [
           "company_changes_password",
-          "supervisor_changes_password",
           "subadmin_changes_password"
         ],
         [UserType.SUPERVISOR]: [
