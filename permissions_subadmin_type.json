@@ -22,6 +22,7 @@
     "isDeleted": 0
   },
   {
+<<<<<<< Updated upstream
     "permissionName": "supervisor_changes_password",
     "en": {
       "showName": "Change Supervisor Password",
@@ -44,6 +45,8 @@
     "isDeleted": 0
   },
   {
+=======
+>>>>>>> Stashed changes
     "permissionName": "subadmin_changes_password",
     "en": {
       "showName": "Change Sub Admin Password",
