@@ -58,7 +58,9 @@
     "access_denied": "पहुंच अस्वीकृत। आवश्यक भूमिकाएँ: [${allowed}], लेकिन आपकी भूमिका है:${currentRole}",
     "token_expired_or_invalidated": "टोकन समाप्त हो गया या अमान्य हो गया",
     "access_token_missing": "एक्सेस टोकन गायब है.",
-    "invalid_token_payload": "अमान्य टोकन पेलोड."
+    "invalid_token_payload": "अमान्य टोकन पेलोड.",
+    "admin_cannot_reset_guard_site_password": "प्रशासक साइट या कर्मचारी उपयोगकर्ताओं के लिए पासवर्ड रीसेट नहीं कर सकते।",
+    "subadmin_cannot_reset_guard_site_password": "उप-प्रशासक साइट या कर्मचारी उपयोगकर्ताओं के लिए पासवर्ड रीसेट नहीं कर सकते।"
   },
   "user": {
     "created_successfully": "उपयोगकर्ता सफलतापूर्वक बनाया गया.",

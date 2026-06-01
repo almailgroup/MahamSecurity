@@ -58,7 +58,9 @@
     "access_denied": "تم رفض الوصول. الأدوار المطلوبة: [${allowed}]، دورك الحالي: ${currentRole}",
     "token_expired_or_invalidated": "انتهت صلاحية الرمز أو تم إلغاؤه",
     "access_token_missing": "رمز الوصول غير موجود.",
-    "invalid_token_payload": "بيانات الرمز غير صالحة."
+    "invalid_token_payload": "بيانات الرمز غير صالحة.",
+    "admin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين.",
+    "subadmin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين الفرعيين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين."
   },
   "user": {
     "created_successfully": "تم إنشاء المستخدم بنجاح.",

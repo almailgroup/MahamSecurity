@@ -58,7 +58,9 @@
     "access_denied": "رسائی سے انکار کر دیا گیا۔ مطلوبہ کردار: [${allowed}]، لیکن آپ کا کردار یہ ہے:${currentRole}",
     "token_expired_or_invalidated": "ٹوکن کی میعاد ختم یا باطل ہو گئی۔",
     "access_token_missing": "رسائی ٹوکن غائب ہے۔",
-    "invalid_token_payload": "غلط ٹوکن پے لوڈ۔"
+    "invalid_token_payload": "غلط ٹوکن پے لوڈ۔",
+    "admin_cannot_reset_guard_site_password": "منتظمین سائٹ یا ملازم صارفین کے لیے پاس ورڈ ری سیٹ نہیں کر سکتے۔",
+    "subadmin_cannot_reset_guard_site_password": "ذیلی منتظمین سائٹ یا ملازم صارفین کے لیے پاس ورڈ ری سیٹ نہیں کر سکتے۔"
   },
   "user": {
     "created_successfully": "صارف کامیابی کے ساتھ بنایا گیا۔",

@@ -40,7 +40,9 @@
     "access_denied": "Zugriff verweigert. Erforderliche Rollen: [${allowed}], aber deine Rolle ist: ${currentRole}",
     "token_expired_or_invalidated": "Token ist abgelaufen oder ungültig gemacht worden.",
     "access_token_missing": "Zugriffstoken fehlt.",
-    "invalid_token_payload": "Ungültiger Token-Payload."
+    "invalid_token_payload": "Ungültiger Token-Payload.",
+    "admin_cannot_reset_guard_site_password": "Administratoren können Passwörter für Standort- oder Mitarbeiterbenutzer nicht zurücksetzen.",
+    "subadmin_cannot_reset_guard_site_password": "Unteradministratoren können Passwörter für Standort- oder Mitarbeiterbenutzer nicht zurücksetzen."
   },
   "user": {
     "created_successfully": "Benutzer erfolgreich erstellt.",

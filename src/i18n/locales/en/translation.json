@@ -61,7 +61,9 @@
     "access_denied": "Access denied. Required roles: [${allowed}], but your role is: ${currentRole}",
     "token_expired_or_invalidated": "Token expired or invalidated",
     "access_token_missing": "Access token missing.",
-    "invalid_token_payload": "Invalid token payload."
+    "invalid_token_payload": "Invalid token payload.",
+    "admin_cannot_reset_guard_site_password": "Administrators cannot reset passwords for site or employee users.",
+    "subadmin_cannot_reset_guard_site_password": "Sub-administrators cannot reset passwords for site or employee users."
   },
   "user": {
     "created_successfully": "User created successfully.",
