@@ -3,19 +3,19 @@
     "permissionName": "company_changes_password",
     "en": {
       "showName": "Change Company Password",
-      "moduleName": "Company Profile"
+      "moduleName": "Company"
     },
     "ar": {
       "showName": "تغيير كلمة مرور الشركة",
-      "moduleName": "ملف الشركة"
+      "moduleName": "الشركة"
     },
     "hi": {
       "showName": "कंपनी पासवर्ड बदलें",
-      "moduleName": "कंपनी प्रोफ़ाइल"
+      "moduleName": "कंपनी"
     },
     "ur": {
       "showName": "کمپنی پاس ورڈ تبدیل کریں",
-      "moduleName": "کمپنی پروفائل"
+      "moduleName": "کمپنی"
     },
     "type": 2,
     "status": 1,

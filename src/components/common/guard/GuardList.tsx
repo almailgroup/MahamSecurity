@@ -445,12 +445,10 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         </Tooltip>
                                     )}
 
-                                {/* Change Password button - available for ADMIN, COMPANY, SITES, SUPERVISOR, and SUB_ADMIN */}
-                                {([UserType.ADMIN, UserType.COMPANY, UserType.SITES].includes(userType) ||
+                                {/* Change Password button - available for COMPANY and SUPERVISOR with permission */}
+                                {([UserType.COMPANY].includes(userType) ||
                                     ([UserType.SUPERVISOR].includes(userType) &&
-                                        permissions.includes("supervisor_guard_changes_password")) ||
-                                    ([UserType.SUB_ADMIN].includes(userType) &&
-                                        permissions.includes("guard_changes_password"))) && (
+                                        permissions.includes("supervisor_guard_changes_password"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
