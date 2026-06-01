@@ -767,6 +767,20 @@ async function resetUserPassword(req: Request, res: Response) {
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
     }
 
+<<<<<<< Updated upstream
+=======
+    // Verify logged-in user is Admin, Company, Supervisor, or Sub-Admin
+    const allowedUserTypes = [
+      UserType.ADMIN,
+      UserType.COMPANY,
+      UserType.SUPERVISOR,
+      UserType.SUB_ADMIN,
+    ];
+    if (!allowedUserTypes.includes(loggedInUserRecord.userType)) {
+      return throwError("auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+
+>>>>>>> Stashed changes
     // Check if logged-in user has 2FA enabled (OTP verified separately on /google-2fa-verify)
     if (loggedInUserRecord.google2faStatus !== 1) {
       return throwError("auth.2fa_required_for_password_reset", StatusCodes.FORBIDDEN);
