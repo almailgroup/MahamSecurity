@@ -27,8 +27,8 @@ const AUTH_API_URL = {
 
 const ADMIN_API_URL = {
    // uploadFile: path(BASE_URL, "/upload-file"),
-   getUploadSignedUrl: path(BASE_URL, "/get-upload-signed-url"),
-   deleteS3File: path(BASE_URL, "/delete-s3-file"),
+   getUploadSignedUrl: path(BASE_URL, "/upload/get-upload-signed-url"),
+   deleteS3File: path(BASE_URL, "/upload/delete-s3-file"),
    dashboardCards: path(BASE_URL, "/dashboard/get-dashboard"),
    attendanceCounts: path(BASE_URL, "/dashboard/attendance-counts"),
    packageRevenue: path(BASE_URL, "/package/package-revenue-graph"),
