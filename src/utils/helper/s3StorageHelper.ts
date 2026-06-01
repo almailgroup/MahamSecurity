@@ -17,7 +17,7 @@ function getUploadPrefix(): string {
   return (process.env.AWS_S3_UPLOAD_PREFIX || "").replace(/^\/+|\/+$/g, "");
 }
 
-function getS3Client(): S3Client {
+export function getS3Client(): S3Client {
   if (s3Client) {
     return s3Client;
   }
