@@ -576,30 +576,20 @@ export function validatePasswordResetAuthorization(
 }
 
 /**
- * Get permission map for password reset based on user type
- * Returns a mapping of target user types to required permission strings
+ * Returns a mapping of target user types to required permission strings.
+ * Only allowed target types are listed — any missing key returns undefined,
+ * which the caller treats as "explicitly forbidden".
  */
-export function getPasswordResetPermissionMap(loggedInUserType: UserType): Record<UserType, string | undefined> {
-  const subAdminPermissionMap: Record<UserType, string | undefined> = {
-    [UserType.ADMIN]: undefined,     // SUB_ADMIN cannot reset ADMIN passwords
+export function getPasswordResetPermissionMap(loggedInUserType: UserType): Partial<Record<UserType, string>> {
+  const subAdminPermissionMap: Partial<Record<UserType, string>> = {
     [UserType.COMPANY]: "company_changes_password",
-    [UserType.GUARD]: undefined,     // SUB_ADMIN cannot reset GUARD passwords
-    [UserType.SITES]: undefined,     // SUB_ADMIN cannot reset SITES passwords
-    [UserType.SUPERVISOR]: undefined, // SUB_ADMIN cannot reset SUPERVISOR passwords
     [UserType.SUB_ADMIN]: "subadmin_changes_password",
-    [UserType.MAINTENANCE]: undefined,
-    [UserType.PATROLLING]: undefined,
   };
 
-  const supervisorPermissionMap: Record<UserType, string | undefined> = {
-    [UserType.ADMIN]: undefined,
-    [UserType.COMPANY]: undefined,
+  const supervisorPermissionMap: Partial<Record<UserType, string>> = {
     [UserType.GUARD]: "supervisor_guard_changes_password",
     [UserType.SITES]: "supervisor_site_changes_password",
     [UserType.SUPERVISOR]: "supervisor_supervisor_changes_password",
-    [UserType.SUB_ADMIN]: undefined,
-    [UserType.MAINTENANCE]: undefined,
-    [UserType.PATROLLING]: undefined,
   };
 
   if (loggedInUserType === UserType.SUB_ADMIN) {
@@ -608,17 +598,8 @@ export function getPasswordResetPermissionMap(loggedInUserType: UserType): Recor
     return supervisorPermissionMap;
   }
 
-  // Return empty map for other user types
-  return {
-    [UserType.ADMIN]: undefined,
-    [UserType.COMPANY]: undefined,
-    [UserType.GUARD]: undefined,
-    [UserType.SITES]: undefined,
-    [UserType.SUPERVISOR]: undefined,
-    [UserType.SUB_ADMIN]: undefined,
-    [UserType.MAINTENANCE]: undefined,
-    [UserType.PATROLLING]: undefined,
-  };
+  // Return empty map for other user types — all keys missing = all forbidden
+  return {};
 }
 
 /**

@@ -808,17 +808,6 @@ async function resetUserPassword(req: Request, res: Response) {
     // Layer 1 (Middleware): Checks if user has AT LEAST ONE password change permission (gate-keeping)
     // Layer 2 (Controller): Validates the SPECIFIC permission for the target user type    
     if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(loggedInUserRecord.userType)) {
-      // Check if user is attempting to change their own password
-      if (
-        isChangingOwnPassword(
-          loggedInUserRecord._id,
-          targetUser._id,
-          loggedInUserRecord.userType,
-          targetUser.userType
-        )
-      ) {
-        return throwError("auth.cannot_change_own_password", StatusCodes.FORBIDDEN);
-      }
 
       // Get permission map for the logged-in user type
       const permissionMap = getPasswordResetPermissionMap(loggedInUserRecord.userType);
@@ -840,6 +829,20 @@ async function resetUserPassword(req: Request, res: Response) {
         return throwError("auth.no_permission_to_reset_password", StatusCodes.FORBIDDEN);
       }
     }
+
+    // Check if user is attempting to change their own password
+    if (
+      isChangingOwnPassword(
+        loggedInUserRecord._id,
+        targetUser._id,
+        loggedInUserRecord.userType,
+        targetUser.userType
+      )
+    ) {
+      return throwError("auth.cannot_change_own_password", StatusCodes.FORBIDDEN);
+    }
+
+
     // Validate authorization using positive inclusion logic
     validatePasswordResetAuthorization(
       loggedInUserRecord.userType,
