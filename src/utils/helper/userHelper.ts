@@ -563,15 +563,9 @@ export function validatePasswordResetAuthorization(
   targetCompanyId: string | Types.ObjectId | ObjectId | undefined
 ): void {
   // For COMPANY, SUPERVISOR, and SITES, verify they're in the same company
-<<<<<<< Updated upstream
-  if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(loggedInUserType)) {
-    const loggedInCompanyIdStr = loggedInUserType === UserType.COMPANY
-      ? String(loggedInUserId)
-=======
   if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUserType)) {
     const loggedInCompanyIdStr = loggedInUserType === UserType.COMPANY 
       ? String(loggedInUserId) 
->>>>>>> Stashed changes
       : String(loggedInCompanyId);
     const targetCompanyIdStr = String(targetCompanyId);
 
