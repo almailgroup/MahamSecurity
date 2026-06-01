@@ -799,7 +799,6 @@ async function resetUserPassword(req: Request, res: Response) {
     // Validate authorization using positive inclusion logic
     validatePasswordResetAuthorization(
       loggedInUserRecord.userType,
-      targetUser.userType,
       loggedInUserRecord._id,
       loggedInUserRecord.companyId,
       targetUser.companyId
@@ -807,10 +806,8 @@ async function resetUserPassword(req: Request, res: Response) {
 
     // Two-layer permission validation:
     // Layer 1 (Middleware): Checks if user has AT LEAST ONE password change permission (gate-keeping)
-    // Layer 2 (Controller): Validates the SPECIFIC permission for the target user type
-    const userTypesRequiringPermissionCheck = [UserType.SUB_ADMIN, UserType.SUPERVISOR];
-    
-    if (userTypesRequiringPermissionCheck.includes(loggedInUserRecord.userType)) {
+    // Layer 2 (Controller): Validates the SPECIFIC permission for the target user type    
+    if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(loggedInUserRecord.userType)) {
       // Check if user is attempting to change their own password
       if (
         isChangingOwnPassword(
@@ -827,25 +824,36 @@ async function resetUserPassword(req: Request, res: Response) {
       const permissionMap = getPasswordResetPermissionMap(loggedInUserRecord.userType);
       const requiredPermission = permissionMap[targetUser.userType as UserType];
 
-      if (requiredPermission) {
-        const hasPermission = await isPermission(
-          loggedInUserRecord._id.toString(),
-          loggedInUserRecord.userType,
-          { [loggedInUserRecord.userType]: [requiredPermission] }
-        );
+      // undefined means this target user type is explicitly forbidden for this caller
+      // (e.g. SUB_ADMIN cannot reset ADMIN passwords — no permission exists for that)
+      if (requiredPermission === undefined) {
+        return throwError("auth.no_permission_to_reset_password", StatusCodes.FORBIDDEN);
+      }
 
-        if (!hasPermission) {
-          return throwError("auth.no_permission_to_reset_password", StatusCodes.FORBIDDEN);
-        }
+      const hasPermission = await isPermission(
+        loggedInUserRecord._id.toString(),
+        loggedInUserRecord.userType,
+        { [loggedInUserRecord.userType]: [requiredPermission] }
+      );
+
+      if (!hasPermission) {
+        return throwError("auth.no_permission_to_reset_password", StatusCodes.FORBIDDEN);
       }
     }
 
-    // Additional validation for SITES: Ensure the guard is assigned to their site
-    if (
-      loggedInUserRecord.userType === UserType.SITES &&
-      targetUser.userType === UserType.GUARD
-    ) {
-      // Check if the guard is scheduled to this site
+    // Additional validation for SITES:
+    // SITES can only reset passwords for GUARDs — no other user type is allowed
+    if (loggedInUserRecord.userType === UserType.SITES) {
+      // Block SITES from changing their own password via this endpoint
+      if (String(loggedInUserRecord._id) === String(targetUser._id)) {
+        return throwError("auth.cannot_change_own_password", StatusCodes.FORBIDDEN);
+      }
+
+      if (targetUser.userType !== UserType.GUARD) {
+        return throwError("auth.sites_can_only_reset_guard_password", StatusCodes.FORBIDDEN);
+      }
+
+      // Ensure the guard is actually assigned/scheduled to this site
       const guardScheduling = await Scheduling.findOne({
         siteId: loggedInUserRecord._id,
         guardId: targetUser._id,

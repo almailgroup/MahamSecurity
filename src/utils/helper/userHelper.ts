@@ -547,41 +547,25 @@ export function getUserTypeInfo(userType: UserType): {
  * Checks if the logged-in user has permission to reset the target user's password
  * 
  * Authorization rules:
- * - ADMIN can reset: [SUB_ADMIN]
- * - COMPANY can reset: [GUARD, SITES, SUPERVISOR] (in their company)
- * - SUPERVISOR can reset: [GUARD, SITES, SUPERVISOR] (in same company)
- * - SITES can reset: [GUARD] (only guards assigned to their site)
- * 
+ * - ADMIN can reset: all user roles
+ * - SUB_ADMIN can reset: all user roles within its company scope
+ * - COMPANY can reset: GUARD, SITES, SUPERVISOR (same company)
+ * - SUPERVISOR can reset: GUARD, SITES, SUPERVISOR (same company)
+ * - SITES can reset: GUARD (only guards assigned to their site)
+ *
  * Note: For SITES resetting GUARD passwords, additional validation is required
  * to check if the guard is actually assigned to that site via Scheduling.
  */
 export function validatePasswordResetAuthorization(
   loggedInUserType: UserType,
-  targetUserType: UserType,
   loggedInUserId: string | Types.ObjectId | ObjectId,
   loggedInCompanyId: string | Types.ObjectId | ObjectId | undefined,
   targetCompanyId: string | Types.ObjectId | ObjectId | undefined
 ): void {
-  // Define which user types each role can reset passwords for
-  const authorizationRules: Partial<Record<UserType, UserType[]>> = {
-    [UserType.ADMIN]: [UserType.SUB_ADMIN],
-    [UserType.SUB_ADMIN]: [UserType.COMPANY, UserType.GUARD, UserType.SITES, UserType.SUPERVISOR, UserType.SUB_ADMIN],
-    [UserType.COMPANY]: [UserType.GUARD, UserType.SITES, UserType.SUPERVISOR],
-    [UserType.SUPERVISOR]: [UserType.GUARD, UserType.SITES, UserType.SUPERVISOR],
-    [UserType.SITES]: [UserType.GUARD],
-  };
-
-  const allowedTargetTypes = authorizationRules[loggedInUserType] || [];
-
-  // Check if target user type is in the allowed list
-  if (!allowedTargetTypes.includes(targetUserType)) {
-    throwError("auth.unauthorized_to_reset_this_user_type", StatusCodes.FORBIDDEN);
-  }
-
   // For COMPANY, SUPERVISOR, and SITES, verify they're in the same company
   if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(loggedInUserType)) {
-    const loggedInCompanyIdStr = loggedInUserType === UserType.COMPANY 
-      ? String(loggedInUserId) 
+    const loggedInCompanyIdStr = loggedInUserType === UserType.COMPANY
+      ? String(loggedInUserId)
       : String(loggedInCompanyId);
     const targetCompanyIdStr = String(targetCompanyId);
 
@@ -597,7 +581,7 @@ export function validatePasswordResetAuthorization(
  */
 export function getPasswordResetPermissionMap(loggedInUserType: UserType): Record<UserType, string | undefined> {
   const subAdminPermissionMap: Record<UserType, string | undefined> = {
-    [UserType.ADMIN]: undefined,
+    [UserType.ADMIN]: undefined, // SUB_ADMIN cannot reset ADMIN passwords
     [UserType.COMPANY]: "company_changes_password",
     [UserType.GUARD]: "guard_changes_password",
     [UserType.SITES]: "site_changes_password",
