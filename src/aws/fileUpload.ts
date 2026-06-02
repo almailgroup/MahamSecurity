@@ -39,6 +39,7 @@ export async function getUploadSignedURL({ files }: GetSignedURLParams): Promise
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.getUploadSignedUrl, { files });
         const resData = response.data;
+        console.log("getUploadSignedURL response:", resData, "ADMIN_API_URL.getUploadSignedUrl:", ADMIN_API_URL.getUploadSignedUrl);
         if (resData?.status === 2 || resData?.error) {
             return {
                 success: false,
