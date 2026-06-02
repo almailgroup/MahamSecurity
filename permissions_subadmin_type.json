@@ -22,31 +22,6 @@
     "isDeleted": 0
   },
   {
-<<<<<<< Updated upstream
-    "permissionName": "supervisor_changes_password",
-    "en": {
-      "showName": "Change Supervisor Password",
-      "moduleName": "Supervisor Management"
-    },
-    "ar": {
-      "showName": "تغيير كلمة مرور المشرف",
-      "moduleName": "إدارة المشرفين"
-    },
-    "hi": {
-      "showName": "पर्यवेक्षक पासवर्ड बदलें",
-      "moduleName": "पर्यवेक्षक प्रबंधन"
-    },
-    "ur": {
-      "showName": "نگران پاس ورڈ تبدیل کریں",
-      "moduleName": "نگران مینجمنٹ"
-    },
-    "type": 1,
-    "status": 1,
-    "isDeleted": 0
-  },
-  {
-=======
->>>>>>> Stashed changes
     "permissionName": "subadmin_changes_password",
     "en": {
       "showName": "Change Sub Admin Password",
