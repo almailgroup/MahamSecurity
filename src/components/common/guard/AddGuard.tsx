@@ -249,7 +249,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             onSuccess: async (data: any, variables: AddGuardPayload) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    if (typeof data?.error === "string") {
+                        toast.error(t(data.error) || data.error);
+                    } else {
+                        handleApiError(data?.error, setFieldError);
+                    }
                     // Cleanup orphaned profile image if backend validation fails
                     if (variables.profileImage) {
                         try {
@@ -364,6 +368,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
+            const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+            if (!allowedTypes.includes(file.type)) {
+                toast.error(t("Invalid file type. Only images are allowed."));
+                return;
+            }
             setProfileImageFile(file);
             setProfileImagePreview(URL.createObjectURL(file));
         }

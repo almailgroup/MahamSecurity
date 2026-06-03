@@ -111,7 +111,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             onSuccess: (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    if (typeof data?.error === "string") {
+                        toast.error(t(data.error) || data.error);
+                    } else {
+                        handleApiError(data?.error, setFieldError);
+                    }
                 } else {
                     toast.success(data?.message);
                     queryClient.invalidateQueries(["adminProfile"]);

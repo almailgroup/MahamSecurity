@@ -100,11 +100,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const guardId: any = searchParams.get("id");
     const updateGuardSchema = updateGuardValidationSchema(t);
     const [isDataLoaded, setIsDataLoaded] = useState(false);
-    
+
     const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
     const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
     const [isProfileImageRemoved, setIsProfileImageRemoved] = useState<boolean>(false);
-    
+
     // Defer S3 deletions until successful save
     const pendingDeletionsRef = useRef<string[]>([]);
     // Track newly uploaded images to clean them up if backend fails
@@ -113,6 +113,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
+            const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+            if (!allowedTypes.includes(file.type)) {
+                toast.error("Invalid file type. Only images are allowed.");
+                return;
+            }
             setProfileImageFile(file);
             setProfileImagePreview(URL.createObjectURL(file));
             setIsProfileImageRemoved(false);
@@ -194,7 +199,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 if (address.fullAddress) {
                     setLocationFiledDisable(false);
                 }
-                
+
                 if (response?.data?.profileImage) {
                     setProfileImagePreview(`${BASE_URL}/${response.data.profileImage}`);
                 }
@@ -308,7 +313,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 let uploadedProfileImageUrl = guardData?.profileImage || null;
                 // Clear any previous pending deletions before calculating new ones
                 pendingDeletionsRef.current = [];
-                
+
                 if (isProfileImageRemoved) {
                     uploadedProfileImageUrl = null;
                     if (guardData?.profileImage) {
@@ -352,7 +357,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     ),
                     profileImage: uploadedProfileImageUrl,
                 };
-                
+
                 if (values.removeDocument && values.removeDocument.length > 0) {
                     const docsToRemove = guardData?.guardDocuments?.filter((doc: any) =>
                         values.removeDocument?.includes(doc._id)
@@ -385,7 +390,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    if (typeof data?.error === "string") {
+                        toast.error(t(data.error) || data.error);
+                    } else {
+                        handleApiError(data?.error, setFieldError);
+                    }
                     // Cleanup orphaned profile image if backend validation fails
                     if (newlyUploadedProfileImageRef.current) {
                         try {
@@ -409,7 +418,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                         );
                         pendingDeletionsRef.current = [];
                     }
-                    
+
                     toast.success(data.message || "Guard updated successfully.");
                     router.push(`list`);
                     queryClient.invalidateQueries(["GuardList"]);
