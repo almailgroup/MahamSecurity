@@ -1,4 +1,4 @@
-﻿{
+{
   "auth": {
     "login": "Erfolgreich eingeloggt.",
     "generate_google_2fa": "Google 2FA erfolgreich generiert.",
@@ -37,7 +37,11 @@
     "access_denied": "Zugriff verweigert. Erforderliche Rollen: [${allowed}], aber deine Rolle ist: ${currentRole}",
     "token_expired_or_invalidated": "Token ist abgelaufen oder ungültig gemacht worden.",
     "access_token_missing": "Zugriffstoken fehlt.",
-    "invalid_token_payload": "Ungültiger Token-Payload."
+    "invalid_token_payload": "Ungültiger Token-Payload.",
+    "token_miss_match": "Ungültiges Authentifizierungs-Token.",
+    "authentication_failed": "Authentifizierung fehlgeschlagen: Serverfehler.",
+    "2fa_not_enabled": "Zwei-Faktor-Authentifizierung ist nicht aktiviert.",
+    "otp_required": "OTP ist für das Zurücksetzen des Passworts erforderlich."
   },
   "user": {
     "created_successfully": "Benutzer erfolgreich erstellt.",
@@ -47,7 +51,9 @@
     "inactive_account": "Dein Konto ist inaktiv.",
     "user_not_login_app": "Dieser Benutzer hat sich nicht über die App angemeldet.",
     "user_not_login_web": "Dieser Benutzer hat sich nicht über das Web angemeldet.",
-    "account_deleted": "Dein Konto wurde gelöscht."
+    "account_deleted": "Dein Konto wurde gelöscht.",
+    "site_not_found": "Standort nicht gefunden.",
+    "supervisor_not_found": "Supervisor nicht gefunden."
   },
   "common": {
     "mobile": "Handy",
@@ -502,7 +508,11 @@
     "overtime_minutes_must_be_number": "Überstundenminuten müssen eine Zahl sein.",
     "overtime_minutes_must_be_positive": "Überstundenminuten müssen positiv sein.",
     "account_number_numeric": "Kontonummer darf nur Buchstaben und Zahlen enthalten.",
-    "account_holder_name_alpha_only": "Name des Kontoinhabers darf nur Buchstaben enthalten."
+    "account_holder_name_alpha_only": "Name des Kontoinhabers darf nur Buchstaben enthalten.",
+    "guard_id_required": "Mitarbeiter-ID ist erforderlich.",
+    "site_id_required": "Standort-ID ist erforderlich.",
+    "guard_or_site_id_required": "Mitarbeiter-ID, Standort-ID oder Supervisor-ID ist erforderlich.",
+    "only_one_id_allowed": "Es kann nur eine ID gleichzeitig angegeben werden."
   },
   "guardType": {
     "GuardType_created": "Mitarbeitertyp erfolgreich erstellt.",
@@ -568,7 +578,8 @@
     "Guard_number_already_exists": "Diese Mitarbeiternummer ist bereits vergeben. Bitte eine andere wählen.",
     "Profile_image_required": "Profilbild ist für die Gesichtsregistrierung erforderlich.",
     "Invalid_profile_image_path": "Ungültiger Profilbild-Pfad.",
-    "No_face_detected_in_profile_image": "Kein Gesicht im Profilbild erkannt. Laden Sie ein klares Frontalfoto hoch."
+    "No_face_detected_in_profile_image": "Kein Gesicht im Profilbild erkannt. Laden Sie ein klares Frontalfoto hoch.",
+    "Multiple_faces_detected_in_profile_image": "Mehrere Gesichter im Profilbild erkannt. Laden Sie ein klares, nach vorne gerichtetes Foto hoch."
   },
   "company": {
     "Company_email_already_exists": "Diese E-Mail existiert bereits.",
@@ -822,7 +833,8 @@
     "No_face_detected_in_check_in_image": "Kein Gesicht im Check-in-Bild erkannt. Versuchen Sie es mit einem klaren Frontalfoto erneut.",
     "Face_verification_failed": "Gesichtsverifizierung fehlgeschlagen. Check-in-Bild stimmt nicht mit dem registrierten Profil überein.",
     "Site_location_or_allowed_radius_not_configured": "Standortposition oder erlaubter Radius ist nicht konfiguriert.",
-    "Not_in_site_location": "Sie befinden sich nicht am Standort."
+    "Not_in_site_location": "Sie befinden sich nicht am Standort.",
+    "Multiple_faces_detected_in_check_in_image": "Mehrere Gesichter im Check-in-Bild erkannt. Versuchen Sie es mit einem klaren, nach vorne gerichteten Foto noch einmal."
   },
   "holidaySetting": {
     "Duplicate_in_request": "Doppelte Feiertage in der Anfrage.",
@@ -913,7 +925,9 @@
     "Invalid_ticket_id": "Ungültige Ticket-ID.",
     "Message_send": "Nachricht erfolgreich gesendet.",
     "Ticket_closed_successfully": "Ticket erfolgreich geschlossen.",
-    "You_are_not_authorized_to_respond_to_this_ticket": "Sie sind nicht berechtigt, auf dieses Ticket zu antworten."
+    "You_are_not_authorized_to_respond_to_this_ticket": "Sie sind nicht berechtigt, auf dieses Ticket zu antworten.",
+    "ticket_is_closed": "Dieses Ticket ist geschlossen.",
+    "ticket_id_required": "Ticket-ID ist erforderlich"
   },
   "taxSetting": {
     "already_exists": "Steuereinstellung existiert bereits für dieses Unternehmen und Land.",
@@ -981,7 +995,19 @@
     "Type_invalid": "Typ muss eine gültige Zahl sein.",
     "Type_positive": "Typ muss größer als 0 sein.",
     "Type_required": "Typ ist erforderlich!",
-    "Invalid_permission_ids": "Ungültige Berechtigungs-IDs."
+    "Invalid_permission_ids": "Ungültige Berechtigungs-IDs.",
+    "showName_en_required": "Englischer Anzeigename ist erforderlich!",
+    "showName_ar_required": "Arabischer Anzeigename ist erforderlich!",
+    "showName_hi_required": "Hindi-Anzeigename ist erforderlich!",
+    "showName_ur_required": "Urdu-Anzeigename ist erforderlich!",
+    "Permission_showName_en_already_exists": "Englischer Anzeigename existiert bereits!",
+    "Permission_showName_ar_already_exists": "Arabischer Anzeigename existiert bereits!",
+    "Permission_showName_hi_already_exists": "Hindi-Anzeigename existiert bereits!",
+    "Permission_showName_ur_already_exists": "Urdu-Anzeigename existiert bereits!",
+    "moduleName_en_required": "Englischer Modulname ist erforderlich!",
+    "moduleName_ar_required": "Arabischer Modulname ist erforderlich!",
+    "moduleName_hi_required": "Hindi-Modulname ist erforderlich!",
+    "moduleName_ur_required": "Urdu-Modulname ist erforderlich!"
   },
   "role": {
     "roleId_required": "Rollen-ID ist erforderlich.",
@@ -1088,7 +1114,8 @@
   "cms": {
     "Term_and_condition_updated": "CMS erfolgreich aktualisiert.",
     "Missing_required_fields": "Erforderliche Felder fehlen.",
-    "Cms_retrieved": "CMS erfolgreich abgerufen."
+    "Cms_retrieved": "CMS erfolgreich abgerufen.",
+    "not_found": "CMS nicht gefunden."
   },
   "setting": {
     "days_min": "Tag muss mindestens 0 sein.",
@@ -1103,5 +1130,32 @@
   },
   "rate_limit": {
     "too_many_requests": "Zu viele OTP-Anfragen. Bitte versuchen Sie es später erneut."
+  },
+  "app": {
+    "connection_established": "BOOM..APP LÄUFT AUF PORT: {{port}}",
+    "failure_connection": "Hoppla, irgendwie wurde die temporäre App-Verbindung unterbrochen."
+  },
+  "redis": {
+    "connection_established": "REDIS-VERBINDUNG ERFOLGREICH HERGESTELLT",
+    "failure_connection": "Hoppla, irgendwie wurde die temporäre Redis-Verbindung unterbrochen."
+  },
+  "server": {
+    "connection_established": "SERVERVERBINDUNG ERFOLGREICH HERGESTELLT",
+    "failure_connection": "Hoppla, irgendwie wurde die temporäre Serververbindung unterbrochen."
+  },
+  "db": {
+    "connection_established": "MONGODB-VERBINDUNG ERFOLGREICH HERGESTELLT",
+    "failure_connection": "Hoppla, irgendwie wurde die temporäre DB-Verbindung unterbrochen."
+  },
+  "qr": {
+    "Invalid_or_tampered_qr_code": "Ungültiger oder manipulierter QR-Code.",
+    "Qr_site_does_not_match_schedule": "Dieser QR-Code gehört zu einem anderen Standort.",
+    "No_active_schedule_found_for_this_site": "Heute wurde kein aktiver Zeitplan für diesen Standort gefunden.",
+    "Active_checkin_exists": "Ein aktiver Check-in existiert bereits. Bitte checken Sie zuerst aus.",
+    "Checkin_already_recorded": "Check-in bereits erfasst. Bitte warten Sie, bevor Sie erneut scannen.",
+    "No_active_qr_code": "Für diesen Standort wurde kein QR-Code generiert.",
+    "Qr_code_fetched": "QR-Code erfolgreich abgerufen.",
+    "Qr_code_regenerated": "QR-Code erfolgreich neu generiert.",
+    "Qr_checkin_successful": "QR-Check-in erfolgreich."
   }
 }

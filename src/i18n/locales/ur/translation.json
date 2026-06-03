@@ -1,4 +1,4 @@
-﻿{
+{
   "app": {
     "connection_established": "BOOM..APP پورٹ پر کام کر رہی ہے:{{port}}",
     "failure_connection": "افوہ، کسی طرح عارضی ایپ کنکشن رک گیا۔"
@@ -55,7 +55,9 @@
     "access_denied": "رسائی سے انکار کر دیا گیا۔ مطلوبہ کردار: [${allowed}]، لیکن آپ کا کردار یہ ہے:${currentRole}",
     "token_expired_or_invalidated": "ٹوکن کی میعاد ختم یا باطل ہو گئی۔",
     "access_token_missing": "رسائی ٹوکن غائب ہے۔",
-    "invalid_token_payload": "غلط ٹوکن پے لوڈ۔"
+    "invalid_token_payload": "غلط ٹوکن پے لوڈ۔",
+    "2fa_not_enabled": "ٹو-فیکٹر تصدیق فعال نہیں ہے۔",
+    "otp_required": "پاس ورڈ ری سیٹ کے لیے OTP درکار ہے۔"
   },
   "user": {
     "created_successfully": "صارف کامیابی کے ساتھ بنایا گیا۔",
@@ -65,7 +67,9 @@
     "inactive_account": "آپ کا اکاؤنٹ غیر فعال ہے۔",
     "user_not_login_app": "اس صارف نے ایپ کے ذریعے لاگ ان نہیں کیا ہے۔",
     "user_not_login_web": "اس صارف نے ویب کے ذریعے لاگ ان نہیں کیا ہے۔",
-    "account_deleted": "آپ کا اکاؤنٹ حذف کر دیا گیا ہے۔"
+    "account_deleted": "آپ کا اکاؤنٹ حذف کر دیا گیا ہے۔",
+    "site_not_found": "سائٹ نہیں ملی۔",
+    "supervisor_not_found": "سپروائزر نہیں ملا۔"
   },
   "common": {
     "mobile": "موبائل",
@@ -520,7 +524,11 @@
     "overtime_minutes_must_be_number": "اوور ٹائم منٹ کا نمبر ہونا چاہیے۔",
     "overtime_minutes_must_be_positive": "اوور ٹائم منٹ ایک مثبت نمبر ہونا چاہیے۔",
     "account_number_numeric": "اکاؤنٹ نمبر میں صرف نمبر اور حروف شامل ہونے چاہئیں",
-    "account_holder_name_alpha_only": "اکاؤنٹ ہولڈر کا نام صرف حروف پر مشتمل ہونا چاہیے۔"
+    "account_holder_name_alpha_only": "اکاؤنٹ ہولڈر کا نام صرف حروف پر مشتمل ہونا چاہیے۔",
+    "guard_id_required": "ملازم کی شناخت درکار ہے۔",
+    "site_id_required": "سائٹ کی شناخت درکار ہے۔",
+    "guard_or_site_id_required": "ملازم کی شناخت، سائٹ کی شناخت، یا سپروائزر کی شناخت درکار ہے۔",
+    "only_one_id_allowed": "ایک وقت میں صرف ایک شناخت فراہم کی جا سکتی ہے۔"
   },
   "guardType": {
     "GuardType_created": "ملازم کی قسم کامیابی کے ساتھ بنائی گئی۔",
@@ -586,7 +594,8 @@
     "Guard_number_already_exists": "یہ ملازم نمبر پہلے سے استعمال میں ہے۔ براہ کرم کوئی دوسرا منتخب کریں۔",
     "Profile_image_required": "چہرے کی رجسٹریشن کے لیے پروفائل تصویر ضروری ہے۔",
     "Invalid_profile_image_path": "غلط پروفائل تصویر کا راستہ۔",
-    "No_face_detected_in_profile_image": "پروفائل تصویر میں چہرہ نہیں ملا۔ واضح سامنے کی تصویر اپ لوڈ کریں۔"
+    "No_face_detected_in_profile_image": "پروفائل تصویر میں چہرہ نہیں ملا۔ واضح سامنے کی تصویر اپ لوڈ کریں۔",
+    "Multiple_faces_detected_in_profile_image": "پروفائل کی تصویر میں ایک سے زیادہ چہرے پائے گئے۔ براہ کرم سامنے سے لی گئی واضح تصویر اپ لوڈ کریں۔"
   },
   "company": {
     "Company_email_already_exists": "یہ ای میل پہلے سے موجود ہے۔",
@@ -840,7 +849,8 @@
     "No_face_detected_in_check_in_image": "چیک اِن تصویر میں چہرہ نہیں ملا۔ واضح سامنے کی تصویر سے دوبارہ کوشش کریں۔",
     "Face_verification_failed": "چہرے کی تصدیق ناکام۔ چیک اِن تصویر رجسٹرڈ پروفائل سے میل نہیں کھاتی۔",
     "Site_location_or_allowed_radius_not_configured": "سائٹ لوکیشن یا اجازت شدہ ریڈیئس کنفیگر نہیں ہے۔",
-    "Not_in_site_location": "آپ سائٹ لوکیشن میں نہیں ہیں۔"
+    "Not_in_site_location": "آپ سائٹ لوکیشن میں نہیں ہیں۔",
+    "Multiple_faces_detected_in_check_in_image": "چیک ان کی تصویر میں ایک سے زیادہ چہرے پائے گئے۔ سامنے سے لی گئی واضح تصویر کے ساتھ دوبارہ کوشش کریں۔"
   },
   "holidaySetting": {
     "Duplicate_in_request": "درخواست میں چھٹیوں کی نقل۔",

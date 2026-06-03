@@ -11,6 +11,7 @@ import {
 } from "../../utils/common";
 import { prepareErrorResponse, prepareSuccessResponse } from "../handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
+import { ENV } from "../config/envConfig";
 import { throwError } from "../handler/errorHandler";
 import { Types } from "mongoose";
 import { Document } from "../../models/documentModel";
@@ -20,8 +21,17 @@ import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { logger } from "../../utils/logger";
 
 const ffmpeg = require("fluent-ffmpeg");
-ffmpeg.setFfmpegPath(process.env.FFMPEG_PATH || "/usr/bin/ffmpeg");
-ffmpeg.setFfprobePath(process.env.FFPROBE_PATH || "/usr/bin/ffprobe");
+let ffmpegPath = ENV.FFMPEG_PATH || "/usr/bin/ffmpeg";
+if (fs.existsSync(ffmpegPath) && fs.statSync(ffmpegPath).isDirectory()) {
+    ffmpegPath = path.join(ffmpegPath, process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg');
+}
+ffmpeg.setFfmpegPath(ffmpegPath);
+
+let ffprobePath = ENV.FFPROBE_PATH || "/usr/bin/ffprobe";
+if (fs.existsSync(ffprobePath) && fs.statSync(ffprobePath).isDirectory()) {
+    ffprobePath = path.join(ffprobePath, process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe');
+}
+ffmpeg.setFfprobePath(ffprobePath);
 
 export const uploadFiles = async (req: Request, res: Response, next: NextFunction) => {
     const tempDestination = `./uploads`;
@@ -414,7 +424,7 @@ export const generateS3Thumbnail = async (req: Request, res: Response): Promise<
             return;
         }
 
-        const bucketName = process.env.AWS_S3_BUCKET || process.env.AWS_S3_BUCKET_NAME;
+        const bucketName = ENV.AWS_S3_BUCKET;
         if (!bucketName) {
             logger.error("environment variable not configured");
             await prepareErrorResponse(req, res, "error.S3_storage_not_configured", StatusCodes.INTERNAL_SERVER_ERROR);
@@ -454,7 +464,7 @@ export const generateS3Thumbnail = async (req: Request, res: Response): Promise<
             thumbnailKey = `thumbnails/${thumbnailFilename}`;
         }
 
-        // 1️⃣ Download original image from S3
+        // 1️⃣ Download original file from S3
         const getObject = await getS3Client().send(
             new GetObjectCommand({
                 Bucket: bucketName,
@@ -463,7 +473,7 @@ export const generateS3Thumbnail = async (req: Request, res: Response): Promise<
         );
 
         if (!getObject.Body) {
-            await prepareErrorResponse(req, res, "Failed to read image from S3", StatusCodes.INTERNAL_SERVER_ERROR);
+            await prepareErrorResponse(req, res, "Failed to read file from S3", StatusCodes.INTERNAL_SERVER_ERROR);
             return;
         }
 
@@ -474,39 +484,73 @@ export const generateS3Thumbnail = async (req: Request, res: Response): Promise<
         }
         const originalBuffer = Buffer.concat(chunks);
 
-        // Normalize all original images to one fixed size for consistent rendering
-        const normalizedOriginalBuffer = await sharp(originalBuffer)
-            .rotate()
-            .resize(IMAGE_WIDTH, IMAGE_HEIGHT, {
-                fit: "cover",
-                position: "centre",
-                withoutEnlargement: false,
-            })
-            .toBuffer();
+        const isVideo = getObject.ContentType?.startsWith("video/") || /\.(mp4|mkv|mov|avi|webm)$/i.test(s3Key);
+        let thumbnailBuffer: Buffer;
 
-        await getS3Client().send(
-            new PutObjectCommand({
-                Bucket: bucketName,
-                Key: s3Key,
-                Body: normalizedOriginalBuffer,
-                ContentType: getObject.ContentType || "image/webp",
-                CacheControl: "public, max-age=31536000",
-            })
-        );
-       
-        // 2️⃣ Generate WEBP thumbnail (IN MEMORY)
-        const thumbnailBuffer = await sharp(normalizedOriginalBuffer)
-            .rotate()
-            .resize(300, 300, {
-                fit: "cover",
-                background: { r: 255, g: 255, b: 255, alpha: 1 },
-            })
-            .webp({
-                quality: 85,
-                smartSubsample: true,
-                effort: 4,
-            })
-            .toBuffer();
+        if (isVideo) {
+            // 2️⃣ Generate thumbnail for video
+            const tempDir = path.join(process.cwd(), "uploads", "temp");
+            createDirectoryIfNotExists(tempDir);
+            
+            const tempVideoPath = path.join(tempDir, `temp-${Date.now()}${path.extname(s3Key)}`);
+            const tempThumbPath = path.join(tempDir, `thumb-${Date.now()}.jpg`);
+            
+            fs.writeFileSync(tempVideoPath, originalBuffer);
+
+            await new Promise<void>((resolve, reject) => {
+                ffmpeg(tempVideoPath)
+                    .seekInput(1)
+                    .frames(1)
+                    .output(tempThumbPath)
+                    .size("320x240")
+                    .on("end", () => resolve())
+                    .on("error", (err: any) => reject(err))
+                    .run();
+            });
+
+            const generatedJpgBuffer = fs.readFileSync(tempThumbPath);
+            thumbnailBuffer = await sharp(generatedJpgBuffer)
+                .webp({ quality: 85, effort: 4 })
+                .toBuffer();
+
+            // cleanup
+            if (fs.existsSync(tempVideoPath)) fs.unlinkSync(tempVideoPath);
+            if (fs.existsSync(tempThumbPath)) fs.unlinkSync(tempThumbPath);
+        } else {
+            // 2️⃣ Normalize all original images to one fixed size for consistent rendering
+            const normalizedOriginalBuffer = await sharp(originalBuffer)
+                .rotate()
+                .resize(IMAGE_WIDTH, IMAGE_HEIGHT, {
+                    fit: "cover",
+                    position: "centre",
+                    withoutEnlargement: false,
+                })
+                .toBuffer();
+
+            await getS3Client().send(
+                new PutObjectCommand({
+                    Bucket: bucketName,
+                    Key: s3Key,
+                    Body: normalizedOriginalBuffer,
+                    ContentType: getObject.ContentType || "image/webp",
+                    CacheControl: "public, max-age=31536000",
+                })
+            );
+        
+            // Generate WEBP thumbnail (IN MEMORY)
+            thumbnailBuffer = await sharp(normalizedOriginalBuffer)
+                .rotate()
+                .resize(300, 300, {
+                    fit: "cover",
+                    background: { r: 255, g: 255, b: 255, alpha: 1 },
+                })
+                .webp({
+                    quality: 85,
+                    smartSubsample: true,
+                    effort: 4,
+                })
+                .toBuffer();
+        }
 
         // 3️⃣ Upload thumbnail to S3
         await getS3Client().send(
@@ -519,7 +563,7 @@ export const generateS3Thumbnail = async (req: Request, res: Response): Promise<
             })
         );
 
-        const region = process.env.AWS_REGION || "us-east-1";
+        const region = ENV.AWS_REGION || "us-east-1";
         const thumbnailUrl = `https://${bucketName}.s3.${region}.amazonaws.com/${thumbnailKey}`;
 
         await prepareSuccessResponse(StatusCodes.OK, req, res, "Thumbnail generated successfully.", {

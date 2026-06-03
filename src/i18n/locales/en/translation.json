@@ -595,7 +595,8 @@
     "Guard_number_already_exists": "This employee number is already in use. Please choose a different one.",
     "Profile_image_required": "Profile image is required for face registration.",
     "Invalid_profile_image_path": "Invalid profile image path.",
-    "No_face_detected_in_profile_image": "No face detected in profile image. Upload a clear front-facing photo."
+    "No_face_detected_in_profile_image": "No face detected in profile image. Upload a clear front-facing photo.",
+    "Multiple_faces_detected_in_profile_image": "Multiple faces detected in profile image. Upload a clear front-facing photo."
   },
   "company": {
     "Company_email_already_exists": "This Email already exists.",
@@ -847,6 +848,7 @@
     "Check_in_image_required": "Check-in selfie image is required.",
     "Invalid_check_in_image_path": "Invalid check-in image path.",
     "No_face_detected_in_check_in_image": "No face detected in check-in image. Try again with a clear front-facing photo.",
+    "Multiple_faces_detected_in_check_in_image": "Multiple faces detected in check-in image. Try again with a clear front-facing photo.",
     "Face_verification_failed": "Face verification failed. Check-in image does not match the registered profile.",
     "Site_location_or_allowed_radius_not_configured": "Site location or allowed radius is not configured.",
     "Not_in_site_location": "You are not in site location."
