@@ -13,7 +13,7 @@ type GuardAddressPairFieldsProps = {
     setFieldValue: (field: string, value: unknown) => void;
     address: string;
     presentAddressFull: string;
-    initialSameAsPermanent?: boolean;
+    initialSameAsCurrent?: boolean;
 };
 
 export const GuardAddressPairFields = ({
@@ -22,20 +22,20 @@ export const GuardAddressPairFields = ({
     setFieldValue,
     address,
     presentAddressFull,
-    initialSameAsPermanent = false,
+    initialSameAsCurrent = false,
 }: GuardAddressPairFieldsProps) => {
-    const [sameAsPermanent, setSameAsPermanent] = useState(initialSameAsPermanent);
+    const [sameAsCurrent, setSameAsCurrent] = useState(initialSameAsCurrent);
 
     useEffect(() => {
-        if (sameAsPermanent) {
-            setFieldValue("presentAddressFull", address || "");
+        if (sameAsCurrent) {
+            setFieldValue("address", presentAddressFull || "");
         }
-    }, [sameAsPermanent, address, setFieldValue]);
+    }, [sameAsCurrent, presentAddressFull, setFieldValue]);
 
-    const handleSameAsPermanentChange = (checked: boolean) => {
-        setSameAsPermanent(checked);
+    const handleSameAsCurrentChange = (checked: boolean) => {
+        setSameAsCurrent(checked);
         if (checked) {
-            setFieldValue("presentAddressFull", address || "");
+            setFieldValue("address", presentAddressFull || "");
         }
     };
 
@@ -54,8 +54,7 @@ export const GuardAddressPairFields = ({
                     placeholder={t("guard_module.enter_present_address")}
                     className={addressTextareaClass}
                     maxLength={255}
-                    disabled={sameAsPermanent}
-                    value={sameAsPermanent ? address || "" : presentAddressFull || ""}
+                    value={presentAddressFull || ""}
                     onChange={(e) => setFieldValue("presentAddressFull", e.target.value)}
                     onBlur={presentFieldProps.onBlur as React.FocusEventHandler<HTMLTextAreaElement>}
                 />
@@ -69,19 +68,23 @@ export const GuardAddressPairFields = ({
                 </label>
                 <Textarea
                     id="address"
+                    name={permanentFieldProps.name as string}
                     placeholder={t("guard_module.enterAddress")}
                     className={addressTextareaClass}
                     maxLength={255}
-                    {...permanentFieldProps}
+                    disabled={sameAsCurrent}
+                    value={sameAsCurrent ? presentAddressFull || "" : address || ""}
+                    onChange={(e) => setFieldValue("address", e.target.value)}
+                    onBlur={permanentFieldProps.onBlur as React.FocusEventHandler<HTMLTextAreaElement>}
                 />
                 <div className="flex items-center gap-2 mt-2">
                     <Checkbox
-                        id="permanentSameAsPresent"
-                        checked={sameAsPermanent}
-                        onCheckedChange={(value) => handleSameAsPermanentChange(value === true)}
+                        id="permanentSameAsCurrent"
+                        checked={sameAsCurrent}
+                        onCheckedChange={(value) => handleSameAsCurrentChange(value === true)}
                     />
-                    <label htmlFor="permanentSameAsPresent" className="text-sm cursor-pointer select-none">
-                        {t("guard_module.same_as_permanent_address")}
+                    <label htmlFor="permanentSameAsCurrent" className="text-sm cursor-pointer select-none">
+                        {t("guard_module.same_as_current_address")}
                     </label>
                 </div>
                 <ErrorMessage name="address" component="p" className="text-red-600 text-sm mt-1" />

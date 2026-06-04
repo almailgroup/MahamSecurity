@@ -440,6 +440,7 @@
     "present_address_max": "يجب ألا يتجاوز العنوان الحالي 255 حرفًا",
     "permanent_address": "العنوان الدائم",
     "same_as_permanent_address": "نفس العنوان الدائم",
+    "same_as_current_address": "نفس العنوان الحالي",
     "qualification": "المؤهل",
     "enter_qualification": "أدخل المؤهل",
     "qualification_min": "يجب ألا يقل المؤهل عن حرفين",

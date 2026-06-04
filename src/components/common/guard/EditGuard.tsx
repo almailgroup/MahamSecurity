@@ -991,6 +991,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <label htmlFor="package" className="block text-md mb-1.5">
                                                 {t("guard_module.join_date")}
                                             </label>
+                                            <p
+                                                className="text-xs text-muted-foreground min-h-[2.5rem] mb-1.5 invisible leading-tight"
+                                                aria-hidden="true"
+                                            >
+                                                {t("guard_module.weekoff_dates_hint")}
+                                            </p>
                                             <AdvanceDatePicker
                                                 date={toCompanyTimezoneDate(values.joinDate) || undefined}
                                                 onDateChange={handleJoinDateChange}
@@ -1010,6 +1016,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 onChange={(next) => setFieldValue("weekoffDateKeys", next)}
                                                 t={t}
                                                 attendanceTimezone={companyTimezone}
+                                                pairedLayout
                                             />
                                         </div>
 
@@ -1161,7 +1168,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue={setFieldValue}
                                             address={values.address}
                                             presentAddressFull={values.presentAddressFull}
-                                            initialSameAsPermanent={
+                                            initialSameAsCurrent={
                                                 !!guardData &&
                                                 (presentAddressLine(guardData?.guard?.presentAddress) || "").trim() ===
                                                     (guardData?.address?.fullAddress ?? "").trim() &&
