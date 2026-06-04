@@ -404,6 +404,7 @@
     "enter_present_address": "Aktuelle Adresse eingeben",
     "present_address_max": "Aktuelle Adresse darf höchstens 255 Zeichen haben",
     "permanent_address": "Dauerhafte Adresse",
+    "same_as_permanent_address": "Gleich wie dauerhafte Adresse",
     "qualification": "Qualifikation",
     "enter_qualification": "Qualifikation eingeben",
     "qualification_min": "Qualifikation muss mindestens 2 Zeichen haben",

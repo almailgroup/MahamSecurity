@@ -973,7 +973,13 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="cityId" component="p" className="text-red-600 text-sm mt-1" />
                                 </div>
 
-                                <GuardAddressPairFields t={t} getFieldProps={getFieldProps} />
+                                <GuardAddressPairFields
+                                    t={t}
+                                    getFieldProps={getFieldProps}
+                                    setFieldValue={setFieldValue}
+                                    address={values.address}
+                                    presentAddressFull={values.presentAddressFull}
+                                />
 
                                 <GuardExtendedFormFields
                                     t={t}

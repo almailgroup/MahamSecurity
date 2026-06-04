@@ -1150,7 +1150,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
 
-                                        <GuardAddressPairFields t={t} getFieldProps={getFieldProps} />
+                                        <GuardAddressPairFields
+                                            t={t}
+                                            getFieldProps={getFieldProps}
+                                            setFieldValue={setFieldValue}
+                                            address={values.address}
+                                            presentAddressFull={values.presentAddressFull}
+                                            initialSameAsPermanent={
+                                                !!guardData &&
+                                                (presentAddressLine(guardData?.guard?.presentAddress) || "").trim() ===
+                                                    (guardData?.address?.fullAddress ?? "").trim() &&
+                                                !!(guardData?.address?.fullAddress ?? "").trim()
+                                            }
+                                        />
 
                                         <GuardExtendedFormFields
                                             t={t}

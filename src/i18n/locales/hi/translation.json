@@ -435,6 +435,7 @@
     "enter_present_address": "वर्तमान पता दर्ज करें",
     "present_address_max": "वर्तमान पता अधिकतम 255 अक्षर का हो सकता है",
     "permanent_address": "स्थायी पता",
+    "same_as_permanent_address": "स्थायी पते के समान",
     "qualification": "योग्यता",
     "enter_qualification": "योग्यता दर्ज करें",
     "qualification_min": "योग्यता कम से कम 2 अक्षर की होनी चाहिए",

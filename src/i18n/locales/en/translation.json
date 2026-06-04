@@ -435,6 +435,7 @@
     "enter_present_address": "Enter present address",
     "present_address_max": "Present address must be at most 255 characters",
     "permanent_address": "Permanent address",
+    "same_as_permanent_address": "Same as permanent address",
     "qualification": "Qualification",
     "enter_qualification": "Enter qualification",
     "qualification_min": "Qualification must be at least 2 characters",
