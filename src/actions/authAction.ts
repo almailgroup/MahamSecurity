@@ -753,6 +753,7 @@ export interface UpdateGuardPayload {
     } | null;
     qualification?: string | null;
     experience?: number | null;
+    defaultSite?: string | null;
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {

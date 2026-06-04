@@ -443,7 +443,8 @@
     "experience_number": "Experience must be a number",
     "experience_min": "Experience cannot be negative",
     "experience_max": "Experience cannot exceed 60 years",
-    "identity_details": "Identity & travel documents"
+    "identity_details": "Identity & travel documents",
+    "default_site_invalid": "Please select a valid site"
   },
   "site": {
     "sites": "Sites",

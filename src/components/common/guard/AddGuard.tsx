@@ -44,6 +44,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { sitesList } from "@/actions/siteAction";
+import { UserType } from "@/actions/clientCommon";
 
 export interface FileDetail {
     name: string;
@@ -96,6 +98,25 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const addGuardSchema = addGuardValidationSchema(t);
+    const userType = Number(adminData?.userType);
+    const showSiteSelect = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+
+    const { data: siteOptions = [], isLoading: isSiteLoading } = useQuery(
+        useMemo(() => ["sitesForAddGuard", userType], [userType]),
+        async () => {
+            const response = await sitesList({ page: 1, limit: 500, isPermission: true });
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return (response.data as { _id: string; name: string; isActive?: number }[]) ?? [];
+        },
+        {
+            enabled: showSiteSelect,
+            refetchOnWindowFocus: false,
+            staleTime: 60_000,
+        }
+    );
 
     // country list
     const { data: countriesData, isFetching: countryFetching } = useQuery(
@@ -175,6 +196,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             stateId: "",
             cityId: "",
             weekoffDateKeys: [],
+            defaultSite: "",
             ...emptyGuardExtendedFormValues,
         },
 
@@ -229,6 +251,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 const payload: AddGuardPayload = {
                     ...rest,
                     ...buildGuardExtendedApiFields(values),
+                    defaultSite: values.defaultSite?.trim() ? values.defaultSite.trim() : null,
                     joinDate:
                         values.joinDate instanceof Date
                             ? formatDateAsYmd(values.joinDate)
@@ -767,6 +790,47 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                     <ErrorMessage name="guardType" component="span" className="text-red-600 text-sm" />
                                 </div>
+
+                                {showSiteSelect && (
+                                    <div>
+                                        <label htmlFor="defaultSite" className="block text-md mb-1.5">
+                                            {t("guard_module.select_site")}
+                                        </label>
+                                        <Select
+                                            value={values.defaultSite || ""}
+                                            onValueChange={(value) => setFieldValue("defaultSite", value)}
+                                        >
+                                            <SelectTrigger className="input-class text-muted">
+                                                <SelectValue placeholder={t("guard_module.select_site")} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    <SelectLabel>{t("guard_module.select_site")}</SelectLabel>
+                                                    {isSiteLoading && (
+                                                        <SelectItem value="loading">{t("common.loading")}</SelectItem>
+                                                    )}
+                                                    {siteOptions
+                                                        .filter((site) => site.isActive !== 0)
+                                                        .map((site) => (
+                                                            <SelectItem key={site._id} value={site._id}>
+                                                                {site.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    {!isSiteLoading && siteOptions.length === 0 && (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("general_module.no_data_found")}
+                                                        </div>
+                                                    )}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                        <ErrorMessage
+                                            name="defaultSite"
+                                            component="span"
+                                            className="text-red-600 text-sm"
+                                        />
+                                    </div>
+                                )}
 
                                 <div>
                                     {/* <InputIcon

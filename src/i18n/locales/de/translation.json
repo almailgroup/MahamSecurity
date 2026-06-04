@@ -412,7 +412,8 @@
     "experience_number": "Erfahrung muss eine Zahl sein",
     "experience_min": "Erfahrung darf nicht negativ sein",
     "experience_max": "Erfahrung darf 60 Jahre nicht überschreiten",
-    "identity_details": "Identitäts- und Reisedokumente"
+    "identity_details": "Identitäts- und Reisedokumente",
+    "default_site_invalid": "Bitte wählen Sie eine gültige Site"
   },
   "site": {
     "sites": "Standorte",

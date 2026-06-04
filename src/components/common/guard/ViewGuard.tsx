@@ -315,6 +315,15 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                         value={guardData?.guardType?.title}
                                                         className="max-w-md"
                                                     />
+                                                    <FormField
+                                                        icon={MapPin}
+                                                        label={t("guard_module.select_site")}
+                                                        value={
+                                                            guardData?.defaultSiteDetails?.name ||
+                                                            guardData?.guard?.defaultSite
+                                                        }
+                                                        className="max-w-md"
+                                                    />
                                                 </div>
                                             </div>
 

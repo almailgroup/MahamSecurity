@@ -50,6 +50,8 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { sitesList } from "@/actions/siteAction";
+import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
@@ -102,7 +104,26 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const guardId: any = searchParams.get("id");
     const updateGuardSchema = updateGuardValidationSchema(t);
     const [isDataLoaded, setIsDataLoaded] = useState(false);
-    
+    const userType = Number(adminData?.userType);
+    const showSiteSelect = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+
+    const { data: siteOptions = [], isLoading: isSiteLoading } = useQuery(
+        useMemo(() => ["sitesForEditGuard", userType], [userType]),
+        async () => {
+            const response = await sitesList({ page: 1, limit: 500, isPermission: true });
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return (response.data as { _id: string; name: string; isActive?: number }[]) ?? [];
+        },
+        {
+            enabled: showSiteSelect,
+            refetchOnWindowFocus: false,
+            staleTime: 60_000,
+        }
+    );
+
     const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
     const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
     const [isProfileImageRemoved, setIsProfileImageRemoved] = useState<boolean>(false);
@@ -280,6 +301,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 guardData?.guard?.experience === 0 || guardData?.guard?.experience
                     ? guardData.guard.experience
                     : "",
+            defaultSite: guardData?.guard?.defaultSite ?? "",
         },
         validateOnBlur: false,
         validateOnChange: false,
@@ -347,6 +369,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 const payload: UpdateGuardPayload = {
                     ...restValues,
                     ...buildGuardExtendedApiFields(values),
+                    defaultSite: values.defaultSite?.trim() ? values.defaultSite.trim() : null,
                     guardNumber:
                         typeof values.guardNumber === "string" && values.guardNumber.trim().length > 0
                             ? values.guardNumber.trim()
@@ -956,6 +979,58 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 </SelectContent>
                                             </Select>
                                         </div>
+
+                                        {showSiteSelect && (
+                                            <div>
+                                                <label htmlFor="defaultSite" className="block text-sm font-medium mb-1.5">
+                                                    {t("guard_module.select_site")}
+                                                </label>
+                                                <Select
+                                                    value={values.defaultSite || ""}
+                                                    onValueChange={(value) => setFieldValue("defaultSite", value)}
+                                                >
+                                                    <SelectTrigger className="input-class text-muted">
+                                                        <SelectValue placeholder={t("guard_module.select_site")} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectGroup>
+                                                            <SelectLabel>{t("guard_module.select_site")}</SelectLabel>
+                                                            {isSiteLoading && (
+                                                                <SelectItem value="loading">{t("common.loading")}</SelectItem>
+                                                            )}
+                                                            {siteOptions
+                                                                .filter((site) => site.isActive !== 0)
+                                                                .map((site) => (
+                                                                    <SelectItem key={site._id} value={site._id}>
+                                                                        {site.name}
+                                                                    </SelectItem>
+                                                                ))}
+                                                            {guardData?.defaultSiteDetails &&
+                                                                !siteOptions.find(
+                                                                    (s) => s._id === guardData.defaultSiteDetails._id
+                                                                ) && (
+                                                                    <SelectItem
+                                                                        key={guardData.defaultSiteDetails._id}
+                                                                        value={guardData.defaultSiteDetails._id}
+                                                                    >
+                                                                        {guardData.defaultSiteDetails.name}
+                                                                    </SelectItem>
+                                                                )}
+                                                            {!isSiteLoading && siteOptions.length === 0 && !guardData?.defaultSiteDetails && (
+                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                    {t("general_module.no_data_found")}
+                                                                </div>
+                                                            )}
+                                                        </SelectGroup>
+                                                    </SelectContent>
+                                                </Select>
+                                                <ErrorMessage
+                                                    name="defaultSite"
+                                                    component="span"
+                                                    className="text-red-600 text-sm"
+                                                />
+                                            </div>
+                                        )}
 
                                         <div>
                                             <label htmlFor="package" className="block text-md mb-1.5">

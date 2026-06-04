@@ -443,7 +443,8 @@
     "experience_number": "अनुभव एक संख्या होनी चाहिए",
     "experience_min": "अनुभव ऋणात्मक नहीं हो सकता",
     "experience_max": "अनुभव 60 वर्ष से अधिक नहीं हो सकता",
-    "identity_details": "पहचान और यात्रा दस्तावेज़"
+    "identity_details": "पहचान और यात्रा दस्तावेज़",
+    "default_site_invalid": "कृपया एक वैध साइट चुनें"
   },
   "site": {
     "sites": "साइटों",

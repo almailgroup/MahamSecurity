@@ -442,7 +442,8 @@
     "experience_number": "يجب أن تكون الخبرة رقمًا",
     "experience_min": "لا يمكن أن تكون الخبرة سالبة",
     "experience_max": "لا يمكن أن تتجاوز الخبرة 60 سنة",
-    "identity_details": "وثائق الهوية والسفر"
+    "identity_details": "وثائق الهوية والسفر",
+    "default_site_invalid": "يرجى اختيار موقع صالح"
   },
   "site": {
     "sites": "المواقع",

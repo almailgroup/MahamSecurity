@@ -629,6 +629,11 @@ export const addGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
+      defaultSite: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z.string().min(24, { message: t("guard_module.default_site_invalid") }).max(24).optional()
+      ),
+
       // coordinates: z
       //   .array(z.number())
       //   .length(2, { message: t("guard_module.coordinates_length") }),
@@ -996,6 +1001,11 @@ export const updateGuardValidationSchema = (t: any) =>
             .min(0, { message: t("guard_module.experience_min") })
             .max(60, { message: t("guard_module.experience_max") })
             .optional()
+      ),
+
+      defaultSite: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z.string().min(24, { message: t("guard_module.default_site_invalid") }).max(24).optional()
       ),
 
       // coordinates: z
