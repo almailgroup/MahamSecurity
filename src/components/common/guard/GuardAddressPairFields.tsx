@@ -59,16 +59,6 @@ export const GuardAddressPairFields = ({
                     onChange={(e) => setFieldValue("presentAddressFull", e.target.value)}
                     onBlur={presentFieldProps.onBlur as React.FocusEventHandler<HTMLTextAreaElement>}
                 />
-                <div className="flex items-center gap-2 mt-2">
-                    <Checkbox
-                        id="presentSameAsPermanent"
-                        checked={sameAsPermanent}
-                        onCheckedChange={(value) => handleSameAsPermanentChange(value === true)}
-                    />
-                    <label htmlFor="presentSameAsPermanent" className="text-sm cursor-pointer select-none">
-                        {t("guard_module.same_as_permanent_address")}
-                    </label>
-                </div>
                 <ErrorMessage name="presentAddressFull" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
 
@@ -84,6 +74,16 @@ export const GuardAddressPairFields = ({
                     maxLength={255}
                     {...permanentFieldProps}
                 />
+                <div className="flex items-center gap-2 mt-2">
+                    <Checkbox
+                        id="permanentSameAsPresent"
+                        checked={sameAsPermanent}
+                        onCheckedChange={(value) => handleSameAsPermanentChange(value === true)}
+                    />
+                    <label htmlFor="permanentSameAsPresent" className="text-sm cursor-pointer select-none">
+                        {t("guard_module.same_as_permanent_address")}
+                    </label>
+                </div>
                 <ErrorMessage name="address" component="p" className="text-red-600 text-sm mt-1" />
             </div>
         </>
