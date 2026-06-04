@@ -95,7 +95,7 @@ const nextConfig = {
               form-action 'self';
               base-uri 'self';
               object-src 'none';
-              media-src 'self' blob:;
+              media-src 'self' blob: ${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || ""};
               worker-src 'self' blob:;
               report-uri https://your-domain.com/csp-report;
             `
