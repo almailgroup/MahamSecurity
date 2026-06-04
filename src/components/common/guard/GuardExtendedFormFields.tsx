@@ -2,6 +2,7 @@
 
 import { ErrorMessage } from "formik";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 
 type GuardExtendedFormFieldsProps = {
@@ -181,10 +182,11 @@ export const GuardExtendedFormFields = ({
                 <label htmlFor="presentAddressFull" className={labelClass}>
                     {t("guard_module.present_address")}
                 </label>
-                <Input
+                <Textarea
                     id="presentAddressFull"
-                    type="text"
                     placeholder={t("guard_module.enter_present_address")}
+                    className="h-[80px] min-h-[80px] max-h-[80px] resize-none"
+                    maxLength={255}
                     {...getFieldProps("presentAddressFull")}
                 />
                 <ErrorMessage name="presentAddressFull" component="span" className="pt-1 text-red-500 text-sm" />

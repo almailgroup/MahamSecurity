@@ -79,7 +79,8 @@ export const GuardSiteSearchSelect = ({
         <div className="relative" ref={containerRef}>
             <div
                 className={cn(
-                    "input-class min-h-10 w-full flex items-center gap-2 px-3 py-2 text-sm cursor-text",
+                    "flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm cursor-text",
+                    "focus-within:outline-none focus-within:ring-1 focus-within:ring-input",
                     disabled && "cursor-not-allowed opacity-50"
                 )}
                 onClick={() => {

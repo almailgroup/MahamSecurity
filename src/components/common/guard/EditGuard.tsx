@@ -1018,12 +1018,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <div className="relative">
-                                                <Input
+                                                <Textarea
                                                     id="address"
-                                                    type="text"
                                                     placeholder={t("guard_module.enterAddress")}
+                                                    className="h-[80px] min-h-[80px] max-h-[80px] resize-none"
+                                                    maxLength={255}
                                                     {...getFieldProps("address")}
-                                                // disabled={locationFiledDisable}
                                                 />
                                                 {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
                                             <LocateFixed
