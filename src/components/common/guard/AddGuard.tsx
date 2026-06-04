@@ -831,7 +831,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
                                 </div>
 
-                                <div className="col-span-2">
+                                <div>
                                     <WeekoffDatesField
                                         value={values.weekoffDateKeys}
                                         onChange={(next) => setFieldValue("weekoffDateKeys", next)}
@@ -840,10 +840,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     />
                                 </div>
 
-                                <GuardNationalityField t={t} getFieldProps={getFieldProps} />
+                                <GuardNationalityField
+                                    t={t}
+                                    value={values.nationality}
+                                    onChange={(value) => setFieldValue("nationality", value)}
+                                />
 
                                 {/* Country */}
-                                <div className="col-span-2">
+                                <div>
                                     <label className="block text-md mb-2">
                                         {t("site.country")}
                                         <span className="text-red-600">*</span>

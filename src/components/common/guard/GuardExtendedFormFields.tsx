@@ -50,8 +50,16 @@ export const GuardExtendedFormFields = ({
                 <Input
                     id="civilId"
                     type="text"
+                    inputMode="numeric"
+                    maxLength={12}
                     placeholder={t("guard_module.enter_civil_id")}
-                    {...getFieldProps("civilId")}
+                    value={values.civilId || ""}
+                    onChange={(e) => {
+                        const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 12);
+                        setFieldValue("civilId", digitsOnly);
+                    }}
+                    onBlur={getFieldProps("civilId").onBlur as React.FocusEventHandler<HTMLInputElement>}
+                    name={getFieldProps("civilId").name as string}
                 />
                 <ErrorMessage name="civilId" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
@@ -149,12 +157,18 @@ export const GuardExtendedFormFields = ({
                 </label>
                 <Input
                     id="experience"
-                    type="number"
-                    min={0}
-                    max={60}
+                    type="text"
+                    inputMode="decimal"
                     placeholder={t("guard_module.enter_experience")}
-                    {...getFieldProps("experience")}
-                    onChange={(e) => setFieldValue("experience", e.target.value)}
+                    value={values.experience === 0 || values.experience ? String(values.experience) : ""}
+                    onChange={(e) => {
+                        const next = e.target.value;
+                        if (next === "" || /^\d+(\.\d{0,2})?$/.test(next)) {
+                            setFieldValue("experience", next);
+                        }
+                    }}
+                    onBlur={getFieldProps("experience").onBlur as React.FocusEventHandler<HTMLInputElement>}
+                    name={getFieldProps("experience").name as string}
                 />
                 <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
             </div>

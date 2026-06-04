@@ -1004,7 +1004,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
                                         </div>
 
-                                        <div className="col-span-2">
+                                        <div>
                                             <WeekoffDatesField
                                                 value={values.weekoffDateKeys}
                                                 onChange={(next) => setFieldValue("weekoffDateKeys", next)}
@@ -1013,10 +1013,15 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             />
                                         </div>
 
-                                        <GuardNationalityField t={t} required={false} getFieldProps={getFieldProps} />
+                                        <GuardNationalityField
+                                            t={t}
+                                            required={false}
+                                            value={values.nationality || ""}
+                                            onChange={(value) => setFieldValue("nationality", value)}
+                                        />
 
                                         {/* Country */}
-                                        <div className="col-span-2">
+                                        <div>
                                             {/* {CountrySelect} */}
                                             <label className="block text-md font-medium mb-2">
                                                 {t("site.country")}

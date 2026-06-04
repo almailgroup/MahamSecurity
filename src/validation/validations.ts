@@ -532,9 +532,7 @@ export const addGuardValidationSchema = (t: any) =>
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
             .string()
-            .min(5, { message: t("guard_module.civil_id_min") })
-            .max(30, { message: t("guard_module.civil_id_max") })
-            .regex(/^[A-Za-z0-9]+$/, { message: t("guard_module.civil_id_format") })
+            .regex(/^\d{1,12}$/, { message: t("guard_module.civil_id_digits_max") })
             .optional()
       ),
 
@@ -619,13 +617,19 @@ export const addGuardValidationSchema = (t: any) =>
       experience: z.preprocess(
          (val) => {
             if (val === "" || val === undefined || val === null) return undefined;
-            const num = Number(val);
-            return Number.isNaN(num) ? undefined : num;
+            const raw = String(val).trim();
+            if (!/^\d+(\.\d{1,2})?$/.test(raw)) return raw;
+            const num = Number(raw);
+            return Number.isNaN(num) ? raw : num;
          },
-         z
-            .number({ invalid_type_error: t("guard_module.experience_number") })
-            .min(0, { message: t("guard_module.experience_min") })
-            .max(60, { message: t("guard_module.experience_max") })
+         z.union([
+            z.undefined(),
+            z
+               .number({ invalid_type_error: t("guard_module.experience_number") })
+               .min(0, { message: t("guard_module.experience_min") })
+               .max(60, { message: t("guard_module.experience_max") }),
+            z.string().refine(() => false, { message: t("guard_module.experience_decimal") }),
+         ])
             .optional()
       ),
 
@@ -919,9 +923,7 @@ export const updateGuardValidationSchema = (t: any) =>
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
             .string()
-            .min(5, { message: t("guard_module.civil_id_min") })
-            .max(30, { message: t("guard_module.civil_id_max") })
-            .regex(/^[A-Za-z0-9]+$/, { message: t("guard_module.civil_id_format") })
+            .regex(/^\d{1,12}$/, { message: t("guard_module.civil_id_digits_max") })
             .optional()
       ),
 
@@ -1006,13 +1008,19 @@ export const updateGuardValidationSchema = (t: any) =>
       experience: z.preprocess(
          (val) => {
             if (val === "" || val === undefined || val === null) return undefined;
-            const num = Number(val);
-            return Number.isNaN(num) ? undefined : num;
+            const raw = String(val).trim();
+            if (!/^\d+(\.\d{1,2})?$/.test(raw)) return raw;
+            const num = Number(raw);
+            return Number.isNaN(num) ? raw : num;
          },
-         z
-            .number({ invalid_type_error: t("guard_module.experience_number") })
-            .min(0, { message: t("guard_module.experience_min") })
-            .max(60, { message: t("guard_module.experience_max") })
+         z.union([
+            z.undefined(),
+            z
+               .number({ invalid_type_error: t("guard_module.experience_number") })
+               .min(0, { message: t("guard_module.experience_min") })
+               .max(60, { message: t("guard_module.experience_max") }),
+            z.string().refine(() => false, { message: t("guard_module.experience_decimal") }),
+         ])
             .optional()
       ),
 
