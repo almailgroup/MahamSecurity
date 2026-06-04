@@ -44,6 +44,7 @@ import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffR
 import { GuardAddressPairFields } from "@/components/common/guard/GuardAddressPairFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import { buildGuardExtendedApiFields, parseGuardDate, presentAddressLine } from "@/lib/guardFormPayload";
+import { handleGuardFormFieldInteraction, markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -248,6 +249,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         } else {
             setFieldValue("dateOfBirth", null); // Store as null for validation
         }
+        markGuardFieldTouched(setFieldTouched, "dateOfBirth");
         setFieldError("dateOfBirth", ""); // Clear error when date is selected or cleared
     };
 
@@ -258,6 +260,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         } else {
             setFieldValue("joinDate", null); // Store as null for validation
         }
+        markGuardFieldTouched(setFieldTouched, "joinDate");
         setFieldError("joinDate", ""); // Clear error when date is selected or cleared
     };
 
@@ -306,8 +309,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     : "",
             defaultSite: guardData?.guard?.defaultSite ?? "",
         },
-        validateOnBlur: false,
-        validateOnChange: false,
+        validateOnBlur: true,
+        validateOnChange: true,
         validate: createZodValidator(updateGuardSchema),
         onSubmit: async (values) => {
             try {
@@ -727,7 +730,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                         <div className="dialog-body">
                             <FormikProvider value={formik}>
-                                <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                                <form
+                                    onSubmit={handleSubmit}
+                                    onChange={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
+                                    onBlur={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
+                                    className="space-y-4 px-6 py-4"
+                                >
                                     <div className="flex justify-center mb-6">
                                         <div className="w-32 h-32 relative">
                                             <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-gray-200">
@@ -852,6 +860,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 value={values.gender || guardData?.guard?.gender || ""}
                                                 onValueChange={(value) => {
                                                     setFieldValue("gender", value);
+                                                    markGuardFieldTouched(setFieldTouched, "gender");
                                                 }}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
@@ -928,7 +937,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </label>
                                             <Select
                                                 value={values.guardType}
-                                                onValueChange={(value) => setFieldValue("guardType", value)}
+                                                onValueChange={(value) => {
+                                                    setFieldValue("guardType", value);
+                                                    markGuardFieldTouched(setFieldTouched, "guardType");
+                                                }}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
                                                     <SelectValue placeholder={t("guard_module.select_guard_type")} />
@@ -991,7 +1003,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         .filter((site) => site.isActive !== 0)
                                                         .map((site) => ({ _id: site._id, name: site.name }))}
                                                     value={values.defaultSite || ""}
-                                                    onChange={(value) => setFieldValue("defaultSite", value)}
+                                                    onChange={(value) => {
+                                                        setFieldValue("defaultSite", value);
+                                                        markGuardFieldTouched(setFieldTouched, "defaultSite");
+                                                    }}
                                                     placeholder={t("general_module.no_data_found")}
                                                     searchPlaceholder={t("guard_module.search_site_here")}
                                                     noResultsText={t("general_module.no_data_found")}
@@ -1024,7 +1039,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             joinDateToday={todayInCompanyTz}
                                             joinDateDisabled
                                             weekoffDateKeys={values.weekoffDateKeys}
-                                            onWeekoffDateKeysChange={(next) => setFieldValue("weekoffDateKeys", next)}
+                                            onWeekoffDateKeysChange={(next) => {
+                                                setFieldValue("weekoffDateKeys", next);
+                                                markGuardFieldTouched(setFieldTouched, "weekoffDateKeys");
+                                            }}
                                             attendanceTimezone={companyTimezone}
                                         />
 
@@ -1032,7 +1050,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             t={t}
                                             required={false}
                                             value={values.nationality || ""}
-                                            onChange={(value) => setFieldValue("nationality", value)}
+                                            onChange={(value) => {
+                                                setFieldValue("nationality", value);
+                                                markGuardFieldTouched(setFieldTouched, "nationality");
+                                            }}
                                         />
 
                                         {/* Country */}
@@ -1053,6 +1074,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     setFieldValue("cityId", "");
                                                     setFieldValue("city", ""); // Clear city name
                                                     setStateId(undefined);
+                                                    markGuardFieldTouched(setFieldTouched, "countryId");
                                                 }}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-md">
@@ -1081,6 +1103,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     setStateId(value);
                                                     setFieldValue("cityId", "");
                                                     setFieldValue("city", ""); // Clear city name
+                                                    markGuardFieldTouched(setFieldTouched, "stateId");
                                                 }}
                                                 disabled={!countryId}
                                             >
@@ -1119,6 +1142,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 onValueChange={(value) => {
                                                     setFieldValue("cityId", value);
                                                     setFieldValue("city", getCityName(value)); // Set city name
+                                                    markGuardFieldTouched(setFieldTouched, "cityId");
                                                 }}
                                                 disabled={!countryId}
                                             >
@@ -1174,6 +1198,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             t={t}
                                             getFieldProps={getFieldProps}
                                             setFieldValue={setFieldValue}
+                                            setFieldTouched={setFieldTouched}
                                             address={values.address}
                                             presentAddressFull={values.presentAddressFull}
                                             initialSameAsCurrent={
@@ -1203,6 +1228,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 experience: values.experience ?? "",
                                             }}
                                             setFieldValue={setFieldValue}
+                                            setFieldTouched={setFieldTouched}
                                             setFieldError={setFieldError}
                                             getFieldProps={getFieldProps}
                                             today={todayInCompanyTz}
