@@ -3,6 +3,7 @@ import { compare } from "bcrypt";
 import { verify } from "jsonwebtoken";
 import { isEmpty } from "lodash";
 import { StatusCodes } from "http-status-codes";
+import mongoose from "mongoose";
 import DeviceDetector from "node-device-detector";
 import Os from "os";
 import QRCode from "qrcode";
@@ -753,24 +754,17 @@ async function resetUserPassword(req: Request, res: Response) {
     const { userId, newPassword } = req.body;
     const loggedInUser = req.user;
 
+    // Validate userId is a valid MongoDB ObjectId
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return throwError("user.invalid_user_id", StatusCodes.BAD_REQUEST);
+    }
+
     // Re-fetch 2FA status from DB (JWT user may omit fields; OTP is verified via /google-2fa-verify)
     const loggedInUserRecord = await User.findById(loggedInUser._id).select(
       "google2faStatus userType companyId _id"
     );
     if (isEmpty(loggedInUserRecord)) {
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
-    }
-
-    // Verify logged-in user is Admin, Company, Supervisor, Sites, or Sub-Admin
-    const allowedUserTypes = [
-      UserType.ADMIN,
-      UserType.COMPANY,
-      UserType.SUPERVISOR,
-      UserType.SITES,
-      UserType.SUB_ADMIN,
-    ];
-    if (!allowedUserTypes.includes(loggedInUserRecord.userType)) {
-      return throwError("auth.unauthorized_access", StatusCodes.FORBIDDEN);
     }
 
     // Check if logged-in user has 2FA enabled (OTP verified separately on /google-2fa-verify)
@@ -796,67 +790,66 @@ async function resetUserPassword(req: Request, res: Response) {
       return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
     }
 
-    // Validate authorization using positive inclusion logic
-    validatePasswordResetAuthorization(
-      loggedInUserRecord.userType,
-      targetUser.userType,
-      loggedInUserRecord._id,
-      loggedInUserRecord.companyId,
-      targetUser.companyId
-    );
+    // ADMIN restrictions: Cannot reset SITES, GUARD, or SUPERVISOR passwords
+    if (loggedInUserRecord.userType === UserType.ADMIN) {
+      if ([UserType.GUARD, UserType.SITES, UserType.SUPERVISOR].includes(targetUser.userType)) {
+        return throwError("auth.admin_cannot_reset_guard_site_password", StatusCodes.FORBIDDEN);
+      }
+    }
+
+    // SUB_ADMIN restrictions: Cannot reset SITES, GUARD, or SUPERVISOR passwords
+    if (loggedInUserRecord.userType === UserType.SUB_ADMIN) {
+      if ([UserType.GUARD, UserType.SITES, UserType.SUPERVISOR].includes(targetUser.userType)) {
+        return throwError("auth.subadmin_cannot_reset_guard_site_password", StatusCodes.FORBIDDEN);
+      }
+    }
 
     // Two-layer permission validation:
     // Layer 1 (Middleware): Checks if user has AT LEAST ONE password change permission (gate-keeping)
-    // Layer 2 (Controller): Validates the SPECIFIC permission for the target user type
-    const userTypesRequiringPermissionCheck = [UserType.SUB_ADMIN, UserType.SUPERVISOR];
-    
-    if (userTypesRequiringPermissionCheck.includes(loggedInUserRecord.userType)) {
-      // Check if user is attempting to change their own password
-      if (
-        isChangingOwnPassword(
-          loggedInUserRecord._id,
-          targetUser._id,
-          loggedInUserRecord.userType,
-          targetUser.userType
-        )
-      ) {
-        return throwError("auth.cannot_change_own_password", StatusCodes.FORBIDDEN);
-      }
+    // Layer 2 (Controller): Validates the SPECIFIC permission for the target user type    
+    if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(loggedInUserRecord.userType)) {
 
       // Get permission map for the logged-in user type
       const permissionMap = getPasswordResetPermissionMap(loggedInUserRecord.userType);
       const requiredPermission = permissionMap[targetUser.userType as UserType];
 
-      if (requiredPermission) {
-        const hasPermission = await isPermission(
-          loggedInUserRecord._id.toString(),
-          loggedInUserRecord.userType,
-          { [loggedInUserRecord.userType]: [requiredPermission] }
-        );
+      // undefined means this target user type is explicitly forbidden for this caller
+      // (e.g. SUB_ADMIN cannot reset ADMIN passwords — no permission exists for that)
+      if (requiredPermission === undefined) {
+        return throwError("auth.no_permission_to_reset_password", StatusCodes.FORBIDDEN);
+      }
 
-        if (!hasPermission) {
-          return throwError("auth.no_permission_to_reset_password", StatusCodes.FORBIDDEN);
-        }
+      const hasPermission = await isPermission(
+        loggedInUserRecord._id.toString(),
+        loggedInUserRecord.userType,
+        { [loggedInUserRecord.userType]: [requiredPermission] }
+      );
+
+      if (!hasPermission) {
+        return throwError("auth.no_permission_to_reset_password", StatusCodes.FORBIDDEN);
       }
     }
 
-    // Additional validation for SITES: Ensure the guard is assigned to their site
+    // Check if user is attempting to change their own password
     if (
-      loggedInUserRecord.userType === UserType.SITES &&
-      targetUser.userType === UserType.GUARD
+      isChangingOwnPassword(
+        loggedInUserRecord._id,
+        targetUser._id,
+        loggedInUserRecord.userType,
+        targetUser.userType
+      )
     ) {
-      // Check if the guard is scheduled to this site
-      const guardScheduling = await Scheduling.findOne({
-        siteId: loggedInUserRecord._id,
-        guardId: targetUser._id,
-        isDeleted: 0,
-        isCancel: 1, // 1 = Not cancelled
-      });
-
-      if (!guardScheduling) {
-        return throwError("auth.guard_not_assigned_to_site", StatusCodes.FORBIDDEN);
-      }
+      return throwError("auth.cannot_change_own_password", StatusCodes.FORBIDDEN);
     }
+
+
+    // Validate authorization using positive inclusion logic
+    validatePasswordResetAuthorization(
+      loggedInUserRecord.userType,
+      loggedInUserRecord._id,
+      loggedInUserRecord.companyId,
+      targetUser.companyId
+    );
 
     // Hash and update password
     const hashedPassword = bcryptPassword(newPassword);
@@ -872,9 +865,8 @@ async function resetUserPassword(req: Request, res: Response) {
 
     // Create activity log
     const activityTitle = `${userTypeInfo.activityLabel} password reset`;
-    const activityDescription = `Password reset for ${userTypeInfo.label.toLowerCase()} "${targetUser.name}" (${
-      targetUser.email || targetUser.mobile
-    })`;
+    const activityDescription = `Password reset for ${userTypeInfo.label.toLowerCase()} "${targetUser.name}" (${targetUser.email || targetUser.mobile
+      })`;
     await createUserActivity(loggedInUserRecord._id, activityTitle, activityDescription);
 
     return await prepareSuccessResponse(
