@@ -6,6 +6,7 @@ import {
 import { buildRekognitionImage } from "../utils/helper/rekognitionImageHelper";
 import { throwError } from "../utils/handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
+import { ENV } from "../utils/config/envConfig";
 
 let rekognitionClient: RekognitionClient | null = null;
 
@@ -14,9 +15,9 @@ function getRekognitionClient(): RekognitionClient {
     return rekognitionClient;
   }
 
-  const region = process.env.AWS_REGION;
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+  const region = ENV.AWS_REGION;
+  const accessKeyId = ENV.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = ENV.AWS_SECRET_ACCESS_KEY;
 
   if (!region || !accessKeyId || !secretAccessKey) {
     throwError("error.Face_recognition_not_configured", StatusCodes.INTERNAL_SERVER_ERROR);
@@ -34,12 +35,18 @@ function getRekognitionClient(): RekognitionClient {
 }
 
 function getSimilarityThreshold(): number {
-  const raw = process.env.AWS_REKOGNITION_SIMILARITY_THRESHOLD;
-  const parsed = raw ? Number(raw) : 80;
-  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
-    return 80;
+  try {
+    const raw = ENV.AWS_REKOGNITION_SIMILARITY_THRESHOLD;
+    const parsed = raw ? Number(raw) : 80;
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+      return 80;
+    }
+    return parsed;
+  } catch (error) {
+    console.error("AWS Rekognition Similarity Threshold Error:", error);
+    throwError("error.Failed_to_process_image_for_face_detection", StatusCodes.INTERNAL_SERVER_ERROR);
   }
-  return parsed;
+
 }
 
 /**
@@ -47,18 +54,29 @@ function getSimilarityThreshold(): number {
  */
 async function assertFacePresent(
   image: ReturnType<typeof buildRekognitionImage>,
-  noFaceKey = "guard.No_face_detected_in_profile_image"
+  noFaceKey = "guard.No_face_detected_in_profile_image",
+  multipleFacesKey = "guard.Multiple_faces_detected_in_profile_image"
 ): Promise<void> {
   const client = getRekognitionClient();
-  const response = await client.send(
-    new DetectFacesCommand({
-      Image: image,
-      Attributes: ["DEFAULT"],
-    })
-  );
+  let response;
+  try {
+    response = await client.send(
+      new DetectFacesCommand({
+        Image: image,
+        Attributes: ["DEFAULT"],
+      })
+    );
+  } catch (error: any) {
+    console.error("AWS Rekognition DetectFaces Error:", error);
+    throwError("error.Failed_to_process_image_for_face_detection", StatusCodes.INTERNAL_SERVER_ERROR);
+  }
 
-  if (!response.FaceDetails?.length) {
+  if (!response.FaceDetails || response.FaceDetails.length === 0) {
     throwError(noFaceKey, StatusCodes.BAD_REQUEST);
+  }
+
+  if (response.FaceDetails.length > 1) {
+    throwError(multipleFacesKey, StatusCodes.BAD_REQUEST);
   }
 }
 
@@ -67,7 +85,7 @@ async function assertFacePresent(
  */
 async function validateReferenceFaceImage(relativePath: string): Promise<void> {
   const image = buildRekognitionImage(relativePath, "guard.Invalid_profile_image_path");
-  await assertFacePresent(image, "guard.No_face_detected_in_profile_image");
+  await assertFacePresent(image, "guard.No_face_detected_in_profile_image", "guard.Multiple_faces_detected_in_profile_image");
 }
 
 /**
@@ -85,19 +103,28 @@ async function compareGuardFaceImages(
     probeRelativePath,
     "attendance.Invalid_check_in_image_path"
   );
-
-  await assertFacePresent(targetImage, "attendance.No_face_detected_in_check_in_image");
+  await assertFacePresent(
+    targetImage,
+    "attendance.No_face_detected_in_check_in_image",
+    "attendance.Multiple_faces_detected_in_check_in_image"
+  );
 
   const client = getRekognitionClient();
   const threshold = getSimilarityThreshold();
 
-  const response = await client.send(
-    new CompareFacesCommand({
-      SourceImage: sourceImage,
-      TargetImage: targetImage,
-      SimilarityThreshold: threshold,
-    })
-  );
+  let response;
+  try {
+    response = await client.send(
+      new CompareFacesCommand({
+        SourceImage: sourceImage,
+        TargetImage: targetImage,
+        SimilarityThreshold: threshold,
+      })
+    );
+  } catch (error: any) {
+    console.error("AWS Rekognition CompareFaces Error:", error);
+    throwError("error.Failed_to_compare_faces", StatusCodes.INTERNAL_SERVER_ERROR);
+  }
 
   const bestMatch = response.FaceMatches?.[0];
   const similarity = bestMatch?.Similarity ?? 0;

@@ -1,4 +1,4 @@
-﻿{
+{
   "app": {
     "connection_established": "बूम..पोर्ट पर काम कर रहा ऐप:{{port}}",
     "failure_connection": "उफ़, किसी तरह अस्थायी ऐप कनेक्शन बंद हो गया।"
@@ -60,7 +60,9 @@
     "access_token_missing": "एक्सेस टोकन गायब है.",
     "invalid_token_payload": "अमान्य टोकन पेलोड.",
     "admin_cannot_reset_guard_site_password": "प्रशासक साइट या कर्मचारी उपयोगकर्ताओं के लिए पासवर्ड रीसेट नहीं कर सकते।",
-    "subadmin_cannot_reset_guard_site_password": "उप-प्रशासक साइट या कर्मचारी उपयोगकर्ताओं के लिए पासवर्ड रीसेट नहीं कर सकते।"
+    "subadmin_cannot_reset_guard_site_password": "उप-प्रशासक साइट या कर्मचारी उपयोगकर्ताओं के लिए पासवर्ड रीसेट नहीं कर सकते।",
+    "2fa_not_enabled": "टू-फैक्टर ऑथेंटिकेशन सक्षम नहीं है।",
+    "otp_required": "पासवर्ड रीसेट के लिए OTP आवश्यक है।"
   },
   "user": {
     "created_successfully": "उपयोगकर्ता सफलतापूर्वक बनाया गया.",
@@ -70,7 +72,9 @@
     "inactive_account": "आपका खाता निष्क्रिय है",
     "user_not_login_app": "इस उपयोगकर्ता ने ऐप के माध्यम से लॉग इन नहीं किया है",
     "user_not_login_web": "इस उपयोगकर्ता ने वेब के माध्यम से लॉग इन नहीं किया है",
-    "account_deleted": "आपका खाता हटा दिया गया है"
+    "account_deleted": "आपका खाता हटा दिया गया है",
+    "site_not_found": "साइट नहीं मिली।",
+    "supervisor_not_found": "सुपरवाइजर नहीं मिला।"
   },
   "common": {
     "mobile": "गतिमान",
@@ -525,7 +529,11 @@
     "overtime_minutes_must_be_number": "ओवरटाइम मिनट एक संख्या होनी चाहिए",
     "overtime_minutes_must_be_positive": "ओवरटाइम मिनट एक धनात्मक संख्या होनी चाहिए",
     "account_number_numeric": "खाता संख्या में केवल संख्याएँ और अक्षर होने चाहिए",
-    "account_holder_name_alpha_only": "खाताधारक के नाम में केवल अक्षर होने चाहिए"
+    "account_holder_name_alpha_only": "खाताधारक के नाम में केवल अक्षर होने चाहिए",
+    "guard_id_required": "कर्मचारी आईडी आवश्यक है।",
+    "site_id_required": "साइट आईडी आवश्यक है।",
+    "guard_or_site_id_required": "कर्मचारी आईडी, साइट आईडी, या सुपरवाइजर आईडी आवश्यक है।",
+    "only_one_id_allowed": "एक समय में केवल एक आईडी प्रदान की जा सकती है।"
   },
   "guardType": {
     "GuardType_created": "कर्मचारी प्रकार सफलतापूर्वक बनाया गया.",
@@ -591,7 +599,8 @@
     "Guard_number_already_exists": "यह कर्मचारी नंबर पहले से उपयोग में है। कृपया दूसरा चुनें।",
     "Profile_image_required": "चेहरा पंजीकरण के लिए प्रोफाइल छवि आवश्यक है।",
     "Invalid_profile_image_path": "अमान्य प्रोफाइल छवि पथ।",
-    "No_face_detected_in_profile_image": "प्रोफाइल छवि में चेहरा नहीं मिला। स्पष्ट सामने की फोटो अपलोड करें।"
+    "No_face_detected_in_profile_image": "प्रोफाइल छवि में चेहरा नहीं मिला। स्पष्ट सामने की फोटो अपलोड करें।",
+    "Multiple_faces_detected_in_profile_image": "प्रोफ़ाइल छवि में एक से अधिक चेहरे पाए गए। कृपया सामने की ओर का स्पष्ट फ़ोटो अपलोड करें।"
   },
   "company": {
     "Company_email_already_exists": "यह ईमेल पहले से मौजूद है।",
@@ -845,7 +854,8 @@
     "No_face_detected_in_check_in_image": "चेक-इन छवि में चेहरा नहीं मिला। स्पष्ट सामने की फोटो से पुनः प्रयास करें।",
     "Face_verification_failed": "चेहरा सत्यापन विफल। चेक-इन छवि पंजीकृत प्रोफाइल से मेल नहीं खाती।",
     "Site_location_or_allowed_radius_not_configured": "साइट लोकेशन या अनुमति रेडियस कॉन्फ़िगर नहीं है।",
-    "Not_in_site_location": "आप साइट लोकेशन में नहीं हैं।"
+    "Not_in_site_location": "आप साइट लोकेशन में नहीं हैं।",
+    "Multiple_faces_detected_in_check_in_image": "चेक-इन छवि में एक से अधिक चेहरे पाए गए। स्पष्ट सामने की ओर का फ़ोटो अपलोड करें।"
   },
   "holidaySetting": {
     "Duplicate_in_request": "अनुरोध में डुप्लिकेट छुट्टियाँ.",

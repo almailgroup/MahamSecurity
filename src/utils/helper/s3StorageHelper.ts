@@ -5,16 +5,13 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import md5 from "md5";
 import { throwError } from "../handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
+import { ENV } from "../config/envConfig";
 import { sanitizeRelativeUploadPath } from "./imageFileHelper";
 
 let s3Client: S3Client | null = null;
 
 export function isS3StorageEnabled(): boolean {
-  return Boolean(process.env.AWS_S3_BUCKET?.trim());
-}
-
-function getUploadPrefix(): string {
-  return (process.env.AWS_S3_UPLOAD_PREFIX || "").replace(/^\/+|\/+$/g, "");
+  return Boolean(ENV.AWS_S3_BUCKET?.trim());
 }
 
 export function getS3Client(): S3Client {
@@ -22,9 +19,9 @@ export function getS3Client(): S3Client {
     return s3Client;
   }
 
-  const region = process.env.AWS_REGION;
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+  const region = ENV.AWS_REGION;
+  const accessKeyId = ENV.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = ENV.AWS_SECRET_ACCESS_KEY;
 
   if (!region || !accessKeyId || !secretAccessKey) {
     throwError("error.S3_storage_not_configured", StatusCodes.INTERNAL_SERVER_ERROR);
@@ -42,9 +39,7 @@ export function getS3Client(): S3Client {
  * Builds the S3 object key stored in DB (e.g. profile/image.jpg → uploads/profile/image.jpg when prefix set).
  */
 export function buildS3ObjectKey(relativePath: string): string {
-  const normalized = relativePath.replace(/\\/g, "/").replace(/^\/+/, "");
-  const prefix = getUploadPrefix();
-  return prefix ? `${prefix}/${normalized}` : normalized;
+  return relativePath.replace(/\\/g, "/").replace(/^\/+/, "");
 }
 
 function parseHttpS3Url(
@@ -78,7 +73,7 @@ function parseHttpS3Url(
     return { bucket, key: rest.join("/") };
   }
 
-  const defaultBucket = process.env.AWS_S3_BUCKET?.trim();
+  const defaultBucket = ENV.AWS_S3_BUCKET?.trim();
   if (defaultBucket && pathname) {
     return { bucket: defaultBucket, key: pathname };
   }
@@ -117,7 +112,7 @@ export function resolveS3Location(
     return parseS3Uri(trimmed, invalidPathKey);
   }
 
-  const bucket = process.env.AWS_S3_BUCKET?.trim();
+  const bucket = ENV.AWS_S3_BUCKET?.trim();
   if (!bucket) {
     throwError("error.S3_storage_not_configured", StatusCodes.INTERNAL_SERVER_ERROR);
   }
@@ -134,42 +129,12 @@ export function toRekognitionS3Object(
   return { Bucket: bucket, Name: key };
 }
 
-function trimSlashes(value: string): string {
-  return value.replace(/^\/+|\/+$/g, "");
-}
-
-function encodeS3ObjectKey(key: string): string {
-  return key
-    .split("/")
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
-}
-
-function buildDefaultS3HttpUrl(bucket: string, key: string): string {
-  const region = process.env.AWS_REGION?.trim() || "us-east-1";
-  const encodedKey = encodeS3ObjectKey(key);
-  return `https://${bucket}.s3.${region}.amazonaws.com/${encodedKey}`;
-}
-
 /**
- * Returns the value that should be stored in DB for an uploaded image:
- * - local mode: relative path (e.g. profile/a.jpg)
- * - S3 mode: full URL
+ * Returns the value that should be stored in DB for an uploaded image.
+ * As per system design, we only store the relative path (e.g. profile/image.jpg).
  */
 export function buildStoredImagePath(relativeStoredPath: string): string {
-  if (!isS3StorageEnabled()) {
-    return relativeStoredPath;
-  }
-
-  const bucket = process.env.AWS_S3_BUCKET!.trim();
-  const key = buildS3ObjectKey(relativeStoredPath);
-  const customBaseUrl = process.env.AWS_S3_PUBLIC_BASE_URL?.trim();
-  if (customBaseUrl) {
-    const base = trimSlashes(customBaseUrl);
-    return `${base}/${encodeS3ObjectKey(key)}`;
-  }
-
-  return buildDefaultS3HttpUrl(bucket, key);
+  return buildS3ObjectKey(relativeStoredPath);
 }
 
 /**
@@ -185,7 +150,7 @@ export async function uploadLocalFileToS3(
   }
 
   const key = buildS3ObjectKey(relativeStoredPath);
-  const bucket = process.env.AWS_S3_BUCKET!.trim();
+  const bucket = ENV.AWS_S3_BUCKET!.trim();
   const body = fs.readFileSync(localAbsolutePath);
 
   await getS3Client().send(
@@ -205,51 +170,61 @@ export async function getUploadSignedUrlHelper(params: {
   folderName?: string;
   privateBucket?: boolean;
 }) {
-  const { fileType, fileSize, fileName, folderName, privateBucket } = params;
-  const date = Date.now();
-  const fileExt = (fileName ?? "").split('.').pop()?.toLowerCase() || "";
-  const fileKey = `${folderName ? folderName : "images"}/${fileName ? `${date}_${md5(fileName)}.${fileExt}` : `${date}`}`;
+  try {
+    const { fileType, fileSize, fileName, folderName, privateBucket } = params;
+    const date = Date.now();
+    const fileExt = (fileName ?? "").split('.').pop()?.toLowerCase() || "";
+    const fileKey = `${folderName ? folderName : "images"}/${fileName ? `${date}_${md5(fileName)}.${fileExt}` : `${date}`}`;
 
-  const bucket = process.env.AWS_S3_BUCKET;
+    const bucket = ENV.AWS_S3_BUCKET;
 
-  const putObjectCommand = new PutObjectCommand({
-    Bucket: bucket,
-    Key: fileKey,
-    ContentType: fileType,
-  });
+    const putObjectCommand = new PutObjectCommand({
+      Bucket: bucket,
+      Key: fileKey,
+      ContentType: fileType,
+    });
 
-  const url = await getSignedUrl(getS3Client(), putObjectCommand, { expiresIn: 60 });
-  return { url, fileKey };
+    const url = await getSignedUrl(getS3Client(), putObjectCommand, { expiresIn: 60 });
+    return { url, fileKey };
+  } catch (error) {
+    console.error("[getUploadSignedUrlHelper] Error:", error);
+    throw error;
+  }
 }
 
 
 export async function deleteImageS3BucketHelper(params: { fileKey: string; privateBucket?: boolean }) {
-  const { fileKey, privateBucket } = params;
-  const isM3U8 = fileKey.endsWith(".m3u8");
-  const bucket = process.env.AWS_S3_BUCKET;
+  try {
+    const { fileKey, privateBucket } = params;
+    const isM3U8 = fileKey.endsWith(".m3u8");
+    const bucket = ENV.AWS_S3_BUCKET;
 
-  if (isM3U8) {
-    const listCommand = new ListObjectsV2Command({
-      Bucket: bucket,
-      Prefix: `${fileKey.replace("/index.m3u8", "")}/`,
-    });
-    const { Contents } = await getS3Client().send(listCommand);
-    if (!Contents || Contents.length === 0) {
+    if (isM3U8) {
+      const listCommand = new ListObjectsV2Command({
+        Bucket: bucket,
+        Prefix: `${fileKey.replace("/index.m3u8", "")}/`,
+      });
+      const { Contents } = await getS3Client().send(listCommand);
+      if (!Contents || Contents.length === 0) {
+        return true;
+      }
+      const deleteParams = {
+        Bucket: bucket,
+        Delete: { Objects: Contents.map(obj => ({ Key: obj.Key! })) },
+      };
+      await getS3Client().send(new DeleteObjectsCommand(deleteParams));
+      return true;
+    } else {
+      const deleteParams = {
+        Bucket: bucket,
+        Key: fileKey,
+      };
+      await getS3Client().send(new DeleteObjectCommand(deleteParams));
       return true;
     }
-    const deleteParams = {
-      Bucket: bucket,
-      Delete: { Objects: Contents.map(obj => ({ Key: obj.Key! })) },
-    };
-    await getS3Client().send(new DeleteObjectsCommand(deleteParams));
-    return true;
-  } else {
-    const deleteParams = {
-      Bucket: bucket,
-      Key: fileKey,
-    };
-    await getS3Client().send(new DeleteObjectCommand(deleteParams));
-    return true;
+  } catch (error) {
+    console.error("[deleteImageS3BucketHelper] Error:", error);
+    throw error;
   }
 }
 

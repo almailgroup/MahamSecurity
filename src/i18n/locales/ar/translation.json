@@ -1,4 +1,4 @@
-﻿{
+{
   "app": {
     "connection_established": "تم تشغيل التطبيق على المنفذ: {{port}}",
     "failure_connection": "عذراً، تم إيقاف اتصال التطبيق المؤقت."
@@ -60,7 +60,9 @@
     "access_token_missing": "رمز الوصول غير موجود.",
     "invalid_token_payload": "بيانات الرمز غير صالحة.",
     "admin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين.",
-    "subadmin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين الفرعيين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين."
+    "subadmin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين الفرعيين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين.",
+    "2fa_not_enabled": "المصادقة الثنائية غير مفعلة.",
+    "otp_required": "رمز OTP مطلوب لإعادة تعيين كلمة المرور."
   },
   "user": {
     "created_successfully": "تم إنشاء المستخدم بنجاح.",
@@ -70,7 +72,9 @@
     "inactive_account": "حسابك غير نشط",
     "user_not_login_app": "هذا المستخدم لم يسجل الدخول عبر التطبيق",
     "user_not_login_web": "هذا المستخدم لم يسجل الدخول عبر الويب",
-    "account_deleted": "تم حذف حسابك"
+    "account_deleted": "تم حذف حسابك",
+    "site_not_found": "الموقع غير موجود.",
+    "supervisor_not_found": "المشرف غير موجود."
   },
   "common": {
     "mobile": "هاتف",
@@ -525,7 +529,11 @@
     "overtime_minutes_must_be_number": "دقائق الوقت الإضافي لازم تكون رقم",
     "overtime_minutes_must_be_positive": "دقائق الوقت الإضافي لازم تكون رقم موجب",
     "account_number_numeric": "رقم الحساب لازم يحتوي أرقام وحروف فقط",
-    "account_holder_name_alpha_only": "اسم صاحب الحساب لازم يحتوي حروف فقط"
+    "account_holder_name_alpha_only": "اسم صاحب الحساب لازم يحتوي حروف فقط",
+    "guard_id_required": "معرف الموظف مطلوب.",
+    "site_id_required": "معرف الموقع مطلوب.",
+    "guard_or_site_id_required": "معرف الموظف أو الموقع أو المشرف مطلوب.",
+    "only_one_id_allowed": "يمكن تقديم معرف واحد فقط في كل مرة."
   },
   "guardType": {
     "GuardType_created": "تم إنشاء نوع الموظف بنجاح",
@@ -591,7 +599,8 @@
     "Guard_number_already_exists": "رقم الموظف هذا مستخدم بالفعل. يُرجى اختيار رقم آخر.",
     "Profile_image_required": "صورة الملف الشخصي مطلوبة لتسجيل الوجه.",
     "Invalid_profile_image_path": "مسار صورة الملف الشخصي غير صالح.",
-    "No_face_detected_in_profile_image": "لم يُكتشف وجه في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام."
+    "No_face_detected_in_profile_image": "لم يُكتشف وجه في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام.",
+    "Multiple_faces_detected_in_profile_image": "تم اكتشاف وجوه متعددة في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام."
   },
   "company": {
     "Company_email_already_exists": "هذا البريد الإلكتروني موجود مسبقاً",
@@ -845,7 +854,8 @@
     "No_face_detected_in_check_in_image": "لم يُكتشف وجه في صورة تسجيل الدخول. حاول مرة أخرى بصورة واضحة للوجه من الأمام.",
     "Face_verification_failed": "فشل التحقق من الوجه. صورة تسجيل الدخول لا تطابق الملف المسجل.",
     "Site_location_or_allowed_radius_not_configured": "موقع الموقع أو نصف القطر المسموح غير مُعد.",
-    "Not_in_site_location": "أنت لست ضمن موقع الموقع."
+    "Not_in_site_location": "أنت لست ضمن موقع الموقع.",
+    "Multiple_faces_detected_in_check_in_image": "تم اكتشاف وجوه متعددة في صورة تسجيل الدخول. حاول مرة أخرى بصورة واضحة للوجه من الأمام."
   },
   "holidaySetting": {
     "Duplicate_in_request": "عطلات مكررة بالطلب",
