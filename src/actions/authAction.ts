@@ -620,6 +620,15 @@ export async function getGuardList(params: guardListPayload) {
     }
 }
 
+export interface GuardPresentAddressPayload {
+    fullAddress?: string;
+    country?: string;
+    state?: string;
+    city?: string;
+    street?: string;
+    zipCode?: string;
+}
+
 export interface AddGuardPayload {
     name: string;
     email: string;
@@ -704,6 +713,16 @@ export interface UpdateGuardPayload {
     country: string;
     address: string;
     notes: string;
+    nationality?: string;
+    civilId?: string;
+    civilIdExpiryDate?: string | Date | null;
+    passportNumber?: string;
+    passportExpiryDate?: string | Date | null;
+    drivingLicence?: string;
+    drivingLicenceExpiryDate?: string | Date | null;
+    presentAddress?: GuardPresentAddressPayload;
+    qualification?: string;
+    experience?: number;
     guardDocument: any[];
     removeDocument?: string[];
     location: {

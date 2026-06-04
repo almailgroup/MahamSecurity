@@ -32,6 +32,8 @@ import { addGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { buildWeekoffPayload } from "@/lib/weekoffDates";
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
+import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
+import { buildGuardExtendedApiFields, emptyGuardExtendedFormValues } from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
@@ -141,7 +143,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
     const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
 
-    const formik = useFormik<AddGuardPayload & { weekoffDateKeys: string[] }>({
+    const formik = useFormik<AddGuardPayload & { weekoffDateKeys: string[]; presentAddressFull: string }>({
         enableReinitialize: true,
 
         initialValues: {
@@ -173,6 +175,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             stateId: "",
             cityId: "",
             weekoffDateKeys: [],
+            ...emptyGuardExtendedFormValues,
         },
 
         validateOnBlur: false,
@@ -206,7 +209,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { weekoffDateKeys, ...rest } = values;
+                const { weekoffDateKeys, presentAddressFull, ...rest } = values;
                 const weekoffDates = buildWeekoffPayload(
                     weekoffDateKeys,
                     undefined,
@@ -225,6 +228,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const payload: AddGuardPayload = {
                     ...rest,
+                    ...buildGuardExtendedApiFields(values),
                     joinDate:
                         values.joinDate instanceof Date
                             ? formatDateAsYmd(values.joinDate)
@@ -578,6 +582,26 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
+                                <GuardExtendedFormFields
+                                    t={t}
+                                    values={{
+                                        nationality: values.nationality,
+                                        civilId: values.civilId,
+                                        civilIdExpiryDate: values.civilIdExpiryDate,
+                                        passportNumber: values.passportNumber,
+                                        passportExpiryDate: values.passportExpiryDate,
+                                        drivingLicence: values.drivingLicence,
+                                        drivingLicenceExpiryDate: values.drivingLicenceExpiryDate,
+                                        presentAddressFull: values.presentAddressFull,
+                                        qualification: values.qualification,
+                                        experience: values.experience,
+                                    }}
+                                    setFieldValue={setFieldValue}
+                                    setFieldError={setFieldError}
+                                    getFieldProps={getFieldProps}
+                                    today={todayInCompanyTz}
+                                />
+
                                 <div>
                                     <label htmlFor="gender" className="block text-md mb-1.5">
                                         {t("guard_module.gender")}
@@ -788,7 +812,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <div>
                                     <label className="block text-md mb-2">
-                                        {t("guard_module.address")}
+                                        {t("guard_module.permanent_address")}
                                         <span className="text-red-600">*</span>
                                     </label>
                                     <div className="relative">

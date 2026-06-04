@@ -39,6 +39,8 @@ import {
     type WeekoffDatesApiInput,
 } from "@/lib/weekoffDates";
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
+import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
+import { buildGuardExtendedApiFields, parseGuardDate, presentAddressLine } from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -235,7 +237,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldError("joinDate", ""); // Clear error when date is selected or cleared
     };
 
-    const formik = useFormik<UpdateGuardPayload & { weekoffDateKeys: string[] }>({
+    const formik = useFormik<UpdateGuardPayload & { weekoffDateKeys: string[]; presentAddressFull: string }>({
         enableReinitialize: true,
         initialValues: {
             guardId: guardData?._id ?? "",
@@ -265,6 +267,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates,
                 companyTimezone
             ),
+            nationality: guardData?.guard?.nationality ?? "",
+            civilId: guardData?.guard?.civilId ?? "",
+            civilIdExpiryDate: parseGuardDate(guardData?.guard?.civilIdExpiryDate),
+            passportNumber: guardData?.guard?.passportNumber ?? "",
+            passportExpiryDate: parseGuardDate(guardData?.guard?.passportExpiryDate),
+            drivingLicence: guardData?.guard?.drivingLicence ?? "",
+            drivingLicenceExpiryDate: parseGuardDate(guardData?.guard?.drivingLicenceExpiryDate),
+            presentAddressFull: presentAddressLine(guardData?.guard?.presentAddress),
+            qualification: guardData?.guard?.qualification ?? "",
+            experience:
+                guardData?.guard?.experience === 0 || guardData?.guard?.experience
+                    ? guardData.guard.experience
+                    : "",
         },
         validateOnBlur: false,
         validateOnChange: false,
@@ -299,7 +314,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { guard, weekoffDateKeys, ...restValues } = values;
+                const { guard, weekoffDateKeys, presentAddressFull, ...restValues } = values;
 
                 const countryName = getCountryName(values.countryId);
                 const stateName = getStateName(values.stateId);
@@ -331,6 +346,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const payload: UpdateGuardPayload = {
                     ...restValues,
+                    ...buildGuardExtendedApiFields(values),
                     guardNumber:
                         typeof values.guardNumber === "string" && values.guardNumber.trim().length > 0
                             ? values.guardNumber.trim()
@@ -775,6 +791,34 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>
 
+                                        <GuardExtendedFormFields
+                                            t={t}
+                                            values={{
+                                                nationality: values.nationality || "",
+                                                civilId: values.civilId || "",
+                                                civilIdExpiryDate:
+                                                    toCompanyTimezoneDate(values.civilIdExpiryDate) ||
+                                                    values.civilIdExpiryDate,
+                                                passportNumber: values.passportNumber || "",
+                                                passportExpiryDate:
+                                                    toCompanyTimezoneDate(values.passportExpiryDate) ||
+                                                    values.passportExpiryDate,
+                                                drivingLicence: values.drivingLicence || "",
+                                                drivingLicenceExpiryDate:
+                                                    toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ||
+                                                    values.drivingLicenceExpiryDate,
+                                                presentAddressFull: values.presentAddressFull || "",
+                                                qualification: values.qualification || "",
+                                                experience: values.experience ?? "",
+                                            }}
+                                            setFieldValue={setFieldValue}
+                                            setFieldError={setFieldError}
+                                            getFieldProps={getFieldProps}
+                                            today={todayInCompanyTz}
+                                            requiredPassport={false}
+                                            requiredNationality={false}
+                                        />
+
                                         <div>
                                             <label htmlFor="gender" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.gender")}
@@ -942,7 +986,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         {/* Location */}
                                         <div>
                                             <label className="block text-md font-medium mb-2">
-                                                {t("guard_module.address")}
+                                                {t("guard_module.permanent_address")}
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <div className="relative">

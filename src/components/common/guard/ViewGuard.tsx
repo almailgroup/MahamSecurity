@@ -200,6 +200,82 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                 </div>
                                             </div>
 
+                                            {/* Identity & documents Section */}
+                                            <div className="bg-white dark:bg-card rounded-2xl shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
+                                                <div className="bg-gradient-to-r from-teal-600/80 to-teal-700/20 px-6 py-4">
+                                                    <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+                                                        <FileText className="w-5 h-5" />
+                                                        {t("guard_module.identity_details")}
+                                                    </h2>
+                                                </div>
+                                                <div className="p-6">
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                                        <FormField
+                                                            icon={Globe}
+                                                            label={t("guard_module.nationality")}
+                                                            value={guardData?.guard?.nationality}
+                                                        />
+                                                        <FormField
+                                                            icon={FileText}
+                                                            label={t("guard_module.civil_id")}
+                                                            value={guardData?.guard?.civilId}
+                                                        />
+                                                        <FormField
+                                                            icon={Calendar}
+                                                            label={t("guard_module.civil_id_expiry")}
+                                                            value={formatDateInTimezone(
+                                                                guardData?.guard?.civilIdExpiryDate,
+                                                                adminData?.attendanceTimezone,
+                                                                "DD/MM/YYYY"
+                                                            )}
+                                                        />
+                                                        <FormField
+                                                            icon={FileText}
+                                                            label={t("guard_module.passport_number")}
+                                                            value={guardData?.guard?.passportNumber}
+                                                        />
+                                                        <FormField
+                                                            icon={Calendar}
+                                                            label={t("guard_module.passport_expiry")}
+                                                            value={formatDateInTimezone(
+                                                                guardData?.guard?.passportExpiryDate,
+                                                                adminData?.attendanceTimezone,
+                                                                "DD/MM/YYYY"
+                                                            )}
+                                                        />
+                                                        <FormField
+                                                            icon={FileText}
+                                                            label={t("guard_module.driving_licence")}
+                                                            value={guardData?.guard?.drivingLicence}
+                                                        />
+                                                        <FormField
+                                                            icon={Calendar}
+                                                            label={t("guard_module.driving_licence_expiry")}
+                                                            value={formatDateInTimezone(
+                                                                guardData?.guard?.drivingLicenceExpiryDate,
+                                                                adminData?.attendanceTimezone,
+                                                                "DD/MM/YYYY"
+                                                            )}
+                                                        />
+                                                        <FormField
+                                                            icon={FileText}
+                                                            label={t("guard_module.qualification")}
+                                                            value={guardData?.guard?.qualification}
+                                                        />
+                                                        <FormField
+                                                            icon={FileText}
+                                                            label={t("guard_module.experience")}
+                                                            value={
+                                                                guardData?.guard?.experience !== undefined &&
+                                                                guardData?.guard?.experience !== null
+                                                                    ? String(guardData.guard.experience)
+                                                                    : undefined
+                                                            }
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+
                                             {/* Physical Details Section */}
                                             <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
                                                 <div className="bg-muted/30 border-b border-border px-6 py-4">
@@ -254,12 +330,18 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                     <div className="grid gap-6">
                                                         <FormField
                                                             icon={MapPin}
-                                                            label={t("guard_module.location")}
+                                                            label={t("guard_module.permanent_address")}
                                                             value={
                                                                 guardData?.address?.fullAddress ||
                                                                 `${guardData?.city || ""}, ${guardData?.state || ""}, ${guardData?.country || ""
                                                                 }`
                                                             }
+                                                        />
+                                                        <FormField
+                                                            icon={MapPin}
+                                                            label={t("guard_module.present_address")}
+                                                            value={guardData?.guard?.presentAddress?.fullAddress}
+                                                            className="md:col-span-2"
                                                         />
 
                                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
