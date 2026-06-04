@@ -75,6 +75,18 @@ async function createGuard(req: Request, res: Response) {
       guardDocument,
       notes,
       profileImage,
+      // New fields
+      nationality,
+      civilId,
+      civilIdExpiryDate,
+      passportNumber,
+      passportExpiryDate,
+      drivingLicence,
+      drivingLicenceExpiryDate,
+      presentAddress,
+      qualification,
+      experience,
+      defaultSite,
     } = req.body;
     if (profileImage) {
       await faceRecognitionService.validateReferenceFaceImage(profileImage);
@@ -132,6 +144,18 @@ async function createGuard(req: Request, res: Response) {
       joinDate,
       notes: trimmedNote,
       guardNumber,
+      // New fields
+      nationality,
+      civilId: civilId || undefined,
+      civilIdExpiryDate: civilIdExpiryDate || undefined,
+      passportNumber: passportNumber || undefined,
+      passportExpiryDate: passportExpiryDate || undefined,
+      drivingLicence: drivingLicence || undefined,
+      drivingLicenceExpiryDate: drivingLicenceExpiryDate || undefined,
+      presentAddress: presentAddress || undefined,
+      qualification: qualification || undefined,
+      experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
+      defaultSite: defaultSite || null,
     };
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
@@ -542,6 +566,26 @@ async function getGuardById(req: Request, res: Response) {
       },
       { $unwind: { path: "$city", preserveNullAndEmptyArrays: true } },
 
+      // Lookup defaultSite details
+      {
+        $lookup: {
+          from: "users",
+          localField: "guard.defaultSite",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                email: 1,
+              },
+            },
+          ],
+          as: "defaultSiteDetails",
+        },
+      },
+      { $unwind: { path: "$defaultSiteDetails", preserveNullAndEmptyArrays: true } },
+
       {
         $lookup: {
           from: "weekoffplans",
@@ -583,12 +627,24 @@ async function getGuardById(req: Request, res: Response) {
             language: "$guard.language",
             addedBy: "$guard.addedBy",
             guardNumber: "$guard.guardNumber",
+            nationality: "$guard.nationality",
+            civilId: "$guard.civilId",
+            civilIdExpiryDate: "$guard.civilIdExpiryDate",
+            passportNumber: "$guard.passportNumber",
+            passportExpiryDate: "$guard.passportExpiryDate",
+            drivingLicence: "$guard.drivingLicence",
+            drivingLicenceExpiryDate: "$guard.drivingLicenceExpiryDate",
+            presentAddress: "$guard.presentAddress",
+            qualification: "$guard.qualification",
+            experience: "$guard.experience",
+            defaultSite: "$guard.defaultSite",
           },
           guardType: {
             _id: "$guardType._id",
             title: "$guardType.title",
           },
           guardDocuments: 1,
+          defaultSiteDetails: 1,
           weekoffDates: {
             $map: {
               input: "$weekoffPlansRaw",
@@ -652,6 +708,18 @@ async function updateGuard(req: Request, res: Response) {
       notes,
       weekoffDates,
       profileImage,
+      // New fields
+      nationality,
+      civilId,
+      civilIdExpiryDate,
+      passportNumber,
+      passportExpiryDate,
+      drivingLicence,
+      drivingLicenceExpiryDate,
+      presentAddress,
+      qualification,
+      experience,
+      defaultSite,
     } = req.body;
 
     const trimmedName = name?.trim();
@@ -731,8 +799,25 @@ async function updateGuard(req: Request, res: Response) {
         // language,
         guardType,
         notes: trimmedNote,
+        nationality,
+        civilId,
+        civilIdExpiryDate,
+        passportNumber,
+        passportExpiryDate,
+        drivingLicence,
+        drivingLicenceExpiryDate,
+        presentAddress,
+        qualification,
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     ) as Record<string, unknown>;
+
+    if (experience !== undefined && experience !== null && experience !== "") {
+      guardUpdateData.experience = Number(experience);
+    }
+
+    if (defaultSite !== undefined) {
+      guardUpdateData.defaultSite = defaultSite || null;
+    }
 
     if (
       guardNumber !== undefined &&

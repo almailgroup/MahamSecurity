@@ -534,7 +534,24 @@
     "overtime_minutes_must_be_number": "Overtime minutes must be a number",
     "overtime_minutes_must_be_positive": "Overtime minutes must be a positive number",
     "account_number_numeric": "Account number must contain only numbers and letters",
-    "account_holder_name_alpha_only": "Account holder name must contain only letters"
+    "account_holder_name_alpha_only": "Account holder name must contain only letters",
+    "nationality_required": "Nationality is required.",
+    "nationality_string": "Nationality must be a string.",
+    "nationality_min": "Nationality must be at least 2 characters.",
+    "nationality_max": "Nationality cannot exceed 100 characters.",
+    "civil_id_expiry_invalid": "Civil ID expiry date must be a valid date.",
+    "passport_number_required": "Passport number is required.",
+    "passport_number_string": "Passport number must be a string.",
+    "passport_expiry_required": "Passport expiry date is required.",
+    "passport_expiry_invalid": "Passport expiry date must be a valid date.",
+    "driving_licence_min": "Driving licence must be at least 5 characters.",
+    "driving_licence_max": "Driving licence cannot exceed 30 characters.",
+    "driving_licence_expiry_invalid": "Driving licence expiry date must be a valid date.",
+    "qualification_min": "Qualification must be at least 2 characters.",
+    "qualification_max": "Qualification cannot exceed 100 characters.",
+    "experience_number": "Experience must be a number.",
+    "experience_min": "Experience cannot be negative.",
+    "experience_max": "Experience cannot exceed 60 years."
   },
   "guardType": {
     "GuardType_created": "Employee type created successfully.",
@@ -601,7 +618,9 @@
     "Profile_image_required": "Profile image is required for face registration.",
     "Invalid_profile_image_path": "Invalid profile image path.",
     "No_face_detected_in_profile_image": "No face detected in profile image. Upload a clear front-facing photo.",
-    "Multiple_faces_detected_in_profile_image": "Multiple faces detected in profile image. Upload a clear front-facing photo."
+    "Multiple_faces_detected_in_profile_image": "Multiple faces detected in profile image. Upload a clear front-facing photo.",
+    "No_guards_found": "No employees found.",
+    "All_guards_permanently_deleted": "All employees permanently deleted."
   },
   "company": {
     "Company_email_already_exists": "This Email already exists.",

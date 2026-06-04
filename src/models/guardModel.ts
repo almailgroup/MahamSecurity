@@ -30,6 +30,8 @@ export interface guardModelDoc {
     };
     qualification?: string;
     experience?: number;
+    /** Optional default/home site assignment at time of guard creation */
+    defaultSite?: mongoose.ObjectId;
 }
 
 const guardModelSchema = new Schema<guardModelDoc>(
@@ -96,11 +98,17 @@ const guardModelSchema = new Schema<guardModelDoc>(
         },
         qualification: { type: String },
         experience: { type: Number },
+        defaultSite: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
     },
     { timestamps: true }
 );
 
 guardModelSchema.index({ user: 1 });
 guardModelSchema.index({ guardType: 1 });
+guardModelSchema.index({ defaultSite: 1 });
 
 export const Guard = model<guardModelDoc>(AppStatic.modelConstants.GuardModel, guardModelSchema);
