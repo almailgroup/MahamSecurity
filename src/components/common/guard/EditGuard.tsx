@@ -41,6 +41,7 @@ import {
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
+import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardAddressPairFields } from "@/components/common/guard/GuardAddressPairFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import { buildGuardExtendedApiFields, parseGuardDate, presentAddressLine } from "@/lib/guardFormPayload";
@@ -987,27 +988,21 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                         )}
 
-                                        <div>
-                                            <label htmlFor="package" className="block text-md mb-1.5">
-                                                {t("guard_module.join_date")}
-                                            </label>
-                                            <p className="text-xs text-muted-foreground min-h-[2.5rem] mb-1.5 leading-tight">
-                                                {t("guard_module.join_date_hint")}
-                                            </p>
-                                            <AdvanceDatePicker
-                                                date={toCompanyTimezoneDate(values.joinDate) || undefined}
+                                        <div className="flex h-full flex-col">
+                                            <GuardJoinDateField
+                                                t={t}
+                                                required={false}
+                                                date={toCompanyTimezoneDate(values.joinDate) || values.joinDate}
                                                 onDateChange={handleJoinDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
-                                                // disabled={shouldDisableFields}
                                                 minDate={GUARD_JOIN_DATE_MIN}
                                                 maxDate={getGuardJoinDateMax()}
-                                                disabled={true}
                                                 today={todayInCompanyTz}
+                                                disabled
                                             />
-                                            <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
                                         </div>
 
-                                        <div>
+                                        <div className="flex h-full flex-col">
                                             <WeekoffDatesField
                                                 value={values.weekoffDateKeys}
                                                 onChange={(next) => setFieldValue("weekoffDateKeys", next)}

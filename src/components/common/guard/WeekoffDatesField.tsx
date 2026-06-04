@@ -20,6 +20,11 @@ import {
 } from "@/lib/weekoffDates";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { cn } from "@/lib/utils";
+import {
+  GUARD_PAIRED_FIELD_CONTROL_CLASS,
+  GUARD_PAIRED_FIELD_HINT_CLASS,
+  GUARD_PAIRED_FIELD_LABEL_CLASS,
+} from "@/components/common/guard/guardFormFieldLayout";
 
 function getMonthCells(year: number, monthIndex: number): ({ day: number; key: string } | null)[] {
   const first = new Date(year, monthIndex, 1);
@@ -128,13 +133,10 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone, pair
 
   return (
     <div className={cn("w-full", pairedLayout ? "space-y-0" : "space-y-2")}>
-      <label className={cn("block text-md", pairedLayout && "mb-1.5")}>{t("guard_module.weekoff_dates")}</label>
-      <p
-        className={cn(
-          "text-xs text-muted-foreground",
-          pairedLayout ? "min-h-[2.5rem] mb-1.5 leading-tight" : undefined
-        )}
-      >
+      <label className={cn(pairedLayout ? GUARD_PAIRED_FIELD_LABEL_CLASS : "block text-md")}>
+        {t("guard_module.weekoff_dates")}
+      </label>
+      <p className={cn(pairedLayout ? GUARD_PAIRED_FIELD_HINT_CLASS : "text-xs text-muted-foreground")}>
         {t("guard_module.weekoff_dates_hint")}
       </p>
 
@@ -142,9 +144,9 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone, pair
         type="button"
         variant="outline"
         className={cn(
-          "w-full justify-start gap-2 py-2 px-3 text-left font-normal border-input focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input",
+          "w-full justify-start gap-2 px-3 text-left font-normal border-input focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input",
           "hover:bg-background hover:text-foreground dark:hover:bg-card/60",
-          pairedLayout ? "h-10 min-h-10" : "h-auto min-h-10"
+          pairedLayout ? `${GUARD_PAIRED_FIELD_CONTROL_CLASS} items-center py-0` : "h-auto min-h-10 py-2"
         )}
         onClick={() => {
           syncDisplayYearFromValue();
