@@ -40,6 +40,8 @@ import {
 } from "@/lib/weekoffDates";
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
+import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
+import { GuardAddressPairFields } from "@/components/common/guard/GuardAddressPairFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import { buildGuardExtendedApiFields, parseGuardDate, presentAddressLine } from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
@@ -1011,32 +1013,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             />
                                         </div>
 
-                                        {/* Location */}
-                                        <div>
-                                            <label className="block text-md font-medium mb-2">
-                                                {t("guard_module.permanent_address")}
-                                                <span className="text-red-600">*</span>
-                                            </label>
-                                            <div className="relative">
-                                                <Textarea
-                                                    id="address"
-                                                    placeholder={t("guard_module.enterAddress")}
-                                                    className="h-[80px] min-h-[80px] max-h-[80px] resize-none"
-                                                    maxLength={255}
-                                                    {...getFieldProps("address")}
-                                                />
-                                                {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
-                                            <LocateFixed
-                                                className="w-6 h-6 text-primary cursor-pointer"
-                                                onClick={handleFindLocation}
-                                            />
-                                        </span> */}
-                                            </div>
-                                            <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
-                                        </div>
+                                        <GuardNationalityField t={t} required={false} getFieldProps={getFieldProps} />
 
                                         {/* Country */}
-                                        <div>
+                                        <div className="col-span-2">
                                             {/* {CountrySelect} */}
                                             <label className="block text-md font-medium mb-2">
                                                 {t("site.country")}
@@ -1170,10 +1150,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
 
+                                        <GuardAddressPairFields t={t} getFieldProps={getFieldProps} />
+
                                         <GuardExtendedFormFields
                                             t={t}
                                             values={{
-                                                nationality: values.nationality || "",
                                                 civilId: values.civilId || "",
                                                 civilIdExpiryDate:
                                                     toCompanyTimezoneDate(values.civilIdExpiryDate) ||
@@ -1186,7 +1167,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 drivingLicenceExpiryDate:
                                                     toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ||
                                                     values.drivingLicenceExpiryDate,
-                                                presentAddressFull: values.presentAddressFull || "",
                                                 qualification: values.qualification || "",
                                                 experience: values.experience ?? "",
                                             }}
@@ -1195,7 +1175,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             getFieldProps={getFieldProps}
                                             today={todayInCompanyTz}
                                             requiredPassport={false}
-                                            requiredNationality={false}
                                         />
 
                                         {/* Notes */}

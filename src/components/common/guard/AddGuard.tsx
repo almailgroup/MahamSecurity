@@ -33,6 +33,8 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { buildWeekoffPayload } from "@/lib/weekoffDates";
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
+import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
+import { GuardAddressPairFields } from "@/components/common/guard/GuardAddressPairFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import { buildGuardExtendedApiFields, emptyGuardExtendedFormValues } from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
@@ -838,31 +840,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     />
                                 </div>
 
-                                <div>
-                                    <label className="block text-md mb-2">
-                                        {t("guard_module.permanent_address")}
-                                        <span className="text-red-600">*</span>
-                                    </label>
-                                    <div className="relative">
-                                        <Textarea
-                                            id="address"
-                                            placeholder={t("guard_module.enterAddress")}
-                                            className="h-[80px] min-h-[80px] max-h-[80px] resize-none"
-                                            maxLength={255}
-                                            {...getFieldProps("address")}
-                                        />
-                                        {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
-                                            <LocateFixed
-                                                className="w-6 h-6 text-primary cursor-pointer"
-                                                onClick={handleFindLocation}
-                                            />
-                                        </span> */}
-                                    </div>
-                                    <ErrorMessage name="address" component="p" className="text-red-600 text-sm mt-1" />
-                                </div>
+                                <GuardNationalityField t={t} getFieldProps={getFieldProps} />
 
                                 {/* Country */}
-                                <div>
+                                <div className="col-span-2">
                                     <label className="block text-md mb-2">
                                         {t("site.country")}
                                         <span className="text-red-600">*</span>
@@ -992,24 +973,17 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="cityId" component="p" className="text-red-600 text-sm mt-1" />
                                 </div>
 
-                                {/* Zipcode */}
-                                {/* <div>
-                                    <label htmlFor="zipcode" className="block text-sm mb-1.5">{t("guard_module.zipcode")}</label>
-                                    <Input id="zipcode" type="text" placeholder={t("guard_module.enter_zipcode")} {...getFieldProps("zipcode")} />
-                                    <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-500 text-md" />
-                                </div> */}
+                                <GuardAddressPairFields t={t} getFieldProps={getFieldProps} />
 
                                 <GuardExtendedFormFields
                                     t={t}
                                     values={{
-                                        nationality: values.nationality,
                                         civilId: values.civilId,
                                         civilIdExpiryDate: values.civilIdExpiryDate,
                                         passportNumber: values.passportNumber,
                                         passportExpiryDate: values.passportExpiryDate,
                                         drivingLicence: values.drivingLicence,
                                         drivingLicenceExpiryDate: values.drivingLicenceExpiryDate,
-                                        presentAddressFull: values.presentAddressFull,
                                         qualification: values.qualification,
                                         experience: values.experience,
                                     }}

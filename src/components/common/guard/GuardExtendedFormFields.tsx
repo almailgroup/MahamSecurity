@@ -2,20 +2,17 @@
 
 import { ErrorMessage } from "formik";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 
 type GuardExtendedFormFieldsProps = {
     t: (key: string) => string;
     values: {
-        nationality: string;
         civilId: string;
         civilIdExpiryDate: Date | null;
         passportNumber: string;
         passportExpiryDate: Date | null;
         drivingLicence: string;
         drivingLicenceExpiryDate: Date | null;
-        presentAddressFull: string;
         qualification: string;
         experience: number | string;
     };
@@ -24,7 +21,6 @@ type GuardExtendedFormFieldsProps = {
     getFieldProps: (name: string) => Record<string, unknown>;
     today: Date;
     requiredPassport?: boolean;
-    requiredNationality?: boolean;
 };
 
 export const GuardExtendedFormFields = ({
@@ -35,7 +31,6 @@ export const GuardExtendedFormFields = ({
     getFieldProps,
     today,
     requiredPassport = true,
-    requiredNationality = true,
 }: GuardExtendedFormFieldsProps) => {
     const minExpiryDate = today;
 
@@ -48,20 +43,6 @@ export const GuardExtendedFormFields = ({
 
     return (
         <>
-            <div className="col-span-2">
-                <label htmlFor="nationality" className={labelClass}>
-                    {t("guard_module.nationality")}
-                    {requiredNationality && <span className="text-red-600">*</span>}
-                </label>
-                <Input
-                    id="nationality"
-                    type="text"
-                    placeholder={t("guard_module.enter_nationality")}
-                    {...getFieldProps("nationality")}
-                />
-                <ErrorMessage name="nationality" component="span" className="pt-1 text-red-500 text-sm" />
-            </div>
-
             <div>
                 <label htmlFor="civilId" className={labelClass}>
                     {t("guard_module.civil_id")}
@@ -176,20 +157,6 @@ export const GuardExtendedFormFields = ({
                     onChange={(e) => setFieldValue("experience", e.target.value)}
                 />
                 <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
-            </div>
-
-            <div className="col-span-2">
-                <label htmlFor="presentAddressFull" className={labelClass}>
-                    {t("guard_module.present_address")}
-                </label>
-                <Textarea
-                    id="presentAddressFull"
-                    placeholder={t("guard_module.enter_present_address")}
-                    className="h-[80px] min-h-[80px] max-h-[80px] resize-none"
-                    maxLength={255}
-                    {...getFieldProps("presentAddressFull")}
-                />
-                <ErrorMessage name="presentAddressFull" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
         </>
     );
