@@ -194,6 +194,7 @@
     "civil_id_min": "Civil ID must be at least {{count}} characters.",
     "civil_id_max": "Civil ID cannot exceed {{count}} characters.",
     "civil_id_format": "Civil ID must contain only letters and numbers.",
+    "civil_id_digits_max": "Civil ID must be at most 12 digits.",
     "passport_number_min": "Passport number must be at least {{count}} characters.",
     "passport_number_max": "Passport number cannot exceed {{count}} characters.",
     "passport_number_format": "Passport number must contain only letters and numbers.",
@@ -551,7 +552,8 @@
     "qualification_max": "Qualification cannot exceed 100 characters.",
     "experience_number": "Experience must be a number.",
     "experience_min": "Experience cannot be negative.",
-    "experience_max": "Experience cannot exceed 60 years."
+    "experience_max": "Experience cannot exceed 60 years.",
+    "experience_decimal": "Experience can have at most 2 decimal places."
   },
   "guardType": {
     "GuardType_created": "Employee type created successfully.",

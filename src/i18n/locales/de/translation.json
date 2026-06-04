@@ -177,6 +177,7 @@
     "civil_id_min": "Die Zivil-ID muss mindestens {{count}} Zeichen lang sein.",
     "civil_id_max": "Die Zivil-ID darf {{count}} Zeichen nicht überschreiten.",
     "civil_id_format": "Die Zivil-ID darf nur Buchstaben und Ziffern enthalten.",
+    "civil_id_digits_max": "Die Zivil-ID darf höchstens 12 Ziffern haben.",
     "passport_number_min": "Die Passnummer muss mindestens {{count}} Zeichen lang sein.",
     "passport_number_max": "Die Passnummer darf {{count}} Zeichen nicht überschreiten.",
     "passport_number_format": "Die Passnummer darf nur Buchstaben und Ziffern enthalten.",

@@ -345,9 +345,7 @@ const guardValidator = (req: Request) =>
 
     civilId: z
       .string()
-      .min(5, req.t("validation.civil_id_min", { count: 5 }))
-      .max(30, req.t("validation.civil_id_max", { count: 30 }))
-      .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
+      .regex(/^\d{1,12}$/, req.t("validation.civil_id_digits_max"))
       .optional()
       .nullable(),
 
@@ -413,6 +411,10 @@ const guardValidator = (req: Request) =>
       })
       .min(0, req.t("validation.experience_min"))
       .max(60, req.t("validation.experience_max"))
+      .refine(
+        (val) => val === undefined || val === null || /^\d+(\.\d{1,2})?$/.test(String(val)),
+        req.t("validation.experience_decimal")
+      )
       .optional()
       .nullable(),
 
@@ -610,9 +612,7 @@ const guardupdateValidator = (req: Request) =>
 
       civilId: z
         .string()
-        .min(5, req.t("validation.civil_id_min", { count: 5 }))
-        .max(30, req.t("validation.civil_id_max", { count: 30 }))
-        .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
+        .regex(/^\d{1,12}$/, req.t("validation.civil_id_digits_max"))
         .optional()
         .nullable(),
 
@@ -675,6 +675,10 @@ const guardupdateValidator = (req: Request) =>
         })
         .min(0, req.t("validation.experience_min"))
         .max(60, req.t("validation.experience_max"))
+        .refine(
+          (val) => val === undefined || val === null || /^\d+(\.\d{1,2})?$/.test(String(val)),
+          req.t("validation.experience_decimal")
+        )
         .optional()
         .nullable(),
 
