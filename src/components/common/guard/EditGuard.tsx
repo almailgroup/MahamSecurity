@@ -418,6 +418,32 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } =
         formik;
 
+    useEffect(() => {
+        const guard = guardData?.guard;
+        if (!guard || typeof guard !== "object") return;
+
+        setFieldValue("nationality", guard.nationality ?? "");
+        setFieldValue("civilId", guard.civilId ?? "");
+        setFieldValue("passportNumber", guard.passportNumber ?? "");
+        setFieldValue("drivingLicence", guard.drivingLicence ?? "");
+        setFieldValue("qualification", guard.qualification ?? "");
+        setFieldValue(
+            "experience",
+            guard.experience === 0 || guard.experience ? String(guard.experience) : ""
+        );
+        setFieldValue("presentAddressFull", presentAddressLine(guard.presentAddress));
+        setFieldValue("defaultSite", guard.defaultSite ?? "");
+        if (guard.civilIdExpiryDate) {
+            setFieldValue("civilIdExpiryDate", parseGuardDate(guard.civilIdExpiryDate));
+        }
+        if (guard.passportExpiryDate) {
+            setFieldValue("passportExpiryDate", parseGuardDate(guard.passportExpiryDate));
+        }
+        if (guard.drivingLicenceExpiryDate) {
+            setFieldValue("drivingLicenceExpiryDate", parseGuardDate(guard.drivingLicenceExpiryDate));
+        }
+    }, [guardData, setFieldValue]);
+
     const { mutateAsync: editGuard } = useMutation(
         async (data: UpdateGuardPayload) => {
             console.log("check data for edit:", data);

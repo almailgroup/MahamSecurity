@@ -49,7 +49,10 @@ export const buildGuardExtendedApiFields = (values: GuardExtendedFormValues) => 
     drivingLicence: values.drivingLicence?.trim() || undefined,
     drivingLicenceExpiryDate: formatOptionalGuardDate(values.drivingLicenceExpiryDate ?? null),
     presentAddress: buildPresentAddress(values.presentAddressFull || ""),
-    qualification: values.qualification?.trim() || undefined,
+    qualification:
+        values.qualification === undefined || values.qualification === null
+            ? undefined
+            : String(values.qualification).trim() || undefined,
     experience:
         values.experience === "" || values.experience === undefined || values.experience === null
             ? undefined

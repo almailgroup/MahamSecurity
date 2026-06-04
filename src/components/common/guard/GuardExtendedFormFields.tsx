@@ -146,7 +146,10 @@ export const GuardExtendedFormFields = ({
                     id="qualification"
                     type="text"
                     placeholder={t("guard_module.enter_qualification")}
-                    {...getFieldProps("qualification")}
+                    value={values.qualification || ""}
+                    onChange={(e) => setFieldValue("qualification", e.target.value)}
+                    onBlur={getFieldProps("qualification").onBlur as React.FocusEventHandler<HTMLInputElement>}
+                    name={getFieldProps("qualification").name as string}
                 />
                 <ErrorMessage name="qualification" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
