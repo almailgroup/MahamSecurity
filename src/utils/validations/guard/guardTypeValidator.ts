@@ -9,6 +9,7 @@ import {
 import {
   checkValidGuardType,
   emailExistsForOtherUser,
+  findActiveUserByCompany,
   getCompanyAttendanceTimezone,
   getCompanyId,
   guardNumberExistsForOtherGuard,
@@ -16,6 +17,23 @@ import {
   someCheckTitleExists,
 } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
+import { UserType } from "../../enum";
+
+const validateDefaultSiteForCompany = async (
+  req: Request,
+  defaultSite: string | null | undefined,
+  ctx: z.RefinementCtx
+) => {
+  if (!defaultSite) return;
+  const companyId = await getCompanyId(req);
+  const site = await findActiveUserByCompany(defaultSite, companyId, UserType.SITES);
+  if (!site) {
+    ctx.addIssue({
+      path: ["defaultSite"],
+      message: req.t("guard.Default_site_not_found"),
+    });
+  }
+};
 
 const ymdDateRegex = /^\d{4}-\d{2}-\d{2}$/;
 const isStrictYmdDate = (value: string): boolean => {
@@ -399,6 +417,8 @@ const guardValidator = (req: Request) =>
       .nullable(),
 
     defaultSite: objectIdValidator(req, "defaultSite", true).optional().nullable(),
+  }).superRefine(async (data, ctx) => {
+    await validateDefaultSiteForCompany(req, data.defaultSite, ctx);
   });
 
 const guardupdateValidator = (req: Request) =>
@@ -742,6 +762,8 @@ const guardupdateValidator = (req: Request) =>
         //   });
         // }
       }
+
+      await validateDefaultSiteForCompany(req, data.defaultSite, ctx);
     });
 
 // const guardStatusValidator = (req: Request) =>

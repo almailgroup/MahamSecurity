@@ -613,6 +613,7 @@
     "Cannot_deactivate_guard_with_active_schedules": "Cannot deactivate employee with active schedules. Cancel schedules first.",
     "Cannot_delete_guard_with_active_schedules": "Cannot delete employee with active schedules. Cancel schedules first.",
     "Guard_not_found_or_not_in_company": "The assigned employee was not found or does not belong to your company.",
+    "Default_site_not_found": "Selected site was not found or is not active for your company.",
     "guardId_must_be_array": "Employee IDs must be an array.",
     "Guard_number_already_exists": "This employee number is already in use. Please choose a different one.",
     "Profile_image_required": "Profile image is required for face registration.",
