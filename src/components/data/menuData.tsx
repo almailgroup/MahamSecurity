@@ -1,6 +1,6 @@
 import permissionProvider from "@/context/PermissionProvider";
 import { useTranslation } from "@/i18n/client";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import DashboardIcon from "../icons/sidebar/DashboardIcon";
 import GuardTypeIcon from "../icons/sidebar/GuardTypeIcon";
 import GuardIcon from "../icons/sidebar/GuardIcon";
@@ -49,6 +49,8 @@ export function useMenuList(pathname: string): Group[] {
   const params = useParams() as { lng: string; webUser: string };
   const { lng, webUser } = params;
   const { t } = useTranslation(lng);
+  const searchParams = useSearchParams();
+  const ticketType = searchParams?.get("type");
 
   // const searchParams = useSearchParams() as { get: (key: string) => string | null };
   // const ticketId: any = searchParams.get("id")
@@ -695,19 +697,19 @@ export function useMenuList(pathname: string): Group[] {
                   href: `/${lng}/${webUser}/support-ticket/admin`,
                   label: t("general_module.admin"),
                   active:
-                    pathname.includes("support-ticket/admin") || pathname.includes("support-ticket/chat"),
+                    pathname.includes("support-ticket/admin") || (pathname.includes("support-ticket/chat") && ticketType === "admin"),
                 },
                 {
                   href: `/${lng}/${webUser}/support-ticket/guard`,
                   label: t("general_module.guard"),
                   active:
-                    pathname.includes("support-ticket/guard") || pathname.includes("support-ticket/chat"),
+                    pathname.includes("support-ticket/guard") || (pathname.includes("support-ticket/chat") && ticketType === "guard"),
                 },
                 {
                   href: `/${lng}/${webUser}/support-ticket/site`,
                   label: t("general_module.site"),
                   active:
-                    pathname.includes("/support-ticket/site") || pathname.includes("support-ticket/chat"),
+                    pathname.includes("/support-ticket/site") || (pathname.includes("support-ticket/chat") && ticketType === "site"),
                 },
               ],
             },
