@@ -444,7 +444,9 @@
     "experience_min": "تجربہ منفی نہیں ہو سکتا",
     "experience_max": "تجربہ 60 سال سے زیادہ نہیں ہو سکتا",
     "identity_details": "شناخت اور سفری دستاویزات",
-    "default_site_invalid": "براہ کرم درست سائٹ منتخب کریں"
+    "default_site_invalid": "براہ کرم درست سائٹ منتخب کریں",
+    "civil_id_expiry_required_when_id": "سول آئی ڈی درج کرنے پر میعاد ختم ہونے کی تاریخ ضروری ہے",
+    "driving_licence_expiry_required_when_id": "ڈرائیونگ لائسنس درج کرنے پر میعاد ختم ہونے کی تاریخ ضروری ہے"
   },
   "site": {
     "sites": "سائٹس",

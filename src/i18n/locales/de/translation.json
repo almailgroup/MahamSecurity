@@ -413,7 +413,9 @@
     "experience_min": "Erfahrung darf nicht negativ sein",
     "experience_max": "Erfahrung darf 60 Jahre nicht überschreiten",
     "identity_details": "Identitäts- und Reisedokumente",
-    "default_site_invalid": "Bitte wählen Sie eine gültige Site"
+    "default_site_invalid": "Bitte wählen Sie eine gültige Site",
+    "civil_id_expiry_required_when_id": "Ablaufdatum des Personalausweises ist erforderlich, wenn eine Ausweis-ID angegeben wird",
+    "driving_licence_expiry_required_when_id": "Ablaufdatum des Führerscheins ist erforderlich, wenn ein Führerschein angegeben wird"
   },
   "site": {
     "sites": "Standorte",

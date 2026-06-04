@@ -33,6 +33,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { buildWeekoffPayload } from "@/lib/weekoffDates";
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
+import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import { buildGuardExtendedApiFields, emptyGuardExtendedFormValues } from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
@@ -605,26 +606,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
-                                <GuardExtendedFormFields
-                                    t={t}
-                                    values={{
-                                        nationality: values.nationality,
-                                        civilId: values.civilId,
-                                        civilIdExpiryDate: values.civilIdExpiryDate,
-                                        passportNumber: values.passportNumber,
-                                        passportExpiryDate: values.passportExpiryDate,
-                                        drivingLicence: values.drivingLicence,
-                                        drivingLicenceExpiryDate: values.drivingLicenceExpiryDate,
-                                        presentAddressFull: values.presentAddressFull,
-                                        qualification: values.qualification,
-                                        experience: values.experience,
-                                    }}
-                                    setFieldValue={setFieldValue}
-                                    setFieldError={setFieldError}
-                                    getFieldProps={getFieldProps}
-                                    today={todayInCompanyTz}
-                                />
-
                                 <div>
                                     <label htmlFor="gender" className="block text-md mb-1.5">
                                         {t("guard_module.gender")}
@@ -796,34 +777,17 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         <label htmlFor="defaultSite" className="block text-md mb-1.5">
                                             {t("guard_module.select_site")}
                                         </label>
-                                        <Select
+                                        <GuardSiteSearchSelect
+                                            sites={siteOptions
+                                                .filter((site) => site.isActive !== 0)
+                                                .map((site) => ({ _id: site._id, name: site.name }))}
                                             value={values.defaultSite || ""}
-                                            onValueChange={(value) => setFieldValue("defaultSite", value)}
-                                        >
-                                            <SelectTrigger className="input-class text-muted">
-                                                <SelectValue placeholder={t("guard_module.select_site")} />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectGroup>
-                                                    <SelectLabel>{t("guard_module.select_site")}</SelectLabel>
-                                                    {isSiteLoading && (
-                                                        <SelectItem value="loading">{t("common.loading")}</SelectItem>
-                                                    )}
-                                                    {siteOptions
-                                                        .filter((site) => site.isActive !== 0)
-                                                        .map((site) => (
-                                                            <SelectItem key={site._id} value={site._id}>
-                                                                {site.name}
-                                                            </SelectItem>
-                                                        ))}
-                                                    {!isSiteLoading && siteOptions.length === 0 && (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("general_module.no_data_found")}
-                                                        </div>
-                                                    )}
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
+                                            onChange={(value) => setFieldValue("defaultSite", value)}
+                                            placeholder={t("general_module.no_data_found")}
+                                            searchPlaceholder={t("site.search_site")}
+                                            noResultsText={t("general_module.no_data_found")}
+                                            isLoading={isSiteLoading}
+                                        />
                                         <ErrorMessage
                                             name="defaultSite"
                                             component="span"
@@ -1034,6 +998,26 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <Input id="zipcode" type="text" placeholder={t("guard_module.enter_zipcode")} {...getFieldProps("zipcode")} />
                                     <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-500 text-md" />
                                 </div> */}
+
+                                <GuardExtendedFormFields
+                                    t={t}
+                                    values={{
+                                        nationality: values.nationality,
+                                        civilId: values.civilId,
+                                        civilIdExpiryDate: values.civilIdExpiryDate,
+                                        passportNumber: values.passportNumber,
+                                        passportExpiryDate: values.passportExpiryDate,
+                                        drivingLicence: values.drivingLicence,
+                                        drivingLicenceExpiryDate: values.drivingLicenceExpiryDate,
+                                        presentAddressFull: values.presentAddressFull,
+                                        qualification: values.qualification,
+                                        experience: values.experience,
+                                    }}
+                                    setFieldValue={setFieldValue}
+                                    setFieldError={setFieldError}
+                                    getFieldProps={getFieldProps}
+                                    today={todayInCompanyTz}
+                                />
 
                                 {/* Notes */}
                                 <div>

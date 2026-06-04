@@ -43,10 +43,12 @@ export const GuardExtendedFormFields = ({
         setFieldError(field, "");
     };
 
+    const labelClass = "block text-md mb-1.5";
+
     return (
         <>
-            <div>
-                <label htmlFor="nationality" className="block text-md">
+            <div className="col-span-2">
+                <label htmlFor="nationality" className={labelClass}>
                     {t("guard_module.nationality")}
                     {requiredNationality && <span className="text-red-600">*</span>}
                 </label>
@@ -60,7 +62,7 @@ export const GuardExtendedFormFields = ({
             </div>
 
             <div>
-                <label htmlFor="civilId" className="block text-md">
+                <label htmlFor="civilId" className={labelClass}>
                     {t("guard_module.civil_id")}
                 </label>
                 <Input
@@ -73,7 +75,7 @@ export const GuardExtendedFormFields = ({
             </div>
 
             <div>
-                <label htmlFor="civilIdExpiryDate" className="block text-md mb-1">
+                <label htmlFor="civilIdExpiryDate" className={labelClass}>
                     {t("guard_module.civil_id_expiry")}
                 </label>
                 <AdvanceDatePicker
@@ -87,7 +89,7 @@ export const GuardExtendedFormFields = ({
             </div>
 
             <div>
-                <label htmlFor="passportNumber" className="block text-md">
+                <label htmlFor="passportNumber" className={labelClass}>
                     {t("guard_module.passport_number")}
                     {requiredPassport && <span className="text-red-600">*</span>}
                 </label>
@@ -101,7 +103,7 @@ export const GuardExtendedFormFields = ({
             </div>
 
             <div>
-                <label htmlFor="passportExpiryDate" className="block text-md mb-1">
+                <label htmlFor="passportExpiryDate" className={labelClass}>
                     {t("guard_module.passport_expiry")}
                     {requiredPassport && <span className="text-red-600">*</span>}
                 </label>
@@ -116,7 +118,7 @@ export const GuardExtendedFormFields = ({
             </div>
 
             <div>
-                <label htmlFor="drivingLicence" className="block text-md">
+                <label htmlFor="drivingLicence" className={labelClass}>
                     {t("guard_module.driving_licence")}
                 </label>
                 <Input
@@ -129,7 +131,7 @@ export const GuardExtendedFormFields = ({
             </div>
 
             <div>
-                <label htmlFor="drivingLicenceExpiryDate" className="block text-md mb-1">
+                <label htmlFor="drivingLicenceExpiryDate" className={labelClass}>
                     {t("guard_module.driving_licence_expiry")}
                 </label>
                 <AdvanceDatePicker
@@ -139,11 +141,15 @@ export const GuardExtendedFormFields = ({
                     minDate={minExpiryDate}
                     today={today}
                 />
-                <ErrorMessage name="drivingLicenceExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
+                <ErrorMessage
+                    name="drivingLicenceExpiryDate"
+                    component="div"
+                    className="text-red-500 text-sm mt-1"
+                />
             </div>
 
             <div>
-                <label htmlFor="qualification" className="block text-md">
+                <label htmlFor="qualification" className={labelClass}>
                     {t("guard_module.qualification")}
                 </label>
                 <Input
@@ -156,7 +162,7 @@ export const GuardExtendedFormFields = ({
             </div>
 
             <div>
-                <label htmlFor="experience" className="block text-md">
+                <label htmlFor="experience" className={labelClass}>
                     {t("guard_module.experience")}
                 </label>
                 <Input
@@ -172,7 +178,7 @@ export const GuardExtendedFormFields = ({
             </div>
 
             <div className="col-span-2">
-                <label htmlFor="presentAddressFull" className="block text-md">
+                <label htmlFor="presentAddressFull" className={labelClass}>
                     {t("guard_module.present_address")}
                 </label>
                 <Input

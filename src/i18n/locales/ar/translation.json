@@ -443,7 +443,9 @@
     "experience_min": "لا يمكن أن تكون الخبرة سالبة",
     "experience_max": "لا يمكن أن تتجاوز الخبرة 60 سنة",
     "identity_details": "وثائق الهوية والسفر",
-    "default_site_invalid": "يرجى اختيار موقع صالح"
+    "default_site_invalid": "يرجى اختيار موقع صالح",
+    "civil_id_expiry_required_when_id": "تاريخ انتهاء الهوية المدنية مطلوب عند إدخال رقم الهوية",
+    "driving_licence_expiry_required_when_id": "تاريخ انتهاء رخصة القيادة مطلوب عند إدخال رخصة القيادة"
   },
   "site": {
     "sites": "المواقع",

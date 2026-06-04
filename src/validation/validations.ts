@@ -718,6 +718,19 @@ export const addGuardValidationSchema = (t: any) =>
       //   })
       // ).max(10, { message: t("guard_module.max_10_images") })
       //   .optional(),
+   }).superRefine((data, ctx) => {
+      if (typeof data.civilId === "string" && data.civilId.trim() && !data.civilIdExpiryDate) {
+         ctx.addIssue({
+            path: ["civilIdExpiryDate"],
+            message: t("guard_module.civil_id_expiry_required_when_id"),
+         });
+      }
+      if (typeof data.drivingLicence === "string" && data.drivingLicence.trim() && !data.drivingLicenceExpiryDate) {
+         ctx.addIssue({
+            path: ["drivingLicenceExpiryDate"],
+            message: t("guard_module.driving_licence_expiry_required_when_id"),
+         });
+      }
    });
 
 export const updateGuardValidationSchema = (t: any) =>
@@ -1081,6 +1094,19 @@ export const updateGuardValidationSchema = (t: any) =>
          ),
 
       // guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
+   }).superRefine((data, ctx) => {
+      if (typeof data.civilId === "string" && data.civilId.trim() && !data.civilIdExpiryDate) {
+         ctx.addIssue({
+            path: ["civilIdExpiryDate"],
+            message: t("guard_module.civil_id_expiry_required_when_id"),
+         });
+      }
+      if (typeof data.drivingLicence === "string" && data.drivingLicence.trim() && !data.drivingLicenceExpiryDate) {
+         ctx.addIssue({
+            path: ["drivingLicenceExpiryDate"],
+            message: t("guard_module.driving_licence_expiry_required_when_id"),
+         });
+      }
    });
 
 export const changeEmailSettingValidationSchema = (t: any) => {

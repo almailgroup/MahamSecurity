@@ -40,6 +40,7 @@ import {
 } from "@/lib/weekoffDates";
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
+import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import { buildGuardExtendedApiFields, parseGuardDate, presentAddressLine } from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
@@ -814,34 +815,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>
 
-                                        <GuardExtendedFormFields
-                                            t={t}
-                                            values={{
-                                                nationality: values.nationality || "",
-                                                civilId: values.civilId || "",
-                                                civilIdExpiryDate:
-                                                    toCompanyTimezoneDate(values.civilIdExpiryDate) ||
-                                                    values.civilIdExpiryDate,
-                                                passportNumber: values.passportNumber || "",
-                                                passportExpiryDate:
-                                                    toCompanyTimezoneDate(values.passportExpiryDate) ||
-                                                    values.passportExpiryDate,
-                                                drivingLicence: values.drivingLicence || "",
-                                                drivingLicenceExpiryDate:
-                                                    toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ||
-                                                    values.drivingLicenceExpiryDate,
-                                                presentAddressFull: values.presentAddressFull || "",
-                                                qualification: values.qualification || "",
-                                                experience: values.experience ?? "",
-                                            }}
-                                            setFieldValue={setFieldValue}
-                                            setFieldError={setFieldError}
-                                            getFieldProps={getFieldProps}
-                                            today={todayInCompanyTz}
-                                            requiredPassport={false}
-                                            requiredNationality={false}
-                                        />
-
                                         <div>
                                             <label htmlFor="gender" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.gender")}
@@ -985,45 +958,25 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <label htmlFor="defaultSite" className="block text-sm font-medium mb-1.5">
                                                     {t("guard_module.select_site")}
                                                 </label>
-                                                <Select
+                                                <GuardSiteSearchSelect
+                                                    sites={siteOptions
+                                                        .filter((site) => site.isActive !== 0)
+                                                        .map((site) => ({ _id: site._id, name: site.name }))}
                                                     value={values.defaultSite || ""}
-                                                    onValueChange={(value) => setFieldValue("defaultSite", value)}
-                                                >
-                                                    <SelectTrigger className="input-class text-muted">
-                                                        <SelectValue placeholder={t("guard_module.select_site")} />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectGroup>
-                                                            <SelectLabel>{t("guard_module.select_site")}</SelectLabel>
-                                                            {isSiteLoading && (
-                                                                <SelectItem value="loading">{t("common.loading")}</SelectItem>
-                                                            )}
-                                                            {siteOptions
-                                                                .filter((site) => site.isActive !== 0)
-                                                                .map((site) => (
-                                                                    <SelectItem key={site._id} value={site._id}>
-                                                                        {site.name}
-                                                                    </SelectItem>
-                                                                ))}
-                                                            {guardData?.defaultSiteDetails &&
-                                                                !siteOptions.find(
-                                                                    (s) => s._id === guardData.defaultSiteDetails._id
-                                                                ) && (
-                                                                    <SelectItem
-                                                                        key={guardData.defaultSiteDetails._id}
-                                                                        value={guardData.defaultSiteDetails._id}
-                                                                    >
-                                                                        {guardData.defaultSiteDetails.name}
-                                                                    </SelectItem>
-                                                                )}
-                                                            {!isSiteLoading && siteOptions.length === 0 && !guardData?.defaultSiteDetails && (
-                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                    {t("general_module.no_data_found")}
-                                                                </div>
-                                                            )}
-                                                        </SelectGroup>
-                                                    </SelectContent>
-                                                </Select>
+                                                    onChange={(value) => setFieldValue("defaultSite", value)}
+                                                    placeholder={t("general_module.no_data_found")}
+                                                    searchPlaceholder={t("site.search_site")}
+                                                    noResultsText={t("general_module.no_data_found")}
+                                                    isLoading={isSiteLoading}
+                                                    extraOption={
+                                                        guardData?.defaultSiteDetails
+                                                            ? {
+                                                                  _id: guardData.defaultSiteDetails._id,
+                                                                  name: guardData.defaultSiteDetails.name,
+                                                              }
+                                                            : null
+                                                    }
+                                                />
                                                 <ErrorMessage
                                                     name="defaultSite"
                                                     component="span"
@@ -1216,6 +1169,34 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </Select>
                                             <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
+
+                                        <GuardExtendedFormFields
+                                            t={t}
+                                            values={{
+                                                nationality: values.nationality || "",
+                                                civilId: values.civilId || "",
+                                                civilIdExpiryDate:
+                                                    toCompanyTimezoneDate(values.civilIdExpiryDate) ||
+                                                    values.civilIdExpiryDate,
+                                                passportNumber: values.passportNumber || "",
+                                                passportExpiryDate:
+                                                    toCompanyTimezoneDate(values.passportExpiryDate) ||
+                                                    values.passportExpiryDate,
+                                                drivingLicence: values.drivingLicence || "",
+                                                drivingLicenceExpiryDate:
+                                                    toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ||
+                                                    values.drivingLicenceExpiryDate,
+                                                presentAddressFull: values.presentAddressFull || "",
+                                                qualification: values.qualification || "",
+                                                experience: values.experience ?? "",
+                                            }}
+                                            setFieldValue={setFieldValue}
+                                            setFieldError={setFieldError}
+                                            getFieldProps={getFieldProps}
+                                            today={todayInCompanyTz}
+                                            requiredPassport={false}
+                                            requiredNationality={false}
+                                        />
 
                                         {/* Notes */}
                                         <div>
