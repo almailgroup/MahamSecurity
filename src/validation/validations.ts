@@ -2255,4 +2255,22 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(0, { message: t("common_setting.days_min") })
          .max(27, { message: t("common_setting.days_max") }),
+      selfieReminderInterval: z
+         .number({
+            invalid_type_error: t("common_setting.notificationInterval_required"),
+         })
+         .min(30, { message: t("common_setting.notificationInterval_min") })
+         .max(1440, { message: t("common_setting.notificationInterval_max") }),
+      lateCheckInTime: z
+         .number({
+            invalid_type_error: t("common_setting.lateCheckInTime_required"),
+         })
+         .min(5, { message: t("common_setting.time_min") })
+         .max(120, { message: t("common_setting.time_max") }),
+      earlyCheckOutTime: z
+         .number({
+            invalid_type_error: t("common_setting.earlyCheckOutTime_required"),
+         })
+         .min(5, { message: t("common_setting.time_min") })
+         .max(120, { message: t("common_setting.time_max") }),
    });

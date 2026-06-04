@@ -229,6 +229,10 @@ export async function getAttandanceSetting() {
 export interface CreateAttendanceSettingsPayload {
     type: number;
     days: number;
+    selfieReminderInterval?: number;
+    lateCheckInTime?: number;
+    earlyCheckOutTime?: number;
+    applyTo?: 0 | 1;
 }
 
 export async function createAttendanceSettings(payload: CreateAttendanceSettingsPayload) {

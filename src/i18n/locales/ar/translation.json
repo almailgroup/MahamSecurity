@@ -1596,7 +1596,27 @@
   "common_setting": {
     "common_setting": "الإعدادات العامة",
     "attendance_days": "أيام الحضور",
-    "enter_days": "أدخل عدد الأيام"
+    "enter_days": "أدخل عدد الأيام",
+    "notification_interval": "فترة الإشعار (بالدقائق)",
+    "enter_notification_interval": "أدخل الفترة",
+    "notificationInterval_required": "فترة الإشعار مطلوبة",
+    "notificationInterval_min": "يجب أن تكون الفترة 30 دقيقة على الأقل",
+    "apply_notification_interval": "تطبيق فترة الإشعار على:",
+    "all_employees": "جميع الموظفين",
+    "all_employees_desc": "تحديث فترة الإشعار لجميع الموظفين الحاليين واستخدام القيمة الجديدة للموظفين في المستقبل.",
+    "new_employees": "الموظفين الجدد فقط",
+    "new_employees_desc": "الاحتفاظ بالفترة الحالية للموظفين الحاليين واستخدام القيمة الجديدة فقط للموظفين الذين تم إنشاؤهم في المستقبل.",
+    "late_checkin_time": "وقت تسجيل الدخول المتأخر (بالدقائق)",
+    "enter_late_checkin_time": "أدخل وقت تسجيل الدخول المتأخر",
+    "late_checkin_note": "الوقت المسموح به بعد وقت بدء الوردية قبل وضع علامة متأخر.",
+    "early_checkout_time": "وقت تسجيل الخروج المبكر (بالدقائق)",
+    "enter_early_checkout_time": "أدخل وقت تسجيل الخروج المبكر",
+    "early_checkout_note": "الوقت المسموح به قبل وقت انتهاء الوردية لتسجيل الخروج بدون غرامة.",
+    "lateCheckInTime_required": "وقت تسجيل الدخول المتأخر مطلوب",
+    "earlyCheckOutTime_required": "وقت تسجيل الخروج المبكر مطلوب",
+    "time_min": "يجب أن يكون الوقت 5 دقائق على الأقل",
+    "time_max": "لا يمكن أن يتجاوز الوقت 120 دقيقة",
+    "notificationInterval_max": "لا يمكن أن يتجاوز الفاصل الزمني 1440 دقيقة"
   },
   "error": {
     "select_only_svg_file": "يرجى اختيار ملفات SVG فقط"
