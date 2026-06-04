@@ -13,6 +13,7 @@ export interface guardModelDoc {
     joinDate: Date;
     notes: string;
     guardNumber: string;
+    selfieReminderInterval?: number;
 }
 
 const guardModelSchema = new Schema<guardModelDoc>(
@@ -41,6 +42,10 @@ const guardModelSchema = new Schema<guardModelDoc>(
             type: String,
             unique: true,
             required: true,
+        },
+        selfieReminderInterval: {
+            type: Number,
+            default: null,
         },
     },
     { timestamps: true }

@@ -1125,6 +1125,10 @@
   "setting": {
     "days_min": "Tag muss mindestens 0 sein.",
     "days_max": "Tag darf 27 nicht überschreiten.",
+    "time_min": "Die Zeit muss mindestens 5 Minuten betragen.",
+    "time_max": "Die Zeit darf 120 Minuten nicht überschreiten.",
+    "selfieReminderInterval_min": "Das Intervall muss mindestens 30 Minuten betragen.",
+    "selfieReminderInterval_max": "Das Intervall darf 1440 Minuten nicht überschreiten.",
     "created_successfully": "Einstellung erfolgreich erstellt.",
     "updated_successfully": "Einstellung erfolgreich aktualisiert.",
     "not_found": "Einstellung nicht gefunden.",
