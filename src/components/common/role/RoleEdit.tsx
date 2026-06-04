@@ -14,6 +14,8 @@ import { editRole, EditRolePayload, getOneRoleDetails, permissionList } from "@/
 import Error404Container from "@/components/Other/Error/Error404";
 import Loading2 from "../loader2";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType } from "@/actions/clientCommon";
 
 type Permission = {
     _id: string;
@@ -32,6 +34,8 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const roleId: any = searchParams.get("id");
     const [showError404, setShowError404] = useState(false);
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
 
     // Get role details
     const { data: roleData, isFetching: roleFetching } = useQuery(
@@ -60,7 +64,118 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         async () => {
             const isPermission = true;
             const response = await permissionList(isPermission);
-            return response?.data;
+            
+            // Override moduleName for "Change Company Password" to move it to "Company" section
+            const data = response?.data;
+            if (data) {
+                const remappedData: PermissionModule = {};
+                
+                Object.entries(data).forEach(([moduleName, permissions]) => {
+                    // Type assertion for permissions array
+                    const permissionsArray = permissions as Permission[];
+                    
+                    permissionsArray.forEach((permission) => {
+                        // Check if this is the "Change Company Password" permission
+                        const isChangeCompanyPassword = 
+                            permission.showName === "Change Company Password" ||
+                            permission.showName === "تغيير كلمة مرور الشركة" ||
+                            permission.showName === "कंपनी पासवर्ड बदलें" ||
+                            permission.showName === "کمپنی پاس ورڈ تبدیل کریں";
+                        
+                        // Determine the target module name
+                        let targetModuleName = moduleName;
+                        
+                        // Remap "Change Company Password" to "Company" section
+                        if (isChangeCompanyPassword) {
+                            // Map to appropriate "Company" translation based on current module name language
+                            if (moduleName === "ملف الشركة") {
+                                targetModuleName = "الشركة"; // Arabic: Company
+                            } else if (moduleName === "कंपनी प्रोफ़ाइल") {
+                                targetModuleName = "कंपनी"; // Hindi: Company
+                            } else if (moduleName === "کمپنی پروفائل") {
+                                targetModuleName = "کمپنی"; // Urdu: Company
+                            } else {
+                                targetModuleName = "Company"; // English: Company
+                            }
+                        }
+                        
+                        // Check if this is the "Change Sub Admin Password" permission
+                        const isChangeSubAdminPassword = 
+                            permission.showName === "Change Sub Admin Password" ||
+                            permission.showName === "Change Sub-Admin Password" ||
+                            permission.showName === "تغيير كلمة مرور المسؤول الفرعي" ||
+                            permission.showName === "उप-व्यवस्थापक पासवर्ड बदलें" ||
+                            permission.showName === "ذیلی منتظم پاس ورڈ تبدیل کریں";
+                        
+                        // Remap "Change Sub Admin Password" to existing "Roles & Permission" section (Admin and Sub-Admin only)
+                        if (isChangeSubAdminPassword && [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType)) {
+                            // Find the existing "Roles & Permission" module name in the data
+                            // by looking for any role-related permission's module
+                            const existingRoleModule = Object.entries(data).find(([modName, perms]) => {
+                                const permsArray = perms as Permission[];
+                                return permsArray.some(p => 
+                                    p.showName.includes("Role") || 
+                                    p.showName.includes("الدور") || 
+                                    p.showName.includes("भूमिका") || 
+                                    p.showName.includes("کردار")
+                                );
+                            });
+                            
+                            if (existingRoleModule) {
+                                // Use the exact module name from the existing role permissions
+                                targetModuleName = existingRoleModule[0];
+                            } else {
+                                // Fallback: use language-appropriate name if no existing module found
+                                if (moduleName === "المسؤول الفرعي" || moduleName.includes("المسؤول")) {
+                                    targetModuleName = "الأدوار والأذونات";
+                                } else if (moduleName === "उप-व्यवस्थापक" || moduleName.includes("व्यवस्थापक")) {
+                                    targetModuleName = "भूमिकाएँ और अनुमतियाँ";
+                                } else if (moduleName === "ذیلی منتظم" || moduleName.includes("منتظم")) {
+                                    targetModuleName = "کردار اور اجازتیں";
+                                } else {
+                                    targetModuleName = "Roles & Permission";
+                                }
+                            }
+                        }
+                        
+                        // Remap "Guard" module to "Employee"
+                        if (moduleName === "Guard" || moduleName === "الحارس" || moduleName === "गार्ड" || moduleName === "گارڈ") {
+                            if (moduleName === "الحارس") {
+                                targetModuleName = "الموظف"; // Arabic: Employee
+                            } else if (moduleName === "गार्ड") {
+                                targetModuleName = "कर्मचारी"; // Hindi: Employee
+                            } else if (moduleName === "گارڈ") {
+                                targetModuleName = "ملازم"; // Urdu: Employee
+                            } else {
+                                targetModuleName = "Employee"; // English: Employee
+                            }
+                        }
+                        
+                        // Remap "Guard Type" module to "Employee Type"
+                        if (moduleName === "Guard Type" || moduleName === "نوع الحارس" || moduleName === "गार्ड प्रकार" || moduleName === "گارڈ قسم") {
+                            if (moduleName === "نوع الحارس") {
+                                targetModuleName = "نوع الموظف"; // Arabic: Employee Type
+                            } else if (moduleName === "गार्ड प्रकार") {
+                                targetModuleName = "कर्मचारी प्रकार"; // Hindi: Employee Type
+                            } else if (moduleName === "گارڈ قسم") {
+                                targetModuleName = "ملازم قسم"; // Urdu: Employee Type
+                            } else {
+                                targetModuleName = "Employee Type"; // English: Employee Type
+                            }
+                        }
+                        
+                        // Add permission to the target module
+                        if (!remappedData[targetModuleName]) {
+                            remappedData[targetModuleName] = [];
+                        }
+                        remappedData[targetModuleName].push(permission);
+                    });
+                });
+                
+                return remappedData;
+            }
+            
+            return data;
         },
         {
             enabled: true,
@@ -202,58 +317,96 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
 
                                         {/* Module Permissions */}
                                         {Object.entries(permissionData || {}).map(
-                                            ([moduleName, permissions]: [string, Permission[]]) => (
-                                                <div key={moduleName} className="mb-4 border-b pb-2">
-                                                    {/* Module Name with Select All */}
+                                            ([moduleName, permissions]: [string, Permission[]]) => {
+                                                // Filter out "Change Company Password" for Company and Supervisor users
+                                                const isCompanyOrSupervisor = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+                                                
+                                                const filteredPermissions = permissions.filter((permission) => {
+                                                    // Check if this is the "Change Company Password" permission
+                                                    const isChangeCompanyPassword = 
+                                                        permission.showName === "Change Company Password" ||
+                                                        permission.showName === "تغيير كلمة مرور الشركة" ||
+                                                        permission.showName === "कंपनी पासवर्ड बदलें" ||
+                                                        permission.showName === "کمپنی پاس ورڈ تبدیل کریں";
+                                                    
+                                                    // Hide it for Company and Supervisor users
+                                                    if (isChangeCompanyPassword && isCompanyOrSupervisor) {
+                                                        return false;
+                                                    }
+                                                    
+                                                    // Check if this is the "Change Admin Password" permission
+                                                    const isChangeAdminPassword = 
+                                                        permission.showName === "Change Admin Password" ||
+                                                        permission.showName === "تغيير كلمة مرور المسؤول" ||
+                                                        permission.showName === "व्यवस्थापक पासवर्ड बदलें" ||
+                                                        permission.showName === "ایڈمن پاس ورڈ تبدیل کریں";
+                                                    
+                                                    // Hide "Change Admin Password" for Company and Supervisor users
+                                                    if (isChangeAdminPassword && [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType)) {
+                                                        return false;
+                                                    }
+                                                    
+                                                    return true;
+                                                });
 
-                                                    <div className="flex items-center justify-between mb-4">
-                                                        <div className="flex items-center">
-                                                            <Input
-                                                                type="checkbox"
-                                                                checked={permissions.every((perm) =>
-                                                                    values.permissionIds.includes(perm._id)
-                                                                )}
-                                                                onChange={(e) =>
-                                                                    handleModuleSelectChange(permissions, e.target.checked)
-                                                                }
-                                                            />
-                                                            <h3 className="block text-sm font-bold ml-2">{moduleName}</h3>
+                                                // Skip rendering the module if no permissions remain after filtering
+                                                if (filteredPermissions.length === 0) {
+                                                    return null;
+                                                }
+
+                                                return (
+                                                    <div key={moduleName} className="mb-4 border-b pb-2">
+                                                        {/* Module Name with Select All */}
+
+                                                        <div className="flex items-center justify-between mb-4">
+                                                            <div className="flex items-center">
+                                                                <Input
+                                                                    type="checkbox"
+                                                                    checked={filteredPermissions.every((perm) =>
+                                                                        values.permissionIds.includes(perm._id)
+                                                                    )}
+                                                                    onChange={(e) =>
+                                                                        handleModuleSelectChange(filteredPermissions, e.target.checked)
+                                                                    }
+                                                                />
+                                                                <h3 className="block text-sm font-bold ml-2">{moduleName}</h3>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Permissions List */}
+                                                        <div>
+                                                            <div className="flex flex-wrap">
+                                                                {filteredPermissions.map((permission, index) => (
+                                                                    <div
+                                                                        key={permission._id}
+                                                                        className="flex items-center space-x-2 w-1/4 mb-2"
+                                                                    >
+                                                                        <Input
+                                                                            type="checkbox"
+                                                                            value={permission._id}
+                                                                            checked={values.permissionIds.includes(permission._id)}
+                                                                            onChange={(e) => {
+                                                                                const isChecked = e.target.checked;
+                                                                                setFieldValue(
+                                                                                    "permissionIds",
+                                                                                    isChecked
+                                                                                        ? [...values.permissionIds, permission._id]
+                                                                                        : values.permissionIds.filter(
+                                                                                            (id: any) => id !== permission._id
+                                                                                        )
+                                                                                );
+                                                                            }}
+                                                                        />
+                                                                        <span className="block text-sm font-medium">
+                                                                            {permission.showName}
+                                                                        </span>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
                                                         </div>
                                                     </div>
-
-                                                    {/* Permissions List */}
-                                                    <div>
-                                                        <div className="flex flex-wrap">
-                                                            {permissions.map((permission, index) => (
-                                                                <div
-                                                                    key={permission._id}
-                                                                    className="flex items-center space-x-2 w-1/4 mb-2"
-                                                                >
-                                                                    <Input
-                                                                        type="checkbox"
-                                                                        value={permission._id}
-                                                                        checked={values.permissionIds.includes(permission._id)}
-                                                                        onChange={(e) => {
-                                                                            const isChecked = e.target.checked;
-                                                                            setFieldValue(
-                                                                                "permissionIds",
-                                                                                isChecked
-                                                                                    ? [...values.permissionIds, permission._id]
-                                                                                    : values.permissionIds.filter(
-                                                                                        (id: any) => id !== permission._id
-                                                                                    )
-                                                                            );
-                                                                        }}
-                                                                    />
-                                                                    <span className="block text-sm font-medium">
-                                                                        {permission.showName}
-                                                                    </span>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            )
+                                                );
+                                            }
                                         )}
                                         <ErrorMessage
                                             name="permissionIds"

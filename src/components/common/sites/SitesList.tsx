@@ -324,13 +324,10 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                         </Tooltip>
                                     )}
                                 
-                                {/* Change Password button - show for ADMIN, SUB_ADMIN, COMPANY, and SUPERVISOR with permission */}
-                                {([UserType.ADMIN].includes(adminData.userType) ||
-                                    [UserType.COMPANY].includes(adminData.userType) ||
+                                {/* Change Password button - show for COMPANY and SUPERVISOR with permission */}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("supervisor_site_changes_password")) ||
-                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
-                                        permissions.includes("site_changes_password"))) && (
+                                        permissions.includes("supervisor_site_changes_password"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button

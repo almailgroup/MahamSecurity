@@ -256,13 +256,11 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
-                                {/* Change Password button - show for ADMIN, COMPANY, SUPERVISOR, and SUB_ADMIN with permission, but not for own account */}
-                                {([UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
+                                {/* Change Password button - show for COMPANY and SUPERVISOR with permission, but not for own account */}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         row.original._id !== adminData._id &&
-                                        permissions.includes("supervisor_supervisor_changes_password")) ||
-                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
-                                        permissions.includes("supervisor_changes_password"))) && (
+                                        permissions.includes("supervisor_supervisor_changes_password"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
