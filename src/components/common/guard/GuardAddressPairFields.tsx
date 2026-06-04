@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ErrorMessage } from "formik";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
 
 const addressTextareaClass = "h-[80px] min-h-[80px] max-h-[80px] resize-none";
 
@@ -11,6 +12,7 @@ type GuardAddressPairFieldsProps = {
     t: (key: string) => string;
     getFieldProps: (name: string) => Record<string, unknown>;
     setFieldValue: (field: string, value: unknown) => void;
+    setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     address: string;
     presentAddressFull: string;
     initialSameAsCurrent?: boolean;
@@ -20,6 +22,7 @@ export const GuardAddressPairFields = ({
     t,
     getFieldProps,
     setFieldValue,
+    setFieldTouched,
     address,
     presentAddressFull,
     initialSameAsCurrent = false,
@@ -36,6 +39,9 @@ export const GuardAddressPairFields = ({
         setSameAsCurrent(checked);
         if (checked) {
             setFieldValue("address", presentAddressFull || "");
+            if (setFieldTouched) {
+                markGuardFieldTouched(setFieldTouched, "address");
+            }
         }
     };
 
@@ -55,7 +61,12 @@ export const GuardAddressPairFields = ({
                     className={addressTextareaClass}
                     maxLength={255}
                     value={presentAddressFull || ""}
-                    onChange={(e) => setFieldValue("presentAddressFull", e.target.value)}
+                    onChange={(e) => {
+                        setFieldValue("presentAddressFull", e.target.value);
+                        if (setFieldTouched) {
+                            markGuardFieldTouched(setFieldTouched, "presentAddressFull");
+                        }
+                    }}
                     onBlur={presentFieldProps.onBlur as React.FocusEventHandler<HTMLTextAreaElement>}
                 />
                 <ErrorMessage name="presentAddressFull" component="span" className="pt-1 text-red-500 text-sm" />
@@ -74,7 +85,12 @@ export const GuardAddressPairFields = ({
                     maxLength={255}
                     disabled={sameAsCurrent}
                     value={sameAsCurrent ? presentAddressFull || "" : address || ""}
-                    onChange={(e) => setFieldValue("address", e.target.value)}
+                    onChange={(e) => {
+                        setFieldValue("address", e.target.value);
+                        if (setFieldTouched) {
+                            markGuardFieldTouched(setFieldTouched, "address");
+                        }
+                    }}
                     onBlur={permanentFieldProps.onBlur as React.FocusEventHandler<HTMLTextAreaElement>}
                 />
                 <div className="flex items-center gap-2 mt-2">

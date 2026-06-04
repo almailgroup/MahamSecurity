@@ -3,6 +3,7 @@
 import { ErrorMessage } from "formik";
 import { Input } from "@/components/ui/input";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
+import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
 
 type GuardExtendedFormFieldsProps = {
     t: (key: string) => string;
@@ -17,6 +18,7 @@ type GuardExtendedFormFieldsProps = {
         experience: number | string;
     };
     setFieldValue: (field: string, value: unknown) => void;
+    setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     setFieldError: (field: string, message: string | undefined) => void;
     getFieldProps: (name: string) => Record<string, unknown>;
     today: Date;
@@ -27,15 +29,22 @@ export const GuardExtendedFormFields = ({
     t,
     values,
     setFieldValue,
+    setFieldTouched,
     setFieldError,
     getFieldProps,
     today,
     requiredPassport = true,
 }: GuardExtendedFormFieldsProps) => {
     const minExpiryDate = today;
+    const touchField = (field: string) => {
+        if (setFieldTouched) {
+            markGuardFieldTouched(setFieldTouched, field);
+        }
+    };
 
     const handleExpiryChange = (field: string) => (date: Date | undefined) => {
         setFieldValue(field, date ?? null);
+        touchField(field);
         setFieldError(field, "");
     };
 
@@ -57,6 +66,7 @@ export const GuardExtendedFormFields = ({
                     onChange={(e) => {
                         const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 12);
                         setFieldValue("civilId", digitsOnly);
+                        touchField("civilId");
                     }}
                     onBlur={getFieldProps("civilId").onBlur as React.FocusEventHandler<HTMLInputElement>}
                     name={getFieldProps("civilId").name as string}
@@ -147,7 +157,10 @@ export const GuardExtendedFormFields = ({
                     type="text"
                     placeholder={t("guard_module.enter_qualification")}
                     value={values.qualification || ""}
-                    onChange={(e) => setFieldValue("qualification", e.target.value)}
+                    onChange={(e) => {
+                        setFieldValue("qualification", e.target.value);
+                        touchField("qualification");
+                    }}
                     onBlur={getFieldProps("qualification").onBlur as React.FocusEventHandler<HTMLInputElement>}
                     name={getFieldProps("qualification").name as string}
                 />
@@ -168,6 +181,7 @@ export const GuardExtendedFormFields = ({
                         const next = e.target.value;
                         if (next === "" || /^\d+(\.\d{0,2})?$/.test(next)) {
                             setFieldValue("experience", next);
+                            touchField("experience");
                         }
                     }}
                     onBlur={getFieldProps("experience").onBlur as React.FocusEventHandler<HTMLInputElement>}
