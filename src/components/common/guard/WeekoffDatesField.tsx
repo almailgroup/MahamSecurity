@@ -49,9 +49,18 @@ export type WeekoffDatesFieldProps = {
   attendanceTimezone?: string;
   /** Align label and trigger with join-date field in a two-column row */
   pairedLayout?: boolean;
+  /** Render only control and selected dates (used inside GuardJoinWeekoffRow grid) */
+  controlOnly?: boolean;
 };
 
-export function WeekoffDatesField({ value, onChange, t, attendanceTimezone, pairedLayout = false }: WeekoffDatesFieldProps) {
+export function WeekoffDatesField({
+  value,
+  onChange,
+  t,
+  attendanceTimezone,
+  pairedLayout = false,
+  controlOnly = false,
+}: WeekoffDatesFieldProps) {
   const params = useParams() as { lng?: string };
   const lng = params?.lng ?? "en";
   const locale = lng === "ar" ? ar : enUS;
@@ -131,15 +140,8 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone, pair
     );
   };
 
-  return (
-    <div className={cn("w-full", pairedLayout ? "space-y-0" : "space-y-2")}>
-      <label className={cn(pairedLayout ? GUARD_PAIRED_FIELD_LABEL_CLASS : "block text-md")}>
-        {t("guard_module.weekoff_dates")}
-      </label>
-      <p className={cn(pairedLayout ? GUARD_PAIRED_FIELD_HINT_CLASS : "text-xs text-muted-foreground")}>
-        {t("guard_module.weekoff_dates_hint")}
-      </p>
-
+  const fieldControl = (
+    <>
       <Button
         type="button"
         variant="outline"
@@ -312,6 +314,22 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone, pair
           </div>
         </DialogContent>
       </Dialog>
+    </>
+  );
+
+  if (controlOnly) {
+    return <div className="w-full space-y-2">{fieldControl}</div>;
+  }
+
+  return (
+    <div className={cn("w-full", pairedLayout ? "space-y-0" : "space-y-2")}>
+      <label className={cn(pairedLayout ? GUARD_PAIRED_FIELD_LABEL_CLASS : "block text-md")}>
+        {t("guard_module.weekoff_dates")}
+      </label>
+      <p className={cn(pairedLayout ? GUARD_PAIRED_FIELD_HINT_CLASS : "text-xs text-muted-foreground")}>
+        {t("guard_module.weekoff_dates_hint")}
+      </p>
+      {fieldControl}
     </div>
   );
 }

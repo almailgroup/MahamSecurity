@@ -18,6 +18,8 @@ type GuardJoinDateFieldProps = {
     maxDate?: Date;
     today?: Date;
     disabled?: boolean;
+    /** Render only the date control (used inside GuardJoinWeekoffRow grid) */
+    controlOnly?: boolean;
 };
 
 export const GuardJoinDateField = ({
@@ -30,13 +32,9 @@ export const GuardJoinDateField = ({
     maxDate,
     today,
     disabled = false,
-}: GuardJoinDateFieldProps) => (
-    <div className="w-full space-y-0">
-        <label htmlFor="joinDate" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
-            {t("guard_module.join_date")}
-            {required && <span className="text-red-600">*</span>}
-        </label>
-        <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>{t("guard_module.join_date_hint")}</p>
+    controlOnly = false,
+}: GuardJoinDateFieldProps) => {
+    const control = (
         <div className={`${GUARD_PAIRED_FIELD_CONTROL_CLASS} [&_input]:h-10 [&_input]:min-h-10`}>
             <AdvanceDatePicker
                 date={date || undefined}
@@ -48,6 +46,21 @@ export const GuardJoinDateField = ({
                 disabled={disabled}
             />
         </div>
-        <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
-    </div>
-);
+    );
+
+    if (controlOnly) {
+        return control;
+    }
+
+    return (
+        <div className="w-full space-y-0">
+            <label htmlFor="joinDate" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
+                {t("guard_module.join_date")}
+                {required && <span className="text-red-600">*</span>}
+            </label>
+            <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>{t("guard_module.join_date_hint")}</p>
+            {control}
+            <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
+        </div>
+    );
+};

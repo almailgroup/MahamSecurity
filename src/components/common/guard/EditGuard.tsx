@@ -38,10 +38,9 @@ import {
     toYearWiseWeekoffPlans,
     type WeekoffDatesApiInput,
 } from "@/lib/weekoffDates";
-import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
-import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
+import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
 import { GuardAddressPairFields } from "@/components/common/guard/GuardAddressPairFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import { buildGuardExtendedApiFields, parseGuardDate, presentAddressLine } from "@/lib/guardFormPayload";
@@ -988,29 +987,20 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                         )}
 
-                                        <div className="flex h-full flex-col">
-                                            <GuardJoinDateField
-                                                t={t}
-                                                required={false}
-                                                date={toCompanyTimezoneDate(values.joinDate) || values.joinDate}
-                                                onDateChange={handleJoinDateChange}
-                                                placeholder={t("date_time_picker.placeholder")}
-                                                minDate={GUARD_JOIN_DATE_MIN}
-                                                maxDate={getGuardJoinDateMax()}
-                                                today={todayInCompanyTz}
-                                                disabled
-                                            />
-                                        </div>
-
-                                        <div className="flex h-full flex-col">
-                                            <WeekoffDatesField
-                                                value={values.weekoffDateKeys}
-                                                onChange={(next) => setFieldValue("weekoffDateKeys", next)}
-                                                t={t}
-                                                attendanceTimezone={companyTimezone}
-                                                pairedLayout
-                                            />
-                                        </div>
+                                        <GuardJoinWeekoffRow
+                                            t={t}
+                                            joinDateRequired={false}
+                                            joinDate={toCompanyTimezoneDate(values.joinDate) || values.joinDate}
+                                            onJoinDateChange={handleJoinDateChange}
+                                            joinDatePlaceholder={t("date_time_picker.placeholder")}
+                                            joinDateMin={GUARD_JOIN_DATE_MIN}
+                                            joinDateMax={getGuardJoinDateMax()}
+                                            joinDateToday={todayInCompanyTz}
+                                            joinDateDisabled
+                                            weekoffDateKeys={values.weekoffDateKeys}
+                                            onWeekoffDateKeysChange={(next) => setFieldValue("weekoffDateKeys", next)}
+                                            attendanceTimezone={companyTimezone}
+                                        />
 
                                         <GuardNationalityField
                                             t={t}
