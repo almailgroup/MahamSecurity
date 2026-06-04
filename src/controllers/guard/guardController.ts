@@ -49,7 +49,7 @@ async function createGuard(req: Request, res: Response) {
     const { _id: addedByUserId } = req.user as UserPayload;
     const companyIdFromUser = await getCompanyId(req);
     // get gaurd number
-    const guardNumber = await generateUniqueNumber(companyIdFromUser.toString());
+    const guardNumber = await generateUniqueNumber();
     const {
       name,
       email,

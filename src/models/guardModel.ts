@@ -41,6 +41,7 @@ const guardModelSchema = new Schema<guardModelDoc>(
             type: String,
             unique: true,
             required: true,
+            trim: true,
         },
     },
     { timestamps: true }
@@ -48,5 +49,6 @@ const guardModelSchema = new Schema<guardModelDoc>(
 
 guardModelSchema.index({ user: 1 });
 guardModelSchema.index({ guardType: 1 });
+guardModelSchema.index({ guardNumber: 1 }, { unique: true });
 
 export const Guard = model<guardModelDoc>(AppStatic.modelConstants.GuardModel, guardModelSchema);
