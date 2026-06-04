@@ -243,6 +243,7 @@
     "edit_guard": "Mitarbeiter bearbeiten",
     "view_guard": "Mitarbeiter ansehen",
     "join_date": "Beitrittsdatum",
+    "join_date_hint": "Öffnen Sie den Kalender und wählen Sie das offizielle Beitrittsdatum des Mitarbeiters.",
     "location": "Standort",
     "profile_image": "Profilbild",
     "guard_name": "Mitarbeitername",

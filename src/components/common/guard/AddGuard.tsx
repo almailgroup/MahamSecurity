@@ -818,11 +818,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         {t("guard_module.join_date")}
                                         <span className="text-red-600">*</span>
                                     </label>
-                                    <p
-                                        className="text-xs text-muted-foreground min-h-[2.5rem] mb-1.5 invisible leading-tight"
-                                        aria-hidden="true"
-                                    >
-                                        {t("guard_module.weekoff_dates_hint")}
+                                    <p className="text-xs text-muted-foreground min-h-[2.5rem] mb-1.5 leading-tight">
+                                        {t("guard_module.join_date_hint")}
                                     </p>
                                     <AdvanceDatePicker
                                         date={values.joinDate || undefined}

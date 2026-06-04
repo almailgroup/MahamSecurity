@@ -253,6 +253,7 @@
     "edit_guard": "Edit Employee",
     "view_guard": "View Employee",
     "join_date": "Join Date",
+    "join_date_hint": "Open the calendar and select the employee's official join date.",
     "weekoff_dates": "Week-off dates",
     "weekoff_dates_hint": "Tap a year, then click days in the calendar. Selected days are listed below.",
     "weekoff_pick_dates": "Select week-off dates",
