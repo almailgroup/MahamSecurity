@@ -265,6 +265,7 @@
     "guard_name": "Employee Name",
     "select_guard_type": "Select Employee Type",
     "select_site": "Select Site",
+    "search_site_here": "Search here",
     "select_gender": "Select Gender",
     "guard_type": "Employee Type",
     "guard_email": "Employee Email",

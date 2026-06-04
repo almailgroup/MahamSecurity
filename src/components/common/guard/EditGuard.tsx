@@ -965,7 +965,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     value={values.defaultSite || ""}
                                                     onChange={(value) => setFieldValue("defaultSite", value)}
                                                     placeholder={t("general_module.no_data_found")}
-                                                    searchPlaceholder={t("site.search_site")}
+                                                    searchPlaceholder={t("guard_module.search_site_here")}
                                                     noResultsText={t("general_module.no_data_found")}
                                                     isLoading={isSiteLoading}
                                                     extraOption={

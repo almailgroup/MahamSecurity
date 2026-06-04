@@ -248,6 +248,7 @@
     "guard_name": "Mitarbeitername",
     "select_guard_type": "Mitarbeitertyp auswählen",
     "select_site": "Standort auswählen",
+    "search_site_here": "Hier suchen",
     "select_gender": "Geschlecht auswählen",
     "guard_type": "Mitarbeitertyp",
     "guard_email": "Wachen-E-Mail",
