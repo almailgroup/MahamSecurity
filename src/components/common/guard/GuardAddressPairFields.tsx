@@ -84,7 +84,7 @@ export const GuardAddressPairFields = ({
                         onCheckedChange={(value) => handleSameAsCurrentChange(value === true)}
                     />
                     <label htmlFor="permanentSameAsCurrent" className="text-sm cursor-pointer select-none">
-                        {t("guard_module.same_as_current_address")}
+                        {t("guard_module.same_as_present_address")}
                     </label>
                 </div>
                 <ErrorMessage name="address" component="p" className="text-red-600 text-sm mt-1" />

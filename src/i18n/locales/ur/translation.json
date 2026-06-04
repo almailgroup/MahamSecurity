@@ -442,7 +442,7 @@
     "present_address_max": "موجودہ پتہ زیادہ سے زیادہ 255 حروف کا ہوسکتا ہے",
     "permanent_address": "مستقل پتہ",
     "same_as_permanent_address": "مستقل پتے کے مطابق",
-    "same_as_current_address": "موجودہ پتے کے مطابق",
+    "same_as_present_address": "موجودہ پتے کے مطابق",
     "qualification": "قابلیت",
     "enter_qualification": "قابلیت درج کریں",
     "qualification_min": "قابلیت کم از کم 2 حروف ہونی چاہیے",
