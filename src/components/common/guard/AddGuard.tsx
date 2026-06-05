@@ -31,7 +31,12 @@ import PhoneInput from "@/components/ui/phone-input";
 import { addGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { buildWeekoffPayload } from "@/lib/weekoffDates";
-import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
+import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
+import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
+import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
+import { GuardAddressPairFields } from "@/components/common/guard/GuardAddressPairFields";
+import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
+import { buildGuardExtendedApiFields, emptyGuardExtendedFormValues } from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
@@ -42,6 +47,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { sitesList } from "@/actions/siteAction";
+import { UserType } from "@/actions/clientCommon";
 
 export interface FileDetail {
     name: string;
@@ -94,6 +101,25 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const addGuardSchema = addGuardValidationSchema(t);
+    const userType = Number(adminData?.userType);
+    const showSiteSelect = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+
+    const { data: siteOptions = [], isLoading: isSiteLoading } = useQuery(
+        useMemo(() => ["sitesForAddGuard", userType], [userType]),
+        async () => {
+            const response = await sitesList({ page: 1, limit: 500, isPermission: true });
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return (response.data as { _id: string; name: string; isActive?: number }[]) ?? [];
+        },
+        {
+            enabled: showSiteSelect,
+            refetchOnWindowFocus: false,
+            staleTime: 60_000,
+        }
+    );
 
     // country list
     const { data: countriesData, isFetching: countryFetching } = useQuery(
@@ -141,7 +167,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
     const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
 
-    const formik = useFormik<AddGuardPayload & { weekoffDateKeys: string[] }>({
+    const formik = useFormik<AddGuardPayload & { weekoffDateKeys: string[]; presentAddressFull: string }>({
         enableReinitialize: true,
 
         initialValues: {
@@ -173,6 +199,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             stateId: "",
             cityId: "",
             weekoffDateKeys: [],
+            defaultSite: "",
+            ...emptyGuardExtendedFormValues,
         },
 
         validateOnBlur: false,
@@ -206,7 +234,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { weekoffDateKeys, ...rest } = values;
+                const { weekoffDateKeys, presentAddressFull, ...rest } = values;
                 const weekoffDates = buildWeekoffPayload(
                     weekoffDateKeys,
                     undefined,
@@ -225,6 +253,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const payload: AddGuardPayload = {
                     ...rest,
+                    ...buildGuardExtendedApiFields(values),
+                    defaultSite: values.defaultSite?.trim() ? values.defaultSite.trim() : null,
                     joinDate:
                         values.joinDate instanceof Date
                             ? formatDateAsYmd(values.joinDate)
@@ -753,70 +783,48 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="guardType" component="span" className="text-red-600 text-sm" />
                                 </div>
 
-                                <div>
-                                    {/* <InputIcon
-                                        name="joinDate"
-                                        type="date"
-                                        value={formatDateForInput(values.joinDate)} // format Date -> "YYYY-MM-DD"
-                                        onChange={(e) => {
-                                            const dateValue = e.target.value ? new Date(e.target.value) : null;
-                                            setFieldValue("joinDate", dateValue); // save as Date object
-                                        }}
-                                        onBlur={() => setFieldTouched("joinDate", true)}
-                                        min={todayDate}
-                                        prefixIcon={<Calendar className="text-primary" />}
-                                        labelText="Join Date"
-                                        placeholder="Enter the date"
-                                        className="w-full"
-                                    /> */}
-                                    <label htmlFor="package" className="block text-md mb-1.5">
-                                        {t("guard_module.join_date")}
-                                        <span className="text-red-600">*</span>
-                                    </label>
-                                    <AdvanceDatePicker
-                                        date={values.joinDate || undefined}
-                                        onDateChange={handleJoinDateChange}
-                                        placeholder={t("date_time_picker.placeholder")}
-                                        // disabled={shouldDisableFields}
-                                        minDate={GUARD_JOIN_DATE_MIN}
-                                        maxDate={getGuardJoinDateMax()}
-                                        today={todayInCompanyTz}
-                                    />
-
-                                    <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
-                                </div>
-
-                                <div className="col-span-2">
-                                    <WeekoffDatesField
-                                        value={values.weekoffDateKeys}
-                                        onChange={(next) => setFieldValue("weekoffDateKeys", next)}
-                                        t={t}
-                                        attendanceTimezone={adminData?.attendanceTimezone}
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-md mb-2">
-                                        {t("guard_module.address")}
-                                        <span className="text-red-600">*</span>
-                                    </label>
-                                    <div className="relative">
-                                        <Input
-                                            id="address"
-                                            type="text"
-                                            placeholder={t("guard_module.enterAddress")}
-                                            {...getFieldProps("address")}
-                                        // disabled={locationFiledDisable}
+                                {showSiteSelect && (
+                                    <div>
+                                        <label htmlFor="defaultSite" className="block text-md mb-1.5">
+                                            {t("guard_module.select_site")}
+                                        </label>
+                                        <GuardSiteSearchSelect
+                                            sites={siteOptions
+                                                .filter((site) => site.isActive !== 0)
+                                                .map((site) => ({ _id: site._id, name: site.name }))}
+                                            value={values.defaultSite || ""}
+                                            onChange={(value) => setFieldValue("defaultSite", value)}
+                                            placeholder={t("general_module.no_data_found")}
+                                            searchPlaceholder={t("guard_module.search_site_here")}
+                                            noResultsText={t("general_module.no_data_found")}
+                                            isLoading={isSiteLoading}
                                         />
-                                        {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
-                                            <LocateFixed
-                                                className="w-6 h-6 text-primary cursor-pointer"
-                                                onClick={handleFindLocation}
-                                            />
-                                        </span> */}
+                                        <ErrorMessage
+                                            name="defaultSite"
+                                            component="span"
+                                            className="text-red-600 text-sm"
+                                        />
                                     </div>
-                                    <ErrorMessage name="address" component="p" className="text-red-600 text-sm mt-1" />
-                                </div>
+                                )}
+
+                                <GuardJoinWeekoffRow
+                                    t={t}
+                                    joinDate={values.joinDate}
+                                    onJoinDateChange={handleJoinDateChange}
+                                    joinDatePlaceholder={t("date_time_picker.placeholder")}
+                                    joinDateMin={GUARD_JOIN_DATE_MIN}
+                                    joinDateMax={getGuardJoinDateMax()}
+                                    joinDateToday={todayInCompanyTz}
+                                    weekoffDateKeys={values.weekoffDateKeys}
+                                    onWeekoffDateKeysChange={(next) => setFieldValue("weekoffDateKeys", next)}
+                                    attendanceTimezone={adminData?.attendanceTimezone}
+                                />
+
+                                <GuardNationalityField
+                                    t={t}
+                                    value={values.nationality}
+                                    onChange={(value) => setFieldValue("nationality", value)}
+                                />
 
                                 {/* Country */}
                                 <div>
@@ -949,12 +957,31 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="cityId" component="p" className="text-red-600 text-sm mt-1" />
                                 </div>
 
-                                {/* Zipcode */}
-                                {/* <div>
-                                    <label htmlFor="zipcode" className="block text-sm mb-1.5">{t("guard_module.zipcode")}</label>
-                                    <Input id="zipcode" type="text" placeholder={t("guard_module.enter_zipcode")} {...getFieldProps("zipcode")} />
-                                    <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-500 text-md" />
-                                </div> */}
+                                <GuardAddressPairFields
+                                    t={t}
+                                    getFieldProps={getFieldProps}
+                                    setFieldValue={setFieldValue}
+                                    address={values.address}
+                                    presentAddressFull={values.presentAddressFull}
+                                />
+
+                                <GuardExtendedFormFields
+                                    t={t}
+                                    values={{
+                                        civilId: values.civilId,
+                                        civilIdExpiryDate: values.civilIdExpiryDate,
+                                        passportNumber: values.passportNumber,
+                                        passportExpiryDate: values.passportExpiryDate,
+                                        drivingLicence: values.drivingLicence,
+                                        drivingLicenceExpiryDate: values.drivingLicenceExpiryDate,
+                                        qualification: values.qualification,
+                                        experience: values.experience,
+                                    }}
+                                    setFieldValue={setFieldValue}
+                                    setFieldError={setFieldError}
+                                    getFieldProps={getFieldProps}
+                                    today={todayInCompanyTz}
+                                />
 
                                 {/* Notes */}
                                 <div>
