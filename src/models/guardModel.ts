@@ -30,6 +30,7 @@ export interface guardModelDoc {
     };
     qualification?: string;
     experience?: number;
+    selfieReminderInterval?: number;
 }
 
 const guardModelSchema = new Schema<guardModelDoc>(
@@ -96,6 +97,10 @@ const guardModelSchema = new Schema<guardModelDoc>(
         },
         qualification: { type: String },
         experience: { type: Number },
+        selfieReminderInterval: {
+            type: Number,
+            default: null,
+        },
     },
     { timestamps: true }
 );
