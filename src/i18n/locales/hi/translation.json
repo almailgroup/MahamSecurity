@@ -1597,7 +1597,27 @@
   "common_setting": {
     "common_setting": "सामान्य सेटिंग",
     "attendance_days": "उपस्थिति दिवस",
-    "enter_days": "दिन दर्ज करें"
+    "enter_days": "दिन दर्ज करें",
+    "notification_interval": "अधिसूचना अंतराल (मिनट)",
+    "enter_notification_interval": "अंतराल दर्ज करें",
+    "notificationInterval_required": "अधिसूचना अंतराल आवश्यक है",
+    "notificationInterval_min": "अंतराल कम से कम 30 मिनट होना चाहिए",
+    "apply_notification_interval": "अधिसूचना अंतराल लागू करें:",
+    "all_employees": "सभी कर्मचारी",
+    "all_employees_desc": "सभी मौजूदा कर्मचारियों के लिए अधिसूचना अंतराल अपडेट करें और भविष्य के कर्मचारियों के लिए नए मान का उपयोग करें।",
+    "new_employees": "केवल नए कर्मचारी",
+    "new_employees_desc": "मौजूदा कर्मचारियों के लिए वर्तमान अंतराल रखें और भविष्य में बनाए गए कर्मचारियों के लिए केवल नए मान का उपयोग करें।",
+    "late_checkin_time": "देर से चेक-इन का समय (मिनट)",
+    "enter_late_checkin_time": "देर से चेक-इन का समय दर्ज करें",
+    "late_checkin_note": "शिफ्ट शुरू होने के बाद देर से चिह्नित होने से पहले अनुमत समय।",
+    "early_checkout_time": "जल्दी चेक-आउट का समय (मिनट)",
+    "enter_early_checkout_time": "जल्दी चेक-आउट का समय दर्ज करें",
+    "early_checkout_note": "जुर्माने के बिना चेक आउट करने के लिए शिफ्ट समाप्त होने से पहले अनुमत समय।",
+    "lateCheckInTime_required": "देर से चेक-इन का समय आवश्यक है",
+    "earlyCheckOutTime_required": "जल्दी चेक-आउट का समय आवश्यक है",
+    "time_min": "समय कम से कम 5 मिनट होना चाहिए",
+    "time_max": "समय 120 मिनट से अधिक नहीं होना चाहिए",
+    "notificationInterval_max": "अंतराल 1440 मिनट से अधिक नहीं होना चाहिए"
   },
   "error": {
     "select_only_svg_file": "कृपया केवल svg फ़ाइल चुनें"
