@@ -101,6 +101,7 @@ const guardModelSchema = new Schema<guardModelDoc>(
         experience: { type: Number },
         selfieReminderInterval: {
             type: Number,
+        },
         defaultSite: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
