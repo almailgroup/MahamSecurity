@@ -98,26 +98,22 @@ export const GuardExtendedFormFields = ({
             </div>
 
             <div>
-                <label htmlFor="experience" className={labelClass}>
-                    {t("guard_module.experience")}
+                <label htmlFor="qualification" className={labelClass}>
+                    {t("guard_module.qualification")}
                 </label>
                 <Input
-                    id="experience"
+                    id="qualification"
                     type="text"
-                    inputMode="decimal"
-                    placeholder={t("guard_module.enter_experience")}
-                    value={values.experience === 0 || values.experience ? String(values.experience) : ""}
+                    placeholder={t("guard_module.enter_qualification")}
+                    value={values.qualification || ""}
                     onChange={(e) => {
-                        const next = e.target.value;
-                        if (next === "" || /^\d+(\.\d{0,2})?$/.test(next)) {
-                            setFieldValue("experience", next);
-                            touchField("experience");
-                        }
+                        setFieldValue("qualification", e.target.value);
+                        touchField("qualification");
                     }}
-                    onBlur={getFieldProps("experience").onBlur as React.FocusEventHandler<HTMLInputElement>}
-                    name={getFieldProps("experience").name as string}
+                    onBlur={getFieldProps("qualification").onBlur as React.FocusEventHandler<HTMLInputElement>}
+                    name={getFieldProps("qualification").name as string}
                 />
-                <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
+                <ErrorMessage name="qualification" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -153,6 +149,29 @@ export const GuardExtendedFormFields = ({
                 </div>
             </div>
 
+            <div>
+                <label htmlFor="experience" className={labelClass}>
+                    {t("guard_module.experience")}
+                </label>
+                <Input
+                    id="experience"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder={t("guard_module.enter_experience")}
+                    value={values.experience === 0 || values.experience ? String(values.experience) : ""}
+                    onChange={(e) => {
+                        const next = e.target.value;
+                        if (next === "" || /^\d+(\.\d{0,2})?$/.test(next)) {
+                            setFieldValue("experience", next);
+                            touchField("experience");
+                        }
+                    }}
+                    onBlur={getFieldProps("experience").onBlur as React.FocusEventHandler<HTMLInputElement>}
+                    name={getFieldProps("experience").name as string}
+                />
+                <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
+            </div>
+
             <div className="grid gap-4 md:grid-cols-2">
                 <div>
                     <label htmlFor="passportNumber" className={labelClass}>
@@ -182,25 +201,6 @@ export const GuardExtendedFormFields = ({
                     />
                     <ErrorMessage name="passportExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
                 </div>
-            </div>
-
-            <div>
-                <label htmlFor="qualification" className={labelClass}>
-                    {t("guard_module.qualification")}
-                </label>
-                <Input
-                    id="qualification"
-                    type="text"
-                    placeholder={t("guard_module.enter_qualification")}
-                    value={values.qualification || ""}
-                    onChange={(e) => {
-                        setFieldValue("qualification", e.target.value);
-                        touchField("qualification");
-                    }}
-                    onBlur={getFieldProps("qualification").onBlur as React.FocusEventHandler<HTMLInputElement>}
-                    name={getFieldProps("qualification").name as string}
-                />
-                <ErrorMessage name="qualification" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
         </>
     );
