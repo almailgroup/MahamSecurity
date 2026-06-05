@@ -31,6 +31,8 @@ export interface guardModelDoc {
     qualification?: string;
     experience?: number;
     selfieReminderInterval?: number;
+    /** Optional default/home site assignment at time of guard creation */
+    defaultSite?: mongoose.ObjectId;
 }
 
 const guardModelSchema = new Schema<guardModelDoc>(
@@ -99,6 +101,9 @@ const guardModelSchema = new Schema<guardModelDoc>(
         experience: { type: Number },
         selfieReminderInterval: {
             type: Number,
+        defaultSite: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
             default: null,
         },
     },
@@ -107,5 +112,6 @@ const guardModelSchema = new Schema<guardModelDoc>(
 
 guardModelSchema.index({ user: 1 });
 guardModelSchema.index({ guardType: 1 });
+guardModelSchema.index({ defaultSite: 1 });
 
 export const Guard = model<guardModelDoc>(AppStatic.modelConstants.GuardModel, guardModelSchema);
