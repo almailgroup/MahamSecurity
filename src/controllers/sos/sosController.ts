@@ -34,7 +34,7 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
     tomorrow.setDate(tomorrow.getDate() + 1);
 
     // Find all recipients in parallel
-    const [guards, sites, supervisors] = await Promise.all([
+    const [guards, sites, supervisors, admins, subAdmins] = await Promise.all([
       // Find checked-in guards
       User.aggregate([
         {
@@ -91,8 +91,18 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
         userType: UserType.SUPERVISOR,
         isDeleted: 0,
       }).select("_id name email userType"),
+      // Find admins
+      User.find({
+        userType: UserType.ADMIN,
+        isDeleted: 0,
+      }).select("_id name email userType"),
+      // Find sub admins
+      User.find({
+        userType: UserType.SUB_ADMIN,
+        isDeleted: 0,
+      }).select("_id name email userType"),
     ]);
-    const allRecipients = [...guards, ...sites, ...supervisors];
+    const allRecipients = [...guards, ...sites, ...supervisors, ...admins, ...subAdmins];
     const recipientUsers =
       allRecipients
         ?.filter((recipient) => recipient?._id.toString() !== senderId.toString())
@@ -438,7 +448,10 @@ export const addSosResponse = async (req: Request, res: Response) => {
     }
 
     const targetUsers = await User.find({
-      companyId: sosEntry.companyId,
+      $or: [
+        { companyId: sosEntry.companyId },
+        { userType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] } }
+      ],
       isDeleted: 0,
     }).select("_id");
     const targetUserIds = targetUsers.map(u => u._id.toString());

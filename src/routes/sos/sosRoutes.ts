@@ -20,8 +20,11 @@ const sosRoutesArray: RouteProps[] = [
         path: "/history",
         handler: sosController.sosHistoryList,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["sos_list"] })
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["sos_list"],
+                [UserType.SUB_ADMIN]: ["admin_sos_list"]
+            })
         ],
     },
     {
@@ -29,15 +32,18 @@ const sosRoutesArray: RouteProps[] = [
         path: "/response",
         handler: sosController.addSosResponse,
         validation: validation("sosResponseValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD])],
     },
     {
         method: "get",
         path: "/details/:id",
         handler: sosController.getSosDetails,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["sos_list"] })
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["sos_list"],
+                [UserType.SUB_ADMIN]: ["admin_sos_list"]
+            })
         ],
     },
 ];
