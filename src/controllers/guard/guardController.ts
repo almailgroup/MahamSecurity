@@ -83,7 +83,6 @@ async function createGuard(req: Request, res: Response) {
       passportExpiryDate,
       drivingLicence,
       drivingLicenceExpiryDate,
-      presentAddress,
       qualification,
       experience,
       defaultSite,
@@ -132,6 +131,8 @@ async function createGuard(req: Request, res: Response) {
         ? await uploadHelper.createDocuments(guardDocument, user._id, UserDocumentType.ADD_GURD)
         : [];
 
+    const resolvedPresentAddress = resolvePresentAddress(req.body);
+
     // Guard creation payload
     const guardPayload = {
       user: user._id,
@@ -153,7 +154,7 @@ async function createGuard(req: Request, res: Response) {
       passportExpiryDate: passportExpiryDate || undefined,
       drivingLicence: drivingLicence || undefined,
       drivingLicenceExpiryDate: drivingLicenceExpiryDate || undefined,
-      presentAddress: presentAddress || undefined,
+      presentAddress: resolvedPresentAddress ?? undefined,
       qualification: qualification || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
       defaultSite: defaultSite || null,
@@ -719,7 +720,6 @@ async function updateGuard(req: Request, res: Response) {
       passportExpiryDate,
       drivingLicence,
       drivingLicenceExpiryDate,
-      presentAddress,
       qualification,
       experience,
       defaultSite,
@@ -795,6 +795,8 @@ async function updateGuard(req: Request, res: Response) {
     }
     // If profileImage is undefined, it won't be updated, preserving the existing value
 
+    const resolvedPresentAddress = resolvePresentAddress(req.body);
+
     // Separate data for Guard model
     const guardUpdateData = Object.fromEntries(
       Object.entries({
@@ -812,10 +814,13 @@ async function updateGuard(req: Request, res: Response) {
         passportExpiryDate,
         drivingLicence,
         drivingLicenceExpiryDate,
-        presentAddress,
         qualification,
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     ) as Record<string, unknown>;
+
+    if (resolvedPresentAddress !== undefined) {
+      guardUpdateData.presentAddress = resolvedPresentAddress;
+    }
 
     if (experience !== undefined && experience !== null && experience !== "") {
       guardUpdateData.experience = Number(experience);
@@ -1040,6 +1045,74 @@ async function updateGaurdStatus(req: Request, res: Response) {
       error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
+}
+
+type GuardPresentAddressPayload = {
+  fullAddress?: string;
+  country?: string;
+  state?: string;
+  city?: string;
+  street?: string;
+  zipCode?: string;
+};
+
+function normalizePresentAddressFields(
+  addr: Record<string, unknown>
+): GuardPresentAddressPayload {
+  const fields: GuardPresentAddressPayload = {};
+
+  const assignString = (key: keyof GuardPresentAddressPayload, value: unknown) => {
+    if (value === undefined || value === null) return;
+    const trimmed = String(value).trim();
+    if (trimmed) fields[key] = trimmed;
+  };
+
+  assignString("fullAddress", addr.fullAddress);
+  assignString("country", addr.country);
+  assignString("state", addr.state);
+  assignString("city", addr.city);
+  assignString("street", addr.street);
+  assignString("zipCode", addr.zipCode ?? addr.zipcode);
+
+  return fields;
+}
+
+function resolvePresentAddress(
+  body: Record<string, unknown>
+): GuardPresentAddressPayload | null | undefined {
+  const hasPresentAddressFull = Object.prototype.hasOwnProperty.call(body, "presentAddressFull");
+  const hasPresentAddress = Object.prototype.hasOwnProperty.call(body, "presentAddress");
+
+  if (!hasPresentAddressFull && !hasPresentAddress) {
+    return undefined;
+  }
+
+  const nested = body.presentAddress;
+  if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+    const normalized = normalizePresentAddressFields(nested as Record<string, unknown>);
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
+    }
+    if (hasPresentAddress) {
+      return null;
+    }
+  }
+
+  if (typeof body.presentAddress === "string") {
+    const trimmed = body.presentAddress.trim();
+    return trimmed ? { fullAddress: trimmed } : null;
+  }
+
+  if (hasPresentAddressFull) {
+    const trimmed = String(body.presentAddressFull ?? "").trim();
+    return trimmed ? { fullAddress: trimmed } : null;
+  }
+
+  if (hasPresentAddress) {
+    return null;
+  }
+
+  return undefined;
 }
 
 function extractAddressFields(body: any) {

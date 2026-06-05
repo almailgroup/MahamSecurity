@@ -394,9 +394,12 @@ const guardValidator = (req: Request) =>
         city: z.string().max(100).optional(),
         street: z.string().max(255).optional(),
         zipCode: z.string().max(20).optional(),
+        zipcode: z.string().max(20).optional(),
       })
       .optional()
       .nullable(),
+
+    presentAddressFull: z.string().max(255).optional().nullable(),
 
     qualification: z
       .string()
@@ -664,9 +667,12 @@ const guardupdateValidator = (req: Request) =>
           city: z.string().max(100).optional(),
           street: z.string().max(255).optional(),
           zipCode: z.string().max(20).optional(),
+          zipcode: z.string().max(20).optional(),
         })
         .optional()
         .nullable(),
+
+      presentAddressFull: z.string().max(255).optional().nullable(),
 
       qualification: z
         .string()
