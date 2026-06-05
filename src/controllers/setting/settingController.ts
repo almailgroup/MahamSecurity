@@ -2,13 +2,16 @@ import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
+import { ApplyToOption, UserType } from "../../utils/enum";
 import { CompnaySetting } from "../../models/SettingModel";
+import { User } from "../../models/userModel";
+import { Guard } from "../../models/guardModel";
 import mongoose from "mongoose";
 
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
-        const { type, days } = req.body;
+        const { type, days, selfieReminderInterval, applyTo, lateCheckInTime, earlyCheckOutTime } = req.body;
 
         const result = await CompnaySetting.updateOne(
             { companyId, type, isDeleted: 0 },
@@ -17,12 +20,25 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                     companyId,
                     type,
                     days,
+                    selfieReminderInterval,
+                    lateCheckInTime,
+                    earlyCheckOutTime,
                     isDeleted: 0,
                     updatedAt: new Date(),
                 },
             },
             { upsert: true }
         );
+
+        // Update employee records if applyTo is 'ALL'
+        if (applyTo === ApplyToOption.ALL && selfieReminderInterval !== undefined) {
+            const users = await User.find({ companyId: new mongoose.Types.ObjectId(companyId), isDeleted: 0, userType: UserType.GUARD }).select('_id');
+            const userIds = users.map((u) => u._id);
+            await Guard.updateMany(
+                { user: { $in: userIds } },
+                { $set: { selfieReminderInterval } }
+            );
+        }
 
         const message =
             result.upsertedCount > 0 ? "setting.created_successfully" : "setting.updated_successfully";
@@ -66,6 +82,9 @@ export const getSetting = async (req: Request, res: Response) => {
                 $project: {
                     type: 1,
                     days: 1,
+                    selfieReminderInterval: 1,
+                    lateCheckInTime: 1,
+                    earlyCheckOutTime: 1,
                     isDeleted: 1,
                     createdAt: 1,
                     updatedAt: 1,

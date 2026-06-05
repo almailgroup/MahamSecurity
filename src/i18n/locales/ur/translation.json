@@ -63,7 +63,7 @@
     "subadmin_cannot_reset_guard_site_password": "ذیلی منتظمین سائٹ یا ملازم صارفین کے لیے پاس ورڈ ری سیٹ نہیں کر سکتے۔",
     "2fa_not_enabled": "ٹو-فیکٹر تصدیق فعال نہیں ہے۔",
     "otp_required": "پاس ورڈ ری سیٹ کے لیے OTP درکار ہے۔"
-  },
+    },
   "user": {
     "created_successfully": "صارف کامیابی کے ساتھ بنایا گیا۔",
     "invalid_user_id": "غلط یوزر آئی ڈی۔",
@@ -1142,6 +1142,10 @@
   "setting": {
     "days_min": "دن کم از کم 0 ہونا چاہیے۔",
     "days_max": "دن 27 سے زیادہ نہیں ہو سکتا",
+    "time_min": "وقت کم از کم 5 منٹ ہونا چاہیے۔",
+    "time_max": "وقت 120 منٹ سے زیادہ نہیں ہونا چاہیے۔",
+    "selfieReminderInterval_min": "وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
+    "selfieReminderInterval_max": "وقفہ 1440 منٹ سے زیادہ نہیں ہونا چاہیے۔",
     "created_successfully": "ترتیب کامیابی کے ساتھ بنائی گئی۔",
     "updated_successfully": "ترتیب کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
     "not_found": "ترتیب نہیں ملی۔",

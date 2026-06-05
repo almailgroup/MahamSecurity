@@ -1143,6 +1143,10 @@
   "setting": {
     "days_min": "Day must be at least 0",
     "days_max": "Day cannot exceed 27",
+    "time_min": "Time must be at least 5 minutes.",
+    "time_max": "Time must not exceed 120 minutes.",
+    "selfieReminderInterval_min": "Interval must be at least 30 minutes.",
+    "selfieReminderInterval_max": "Interval must not exceed 1440 minutes.",
     "created_successfully": "Setting created successfully.",
     "updated_successfully": "Setting updated successfully.",
     "not_found": "Setting not found.",
