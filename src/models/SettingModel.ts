@@ -6,6 +6,9 @@ export interface Setting extends Document {
     type: number;
     days: number;
     isDeleted: number;
+    selfieReminderInterval: number;
+    lateCheckInTime: number;
+    earlyCheckOutTime: number;
 }
 
 const SettingSchema: Schema = new Schema(
@@ -21,6 +24,18 @@ const SettingSchema: Schema = new Schema(
         },
         days: {
             type: Number,
+        },
+        selfieReminderInterval: {
+            type: Number,
+            default: 240,
+        },
+        lateCheckInTime: {
+            type: Number,
+            default: 15,
+        },
+        earlyCheckOutTime: {
+            type: Number,
+            default: 15,
         },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },

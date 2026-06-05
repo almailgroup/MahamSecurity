@@ -149,3 +149,8 @@ export enum CmsType {
 export enum SettingType {
   ADTTENDANCEDAY = 1,
 }
+
+export enum ApplyToOption {
+  NEW = 0,
+  ALL = 1,
+}
