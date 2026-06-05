@@ -7,6 +7,27 @@ export type GuardPresentAddress = {
     zipCode?: string;
 };
 
+/** Form-only keys that must not be sent as top-level API fields */
+export const PRESENT_ADDRESS_FORM_FIELD_KEYS = [
+    "presentAddressFull",
+    "presentAddressCountryId",
+    "presentAddressStateId",
+    "presentAddressCityId",
+    "presentAddressCountry",
+    "presentAddressState",
+    "presentAddressCity",
+    "presentAddressStreet",
+    "presentAddressZipCode",
+] as const;
+
+export const omitPresentAddressFormFields = <T extends Record<string, unknown>>(values: T) => {
+    const next = { ...values };
+    for (const key of PRESENT_ADDRESS_FORM_FIELD_KEYS) {
+        delete next[key];
+    }
+    return next;
+};
+
 export const presentAddressLine = (addr?: GuardPresentAddress | null): string => addr?.fullAddress?.trim() || "";
 
 export const buildPresentAddress = (
@@ -70,6 +91,26 @@ export type GuardExtendedFormValues = {
     selfieReminderInterval?: number | string;
 };
 
+export const buildGuardPresentAddressPayload = (
+    values: Pick<
+        GuardExtendedFormValues,
+        | "presentAddressFull"
+        | "presentAddressCountry"
+        | "presentAddressState"
+        | "presentAddressCity"
+        | "presentAddressStreet"
+        | "presentAddressZipCode"
+    >
+): GuardPresentAddress | null =>
+    buildPresentAddress(
+        values.presentAddressFull || "",
+        values.presentAddressCountry,
+        values.presentAddressState,
+        values.presentAddressCity,
+        values.presentAddressStreet,
+        values.presentAddressZipCode
+    ) ?? null;
+
 export const buildGuardExtendedApiFields = (values: GuardExtendedFormValues) => ({
     nationality: values.nationality?.trim(),
     civilId: values.civilId?.trim() || undefined,
@@ -78,14 +119,7 @@ export const buildGuardExtendedApiFields = (values: GuardExtendedFormValues) => 
     passportExpiryDate: formatOptionalGuardDate(values.passportExpiryDate ?? null),
     drivingLicence: values.drivingLicence?.trim() || undefined,
     drivingLicenceExpiryDate: formatOptionalGuardDate(values.drivingLicenceExpiryDate ?? null),
-    presentAddress: buildPresentAddress(
-        values.presentAddressFull || "",
-        values.presentAddressCountry,
-        values.presentAddressState,
-        values.presentAddressCity,
-        values.presentAddressStreet,
-        values.presentAddressZipCode
-    ),
+    presentAddress: buildGuardPresentAddressPayload(values),
     qualification:
         values.qualification === undefined || values.qualification === null
             ? undefined

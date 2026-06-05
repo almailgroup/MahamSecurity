@@ -372,19 +372,19 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             <FormField
                                                                 icon={Globe}
                                                                 label={t("guard_module.country")}
-                                                                value={guardData?.country?.name}
+                                                                value={guardData?.guard?.presentAddress?.country}
                                                             />
 
                                                             <FormField
                                                                 icon={MapPin}
                                                                 label={t("guard_module.state")}
-                                                                value={guardData?.state?.name}
+                                                                value={guardData?.guard?.presentAddress?.state}
                                                             />
 
                                                             <FormField
                                                                 icon={MapPin}
                                                                 label={t("guard_module.city")}
-                                                                value={guardData?.city?.name}
+                                                                value={guardData?.guard?.presentAddress?.city}
                                                             />
                                                         </div>
                                                     </div>

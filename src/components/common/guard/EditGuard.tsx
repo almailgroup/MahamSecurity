@@ -43,7 +43,13 @@ import { GuardNationalityField } from "@/components/common/guard/GuardNationalit
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
 import { GuardAddressPairFields } from "@/components/common/guard/GuardAddressPairFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
-import { buildGuardExtendedApiFields, parseGuardDate, presentAddressLine } from "@/lib/guardFormPayload";
+import {
+    buildGuardExtendedApiFields,
+    buildGuardPresentAddressPayload,
+    omitPresentAddressFormFields,
+    parseGuardDate,
+    presentAddressLine,
+} from "@/lib/guardFormPayload";
 import { handleGuardFormFieldInteraction, markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
@@ -387,7 +393,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { guard, weekoffDateKeys, presentAddressFull, ...restValues } = values;
+                const { guard, weekoffDateKeys, ...restValues } = omitPresentAddressFormFields(values);
 
                 const countryName = getCountryName(values.countryId);
                 const stateName = getStateName(values.stateId);
@@ -420,6 +426,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 const payload: UpdateGuardPayload = {
                     ...restValues,
                     ...buildGuardExtendedApiFields(values),
+                    presentAddress: buildGuardPresentAddressPayload(values),
                     nationality: values.nationality || "",
                     civilId: values.civilId || null,
                     passportNumber: values.passportNumber || "",

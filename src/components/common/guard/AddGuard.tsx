@@ -36,7 +36,13 @@ import { GuardNationalityField } from "@/components/common/guard/GuardNationalit
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
 import { GuardAddressPairFields } from "@/components/common/guard/GuardAddressPairFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
-import { buildGuardExtendedApiFields, emptyGuardExtendedFormValues, parseGuardDate } from "@/lib/guardFormPayload";
+import {
+    buildGuardExtendedApiFields,
+    buildGuardPresentAddressPayload,
+    emptyGuardExtendedFormValues,
+    omitPresentAddressFormFields,
+    parseGuardDate,
+} from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
@@ -286,17 +292,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const {
-                    weekoffDateKeys,
-                    presentAddressFull,
-                    presentAddressCountryId,
-                    presentAddressStateId,
-                    presentAddressCityId,
-                    presentAddressCountry,
-                    presentAddressState,
-                    presentAddressCity,
-                    ...rest
-                } = values;
+                const { weekoffDateKeys, ...rest } = omitPresentAddressFormFields(values);
                 const weekoffDates = buildWeekoffPayload(
                     weekoffDateKeys,
                     undefined,
@@ -316,6 +312,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 const payload: AddGuardPayload = {
                     ...rest,
                     ...buildGuardExtendedApiFields(values),
+                    presentAddress: buildGuardPresentAddressPayload(values),
                     nationality: values.nationality || "",
                     civilId: values.civilId || null,
                     passportNumber: values.passportNumber || "",

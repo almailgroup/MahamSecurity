@@ -60,40 +60,42 @@ export const GuardExtendedFormFields = ({
 
     return (
         <>
-            <div>
-                <label htmlFor="civilId" className={labelClass}>
-                    {t("guard_module.civil_id")}
-                </label>
-                <Input
-                    id="civilId"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={12}
-                    placeholder={t("guard_module.enter_civil_id")}
-                    value={values.civilId || ""}
-                    onChange={(e) => {
-                        const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 12);
-                        setFieldValue("civilId", digitsOnly);
-                        touchField("civilId");
-                    }}
-                    onBlur={getFieldProps("civilId").onBlur as React.FocusEventHandler<HTMLInputElement>}
-                    name={getFieldProps("civilId").name as string}
-                />
-                <ErrorMessage name="civilId" component="span" className="pt-1 text-red-500 text-sm" />
-            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                    <label htmlFor="civilId" className={labelClass}>
+                        {t("guard_module.civil_id")}
+                    </label>
+                    <Input
+                        id="civilId"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={12}
+                        placeholder={t("guard_module.enter_civil_id")}
+                        value={values.civilId || ""}
+                        onChange={(e) => {
+                            const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 12);
+                            setFieldValue("civilId", digitsOnly);
+                            touchField("civilId");
+                        }}
+                        onBlur={getFieldProps("civilId").onBlur as React.FocusEventHandler<HTMLInputElement>}
+                        name={getFieldProps("civilId").name as string}
+                    />
+                    <ErrorMessage name="civilId" component="span" className="pt-1 text-red-500 text-sm" />
+                </div>
 
-            <div>
-                <label htmlFor="civilIdExpiryDate" className={labelClass}>
-                    {t("guard_module.civil_id_expiry")}
-                </label>
-                <AdvanceDatePicker
-                    date={parseDate(values.civilIdExpiryDate)}
-                    onDateChange={handleExpiryChange("civilIdExpiryDate")}
-                    placeholder={t("date_time_picker.placeholder")}
-                    minDate={minExpiryDate}
-                    today={today}
-                />
-                <ErrorMessage name="civilIdExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
+                <div>
+                    <label htmlFor="civilIdExpiryDate" className={labelClass}>
+                        {t("guard_module.civil_id_expiry")}
+                    </label>
+                    <AdvanceDatePicker
+                        date={parseDate(values.civilIdExpiryDate)}
+                        onDateChange={handleExpiryChange("civilIdExpiryDate")}
+                        placeholder={t("date_time_picker.placeholder")}
+                        minDate={minExpiryDate}
+                        today={today}
+                    />
+                    <ErrorMessage name="civilIdExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
+                </div>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -127,35 +129,37 @@ export const GuardExtendedFormFields = ({
                 </div>
             </div>
 
-            <div>
-                <label htmlFor="drivingLicence" className={labelClass}>
-                    {t("guard_module.driving_licence")}
-                </label>
-                <Input
-                    id="drivingLicence"
-                    type="text"
-                    placeholder={t("guard_module.enter_driving_licence")}
-                    {...getFieldProps("drivingLicence")}
-                />
-                <ErrorMessage name="drivingLicence" component="span" className="pt-1 text-red-500 text-sm" />
-            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                    <label htmlFor="drivingLicence" className={labelClass}>
+                        {t("guard_module.driving_licence")}
+                    </label>
+                    <Input
+                        id="drivingLicence"
+                        type="text"
+                        placeholder={t("guard_module.enter_driving_licence")}
+                        {...getFieldProps("drivingLicence")}
+                    />
+                    <ErrorMessage name="drivingLicence" component="span" className="pt-1 text-red-500 text-sm" />
+                </div>
 
-            <div>
-                <label htmlFor="drivingLicenceExpiryDate" className={labelClass}>
-                    {t("guard_module.driving_licence_expiry")}
-                </label>
-                <AdvanceDatePicker
-                    date={parseDate(values.drivingLicenceExpiryDate)}
-                    onDateChange={handleExpiryChange("drivingLicenceExpiryDate")}
-                    placeholder={t("date_time_picker.placeholder")}
-                    minDate={minExpiryDate}
-                    today={today}
-                />
-                <ErrorMessage
-                    name="drivingLicenceExpiryDate"
-                    component="div"
-                    className="text-red-500 text-sm mt-1"
-                />
+                <div>
+                    <label htmlFor="drivingLicenceExpiryDate" className={labelClass}>
+                        {t("guard_module.driving_licence_expiry")}
+                    </label>
+                    <AdvanceDatePicker
+                        date={parseDate(values.drivingLicenceExpiryDate)}
+                        onDateChange={handleExpiryChange("drivingLicenceExpiryDate")}
+                        placeholder={t("date_time_picker.placeholder")}
+                        minDate={minExpiryDate}
+                        today={today}
+                    />
+                    <ErrorMessage
+                        name="drivingLicenceExpiryDate"
+                        component="div"
+                        className="text-red-500 text-sm mt-1"
+                    />
+                </div>
             </div>
 
             <div>
