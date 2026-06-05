@@ -1,6 +1,13 @@
 import { Request, Response } from "express";
 import { Notification } from "../../models/notificationModel";
-import { ComplainStatus, NotificationType, TaskStatus, UserType } from "../../utils/enum";
+import {
+  AttendanceApprovalType,
+  ComplainStatus,
+  NotificationType,
+  TaskStatus,
+  UserType,
+} from "../../utils/enum";
+import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { UserPayload } from "../../utils/interface/user";
 import {
   prepareErrorResponse,
@@ -27,6 +34,23 @@ import { SupportTicket } from "../../models/supportTicketModel";
 import { getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 
+const resolveAttendanceApprovalType = async (
+  approvalType: number | undefined,
+  attendanceId: string | mongoose.Types.ObjectId | undefined
+): Promise<AttendanceApprovalType | undefined> => {
+  if (approvalType === AttendanceApprovalType.LATE_CHECK_IN || approvalType === AttendanceApprovalType.EARLY_CHECK_OUT) {
+    return approvalType;
+  }
+  if (!attendanceId) return undefined;
+
+  const approval = await AttendanceApproval.findOne({ attendanceId, isDeleted: 0 })
+    .sort({ createdAt: -1 })
+    .select("type")
+    .lean();
+
+  return approval?.type as AttendanceApprovalType | undefined;
+};
+
 // Send notification
 export const sendNotification = async (data: any) => {
   const {
@@ -44,7 +68,8 @@ export const sendNotification = async (data: any) => {
     ticketId,
     attendanceId,
     siteId,
-    sosId
+    sosId,
+    approvalType,
   } = data;
   let title = "";
   let body = "";
@@ -442,6 +467,56 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.SELFIE_REMINDER,
         attendanceId
+      });
+      break;
+    }
+
+    case NotificationType.ATTENDANCE_APPROVAL_REQUEST: {
+      const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
+      const guardName = senderData?.name || "A guard";
+      const isEarlyCheckOut = resolvedType === AttendanceApprovalType.EARLY_CHECK_OUT;
+
+      title = isEarlyCheckOut ? "Early Check-out Approval" : "Late Check-in Approval";
+      body =
+        message ||
+        (isEarlyCheckOut
+          ? `${guardName} checked out early. Please review and approve the attendance request.`
+          : `${guardName} checked in late. Please review and approve the attendance request.`);
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ATTENDANCE_APPROVAL_REQUEST,
+        attendanceId,
+        schedulingId,
+      });
+      break;
+    }
+
+    case NotificationType.ATTENDANCE_APPROVAL_GRANTED: {
+      const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
+      const approverName = senderData?.name || "Manager";
+      const isEarlyCheckOut = resolvedType === AttendanceApprovalType.EARLY_CHECK_OUT;
+
+      title = isEarlyCheckOut ? "Early Check-out Approved" : "Late Check-in Approved";
+      body =
+        message ||
+        (isEarlyCheckOut
+          ? `Your early check-out has been approved by ${approverName}.`
+          : `Your late check-in has been approved by ${approverName}.`);
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ATTENDANCE_APPROVAL_GRANTED,
+        attendanceId,
+        schedulingId,
       });
       break;
     }

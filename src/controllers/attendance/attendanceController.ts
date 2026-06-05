@@ -10,7 +10,11 @@ import {
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { Types, PipelineStage } from "mongoose";
 import mongoose from "mongoose";
-import { UserType } from "../../utils/enum";
+import {
+  AttendanceApprovalStatus,
+  AttendanceApprovalType,
+  UserType,
+} from "../../utils/enum";
 import { User } from "../../models/userModel";
 import moment from "moment-timezone";
 import {
@@ -28,6 +32,16 @@ import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 import { calculateDistanceInKm } from "../../utils/helper/distanceHelper";
 import { verifyAttendanceSiteLocation } from "../../utils/helper/attendanceSiteLocationHelper";
 import { verifyAttendanceProfileFace } from "../../utils/helper/attendanceProfileFaceHelper";
+import {
+  getCompanyGraceSettings,
+  getScheduledShiftWindow,
+  isEarlyCheckOut,
+  isLateCheckIn,
+  minutesAfterGrace,
+  minutesBeforeGrace,
+} from "../../utils/helper/attendanceGraceHelper";
+import { AttendanceApproval } from "../../models/attendanceApprovalModel";
+import { sendAttendanceApprovalRequestNotifications } from "../../utils/helper/notificationHelper";
 import QRCodeService from "../../services/qrCodeService";
 
 /**
@@ -165,14 +179,22 @@ const checkIn = async (req: Request, res: Response) => {
       name: { $regex: new RegExp(`^${city}$`, "i") },
     });
 
-    // ── Create attendance + daily attendance rollup ─────────────────────────
+    const checkInTime = moment().utc().toDate();
+    const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
+    const shiftWindow = await getScheduledShiftWindow(String(scheduling.shiftId), companyTz, nowUtc);
+    const isLate =
+      !!shiftWindow &&
+      isLateCheckIn(checkInTime, shiftWindow.shiftStart, graceSettings.lateCheckInTime);
+
     const attendance = new Attendance({
       userId: userId,
       schedulingId: schedulingId,
-      checkIn: moment().utc().toDate(),
+      checkIn: checkInTime,
       ipAddress,
       deviceInfo,
       selfieVerifications: verifiedSelfie,
+      checkInApprovalStatus: isLate ? AttendanceApprovalStatus.PENDING : null,
+      isAttendanceCounted: !isLate,
       ...(qrSiteId && {
         checkInMethod: "qr",
         siteId: qrSiteId,
@@ -201,7 +223,44 @@ const checkIn = async (req: Request, res: Response) => {
 
     await attendance.save();
 
-    // Create or update daily attendance record
+    if (isLate && shiftWindow) {
+      await AttendanceApproval.create({
+        attendanceId: attendance._id,
+        guardId: userId,
+        companyId: scheduling.companyId,
+        siteId: scheduling.siteId,
+        schedulingId: scheduling._id,
+        type: AttendanceApprovalType.LATE_CHECK_IN,
+        status: AttendanceApprovalStatus.PENDING,
+        scheduledTime: shiftWindow.shiftStart,
+        actualTime: checkInTime,
+        graceMinutes: graceSettings.lateCheckInTime,
+        minutesDeviation: minutesAfterGrace(
+          checkInTime,
+          shiftWindow.shiftStart,
+          graceSettings.lateCheckInTime
+        ),
+      });
+
+      await sendAttendanceApprovalRequestNotifications({
+        guardId: userId,
+        siteId: String(scheduling.siteId),
+        companyId: String(scheduling.companyId),
+        senderId: userId,
+        attendanceId: attendance._id,
+        schedulingId: scheduling._id,
+        approvalType: AttendanceApprovalType.LATE_CHECK_IN,
+      });
+
+      return prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "attendance.Check_in_pending_approval",
+        attendance
+      );
+    }
+
     await updateDailyAttendanceForCheckIn(
       userId,
       schedulingId,
@@ -302,6 +361,24 @@ const checkOut = async (req: Request, res: Response) => {
       );
     }
 
+    if (attendance.checkInApprovalStatus === AttendanceApprovalStatus.PENDING) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Cannot_check_out_pending_check_in",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    if (attendance.checkInApprovalStatus === AttendanceApprovalStatus.REJECTED) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Check_in_rejected_cannot_check_out",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
     const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId, isDeleted: 0 });
     if (!scheduling) {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
@@ -346,10 +423,15 @@ const checkOut = async (req: Request, res: Response) => {
 
     const checkOutTime = nowUtc.toDate();
 
-    // Overnight shift: check-out instant may be calendar-before check-in on same record
     if (checkOutTime < attendance.checkIn) {
       checkOutTime.setDate(checkOutTime.getDate() + 1);
     }
+
+    const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
+    const shiftWindow = await getScheduledShiftWindow(String(scheduling.shiftId), companyTz, nowUtc);
+    const isEarly =
+      !!shiftWindow &&
+      isEarlyCheckOut(checkOutTime, shiftWindow.shiftEnd, graceSettings.earlyCheckOutTime);
 
     const findCountry: countryModelDoc = await Country.findOne({
       name: { $regex: new RegExp(`^${country}$`, "i") },
@@ -363,7 +445,6 @@ const checkOut = async (req: Request, res: Response) => {
       name: { $regex: new RegExp(`^${city}$`, "i") },
     });
 
-    // ── Save check-out, daily attendance, payroll ─────────────────────────────
     attendance.checkOut = checkOutTime;
     attendance.ipAddress = ipAddress || attendance.ipAddress;
     attendance.deviceInfo = deviceInfo || attendance.deviceInfo;
@@ -388,9 +469,50 @@ const checkOut = async (req: Request, res: Response) => {
         : undefined,
     };
 
+    if (isEarly && shiftWindow) {
+      attendance.checkOutApprovalStatus = AttendanceApprovalStatus.PENDING;
+      attendance.isAttendanceCounted = false;
+      await attendance.save();
+
+      await AttendanceApproval.create({
+        attendanceId: attendance._id,
+        guardId: userId,
+        companyId: scheduling.companyId,
+        siteId: scheduling.siteId,
+        schedulingId: scheduling._id,
+        type: AttendanceApprovalType.EARLY_CHECK_OUT,
+        status: AttendanceApprovalStatus.PENDING,
+        scheduledTime: shiftWindow.shiftEnd,
+        actualTime: checkOutTime,
+        graceMinutes: graceSettings.earlyCheckOutTime,
+        minutesDeviation: minutesBeforeGrace(
+          checkOutTime,
+          shiftWindow.shiftEnd,
+          graceSettings.earlyCheckOutTime
+        ),
+      });
+
+      await sendAttendanceApprovalRequestNotifications({
+        guardId: userId,
+        siteId: String(scheduling.siteId),
+        companyId: String(scheduling.companyId),
+        senderId: userId,
+        attendanceId: attendance._id,
+        schedulingId: scheduling._id,
+        approvalType: AttendanceApprovalType.EARLY_CHECK_OUT,
+      });
+
+      return await prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "attendance.Check_out_pending_approval",
+        attendance
+      );
+    }
+
     await attendance.save();
 
-    //Update daily attendance record if exists
     await updateDailyAttendanceForCheckOut(attendanceId, startOfDay, endOfDay);
     await newPayrollController.updateSalaryForAttendance(attendance);
 

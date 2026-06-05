@@ -13,6 +13,7 @@ import leavePolicyValidator from "./leavePolicy/leavePolicyValidator";
 import leaveSettingValidator from "./leaveSetting/leaveSettingValidator";
 import leaveValidator from "./leave/leaveValidator";
 import attendanceValidator from "./attendance/attendanceValidator";
+import attendanceApprovalValidator from "./attendance/attendanceApprovalValidator";
 import holidaySettingValidator from "./holiday/holidaySettingValidator";
 import availabilitySettingValidator from "./availability/availabilitySettingValidator";
 import sosValidator from "./sos/sosValidator";
@@ -103,6 +104,8 @@ export default {
   selfieVerificationValidator: attendanceValidator.selfieVerificationValidator,
   manualAttendanceUpdateValidator: attendanceValidator.manualAttendanceUpdateValidator,
   manualAttendanceCreateValidator: attendanceValidator.manualAttendanceCreateValidator,
+  approveAttendanceApprovalValidator: attendanceApprovalValidator.approveAttendanceApprovalValidator,
+  rejectAttendanceApprovalValidator: attendanceApprovalValidator.rejectAttendanceApprovalValidator,
 
   //holiday validator
   holidaySettingValidator: holidaySettingValidator.holidaySettingValidator,

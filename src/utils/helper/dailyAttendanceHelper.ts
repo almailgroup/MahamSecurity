@@ -418,6 +418,36 @@ export const updateDailyAttendanceForCheckIn = async (
     }
 };
 
+/** Mark guard absent for the day when a late/early approval request is rejected. */
+export const markDailyAttendanceAbsentForDate = async (
+    guardId: string | mongoose.ObjectId,
+    companyId: string | mongoose.ObjectId,
+    startOfDay: Date,
+    endOfDay: Date,
+    schedulingId?: string | mongoose.Types.ObjectId | null
+) => {
+    const dailyAttendance = await DailyAttendance.findOne({
+        guardId,
+        companyId,
+        date: { $gte: startOfDay, $lte: endOfDay },
+        isDeleted: 0,
+    });
+
+    if (dailyAttendance) {
+        dailyAttendance.status = DailyAttendanceStatus.ABSENT;
+        await dailyAttendance.save();
+        return dailyAttendance;
+    }
+
+    return createDailyAttendanceIfNotExists({
+        guardId: String(guardId),
+        companyId,
+        date: startOfDay,
+        status: DailyAttendanceStatus.ABSENT,
+        scheduleId: schedulingId ? String(schedulingId) : null,
+    });
+};
+
 export const updateDailyAttendanceForCheckOut = async (
     attendanceId: string | mongoose.ObjectId | any,
     startOfDay: Date,

@@ -61,6 +61,9 @@ export interface attendanceModelDoc {
     };
     selfieReminderSentAt?: Date | null;
     selfieAbsentMarkedAt?: Date | null;
+    checkInApprovalStatus?: number | null;
+    checkOutApprovalStatus?: number | null;
+    isAttendanceCounted?: boolean;
     isDeleted: number;
 }
 
@@ -211,6 +214,18 @@ const attendanceModelSchema = new Schema<attendanceModelDoc>(
         },
         selfieAbsentMarkedAt: {
             type: Date,
+        },
+        checkInApprovalStatus: {
+            type: Number,
+            default: null,
+        },
+        checkOutApprovalStatus: {
+            type: Number,
+            default: null,
+        },
+        isAttendanceCounted: {
+            type: Boolean,
+            default: true,
         },
         isDeleted: {
             type: Number,

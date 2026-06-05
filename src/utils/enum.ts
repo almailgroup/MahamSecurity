@@ -92,6 +92,19 @@ export enum NotificationType {
   COMPLAIN_REPLY = 16,
   COMPLAIN_REPLY_AND_STATUS_UPDATE = 17,
   SOS_RESPONSE = 18,
+  ATTENDANCE_APPROVAL_REQUEST = 19,
+  ATTENDANCE_APPROVAL_GRANTED = 20,
+}
+
+export enum AttendanceApprovalType {
+  LATE_CHECK_IN = 1,
+  EARLY_CHECK_OUT = 2,
+}
+
+export enum AttendanceApprovalStatus {
+  PENDING = 1,
+  APPROVED = 2,
+  REJECTED = 3,
 }
 
 export enum TaskType {

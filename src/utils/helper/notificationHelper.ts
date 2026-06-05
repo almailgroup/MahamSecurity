@@ -1,6 +1,6 @@
 import { PushToken } from "../../models/pushTokenModel";
 import { Notification } from "../../models/notificationModel";
-import { NotificationType, UserType } from "../../utils/enum";
+import { AttendanceApprovalType, NotificationType, UserType } from "../../utils/enum";
 import notification from "../firebase/firebaseConfig";
 import { emitNotificationToUser } from "./socketHelper";
 import {
@@ -654,4 +654,56 @@ export async function sendComplainReplyAndStatusUpdateNotification({
     };
 
     await sendNotification(baseNotification);
+}
+
+export async function sendAttendanceApprovalRequestNotifications({
+    guardId,
+    siteId,
+    companyId,
+    senderId,
+    attendanceId,
+    schedulingId,
+    approvalType,
+}: {
+    guardId: mongoose.Types.ObjectId | string;
+    siteId: mongoose.Types.ObjectId | string;
+    companyId: mongoose.Types.ObjectId | string;
+    senderId: mongoose.Types.ObjectId | string;
+    attendanceId: mongoose.Types.ObjectId | string;
+    schedulingId: mongoose.Types.ObjectId | string;
+    approvalType: AttendanceApprovalType;
+}) {
+    const base = {
+        senderId,
+        notificationType: NotificationType.ATTENDANCE_APPROVAL_REQUEST,
+        attendanceId,
+        schedulingId,
+        approvalType,
+    };
+
+    await sendNotification({ ...base, recipientId: siteId });
+    await sendNotification({ ...base, recipientId: companyId });
+}
+
+export async function sendAttendanceApprovalGrantedNotification({
+    guardId,
+    senderId,
+    attendanceId,
+    schedulingId,
+    approvalType,
+}: {
+    guardId: mongoose.Types.ObjectId | string;
+    senderId: mongoose.Types.ObjectId | string;
+    attendanceId: mongoose.Types.ObjectId | string;
+    schedulingId: mongoose.Types.ObjectId | string;
+    approvalType: AttendanceApprovalType;
+}) {
+    await sendNotification({
+        senderId,
+        recipientId: guardId,
+        notificationType: NotificationType.ATTENDANCE_APPROVAL_GRANTED,
+        attendanceId,
+        schedulingId,
+        approvalType,
+    });
 }
