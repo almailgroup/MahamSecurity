@@ -6,6 +6,14 @@ const checkInValidator = (req: Request) =>
   z.object({
     schedulingId: objectIdValidator(req, "schedulingId"),
     checkInImage: uploadRelativePathValidator(req, "attendance.Check_in_image_required"),
+    latitude: z.number({
+      required_error: req.t("validation.latitude_required"),
+      invalid_type_error: req.t("validation.latitude_number"),
+    }),
+    longitude: z.number({
+      required_error: req.t("validation.longitude_required"),
+      invalid_type_error: req.t("validation.longitude_number"),
+    }),
     deviceInfo: z.string().optional(),
     address: z
       .string({
@@ -66,6 +74,15 @@ const checkInValidator = (req: Request) =>
 const checkOutValidator = (req: Request) =>
   z.object({
     attendanceId: objectIdValidator(req, "attendanceId"),
+    checkOutImage: uploadRelativePathValidator(req, "attendance.Check_out_image_required"),
+    latitude: z.number({
+      required_error: req.t("validation.latitude_required"),
+      invalid_type_error: req.t("validation.latitude_number"),
+    }),
+    longitude: z.number({
+      required_error: req.t("validation.longitude_required"),
+      invalid_type_error: req.t("validation.longitude_number"),
+    }),
     deviceInfo: z.string().optional(),
     address: z
       .string({

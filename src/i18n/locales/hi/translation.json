@@ -850,6 +850,8 @@
     "Scheduling_not_update": "आप निर्धारित समय से पहले उपस्थिति अपडेट नहीं कर सकते.",
     "Profile_image_required_before_checkin": "चेक-इन से पहले प्रोफाइल इमेज अपलोड करें।",
     "Check_in_image_required": "चेक-इन सेल्फी छवि आवश्यक है।",
+    "Check_out_image_required": "चेक-आउट सेल्फी छवि आवश्यक है।",
+    "Profile_image_required_before_checkout": "चेक-आउट से पहले प्रोफ़ाइल छवि आवश्यक है।",
     "Invalid_check_in_image_path": "अमान्य चेक-इन छवि पथ।",
     "No_face_detected_in_check_in_image": "चेक-इन छवि में चेहरा नहीं मिला। स्पष्ट सामने की फोटो से पुनः प्रयास करें।",
     "Face_verification_failed": "चेहरा सत्यापन विफल। चेक-इन छवि पंजीकृत प्रोफाइल से मेल नहीं खाती।",

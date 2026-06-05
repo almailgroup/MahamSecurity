@@ -220,7 +220,8 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
                 manualCheckIn: 1,
                 manualCheckOut: 1,
                 autoCheckedOut: 1,
-                selfieVerifications: 1
+                selfieVerifications: 1,
+                checkOutSelfieVerifications: 1
               },
             },
           ],

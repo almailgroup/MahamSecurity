@@ -834,6 +834,8 @@
     "Scheduling_not_update": "Sie können die Anwesenheit nicht vor dem geplanten Zeitpunkt aktualisieren.",
     "Profile_image_required_before_checkin": "Bitte laden Sie vor dem Check-in ein Profilbild hoch.",
     "Check_in_image_required": "Check-in-Selfie-Bild ist erforderlich.",
+    "Check_out_image_required": "Check-out-Selfie-Bild ist erforderlich.",
+    "Profile_image_required_before_checkout": "Ein Profilbild ist vor dem Check-out erforderlich.",
     "Invalid_check_in_image_path": "Ungültiger Check-in-Bildpfad.",
     "No_face_detected_in_check_in_image": "Kein Gesicht im Check-in-Bild erkannt. Versuchen Sie es mit einem klaren Frontalfoto erneut.",
     "Face_verification_failed": "Gesichtsverifizierung fehlgeschlagen. Check-in-Bild stimmt nicht mit dem registrierten Profil überein.",

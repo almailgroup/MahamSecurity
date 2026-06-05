@@ -851,6 +851,8 @@
     "Scheduling_not_update": "You cannot update attendance before the scheduled time.",
     "Profile_image_required_before_checkin": "Please upload profile image before check-in.",
     "Check_in_image_required": "Check-in selfie image is required.",
+    "Check_out_image_required": "Check-out selfie image is required.",
+    "Profile_image_required_before_checkout": "A profile image is required before check-out.",
     "Invalid_check_in_image_path": "Invalid check-in image path.",
     "No_face_detected_in_check_in_image": "No face detected in check-in image. Try again with a clear front-facing photo.",
     "Multiple_faces_detected_in_check_in_image": "Multiple faces detected in check-in image. Try again with a clear front-facing photo.",

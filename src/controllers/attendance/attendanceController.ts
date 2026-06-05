@@ -26,15 +26,30 @@ import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 import { calculateDistanceInKm } from "../../utils/helper/distanceHelper";
+import { verifyAttendanceSiteLocation } from "../../utils/helper/attendanceSiteLocationHelper";
+import { verifyAttendanceProfileFace } from "../../utils/helper/attendanceProfileFaceHelper";
 import QRCodeService from "../../services/qrCodeService";
-import faceRecognitionService from "../../services/faceRecognitionService";
 
-// Check in guard
+/**
+ * POST /attendance/check-in (Guard)
+ *
+ * Required body: schedulingId, checkInImage, latitude, longitude
+ * Optional: qrKey, deviceInfo, address fields, coordinates
+ *
+ * Verification order (all must pass before attendance is created):
+ * 1. QR key — decode, verify in DB, match scheduling site (when qrKey sent)
+ * 2. Active scheduling for guard on current UTC day
+ * 3. Site geofence — guard coordinates within site allowedRadius
+ * 4. Profile face — guard profile image exists; checkInImage matches profile (Rekognition)
+ * 5. No duplicate open check-in for same scheduling today (company timezone)
+ *
+ * Persists: attendance with checkIn, checkInLocation, selfieVerifications
+ */
 const checkIn = async (req: Request, res: Response) => {
   try {
     const {
       schedulingId,
-      qrKey,          // optional — if provided, QR-based check-in validation runs
+      qrKey,
       deviceInfo,
       address,
       city,
@@ -44,53 +59,25 @@ const checkIn = async (req: Request, res: Response) => {
       zipcode,
       coordinates,
       checkInImage,
+      latitude,
+      longitude,
     } = req.body;
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
 
-    // Guard must have a reference profile image (set at create/update).
-    const guardUser = await User.findOne({ _id: userId, userType: UserType.GUARD, isDeleted: 0 })
-      .select("profileImage")
-      .lean();
-    if (!guardUser?.profileImage || !String(guardUser.profileImage).trim()) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Profile_image_required_before_checkin",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    const faceMatch = await faceRecognitionService.compareGuardFaceImages(
-      String(guardUser.profileImage).trim(),
-      checkInImage
-    );
-    if (!faceMatch.matched) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Face_verification_failed",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
     // ── QR Key validation (only when qrKey is provided) ───────────────────
     let qrSiteId: string | null = null;
     if (qrKey) {
-      // Step 1: Decode siteId from the qrKey (base64url part before ".")
       const decodedSiteId = QRCodeService.decodeSiteIdFromQRKey(qrKey);
-      console.log("Decoded siteId from qrKey:", decodedSiteId);
       if (!decodedSiteId) {
         return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
       }
 
-      // Step 2: Verify qrKey exists in DB (not stale/regenerated)
       const verification = await QRCodeService.verifyKey(qrKey);
       if (!verification.valid) {
         return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
       }
 
-      // Step 3: Tamper check — decoded siteId must match DB siteId
       if (decodedSiteId !== verification.siteId) {
         return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
       }
@@ -98,7 +85,7 @@ const checkIn = async (req: Request, res: Response) => {
       qrSiteId = verification.siteId!;
     }
 
-    // ── Resolve company timezone ───────────────────────────────────────────
+    // ── Active scheduling for today ───────────────────────────────────────
     const nowUtc = moment.utc();
     const utcDayStart = nowUtc.clone().startOf("day").toDate();
     const utcDayEnd = nowUtc.clone().endOf("day").toDate();
@@ -116,7 +103,6 @@ const checkIn = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
     }
 
-    // ── QR site validation: siteId from QR must match scheduling's siteId ─
     if (qrSiteId && scheduling.siteId?.toString() !== qrSiteId) {
       return prepareErrorResponse(
         req, res,
@@ -125,13 +111,33 @@ const checkIn = async (req: Request, res: Response) => {
       );
     }
 
-    // Compute start/end of the current calendar day in the company's timezone
     const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
+    const siteId = scheduling.siteId ? String(scheduling.siteId) : undefined;
+
+    // ── Site geofence (before face API) ─────────────────────────────────────
+    const locationVerification = await verifyAttendanceSiteLocation(latitude, longitude, siteId);
+    if (locationVerification.ok === false) {
+      return prepareErrorResponse(req, res, locationVerification.messageKey, StatusCodes.BAD_REQUEST);
+    }
+
+    // ── Profile + face match on check-in selfie ─────────────────────────────
+    const profileVerification = await verifyAttendanceProfileFace(
+      userId,
+      checkInImage,
+      latitude,
+      longitude,
+      companyTz
+    );
+    if (profileVerification.ok === false) {
+      return prepareErrorResponse(req, res, profileVerification.messageKey, StatusCodes.BAD_REQUEST);
+    }
+    const { selfie: verifiedSelfie } = profileVerification;
+
     const zone = resolveAttendanceZone(companyTz);
     const startOfDay = moment.tz(nowUtc.valueOf(), zone).startOf("day").toDate();
     const endOfDay = moment.tz(nowUtc.valueOf(), zone).endOf("day").toDate();
 
-    // Check if user already has an active check-in
+    // ── Block duplicate check-in same day ───────────────────────────────────
     const existingAttendance = await Attendance.findOne({
       schedulingId: schedulingId,
       userId: userId,
@@ -159,14 +165,14 @@ const checkIn = async (req: Request, res: Response) => {
       name: { $regex: new RegExp(`^${city}$`, "i") },
     });
 
-    // Create new attendance record
+    // ── Create attendance + daily attendance rollup ─────────────────────────
     const attendance = new Attendance({
       userId: userId,
       schedulingId: schedulingId,
-      checkIn: moment().utc().toDate(), // Use UTC time
+      checkIn: moment().utc().toDate(),
       ipAddress,
       deviceInfo,
-      // Set checkInMethod and siteId when QR check-in
+      selfieVerifications: verifiedSelfie,
       ...(qrSiteId && {
         checkInMethod: "qr",
         siteId: qrSiteId,
@@ -223,12 +229,26 @@ const checkIn = async (req: Request, res: Response) => {
   }
 };
 
-// Check out guard
+/**
+ * POST /attendance/check-out (Guard)
+ *
+ * Required body: attendanceId, checkOutImage, latitude, longitude
+ * Optional: qrKey, deviceInfo, address fields, coordinates
+ *
+ * Verification order (all must pass before check-out is saved):
+ * 1. QR key — decode, verify in DB, match scheduling site (when qrKey sent)
+ * 2. Open attendance for guard (no checkOut, not auto-checked-out)
+ * 3. Scheduling linked to attendance
+ * 4. Site geofence — guard coordinates within site allowedRadius
+ * 5. Profile face — profile image exists; checkOutImage matches profile (Rekognition)
+ *
+ * Persists: checkOut time, checkOutLocation, checkOutSelfieVerifications; updates daily attendance + payroll
+ */
 const checkOut = async (req: Request, res: Response) => {
   try {
     const {
       attendanceId,
-      qrKey, // optional — if provided, QR-based check-out validation runs
+      qrKey,
       deviceInfo,
       address,
       city,
@@ -237,27 +257,26 @@ const checkOut = async (req: Request, res: Response) => {
       street,
       zipcode,
       coordinates,
+      checkOutImage,
+      latitude,
+      longitude,
     } = req.body;
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
 
-    // ── QR Key validation (only when qrKey is provided) ───────────────────
+    // ── QR key validation (optional) ────────────────────────────────────────
     let qrSiteId: string | null = null;
     if (qrKey) {
-      // Step 1: Decode siteId from the qrKey (base64url part before ".")
       const decodedSiteId = QRCodeService.decodeSiteIdFromQRKey(qrKey);
-      console.log("Decoded siteId from qrKey:", decodedSiteId);
       if (!decodedSiteId) {
         return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
       }
 
-      // Step 2: Verify qrKey exists in DB (not stale/regenerated)
       const verification = await QRCodeService.verifyKey(qrKey);
       if (!verification.valid) {
         return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
       }
 
-      // Step 3: Tamper check — decoded siteId must match DB siteId
       if (decodedSiteId !== verification.siteId) {
         return prepareErrorResponse(req, res, "qr.Invalid_or_tampered_qr_code", StatusCodes.BAD_REQUEST);
       }
@@ -265,7 +284,7 @@ const checkOut = async (req: Request, res: Response) => {
       qrSiteId = verification.siteId!;
     }
 
-    // Find active attendance record
+    // ── Open attendance session ─────────────────────────────────────────────
     const attendance = await Attendance.findOne({
       _id: attendanceId,
       userId: userId,
@@ -283,18 +302,42 @@ const checkOut = async (req: Request, res: Response) => {
       );
     }
 
-    // Resolve company timezone from the scheduling linked to this attendance
-    const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId });
-    if (qrSiteId && scheduling?.siteId?.toString() !== qrSiteId) {
+    const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId, isDeleted: 0 });
+    if (!scheduling) {
+      return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
+    }
+
+    if (qrSiteId && scheduling.siteId?.toString() !== qrSiteId) {
       return prepareErrorResponse(
         req, res,
         "qr.Qr_site_does_not_match_schedule",
         StatusCodes.BAD_REQUEST
       );
     }
-    const companyTz = scheduling
-      ? await getCompanyAttendanceTimezone(scheduling.companyId.toString())
-      : "UTC";
+
+    const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
+    const siteId = scheduling.siteId ? String(scheduling.siteId) : undefined;
+
+    // ── Site geofence (before face API) ─────────────────────────────────────
+    const locationVerification = await verifyAttendanceSiteLocation(latitude, longitude, siteId);
+    if (locationVerification.ok === false) {
+      return prepareErrorResponse(req, res, locationVerification.messageKey, StatusCodes.BAD_REQUEST);
+    }
+
+    // ── Profile + face match on check-out selfie ────────────────────────────
+    const profileVerification = await verifyAttendanceProfileFace(
+      userId,
+      checkOutImage,
+      latitude,
+      longitude,
+      companyTz,
+      "attendance.Profile_image_required_before_checkout"
+    );
+    if (profileVerification.ok === false) {
+      return prepareErrorResponse(req, res, profileVerification.messageKey, StatusCodes.BAD_REQUEST);
+    }
+    const { selfie: verifiedCheckOutSelfie } = profileVerification;
+
     const zone = resolveAttendanceZone(companyTz);
 
     const nowUtc = moment.utc();
@@ -303,7 +346,7 @@ const checkOut = async (req: Request, res: Response) => {
 
     const checkOutTime = nowUtc.toDate();
 
-    // If shift end time is before check-in time, add 24 hours to make it the next day
+    // Overnight shift: check-out instant may be calendar-before check-in on same record
     if (checkOutTime < attendance.checkIn) {
       checkOutTime.setDate(checkOutTime.getDate() + 1);
     }
@@ -320,10 +363,11 @@ const checkOut = async (req: Request, res: Response) => {
       name: { $regex: new RegExp(`^${city}$`, "i") },
     });
 
-    // Update attendance record with UTC check-out time
+    // ── Save check-out, daily attendance, payroll ─────────────────────────────
     attendance.checkOut = checkOutTime;
     attendance.ipAddress = ipAddress || attendance.ipAddress;
     attendance.deviceInfo = deviceInfo || attendance.deviceInfo;
+    attendance.checkOutSelfieVerifications = verifiedCheckOutSelfie;
     attendance.checkOutLocation = {
       address: {
         fullAddress: address,

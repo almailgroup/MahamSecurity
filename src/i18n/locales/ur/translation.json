@@ -850,6 +850,8 @@
     "Scheduling_not_update": "آپ مقررہ وقت سے پہلے حاضری کو اپ ڈیٹ نہیں کر سکتے۔",
     "Profile_image_required_before_checkin": "چیک اِن سے پہلے پروفائل تصویر اپ لوڈ کریں۔",
     "Check_in_image_required": "چیک اِن سیلفی تصویر ضروری ہے۔",
+    "Check_out_image_required": "چیک آؤٹ سیلفی تصویر ضروری ہے۔",
+    "Profile_image_required_before_checkout": "چیک آؤٹ سے پہلے پروفائل تصویر ضروری ہے۔",
     "Invalid_check_in_image_path": "غلط چیک اِن تصویر کا راستہ۔",
     "No_face_detected_in_check_in_image": "چیک اِن تصویر میں چہرہ نہیں ملا۔ واضح سامنے کی تصویر سے دوبارہ کوشش کریں۔",
     "Face_verification_failed": "چہرے کی تصدیق ناکام۔ چیک اِن تصویر رجسٹرڈ پروفائل سے میل نہیں کھاتی۔",
