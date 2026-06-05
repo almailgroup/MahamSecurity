@@ -20,6 +20,11 @@ import {
 } from "@/lib/weekoffDates";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { cn } from "@/lib/utils";
+import {
+  GUARD_PAIRED_FIELD_CONTROL_CLASS,
+  GUARD_PAIRED_FIELD_HINT_CLASS,
+  GUARD_PAIRED_FIELD_LABEL_CLASS,
+} from "@/components/common/guard/guardFormFieldLayout";
 
 function getMonthCells(year: number, monthIndex: number): ({ day: number; key: string } | null)[] {
   const first = new Date(year, monthIndex, 1);
@@ -42,9 +47,20 @@ export type WeekoffDatesFieldProps = {
   t: (key: string, options?: Record<string, unknown>) => string;
   /** Company attendance timezone (e.g. Asia/Kolkata) — API UTC dates are shown in this zone. */
   attendanceTimezone?: string;
+  /** Align label and trigger with join-date field in a two-column row */
+  pairedLayout?: boolean;
+  /** Render only control and selected dates (used inside GuardJoinWeekoffRow grid) */
+  controlOnly?: boolean;
 };
 
-export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: WeekoffDatesFieldProps) {
+export function WeekoffDatesField({
+  value,
+  onChange,
+  t,
+  attendanceTimezone,
+  pairedLayout = false,
+  controlOnly = false,
+}: WeekoffDatesFieldProps) {
   const params = useParams() as { lng?: string };
   const lng = params?.lng ?? "en";
   const locale = lng === "ar" ? ar : enUS;
@@ -124,17 +140,15 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
     );
   };
 
-  return (
-    <div className="w-full space-y-2">
-      <label className="block text-md">{t("guard_module.weekoff_dates")}</label>
-      <p className="text-xs text-muted-foreground">{t("guard_module.weekoff_dates_hint")}</p>
-
+  const fieldControl = (
+    <>
       <Button
         type="button"
         variant="outline"
         className={cn(
-          "w-full justify-start gap-2 h-auto min-h-10 py-2 px-3 text-left font-normal border-input focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input",
-          "hover:bg-background hover:text-foreground dark:hover:bg-card/60"
+          "w-full justify-start gap-2 px-3 text-left font-normal border-input focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input",
+          "hover:bg-background hover:text-foreground dark:hover:bg-card/60",
+          pairedLayout ? `${GUARD_PAIRED_FIELD_CONTROL_CLASS} items-center py-0` : "h-auto min-h-10 py-2"
         )}
         onClick={() => {
           syncDisplayYearFromValue();
@@ -300,6 +314,22 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
           </div>
         </DialogContent>
       </Dialog>
+    </>
+  );
+
+  if (controlOnly) {
+    return <div className="w-full space-y-2">{fieldControl}</div>;
+  }
+
+  return (
+    <div className={cn("w-full", pairedLayout ? "space-y-0" : "space-y-2")}>
+      <label className={cn(pairedLayout ? GUARD_PAIRED_FIELD_LABEL_CLASS : "block text-md")}>
+        {t("guard_module.weekoff_dates")}
+      </label>
+      <p className={cn(pairedLayout ? GUARD_PAIRED_FIELD_HINT_CLASS : "text-xs text-muted-foreground")}>
+        {t("guard_module.weekoff_dates_hint")}
+      </p>
+      {fieldControl}
     </div>
   );
 }
