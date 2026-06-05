@@ -11,7 +11,7 @@ import mongoose from "mongoose";
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
-        const { type, days, selfieReminderInterval, applyTo, lateCheckInTime, earlyCheckOutTime } = req.body;
+        const { type, days, selfieReminderInterval, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold } = req.body;
 
         const result = await CompnaySetting.updateOne(
             { companyId, type, isDeleted: 0 },
@@ -23,6 +23,7 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                     selfieReminderInterval,
                     lateCheckInTime,
                     earlyCheckOutTime,
+                    profileUpdateThreshold,
                     isDeleted: 0,
                     updatedAt: new Date(),
                 },
@@ -85,6 +86,7 @@ export const getSetting = async (req: Request, res: Response) => {
                     selfieReminderInterval: 1,
                     lateCheckInTime: 1,
                     earlyCheckOutTime: 1,
+                    profileUpdateThreshold: 1,
                     isDeleted: 1,
                     createdAt: 1,
                     updatedAt: 1,
