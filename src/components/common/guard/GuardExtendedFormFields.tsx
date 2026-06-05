@@ -97,35 +97,27 @@ export const GuardExtendedFormFields = ({
                 </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                    <label htmlFor="passportNumber" className={labelClass}>
-                        {t("guard_module.passport_number")}
-                        {requiredPassport && <span className="text-red-600">*</span>}
-                    </label>
-                    <Input
-                        id="passportNumber"
-                        type="text"
-                        placeholder={t("guard_module.enter_passport_number")}
-                        {...getFieldProps("passportNumber")}
-                    />
-                    <ErrorMessage name="passportNumber" component="span" className="pt-1 text-red-500 text-sm" />
-                </div>
-
-                <div>
-                    <label htmlFor="passportExpiryDate" className={labelClass}>
-                        {t("guard_module.passport_expiry")}
-                        {requiredPassport && <span className="text-red-600">*</span>}
-                    </label>
-                    <AdvanceDatePicker
-                        date={parseDate(values.passportExpiryDate)}
-                        onDateChange={handleExpiryChange("passportExpiryDate")}
-                        placeholder={t("date_time_picker.placeholder")}
-                        minDate={minExpiryDate}
-                        today={today}
-                    />
-                    <ErrorMessage name="passportExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
-                </div>
+            <div>
+                <label htmlFor="experience" className={labelClass}>
+                    {t("guard_module.experience")}
+                </label>
+                <Input
+                    id="experience"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder={t("guard_module.enter_experience")}
+                    value={values.experience === 0 || values.experience ? String(values.experience) : ""}
+                    onChange={(e) => {
+                        const next = e.target.value;
+                        if (next === "" || /^\d+(\.\d{0,2})?$/.test(next)) {
+                            setFieldValue("experience", next);
+                            touchField("experience");
+                        }
+                    }}
+                    onBlur={getFieldProps("experience").onBlur as React.FocusEventHandler<HTMLInputElement>}
+                    name={getFieldProps("experience").name as string}
+                />
+                <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -161,6 +153,37 @@ export const GuardExtendedFormFields = ({
                 </div>
             </div>
 
+            <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                    <label htmlFor="passportNumber" className={labelClass}>
+                        {t("guard_module.passport_number")}
+                        {requiredPassport && <span className="text-red-600">*</span>}
+                    </label>
+                    <Input
+                        id="passportNumber"
+                        type="text"
+                        placeholder={t("guard_module.enter_passport_number")}
+                        {...getFieldProps("passportNumber")}
+                    />
+                    <ErrorMessage name="passportNumber" component="span" className="pt-1 text-red-500 text-sm" />
+                </div>
+
+                <div>
+                    <label htmlFor="passportExpiryDate" className={labelClass}>
+                        {t("guard_module.passport_expiry")}
+                        {requiredPassport && <span className="text-red-600">*</span>}
+                    </label>
+                    <AdvanceDatePicker
+                        date={parseDate(values.passportExpiryDate)}
+                        onDateChange={handleExpiryChange("passportExpiryDate")}
+                        placeholder={t("date_time_picker.placeholder")}
+                        minDate={minExpiryDate}
+                        today={today}
+                    />
+                    <ErrorMessage name="passportExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
+                </div>
+            </div>
+
             <div>
                 <label htmlFor="qualification" className={labelClass}>
                     {t("guard_module.qualification")}
@@ -178,29 +201,6 @@ export const GuardExtendedFormFields = ({
                     name={getFieldProps("qualification").name as string}
                 />
                 <ErrorMessage name="qualification" component="span" className="pt-1 text-red-500 text-sm" />
-            </div>
-
-            <div>
-                <label htmlFor="experience" className={labelClass}>
-                    {t("guard_module.experience")}
-                </label>
-                <Input
-                    id="experience"
-                    type="text"
-                    inputMode="decimal"
-                    placeholder={t("guard_module.enter_experience")}
-                    value={values.experience === 0 || values.experience ? String(values.experience) : ""}
-                    onChange={(e) => {
-                        const next = e.target.value;
-                        if (next === "" || /^\d+(\.\d{0,2})?$/.test(next)) {
-                            setFieldValue("experience", next);
-                            touchField("experience");
-                        }
-                    }}
-                    onBlur={getFieldProps("experience").onBlur as React.FocusEventHandler<HTMLInputElement>}
-                    name={getFieldProps("experience").name as string}
-                />
-                <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
         </>
     );

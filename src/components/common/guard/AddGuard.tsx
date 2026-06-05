@@ -986,18 +986,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
-                                <GuardSelfieReminderField
-                                    t={t}
-                                    value={values.selfieReminderInterval ?? ""}
-                                    setFieldValue={setFieldValue}
-                                    setFieldTouched={setFieldTouched}
-                                    getFieldProps={getFieldProps}
-                                />
-
                                 {/* File Upload */}
                                 <div className={cn("mt-0")}>
                                     <label className="block text-md mb-1.5">{t("guard_module.guard_image")}</label>
-                                    {/* <input type="file" accept="image/*" multiple onChange={handleFileChange} /> */}
                                     <div className={cn("", formik.values.guardDocument.length > 0 && "border rounded-md")}>
                                         <FileUploader
                                             onChange={handleFileChange}
@@ -1007,7 +998,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             className={cn("my-custom", formik.values.guardDocument.length > 0 && "border-none")}
                                             selectedFiles={values.guardDocument
                                                 .filter((file: any) => file?.file instanceof File)
-                                                .map((doc: any) => doc.file)} // Extract the File objects
+                                                .map((doc: any) => doc.file)}
                                             selectFileText={t("common.select_image")}
                                             selectedFilesText={t("common.image_selected")}
                                             fileTypeText={t("common.supported_guard_file_types")}
@@ -1038,6 +1029,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
                                     </div>
                                 </div>
+
+                                <GuardSelfieReminderField
+                                    t={t}
+                                    value={values.selfieReminderInterval ?? ""}
+                                    setFieldValue={setFieldValue}
+                                    setFieldTouched={setFieldTouched}
+                                    getFieldProps={getFieldProps}
+                                />
                             </div>
 
                             {/* Submit Button */}

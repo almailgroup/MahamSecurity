@@ -65,6 +65,7 @@ import { sitesList } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { cn } from "@/lib/utils";
 
 const todayDate = new Date().toISOString().split("T")[0];
 
@@ -1243,7 +1244,56 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 className="h-[120px] resize-none"
                                                 {...getFieldProps("notes")}
                                             />
-                                            <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-md" />
+                                            <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
+                                        </div>
+
+                                        {/* File Upload */}
+                                        <div className={cn("mt-0")}>
+                                            <label className="block text-md mb-1.5">{t("guard_module.guard_image")}</label>
+                                            <div className={cn("", formik.values.guardDocument.length > 0 && "border rounded-md")}>
+                                                <FileUploader
+                                                    onChange={handleFileChange}
+                                                    multiple
+                                                    maxFiles={5}
+                                                    accept="image/*,.pdf"
+                                                    className={cn("my-custom", formik.values.guardDocument.length > 0 && "border-none")}
+                                                    selectedFiles={values.guardDocument
+                                                        .filter((file: any) => file?.file instanceof File)
+                                                        .map((doc: any) => doc.file)}
+                                                    selectFileText={t("common.select_image")}
+                                                    selectedFilesText={t("common.image_selected")}
+                                                    fileTypeText={t("common.supported_guard_file_types")}
+                                                />
+                                                <ErrorMessage
+                                                    name="guardDocument"
+                                                    component="span"
+                                                    className="pt-1 text-red-500 text-sm"
+                                                />
+
+                                                <div className="flex flex-wrap p-2 gap-2">
+                                                    {formik.values.guardDocument.map((file: any, idx: any) => (
+                                                        <div key={idx} className="relative w-24 h-24 border border-input rounded overflow-hidden">
+                                                            {isPDF(file) ? (
+                                                                <IconPdf />
+                                                            ) : (
+                                                                <Image
+                                                                    src={file.path}
+                                                                    alt={`preview-${idx}`}
+                                                                    className="object-cover"
+                                                                    fill
+                                                                />
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRemoveImage(idx)}
+                                                                className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
+                                                            >
+                                                                <X className="w-4 h-4 text-red-600" />
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
                                         </div>
 
                                         <GuardSelfieReminderField
@@ -1253,55 +1303,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldTouched={setFieldTouched}
                                             getFieldProps={getFieldProps}
                                         />
-
-                                        {/* File Upload */}
-                                        <div className="mt-1">
-                                            <label className="block text-sm mb-1.5">{t("guard_module.guard_image")}</label>
-                                            {/* <input type="file" accept="image/*" multiple onChange={handleFileChange} /> */}
-                                            <FileUploader
-                                                onChange={handleFileChange}
-                                                multiple
-                                                maxFiles={5}
-                                                accept="image/*,.pdf"
-                                                className="my-custom-class"
-                                                selectedFiles={values.guardDocument
-                                                    .filter((file: any) => file?.file instanceof File)
-                                                    .map((doc: any) => doc.file)} // Extract the File objects
-                                                selectFileText={t("common.select_image")}
-                                                selectedFilesText={t("common.image_selected")}
-                                                fileTypeText={t("common.supported_guard_file_types")}
-                                            />
-
-                                            <ErrorMessage
-                                                name="guardDocument"
-                                                component="span"
-                                                className="pt-1 text-red-500 text-sm"
-                                            />
-
-                                            <div className="flex flex-wrap mt-2 gap-2">
-                                                {formik.values.guardDocument.map((file: any, idx: any) => (
-                                                    <div key={idx} className="relative w-24 h-24 border border-input rounded overflow-hidden">
-                                                        {isPDF(file) ? (
-                                                            <IconPdf />
-                                                        ) : (
-                                                            <Image
-                                                                src={file.path}
-                                                                alt={`preview-${idx}`}
-                                                                className="object-cover"
-                                                                fill
-                                                            />
-                                                        )}
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRemoveImage(idx)}
-                                                            className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
-                                                        >
-                                                            <X className="w-4 h-4 text-red-600" />
-                                                        </button>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
                                     </div>
 
                                     {/* Submit Button */}
