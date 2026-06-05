@@ -419,6 +419,12 @@ const guardValidator = (req: Request) =>
       .nullable(),
 
     defaultSite: objectIdValidator(req, "defaultSite", true).optional().nullable(),
+    selfieReminderInterval: z
+      .number()
+      .min(30, { message: req.t("setting.selfieReminderInterval_min") })
+      .max(720, { message: req.t("setting.selfieReminderInterval_max") })
+      .optional()
+      .nullable(),
   }).superRefine(async (data, ctx) => {
     await validateDefaultSiteForCompany(req, data.defaultSite, ctx);
   });
@@ -683,6 +689,12 @@ const guardupdateValidator = (req: Request) =>
         .nullable(),
 
       defaultSite: objectIdValidator(req, "defaultSite", true).optional().nullable(),
+      selfieReminderInterval: z
+        .number()
+        .min(30, { message: req.t("setting.selfieReminderInterval_min") })
+        .max(720, { message: req.t("setting.selfieReminderInterval_max") })
+        .optional()
+        .nullable(),
     })
     .superRefine(async (data, ctx: any) => {
       if (data.email && data.guardId) {

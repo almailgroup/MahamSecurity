@@ -87,6 +87,7 @@ async function createGuard(req: Request, res: Response) {
       qualification,
       experience,
       defaultSite,
+      selfieReminderInterval,
     } = req.body;
     if (profileImage) {
       await faceRecognitionService.validateReferenceFaceImage(profileImage);
@@ -156,6 +157,7 @@ async function createGuard(req: Request, res: Response) {
       qualification: qualification || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
       defaultSite: defaultSite || null,
+      selfieReminderInterval: selfieReminderInterval !== undefined && selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : undefined,
     };
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
@@ -638,6 +640,7 @@ async function getGuardById(req: Request, res: Response) {
             qualification: "$guard.qualification",
             experience: "$guard.experience",
             defaultSite: "$guard.defaultSite",
+            selfieReminderInterval: "$guard.selfieReminderInterval",
           },
           guardType: {
             _id: "$guardType._id",
@@ -720,6 +723,7 @@ async function updateGuard(req: Request, res: Response) {
       qualification,
       experience,
       defaultSite,
+      selfieReminderInterval,
     } = req.body;
 
     const trimmedName = name?.trim();
@@ -783,11 +787,13 @@ async function updateGuard(req: Request, res: Response) {
     userUpdateData.stateId = stateId || null;
     userUpdateData.cityId = cityId || null;
 
+    // Always handle profileImage - either set it, clear it, or preserve existing
     if (profileImage === null || profileImage === "") {
       userUpdateData.profileImage = null;
-    } else if (profileImage) {
+    } else if (profileImage !== undefined) {
       userUpdateData.profileImage = profileImage;
     }
+    // If profileImage is undefined, it won't be updated, preserving the existing value
 
     // Separate data for Guard model
     const guardUpdateData = Object.fromEntries(
@@ -813,6 +819,10 @@ async function updateGuard(req: Request, res: Response) {
 
     if (experience !== undefined && experience !== null && experience !== "") {
       guardUpdateData.experience = Number(experience);
+    }
+
+    if (selfieReminderInterval !== undefined) {
+      guardUpdateData.selfieReminderInterval = selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : null;
     }
 
     if (defaultSite !== undefined) {
