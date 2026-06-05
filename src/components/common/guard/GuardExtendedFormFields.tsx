@@ -16,7 +16,6 @@ type GuardExtendedFormFieldsProps = {
         drivingLicenceExpiryDate: string | Date | null;
         qualification: string;
         experience: number | string;
-        selfieReminderInterval?: number | string;
     };
     setFieldValue: (field: string, value: unknown) => void;
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
@@ -202,44 +201,6 @@ export const GuardExtendedFormFields = ({
                     name={getFieldProps("experience").name as string}
                 />
                 <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
-            </div>
-
-            <div>
-                <label htmlFor="selfieReminderInterval" className={labelClass}>
-                    {t("common_setting.notification_interval")}
-                </label>
-                <input
-                    id="selfieReminderInterval"
-                    type="number"
-                    min={30}
-                    max={720}
-                    step={1}
-                    name={getFieldProps("selfieReminderInterval").name as string}
-                    value={values.selfieReminderInterval === 0 || values.selfieReminderInterval ? String(values.selfieReminderInterval) : ""}
-                    onChange={(e) => {
-                        const raw = e.target.value;
-                        if (raw === "" || /^\d*$/.test(raw)) {
-                            setFieldValue("selfieReminderInterval", raw === "" ? "" : Number(raw));
-                            touchField("selfieReminderInterval");
-                        }
-                    }}
-                    onBlur={(e) => {
-                        const raw = e.target.value;
-                        if (raw === "") {
-                            (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
-                            return;
-                        }
-                        const val = Number(raw);
-                        if (isNaN(val) || val < 30) {
-                            setFieldValue("selfieReminderInterval", 30);
-                        } else if (val > 720) {
-                            setFieldValue("selfieReminderInterval", 720);
-                        }
-                        (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
-                    }}
-                    className="show-spinner flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                />
-                <ErrorMessage name="selfieReminderInterval" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
         </>
     );
