@@ -1617,7 +1617,13 @@
     "earlyCheckOutTime_required": "جلدی چیک آؤٹ کا وقت درکار ہے",
     "time_min": "وقت کم از کم 5 منٹ ہونا چاہیے",
     "time_max": "وقت 120 منٹ سے زیادہ نہیں ہونا چاہیے",
-    "notificationInterval_max": "وقفہ 1440 منٹ سے زیادہ نہیں ہونا چاہیے"
+    "notificationInterval_max": "وقفہ 720 منٹ سے زیادہ نہیں ہونا چاہیے",
+    "profile_update_threshold": "پروفائل اپ ڈیٹ کی حد (منٹ)",
+    "enter_profile_update_threshold": "پروفائل اپ ڈیٹ کی حد درج کریں",
+    "profile_update_threshold_note": "کمپنی کو پروفائل اپ ڈیٹ کی درخواست خود کار طریقے سے منتقل ہونے سے پہلے کا وقت (منٹوں میں)۔",
+    "profileUpdateThreshold_required": "پروفائل اپ ڈیٹ کی حد درکار ہے",
+    "profileUpdateThreshold_min": "حد کم از کم 360 منٹ ہونی چاہیے",
+    "profileUpdateThreshold_max": "حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے"
   },
   "error": {
     "select_only_svg_file": "براہ کرم صرف svg فائل منتخب کریں۔"

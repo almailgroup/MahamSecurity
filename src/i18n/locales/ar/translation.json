@@ -1616,7 +1616,13 @@
     "earlyCheckOutTime_required": "وقت تسجيل الخروج المبكر مطلوب",
     "time_min": "يجب أن يكون الوقت 5 دقائق على الأقل",
     "time_max": "لا يمكن أن يتجاوز الوقت 120 دقيقة",
-    "notificationInterval_max": "لا يمكن أن يتجاوز الفاصل الزمني 1440 دقيقة"
+    "notificationInterval_max": "لا يمكن أن يتجاوز الفاصل الزمني 720 دقيقة",
+    "profile_update_threshold": "الحد الأدنى لتحديث الملف الشخصي (بالدقائق)",
+    "enter_profile_update_threshold": "أدخل الحد الأدنى لتحديث الملف الشخصي",
+    "profile_update_threshold_note": "الوقت بالدقائق قبل أن يتم نقل طلب تحديث الملف الشخصي تلقائيًا إلى الشركة.",
+    "profileUpdateThreshold_required": "الحد الأدنى لتحديث الملف الشخصي مطلوب",
+    "profileUpdateThreshold_min": "يجب أن يكون الحد الأدنى 360 دقيقة على الأقل",
+    "profileUpdateThreshold_max": "يجب ألا يتجاوز الحد الأدنى 10080 دقيقة (7 أيام)"
   },
   "error": {
     "select_only_svg_file": "يرجى اختيار ملفات SVG فقط"

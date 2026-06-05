@@ -2260,7 +2260,7 @@ export const adminSettingValidationSchema = (t: any) =>
             invalid_type_error: t("common_setting.notificationInterval_required"),
          })
          .min(30, { message: t("common_setting.notificationInterval_min") })
-         .max(1440, { message: t("common_setting.notificationInterval_max") }),
+         .max(720, { message: t("common_setting.notificationInterval_max") }),
       lateCheckInTime: z
          .number({
             invalid_type_error: t("common_setting.lateCheckInTime_required"),
@@ -2273,4 +2273,10 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(5, { message: t("common_setting.time_min") })
          .max(120, { message: t("common_setting.time_max") }),
+      profileUpdateThreshold: z
+         .number({
+            invalid_type_error: t("common_setting.profileUpdateThreshold_required"),
+         })
+         .min(360, { message: t("common_setting.profileUpdateThreshold_min") })
+         .max(10080, { message: t("common_setting.profileUpdateThreshold_max") }),
    });

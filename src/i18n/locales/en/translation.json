@@ -1617,7 +1617,13 @@
     "earlyCheckOutTime_required": "Early check-out time is required",
     "time_min": "Time must be at least 5 minutes",
     "time_max": "Time cannot exceed 120 minutes",
-    "notificationInterval_max": "Interval cannot exceed 1440 minutes"
+    "notificationInterval_max": "Interval cannot exceed 720 minutes",
+    "profile_update_threshold": "Profile Update Threshold (Minutes)",
+    "enter_profile_update_threshold": "Enter profile update threshold",
+    "profile_update_threshold_note": "Time in minutes before a profile update request is automatically transferred to the company.",
+    "profileUpdateThreshold_required": "Profile update threshold is required",
+    "profileUpdateThreshold_min": "Threshold must be at least 360 minutes",
+    "profileUpdateThreshold_max": "Threshold must not exceed 10080 minutes (7 days)"
   },
   "error": {
     "select_only_svg_file": "Please select only svg file"

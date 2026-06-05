@@ -1514,7 +1514,13 @@
     "earlyCheckOutTime_required": "Frühe Check-out-Zeit ist erforderlich",
     "time_min": "Die Zeit muss mindestens 5 Minuten betragen",
     "time_max": "Die Zeit darf 120 Minuten nicht überschreiten",
-    "notificationInterval_max": "Das Intervall darf 1440 Minuten nicht überschreiten"
+    "notificationInterval_max": "Das Intervall darf 720 Minuten nicht überschreiten",
+    "profile_update_threshold": "Schwellenwert für Profilupdate (Minuten)",
+    "enter_profile_update_threshold": "Geben Sie den Schwellenwert für das Profilupdate ein",
+    "profile_update_threshold_note": "Zeit in Minuten, bevor eine Anfrage zur Profilaktualisierung automatisch an das Unternehmen übertragen wird.",
+    "profileUpdateThreshold_required": "Schwellenwert für Profilupdate ist erforderlich",
+    "profileUpdateThreshold_min": "Der Schwellenwert muss mindestens 360 Minuten betragen",
+    "profileUpdateThreshold_max": "Der Schwellenwert darf 10080 Minuten (7 Tage) nicht überschreiten"
   },
   "complain": {
     "complain_list": "Beschwerdeliste",

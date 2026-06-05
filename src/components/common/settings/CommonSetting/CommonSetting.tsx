@@ -86,6 +86,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             selfieReminderInterval: attendanceSettingData?.[0]?.selfieReminderInterval ?? "",
             lateCheckInTime: attendanceSettingData?.[0]?.lateCheckInTime ?? "",
             earlyCheckOutTime: attendanceSettingData?.[0]?.earlyCheckOutTime ?? "",
+            profileUpdateThreshold: attendanceSettingData?.[0]?.profileUpdateThreshold ?? "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -206,6 +207,28 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 }}
                                             />
                                             <ErrorMessage name="selfieReminderInterval" component="span" className="text-red-600 text-sm" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="profileUpdateThreshold" className="block text-md font-medium mb-2">
+                                                {t("common_setting.profile_update_threshold")}
+                                            </label>
+                                            <Input
+                                                id="profileUpdateThreshold"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_profile_update_threshold")}
+                                                {...getFieldProps("profileUpdateThreshold")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("profileUpdateThreshold", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.profile_update_threshold_note")}</p>
+                                            <ErrorMessage name="profileUpdateThreshold" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
                                             ([UserType.SUPERVISOR].includes(adminData.userType) &&

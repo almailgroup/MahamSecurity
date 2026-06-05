@@ -1617,7 +1617,13 @@
     "earlyCheckOutTime_required": "जल्दी चेक-आउट का समय आवश्यक है",
     "time_min": "समय कम से कम 5 मिनट होना चाहिए",
     "time_max": "समय 120 मिनट से अधिक नहीं होना चाहिए",
-    "notificationInterval_max": "अंतराल 1440 मिनट से अधिक नहीं होना चाहिए"
+    "notificationInterval_max": "अंतराल 720 मिनट से अधिक नहीं होना चाहिए",
+    "profile_update_threshold": "प्रोफ़ाइल अपडेट सीमा (मिनट)",
+    "enter_profile_update_threshold": "प्रोफ़ाइल अपडेट सीमा दर्ज करें",
+    "profile_update_threshold_note": "कंपनी को प्रोफ़ाइल अपडेट अनुरोध स्वचालित रूप से स्थानांतरित होने से पहले का समय (मिनटों में)।",
+    "profileUpdateThreshold_required": "प्रोफ़ाइल अपडेट सीमा आवश्यक है",
+    "profileUpdateThreshold_min": "सीमा कम से कम 360 मिनट होनी चाहिए",
+    "profileUpdateThreshold_max": "सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए"
   },
   "error": {
     "select_only_svg_file": "कृपया केवल svg फ़ाइल चुनें"
