@@ -1,4 +1,4 @@
-﻿{
+{
   "auth": {
     "login": "लॉग इन करें",
     "title": "अपने अकाउंट में लॉग इन करें",
@@ -440,6 +440,8 @@
     "present_address": "वर्तमान पता",
     "enter_present_address": "वर्तमान पता दर्ज करें",
     "present_address_max": "वर्तमान पता अधिकतम 255 अक्षर का हो सकता है",
+    "present_address_required": "वर्तमान पता आवश्यक है",
+    "present_address_min": "वर्तमान पता कम से कम 2 अक्षर का होना चाहिए",
     "permanent_address": "स्थायी पता",
     "same_as_permanent_address": "स्थायी पते के समान",
     "same_as_present_address": "वर्तमान पते के समान",
@@ -1674,7 +1676,8 @@
     "earlyCheckOutTime_required": "जल्दी चेक-आउट का समय आवश्यक है",
     "time_min": "समय कम से कम 5 मिनट होना चाहिए",
     "time_max": "समय 120 मिनट से अधिक नहीं होना चाहिए",
-    "notificationInterval_max": "अंतराल 1440 मिनट से अधिक नहीं होना चाहिए"
+    "notificationInterval_max": "अंतराल 1440 मिनट से अधिक नहीं होना चाहिए",
+    "notificationInterval_max_720": "अंतराल 720 मिनट से अधिक नहीं होना चाहिए"
   },
   "error": {
     "select_only_svg_file": "कृपया केवल svg फ़ाइल चुनें"

@@ -9,18 +9,19 @@ type GuardExtendedFormFieldsProps = {
     t: (key: string) => string;
     values: {
         civilId: string;
-        civilIdExpiryDate: Date | null;
+        civilIdExpiryDate: string | Date | null;
         passportNumber: string;
-        passportExpiryDate: Date | null;
+        passportExpiryDate: string | Date | null;
         drivingLicence: string;
-        drivingLicenceExpiryDate: Date | null;
+        drivingLicenceExpiryDate: string | Date | null;
         qualification: string;
         experience: number | string;
+        selfieReminderInterval?: number | string;
     };
     setFieldValue: (field: string, value: unknown) => void;
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     setFieldError: (field: string, message: string | undefined) => void;
-    getFieldProps: (name: string) => Record<string, unknown>;
+    getFieldProps: (name: string) => any;
     today: Date;
     requiredPassport?: boolean;
 };
@@ -40,6 +41,13 @@ export const GuardExtendedFormFields = ({
         if (setFieldTouched) {
             markGuardFieldTouched(setFieldTouched, field);
         }
+    };
+
+    const parseDate = (d: Date | string | null | undefined): Date | undefined => {
+        if (!d) return undefined;
+        if (d instanceof Date) return d;
+        const parsed = new Date(d);
+        return isNaN(parsed.getTime()) ? undefined : parsed;
     };
 
     const handleExpiryChange = (field: string) => (date: Date | undefined) => {
@@ -79,7 +87,7 @@ export const GuardExtendedFormFields = ({
                     {t("guard_module.civil_id_expiry")}
                 </label>
                 <AdvanceDatePicker
-                    date={values.civilIdExpiryDate || undefined}
+                    date={parseDate(values.civilIdExpiryDate)}
                     onDateChange={handleExpiryChange("civilIdExpiryDate")}
                     placeholder={t("date_time_picker.placeholder")}
                     minDate={minExpiryDate}
@@ -88,33 +96,35 @@ export const GuardExtendedFormFields = ({
                 <ErrorMessage name="civilIdExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
             </div>
 
-            <div>
-                <label htmlFor="passportNumber" className={labelClass}>
-                    {t("guard_module.passport_number")}
-                    {requiredPassport && <span className="text-red-600">*</span>}
-                </label>
-                <Input
-                    id="passportNumber"
-                    type="text"
-                    placeholder={t("guard_module.enter_passport_number")}
-                    {...getFieldProps("passportNumber")}
-                />
-                <ErrorMessage name="passportNumber" component="span" className="pt-1 text-red-500 text-sm" />
-            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                    <label htmlFor="passportNumber" className={labelClass}>
+                        {t("guard_module.passport_number")}
+                        {requiredPassport && <span className="text-red-600">*</span>}
+                    </label>
+                    <Input
+                        id="passportNumber"
+                        type="text"
+                        placeholder={t("guard_module.enter_passport_number")}
+                        {...getFieldProps("passportNumber")}
+                    />
+                    <ErrorMessage name="passportNumber" component="span" className="pt-1 text-red-500 text-sm" />
+                </div>
 
-            <div>
-                <label htmlFor="passportExpiryDate" className={labelClass}>
-                    {t("guard_module.passport_expiry")}
-                    {requiredPassport && <span className="text-red-600">*</span>}
-                </label>
-                <AdvanceDatePicker
-                    date={values.passportExpiryDate || undefined}
-                    onDateChange={handleExpiryChange("passportExpiryDate")}
-                    placeholder={t("date_time_picker.placeholder")}
-                    minDate={minExpiryDate}
-                    today={today}
-                />
-                <ErrorMessage name="passportExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
+                <div>
+                    <label htmlFor="passportExpiryDate" className={labelClass}>
+                        {t("guard_module.passport_expiry")}
+                        {requiredPassport && <span className="text-red-600">*</span>}
+                    </label>
+                    <AdvanceDatePicker
+                        date={parseDate(values.passportExpiryDate)}
+                        onDateChange={handleExpiryChange("passportExpiryDate")}
+                        placeholder={t("date_time_picker.placeholder")}
+                        minDate={minExpiryDate}
+                        today={today}
+                    />
+                    <ErrorMessage name="passportExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
+                </div>
             </div>
 
             <div>
@@ -135,7 +145,7 @@ export const GuardExtendedFormFields = ({
                     {t("guard_module.driving_licence_expiry")}
                 </label>
                 <AdvanceDatePicker
-                    date={values.drivingLicenceExpiryDate || undefined}
+                    date={parseDate(values.drivingLicenceExpiryDate)}
                     onDateChange={handleExpiryChange("drivingLicenceExpiryDate")}
                     placeholder={t("date_time_picker.placeholder")}
                     minDate={minExpiryDate}
@@ -188,6 +198,44 @@ export const GuardExtendedFormFields = ({
                     name={getFieldProps("experience").name as string}
                 />
                 <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
+            </div>
+
+            <div>
+                <label htmlFor="selfieReminderInterval" className={labelClass}>
+                    {t("common_setting.notification_interval")}
+                </label>
+                <input
+                    id="selfieReminderInterval"
+                    type="number"
+                    min={30}
+                    max={720}
+                    step={1}
+                    name={getFieldProps("selfieReminderInterval").name as string}
+                    value={values.selfieReminderInterval === 0 || values.selfieReminderInterval ? String(values.selfieReminderInterval) : ""}
+                    onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw === "" || /^\d*$/.test(raw)) {
+                            setFieldValue("selfieReminderInterval", raw === "" ? "" : Number(raw));
+                            touchField("selfieReminderInterval");
+                        }
+                    }}
+                    onBlur={(e) => {
+                        const raw = e.target.value;
+                        if (raw === "") {
+                            (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
+                            return;
+                        }
+                        const val = Number(raw);
+                        if (isNaN(val) || val < 30) {
+                            setFieldValue("selfieReminderInterval", 30);
+                        } else if (val > 720) {
+                            setFieldValue("selfieReminderInterval", 720);
+                        }
+                        (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
+                    }}
+                    className="show-spinner flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                />
+                <ErrorMessage name="selfieReminderInterval" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
         </>
     );

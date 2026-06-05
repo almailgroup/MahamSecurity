@@ -1,4 +1,4 @@
-﻿{
+{
   "auth": {
     "login": "تسجيل الدخول",
     "title": "تسجيل الدخول إلى حسابك",
@@ -439,6 +439,8 @@
     "present_address": "العنوان الحالي",
     "enter_present_address": "أدخل العنوان الحالي",
     "present_address_max": "يجب ألا يتجاوز العنوان الحالي 255 حرفًا",
+    "present_address_required": "العنوان الحالي مطلوب",
+    "present_address_min": "يجب أن يحتوي العنوان الحالي على حرفين على الأقل",
     "permanent_address": "العنوان الدائم",
     "same_as_permanent_address": "نفس العنوان الدائم",
     "same_as_present_address": "نفس العنوان الحالي",
@@ -1673,7 +1675,8 @@
     "earlyCheckOutTime_required": "وقت تسجيل الخروج المبكر مطلوب",
     "time_min": "يجب أن يكون الوقت 5 دقائق على الأقل",
     "time_max": "لا يمكن أن يتجاوز الوقت 120 دقيقة",
-    "notificationInterval_max": "لا يمكن أن يتجاوز الفاصل الزمني 1440 دقيقة"
+    "notificationInterval_max": "لا يمكن أن يتجاوز الفاصل الزمني 1440 دقيقة",
+    "notificationInterval_max_720": "لا يمكن أن يتجاوز الفاصل الزمني 720 دقيقة"
   },
   "error": {
     "select_only_svg_file": "يرجى اختيار ملفات SVG فقط"

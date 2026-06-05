@@ -15,6 +15,8 @@ type GuardAddressPairFieldsProps = {
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     address: string;
     presentAddressFull: string;
+    sameAsCurrent?: boolean;
+    onSameAsCurrentChange?: (checked: boolean) => void;
     initialSameAsCurrent?: boolean;
 };
 
@@ -25,9 +27,12 @@ export const GuardAddressPairFields = ({
     setFieldTouched,
     address,
     presentAddressFull,
+    sameAsCurrent: sameAsCurrentProp,
+    onSameAsCurrentChange,
     initialSameAsCurrent = false,
 }: GuardAddressPairFieldsProps) => {
-    const [sameAsCurrent, setSameAsCurrent] = useState(initialSameAsCurrent);
+    const [sameAsCurrentState, setSameAsCurrentState] = useState(initialSameAsCurrent);
+    const sameAsCurrent = sameAsCurrentProp ?? sameAsCurrentState;
 
     useEffect(() => {
         if (sameAsCurrent) {
@@ -36,7 +41,12 @@ export const GuardAddressPairFields = ({
     }, [sameAsCurrent, presentAddressFull, setFieldValue]);
 
     const handleSameAsCurrentChange = (checked: boolean) => {
-        setSameAsCurrent(checked);
+        if (onSameAsCurrentChange) {
+            onSameAsCurrentChange(checked);
+        } else {
+            setSameAsCurrentState(checked);
+        }
+
         if (checked) {
             setFieldValue("address", presentAddressFull || "");
             if (setFieldTouched) {
@@ -49,10 +59,11 @@ export const GuardAddressPairFields = ({
     const permanentFieldProps = getFieldProps("address");
 
     return (
-        <>
+        <div className="col-span-2 grid grid-cols-2 gap-4">
             <div>
                 <label htmlFor="presentAddressFull" className="block text-md mb-1.5">
                     {t("guard_module.present_address")}
+                    <span className="text-red-600">*</span>
                 </label>
                 <Textarea
                     id="presentAddressFull"
@@ -105,6 +116,6 @@ export const GuardAddressPairFields = ({
                 </div>
                 <ErrorMessage name="address" component="p" className="text-red-600 text-sm mt-1" />
             </div>
-        </>
+        </div>
     );
 };

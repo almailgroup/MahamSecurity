@@ -440,6 +440,8 @@
     "present_address": "Aktuelle Adresse",
     "enter_present_address": "Aktuelle Adresse eingeben",
     "present_address_max": "Aktuelle Adresse darf höchstens 255 Zeichen haben",
+    "present_address_required": "Aktuelle Adresse ist erforderlich",
+    "present_address_min": "Aktuelle Adresse muss mindestens 2 Zeichen haben",
     "permanent_address": "Dauerhafte Adresse",
     "same_as_permanent_address": "Gleich wie dauerhafte Adresse",
     "same_as_current_address": "Gleich wie aktuelle Adresse",
@@ -1571,7 +1573,8 @@
     "earlyCheckOutTime_required": "Frühe Check-out-Zeit ist erforderlich",
     "time_min": "Die Zeit muss mindestens 5 Minuten betragen",
     "time_max": "Die Zeit darf 120 Minuten nicht überschreiten",
-    "notificationInterval_max": "Das Intervall darf 1440 Minuten nicht überschreiten"
+    "notificationInterval_max": "Das Intervall darf 1440 Minuten nicht überschreiten",
+    "notificationInterval_max_720": "Das Intervall darf 720 Minuten nicht überschreiten"
   },
   "complain": {
     "complain_list": "Beschwerdeliste",

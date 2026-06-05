@@ -9,15 +9,39 @@ export type GuardPresentAddress = {
 
 export const presentAddressLine = (addr?: GuardPresentAddress | null): string => addr?.fullAddress?.trim() || "";
 
-export const buildPresentAddress = (fullLine: string): GuardPresentAddress | undefined => {
+export const buildPresentAddress = (
+    fullLine: string,
+    country?: string,
+    state?: string,
+    city?: string,
+    street?: string,
+    zipCode?: string
+): GuardPresentAddress | undefined => {
     const trimmed = fullLine?.trim();
-    if (!trimmed) return undefined;
-    return { fullAddress: trimmed };
+    const hasCountry = country?.trim();
+    const hasState = state?.trim();
+    const hasCity = city?.trim();
+    const hasStreet = street?.trim();
+    const hasZipCode = zipCode?.trim();
+
+    if (!trimmed && !hasCountry && !hasState && !hasCity && !hasStreet && !hasZipCode) return undefined;
+
+    const presentAddress: GuardPresentAddress = {};
+    if (trimmed) presentAddress.fullAddress = trimmed;
+    if (hasCountry) presentAddress.country = country?.trim();
+    if (hasState) presentAddress.state = state?.trim();
+    if (hasCity) presentAddress.city = city?.trim();
+    if (hasStreet) presentAddress.street = street?.trim();
+    if (hasZipCode) presentAddress.zipCode = zipCode?.trim();
+
+    return presentAddress;
 };
 
-export const formatOptionalGuardDate = (date: Date | null | undefined): string | undefined => {
-    if (!date || !(date instanceof Date) || isNaN(date.getTime())) return undefined;
-    return date.toISOString();
+export const formatOptionalGuardDate = (date: Date | string | null | undefined): string | undefined => {
+    if (!date) return undefined;
+    const parsed = date instanceof Date ? date : new Date(date);
+    if (isNaN(parsed.getTime())) return undefined;
+    return parsed.toISOString();
 };
 
 export const parseGuardDate = (value: Date | string | null | undefined): Date | null => {
@@ -30,14 +54,20 @@ export const parseGuardDate = (value: Date | string | null | undefined): Date | 
 export type GuardExtendedFormValues = {
     nationality?: string;
     civilId?: string;
-    civilIdExpiryDate?: Date | null;
+    civilIdExpiryDate?: string | Date | null;
     passportNumber?: string;
-    passportExpiryDate?: Date | null;
+    passportExpiryDate?: string | Date | null;
     drivingLicence?: string;
-    drivingLicenceExpiryDate?: Date | null;
+    drivingLicenceExpiryDate?: string | Date | null;
     presentAddressFull?: string;
+    presentAddressCountry?: string;
+    presentAddressState?: string;
+    presentAddressCity?: string;
+    presentAddressStreet?: string;
+    presentAddressZipCode?: string;
     qualification?: string;
     experience?: number | string;
+    selfieReminderInterval?: number | string;
 };
 
 export const buildGuardExtendedApiFields = (values: GuardExtendedFormValues) => ({
@@ -48,7 +78,14 @@ export const buildGuardExtendedApiFields = (values: GuardExtendedFormValues) => 
     passportExpiryDate: formatOptionalGuardDate(values.passportExpiryDate ?? null),
     drivingLicence: values.drivingLicence?.trim() || undefined,
     drivingLicenceExpiryDate: formatOptionalGuardDate(values.drivingLicenceExpiryDate ?? null),
-    presentAddress: buildPresentAddress(values.presentAddressFull || ""),
+    presentAddress: buildPresentAddress(
+        values.presentAddressFull || "",
+        values.presentAddressCountry,
+        values.presentAddressState,
+        values.presentAddressCity,
+        values.presentAddressStreet,
+        values.presentAddressZipCode
+    ),
     qualification:
         values.qualification === undefined || values.qualification === null
             ? undefined
@@ -57,6 +94,10 @@ export const buildGuardExtendedApiFields = (values: GuardExtendedFormValues) => 
         values.experience === "" || values.experience === undefined || values.experience === null
             ? undefined
             : Number(values.experience),
+    selfieReminderInterval:
+        values.selfieReminderInterval === "" || values.selfieReminderInterval === undefined || values.selfieReminderInterval === null
+            ? 30
+            : Number(values.selfieReminderInterval),
 });
 
 export const emptyGuardExtendedFormValues = {
@@ -70,4 +111,5 @@ export const emptyGuardExtendedFormValues = {
     presentAddressFull: "",
     qualification: "",
     experience: "" as number | string,
+    selfieReminderInterval: "" as number | string,
 };

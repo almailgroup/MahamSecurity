@@ -85,6 +85,15 @@ input[type="number"]::-webkit-outer-spin-button {
   margin: 0;
 }
 
+/* Opt-in class to restore native number spinner arrows */
+input[type="number"].show-spinner::-webkit-inner-spin-button,
+input[type="number"].show-spinner::-webkit-outer-spin-button {
+  -webkit-appearance: inner-spin-button !important;
+  appearance: auto !important;
+  opacity: 1;
+  margin-inline-start: 2px;
+}
+
 @layer base {
   * {
     @apply border-border;

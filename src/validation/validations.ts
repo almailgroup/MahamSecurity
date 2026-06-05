@@ -602,7 +602,10 @@ export const addGuardValidationSchema = (t: any) =>
 
       presentAddressFull: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
-         z.string().max(255, { message: t("guard_module.present_address_max") }).optional()
+         z
+            .string({ required_error: t("guard_module.present_address_required") })
+            .min(2, { message: t("guard_module.present_address_min") })
+            .max(255, { message: t("guard_module.present_address_max") })
       ),
 
       qualification: z.preprocess(
@@ -636,6 +639,22 @@ export const addGuardValidationSchema = (t: any) =>
       defaultSite: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z.string().min(24, { message: t("guard_module.default_site_invalid") }).max(24).optional()
+      ),
+      selfieReminderInterval: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const num = Number(val);
+            return Number.isNaN(num) ? val : num;
+         },
+         z.union([
+            z.undefined(),
+            z
+               .number({ invalid_type_error: t("common_setting.notificationInterval_required") })
+               .min(30, { message: t("common_setting.notificationInterval_min") })
+               .max(720, { message: t("common_setting.notificationInterval_max_720") }),
+            z.string().refine(() => false, { message: t("common_setting.notificationInterval_required") }),
+         ])
+            .optional()
       ),
 
       // coordinates: z
@@ -725,12 +744,14 @@ export const addGuardValidationSchema = (t: any) =>
    }).superRefine((data, ctx) => {
       if (typeof data.civilId === "string" && data.civilId.trim() && !data.civilIdExpiryDate) {
          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
             path: ["civilIdExpiryDate"],
             message: t("guard_module.civil_id_expiry_required_when_id"),
          });
       }
       if (typeof data.drivingLicence === "string" && data.drivingLicence.trim() && !data.drivingLicenceExpiryDate) {
          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
             path: ["drivingLicenceExpiryDate"],
             message: t("guard_module.driving_licence_expiry_required_when_id"),
          });
@@ -1028,6 +1049,22 @@ export const updateGuardValidationSchema = (t: any) =>
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z.string().min(24, { message: t("guard_module.default_site_invalid") }).max(24).optional()
       ),
+      selfieReminderInterval: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const num = Number(val);
+            return Number.isNaN(num) ? val : num;
+         },
+         z.union([
+            z.undefined(),
+            z
+               .number({ invalid_type_error: t("common_setting.notificationInterval_required") })
+               .min(30, { message: t("common_setting.notificationInterval_min") })
+               .max(720, { message: t("common_setting.notificationInterval_max_720") }),
+            z.string().refine(() => false, { message: t("common_setting.notificationInterval_required") }),
+         ])
+            .optional()
+      ),
 
       // coordinates: z
       //   .array(z.number())
@@ -1105,12 +1142,14 @@ export const updateGuardValidationSchema = (t: any) =>
    }).superRefine((data, ctx) => {
       if (typeof data.civilId === "string" && data.civilId.trim() && !data.civilIdExpiryDate) {
          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
             path: ["civilIdExpiryDate"],
             message: t("guard_module.civil_id_expiry_required_when_id"),
          });
       }
       if (typeof data.drivingLicence === "string" && data.drivingLicence.trim() && !data.drivingLicenceExpiryDate) {
          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
             path: ["drivingLicenceExpiryDate"],
             message: t("guard_module.driving_licence_expiry_required_when_id"),
          });
@@ -2525,7 +2564,7 @@ export const adminSettingValidationSchema = (t: any) =>
             invalid_type_error: t("common_setting.notificationInterval_required"),
          })
          .min(30, { message: t("common_setting.notificationInterval_min") })
-         .max(1440, { message: t("common_setting.notificationInterval_max") }),
+         .max(720, { message: t("common_setting.notificationInterval_max_720") }),
       lateCheckInTime: z
          .number({
             invalid_type_error: t("common_setting.lateCheckInTime_required"),

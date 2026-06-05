@@ -1674,7 +1674,8 @@
     "earlyCheckOutTime_required": "جلدی چیک آؤٹ کا وقت درکار ہے",
     "time_min": "وقت کم از کم 5 منٹ ہونا چاہیے",
     "time_max": "وقت 120 منٹ سے زیادہ نہیں ہونا چاہیے",
-    "notificationInterval_max": "وقفہ 1440 منٹ سے زیادہ نہیں ہونا چاہیے"
+    "notificationInterval_max": "وقفہ 1440 منٹ سے زیادہ نہیں ہونا چاہیے",
+    "notificationInterval_max_720": "وقفہ 720 منٹ سے زیادہ نہیں ہونا چاہیے"
   },
   "error": {
     "select_only_svg_file": "براہ کرم صرف svg فائل منتخب کریں۔"

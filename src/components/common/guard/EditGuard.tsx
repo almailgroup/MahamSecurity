@@ -103,6 +103,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
     const [countryId, setCountryId] = useState<any>();
     const [stateId, setStateId] = useState<any>();
+    const [presentCountryId, setPresentCountryId] = useState<any>();
+    const [presentStateId, setPresentStateId] = useState<any>();
+    const [sameAsCurrent, setSameAsCurrent] = useState(false);
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
@@ -197,6 +200,34 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
+    const { data: presentStatesData, isFetching: presentStateFetching } = useQuery(
+        useMemo(() => ["list-states", presentCountryId, "present"], [presentCountryId]),
+        async () => {
+            if (presentCountryId) {
+                const response = await stateList(presentCountryId);
+                return response?.data;
+            }
+        },
+        {
+            enabled: !!presentCountryId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const { data: presentCitiesData, isFetching: presentCityFetching } = useQuery(
+        useMemo(() => ["list-cities", presentStateId, "present"], [presentStateId]),
+        async () => {
+            if (presentStateId) {
+                const response = await citiesList(presentStateId);
+                return response?.data;
+            }
+        },
+        {
+            enabled: !!presentStateId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
     const { data: guardData, isLoading: isGuardDetailLoading } = useQuery(
         useMemo(() => ["get-guard-details", guardId], [guardId]),
         async () => {
@@ -227,7 +258,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     setLocationFiledDisable(false);
                 }
 
-                if (response?.data?.profileImage) {
+                if (response?.data?.profileImage && BASE_URL) {
                     setProfileImagePreview(`${BASE_URL}/${response.data.profileImage}`);
                 }
 
@@ -307,12 +338,21 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             drivingLicence: guardData?.guard?.drivingLicence ?? "",
             drivingLicenceExpiryDate: parseGuardDate(guardData?.guard?.drivingLicenceExpiryDate),
             presentAddressFull: presentAddressLine(guardData?.guard?.presentAddress),
+            presentAddressCountryId: "",
+            presentAddressStateId: "",
+            presentAddressCityId: "",
+            presentAddressCountry: guardData?.guard?.presentAddress?.country ?? "",
+            presentAddressState: guardData?.guard?.presentAddress?.state ?? "",
+            presentAddressCity: guardData?.guard?.presentAddress?.city ?? "",
+            presentAddressStreet: guardData?.guard?.presentAddress?.street ?? "",
+            presentAddressZipCode: guardData?.guard?.presentAddress?.zipCode ?? "",
             qualification: guardData?.guard?.qualification ?? "",
             experience:
                 guardData?.guard?.experience === 0 || guardData?.guard?.experience
                     ? guardData.guard.experience
                     : "",
             defaultSite: guardData?.guard?.defaultSite ?? "",
+            selfieReminderInterval: guardData?.guard?.selfieReminderInterval ?? "",
         },
         validateOnBlur: true,
         validateOnChange: true,
@@ -380,6 +420,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 const payload: UpdateGuardPayload = {
                     ...restValues,
                     ...buildGuardExtendedApiFields(values),
+                    nationality: values.nationality || "",
+                    civilId: values.civilId || null,
+                    passportNumber: values.passportNumber || "",
                     defaultSite: values.defaultSite?.trim() ? values.defaultSite.trim() : null,
                     guardNumber:
                         typeof values.guardNumber === "string" && values.guardNumber.trim().length > 0
@@ -441,6 +484,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         );
         setFieldValue("presentAddressFull", presentAddressLine(guard.presentAddress));
         setFieldValue("defaultSite", guard.defaultSite ?? "");
+        setFieldValue("selfieReminderInterval", guard.selfieReminderInterval ?? "");
         if (guard.civilIdExpiryDate) {
             setFieldValue("civilIdExpiryDate", parseGuardDate(guard.civilIdExpiryDate));
         }
@@ -571,6 +615,18 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const getCityName = (cityId: string) => {
         const city = citiesData?.find((c: any) => c._id === cityId);
         return city?.name || "";
+    };
+
+    const getCountryIdByName = (name?: string) => {
+        return countriesData?.find((country: any) => country.name === name)?._id || "";
+    };
+
+    const getPresentStateIdByName = (name?: string) => {
+        return presentStatesData?.find((state: any) => state.name === name)?._id || "";
+    };
+
+    const getPresentCityIdByName = (name?: string) => {
+        return presentCitiesData?.find((city: any) => city.name === name)?._id || "";
     };
 
     // FIX 7: Enhanced useEffect to clear invalid selections
@@ -1040,7 +1096,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <GuardJoinWeekoffRow
                                             t={t}
                                             joinDateRequired={false}
-                                            joinDate={toCompanyTimezoneDate(values.joinDate) || values.joinDate}
+                                            joinDate={toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate)}
                                             onJoinDateChange={handleJoinDateChange}
                                             joinDatePlaceholder={t("date_time_picker.placeholder")}
                                             joinDateMin={GUARD_JOIN_DATE_MIN}
@@ -1203,21 +1259,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
 
-                                        <GuardAddressPairFields
-                                            t={t}
-                                            getFieldProps={getFieldProps}
-                                            setFieldValue={setFieldValue}
-                                            setFieldTouched={setFieldTouched}
-                                            address={values.address}
-                                            presentAddressFull={values.presentAddressFull}
-                                            initialSameAsCurrent={
-                                                !!guardData &&
-                                                (presentAddressLine(guardData?.guard?.presentAddress) || "").trim() ===
-                                                    (guardData?.address?.fullAddress ?? "").trim() &&
-                                                !!(guardData?.address?.fullAddress ?? "").trim()
-                                            }
-                                        />
-
                                         <GuardExtendedFormFields
                                             t={t}
                                             values={{
@@ -1235,6 +1276,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     values.drivingLicenceExpiryDate,
                                                 qualification: values.qualification || "",
                                                 experience: values.experience ?? "",
+                                                selfieReminderInterval: values.selfieReminderInterval || "",
                                             }}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
@@ -1242,6 +1284,21 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             getFieldProps={getFieldProps}
                                             today={todayInCompanyTz}
                                             requiredPassport={false}
+                                        />
+
+                                        <GuardAddressPairFields
+                                            t={t}
+                                            getFieldProps={getFieldProps}
+                                            setFieldValue={setFieldValue}
+                                            setFieldTouched={setFieldTouched}
+                                            address={values.address}
+                                            presentAddressFull={values.presentAddressFull}
+                                            initialSameAsCurrent={
+                                                !!guardData &&
+                                                (presentAddressLine(guardData?.guard?.presentAddress) || "").trim() ===
+                                                    (guardData?.address?.fullAddress ?? "").trim() &&
+                                                !!(guardData?.address?.fullAddress ?? "").trim()
+                                            }
                                         />
 
                                         {/* Notes */}

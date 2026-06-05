@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
@@ -36,7 +36,7 @@ import { GuardNationalityField } from "@/components/common/guard/GuardNationalit
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
 import { GuardAddressPairFields } from "@/components/common/guard/GuardAddressPairFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
-import { buildGuardExtendedApiFields, emptyGuardExtendedFormValues } from "@/lib/guardFormPayload";
+import { buildGuardExtendedApiFields, emptyGuardExtendedFormValues, parseGuardDate } from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
@@ -97,6 +97,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
     const [countryId, setCountryId] = useState<any>();
     const [stateId, setStateId] = useState<any>();
+    const [presentCountryId, setPresentCountryId] = useState<any>();
+    const [presentStateId, setPresentStateId] = useState<any>();
+    const [sameAsCurrent, setSameAsCurrent] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -164,10 +167,52 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
+    // present address state list
+    const { data: presentStatesData, isFetching: presentStateFetching } = useQuery(
+        useMemo(() => ["list-states", presentCountryId, "present"], [presentCountryId]),
+        async () => {
+            if (presentCountryId) {
+                const response = await stateList(presentCountryId);
+                return response?.data;
+            }
+        },
+        {
+            enabled: !!presentCountryId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    // present address city list
+    const { data: presentCitiesData, isFetching: presentCityFetching } = useQuery(
+        useMemo(() => ["list-cities", presentStateId, "present"], [presentStateId]),
+        async () => {
+            if (presentStateId) {
+                const response = await citiesList(presentStateId);
+                return response?.data;
+            }
+        },
+        {
+            enabled: !!presentStateId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
     const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
     const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
 
-    const formik = useFormik<AddGuardPayload & { weekoffDateKeys: string[]; presentAddressFull: string }>({
+    const formik = useFormik<
+        AddGuardPayload &
+            {
+                weekoffDateKeys: string[];
+                presentAddressFull: string;
+                presentAddressCountryId: string;
+                presentAddressStateId: string;
+                presentAddressCityId: string;
+                presentAddressCountry: string;
+                presentAddressState: string;
+                presentAddressCity: string;
+            }
+    >({
         enableReinitialize: true,
 
         initialValues: {
@@ -198,6 +243,13 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             countryId: "",
             stateId: "",
             cityId: "",
+            presentAddressFull: "",
+            presentAddressCountryId: "",
+            presentAddressStateId: "",
+            presentAddressCityId: "",
+            presentAddressCountry: "",
+            presentAddressState: "",
+            presentAddressCity: "",
             weekoffDateKeys: [],
             defaultSite: "",
             ...emptyGuardExtendedFormValues,
@@ -234,7 +286,17 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { weekoffDateKeys, presentAddressFull, ...rest } = values;
+                const {
+                    weekoffDateKeys,
+                    presentAddressFull,
+                    presentAddressCountryId,
+                    presentAddressStateId,
+                    presentAddressCityId,
+                    presentAddressCountry,
+                    presentAddressState,
+                    presentAddressCity,
+                    ...rest
+                } = values;
                 const weekoffDates = buildWeekoffPayload(
                     weekoffDateKeys,
                     undefined,
@@ -254,6 +316,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 const payload: AddGuardPayload = {
                     ...rest,
                     ...buildGuardExtendedApiFields(values),
+                    nationality: values.nationality || "",
+                    civilId: values.civilId || null,
+                    passportNumber: values.passportNumber || "",
                     defaultSite: values.defaultSite?.trim() ? values.defaultSite.trim() : null,
                     joinDate:
                         values.joinDate instanceof Date
@@ -270,6 +335,27 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             }
         },
     });
+
+    useEffect(() => {
+        if (sameAsCurrent) {
+            formik.setFieldValue("address", formik.values.presentAddressFull || "");
+            formik.setFieldValue("countryId", formik.values.presentAddressCountryId || "");
+            formik.setFieldValue("stateId", formik.values.presentAddressStateId || "");
+            formik.setFieldValue("cityId", formik.values.presentAddressCityId || "");
+            formik.setFieldValue("country", formik.values.presentAddressCountry || "");
+            formik.setFieldValue("state", formik.values.presentAddressState || "");
+            formik.setFieldValue("city", formik.values.presentAddressCity || "");
+            setCountryId(formik.values.presentAddressCountryId || undefined);
+            setStateId(formik.values.presentAddressStateId || undefined);
+        }
+    }, [sameAsCurrent, formik.values.presentAddressFull, formik.values.presentAddressCountryId, formik.values.presentAddressStateId, formik.values.presentAddressCityId, formik.values.presentAddressCountry, formik.values.presentAddressState, formik.values.presentAddressCity]);
+
+    const handleSameAsCurrentChange = (checked: boolean) => {
+        setSameAsCurrent(checked);
+        if (checked) {
+            formik.setFieldTouched("address", true);
+        }
+    };
 
     const { mutateAsync: addGuard } = useMutation(
         async (data: AddGuardPayload) => {
@@ -809,7 +895,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <GuardJoinWeekoffRow
                                     t={t}
-                                    joinDate={values.joinDate}
+                                    joinDate={parseGuardDate(values.joinDate)}
                                     onJoinDateChange={handleJoinDateChange}
                                     joinDatePlaceholder={t("date_time_picker.placeholder")}
                                     joinDateMin={GUARD_JOIN_DATE_MIN}
@@ -826,162 +912,299 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     onChange={(value) => setFieldValue("nationality", value)}
                                 />
 
-                                {/* Country */}
-                                <div>
-                                    <label className="block text-md mb-2">
-                                        {t("site.country")}
-                                        <span className="text-red-600">*</span>
-                                    </label>
-                                    <Select
-                                        value={getFieldProps("countryId").value}
-                                        onValueChange={(value) => {
-                                            setFieldValue("countryId", value);
-                                            setFieldTouched("countryId", false);
-                                            setFieldValue("country", getCountryName(value)); // Set country name
-                                            setCountryId(value);
-                                            setFieldValue("stateId", "");
-                                            setFieldValue("state", ""); // Clear state name
-                                            setFieldValue("cityId", "");
-                                            setFieldValue("city", ""); // Clear city name
-                                            setStateId(undefined);
-                                        }}
-                                    >
-                                        <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder={t("site.select_country")} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {countriesData?.map((country: any) => (
-                                                <SelectItem key={country._id} value={country._id} className="text-md">
-                                                    {country.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <ErrorMessage name="countryId" component="p" className="text-red-600 text-sm mt-1" />
-                                </div>
-
-                                {/* State */}
-                                <div>
-                                    <label className="block text-md mb-2">{t("site.state")}</label>
-                                    <Select
-                                        value={getFieldProps("stateId").value}
-                                        onValueChange={(value) => {
-                                            setFieldValue("stateId", value);
-                                            setFieldValue("state", getStateName(value)); // Set state name
-                                            setStateId(value);
-                                            setFieldValue("cityId", "");
-                                            setFieldValue("city", ""); // Clear city name
-                                        }}
-                                        disabled={!countryId}
-                                    >
-                                        <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder={t("site.select_state")} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {statesData?.length == 0 ? (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                    {t("site.this_country_has_not_state")}
-                                                </div>
-                                            ) : !countryId ? (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                    {t("site.select_country_first")}
-                                                </div>
-                                            ) : statesData && statesData?.length > 0 ? (
-                                                statesData?.map((state: any) => (
-                                                    <SelectItem key={state._id} value={state._id} className="text-md">
-                                                        {state.name}
-                                                    </SelectItem>
-                                                ))
-                                            ) : (
-                                                ""
-                                            )}
-                                        </SelectContent>
-                                    </Select>
-                                    <ErrorMessage name="stateId" component="p" className="text-red-600 text-sm mt-1" />
-                                </div>
-
-                                {/* City */}
-                                <div>
-                                    <label className="block text-md mb-2">{t("site.city")}</label>
-                                    <Select
-                                        value={getFieldProps("cityId").value}
-                                        onValueChange={(value) => {
-                                            setFieldValue("cityId", value);
-                                            setFieldValue("city", getCityName(value)); // Set city name
-                                        }}
-                                        disabled={!countryId}
-                                    >
-                                        <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder={t("site.select_city")} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {stateFetching ? (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">{t("common.loading")}</div>
-                                            ) : statesData?.length == 0 ? (
-                                                cityFetching ? (
-                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                        {t("common.loading")}
-                                                    </div>
-                                                ) : citiesData && citiesData.length > 0 ? (
-                                                    citiesData?.map((city: any) => (
-                                                        <SelectItem key={city._id} value={city._id} className="text-md">
-                                                            {city.name}
-                                                        </SelectItem>
-                                                    ))
-                                                ) : (
-                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                        {t("site.this_country_has_not_city")}
-                                                    </div>
-                                                )
-                                            ) : !stateId ? (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                    {t("site.select_state_first")}
-                                                </div>
-                                            ) : cityFetching ? (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                    {t("common.loading_cities")}
-                                                </div>
-                                            ) : citiesData && citiesData.length > 0 ? (
-                                                citiesData?.map((city: any) => (
-                                                    <SelectItem key={city._id} value={city._id} className="text-md">
-                                                        {city.name}
-                                                    </SelectItem>
-                                                ))
-                                            ) : (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                    {t("site.this_state_has_not_city")}
-                                                </div>
-                                            )}
-                                        </SelectContent>
-                                    </Select>
-                                    <ErrorMessage name="cityId" component="p" className="text-red-600 text-sm mt-1" />
-                                </div>
-
-                                <GuardAddressPairFields
-                                    t={t}
-                                    getFieldProps={getFieldProps}
-                                    setFieldValue={setFieldValue}
-                                    address={values.address}
-                                    presentAddressFull={values.presentAddressFull}
-                                />
-
                                 <GuardExtendedFormFields
                                     t={t}
                                     values={{
-                                        civilId: values.civilId,
+                                        civilId: values.civilId || "",
                                         civilIdExpiryDate: values.civilIdExpiryDate,
-                                        passportNumber: values.passportNumber,
+                                        passportNumber: values.passportNumber || "",
                                         passportExpiryDate: values.passportExpiryDate,
-                                        drivingLicence: values.drivingLicence,
+                                        drivingLicence: values.drivingLicence || "",
                                         drivingLicenceExpiryDate: values.drivingLicenceExpiryDate,
-                                        qualification: values.qualification,
-                                        experience: values.experience,
+                                        qualification: values.qualification || "",
+                                        experience: values.experience ?? "",
+                                        selfieReminderInterval: values.selfieReminderInterval ?? "",
                                     }}
                                     setFieldValue={setFieldValue}
                                     setFieldError={setFieldError}
                                     getFieldProps={getFieldProps}
                                     today={todayInCompanyTz}
                                 />
+
+                                <GuardAddressPairFields
+                                    t={t}
+                                    getFieldProps={getFieldProps}
+                                    setFieldValue={setFieldValue}
+                                    setFieldTouched={setFieldTouched}
+                                    address={values.address}
+                                    presentAddressFull={values.presentAddressFull}
+                                    sameAsCurrent={sameAsCurrent}
+                                    onSameAsCurrentChange={handleSameAsCurrentChange}
+                                />
+
+                                <div className="col-span-2 grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-md mb-2">
+                                            {t("guard_module.present_address")} {" "}
+                                            <span className="text-red-600">*</span>
+                                        </label>
+                                        <div className="space-y-4">
+                                            <div>
+                                                <label className="block text-md mb-2">{t("site.country")}</label>
+                                                <Select
+                                                    value={getFieldProps("presentAddressCountryId").value}
+                                                    onValueChange={(value) => {
+                                                        setFieldValue("presentAddressCountryId", value);
+                                                        setFieldValue("presentAddressCountry", getCountryName(value));
+                                                        setPresentCountryId(value);
+                                                        setFieldValue("presentAddressStateId", "");
+                                                        setFieldValue("presentAddressState", "");
+                                                        setFieldValue("presentAddressCityId", "");
+                                                        setFieldValue("presentAddressCity", "");
+                                                        setPresentStateId(undefined);
+                                                    }}
+                                                >
+                                                    <SelectTrigger className="input-class h-10 text-md">
+                                                        <SelectValue placeholder={t("site.select_country")} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {countriesData?.map((country: any) => (
+                                                            <SelectItem key={country._id} value={country._id} className="text-md">
+                                                                {country.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-md mb-2">{t("site.state")}</label>
+                                                <Select
+                                                    value={getFieldProps("presentAddressStateId").value}
+                                                    onValueChange={(value) => {
+                                                        setFieldValue("presentAddressStateId", value);
+                                                        setFieldValue("presentAddressState", getStateName(value));
+                                                        setPresentStateId(value);
+                                                        setFieldValue("presentAddressCityId", "");
+                                                        setFieldValue("presentAddressCity", "");
+                                                    }}
+                                                    disabled={!presentCountryId}
+                                                >
+                                                    <SelectTrigger className="input-class h-10 text-md">
+                                                        <SelectValue placeholder={t("site.select_state")} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {presentStatesData?.length == 0 ? (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("site.this_country_has_not_state")}
+                                                            </div>
+                                                        ) : !presentCountryId ? (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("site.select_country_first")}
+                                                            </div>
+                                                        ) : presentStatesData && presentStatesData?.length > 0 ? (
+                                                            presentStatesData?.map((state: any) => (
+                                                                <SelectItem key={state._id} value={state._id} className="text-md">
+                                                                    {state.name}
+                                                                </SelectItem>
+                                                            ))
+                                                        ) : (
+                                                            ""
+                                                        )}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-md mb-2">{t("site.city")}</label>
+                                                <Select
+                                                    value={getFieldProps("presentAddressCityId").value}
+                                                    onValueChange={(value) => {
+                                                        setFieldValue("presentAddressCityId", value);
+                                                        setFieldValue("presentAddressCity", getCityName(value));
+                                                    }}
+                                                    disabled={!presentStateId}
+                                                >
+                                                    <SelectTrigger className="input-class h-10 text-md">
+                                                        <SelectValue placeholder={t("site.select_city")} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {presentStateFetching ? (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">{t("common.loading")}</div>
+                                                        ) : presentStatesData?.length == 0 ? (
+                                                            presentCityFetching ? (
+                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                    {t("common.loading")}
+                                                                </div>
+                                                            ) : presentCitiesData && presentCitiesData.length > 0 ? (
+                                                                presentCitiesData?.map((city: any) => (
+                                                                    <SelectItem key={city._id} value={city._id} className="text-md">
+                                                                        {city.name}
+                                                                    </SelectItem>
+                                                                ))
+                                                            ) : (
+                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                    {t("site.this_country_has_not_city")}
+                                                                </div>
+                                                            )
+                                                        ) : !presentStateId ? (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("site.select_state_first")}
+                                                            </div>
+                                                        ) : presentCityFetching ? (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("common.loading_cities")}</div>
+                                                        ) : presentCitiesData && presentCitiesData.length > 0 ? (
+                                                            presentCitiesData?.map((city: any) => (
+                                                                <SelectItem key={city._id} value={city._id} className="text-md">
+                                                                    {city.name}
+                                                                </SelectItem>
+                                                            ))
+                                                        ) : (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("site.this_state_has_not_city")}
+                                                            </div>
+                                                        )}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-md mb-2">
+                                            {t("guard_module.permanent_address")} {" "}
+                                            <span className="text-red-600">*</span>
+                                        </label>
+                                        <div className="space-y-4">
+                                            <div>
+                                                <label className="block text-md mb-2">{t("site.country")}</label>
+                                                <Select
+                                                    value={getFieldProps("countryId").value}
+                                                    onValueChange={(value) => {
+                                                        setFieldValue("countryId", value);
+                                                        setFieldTouched("countryId", false);
+                                                        setFieldValue("country", getCountryName(value));
+                                                        setCountryId(value);
+                                                        setFieldValue("stateId", "");
+                                                        setFieldValue("state", "");
+                                                        setFieldValue("cityId", "");
+                                                        setFieldValue("city", "");
+                                                        setStateId(undefined);
+                                                    }}
+                                                    disabled={sameAsCurrent}
+                                                >
+                                                    <SelectTrigger className="input-class h-10 text-md">
+                                                        <SelectValue placeholder={t("site.select_country")} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {countriesData?.map((country: any) => (
+                                                            <SelectItem key={country._id} value={country._id} className="text-md">
+                                                                {country.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                                <ErrorMessage name="countryId" component="p" className="text-red-600 text-sm mt-1" />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-md mb-2">{t("site.state")}</label>
+                                                <Select
+                                                    value={getFieldProps("stateId").value}
+                                                    onValueChange={(value) => {
+                                                        setFieldValue("stateId", value);
+                                                        setFieldValue("state", getStateName(value));
+                                                        setStateId(value);
+                                                        setFieldValue("cityId", "");
+                                                        setFieldValue("city", "");
+                                                    }}
+                                                    disabled={sameAsCurrent || !countryId}
+                                                >
+                                                    <SelectTrigger className="input-class h-10 text-md">
+                                                        <SelectValue placeholder={t("site.select_state")} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {statesData?.length == 0 ? (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("site.this_country_has_not_state")}
+                                                            </div>
+                                                        ) : !countryId ? (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("site.select_country_first")}
+                                                            </div>
+                                                        ) : statesData && statesData?.length > 0 ? (
+                                                            statesData?.map((state: any) => (
+                                                                <SelectItem key={state._id} value={state._id} className="text-md">
+                                                                    {state.name}
+                                                                </SelectItem>
+                                                            ))
+                                                        ) : (
+                                                            ""
+                                                        )}
+                                                    </SelectContent>
+                                                </Select>
+                                                <ErrorMessage name="stateId" component="p" className="text-red-600 text-sm mt-1" />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-md mb-2">{t("site.city")}</label>
+                                                <Select
+                                                    value={getFieldProps("cityId").value}
+                                                    onValueChange={(value) => {
+                                                        setFieldValue("cityId", value);
+                                                        setFieldValue("city", getCityName(value));
+                                                    }}
+                                                    disabled={sameAsCurrent || !countryId}
+                                                >
+                                                    <SelectTrigger className="input-class h-10 text-md">
+                                                        <SelectValue placeholder={t("site.select_city")} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {stateFetching ? (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">{t("common.loading")}</div>
+                                                        ) : statesData?.length == 0 ? (
+                                                            cityFetching ? (
+                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                    {t("common.loading")}
+                                                                </div>
+                                                            ) : citiesData && citiesData.length > 0 ? (
+                                                                citiesData?.map((city: any) => (
+                                                                    <SelectItem key={city._id} value={city._id} className="text-md">
+                                                                        {city.name}
+                                                                    </SelectItem>
+                                                                ))
+                                                            ) : (
+                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                    {t("site.this_country_has_not_city")}
+                                                                </div>
+                                                            )
+                                                        ) : !stateId ? (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("site.select_state_first")}
+                                                            </div>
+                                                        ) : cityFetching ? (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("common.loading_cities")}
+                                                            </div>
+                                                        ) : citiesData && citiesData.length > 0 ? (
+                                                            citiesData?.map((city: any) => (
+                                                                <SelectItem key={city._id} value={city._id} className="text-md">
+                                                                    {city.name}
+                                                                </SelectItem>
+                                                            ))
+                                                        ) : (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("site.this_state_has_not_city")}
+                                                            </div>
+                                                        )}
+                                                    </SelectContent>
+                                                </Select>
+                                                <ErrorMessage name="cityId" component="p" className="text-red-600 text-sm mt-1" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
 
                                 {/* Notes */}
                                 <div>

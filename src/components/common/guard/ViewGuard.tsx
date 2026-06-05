@@ -48,6 +48,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
             if (response?.status == 2) {
                 handleApiError(response);
             }
+            console.log("Guard API Response:", response?.data);
             return response?.data;
         },
         {
@@ -118,13 +119,17 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                  <div className="absolute inset-0 bg-blue-600/20 rounded-full blur-md group-hover:bg-blue-600/30 transition-all duration-300"></div>
                                                  
                                                  <div className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white dark:border-zinc-900 shadow-xl bg-muted flex items-center justify-center">
-                                                     {guardData?.profileImage ? (
+                                                     {guardData?.profileImage && BASE_URL ? (
                                                          <Image
-                                                             src={`${BASE_URL || "your-base-url"}/${guardData.profileImage}`}
+                                                             src={`${BASE_URL}/${guardData.profileImage}`}
                                                              alt="Guard Profile"
                                                              width={112}
                                                              height={112}
                                                              className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-300"
+                                                             onError={(e) => {
+                                                                 // Handle image load errors gracefully
+                                                                 (e.target as HTMLImageElement).style.display = "none";
+                                                             }}
                                                          />
                                                      ) : (
                                                          <div className="w-full h-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center">
@@ -309,21 +314,31 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
-                                                    <FormField
-                                                        icon={Users}
-                                                        label={t("guard_module.select_guard_type")}
-                                                        value={guardData?.guardType?.title}
-                                                        className="max-w-md"
-                                                    />
-                                                    <FormField
-                                                        icon={MapPin}
-                                                        label={t("guard_module.select_site")}
-                                                        value={
-                                                            guardData?.defaultSiteDetails?.name ||
-                                                            guardData?.guard?.defaultSite
-                                                        }
-                                                        className="max-w-md"
-                                                    />
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                        <FormField
+                                                            icon={Users}
+                                                            label={t("guard_module.select_guard_type")}
+                                                            value={guardData?.guardType?.title}
+                                                        />
+                                                        <FormField
+                                                            icon={MapPin}
+                                                            label={t("guard_module.select_site")}
+                                                            value={
+                                                                guardData?.defaultSiteDetails?.name ||
+                                                                guardData?.guard?.defaultSite
+                                                            }
+                                                        />
+                                                        <FormField
+                                                            icon={Calendar}
+                                                            label={t("common_setting.notification_interval")}
+                                                            value={
+                                                                guardData?.guard?.selfieReminderInterval !== undefined && 
+                                                                guardData?.guard?.selfieReminderInterval !== null
+                                                                    ? `${guardData.guard.selfieReminderInterval} minutes`
+                                                                    : undefined
+                                                            }
+                                                        />
+                                                    </div>
                                                 </div>
                                             </div>
 

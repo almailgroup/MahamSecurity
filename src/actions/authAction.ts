@@ -676,6 +676,7 @@ export interface AddGuardPayload {
     qualification?: string | null;
     experience?: number | null;
     defaultSite?: string | null;
+    selfieReminderInterval?: number | null;
 }
 
 export async function addGuardApi(payload: AddGuardPayload) {
@@ -735,25 +736,8 @@ export interface UpdateGuardPayload {
     guardId?: string;
     weekoffDates?: YearWiseWeekoffPayload[];
     profileImage?: string | null;
-    // New fields
-    nationality?: string;
-    civilId?: string | null;
-    civilIdExpiryDate?: string | Date | null;
-    passportNumber?: string;
-    passportExpiryDate?: string | Date | null;
-    drivingLicence?: string | null;
-    drivingLicenceExpiryDate?: string | Date | null;
-    presentAddress?: {
-        fullAddress?: string;
-        country?: string;
-        state?: string;
-        city?: string;
-        street?: string;
-        zipCode?: string;
-    } | null;
-    qualification?: string | null;
-    experience?: number | null;
     defaultSite?: string | null;
+    selfieReminderInterval?: number | null;
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {
