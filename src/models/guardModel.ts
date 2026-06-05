@@ -13,7 +13,26 @@ export interface guardModelDoc {
     joinDate: Date;
     notes: string;
     guardNumber: string;
+    nationality: string;
+    civilId?: string;
+    civilIdExpiryDate?: Date;
+    passportNumber: string;
+    passportExpiryDate: Date;
+    drivingLicence?: string;
+    drivingLicenceExpiryDate?: Date;
+    presentAddress?: {
+        fullAddress?: string;
+        country?: string;
+        state?: string;
+        city?: string;
+        street?: string;
+        zipCode?: string;
+    };
+    qualification?: string;
+    experience?: number;
     selfieReminderInterval?: number;
+    /** Optional default/home site assignment at time of guard creation */
+    defaultSite?: mongoose.ObjectId;
 }
 
 const guardModelSchema = new Schema<guardModelDoc>(
@@ -27,8 +46,15 @@ const guardModelSchema = new Schema<guardModelDoc>(
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
         },
-        gender: { type: String, enum: ["male", "female", "other"] },
-        dateOfBirth: { type: Date },
+        gender: {
+            type: String,
+            enum: ["male", "female", "other"],
+            required: true
+        },
+        dateOfBirth: {
+            type: Date,
+            required: true
+        },
         height: { type: String },
         weight: { type: String },
         language: { type: String },
@@ -36,15 +62,48 @@ const guardModelSchema = new Schema<guardModelDoc>(
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.GuardTypeModel,
         },
-        joinDate: { type: Date },
+        joinDate: {
+            type: Date,
+            required: true
+        },
         notes: { type: String },
         guardNumber: {
             type: String,
             unique: true,
             required: true,
+            trim: true,
         },
+        nationality: {
+            type: String,
+            required: true,
+        },
+        civilId: { type: String },
+        civilIdExpiryDate: { type: Date },
+        passportNumber: {
+            type: String,
+            required: true,
+        },
+        passportExpiryDate: {
+            type: Date,
+            required: true,
+        },
+        drivingLicence: { type: String },
+        drivingLicenceExpiryDate: { type: Date },
+        presentAddress: {
+            fullAddress: { type: String },
+            country: { type: String },
+            state: { type: String },
+            city: { type: String },
+            street: { type: String },
+            zipCode: { type: String },
+        },
+        qualification: { type: String },
+        experience: { type: Number },
         selfieReminderInterval: {
             type: Number,
+        defaultSite: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
             default: null,
         },
     },
@@ -53,5 +112,6 @@ const guardModelSchema = new Schema<guardModelDoc>(
 
 guardModelSchema.index({ user: 1 });
 guardModelSchema.index({ guardType: 1 });
+guardModelSchema.index({ defaultSite: 1 });
 
 export const Guard = model<guardModelDoc>(AppStatic.modelConstants.GuardModel, guardModelSchema);

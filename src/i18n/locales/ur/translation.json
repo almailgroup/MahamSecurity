@@ -59,11 +59,11 @@
     "token_expired_or_invalidated": "ٹوکن کی میعاد ختم یا باطل ہو گئی۔",
     "access_token_missing": "رسائی ٹوکن غائب ہے۔",
     "invalid_token_payload": "غلط ٹوکن پے لوڈ۔",
-    "2fa_not_enabled": "ٹو-فیکٹر تصدیق فعال نہیں ہے۔",
-    "otp_required": "پاس ورڈ ری سیٹ کے لیے OTP درکار ہے۔",
     "admin_cannot_reset_guard_site_password": "منتظمین سائٹ یا ملازم صارفین کے لیے پاس ورڈ ری سیٹ نہیں کر سکتے۔",
-    "subadmin_cannot_reset_guard_site_password": "ذیلی منتظمین سائٹ یا ملازم صارفین کے لیے پاس ورڈ ری سیٹ نہیں کر سکتے۔"
-  },
+    "subadmin_cannot_reset_guard_site_password": "ذیلی منتظمین سائٹ یا ملازم صارفین کے لیے پاس ورڈ ری سیٹ نہیں کر سکتے۔",
+    "2fa_not_enabled": "ٹو-فیکٹر تصدیق فعال نہیں ہے۔",
+    "otp_required": "پاس ورڈ ری سیٹ کے لیے OTP درکار ہے۔"
+    },
   "user": {
     "created_successfully": "صارف کامیابی کے ساتھ بنایا گیا۔",
     "invalid_user_id": "غلط یوزر آئی ڈی۔",
@@ -193,6 +193,7 @@
     "civil_id_min": "شہری شناختی نمبر کم از کم {{count}} حروف کا ہونا چاہیے۔",
     "civil_id_max": "شہری شناختی نمبر {{count}} حروف سے زیادہ نہیں ہو سکتا۔",
     "civil_id_format": "شہری شناختی نمبر میں صرف حروف اور اعداد ہی ہو سکتے ہیں۔",
+    "civil_id_digits_max": "شہری شناختی نمبر زیادہ سے زیادہ 12 ہندسوں کا ہونا چاہیے۔",
     "passport_number_min": "پاسپورٹ نمبر کم از کم {{count}} حروف کا ہونا چاہیے۔",
     "passport_number_max": "پاسپورٹ نمبر {{count}} حروف سے زیادہ نہیں ہو سکتا۔",
     "passport_number_format": "پاسپورٹ نمبر میں صرف حروف اور اعداد ہی ہو سکتے ہیں۔",
@@ -595,6 +596,7 @@
     "Cannot_deactivate_guard_with_active_schedules": "فعال نظام الاوقات کے ساتھ ملازم کو غیر فعال نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
     "Cannot_delete_guard_with_active_schedules": "فعال نظام الاوقات کے ساتھ ملازم کو حذف نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
     "Guard_not_found_or_not_in_company": "تفویض کردہ ملازم نہیں ملا یا اس کا تعلق آپ کی کمپنی سے نہیں ہے۔",
+    "Default_site_not_found": "منتخب سائٹ نہیں ملی یا آپ کی کمپنی کے لیے فعال نہیں ہے۔",
     "guardId_must_be_array": "ملازم آئی ڈی کا ایک صف ہونا ضروری ہے۔",
     "Guard_number_already_exists": "یہ ملازم نمبر پہلے سے استعمال میں ہے۔ براہ کرم کوئی دوسرا منتخب کریں۔",
     "Profile_image_required": "چہرے کی رجسٹریشن کے لیے پروفائل تصویر ضروری ہے۔",

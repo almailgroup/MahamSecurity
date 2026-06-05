@@ -59,10 +59,10 @@
     "token_expired_or_invalidated": "انتهت صلاحية الرمز أو تم إلغاؤه",
     "access_token_missing": "رمز الوصول غير موجود.",
     "invalid_token_payload": "بيانات الرمز غير صالحة.",
-    "2fa_not_enabled": "المصادقة الثنائية غير مفعلة.",
-    "otp_required": "رمز OTP مطلوب لإعادة تعيين كلمة المرور.",
     "admin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين.",
-    "subadmin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين الفرعيين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين."
+    "subadmin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين الفرعيين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين.",
+    "2fa_not_enabled": "المصادقة الثنائية غير مفعلة.",
+    "otp_required": "رمز OTP مطلوب لإعادة تعيين كلمة المرور."
   },
   "user": {
     "created_successfully": "تم إنشاء المستخدم بنجاح.",
@@ -193,6 +193,7 @@
     "civil_id_min": "يجب ألا يقل الرقم المدني عن {{count}} أحرف.",
     "civil_id_max": "لا يجوز أن يتجاوز الرقم المدني {{count}} حرفًا.",
     "civil_id_format": "يجب أن يحتوي الرقم المدني على أحرف وأرقام فقط.",
+    "civil_id_digits_max": "يجب ألا يتجاوز الرقم المدني 12 رقمًا.",
     "passport_number_min": "يجب ألا يقل رقم جواز السفر عن {{count}} أحرف.",
     "passport_number_max": "لا يجوز أن يتجاوز رقم جواز السفر {{count}} حرفًا.",
     "passport_number_format": "يجب أن يحتوي رقم جواز السفر على أحرف وأرقام فقط.",
@@ -595,6 +596,7 @@
     "Cannot_deactivate_guard_with_active_schedules": "ما تقدر توقف الموظف عنده جداول نشطة، ألغِ الجداول أولاً",
     "Cannot_delete_guard_with_active_schedules": "لا يمكن حذف الموظف بجداول زمنية نشطة. قم بإلغاء الجداول الزمنية أولاً.",
     "Guard_not_found_or_not_in_company": "الموظف المعيّن غير موجود أو ما يتبع شركتك",
+    "Default_site_not_found": "الموقع المحدد غير موجود أو غير نشط لشركتك.",
     "guardId_must_be_array": "معرّفات الموظفين لازم تكون مصفوفة",
     "Guard_number_already_exists": "رقم الموظف هذا مستخدم بالفعل. يُرجى اختيار رقم آخر.",
     "Profile_image_required": "صورة الملف الشخصي مطلوبة لتسجيل الوجه.",
