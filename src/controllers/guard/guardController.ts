@@ -83,12 +83,12 @@ async function createGuard(req: Request, res: Response) {
       city,
       state,
       country,
-      street,
-      zipcode,
+      // street,
+      // zipcode,
       countryId,
       stateId,
       cityId,
-      coordinates,
+      // coordinates,
       gender,
       dateOfBirth,
       height,
@@ -165,14 +165,14 @@ async function createGuard(req: Request, res: Response) {
       countryId,
       stateId: stateId || null,
       cityId: cityId || null,
-      location: { coordinates },
+      // location: { coordinates },
       address: {
         fullAddress: address,
         city,
         state,
         country,
-        street,
-        zipCode: zipcode,
+        // street,
+        // zipCode: zipcode,
       },
     };
 
@@ -396,7 +396,7 @@ async function getAllGuards(req: Request, res: Response) {
                 { "address.city": regex },
                 { "address.state": regex },
                 { "address.country": regex },
-                { "address.street": regex },
+                // { "address.street": regex },
                 { "guardType.title": regex },
                 { "guard.guardNumber": regex },
               ],
@@ -860,7 +860,7 @@ async function updateGuard(req: Request, res: Response) {
       countryId,
       stateId,
       cityId,
-      coordinates,
+      // coordinates,
       gender,
       dateOfBirth,
       height,
@@ -974,7 +974,7 @@ async function updateGuard(req: Request, res: Response) {
         mobile,
         ...mergedAddress,
         countryId,
-        location: { coordinates },
+        // location: { coordinates },
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     );
     userUpdateData.stateId = stateId || null;
@@ -1261,8 +1261,8 @@ type GuardPresentAddressPayload = {
   country?: string;
   state?: string;
   city?: string;
-  street?: string;
-  zipCode?: string;
+  // street?: string;
+  // zipCode?: string;
 };
 
 function normalizePresentAddressFields(
@@ -1280,8 +1280,8 @@ function normalizePresentAddressFields(
   assignString("country", addr.country);
   assignString("state", addr.state);
   assignString("city", addr.city);
-  assignString("street", addr.street);
-  assignString("zipCode", addr.zipCode ?? addr.zipcode);
+  // assignString("street", addr.street);
+  // assignString("zipCode", addr.zipCode ?? addr.zipcode);
 
   return fields;
 }
@@ -1325,15 +1325,15 @@ function resolvePresentAddress(
 }
 
 function extractAddressFields(body: any) {
-  const { address, city, state, country, street, zipcode } = body;
+  const { address, city, state, country /* , street, zipcode */ } = body;
 
   const fields: any = {};
   if (address !== undefined) fields.fullAddress = address;
   if (city !== undefined) fields.city = city;
   if (state !== undefined) fields.state = state;
   if (country !== undefined) fields.country = country;
-  if (street !== undefined) fields.street = street;
-  if (zipcode !== undefined) fields.zipCode = zipcode;
+  // if (street !== undefined) fields.street = street;
+  // if (zipcode !== undefined) fields.zipCode = zipcode;
 
   return fields;
 }
