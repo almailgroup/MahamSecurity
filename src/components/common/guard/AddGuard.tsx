@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
@@ -364,6 +364,35 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldValue("email", value, true);
         setFieldTouched("email", true, false);
     };
+
+    const handleExtendedFormSetFieldValue = useCallback(
+        (field: string, value: unknown) => {
+            if (field === "qualification" && typeof value === "string") {
+                setFieldValue(field, value.replace(/^\s+/, ""));
+                return;
+            }
+            setFieldValue(field, value);
+        },
+        [setFieldValue]
+    );
+
+    const getExtendedFormFieldProps = useCallback(
+        (name: string) => {
+            const props = getFieldProps(name);
+            if (name !== "qualification") return props;
+            return {
+                ...props,
+                onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
+                    (props.onBlur as React.FocusEventHandler<HTMLInputElement> | undefined)?.(e);
+                    const trimmed = e.target.value.trim();
+                    if (trimmed !== e.target.value) {
+                        setFieldValue("qualification", trimmed);
+                    }
+                },
+            };
+        },
+        [getFieldProps, setFieldValue]
+    );
 
     useEffect(() => {
         if (sameAsCurrent) {
@@ -1010,9 +1039,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         qualification: values.qualification || "",
                                         experience: values.experience ?? "",
                                     }}
-                                    setFieldValue={setFieldValue}
+                                    setFieldValue={handleExtendedFormSetFieldValue}
                                     setFieldError={setFieldError}
-                                    getFieldProps={getFieldProps}
+                                    getFieldProps={getExtendedFormFieldProps}
                                     today={todayInCompanyTz}
                                 />
 

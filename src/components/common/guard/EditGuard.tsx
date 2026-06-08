@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
@@ -387,7 +387,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             presentAddressCity: guardData?.guard?.presentAddress?.city ?? "",
             presentAddressStreet: guardData?.guard?.presentAddress?.street ?? "",
             presentAddressZipCode: guardData?.guard?.presentAddress?.zipCode ?? "",
-            qualification: guardData?.guard?.qualification ?? "",
+            qualification: guardData?.guard?.qualification?.trim() ?? "",
             experience:
                 guardData?.guard?.experience === 0 || guardData?.guard?.experience
                     ? guardData.guard.experience
@@ -530,6 +530,35 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldTouched("email", true, false);
     };
 
+    const handleExtendedFormSetFieldValue = useCallback(
+        (field: string, value: unknown) => {
+            if (field === "qualification" && typeof value === "string") {
+                setFieldValue(field, value.replace(/^\s+/, ""));
+                return;
+            }
+            setFieldValue(field, value);
+        },
+        [setFieldValue]
+    );
+
+    const getExtendedFormFieldProps = useCallback(
+        (name: string) => {
+            const props = getFieldProps(name);
+            if (name !== "qualification") return props;
+            return {
+                ...props,
+                onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
+                    (props.onBlur as React.FocusEventHandler<HTMLInputElement> | undefined)?.(e);
+                    const trimmed = e.target.value.trim();
+                    if (trimmed !== e.target.value) {
+                        setFieldValue("qualification", trimmed);
+                    }
+                },
+            };
+        },
+        [getFieldProps, setFieldValue]
+    );
+
     useEffect(() => {
         if (sameAsCurrent) {
             setFieldValue("address", values.presentAddressFull || "");
@@ -605,7 +634,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldValue("civilId", guard.civilId ?? "");
         setFieldValue("passportNumber", guard.passportNumber ?? "");
         setFieldValue("drivingLicence", guard.drivingLicence ?? "");
-        setFieldValue("qualification", guard.qualification ?? "");
+        setFieldValue("qualification", guard.qualification?.trim() ?? "");
         setFieldValue(
             "experience",
             guard.experience === 0 || guard.experience ? String(guard.experience) : ""
@@ -1296,10 +1325,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 qualification: values.qualification || "",
                                                 experience: values.experience ?? "",
                                             }}
-                                            setFieldValue={setFieldValue}
+                                            setFieldValue={handleExtendedFormSetFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             setFieldError={setFieldError}
-                                            getFieldProps={getFieldProps}
+                                            getFieldProps={getExtendedFormFieldProps}
                                             today={todayInCompanyTz}
                                             requiredPassport={false}
                                         />
