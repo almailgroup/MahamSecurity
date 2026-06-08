@@ -84,15 +84,16 @@ const preprocessEmptyToUndefined = (val: unknown) => {
   return val;
 };
 
-const optionalNotesValidator = (req: Request) =>
+const notesValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyToUndefined,
     z
-      .string({ invalid_type_error: req.t("validation.notes_string") })
+      .string({
+        required_error: req.t("validation.notes_required"),
+        invalid_type_error: req.t("validation.notes_string"),
+      })
       .min(2, req.t("validation.notes_min"))
       .max(255, req.t("validation.notes_max"))
-      .optional()
-      .nullable()
   );
 
 const civilIdValidator = (req: Request) =>
@@ -389,7 +390,7 @@ const guardValidator = (req: Request) =>
     //     message: req.t("validation.zipcode_format"),
     //   }),
 
-    notes: optionalNotesValidator(req),
+    notes: notesValidator(req),
 
     weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
 
@@ -628,7 +629,7 @@ const guardupdateValidator = (req: Request) =>
         .min(2, req.t("validation.address_min"))
         .max(255, req.t("validation.address_max")),
 
-      notes: optionalNotesValidator(req),
+      notes: notesValidator(req),
 
       weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
 
