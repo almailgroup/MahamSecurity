@@ -276,6 +276,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             ...emptyGuardExtendedFormValues,
         },
 
+        validateOnMount: false,
         validateOnBlur: false,
         validateOnChange: submitAttempted,
         validate: createGuardFormValidator(addGuardSchema, t, { checkPassport: true }),
@@ -394,19 +395,19 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
-        setFieldValue("email", value, true);
+        setFieldValue("email", value, submitAttempted);
         setFieldTouched("email", true, false);
     };
 
     const handleExtendedFormSetFieldValue = useCallback(
         (field: string, value: unknown) => {
             if (field === "qualification" && typeof value === "string") {
-                setFieldValue(field, value.replace(/^\s+/, ""), true);
+                setFieldValue(field, value.replace(/^\s+/, ""), submitAttempted);
                 return;
             }
-            setFieldValue(field, value, true);
+            setFieldValue(field, value, submitAttempted);
         },
-        [setFieldValue]
+        [setFieldValue, submitAttempted]
     );
 
     const getExtendedFormFieldProps = useCallback(

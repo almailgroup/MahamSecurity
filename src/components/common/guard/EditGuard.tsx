@@ -405,6 +405,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             siteId: guardData?.guard?.siteId ?? "",
             selfieReminderInterval: guardData?.guard?.selfieReminderInterval ?? 30,
         },
+        validateOnMount: false,
         validateOnBlur: submitAttempted,
         validateOnChange: submitAttempted,
         validate: createGuardFormValidator(updateGuardSchema, t, { checkPassport: true }),
@@ -563,19 +564,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
-        setFieldValue("email", value, true);
+        setFieldValue("email", value, submitAttempted);
         setFieldTouched("email", true, false);
     };
 
     const handleExtendedFormSetFieldValue = useCallback(
         (field: string, value: unknown) => {
             if (field === "qualification" && typeof value === "string") {
-                setFieldValue(field, value.replace(/^\s+/, ""), true);
+                setFieldValue(field, value.replace(/^\s+/, ""), submitAttempted);
                 return;
             }
-            setFieldValue(field, value, true);
+            setFieldValue(field, value, submitAttempted);
         },
-        [setFieldValue]
+        [setFieldValue, submitAttempted]
     );
 
     const getExtendedFormFieldProps = useCallback(
@@ -902,22 +903,22 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     }, [guardData]);
 
     useEffect(() => {
-        if (!values.email) return;
+        if (!submitAttempted || !values.email) return;
         if (values.email.length > 100) {
             setFieldTouched("email", true, false);
             validateField("email");
         }
-    }, [values.email, setFieldTouched, validateField]);
+    }, [submitAttempted, values.email, setFieldTouched, validateField]);
 
     useEffect(() => {
-        if (!values.dateOfBirth) return;
+        if (!submitAttempted || !values.dateOfBirth) return;
         const maxBirthDate = getAdultMaxBirthDate();
         const dob = values.dateOfBirth instanceof Date ? values.dateOfBirth : new Date(values.dateOfBirth);
         if (!Number.isNaN(dob.getTime()) && dob > maxBirthDate) {
             setFieldTouched("dateOfBirth", true, false);
             setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
         }
-    }, [values.dateOfBirth, setFieldError, setFieldTouched, t]);
+    }, [submitAttempted, values.dateOfBirth, setFieldError, setFieldTouched, t]);
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
