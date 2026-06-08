@@ -186,9 +186,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             message: `Guard ${guardUser.name} has requested a profile update. Please review and approve.`,
         });
 
-        return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "guard.profile_update_requested", {
-            request,
-        });
+        return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "guard.profile_update_requested");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -530,9 +528,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
 
         await request.save();
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.profile_request_updated", {
-            request,
-        });
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.profile_request_updated");
     } catch (error: any) {
         console.log(error.message);
 
