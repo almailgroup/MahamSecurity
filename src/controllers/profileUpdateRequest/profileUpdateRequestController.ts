@@ -15,14 +15,21 @@ import { UserPayload } from "../../utils/interface/user";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { sendNotification } from "../notification/notificationController";
 import mongoose, { Types } from "mongoose";
+import { acquireLock, releaseLock } from "../../utils/redisLock";
 
 export const createProfileUpdateRequest = async (req: Request, res: Response) => {
-    try {
-        const { _id: userId, userType } = req.user as UserPayload;
-        if (userType !== UserType.GUARD) {
-            return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
-        }
+    const { _id: userId, userType } = req.user as UserPayload;
+    if (userType !== UserType.GUARD) {
+        return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
 
+    const lockKey = `lock:profile-update:create:${userId}`;
+    const lock = await acquireLock(lockKey);
+    if (!lock) {
+        return throwError("guard.profile_update_already_pending", StatusCodes.CONFLICT);
+    }
+
+    try {
         const updateFields: any = {};
         const allowedFields = [
             "name", "email", "mobile", "profileImage",
@@ -117,6 +124,8 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             error?.message || "error.internal_server_error",
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
+    } finally {
+        await releaseLock(lock);
     }
 };
 
@@ -183,14 +192,21 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
 };
 
 export const actionProfileUpdateRequest = async (req: Request, res: Response) => {
+    const { requestId } = req.params as any;
+
+    if (!mongoose.Types.ObjectId.isValid(requestId)) {
+        return throwError("common.invalid_request_id", StatusCodes.BAD_REQUEST);
+    }
+
+    const lockKey = `lock:profile-update:action:${requestId}`;
+    const lock = await acquireLock(lockKey);
+    if (!lock) {
+        return throwError("guard.profile_request_already_processed", StatusCodes.CONFLICT);
+    }
+
     try {
         const { _id: userId, userType } = req.user as UserPayload;
-        const { requestId } = req.params as any;
         const { action, rejectionReason } = req.body;
-
-        if (!mongoose.Types.ObjectId.isValid(requestId)) {
-            return throwError("common.invalid_request_id", StatusCodes.BAD_REQUEST);
-        }
 
         if (![UserType.SITES, UserType.SUPERVISOR, UserType.COMPANY].includes(userType)) {
             return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
@@ -454,5 +470,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
             error?.message || "error.internal_server_error",
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
+    } finally {
+        await releaseLock(lock);
     }
 };
