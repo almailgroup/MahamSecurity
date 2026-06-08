@@ -31,7 +31,8 @@ import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
 import { updateGuardValidationSchema } from "@/validation/validations";
-import { createZodValidator, handleApiError } from "@/lib/validation";
+import { handleApiError } from "@/lib/validation";
+import { createGuardFormValidator } from "@/lib/guardExpiryValidation";
 import {
     buildWeekoffPayload,
     flattenWeekoffFromApi,
@@ -397,7 +398,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         },
         validateOnBlur: true,
         validateOnChange: true,
-        validate: createZodValidator(updateGuardSchema),
+        validate: createGuardFormValidator(updateGuardSchema, t, { checkPassport: true }),
         onSubmit: async (values) => {
             try {
                 setBtnLoading(true);

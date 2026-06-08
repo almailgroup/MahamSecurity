@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { getGuardConditionalExpiryErrors } from "@/lib/guardExpiryValidation";
 
 const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
    if (!dateString) return undefined;
@@ -756,18 +757,12 @@ export const addGuardValidationSchema = (t: any) =>
       // ).max(10, { message: t("guard_module.max_10_images") })
       //   .optional(),
    }).superRefine((data, ctx) => {
-      if (typeof data.civilId === "string" && data.civilId.trim() && !data.civilIdExpiryDate) {
+      const conditionalErrors = getGuardConditionalExpiryErrors(data, t);
+      for (const [field, message] of Object.entries(conditionalErrors)) {
          ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: ["civilIdExpiryDate"],
-            message: t("guard_module.civil_id_expiry_required_when_id"),
-         });
-      }
-      if (typeof data.drivingLicence === "string" && data.drivingLicence.trim() && !data.drivingLicenceExpiryDate) {
-         ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ["drivingLicenceExpiryDate"],
-            message: t("guard_module.driving_licence_expiry_required_when_id"),
+            path: [field],
+            message,
          });
       }
    });
@@ -1189,18 +1184,12 @@ export const updateGuardValidationSchema = (t: any) =>
 
       // guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
    }).superRefine((data, ctx) => {
-      if (typeof data.civilId === "string" && data.civilId.trim() && !data.civilIdExpiryDate) {
+      const conditionalErrors = getGuardConditionalExpiryErrors(data, t, { checkPassport: true });
+      for (const [field, message] of Object.entries(conditionalErrors)) {
          ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: ["civilIdExpiryDate"],
-            message: t("guard_module.civil_id_expiry_required_when_id"),
-         });
-      }
-      if (typeof data.drivingLicence === "string" && data.drivingLicence.trim() && !data.drivingLicenceExpiryDate) {
-         ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ["drivingLicenceExpiryDate"],
-            message: t("guard_module.driving_licence_expiry_required_when_id"),
+            path: [field],
+            message,
          });
       }
    });

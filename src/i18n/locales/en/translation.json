@@ -464,6 +464,7 @@
     "default_site_invalid": "Please select a valid site",
     "civil_id_expiry_required_when_id": "Civil ID expiry date is required when Civil ID is provided",
     "driving_licence_expiry_required_when_id": "Driving licence expiry date is required when driving licence is provided",
+    "passport_expiry_required_when_id": "Passport expiry date is required when passport number is provided",
     "permanent_address_required": "Permanent address is required",
     "permanent_address_min": "Permanent address must be at least 2 characters",
     "permanent_address_max": "Permanent address must be at most 255 characters",

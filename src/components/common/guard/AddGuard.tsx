@@ -29,7 +29,8 @@ import {
 import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { addGuardValidationSchema } from "@/validation/validations";
-import { createZodValidator, handleApiError } from "@/lib/validation";
+import { handleApiError } from "@/lib/validation";
+import { createGuardFormValidator } from "@/lib/guardExpiryValidation";
 import { buildWeekoffPayload } from "@/lib/weekoffDates";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
@@ -270,7 +271,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
         validateOnBlur: false,
         validateOnChange: true,
-        validate: createZodValidator(addGuardSchema),
+        validate: createGuardFormValidator(addGuardSchema, t),
         onSubmit: async (values) => {
             try {
                 setBtnLoading(true);
@@ -1040,6 +1041,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         experience: values.experience ?? "",
                                     }}
                                     setFieldValue={handleExtendedFormSetFieldValue}
+                                    setFieldTouched={setFieldTouched}
                                     setFieldError={setFieldError}
                                     getFieldProps={getExtendedFormFieldProps}
                                     today={todayInCompanyTz}

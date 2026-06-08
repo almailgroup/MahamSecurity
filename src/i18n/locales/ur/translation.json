@@ -458,6 +458,7 @@
     "default_site_invalid": "براہ کرم درست سائٹ منتخب کریں",
     "civil_id_expiry_required_when_id": "سول آئی ڈی درج کرنے پر میعاد ختم ہونے کی تاریخ ضروری ہے",
     "driving_licence_expiry_required_when_id": "ڈرائیونگ لائسنس درج کرنے پر میعاد ختم ہونے کی تاریخ ضروری ہے",
+    "passport_expiry_required_when_id": "پاسپورٹ نمبر درج کرنے پر میعاد ختم ہونے کی تاریخ ضروری ہے",
     "permanent_address_required": "مستقل پتہ درکار ہے",
     "permanent_address_min": "مستقل پتہ کم از کم 2 حروف کا ہونا چاہیے",
     "permanent_address_max": "مستقل پتہ زیادہ سے زیادہ 255 حروف کا ہو سکتا ہے",

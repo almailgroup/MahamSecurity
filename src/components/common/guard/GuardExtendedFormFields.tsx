@@ -75,6 +75,7 @@ export const GuardExtendedFormFields = ({
                             const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 12);
                             setFieldValue("civilId", digitsOnly);
                             touchField("civilId");
+                            touchField("civilIdExpiryDate");
                         }}
                         onBlur={getFieldProps("civilId").onBlur as React.FocusEventHandler<HTMLInputElement>}
                         name={getFieldProps("civilId").name as string}
@@ -130,6 +131,7 @@ export const GuardExtendedFormFields = ({
                             const sanitized = e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 30);
                             setFieldValue("drivingLicence", sanitized);
                             touchField("drivingLicence");
+                            touchField("drivingLicenceExpiryDate");
                         }}
                         onBlur={getFieldProps("drivingLicence").onBlur as React.FocusEventHandler<HTMLInputElement>}
                         name={getFieldProps("drivingLicence").name as string}
@@ -190,6 +192,11 @@ export const GuardExtendedFormFields = ({
                         type="text"
                         placeholder={t("guard_module.enter_passport_number")}
                         {...getFieldProps("passportNumber")}
+                        onChange={(e) => {
+                            (getFieldProps("passportNumber").onChange as React.ChangeEventHandler<HTMLInputElement>)(e);
+                            touchField("passportNumber");
+                            touchField("passportExpiryDate");
+                        }}
                     />
                     <ErrorMessage name="passportNumber" component="span" className="pt-1 text-red-500 text-sm" />
                 </div>

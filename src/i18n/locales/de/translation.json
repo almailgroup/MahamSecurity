@@ -427,6 +427,7 @@
     "default_site_invalid": "Bitte wählen Sie eine gültige Site",
     "civil_id_expiry_required_when_id": "Ablaufdatum des Personalausweises ist erforderlich, wenn eine Ausweis-ID angegeben wird",
     "driving_licence_expiry_required_when_id": "Ablaufdatum des Führerscheins ist erforderlich, wenn ein Führerschein angegeben wird",
+    "passport_expiry_required_when_id": "Passablaufdatum ist erforderlich, wenn eine Passnummer angegeben wird",
     "permanent_address_required": "Dauerhafte Adresse ist erforderlich",
     "permanent_address_min": "Dauerhafte Adresse muss mindestens 2 Zeichen lang sein",
     "permanent_address_max": "Dauerhafte Adresse darf höchstens 255 Zeichen lang sein",

@@ -459,6 +459,7 @@
     "default_site_invalid": "يرجى اختيار موقع صالح",
     "civil_id_expiry_required_when_id": "تاريخ انتهاء الهوية المدنية مطلوب عند إدخال رقم الهوية",
     "driving_licence_expiry_required_when_id": "تاريخ انتهاء رخصة القيادة مطلوب عند إدخال رخصة القيادة",
+    "passport_expiry_required_when_id": "تاريخ انتهاء جواز السفر مطلوب عند إدخال رقم جواز السفر",
     "permanent_address_required": "العنوان الدائم مطلوب",
     "permanent_address_min": "يجب أن يكون العنوان الدائم 2 أحرف على الأقل",
     "permanent_address_max": "يجب ألا يتجاوز العنوان الدائم 255 حرف",
