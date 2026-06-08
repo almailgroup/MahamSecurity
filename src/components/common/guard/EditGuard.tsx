@@ -266,6 +266,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     setLocationFiledDisable(false);
                 }
 
+                // Set present address location IDs
+                if (response?.data.presentAddressCountryId) {
+                    setFieldValue("presentAddressCountryId", response.data.presentAddressCountryId);
+                    setPresentCountryId(response.data.presentAddressCountryId);
+                }
+                if (response?.data.presentAddressStateId) {
+                    setFieldValue("presentAddressStateId", response.data.presentAddressStateId);
+                    setPresentStateId(response.data.presentAddressStateId);
+                }
+                if (response?.data.presentAddressCityId) {
+                    setFieldValue("presentAddressCityId", response.data.presentAddressCityId);
+                }
+
                 if (response?.data?.profileImage && BASE_URL) {
                     setProfileImagePreview(`${BASE_URL}/${response.data.profileImage}`);
                 }
@@ -308,7 +321,27 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldError("joinDate", ""); // Clear error when date is selected or cleared
     };
 
-    const formik = useFormik<UpdateGuardPayload & { weekoffDateKeys: string[]; presentAddressFull: string }>({
+    const formik = useFormik<
+        Omit<UpdateGuardPayload, "experience" | "civilId" | "civilIdExpiryDate" | "passportExpiryDate" | "drivingLicenceExpiryDate" | "selfieReminderInterval"> &
+        {
+            experience: number | string;
+            selfieReminderInterval: number | string;
+            civilId: string;
+            civilIdExpiryDate: Date | null;
+            passportExpiryDate: Date | null;
+            drivingLicenceExpiryDate: Date | null;
+            weekoffDateKeys: string[];
+            presentAddressFull: string;
+            presentAddressCountryId: string;
+            presentAddressStateId: string;
+            presentAddressCityId: string;
+            presentAddressCountry: string;
+            presentAddressState: string;
+            presentAddressCity: string;
+            presentAddressStreet?: string;
+            presentAddressZipCode?: string;
+        }
+    >({
         enableReinitialize: true,
         initialValues: {
             guardId: guardData?._id ?? "",
@@ -346,9 +379,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             drivingLicence: guardData?.guard?.drivingLicence ?? "",
             drivingLicenceExpiryDate: parseGuardDate(guardData?.guard?.drivingLicenceExpiryDate),
             presentAddressFull: presentAddressLine(guardData?.guard?.presentAddress),
-            presentAddressCountryId: "",
-            presentAddressStateId: "",
-            presentAddressCityId: "",
+            presentAddressCountryId: guardData?.presentAddressCountryId ?? "",
+            presentAddressStateId: guardData?.presentAddressStateId ?? "",
+            presentAddressCityId: guardData?.presentAddressCityId ?? "",
             presentAddressCountry: guardData?.guard?.presentAddress?.country ?? "",
             presentAddressState: guardData?.guard?.presentAddress?.state ?? "",
             presentAddressCity: guardData?.guard?.presentAddress?.city ?? "",
@@ -395,7 +428,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { guard, weekoffDateKeys, ...restValues } = omitPresentAddressFormFields(values);
+                const { guard, weekoffDateKeys, ...restValues } = omitPresentAddressFormFields(values as unknown as Record<string, unknown>) as { guard: unknown; weekoffDateKeys: string[] } & Record<string, unknown>;
 
                 const countryName = getCountryName(values.countryId);
                 const stateName = getStateName(values.stateId);
@@ -426,12 +459,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 }
 
                 const payload: UpdateGuardPayload = {
-                    ...restValues,
-                    ...buildGuardExtendedApiFields(values),
-                    presentAddress: buildGuardPresentAddressPayload(values),
+                    ...(restValues as unknown as UpdateGuardPayload),
+                    ...buildGuardExtendedApiFields(values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0]),
+                    presentAddress: buildGuardPresentAddressPayload(values) ?? undefined,
                     nationality: values.nationality || "",
-                    civilId: values.civilId || null,
+                    civilId: values.civilId?.trim() || undefined,
                     passportNumber: values.passportNumber || "",
+                    passportExpiryDate: values.passportExpiryDate ?? null,
                     defaultSite: values.defaultSite?.trim() ? values.defaultSite.trim() : null,
                     guardNumber:
                         typeof values.guardNumber === "string" && values.guardNumber.trim().length > 0
@@ -446,7 +480,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     city: cityName,
                     guardDocument: [...uploadedFileObjects],
                     weekoffDates: buildWeekoffPayload(
-                        weekoffDateKeys,
+                        weekoffDateKeys as string[],
                         toYearWiseWeekoffPlans(
                             (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates
                         ),
@@ -483,7 +517,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             setFieldValue("address", values.presentAddressFull || "");
             setFieldValue("countryId", values.presentAddressCountryId || "");
             setFieldValue("stateId", values.presentAddressStateId || "");
-            setFieldValue("cityId", values.presentAddressCityId || "");
+            setFieldValue("cityId", values.presentAddressCityId || "");  // Set immediately
             setFieldValue("country", values.presentAddressCountry || "");
             setFieldValue("state", values.presentAddressState || "");
             setFieldValue("city", values.presentAddressCity || "");
@@ -501,6 +535,17 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         values.presentAddressCity,
         setFieldValue,
     ]);
+
+    // Re-set cityId after cities data is loaded to ensure it persists
+    useEffect(() => {
+        if (sameAsCurrent && values.presentAddressCityId && citiesData && citiesData.length > 0) {
+            const cityExists = citiesData.find((city: any) => city._id === values.presentAddressCityId);
+            if (cityExists && values.cityId !== values.presentAddressCityId) {
+                // Re-apply the cityId in case it was cleared
+                setFieldValue("cityId", values.presentAddressCityId);
+            }
+        }
+    }, [sameAsCurrent, values.presentAddressCityId, citiesData, values.cityId, setFieldValue]);
 
     const handleSameAsCurrentChange = (checked: boolean) => {
         setSameAsCurrent(checked);
@@ -523,6 +568,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             guard.experience === 0 || guard.experience ? String(guard.experience) : ""
         );
         setFieldValue("presentAddressFull", presentAddressLine(guard.presentAddress));
+        setFieldValue("presentAddressCountry", guard.presentAddress?.country ?? "");
+        setFieldValue("presentAddressState", guard.presentAddress?.state ?? "");
+        setFieldValue("presentAddressCity", guard.presentAddress?.city ?? "");
+        setFieldValue("presentAddressStreet", guard.presentAddress?.street ?? "");
+        setFieldValue("presentAddressZipCode", guard.presentAddress?.zipCode ?? "");
         setFieldValue("defaultSite", guard.defaultSite ?? "");
         setFieldValue("selfieReminderInterval", guard.selfieReminderInterval ?? "");
         if (guard.civilIdExpiryDate) {
@@ -692,6 +742,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     }, [statesData, formik.values.stateId]);
 
     useEffect(() => {
+        // Don't clear cityId if "Same as present address" is checked and we're waiting for cities to load
+        if (sameAsCurrent && values.presentAddressCityId === formik.values.cityId) {
+            return;
+        }
+        
         if (citiesData && formik.values.cityId) {
             const cityExists = citiesData.find((city: any) => city._id === formik.values.cityId);
             if (!cityExists) {
@@ -700,7 +755,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 formik.setFieldError("cityId", "");
             }
         }
-    }, [citiesData, formik.values.cityId]);
+    }, [citiesData, formik.values.cityId, sameAsCurrent, values.presentAddressCityId]);
 
     useEffect(() => {
         if (guardData) {
@@ -1172,16 +1227,16 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             values={{
                                                 civilId: values.civilId || "",
                                                 civilIdExpiryDate:
-                                                    toCompanyTimezoneDate(values.civilIdExpiryDate) ||
-                                                    values.civilIdExpiryDate,
+                                                    toCompanyTimezoneDate(values.civilIdExpiryDate) ??
+                                                    values.civilIdExpiryDate ?? null,
                                                 passportNumber: values.passportNumber || "",
                                                 passportExpiryDate:
-                                                    toCompanyTimezoneDate(values.passportExpiryDate) ||
-                                                    values.passportExpiryDate,
+                                                    toCompanyTimezoneDate(values.passportExpiryDate) ??
+                                                    values.passportExpiryDate ?? null,
                                                 drivingLicence: values.drivingLicence || "",
                                                 drivingLicenceExpiryDate:
-                                                    toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ||
-                                                    values.drivingLicenceExpiryDate,
+                                                    toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ??
+                                                    values.drivingLicenceExpiryDate ?? null,
                                                 qualification: values.qualification || "",
                                                 experience: values.experience ?? "",
                                             }}
@@ -1195,7 +1250,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <GuardAddressLocationFields
                                             t={t}
-                                            getFieldProps={getFieldProps}
+                                            getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             address={values.address}
@@ -1301,7 +1356,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             value={values.selfieReminderInterval ?? ""}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
-                                            getFieldProps={getFieldProps}
+                                            getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
                                         />
                                     </div>
 

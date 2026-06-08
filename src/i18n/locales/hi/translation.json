@@ -1,4 +1,4 @@
-{
+﻿{
   "auth": {
     "login": "लॉग इन करें",
     "title": "अपने अकाउंट में लॉग इन करें",
@@ -458,7 +458,16 @@
     "identity_details": "पहचान और यात्रा दस्तावेज़",
     "default_site_invalid": "कृपया एक वैध साइट चुनें",
     "civil_id_expiry_required_when_id": "सिविल आईडी दर्ज करने पर समाप्ति तिथि आवश्यक है",
-    "driving_licence_expiry_required_when_id": "ड्राइविंग लाइसेंस दर्ज करने पर समाप्ति तिथि आवश्यक है"
+    "driving_licence_expiry_required_when_id": "ड्राइविंग लाइसेंस दर्ज करने पर समाप्ति तिथि आवश्यक है",
+    "permanent_address_required": "स्थायी पता आवश्यक है",
+    "permanent_address_min": "स्थायी पता कम से कम 2 वर्ण का होना चाहिए",
+    "permanent_address_max": "स्थायी पता अधिकतम 255 वर्ण का हो सकता है",
+    "permanent_address_country_required": "स्थायी पते का देश आवश्यक है",
+    "permanent_address_state_required": "स्थायी पते का राज्य आवश्यक है",
+    "permanent_address_city_required": "स्थायी पते का शहर आवश्यक है",
+    "present_address_country_required": "वर्तमान पते का देश आवश्यक है",
+    "present_address_state_required": "वर्तमान पते का राज्य आवश्यक है",
+    "present_address_city_required": "वर्तमान पते का शहर आवश्यक है"
   },
   "site": {
     "sites": "साइटों",

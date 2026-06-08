@@ -87,7 +87,7 @@ export const GuardAddressLocationFields = ({
             </label>
             <div className="space-y-4">
                 <div>
-                    <label className="block text-md mb-2">{t("site.country")}</label>
+                    <label className="block text-md mb-2">{t("site.country")} <span className="text-red-600">*</span></label>
                     <Select
                         value={getFieldProps("presentAddressCountryId").value as string}
                         onValueChange={(value) => {
@@ -112,10 +112,11 @@ export const GuardAddressLocationFields = ({
                             ))}
                         </SelectContent>
                     </Select>
+                    <ErrorMessage name="presentAddressCountryId" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
 
                 <div>
-                    <label className="block text-md mb-2">{t("site.state")}</label>
+                    <label className="block text-md mb-2">{t("site.state")} <span className="text-red-600">*</span></label>
                     <Select
                         value={getFieldProps("presentAddressStateId").value as string}
                         onValueChange={(value) => {
@@ -148,10 +149,11 @@ export const GuardAddressLocationFields = ({
                             ) : null}
                         </SelectContent>
                     </Select>
+                    <ErrorMessage name="presentAddressStateId" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
 
                 <div>
-                    <label className="block text-md mb-2">{t("site.city")}</label>
+                    <label className="block text-md mb-2">{t("site.city")} <span className="text-red-600">*</span></label>
                     <Select
                         value={getFieldProps("presentAddressCityId").value as string}
                         onValueChange={(value) => {
@@ -199,6 +201,7 @@ export const GuardAddressLocationFields = ({
                             )}
                         </SelectContent>
                     </Select>
+                    <ErrorMessage name="presentAddressCityId" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
 
                 <GuardPresentAddressTextField
@@ -217,7 +220,7 @@ export const GuardAddressLocationFields = ({
             </label>
             <div className="space-y-4">
                 <div>
-                    <label className="block text-md mb-2">{t("site.country")}</label>
+                    <label className="block text-md mb-2">{t("site.country")} <span className="text-red-600">*</span></label>
                     <Select
                         value={getFieldProps("countryId").value as string}
                         onValueChange={(value) => {
@@ -247,7 +250,7 @@ export const GuardAddressLocationFields = ({
                 </div>
 
                 <div>
-                    <label className="block text-md mb-2">{t("site.state")}</label>
+                    <label className="block text-md mb-2">{t("site.state")} <span className="text-red-600">*</span></label>
                     <Select
                         value={getFieldProps("stateId").value as string}
                         onValueChange={(value) => {
@@ -284,7 +287,7 @@ export const GuardAddressLocationFields = ({
                 </div>
 
                 <div>
-                    <label className="block text-md mb-2">{t("site.city")}</label>
+                    <label className="block text-md mb-2">{t("site.city")} <span className="text-red-600">*</span></label>
                     <Select
                         value={getFieldProps("cityId").value as string}
                         onValueChange={(value) => {

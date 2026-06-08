@@ -208,8 +208,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
 
     const formik = useFormik<
-        AddGuardPayload &
+        Omit<AddGuardPayload, "experience" | "civilId" | "civilIdExpiryDate" | "passportExpiryDate" | "drivingLicenceExpiryDate" | "selfieReminderInterval"> &
             {
+                experience: number | string;
+                selfieReminderInterval: number | string;
+                civilId: string;
+                civilIdExpiryDate: Date | null;
+                passportExpiryDate: Date | null;
+                drivingLicenceExpiryDate: Date | null;
                 weekoffDateKeys: string[];
                 presentAddressFull: string;
                 presentAddressCountryId: string;
@@ -250,7 +256,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             countryId: "",
             stateId: "",
             cityId: "",
-            presentAddressFull: "",
             presentAddressCountryId: "",
             presentAddressStateId: "",
             presentAddressCityId: "",
@@ -293,9 +298,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { weekoffDateKeys, ...rest } = omitPresentAddressFormFields(values);
+                const { weekoffDateKeys, ...rest } = omitPresentAddressFormFields(values as unknown as Record<string, unknown>) as { weekoffDateKeys: string[] } & Record<string, unknown>;
                 const weekoffDates = buildWeekoffPayload(
-                    weekoffDateKeys,
+                    weekoffDateKeys as string[],
                     undefined,
                     adminData?.attendanceTimezone
                 );
@@ -310,13 +315,16 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
+                const presentAddressPayload = buildGuardPresentAddressPayload(values);
+                
                 const payload: AddGuardPayload = {
-                    ...rest,
-                    ...buildGuardExtendedApiFields(values),
-                    presentAddress: buildGuardPresentAddressPayload(values),
+                    ...(rest as unknown as AddGuardPayload),
+                    ...buildGuardExtendedApiFields(values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0]),
+                    presentAddress: presentAddressPayload,
                     nationality: values.nationality || "",
-                    civilId: values.civilId || null,
+                    civilId: values.civilId?.trim() || null,
                     passportNumber: values.passportNumber || "",
+                    passportExpiryDate: values.passportExpiryDate ?? null,
                     defaultSite: values.defaultSite?.trim() ? values.defaultSite.trim() : null,
                     joinDate:
                         values.joinDate instanceof Date
@@ -924,11 +932,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     t={t}
                                     values={{
                                         civilId: values.civilId || "",
-                                        civilIdExpiryDate: values.civilIdExpiryDate,
+                                        civilIdExpiryDate: values.civilIdExpiryDate ?? null,
                                         passportNumber: values.passportNumber || "",
-                                        passportExpiryDate: values.passportExpiryDate,
+                                        passportExpiryDate: values.passportExpiryDate ?? null,
                                         drivingLicence: values.drivingLicence || "",
-                                        drivingLicenceExpiryDate: values.drivingLicenceExpiryDate,
+                                        drivingLicenceExpiryDate: values.drivingLicenceExpiryDate ?? null,
                                         qualification: values.qualification || "",
                                         experience: values.experience ?? "",
                                     }}
@@ -940,7 +948,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <GuardAddressLocationFields
                                     t={t}
-                                    getFieldProps={getFieldProps}
+                                    getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
                                     setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}
                                     address={values.address}
@@ -1035,7 +1043,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     value={values.selfieReminderInterval ?? ""}
                                     setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}
-                                    getFieldProps={getFieldProps}
+                                    getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
                                 />
                             </div>
 

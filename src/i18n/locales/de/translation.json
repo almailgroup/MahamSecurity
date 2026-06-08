@@ -31,9 +31,7 @@
     "enter_confirm_password": "Geben Sie Ihr Bestätigungspasswort ein",
     "save": "Speichern",
     "resend_otp_in": "OTP erneut senden in",
-    "invalid_user": "Ungültiger Benutzer",
-    "user_not_login_web": "Dieser Benutzer hat sich nicht über das Web angemeldet",
-    "invalid_g2a_otp": "Ungültiges OTP"
+    "invalid_user": "Ungültiger Benutzer"
   },
   "general_module": {
     "dashboard": "Armaturenbrett",
@@ -122,13 +120,7 @@
     "enter_zipcode": "Postleitzahl eingeben",
     "na": "Nicht verfügbar",
     "downloading": "Wird heruntergeladen",
-    "supervisor": "Vorgesetzter",
-    "new_email_address": "Neue E-Mail-Adresse",
-    "no_data_found": "Keine Daten gefunden",
-    "no_packages_found": "Keine Pakete gefunden",
-    "joining_date": "Eintrittsdatum des Mitarbeiters",
-    "account_delete_confirmation_message": "Möchten Sie das Konto löschen?",
-    "delete_acoount": "Konto löschen"
+    "supervisor": "Vorgesetzter"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -209,9 +201,7 @@
     "enterPassword": "Passwort eingeben",
     "selectPackage": "Paket auswählen",
     "select_package_type": "Pakettyp auswählen",
-    "timezone_locked_message": "Nach dem Hinzufugen der Zeitzone konnen Sie sie nicht mehr andern.",
-    "password_complexity": "Das Passwort muss mindestens einen Großbuchstaben, einen Kleinbuchstaben, eine Zahl, ein Sonderzeichen enthalten, mindestens 8 und maximal 20 Zeichen lang sein.",
-    "attendance_timezone_required": "Die Anwesenheitszeitzone ist erforderlich"
+    "timezone_locked_message": "Nach dem Hinzufugen der Zeitzone konnen Sie sie nicht mehr andern."
   },
   "guard_type_module": {
     "guard_type": "Mitarbeitertyp",
@@ -381,27 +371,6 @@
     "guard_number_placeholder": "Mitarbeiter-ID eingeben",
     "guard_number_max": "Mitarbeiter-ID darf höchstens 50 Zeichen haben",
     "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG-, WEBP- und PDF-Dateien zulässig!",
-    "weekoff_dates": "Wochenend-Daten",
-    "weekoff_dates_hint": "Tippen Sie auf ein Jahr und klicken Sie dann auf Tage im Kalender. Ausgewählte Tage werden unten aufgelistet.",
-    "weekoff_pick_dates": "Wählen Sie Wochenend-Daten",
-    "weekoff_selected_count": "{{count}} Tag(e) ausgewählt",
-    "weekoff_clear_all": "Alles löschen",
-    "weekoff_done": "Fertig",
-    "weekoff_remove_date": "Dieses Datum entfernen",
-    "change_password": "Passwort ändern",
-    "change_password_for": "Passwort ändern für",
-    "new_password": "Neues Passwort",
-    "confirm_password": "Passwort bestätigen",
-    "enter_new_password": "Neues Passwort eingeben",
-    "confirm_new_password": "Neues Passwort bestätigen",
-    "reset_password": "Passwort zurücksetzen",
-    "password_reset_success": "Passwort wurde erfolgreich zurückgesetzt",
-    "2fa_required": "Zwei-Faktor-Authentifizierung erforderlich",
-    "verify_2fa": "Zwei-Faktor-Authentifizierung verifizieren",
-    "2fa_required_message": "Die Zwei-Faktor-Authentifizierung muss aktiviert sein, um Mitarbeiterpasswörter zurückzusetzen. Dies fügt eine zusätzliche Sicherheitsebene hinzu.",
-    "2fa_required_description": "Um Ihr Konto und Ihre Mitarbeiter zu schützen, müssen Sie die Zwei-Faktor-Authentifizierung aktivieren, bevor Sie Passwörter zurücksetzen können.",
-    "enable_2fa": "2FA aktivieren",
-    "enter_2fa_code": "Geben Sie den 6-stelligen Code aus Ihrer Authentifizierungs-App ein, um fortzufahren",
     "nationality": "Nationalität",
     "enter_nationality": "Nationalität eingeben",
     "select_nationality": "Nationalität auswählen",
@@ -440,11 +409,9 @@
     "present_address": "Aktuelle Adresse",
     "enter_present_address": "Aktuelle Adresse eingeben",
     "present_address_max": "Aktuelle Adresse darf höchstens 255 Zeichen haben",
-    "present_address_required": "Aktuelle Adresse ist erforderlich",
-    "present_address_min": "Aktuelle Adresse muss mindestens 2 Zeichen haben",
     "permanent_address": "Dauerhafte Adresse",
     "same_as_permanent_address": "Gleich wie dauerhafte Adresse",
-    "same_as_current_address": "Gleich wie aktuelle Adresse",
+    "same_as_present_address": "Gleich wie aktuelle Adresse",
     "qualification": "Qualifikation",
     "enter_qualification": "Qualifikation eingeben",
     "qualification_min": "Qualifikation muss mindestens 2 Zeichen haben",
@@ -458,7 +425,16 @@
     "identity_details": "Identitäts- und Reisedokumente",
     "default_site_invalid": "Bitte wählen Sie eine gültige Site",
     "civil_id_expiry_required_when_id": "Ablaufdatum des Personalausweises ist erforderlich, wenn eine Ausweis-ID angegeben wird",
-    "driving_licence_expiry_required_when_id": "Ablaufdatum des Führerscheins ist erforderlich, wenn ein Führerschein angegeben wird"
+    "driving_licence_expiry_required_when_id": "Ablaufdatum des Führerscheins ist erforderlich, wenn ein Führerschein angegeben wird",
+    "permanent_address_required": "Dauerhafte Adresse ist erforderlich",
+    "permanent_address_min": "Dauerhafte Adresse muss mindestens 2 Zeichen lang sein",
+    "permanent_address_max": "Dauerhafte Adresse darf höchstens 255 Zeichen lang sein",
+    "permanent_address_country_required": "Land der dauerhaften Adresse ist erforderlich",
+    "permanent_address_state_required": "Bundesland der dauerhaften Adresse ist erforderlich",
+    "permanent_address_city_required": "Stadt der dauerhaften Adresse ist erforderlich",
+    "present_address_country_required": "Land der aktuellen Adresse ist erforderlich",
+    "present_address_state_required": "Bundesland der aktuellen Adresse ist erforderlich",
+    "present_address_city_required": "Stadt der aktuellen Adresse ist erforderlich"
   },
   "site": {
     "sites": "Standorte",
@@ -527,13 +503,7 @@
     "allowed_radius_hint": "Entfernung vom Standortzentrum in Kilometern (Pflicht). Zulässiger Bereich: 0,001 km bis 100 km.",
     "allowed_radius_required": "Erlaubter Radius ist erforderlich",
     "allowed_radius_invalid": "Geben Sie einen gültigen Radius zwischen 0,001 km und 100 km ein",
-    "qr_code": "QR-Code",
-    "this_country_has_not_state": "Dieses Land hat keine Bundesländer/Staaten",
-    "this_country_has_not_city": "Dieses Land hat keine Städte",
-    "this_state_has_not_city": "Dieser Staat hat keine Städte",
-    "select_state_first": "Bitte zuerst Bundesland auswählen",
-    "change_password": "Passwort ändern",
-    "password_reset_success": "Standort-Passwort wurde erfolgreich zurückgesetzt"
+    "qr_code": "QR-Code"
   },
   "shifting": {
     "shift_list": "Schichtenliste",
@@ -719,13 +689,7 @@
     "not_available": "Nicht verfügbar",
     "unlimited_days": "∞ Tage verfügbar",
     "insufficient_days": "Unzureichende Tage ({{count}} verfügbar)",
-    "days_available": "{{count}} Tage verfügbar",
-    "paid": "Bezahlter Urlaub",
-    "unpaid": "Unbezahlter Urlaub",
-    "comp_offs": "Freizeitausgleich",
-    "floater": "Flexibler Urlaub",
-    "rejectionreason_required": "Bitte geben Sie einen Ablehnungsgrund für alle ausgewählten Anfragen an.",
-    "title_must_contain_at_least_one_letter": "Der Titel muss mindestens einen Buchstaben enthalten."
+    "days_available": "{{count}} Tage verfügbar"
   },
   "visitor": {
     "visitor": "Besucher",
@@ -796,17 +760,7 @@
     "map_loading": "Karte wird geladen…",
     "map_load_error": "Google Maps konnte nicht geladen werden",
     "map_missing_api_key": "Fügen Sie NEXT_PUBLIC_GOOGLE_MAPS_API_KEY zu Ihrer Umgebung hinzu, um die Karte anzuzeigen.",
-    "open_in_google_maps": "In Google Maps öffnen",
-    "total_working_days": "Gesamtarbeitstage",
-    "total_present_days": "Gesamte Anwesenheitstage",
-    "total_holidays": "Gesamte Feiertage",
-    "overtime_minutes": "Überstundenminuten",
-    "map_view": "KARTENANSICHT",
-    "web_clock_in": "WEB-ANMELDUNG",
-    "coordinates": "Koordinaten",
-    "no_location_data": "Keine Standortdaten verfügbar",
-    "check_in": "Einchecken",
-    "check_out": "Auschecken"
+    "open_in_google_maps": "In Google Maps öffnen"
   },
   "month": {
     "jan": "Jan",
@@ -962,9 +916,7 @@
     "bank_transfer": "Banküberweisung",
     "monthly_salary_summury": "Monatliche Gehaltsübersicht",
     "no_data_available": "Keine Daten verfügbar",
-    "last_processed": "Zuletzt bearbeitet",
-    "current_month_disabled_tooltip": "Die Gehaltsabrechnung für den aktuellen Monat kann nicht verarbeitet werden.",
-    "disabled_tooltip_message": "Aktion ist für den aktuellen Monat deaktiviert."
+    "last_processed": "Zuletzt bearbeitet"
   },
   "bank_details": {
     "bank_details": "Bankverbindung",
@@ -1064,8 +1016,7 @@
     "in_progress": "In Bearbeitung",
     "completed": "Abgeschlossen",
     "cancelled": "Abgebrochen",
-    "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG-, WEBP- und PDF-Dateien zulässig!",
-    "images": "Aufgabenbilder"
+    "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG-, WEBP- und PDF-Dateien zulässig!"
   },
   "holiday": {
     "holidays_calendar": "Feiertagskalender",
@@ -1193,21 +1144,7 @@
     "statusSuccess": "Dieser Supervisor wurde erfolgreich {{status}}",
     "deleteConfirmTitle": "Sind Sie sicher?",
     "deleteConfirmText": "Möchten Sie diesen Supervisor löschen?",
-    "deleteSuccess": "Dieser Supervisor wurde erfolgreich gelöscht",
-    "change_password": "Passwort ändern",
-    "change_password_for": "Passwort ändern für",
-    "new_password": "Neues Passwort",
-    "confirm_password": "Passwort bestätigen",
-    "enter_new_password": "Neues Passwort eingeben",
-    "confirm_new_password": "Neues Passwort bestätigen",
-    "reset_password": "Passwort zurücksetzen",
-    "password_reset_success": "Supervisorenpasswort wurde erfolgreich zurückgesetzt",
-    "2fa_required": "Zwei-Faktor-Authentifizierung erforderlich",
-    "verify_2fa": "Zwei-Faktor-Authentifizierung verifizieren",
-    "2fa_required_message": "Die Zwei-Faktor-Authentifizierung muss aktiviert sein, um Supervisorenpasswörter zurückzusetzen. Dies fügt eine zusätzliche Sicherheitsebene hinzu.",
-    "2fa_required_description": "Um Ihr Konto und Ihre Supervisoren zu schützen, müssen Sie die Zwei-Faktor-Authentifizierung aktivieren, bevor Sie Passwörter zurücksetzen können.",
-    "enable_2fa": "2FA aktivieren",
-    "enter_2fa_code": "Geben Sie den 6-stelligen Code aus Ihrer Authentifizierungs-App ein, um fortzufahren"
+    "deleteSuccess": "Dieser Supervisor wurde erfolgreich gelöscht"
   },
   "ticket": {
     "subject": "Betreff",
@@ -1238,9 +1175,7 @@
     "processing_error": "Fehler beim Verarbeiten der Dateien. Bitte versuchen Sie es erneut.",
     "video_size_exceeded": "Videogröße muss unter 30MB liegen. Aktuelle Größe: {{size}}MB",
     "image_size_exceeded": "Bildgröße muss unter 5MB liegen. Aktuelle Größe: {{size}}MB",
-    "pdf_size_exceeded": "PDF-Größe muss unter 30MB liegen. Aktuelle Größe: {{size}}MB",
-    "max": "Max",
-    "file": "Datei"
+    "pdf_size_exceeded": "PDF-Größe muss unter 30MB liegen. Aktuelle Größe: {{size}}MB"
   },
   "salary": {
     "release_salary": "Gehalt freigeben",
@@ -1396,14 +1331,7 @@
     "download_error": "Herunterladen der Excel-Datei fehlgeschlagen",
     "loading": "Wird geladen ...",
     "loading_cities": "Städte werden geladen...",
-    "save": "Speichern",
-    "no": "Nein",
-    "searchPlaceholder": "Suchen...",
-    "switch_language": "Sprache wechseln",
-    "switch_theme": "Thema wechseln",
-    "created": "Erstellt",
-    "updating": "Aktualisiere...",
-    "verify": "Verifizieren"
+    "save": "Speichern"
   },
   "notification": {
     "sos_details": "SOS-Alarmdetails",
@@ -1529,9 +1457,7 @@
     "enter_title": "Geben Sie einen Titel ein",
     "enter_amount": "Geben Sie einen Betrag ein",
     "enter_guard_limit": "Geben Sie ein Wachlimit ein",
-    "enter_site_limit": "Geben Sie ein Standortlimit ein",
-    "package_revenue": "Paketumsatz",
-    "select_year": "Jahr auswählen"
+    "enter_site_limit": "Geben Sie ein Standortlimit ein"
   },
   "cms": {
     "cms": "CMS",
@@ -1553,28 +1479,7 @@
   "common_setting": {
     "common_setting": "Gemeinsame Einstellung",
     "attendance_days": "Präsenztage",
-    "enter_days": "Tage eingeben",
-    "notification_interval": "Benachrichtigungsintervall (Minuten)",
-    "enter_notification_interval": "Intervall eingeben",
-    "notificationInterval_required": "Benachrichtigungsintervall ist erforderlich",
-    "notificationInterval_min": "Das Intervall muss mindestens 30 Minuten betragen",
-    "apply_notification_interval": "Benachrichtigungsintervall anwenden auf:",
-    "all_employees": "Alle Mitarbeiter",
-    "all_employees_desc": "Aktualisieren Sie das Benachrichtigungsintervall für alle bestehenden Mitarbeiter und verwenden Sie den neuen Wert für zukünftige Mitarbeiter.",
-    "new_employees": "Nur neue Mitarbeiter",
-    "new_employees_desc": "Behalten Sie das aktuelle Intervall für bestehende Mitarbeiter bei und verwenden Sie den neuen Wert nur für zukünftig erstellte Mitarbeiter.",
-    "late_checkin_time": "Verspätete Check-in-Zeit (Minuten)",
-    "enter_late_checkin_time": "Verspätete Check-in-Zeit eingeben",
-    "late_checkin_note": "Zulässige Zeit nach Schichtbeginn vor der Markierung als verspätet.",
-    "early_checkout_time": "Frühe Check-out-Zeit (Minuten)",
-    "enter_early_checkout_time": "Frühe Check-out-Zeit eingeben",
-    "early_checkout_note": "Zulässige Zeit vor Schichtende zum Auschecken ohne Strafe.",
-    "lateCheckInTime_required": "Verspätete Check-in-Zeit ist erforderlich",
-    "earlyCheckOutTime_required": "Frühe Check-out-Zeit ist erforderlich",
-    "time_min": "Die Zeit muss mindestens 5 Minuten betragen",
-    "time_max": "Die Zeit darf 120 Minuten nicht überschreiten",
-    "notificationInterval_max": "Das Intervall darf 1440 Minuten nicht überschreiten",
-    "notificationInterval_max_720": "Das Intervall darf 720 Minuten nicht überschreiten"
+    "enter_days": "Tage eingeben"
   },
   "complain": {
     "complain_list": "Beschwerdeliste",
@@ -1669,101 +1574,5 @@
     "patrolling": "Patrouillieren",
     "maintenance": "Wartung",
     "site": "Standort"
-  },
-  "shortMonth": {
-    "january": "Jan",
-    "february": "Feb",
-    "march": "Mär",
-    "april": "Apr",
-    "may": "Mai",
-    "june": "Jun",
-    "july": "Jul",
-    "august": "Aug",
-    "september": "Sep",
-    "october": "Okt",
-    "november": "Nov",
-    "december": "Dez"
-  },
-  "validation": {
-    "password_min": "Das Passwort muss mindestens 8 Zeichen lang sein",
-    "password_max": "Das Passwort darf 20 Zeichen nicht überschreiten",
-    "password_complexity": "Das Passwort muss mindestens einen Großbuchstaben, einen Kleinbuchstaben, eine Zahl und ein Sonderzeichen enthalten",
-    "password_requirements": "Das Passwort muss 8-20 Zeichen lang sein und Großbuchstaben, Kleinbuchstaben, Zahlen sowie Sonderzeichen enthalten",
-    "confirm_password_required": "Passwort bestätigen ist erforderlich",
-    "confirm_password_mismatch": "Passwörter stimmen nicht überein"
-  },
-  "leave_status": {
-    "pending": "Ausstehend",
-    "approved": "Genehmigt",
-    "rejected": "Abgelehnt",
-    "canceled": "Storniert"
-  },
-  "complaint_status": {
-    "pending": "Ausstehend",
-    "in_progress": "In Bearbeitung",
-    "resolved": "Gelöst",
-    "escalated": "Eskaliert"
-  },
-  "support_ticket_status": {
-    "close": "Geschlossen",
-    "open": "Offen",
-    "response": "Antwort"
-  },
-  "leave_duration": {
-    "first_half": "Erste Hälfte",
-    "second_half": "Zweite Hälfte",
-    "full_day": "Ganzer Tag"
-  },
-  "task_status": {
-    "pending": "Ausstehend",
-    "in_progress": "In Bearbeitung",
-    "complete": "Abgeschlossen",
-    "canceled": "Abgebrochen"
-  },
-  "error": {
-    "select_only_svg_file": "Bitte nur SVG-Dateien auswählen"
-  },
-  "language": {
-    "english": "Englisch",
-    "arabic": "Arabisch",
-    "hindi": "Hindi",
-    "urdu": "Urdu"
-  },
-  "date_time_picker": {
-    "clear": "LÖSCHEN",
-    "cancel": "ABBRECHEN",
-    "ok": "OK",
-    "month": "Monat",
-    "year": "Jahr",
-    "select_date": "Datum auswählen",
-    "today": "Heute",
-    "placeholder": "TT.MM.JJJJ",
-    "january": "Januar",
-    "february": "Februar",
-    "march": "März",
-    "april": "April",
-    "may": "Mai",
-    "june": "Juni",
-    "july": "Juli",
-    "august": "August",
-    "september": "September",
-    "october": "Oktober",
-    "november": "November",
-    "december": "Dezember",
-    "sunday": "Sonntag",
-    "monday": "Montag",
-    "tuesday": "Dienstag",
-    "wednesday": "Mittwoch",
-    "thursday": "Donnerstag",
-    "friday": "Freitag",
-    "saturday": "Samstag",
-    "sun": "So",
-    "mon": "Mo",
-    "tue": "Di",
-    "wed": "Mi",
-    "thu": "Do",
-    "fri": "Fr",
-    "sat": "Sa",
-    "date_format_tooltip": "Das Datum muss im Format: Tag.Monat.Jahr sein (z.B. 03.10.2025)"
   }
 }

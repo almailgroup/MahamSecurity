@@ -457,7 +457,16 @@
     "identity_details": "وثائق الهوية والسفر",
     "default_site_invalid": "يرجى اختيار موقع صالح",
     "civil_id_expiry_required_when_id": "تاريخ انتهاء الهوية المدنية مطلوب عند إدخال رقم الهوية",
-    "driving_licence_expiry_required_when_id": "تاريخ انتهاء رخصة القيادة مطلوب عند إدخال رخصة القيادة"
+    "driving_licence_expiry_required_when_id": "تاريخ انتهاء رخصة القيادة مطلوب عند إدخال رخصة القيادة",
+    "permanent_address_required": "العنوان الدائم مطلوب",
+    "permanent_address_min": "يجب أن يكون العنوان الدائم 2 أحرف على الأقل",
+    "permanent_address_max": "يجب ألا يتجاوز العنوان الدائم 255 حرف",
+    "permanent_address_country_required": "دولة العنوان الدائم مطلوبة",
+    "permanent_address_state_required": "ولاية العنوان الدائم مطلوبة",
+    "permanent_address_city_required": "مدينة العنوان الدائم مطلوبة",
+    "present_address_country_required": "دولة العنوان الحالي مطلوبة",
+    "present_address_state_required": "ولاية العنوان الحالي مطلوبة",
+    "present_address_city_required": "مدينة العنوان الحالي مطلوبة"
   },
   "site": {
     "sites": "المواقع",
