@@ -517,12 +517,16 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             setFieldValue("address", values.presentAddressFull || "");
             setFieldValue("countryId", values.presentAddressCountryId || "");
             setFieldValue("stateId", values.presentAddressStateId || "");
-            setFieldValue("cityId", values.presentAddressCityId || "");  // Set immediately
+            setFieldValue("cityId", values.presentAddressCityId || "");
             setFieldValue("country", values.presentAddressCountry || "");
             setFieldValue("state", values.presentAddressState || "");
             setFieldValue("city", values.presentAddressCity || "");
             setCountryId(values.presentAddressCountryId || undefined);
             setStateId(values.presentAddressStateId || undefined);
+            setFieldError("address", "");
+            setFieldError("countryId", "");
+            setFieldError("stateId", "");
+            setFieldError("cityId", "");
         }
     }, [
         sameAsCurrent,
@@ -534,6 +538,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         values.presentAddressState,
         values.presentAddressCity,
         setFieldValue,
+        setFieldError,
     ]);
 
     // Re-set cityId after cities data is loaded to ensure it persists
@@ -541,16 +546,36 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         if (sameAsCurrent && values.presentAddressCityId && citiesData && citiesData.length > 0) {
             const cityExists = citiesData.find((city: any) => city._id === values.presentAddressCityId);
             if (cityExists && values.cityId !== values.presentAddressCityId) {
-                // Re-apply the cityId in case it was cleared
                 setFieldValue("cityId", values.presentAddressCityId);
+                setFieldError("cityId", "");
             }
         }
-    }, [sameAsCurrent, values.presentAddressCityId, citiesData, values.cityId, setFieldValue]);
+    }, [sameAsCurrent, values.presentAddressCityId, citiesData, values.cityId, setFieldValue, setFieldError]);
 
     const handleSameAsCurrentChange = (checked: boolean) => {
         setSameAsCurrent(checked);
         if (checked) {
+            setFieldValue("address", values.presentAddressFull || "");
+            setFieldValue("countryId", values.presentAddressCountryId || "");
+            setFieldValue("stateId", values.presentAddressStateId || "");
+            setFieldValue("cityId", values.presentAddressCityId || "");
+            setFieldValue("country", values.presentAddressCountry || "");
+            setFieldValue("state", values.presentAddressState || "");
+            setFieldValue("city", values.presentAddressCity || "");
+            setCountryId(values.presentAddressCountryId || undefined);
+            setStateId(values.presentAddressStateId || undefined);
             setFieldTouched("address", true);
+            setFieldTouched("countryId", true);
+            setFieldTouched("stateId", true);
+            setFieldTouched("cityId", true);
+            setFieldTouched("presentAddressFull", true);
+            setFieldTouched("presentAddressCountryId", true);
+            setFieldTouched("presentAddressStateId", true);
+            setFieldTouched("presentAddressCityId", true);
+            setFieldError("address", "");
+            setFieldError("countryId", "");
+            setFieldError("stateId", "");
+            setFieldError("cityId", "");
         }
     };
 
@@ -816,7 +841,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
         const hasInvalidType = files.some((file) => !allowedTypes.includes(file.type));
         if (hasInvalidType) {
-            toast.error(t("common.invalid_file_type"));
+            toast.error(t("guard_module.invalid_file_type"));
             return;
         }
 
@@ -978,6 +1003,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 id="email"
                                                 type="email"
                                                 placeholder={t("guard_module.enter_email")}
+                                                maxLength={255}
                                                 {...getFieldProps("email")}
                                             />
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
@@ -986,11 +1012,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div className="col-span-2">
                                             <label htmlFor="guardNumber" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.guard_number")}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 id="guardNumber"
                                                 type="text"
                                                 placeholder={t("guard_module.guard_number_placeholder")}
+                                                maxLength={50}
                                                 {...getFieldProps("guardNumber")}
                                             />
                                             <ErrorMessage
@@ -1291,7 +1319,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div>
                                             <label htmlFor="notes" className="block text-sm mb-1.5">
                                                 {t("guard_module.notes")}
-                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Textarea
                                                 id="notes"

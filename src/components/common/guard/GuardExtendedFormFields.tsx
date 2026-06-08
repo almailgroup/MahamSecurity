@@ -125,7 +125,14 @@ export const GuardExtendedFormFields = ({
                         id="drivingLicence"
                         type="text"
                         placeholder={t("guard_module.enter_driving_licence")}
-                        {...getFieldProps("drivingLicence")}
+                        value={values.drivingLicence || ""}
+                        onChange={(e) => {
+                            const sanitized = e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 30);
+                            setFieldValue("drivingLicence", sanitized);
+                            touchField("drivingLicence");
+                        }}
+                        onBlur={getFieldProps("drivingLicence").onBlur as React.FocusEventHandler<HTMLInputElement>}
+                        name={getFieldProps("drivingLicence").name as string}
                     />
                     <ErrorMessage name="drivingLicence" component="span" className="pt-1 text-red-500 text-sm" />
                 </div>

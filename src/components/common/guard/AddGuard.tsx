@@ -342,24 +342,71 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         },
     });
 
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } =
+        formik;
+
     useEffect(() => {
         if (sameAsCurrent) {
-            formik.setFieldValue("address", formik.values.presentAddressFull || "");
-            formik.setFieldValue("countryId", formik.values.presentAddressCountryId || "");
-            formik.setFieldValue("stateId", formik.values.presentAddressStateId || "");
-            formik.setFieldValue("cityId", formik.values.presentAddressCityId || "");
-            formik.setFieldValue("country", formik.values.presentAddressCountry || "");
-            formik.setFieldValue("state", formik.values.presentAddressState || "");
-            formik.setFieldValue("city", formik.values.presentAddressCity || "");
-            setCountryId(formik.values.presentAddressCountryId || undefined);
-            setStateId(formik.values.presentAddressStateId || undefined);
+            setFieldValue("address", values.presentAddressFull || "");
+            setFieldValue("countryId", values.presentAddressCountryId || "");
+            setFieldValue("stateId", values.presentAddressStateId || "");
+            setFieldValue("cityId", values.presentAddressCityId || "");
+            setFieldValue("country", values.presentAddressCountry || "");
+            setFieldValue("state", values.presentAddressState || "");
+            setFieldValue("city", values.presentAddressCity || "");
+            setCountryId(values.presentAddressCountryId || undefined);
+            setStateId(values.presentAddressStateId || undefined);
+            setFieldError("address", "");
+            setFieldError("countryId", "");
+            setFieldError("stateId", "");
+            setFieldError("cityId", "");
         }
-    }, [sameAsCurrent, formik.values.presentAddressFull, formik.values.presentAddressCountryId, formik.values.presentAddressStateId, formik.values.presentAddressCityId, formik.values.presentAddressCountry, formik.values.presentAddressState, formik.values.presentAddressCity]);
+    }, [sameAsCurrent, values.presentAddressFull, values.presentAddressCountryId, values.presentAddressStateId, values.presentAddressCityId, values.presentAddressCountry, values.presentAddressState, values.presentAddressCity, setFieldValue, setFieldError]);
+
+    useEffect(() => {
+        if (sameAsCurrent && values.presentAddressCityId && citiesData && citiesData.length > 0) {
+            const cityExists = citiesData.find((city: any) => city._id === values.presentAddressCityId);
+            if (cityExists && values.cityId !== values.presentAddressCityId) {
+                setFieldValue("cityId", values.presentAddressCityId);
+                setFieldError("cityId", "");
+            }
+        }
+    }, [sameAsCurrent, values.presentAddressCityId, citiesData, values.cityId, setFieldValue, setFieldError]);
+
+    useEffect(() => {
+        if (sameAsCurrent && values.presentAddressCityId === values.cityId) {
+            return;
+        }
+        if (citiesData && values.cityId) {
+            const cityExists = citiesData.find((city: any) => city._id === values.cityId);
+            if (!cityExists) {
+                setFieldValue("cityId", "");
+                setFieldValue("city", "");
+                setFieldError("cityId", "");
+            }
+        }
+    }, [citiesData, values.cityId, sameAsCurrent, values.presentAddressCityId, setFieldValue, setFieldError]);
 
     const handleSameAsCurrentChange = (checked: boolean) => {
         setSameAsCurrent(checked);
         if (checked) {
-            formik.setFieldTouched("address", true);
+            setFieldValue("address", values.presentAddressFull || "");
+            setFieldValue("countryId", values.presentAddressCountryId || "");
+            setFieldValue("stateId", values.presentAddressStateId || "");
+            setFieldValue("cityId", values.presentAddressCityId || "");
+            setFieldValue("country", values.presentAddressCountry || "");
+            setFieldValue("state", values.presentAddressState || "");
+            setFieldValue("city", values.presentAddressCity || "");
+            setCountryId(values.presentAddressCountryId || undefined);
+            setStateId(values.presentAddressStateId || undefined);
+            setFieldTouched("address", true);
+            setFieldTouched("countryId", true);
+            setFieldTouched("stateId", true);
+            setFieldTouched("cityId", true);
+            setFieldError("address", "");
+            setFieldError("countryId", "");
+            setFieldError("stateId", "");
+            setFieldError("cityId", "");
         }
     };
 
@@ -581,9 +628,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     };
     const today = new Date();
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } =
-        formik;
-
     return (
         <Card className="mb-6">
             <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
@@ -673,6 +717,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         id="email"
                                         type="email"
                                         placeholder={t("guard_module.enter_email")}
+                                        maxLength={255}
                                         {...getFieldProps("email")}
                                         autoComplete=""
                                         value={formik.values.email || ""}
@@ -983,7 +1028,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div>
                                     <label htmlFor="notes" className="block text-sm mb-1.5">
                                         {t("guard_module.notes")}
-                                        <span className="text-red-600">*</span>
                                     </label>
                                     <Textarea
                                         id="notes"

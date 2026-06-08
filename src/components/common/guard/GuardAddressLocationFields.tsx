@@ -12,6 +12,7 @@ import {
     GuardPermanentAddressTextField,
     GuardPresentAddressTextField,
 } from "@/components/common/guard/GuardAddressPairFields";
+import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
 
 type GuardAddressLocationFieldsProps = {
     t: (key: string) => string;
@@ -79,7 +80,14 @@ export const GuardAddressLocationFields = ({
     getCityName,
     getPresentStateName,
     getPresentCityName,
-}: GuardAddressLocationFieldsProps) => (
+}: GuardAddressLocationFieldsProps) => {
+    const touchField = (field: string) => {
+        if (setFieldTouched) {
+            markGuardFieldTouched(setFieldTouched, field);
+        }
+    };
+
+    return (
     <div className="col-span-2 grid grid-cols-2 gap-4">
         <div>
             <label className="block text-md mb-2">
@@ -99,6 +107,7 @@ export const GuardAddressLocationFields = ({
                             setFieldValue("presentAddressCityId", "");
                             setFieldValue("presentAddressCity", "");
                             setPresentStateId(undefined);
+                            touchField("presentAddressCountryId");
                         }}
                     >
                         <SelectTrigger className="input-class h-10 text-md">
@@ -125,6 +134,7 @@ export const GuardAddressLocationFields = ({
                             setPresentStateId(value);
                             setFieldValue("presentAddressCityId", "");
                             setFieldValue("presentAddressCity", "");
+                            touchField("presentAddressStateId");
                         }}
                         disabled={!presentCountryId}
                     >
@@ -159,6 +169,7 @@ export const GuardAddressLocationFields = ({
                         onValueChange={(value) => {
                             setFieldValue("presentAddressCityId", value);
                             setFieldValue("presentAddressCity", getPresentCityName(value));
+                            touchField("presentAddressCityId");
                         }}
                         disabled={!presentStateId}
                     >
@@ -232,6 +243,7 @@ export const GuardAddressLocationFields = ({
                             setFieldValue("cityId", "");
                             setFieldValue("city", "");
                             setStateId(undefined);
+                            touchField("countryId");
                         }}
                         disabled={sameAsCurrent}
                     >
@@ -259,6 +271,7 @@ export const GuardAddressLocationFields = ({
                             setStateId(value);
                             setFieldValue("cityId", "");
                             setFieldValue("city", "");
+                            touchField("stateId");
                         }}
                         disabled={sameAsCurrent || !countryId}
                     >
@@ -293,6 +306,7 @@ export const GuardAddressLocationFields = ({
                         onValueChange={(value) => {
                             setFieldValue("cityId", value);
                             setFieldValue("city", getCityName(value));
+                            touchField("cityId");
                         }}
                         disabled={sameAsCurrent || !countryId}
                     >
@@ -352,4 +366,5 @@ export const GuardAddressLocationFields = ({
             </div>
         </div>
     </div>
-);
+    );
+};
