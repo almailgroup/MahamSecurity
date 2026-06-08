@@ -54,11 +54,8 @@ import {
 } from "@/lib/guardFormPayload";
 import {
     createGuardFormSubmitHandler,
-    getGuardFieldErrorClass,
-    getGuardFieldWrapperErrorClass,
     handleGuardFormFieldInteraction,
     markGuardFieldTouched,
-    wrapGuardFieldProps,
 } from "@/components/common/guard/guardFormValidation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
@@ -540,16 +537,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const formRef = useRef<HTMLFormElement>(null);
 
-    const getFieldErrorClass = useCallback(
-        (fieldName: string) => getGuardFieldErrorClass(errors, fieldName, submitAttempted),
-        [errors, submitAttempted]
-    );
-
-    const getGuardFieldProps = useCallback(
-        (name: string) => wrapGuardFieldProps(getFieldProps(name), errors, name, submitAttempted),
-        [getFieldProps, errors, submitAttempted]
-    );
-
     const onGuardFormSubmit = useMemo(
         () =>
             createGuardFormSubmitHandler({
@@ -581,7 +568,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const getExtendedFormFieldProps = useCallback(
         (name: string) => {
-            const props = getGuardFieldProps(name);
+            const props = getFieldProps(name);
             if (name !== "qualification") return props;
             return {
                 ...props,
@@ -594,7 +581,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 },
             };
         },
-        [getGuardFieldProps, setFieldValue]
+        [getFieldProps, setFieldValue]
     );
 
     useEffect(() => {
@@ -1083,7 +1070,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 id="name"
                                                 type="text"
                                                 placeholder={t("guard_module.enter_name")}
-                                                {...getGuardFieldProps("name")}
+                                                {...getFieldProps("name")}
                                             />
                                             <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
@@ -1102,7 +1089,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 value={values.email || ""}
                                                 onChange={handleEmailChange}
                                                 onBlur={() => setFieldTouched("email", true, false)}
-                                                className={cn(getFieldErrorClass("email"))}
                                             />
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
@@ -1117,7 +1103,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 type="text"
                                                 placeholder={t("guard_module.guard_number_placeholder")}
                                                 maxLength={50}
-                                                {...getGuardFieldProps("guardNumber")}
+                                                {...getFieldProps("guardNumber")}
                                             />
                                             <ErrorMessage
                                                 name="guardNumber"
@@ -1127,16 +1113,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         {/* Mobile */}
-                                        <div
-                                            data-guard-field="mobile"
-                                            className={cn(getGuardFieldWrapperErrorClass(errors, "mobile", submitAttempted))}
-                                        >
+                                        <div data-guard-field="mobile">
                                             <label htmlFor="number" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.mobile")}
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <PhoneInput
-                                                className={getFieldErrorClass("mobile")}
                                                 field={{
                                                     name: "mobile",
                                                     value: values.mobile || guardData?.mobile || "",
@@ -1159,7 +1141,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     markGuardFieldTouched(setFieldTouched, "gender");
                                                 }}
                                             >
-                                                <SelectTrigger className={cn("input-class text-muted", getFieldErrorClass("gender"))}>
+                                                <SelectTrigger className="input-class text-muted">
                                                     <SelectValue placeholder={t("guard_module.select_gender")} />
                                                 </SelectTrigger>
 
@@ -1177,10 +1159,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="gender" component="span" className="text-red-600 text-sm" />
                                         </div>
 
-                                        <div
-                                            data-guard-field="dateOfBirth"
-                                            className={cn(getGuardFieldWrapperErrorClass(errors, "dateOfBirth", submitAttempted))}
-                                        >
+                                        <div data-guard-field="dateOfBirth">
                                             <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
                                                 {t("guard_module.date_of_birth")}
                                                 <span className="text-red-600">*</span>
@@ -1208,7 +1187,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 id="height"
                                                 type="number"
                                                 placeholder={t("guard_module.enter_height")}
-                                                {...getGuardFieldProps("height")}
+                                                {...getFieldProps("height")}
                                                 onChange={(e) => setFieldValue("height", e.target.value)}
                                             />
                                             <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-md" />
@@ -1223,7 +1202,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 id="weight"
                                                 type="number"
                                                 placeholder={t("guard_module.enter_weight")}
-                                                {...getGuardFieldProps("weight")}
+                                                {...getFieldProps("weight")}
                                                 onChange={(e) => setFieldValue("weight", e.target.value)}
                                             />
                                             <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
@@ -1241,7 +1220,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     markGuardFieldTouched(setFieldTouched, "guardType");
                                                 }}
                                             >
-                                                <SelectTrigger className={cn("input-class text-muted", getFieldErrorClass("guardType"))}>
+                                                <SelectTrigger className="input-class text-muted">
                                                     <SelectValue placeholder={t("guard_module.select_guard_type")} />
                                                 </SelectTrigger>
 
@@ -1310,7 +1289,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     searchPlaceholder={t("guard_module.search_site_here")}
                                                     noResultsText={t("general_module.no_data_found")}
                                                     isLoading={isSiteLoading}
-                                                    triggerClassName={getFieldErrorClass("siteId")}
                                                     extraOption={
                                                         guardData?.siteDetails
                                                             ? {
@@ -1344,11 +1322,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 markGuardFieldTouched(setFieldTouched, "weekoffDateKeys");
                                             }}
                                             attendanceTimezone={companyTimezone}
-                                            joinDateFieldErrorClassName={getGuardFieldWrapperErrorClass(
-                                                errors,
-                                                "joinDate",
-                                                submitAttempted
-                                            )}
                                         />
 
                                         <GuardNationalityField
@@ -1358,12 +1331,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 setFieldValue("nationality", value);
                                                 markGuardFieldTouched(setFieldTouched, "nationality");
                                             }}
-                                            fieldErrorClassName={getFieldErrorClass("nationality")}
                                         />
 
                                         <GuardExtendedFormFields
                                             t={t}
-                                            getFieldErrorClass={getFieldErrorClass}
                                             values={{
                                                 civilId: values.civilId || "",
                                                 civilIdExpiryDate:
@@ -1389,7 +1360,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <GuardAddressLocationFields
                                             t={t}
-                                            getFieldProps={getGuardFieldProps as unknown as (name: string) => Record<string, unknown>}
+                                            getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             address={values.address}
@@ -1424,7 +1395,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             getCityName={getCityName}
                                             getPresentStateName={getPresentStateName}
                                             getPresentCityName={getPresentCityName}
-                                            getFieldErrorClass={getFieldErrorClass}
                                         />
 
                                         {/* Notes */}
@@ -1436,8 +1406,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <Textarea
                                                 id="notes"
                                                 placeholder={t("guard_module.enter_notes")}
-                                                className={cn("h-[120px] resize-none", getFieldErrorClass("notes"))}
-                                                {...getGuardFieldProps("notes")}
+                                                className="h-[120px] resize-none"
+                                                {...getFieldProps("notes")}
                                             />
                                             <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
@@ -1496,8 +1466,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             value={values.selfieReminderInterval ?? 30}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
-                                            getFieldProps={getGuardFieldProps as unknown as (name: string) => Record<string, unknown>}
-                                            fieldErrorClassName={getFieldErrorClass("selfieReminderInterval")}
+                                            getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
                                         />
                                     </div>
 
