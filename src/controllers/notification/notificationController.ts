@@ -44,7 +44,8 @@ export const sendNotification = async (data: any) => {
     ticketId,
     attendanceId,
     siteId,
-    sosId
+    sosId,
+    profileRequestId
   } = data;
   let title = "";
   let body = "";
@@ -442,6 +443,66 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.SELFIE_REMINDER,
         attendanceId
+      });
+      break;
+    }
+
+    case NotificationType.PROFILE_UPDATE_REQUESTED: {
+      title = "Profile Update Request";
+      body = message || "A guard has requested a profile update. Please review it.";
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+        profileRequestId,
+      });
+      break;
+    }
+
+    case NotificationType.PROFILE_UPDATE_APPROVED: {
+      title = "Profile Update Approved";
+      body = message || "Your profile update request has been approved and updated.";
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PROFILE_UPDATE_APPROVED,
+        profileRequestId,
+      });
+      break;
+    }
+
+    case NotificationType.PROFILE_UPDATE_REJECTED: {
+      title = "Profile Update Rejected";
+      body = message || "Your profile update request has been rejected.";
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
+        profileRequestId,
+      });
+      break;
+    }
+
+    case NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED: {
+      title = "Profile Request Auto-Transferred";
+      body = message || "A profile update request has been automatically transferred to the company.";
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED,
+        profileRequestId,
       });
       break;
     }

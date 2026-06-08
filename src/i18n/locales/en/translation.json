@@ -88,7 +88,8 @@
     "States_retrieved": "States retrieved successfully.",
     "state_id_required": "State id required.",
     "City_not_found": "Cities not found.",
-    "Cities_retrieved": "Cities retrieved successfully."
+    "Cities_retrieved": "Cities retrieved successfully.",
+    "invalid_request_id": "Invalid profile request ID."
   },
   "error": {
     "internal_server_error": "Internal server error.",
@@ -553,7 +554,11 @@
     "experience_number": "Experience must be a number.",
     "experience_min": "Experience cannot be negative.",
     "experience_max": "Experience cannot exceed 60 years.",
-    "experience_decimal": "Experience can have at most 2 decimal places."
+    "experience_decimal": "Experience can have at most 2 decimal places.",
+    "no_fields_to_update": "At least one profile field must be provided to request an update.",
+    "rejection_reason_required": "Please provide a reason for rejection.",
+    "action_required": "Action is required.",
+    "invalid_action": "Invalid action."
   },
   "guardType": {
     "GuardType_created": "Employee type created successfully.",
@@ -623,7 +628,16 @@
     "No_face_detected_in_profile_image": "No face detected in profile image. Upload a clear front-facing photo.",
     "Multiple_faces_detected_in_profile_image": "Multiple faces detected in profile image. Upload a clear front-facing photo.",
     "No_guards_found": "No employees found.",
-    "All_guards_permanently_deleted": "All employees permanently deleted."
+    "All_guards_permanently_deleted": "All employees permanently deleted.",
+    "profile_update_already_pending": "A profile update request is already pending approval.",
+    "guard_profile_not_found": "Employee profile not found.",
+    "default_site_required": "Default site assignment is required to request profile updates.",
+    "profile_update_requested": "Profile update requested successfully.",
+    "profile_request_not_found": "Profile update request not found.",
+    "profile_request_already_processed": "This profile update request has already been processed.",
+    "profile_request_auto_transferred": "This request has been automatically transferred to the company and cannot be processed by the site.",
+    "profile_request_pending_site_approval": "This request is pending Site Supervisor approval.",
+    "profile_request_updated": "Profile request action completed successfully."
   },
   "company": {
     "Company_email_already_exists": "This Email already exists.",

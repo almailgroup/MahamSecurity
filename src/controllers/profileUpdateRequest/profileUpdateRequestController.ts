@@ -1,0 +1,458 @@
+import { Request, Response } from "express";
+import { StatusCodes } from "http-status-codes";
+import { ProfileUpdateRequest } from "../../models/profileUpdateRequestModel";
+import { User } from "../../models/userModel";
+import { Guard } from "../../models/guardModel";
+import { CompnaySetting } from "../../models/SettingModel";
+import { UserType, ProfileUpdateStatus, NotificationType } from "../../utils/enum";
+import { throwError } from "../../utils/handler/errorHandler";
+import {
+    prepareErrorResponse,
+    preparePaginationResponse,
+    prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
+import { UserPayload } from "../../utils/interface/user";
+import { getCompanyId } from "../../utils/helper/userHelper";
+import { sendNotification } from "../notification/notificationController";
+import mongoose, { Types } from "mongoose";
+
+export const createProfileUpdateRequest = async (req: Request, res: Response) => {
+    try {
+        const { _id: userId, userType } = req.user as UserPayload;
+        if (userType !== UserType.GUARD) {
+            return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+        }
+
+        const updateFields: any = {};
+        const allowedFields = [
+            "name", "email", "mobile", "profileImage",
+            "gender", "dateOfBirth", "height", "weight", "notes", "nationality",
+            "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate",
+            "drivingLicence", "drivingLicenceExpiryDate", "presentAddress", "qualification", "experience"
+        ];
+        for (const field of allowedFields) {
+            if (req.body[field] !== undefined) {
+                updateFields[field] = req.body[field];
+            }
+        }
+
+        // Check if there is already a pending request
+        const existingRequest = await ProfileUpdateRequest.findOne({
+            guardId: userId,
+            status: ProfileUpdateStatus.PENDING,
+        });
+
+        if (existingRequest) {
+            return throwError("guard.profile_update_already_pending", StatusCodes.BAD_REQUEST);
+        }
+
+        // Retrieve guard information
+        const guardUser = await User.findById(userId);
+        if (!guardUser || guardUser.isDeleted === 1) {
+            return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+        }
+        if (guardUser.isActive !== 1) {
+            return throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
+        }
+        const companyId = guardUser.companyId;
+
+        // Check email/mobile uniqueness for other active/non-deleted users and other pending requests
+        if (updateFields.email) {
+            const emailExists = await User.findOne({
+                email: updateFields.email.toLowerCase(),
+                isDeleted: 0,
+                _id: { $ne: userId }
+            });
+            if (emailExists) {
+                return throwError("validation.email_already_exist", StatusCodes.BAD_REQUEST);
+            }
+        }
+        if (updateFields.mobile) {
+            const mobileExists = await User.findOne({
+                mobile: updateFields.mobile,
+                isDeleted: 0,
+                _id: { $ne: userId }
+            });
+            if (mobileExists) {
+                return throwError("validation.mobile_already_exist", StatusCodes.BAD_REQUEST);
+            }
+
+        }
+
+        const guardProfile = await Guard.findOne({ user: userId });
+        if (!guardProfile) {
+            return throwError("guard.guard_profile_not_found", StatusCodes.NOT_FOUND);
+        }
+        const siteId = guardProfile.defaultSite;
+        if (!siteId) {
+            return throwError("guard.default_site_required", StatusCodes.BAD_REQUEST);
+        }
+
+        const request = await ProfileUpdateRequest.create({
+            guardId: userId,
+            companyId,
+            siteId,
+            ...updateFields,
+            siteStatus: ProfileUpdateStatus.PENDING,
+            companyStatus: ProfileUpdateStatus.PENDING,
+            status: ProfileUpdateStatus.PENDING,
+        });
+
+        // Send notification to Site Supervisor / Site User
+        await sendNotification({
+            senderId: userId,
+            recipientId: siteId,
+            notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+            profileRequestId: request._id,
+            message: `Guard ${guardUser.name} has requested a profile update. Please review and approve.`,
+        });
+
+        return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "guard.profile_update_requested", {
+            request,
+        });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const getProfileUpdateRequests = async (req: Request, res: Response) => {
+    try {
+        const { _id: userId, userType } = req.user as UserPayload;
+        const page = parseInt(req.query.page as string) || 1;
+        const limit = parseInt(req.query.limit as string) || 10;
+        const skip = (page - 1) * limit;
+
+        const match: any = {};
+
+        if (userType === UserType.GUARD) {
+            match.guardId = new Types.ObjectId(userId);
+        } else if (userType === UserType.SITES) {
+            match.siteId = new Types.ObjectId(userId);
+        } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            const companyId = await getCompanyId(req);
+            match.companyId = new Types.ObjectId(String(companyId));
+            match.siteStatus = { $in: [ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.AUTO_TRANSFERRED] };
+        } else {
+            return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+        }
+        // Apply filters
+        if (req.query.status) {
+            match.status = parseInt(req.query.status as string);
+        }
+        if (req.query.siteStatus) {
+            match.siteStatus = parseInt(req.query.siteStatus as string);
+        }
+        if (req.query.companyStatus) {
+            match.companyStatus = parseInt(req.query.companyStatus as string);
+        }
+
+        const list = await ProfileUpdateRequest.find(match)
+            .populate({
+                path: "guardId",
+                select: "name",
+            })
+            .populate({
+                path: "siteId",
+                select: "name",
+            })
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean();
+
+        const totalCount = await ProfileUpdateRequest.countDocuments(match);
+
+        return await preparePaginationResponse(StatusCodes.OK, req, res, list, {
+            total: totalCount,
+            page,
+            limit,
+        });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const actionProfileUpdateRequest = async (req: Request, res: Response) => {
+    try {
+        const { _id: userId, userType } = req.user as UserPayload;
+        const { requestId } = req.params as any;
+        const { action, rejectionReason } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(requestId)) {
+            return throwError("common.invalid_request_id", StatusCodes.BAD_REQUEST);
+        }
+
+        if (![UserType.SITES, UserType.SUPERVISOR, UserType.COMPANY].includes(userType)) {
+            return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+        }
+
+        if (![ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.REJECTED].includes(action)) {
+            return throwError("validation.invalid_action", StatusCodes.BAD_REQUEST);
+        }
+
+        if (action === ProfileUpdateStatus.REJECTED && !rejectionReason?.trim()) {
+            return throwError("validation.rejection_reason_required", StatusCodes.BAD_REQUEST);
+        }
+
+        const request = await ProfileUpdateRequest.findById(requestId);
+        if (!request) {
+            return throwError("guard.profile_request_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        if (request.status !== ProfileUpdateStatus.PENDING) {
+            return throwError("guard.profile_request_already_processed", StatusCodes.BAD_REQUEST);
+        }
+
+        // Check if company and site supervisor are active and not deleted
+        const companyUser = await User.findOne({ _id: request.companyId, isActive: 1, isDeleted: 0 });
+        if (!companyUser) {
+            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        const siteUser = await User.findOne({ _id: request.siteId, isActive: 1, isDeleted: 0 });
+        if (!siteUser) {
+            return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        // Check if guard is active and not deleted at the time of approval
+        const guardUser = await User.findOne({ _id: request.guardId, isActive: 1, isDeleted: 0 });
+        if (!guardUser) {
+            return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        // Verify guard still belongs to the same company
+        if (String(guardUser.companyId) !== String(request.companyId)) {
+            return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+        }
+
+        // For site supervisor action, verify guard's default site is still the requested site
+        if (userType === UserType.SITES) {
+            const guardProfile = await Guard.findOne({ user: request.guardId });
+            if (!guardProfile || String(guardProfile.defaultSite) !== String(request.siteId)) {
+                return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+            }
+        }
+
+        // Check email/mobile uniqueness for other active/non-deleted users at approval time
+        if (action === ProfileUpdateStatus.APPROVED) {
+            if (request.email) {
+                const emailExists = await User.findOne({
+                    email: request.email.toLowerCase(),
+                    isDeleted: 0,
+                    _id: { $ne: request.guardId }
+                });
+                if (emailExists) {
+                    return throwError("validation.email_already_exist", StatusCodes.BAD_REQUEST);
+                }
+            }
+            if (request.mobile) {
+                const mobileExists = await User.findOne({
+                    mobile: request.mobile,
+                    isDeleted: 0,
+                    _id: { $ne: request.guardId }
+                });
+                if (mobileExists) {
+                    return throwError("validation.mobile_already_exist", StatusCodes.BAD_REQUEST);
+                }
+            }
+        }
+
+        const now = new Date();
+        const isAutoTransferred = request.siteStatus === ProfileUpdateStatus.AUTO_TRANSFERRED;
+
+        // Site Supervisor action logic
+        if (userType === UserType.SITES) {
+            if (String(request.siteId) !== String(userId)) {
+                return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+            }
+
+            if (isAutoTransferred) {
+                return throwError("guard.profile_request_auto_transferred", StatusCodes.BAD_REQUEST);
+            }
+
+            if (request.siteStatus !== ProfileUpdateStatus.PENDING) {
+                return throwError("guard.profile_request_already_processed", StatusCodes.BAD_REQUEST);
+            }
+
+            if (action === ProfileUpdateStatus.APPROVED) {
+                request.siteStatus = ProfileUpdateStatus.APPROVED;
+                request.siteActionedAt = now;
+
+                // Auto-reject other pending requests with the same email or mobile
+                if (request.email) {
+                    await ProfileUpdateRequest.updateMany(
+                        {
+                            _id: { $ne: request._id },
+                            status: ProfileUpdateStatus.PENDING,
+                            email: request.email.toLowerCase()
+                        },
+                        {
+                            $set: {
+                                status: ProfileUpdateStatus.REJECTED,
+                                siteStatus: ProfileUpdateStatus.REJECTED,
+                                companyStatus: ProfileUpdateStatus.REJECTED,
+                                rejectionReason: "Email is already taken by another user."
+                            }
+                        }
+                    );
+                }
+                if (request.mobile) {
+                    await ProfileUpdateRequest.updateMany(
+                        {
+                            _id: { $ne: request._id },
+                            status: ProfileUpdateStatus.PENDING,
+                            mobile: request.mobile
+                        },
+                        {
+                            $set: {
+                                status: ProfileUpdateStatus.REJECTED,
+                                siteStatus: ProfileUpdateStatus.REJECTED,
+                                companyStatus: ProfileUpdateStatus.REJECTED,
+                                rejectionReason: "Mobile number is already taken by another user."
+                            }
+                        }
+                    );
+                }
+
+                // Send notification to Company
+                await sendNotification({
+                    senderId: userId,
+                    recipientId: request.companyId,
+                    notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+                    profileRequestId: request._id,
+                    message: "A profile update request has been approved by the site supervisor and is pending your approval.",
+                });
+            } else {
+                request.siteStatus = ProfileUpdateStatus.REJECTED;
+                request.status = ProfileUpdateStatus.REJECTED;
+                request.rejectionReason = rejectionReason;
+                request.siteActionedAt = now;
+
+                // Send notification to Guard
+                await sendNotification({
+                    senderId: userId,
+                    recipientId: request.guardId,
+                    notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
+                    profileRequestId: request._id,
+                    message: `Your profile update request has been rejected by the site supervisor. Reason: ${rejectionReason}`,
+                });
+            }
+        }
+
+        // Company / Supervisor action logic
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            const companyId = await getCompanyId(req);
+            if (String(request.companyId) !== String(companyId)) {
+                return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+            }
+
+            // Ensure Site phase has been resolved, either by approval or threshold timeout
+            const isSiteApproved = request.siteStatus === ProfileUpdateStatus.APPROVED;
+            if (!isSiteApproved && !isAutoTransferred) {
+                return throwError("guard.profile_request_pending_site_approval", StatusCodes.BAD_REQUEST);
+            }
+
+            if (action === ProfileUpdateStatus.APPROVED) {
+                request.companyStatus = ProfileUpdateStatus.APPROVED;
+                request.companyApprovedBy = new mongoose.Types.ObjectId(userId) as any;
+                request.companyActionedAt = now;
+                request.status = ProfileUpdateStatus.APPROVED;
+
+                // Apply changes to User and Guard documents
+                const userUpdate: any = {};
+                if (request.name !== null && request.name !== undefined) userUpdate.name = request.name;
+                if (request.email !== null && request.email !== undefined) userUpdate.email = request.email;
+                if (request.mobile !== null && request.mobile !== undefined) userUpdate.mobile = request.mobile;
+                if (request.profileImage !== null && request.profileImage !== undefined) userUpdate.profileImage = request.profileImage;
+
+                if (Object.keys(userUpdate).length > 0) {
+                    await User.updateOne({ _id: request.guardId }, { $set: userUpdate });
+
+
+                }
+
+                const guardUpdate: any = {};
+                const guardKeys = [
+                    "gender", "dateOfBirth", "height", "weight", "language", "joinDate", "notes",
+                    "nationality", "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate",
+                    "drivingLicence", "drivingLicenceExpiryDate", "qualification", "experience"
+                ];
+                for (const key of guardKeys) {
+                    const val = (request as any)[key];
+                    if (val !== null && val !== undefined) {
+                        guardUpdate[key] = val;
+                    }
+                }
+
+                if (request.presentAddress) {
+                    const guardProfile = await Guard.findOne({ user: request.guardId });
+                    if (guardProfile) {
+                        const addressVal = request.presentAddress;
+                        guardUpdate.presentAddress = {
+                            ...guardProfile.presentAddress,
+                            ...Object.keys(addressVal).reduce((acc: any, key) => {
+                                const val = (addressVal as any)[key];
+                                if (val !== null && val !== undefined) {
+                                    acc[key] = val;
+                                }
+                                return acc;
+                            }, {}),
+                        };
+                    }
+                }
+
+                if (Object.keys(guardUpdate).length > 0) {
+                    await Guard.updateOne({ user: request.guardId }, { $set: guardUpdate });
+                }
+
+                // Send notification to Guard
+                await sendNotification({
+                    senderId: userId,
+                    recipientId: request.guardId,
+                    notificationType: NotificationType.PROFILE_UPDATE_APPROVED,
+                    profileRequestId: request._id,
+                    message: "Your profile update request has been approved and successfully updated.",
+                });
+            } else {
+                request.companyStatus = ProfileUpdateStatus.REJECTED;
+                request.status = ProfileUpdateStatus.REJECTED;
+                request.rejectionReason = rejectionReason;
+                request.companyActionedAt = now;
+
+                // Send notification to Guard
+                await sendNotification({
+                    senderId: userId,
+                    recipientId: request.guardId,
+                    notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
+                    profileRequestId: request._id,
+                    message: `Your profile update request has been rejected by the company. Reason: ${rejectionReason}`,
+                });
+            }
+        }
+
+        await request.save();
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.profile_request_updated", {
+            request,
+        });
+    } catch (error: any) {
+        console.log(error.message);
+
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};

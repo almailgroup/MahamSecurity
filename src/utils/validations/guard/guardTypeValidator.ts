@@ -26,9 +26,10 @@ const validateDefaultSiteForCompany = async (
 ) => {
   if (!defaultSite) return;
   const companyId = await getCompanyId(req);
-  const site = await findActiveUserByCompany(defaultSite, companyId, UserType.SITES);
+  const site = await findActiveUserByCompany(defaultSite, companyId as any, UserType.SITES);
   if (!site) {
     ctx.addIssue({
+      code: z.ZodIssueCode.custom,
       path: ["defaultSite"],
       message: req.t("guard.Default_site_not_found"),
     });

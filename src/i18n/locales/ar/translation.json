@@ -87,7 +87,8 @@
     "States_retrieved": "تم جلب المناطق بنجاح.",
     "state_id_required": "معرّف المنطقة مطلوب.",
     "City_not_found": "المدن غير موجودة.",
-    "Cities_retrieved": "تم جلب المدن بنجاح."
+    "Cities_retrieved": "تم جلب المدن بنجاح.",
+    "invalid_request_id": "معرف طلب ملف شخصي غير صالح."
   },
   "error": {
     "internal_server_error": "خطأ داخلي في السيرفر.",
@@ -534,7 +535,11 @@
     "guard_id_required": "معرف الموظف مطلوب.",
     "site_id_required": "معرف الموقع مطلوب.",
     "guard_or_site_id_required": "معرف الموظف أو الموقع أو المشرف مطلوب.",
-    "only_one_id_allowed": "يمكن تقديم معرف واحد فقط في كل مرة."
+    "only_one_id_allowed": "يمكن تقديم معرف واحد فقط في كل مرة.",
+    "no_fields_to_update": "يجب تقديم حقل ملف شخصي واحد على الأقل لطلب التحديث.",
+    "rejection_reason_required": "يرجى تقديم سبب الرفض.",
+    "action_required": "الإجراء مطلوب.",
+    "invalid_action": "إجراء غير صالح."
   },
   "guardType": {
     "GuardType_created": "تم إنشاء نوع الموظف بنجاح",
@@ -602,7 +607,16 @@
     "Profile_image_required": "صورة الملف الشخصي مطلوبة لتسجيل الوجه.",
     "Invalid_profile_image_path": "مسار صورة الملف الشخصي غير صالح.",
     "No_face_detected_in_profile_image": "لم يُكتشف وجه في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام.",
-    "Multiple_faces_detected_in_profile_image": "تم اكتشاف وجوه متعددة في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام."
+    "Multiple_faces_detected_in_profile_image": "تم اكتشاف وجوه متعددة في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام.",
+    "profile_update_already_pending": "طلب تحديث الملف الشخصي قيد الانتظار بالفعل.",
+    "guard_profile_not_found": "ملف تعريف الموظف غير موجود.",
+    "default_site_required": "مطلوب تعيين الموقع الافتراضي لطلب تحديثات الملف الشخصي.",
+    "profile_update_requested": "تم طلب تحديث الملف الشخصي بنجاح.",
+    "profile_request_not_found": "طلب تحديث الملف الشخصي غير موجود.",
+    "profile_request_already_processed": "تمت معالجة طلب تحديث الملف الشخصي هذا بالفعل.",
+    "profile_request_auto_transferred": "تم نقل هذا الطلب تلقائيًا إلى الشركة ولا يمكن معالجته بواسطة الموقع.",
+    "profile_request_pending_site_approval": "هذا الطلب في انتظار موافقة مشرف الموقع.",
+    "profile_request_updated": "تم إكمال إجراء طلب الملف الشخصي بنجاح."
   },
   "company": {
     "Company_email_already_exists": "هذا البريد الإلكتروني موجود مسبقاً",
