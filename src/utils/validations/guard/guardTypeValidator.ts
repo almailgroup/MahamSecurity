@@ -522,15 +522,7 @@ const guardupdateValidator = (req: Request) =>
         .trim()
         .email(req.t("validation.email_invalid"))
         .min(1, req.t("validation.email_required"))
-        .max(100, req.t("validation.email_max"))
-        .superRefine(async (email, ctx: any) => {
-          const existingEmail = await emailExistsForOtherUser(email);
-          if (existingEmail) {
-            ctx.addIssue({
-              message: req.t("validation.email_already_exist"),
-            });
-          }
-        }),
+        .max(100, req.t("validation.email_max")),
 
       mobile: z
         .string({
@@ -539,14 +531,6 @@ const guardupdateValidator = (req: Request) =>
         })
         .min(8, req.t("validation.phone_min"))
         .max(20, req.t("validation.phone_max"))
-        .superRefine(async (mobile, ctx: any) => {
-          const existingMobile = await mobileExistsForOtherUser(mobile);
-          if (existingMobile) {
-            ctx.addIssue({
-              message: req.t("validation.mobile_already_exist"),
-            });
-          }
-        })
         .superRefine(async (mobile, ctx: any) => {
           const phoneCheck = checkValidPhoneNumber(mobile);
           if (!phoneCheck) {
