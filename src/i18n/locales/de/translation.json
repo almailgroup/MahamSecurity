@@ -133,7 +133,9 @@
     "name_only_letters": "Name darf nur Buchstaben enthalten.",
     "password_complexity": "Passwort muss mindestens einen Großbuchstaben, einen Kleinbuchstaben, eine Zahl, ein Sonderzeichen enthalten und zwischen 8 und 20 Zeichen lang sein.",
     "height_format": "Größe muss eine Zahl mit bis zu 3 Stellen und maximal 2 Dezimalstellen sein.",
+    "height_max": "Größe darf 300 nicht überschreiten.",
     "weight_format": "Gewicht muss eine Zahl mit bis zu 3 Stellen und maximal 2 Dezimalstellen sein.",
+    "weight_max": "Gewicht darf 500 nicht überschreiten.",
     "height_required": "Größe ist erforderlich.",
     "weight_required": "Gewicht ist erforderlich.",
     "user_already_exists": "Benutzer existiert bereits.",
@@ -518,7 +520,15 @@
     "guard_id_required": "Mitarbeiter-ID ist erforderlich.",
     "site_id_required": "Standort-ID ist erforderlich.",
     "guard_or_site_id_required": "Mitarbeiter-ID, Standort-ID oder Supervisor-ID ist erforderlich.",
-    "only_one_id_allowed": "Es kann nur eine ID gleichzeitig angegeben werden."
+    "only_one_id_allowed": "Es kann nur eine ID gleichzeitig angegeben werden.",
+    "civil_id_expiry_required": "Ablaufdatum der Personalausweisnummer ist erforderlich, wenn eine Personalausweisnummer angegeben wird.",
+    "driving_licence_format": "Der Führerschein darf nur Buchstaben, Zahlen und Bindestriche enthalten.",
+    "presentAddressStateId_required": "Bundesland-ID der gegenwärtigen Adresse ist erforderlich.",
+    "presentAddressStateId_string": "Bundesland-ID der gegenwärtigen Adresse muss eine Zeichenkette sein.",
+    "presentAddressStateId_invalid": "Bundesland-ID der gegenwärtigen Adresse ist ungültig.",
+    "presentAddressCityId_required": "Stadt-ID der gegenwärtigen Adresse ist erforderlich.",
+    "presentAddressCityId_string": "Stadt-ID der gegenwärtigen Adresse muss eine Zeichenkette sein.",
+    "presentAddressCityId_invalid": "Stadt-ID der gegenwärtigen Adresse ist ungültig."
   },
   "guardType": {
     "GuardType_created": "Mitarbeitertyp erfolgreich erstellt.",
