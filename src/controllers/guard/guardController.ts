@@ -42,12 +42,23 @@ import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
 import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
+import { acquireLock, releaseLock } from "../../utils/redisLock";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
+  const { _id: addedByUserId } = req.user as UserPayload;
+  const companyIdFromUser = await getCompanyId(req);
+  const lockKey = `lock:createGuard:${companyIdFromUser}`;
+  const lock = await acquireLock(lockKey);
+  if (!lock) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      "error.request_in_progress",
+      StatusCodes.CONFLICT
+    );
+  }
   try {
-    const { _id: addedByUserId } = req.user as UserPayload;
-    const companyIdFromUser = await getCompanyId(req);
     // get gaurd number
     const guardNumber = await generateUniqueNumber();
     const {
@@ -213,8 +224,10 @@ async function createGuard(req: Request, res: Response) {
       findCmp?.company?.email,
       UserType.GUARD
     );
+    await releaseLock(lock);
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_created");
   } catch (error: any) {
+    await releaseLock(lock);
     return await prepareErrorResponse(
       req,
       res,
@@ -758,8 +771,19 @@ async function getGuardById(req: Request, res: Response) {
 
 // Update Gaurd
 async function updateGuard(req: Request, res: Response) {
+  const companyIdFromUser = await getCompanyId(req);
+  const guardId = req.body.guardId as string;
+  const lockKey = `lock:updateGuard:${guardId}`;
+  const lock = await acquireLock(lockKey);
+  if (!lock) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      "error.request_in_progress",
+      StatusCodes.CONFLICT
+    );
+  }
   try {
-    const companyIdFromUser = await getCompanyId(req);
     const {
       guardId,
       name,
@@ -967,8 +991,10 @@ async function updateGuard(req: Request, res: Response) {
       await PayrollSetting.create(payrollDefaults);
     }
 
+    await releaseLock(lock);
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_updated");
   } catch (error: any) {
+    await releaseLock(lock);
     if (
       error?.code === 11000 &&
       (error?.keyPattern?.guardNumber !== undefined ||
