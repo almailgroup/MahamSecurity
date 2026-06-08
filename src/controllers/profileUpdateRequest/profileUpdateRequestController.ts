@@ -17,6 +17,41 @@ import { sendNotification } from "../notification/notificationController";
 import mongoose, { Types } from "mongoose";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 
+const isPrimitiveEqual = (v1: any, v2: any) => {
+    const val1 = v1 === null || v1 === undefined ? "" : String(v1).trim();
+    const val2 = v2 === null || v2 === undefined ? "" : String(v2).trim();
+    return val1 === val2;
+};
+
+const isDateEqual = (d1: any, d2: any) => {
+    if (!d1 && !d2) return true;
+    if (!d1 || !d2) return false;
+    const time1 = new Date(d1).getTime();
+    const time2 = new Date(d2).getTime();
+    return time1 === time2;
+};
+
+const isAddressEqual = (addr1: any, addr2: any) => {
+    if (!addr1 && !addr2) return true;
+    if (!addr1 || !addr2) return false;
+    const keys = ["fullAddress", "country", "state", "city", "street", "zipCode", "zipcode"];
+    for (const key of keys) {
+        const val1 = addr1[key] === null || addr1[key] === undefined ? "" : String(addr1[key]).trim();
+        const val2 = addr2[key] === null || addr2[key] === undefined ? "" : String(addr2[key]).trim();
+        if (val1 !== val2) {
+            if ((key === "zipCode" || key === "zipcode") &&
+                (addr1.zipCode || addr1.zipcode) &&
+                (addr2.zipCode || addr2.zipcode)) {
+                const z1 = String(addr1.zipCode || addr1.zipcode).trim();
+                const z2 = String(addr2.zipCode || addr2.zipcode).trim();
+                if (z1 === z2) continue;
+            }
+            return false;
+        }
+    }
+    return true;
+};
+
 export const createProfileUpdateRequest = async (req: Request, res: Response) => {
     const { _id: userId, userType } = req.user as UserPayload;
     if (userType !== UserType.GUARD) {
@@ -93,6 +128,43 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         const siteId = guardProfile.siteId;
         if (!siteId) {
             return throwError("guard.default_site_required", StatusCodes.BAD_REQUEST);
+        }
+
+        // Check if there are any actual changes
+        let hasChanges = false;
+        for (const key of Object.keys(updateFields)) {
+            const incomingVal = updateFields[key];
+            if (["name", "email", "mobile", "profileImage"].includes(key)) {
+                const currentVal = (guardUser as any)[key];
+                if (!isPrimitiveEqual(incomingVal, currentVal)) {
+                    hasChanges = true;
+                    break;
+                }
+            } else if (["dateOfBirth", "civilIdExpiryDate", "passportExpiryDate", "drivingLicenceExpiryDate"].includes(key)) {
+                const currentVal = (guardProfile as any)[key];
+                if (!isDateEqual(incomingVal, currentVal)) {
+                    hasChanges = true;
+                    break;
+                }
+            } else if (key === "presentAddress") {
+                const currentVal = guardProfile.presentAddress;
+                if (!isAddressEqual(incomingVal, currentVal)) {
+                    hasChanges = true;
+                    break;
+                }
+            } else {
+                const currentVal = (guardProfile as any)[key];
+                if (!isPrimitiveEqual(incomingVal, currentVal)) {
+                    hasChanges = true;
+                    break;
+                }
+            }
+        }
+
+        if (!hasChanges) {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_updated", {
+                message: "No changes detected. Profile is already up to date.",
+            });
         }
 
         const request = await ProfileUpdateRequest.create({
