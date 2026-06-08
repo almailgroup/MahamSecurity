@@ -517,12 +517,19 @@ const guardupdateValidator = (req: Request) =>
         .regex(/^[A-Za-z\s]+$/, req.t("validation.name_only_letters")),
 
       email: z
-        .string({
-          required_error: req.t("validation.email_required"),
-        })
+        .string({ required_error: req.t("validation.email_required") })
         .trim()
-        .email(req.t("validation.invalid_email"))
-        .max(100, req.t("validation.email_max")),
+        .email(req.t("validation.email_invalid"))
+        .min(1, req.t("validation.email_required"))
+        .max(100, req.t("validation.email_max"))
+        .superRefine(async (email, ctx: any) => {
+          const existingEmail = await emailExistsForOtherUser(email);
+          if (existingEmail) {
+            ctx.addIssue({
+              message: req.t("validation.email_already_exist"),
+            });
+          }
+        }),
 
       mobile: z
         .string({
@@ -530,7 +537,23 @@ const guardupdateValidator = (req: Request) =>
           invalid_type_error: req.t("validation.phone_string"),
         })
         .min(8, req.t("validation.phone_min"))
-        .max(20, req.t("validation.phone_max")),
+        .max(20, req.t("validation.phone_max"))
+        .superRefine(async (mobile, ctx: any) => {
+          const existingMobile = await mobileExistsForOtherUser(mobile);
+          if (existingMobile) {
+            ctx.addIssue({
+              message: req.t("validation.mobile_already_exist"),
+            });
+          }
+        })
+        .superRefine(async (mobile, ctx: any) => {
+          const phoneCheck = checkValidPhoneNumber(mobile);
+          if (!phoneCheck) {
+            ctx.addIssue({
+              message: req.t("validation.mobile_invalid"),
+            });
+          }
+        }),
 
       gender: z.enum(["male", "female", "other"], {
         required_error: req.t("validation.gender_required"),
@@ -559,7 +582,20 @@ const guardupdateValidator = (req: Request) =>
 
       weight: weightStringValidator(req),
 
-      guardType: objectIdValidator(req, "guardType", true).optional(),
+      guardType: objectIdValidator(req, "guardType").superRefine(
+        async (guardType, ctx: any) => {
+          const companyIdFromUser = await getCompanyId(req);
+          const guardTypeCheck = await checkValidGuardType(
+            guardType,
+            companyIdFromUser
+          );
+          if (!guardTypeCheck) {
+            ctx.addIssue({
+              message: req.t("guardType.GuardType_not_found"),
+            });
+          }
+        }
+      ),
 
       guardNumber: z
         .string({
