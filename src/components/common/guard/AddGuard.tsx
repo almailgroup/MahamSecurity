@@ -56,6 +56,7 @@ import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { sitesList } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
+import { handleGuardFormFieldInteraction } from "@/components/common/guard/guardFormValidation";
 
 export interface FileDetail {
     name: string;
@@ -268,6 +269,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         },
 
         validateOnBlur: false,
+        validateOnChange: true,
         validate: createZodValidator(addGuardSchema),
         onSubmit: async (values) => {
             try {
@@ -644,7 +646,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                 <div className="dialog-body">
                     <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                        <form
+                            onSubmit={handleSubmit}
+                            onChange={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
+                            className="space-y-4 px-6 py-4"
+                        >
                             <div className="flex justify-center mb-6">
                                 <div className="w-32 h-32 relative">
                                     <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-gray-200">
@@ -720,7 +726,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         id="email"
                                         type="email"
                                         placeholder={t("guard_module.enter_email")}
-                                        maxLength={255}
+                                        maxLength={100}
                                         {...getFieldProps("email")}
                                         autoComplete=""
                                         value={formik.values.email || ""}

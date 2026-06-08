@@ -351,8 +351,8 @@ export const addGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.email_required"),
             })
             .trim()
+            .max(100, { message: t("guard_module.email_max") })
             .email({ message: t("guard_module.email_invalid") })
-            .max(255, { message: t("guard_module.email_max") })
       ),
 
       mobile: z.preprocess(
@@ -784,8 +784,8 @@ export const updateGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.email_required"),
             })
             .trim()
+            .max(100, { message: t("guard_module.email_max") })
             .email({ message: t("guard_module.email_invalid") })
-            .max(255, { message: t("guard_module.email_max") })
       ),
 
       mobile: z.preprocess(

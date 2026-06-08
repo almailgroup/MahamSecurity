@@ -1006,7 +1006,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 id="email"
                                                 type="email"
                                                 placeholder={t("guard_module.enter_email")}
-                                                maxLength={255}
+                                                maxLength={100}
                                                 {...getFieldProps("email")}
                                             />
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />

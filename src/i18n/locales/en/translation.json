@@ -321,7 +321,7 @@
     "name_invalid": "Only letters are allowed.",
     "email_required": "Email is required",
     "email_invalid": "Email must be a valid email address",
-    "email_max": "Email must be at most 255 characters",
+    "email_max": "Email cannot exceed 100 characters",
     "password_required": "Password is required",
     "password_min": "Password must be at least 8 characters long",
     "password_max": "Password must be at most 20 characters long",
