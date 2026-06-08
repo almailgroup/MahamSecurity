@@ -28,6 +28,7 @@ export const GuardSelfieReminderField = ({
         <div>
             <label htmlFor="selfieReminderInterval" className="block text-md mb-1.5">
                 {t("common_setting.notification_interval")}
+                <span className="text-red-600">*</span>
             </label>
             <input
                 id="selfieReminderInterval"
@@ -47,6 +48,8 @@ export const GuardSelfieReminderField = ({
                 onBlur={(e) => {
                     const raw = e.target.value;
                     if (raw === "") {
+                        setFieldValue("selfieReminderInterval", 30);
+                        touchField();
                         (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
                         return;
                     }

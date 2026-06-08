@@ -659,15 +659,13 @@ export const addGuardValidationSchema = (t: any) =>
             const num = Number(val);
             return Number.isNaN(num) ? val : num;
          },
-         z.union([
-            z.undefined(),
-            z
-               .number({ invalid_type_error: t("common_setting.notificationInterval_required") })
-               .min(30, { message: t("common_setting.notificationInterval_min") })
-               .max(720, { message: t("common_setting.notificationInterval_max_720") }),
-            z.string().refine(() => false, { message: t("common_setting.notificationInterval_required") }),
-         ])
-            .optional()
+         z
+            .number({
+               required_error: t("common_setting.notificationInterval_required"),
+               invalid_type_error: t("common_setting.notificationInterval_required"),
+            })
+            .min(30, { message: t("common_setting.notificationInterval_min") })
+            .max(720, { message: t("common_setting.notificationInterval_max_720") })
       ),
 
       // coordinates: z
@@ -1097,15 +1095,13 @@ export const updateGuardValidationSchema = (t: any) =>
             const num = Number(val);
             return Number.isNaN(num) ? val : num;
          },
-         z.union([
-            z.undefined(),
-            z
-               .number({ invalid_type_error: t("common_setting.notificationInterval_required") })
-               .min(30, { message: t("common_setting.notificationInterval_min") })
-               .max(720, { message: t("common_setting.notificationInterval_max_720") }),
-            z.string().refine(() => false, { message: t("common_setting.notificationInterval_required") }),
-         ])
-            .optional()
+         z
+            .number({
+               required_error: t("common_setting.notificationInterval_required"),
+               invalid_type_error: t("common_setting.notificationInterval_required"),
+            })
+            .min(30, { message: t("common_setting.notificationInterval_min") })
+            .max(720, { message: t("common_setting.notificationInterval_max_720") })
       ),
 
       // coordinates: z

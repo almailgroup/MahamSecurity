@@ -145,5 +145,5 @@ export const emptyGuardExtendedFormValues = {
     presentAddressFull: "",
     qualification: "",
     experience: "" as number | string,
-    selfieReminderInterval: "" as number | string,
+    selfieReminderInterval: 30 as number | string,
 };

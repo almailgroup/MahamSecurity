@@ -394,7 +394,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     ? guardData.guard.experience
                     : "",
             siteId: guardData?.guard?.siteId ?? "",
-            selfieReminderInterval: guardData?.guard?.selfieReminderInterval ?? "",
+            selfieReminderInterval: guardData?.guard?.selfieReminderInterval ?? 30,
         },
         validateOnBlur: true,
         validateOnChange: true,
@@ -651,7 +651,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldValue("presentAddressStreet", guard.presentAddress?.street ?? "");
         setFieldValue("presentAddressZipCode", guard.presentAddress?.zipCode ?? "");
         setFieldValue("siteId", guard.siteId ?? "");
-        setFieldValue("selfieReminderInterval", guard.selfieReminderInterval ?? "");
+        setFieldValue("selfieReminderInterval", guard.selfieReminderInterval ?? 30);
         if (guard.civilIdExpiryDate) {
             setFieldValue("civilIdExpiryDate", parseGuardDate(guard.civilIdExpiryDate));
         }
@@ -1443,7 +1443,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <GuardSelfieReminderField
                                             t={t}
-                                            value={values.selfieReminderInterval ?? ""}
+                                            value={values.selfieReminderInterval ?? 30}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
