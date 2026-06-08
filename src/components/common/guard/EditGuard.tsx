@@ -461,6 +461,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const payload: UpdateGuardPayload = {
                     ...(restValues as unknown as UpdateGuardPayload),
+                    guardId: values.guardId || guardId || guardData?._id || "",
                     ...buildGuardExtendedApiFields(values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0]),
                     presentAddress: buildGuardPresentAddressPayload(values) ?? undefined,
                     presentAddressCountryId: values.presentAddressCountryId || null,
