@@ -675,8 +675,12 @@ export interface AddGuardPayload {
     } | null;
     qualification?: string | null;
     experience?: number | null;
-    defaultSite?: string | null;
+    siteId?: string | null;
     selfieReminderInterval?: number | null;
+    // Present address location ObjectIds
+    presentAddressCountryId?: string | null;
+    presentAddressStateId?: string | null;
+    presentAddressCityId?: string | null;
 }
 
 export async function addGuardApi(payload: AddGuardPayload) {
@@ -736,8 +740,12 @@ export interface UpdateGuardPayload {
     guardId?: string;
     weekoffDates?: YearWiseWeekoffPayload[];
     profileImage?: string | null;
-    defaultSite?: string | null;
+    siteId?: string | null;
     selfieReminderInterval?: number | null;
+    // Present address location ObjectIds
+    presentAddressCountryId?: string | null;
+    presentAddressStateId?: string | null;
+    presentAddressCityId?: string | null;
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {

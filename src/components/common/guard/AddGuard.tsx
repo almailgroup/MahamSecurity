@@ -263,7 +263,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             presentAddressState: "",
             presentAddressCity: "",
             weekoffDateKeys: [],
-            defaultSite: "",
+            siteId: "",
             ...emptyGuardExtendedFormValues,
         },
 
@@ -321,11 +321,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     ...(rest as unknown as AddGuardPayload),
                     ...buildGuardExtendedApiFields(values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0]),
                     presentAddress: presentAddressPayload,
+                    presentAddressCountryId: values.presentAddressCountryId || null,
+                    presentAddressStateId: values.presentAddressStateId || null,
+                    presentAddressCityId: values.presentAddressCityId || null,
                     nationality: values.nationality || "",
                     civilId: values.civilId?.trim() || null,
                     passportNumber: values.passportNumber || "",
                     passportExpiryDate: values.passportExpiryDate ?? null,
-                    defaultSite: values.defaultSite?.trim() ? values.defaultSite.trim() : null,
+                    siteId: values.siteId?.trim() ? values.siteId.trim() : null,
                     joinDate:
                         values.joinDate instanceof Date
                             ? formatDateAsYmd(values.joinDate)
@@ -932,22 +935,22 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {showSiteSelect && (
                                     <div>
-                                        <label htmlFor="defaultSite" className="block text-md mb-1.5">
+                                        <label htmlFor="siteId" className="block text-md mb-1.5">
                                             {t("guard_module.select_site")}
                                         </label>
                                         <GuardSiteSearchSelect
                                             sites={siteOptions
                                                 .filter((site) => site.isActive !== 0)
                                                 .map((site) => ({ _id: site._id, name: site.name }))}
-                                            value={values.defaultSite || ""}
-                                            onChange={(value) => setFieldValue("defaultSite", value)}
+                                            value={values.siteId || ""}
+                                            onChange={(value) => setFieldValue("siteId", value)}
                                             placeholder={t("general_module.no_data_found")}
                                             searchPlaceholder={t("guard_module.search_site_here")}
                                             noResultsText={t("general_module.no_data_found")}
                                             isLoading={isSiteLoading}
                                         />
                                         <ErrorMessage
-                                            name="defaultSite"
+                                            name="siteId"
                                             component="span"
                                             className="text-red-600 text-sm"
                                         />
