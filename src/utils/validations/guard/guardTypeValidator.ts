@@ -75,13 +75,18 @@ const weightStringValidator = (req: Request) =>
     .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format"))
     .refine((val) => parseFloat(val) <= WEIGHT_MAX_KG, req.t("validation.weight_max"));
 
+const preprocessEmptyToUndefined = (val: unknown) => {
+  if (val === "" || val === undefined || val === null) return undefined;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    return trimmed === "" ? undefined : trimmed;
+  }
+  return val;
+};
+
 const optionalNotesValidator = (req: Request) =>
   z.preprocess(
-    (val) => {
-      if (val === "" || val === undefined || val === null) return undefined;
-      const trimmed = String(val).trim();
-      return trimmed === "" ? undefined : trimmed;
-    },
+    preprocessEmptyToUndefined,
     z
       .string({ invalid_type_error: req.t("validation.notes_string") })
       .min(2, req.t("validation.notes_min"))
@@ -90,12 +95,38 @@ const optionalNotesValidator = (req: Request) =>
       .nullable()
   );
 
+const civilIdValidator = (req: Request) =>
+  z.preprocess(
+    preprocessEmptyToUndefined,
+    z
+      .string()
+      .regex(/^\d{1,12}$/, req.t("validation.civil_id_digits_max"))
+      .optional()
+  );
+
+const civilIdExpiryDateValidator = (req: Request) =>
+  z.preprocess(
+    preprocessEmptyToUndefined,
+    z
+      .string()
+      .refine((val) => !isNaN(Date.parse(val)), {
+        message: req.t("validation.civil_id_expiry_invalid"),
+      })
+      .transform((val) => new Date(val))
+      .optional()
+  );
+
 const validateCivilIdExpiryWhenPresent = (
   req: Request,
-  data: { civilId?: string | null; civilIdExpiryDate?: unknown },
+  data: { civilId?: string; civilIdExpiryDate?: Date },
   ctx: z.RefinementCtx
 ) => {
-  if (data.civilId?.trim() && !data.civilIdExpiryDate) {
+  const hasCivilId = Boolean(data.civilId?.trim());
+  const hasExpiryDate =
+    data.civilIdExpiryDate instanceof Date &&
+    !Number.isNaN(data.civilIdExpiryDate.getTime());
+
+  if (hasCivilId && !hasExpiryDate) {
     ctx.addIssue({
       path: ["civilIdExpiryDate"],
       code: z.ZodIssueCode.custom,
@@ -377,18 +408,9 @@ const guardValidator = (req: Request) =>
       .min(2, req.t("validation.nationality_min"))
       .max(100, req.t("validation.nationality_max")),
 
-    civilId: z
-      .string()
-      .regex(/^\d{1,12}$/, req.t("validation.civil_id_digits_max"))
-      .optional()
-      .nullable(),
+    civilId: civilIdValidator(req),
 
-    civilIdExpiryDate: z
-      .string()
-      .refine((val) => !isNaN(Date.parse(val)), { message: req.t("validation.civil_id_expiry_invalid") })
-      .transform((val) => new Date(val))
-      .optional()
-      .nullable(),
+    civilIdExpiryDate: civilIdExpiryDateValidator(req),
 
     passportNumber: z
       .string({
@@ -646,18 +668,9 @@ const guardupdateValidator = (req: Request) =>
         .min(2, req.t("validation.nationality_min"))
         .max(100, req.t("validation.nationality_max")),
 
-      civilId: z
-        .string()
-        .regex(/^\d{1,12}$/, req.t("validation.civil_id_digits_max"))
-        .optional()
-        .nullable(),
+      civilId: civilIdValidator(req),
 
-      civilIdExpiryDate: z
-        .string()
-        .refine((val) => !isNaN(Date.parse(val)), { message: req.t("validation.civil_id_expiry_invalid") })
-        .transform((val) => new Date(val))
-        .optional()
-        .nullable(),
+      civilIdExpiryDate: civilIdExpiryDateValidator(req),
 
       passportNumber: z
         .string({

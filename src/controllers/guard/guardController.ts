@@ -44,6 +44,17 @@ import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper
 import faceRecognitionService from "../../services/faceRecognitionService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 
+const hasValidCivilIdExpiryDate = (value: unknown): boolean => {
+  if (value === undefined || value === null || value === "") return false;
+  const parsed = value instanceof Date ? value : new Date(String(value).trim());
+  return !Number.isNaN(parsed.getTime());
+};
+
+const requiresCivilIdExpiryDate = (civilId: unknown, civilIdExpiryDate: unknown): boolean => {
+  const trimmedCivilId = typeof civilId === "string" ? civilId.trim() : "";
+  return Boolean(trimmedCivilId) && !hasValidCivilIdExpiryDate(civilIdExpiryDate);
+};
+
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   const { _id: addedByUserId } = req.user as UserPayload;
@@ -104,6 +115,16 @@ async function createGuard(req: Request, res: Response) {
       presentAddressStateId,
       presentAddressCityId,
     } = req.body;
+
+    if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "validation.civil_id_expiry_required",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
     if (profileImage) {
       await faceRecognitionService.validateReferenceFaceImage(profileImage);
     }
@@ -869,6 +890,15 @@ async function updateGuard(req: Request, res: Response) {
       presentAddressStateId,
       presentAddressCityId,
     } = req.body;
+
+    if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "validation.civil_id_expiry_required",
+        StatusCodes.BAD_REQUEST
+      );
+    }
 
     const trimmedName = name?.trim();
     const hasNotesField = Object.prototype.hasOwnProperty.call(req.body, "notes");
