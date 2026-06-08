@@ -717,7 +717,7 @@ export interface UpdateGuardPayload {
     state: string;
     country: string;
     address: string;
-    notes: string;
+    notes: string | null;
     nationality?: string;
     civilId?: string;
     civilIdExpiryDate?: string | Date | null;

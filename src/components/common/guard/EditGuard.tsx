@@ -490,7 +490,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                         companyTimezone
                     ),
                     profileImage: uploadedProfileImageUrl,
-                    notes: typeof values.notes === "string" ? values.notes.trim() : "",
+                    notes:
+                        typeof values.notes === "string" && values.notes.trim().length > 0
+                            ? values.notes.trim()
+                            : null,
                 };
 
                 if (values.removeDocument && values.removeDocument.length > 0) {
@@ -700,6 +703,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     toast.success(data.message || "Guard updated successfully.");
                     router.push(`list`);
                     queryClient.invalidateQueries(["GuardList"]);
+                    queryClient.invalidateQueries(["get-guard-details", guardId]);
                     newlyUploadedProfileImageRef.current = null;
                 }
                 setBtnLoading(false);
