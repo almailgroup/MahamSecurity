@@ -1,4 +1,5 @@
 import { Request } from "express";
+import { Types } from "mongoose";
 import { z } from "zod";
 import moment from "moment-timezone";
 import {
@@ -10,6 +11,7 @@ import {
   emailExistsForOtherUser,
   findActiveUserByCompany,
   getCompanyId,
+  getUserContactInfo,
   guardNumberExistsForOtherGuard,
   mobileExistsForOtherUser,
   someCheckTitleExists,
@@ -776,29 +778,47 @@ const guardupdateValidator = (req: Request) =>
     .superRefine(async (data, ctx: any) => {
       validateCivilIdExpiryWhenPresent(req, data, ctx);
 
+      const currentUser =
+        data.guardId && Types.ObjectId.isValid(data.guardId)
+          ? await getUserContactInfo(data.guardId)
+          : null;
+
       if (data.email && data.guardId) {
-        const existingEmail = await emailExistsForOtherUser(
-          data.email,
-          data.guardId
-        );
-        if (existingEmail) {
-          ctx.addIssue({
-            path: ["email"],
-            code: z.ZodIssueCode.custom,
-            message: req.t("validation.email_already_exist"),
-          });
+        const emailUnchanged =
+          !!currentUser?.email &&
+          currentUser.email.trim().toLowerCase() === data.email.trim().toLowerCase();
+
+        if (!emailUnchanged) {
+          const existingEmail = await emailExistsForOtherUser(
+            data.email,
+            data.guardId
+          );
+          if (existingEmail) {
+            ctx.addIssue({
+              path: ["email"],
+              code: z.ZodIssueCode.custom,
+              message: req.t("validation.email_already_exist"),
+            });
+          }
         }
       }
       if (data.mobile && data.guardId) {
-        const existingMobile = await mobileExistsForOtherUser(
-          data.mobile,
-          data.guardId
-        );
-        if (existingMobile) {
-          ctx.addIssue({
-            path: ["mobile"],
-            message: req.t("validation.mobile_already_exist"),
-          });
+        const normalizeMobile = (value: string) => value.replace(/\s+/g, "");
+        const mobileUnchanged =
+          !!currentUser?.mobile &&
+          normalizeMobile(currentUser.mobile) === normalizeMobile(data.mobile);
+
+        if (!mobileUnchanged) {
+          const existingMobile = await mobileExistsForOtherUser(
+            data.mobile,
+            data.guardId
+          );
+          if (existingMobile) {
+            ctx.addIssue({
+              path: ["mobile"],
+              message: req.t("validation.mobile_already_exist"),
+            });
+          }
         }
 
         const phoneCheck = checkValidPhoneNumber(data.mobile);
