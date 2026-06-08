@@ -17,17 +17,17 @@ import {
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
 import { UserType } from "../../enum";
 
-const validateDefaultSiteForCompany = async (
+const validateSiteIdForCompany = async (
   req: Request,
-  defaultSite: string | null | undefined,
+  siteId: string | null | undefined,
   ctx: z.RefinementCtx
 ) => {
-  if (!defaultSite) return;
+  if (!siteId) return;
   const companyId = await getCompanyId(req);
-  const site = await findActiveUserByCompany(defaultSite, String(companyId), UserType.SITES);
+  const site = await findActiveUserByCompany(siteId, String(companyId), UserType.SITES);
   if (!site) {
     ctx.addIssue({
-      path: ["defaultSite"],
+      path: ["siteId"],
       code: z.ZodIssueCode.custom,
       message: req.t("guard.Default_site_not_found"),
     });
@@ -422,7 +422,7 @@ const guardValidator = (req: Request) =>
       .optional()
       .nullable(),
 
-    defaultSite: objectIdValidator(req, "defaultSite", true).optional().nullable(),
+    siteId: objectIdValidator(req, "siteId", true).optional().nullable(),
     selfieReminderInterval: z
       .number()
       .min(30, { message: req.t("setting.selfieReminderInterval_min") })
@@ -430,7 +430,7 @@ const guardValidator = (req: Request) =>
       .optional()
       .nullable(),
   }).superRefine(async (data, ctx) => {
-    await validateDefaultSiteForCompany(req, data.defaultSite, ctx);
+    await validateSiteIdForCompany(req, data.siteId, ctx);
   });
 
 const guardupdateValidator = (req: Request) =>
@@ -704,7 +704,7 @@ const guardupdateValidator = (req: Request) =>
         .optional()
         .nullable(),
 
-      defaultSite: objectIdValidator(req, "defaultSite", true).optional().nullable(),
+      siteId: objectIdValidator(req, "siteId", true).optional().nullable(),
       selfieReminderInterval: z
         .number()
         .min(30, { message: req.t("setting.selfieReminderInterval_min") })
@@ -796,7 +796,7 @@ const guardupdateValidator = (req: Request) =>
         // }
       }
 
-      await validateDefaultSiteForCompany(req, data.defaultSite, ctx);
+      await validateSiteIdForCompany(req, data.siteId, ctx);
     });
 
 // const guardStatusValidator = (req: Request) =>

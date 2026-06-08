@@ -97,8 +97,12 @@ async function createGuard(req: Request, res: Response) {
       drivingLicenceExpiryDate,
       qualification,
       experience,
-      defaultSite,
+      siteId,
       selfieReminderInterval,
+      // Present address location IDs
+      presentAddressCountryId,
+      presentAddressStateId,
+      presentAddressCityId,
     } = req.body;
     if (profileImage) {
       await faceRecognitionService.validateReferenceFaceImage(profileImage);
@@ -167,9 +171,12 @@ async function createGuard(req: Request, res: Response) {
       drivingLicence: drivingLicence || undefined,
       drivingLicenceExpiryDate: drivingLicenceExpiryDate || undefined,
       presentAddress: resolvedPresentAddress ?? undefined,
+      presentAddressCountryId: presentAddressCountryId || null,
+      presentAddressStateId: presentAddressStateId || null,
+      presentAddressCityId: presentAddressCityId || null,
       qualification: qualification || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
-      defaultSite: defaultSite || null,
+      siteId: siteId || null,
       selfieReminderInterval: selfieReminderInterval !== undefined && selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : undefined,
     };
 
@@ -583,11 +590,11 @@ async function getGuardById(req: Request, res: Response) {
       },
       { $unwind: { path: "$city", preserveNullAndEmptyArrays: true } },
 
-      // Lookup defaultSite details
+      // Lookup siteId details
       {
         $lookup: {
           from: "users",
-          localField: "guard.defaultSite",
+          localField: "guard.siteId",
           foreignField: "_id",
           pipeline: [
             {
@@ -598,10 +605,10 @@ async function getGuardById(req: Request, res: Response) {
               },
             },
           ],
-          as: "defaultSiteDetails",
+          as: "siteDetails",
         },
       },
-      { $unwind: { path: "$defaultSiteDetails", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$siteDetails", preserveNullAndEmptyArrays: true } },
 
       {
         $lookup: {
@@ -612,65 +619,7 @@ async function getGuardById(req: Request, res: Response) {
         },
       },
 
-      // Lookup present address country by name
-      {
-        $lookup: {
-          from: "countries",
-          let: { presentCountryName: "$guard.presentAddress.country" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $eq: ["$name", "$$presentCountryName"],
-                },
-              },
-            },
-            { $limit: 1 },
-            { $project: { _id: 1 } },
-          ],
-          as: "presentAddressCountryMatch",
-        },
-      },
-
-      // Lookup present address state by name (needs country context)
-      {
-        $lookup: {
-          from: "states",
-          let: { presentStateName: "$guard.presentAddress.state" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $eq: ["$name", "$$presentStateName"],
-                },
-              },
-            },
-            { $limit: 1 },
-            { $project: { _id: 1 } },
-          ],
-          as: "presentAddressStateMatch",
-        },
-      },
-
-      // Lookup present address city by name (needs state context)
-      {
-        $lookup: {
-          from: "cities",
-          let: { presentCityName: "$guard.presentAddress.city" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $eq: ["$name", "$$presentCityName"],
-                },
-              },
-            },
-            { $limit: 1 },
-            { $project: { _id: 1 } },
-          ],
-          as: "presentAddressCityMatch",
-        },
-      },
+      // Present address location IDs are stored directly on the guard document
 
       // Project final fields
       {
@@ -714,7 +663,7 @@ async function getGuardById(req: Request, res: Response) {
             presentAddress: "$guard.presentAddress",
             qualification: "$guard.qualification",
             experience: "$guard.experience",
-            defaultSite: "$guard.defaultSite",
+            siteId: "$guard.siteId",
             selfieReminderInterval: "$guard.selfieReminderInterval",
           },
           guardType: {
@@ -722,17 +671,11 @@ async function getGuardById(req: Request, res: Response) {
             title: "$guardType.title",
           },
           guardDocuments: 1,
-          defaultSiteDetails: 1,
-          // Add present address location IDs
-          presentAddressCountryId: {
-            $arrayElemAt: ["$presentAddressCountryMatch._id", 0],
-          },
-          presentAddressStateId: {
-            $arrayElemAt: ["$presentAddressStateMatch._id", 0],
-          },
-          presentAddressCityId: {
-            $arrayElemAt: ["$presentAddressCityMatch._id", 0],
-          },
+          siteDetails: 1,
+          // Present address location IDs stored on guard document
+          presentAddressCountryId: "$guard.presentAddressCountryId",
+          presentAddressStateId: "$guard.presentAddressStateId",
+          presentAddressCityId: "$guard.presentAddressCityId",
           weekoffDates: {
             $map: {
               input: "$weekoffPlansRaw",
@@ -818,8 +761,12 @@ async function updateGuard(req: Request, res: Response) {
       drivingLicenceExpiryDate,
       qualification,
       experience,
-      defaultSite,
+      siteId,
       selfieReminderInterval,
+      // Present address location IDs
+      presentAddressCountryId,
+      presentAddressStateId,
+      presentAddressCityId,
     } = req.body;
 
     const trimmedName = name?.trim();
@@ -918,6 +865,17 @@ async function updateGuard(req: Request, res: Response) {
       guardUpdateData.presentAddress = resolvedPresentAddress;
     }
 
+    // Always update present address location IDs when provided
+    if (presentAddressCountryId !== undefined) {
+      guardUpdateData.presentAddressCountryId = presentAddressCountryId || null;
+    }
+    if (presentAddressStateId !== undefined) {
+      guardUpdateData.presentAddressStateId = presentAddressStateId || null;
+    }
+    if (presentAddressCityId !== undefined) {
+      guardUpdateData.presentAddressCityId = presentAddressCityId || null;
+    }
+
     if (experience !== undefined && experience !== null && experience !== "") {
       guardUpdateData.experience = Number(experience);
     }
@@ -926,8 +884,8 @@ async function updateGuard(req: Request, res: Response) {
       guardUpdateData.selfieReminderInterval = selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : null;
     }
 
-    if (defaultSite !== undefined) {
-      guardUpdateData.defaultSite = defaultSite || null;
+    if (siteId !== undefined) {
+      guardUpdateData.siteId = siteId || null;
     }
 
     if (
