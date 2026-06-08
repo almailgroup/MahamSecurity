@@ -324,8 +324,8 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             icon={MapPin}
                                                             label={t("guard_module.select_site")}
                                                             value={
-                                                                guardData?.defaultSiteDetails?.name ||
-                                                                guardData?.guard?.defaultSite
+                                                                guardData?.siteDetails?.name ||
+                                                                guardData?.guard?.siteId
                                                             }
                                                         />
                                                         <FormField

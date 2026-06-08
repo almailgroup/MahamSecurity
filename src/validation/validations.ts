@@ -638,7 +638,7 @@ export const addGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      defaultSite: z.preprocess(
+      siteId: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z.string().min(24, { message: t("guard_module.default_site_invalid") }).max(24).optional()
       ),
@@ -1059,7 +1059,7 @@ export const updateGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      defaultSite: z.preprocess(
+      siteId: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z.string().min(24, { message: t("guard_module.default_site_invalid") }).max(24).optional()
       ),

@@ -392,7 +392,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 guardData?.guard?.experience === 0 || guardData?.guard?.experience
                     ? guardData.guard.experience
                     : "",
-            defaultSite: guardData?.guard?.defaultSite ?? "",
+            siteId: guardData?.guard?.siteId ?? "",
             selfieReminderInterval: guardData?.guard?.selfieReminderInterval ?? "",
         },
         validateOnBlur: true,
@@ -462,11 +462,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     ...(restValues as unknown as UpdateGuardPayload),
                     ...buildGuardExtendedApiFields(values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0]),
                     presentAddress: buildGuardPresentAddressPayload(values) ?? undefined,
+                    presentAddressCountryId: values.presentAddressCountryId || null,
+                    presentAddressStateId: values.presentAddressStateId || null,
+                    presentAddressCityId: values.presentAddressCityId || null,
                     nationality: values.nationality || "",
                     civilId: values.civilId?.trim() || undefined,
                     passportNumber: values.passportNumber || "",
                     passportExpiryDate: values.passportExpiryDate ?? null,
-                    defaultSite: values.defaultSite?.trim() ? values.defaultSite.trim() : null,
+                    siteId: values.siteId?.trim() ? values.siteId.trim() : null,
                     guardNumber:
                         typeof values.guardNumber === "string" && values.guardNumber.trim().length > 0
                             ? values.guardNumber.trim()
@@ -573,7 +576,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldValue("presentAddressCity", guard.presentAddress?.city ?? "");
         setFieldValue("presentAddressStreet", guard.presentAddress?.street ?? "");
         setFieldValue("presentAddressZipCode", guard.presentAddress?.zipCode ?? "");
-        setFieldValue("defaultSite", guard.defaultSite ?? "");
+        setFieldValue("siteId", guard.siteId ?? "");
         setFieldValue("selfieReminderInterval", guard.selfieReminderInterval ?? "");
         if (guard.civilIdExpiryDate) {
             setFieldValue("civilIdExpiryDate", parseGuardDate(guard.civilIdExpiryDate));
@@ -1161,33 +1164,33 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {showSiteSelect && (
                                             <div>
-                                                <label htmlFor="defaultSite" className="block text-sm font-medium mb-1.5">
+                                                <label htmlFor="siteId" className="block text-sm font-medium mb-1.5">
                                                     {t("guard_module.select_site")}
                                                 </label>
                                                 <GuardSiteSearchSelect
                                                     sites={siteOptions
                                                         .filter((site) => site.isActive !== 0)
                                                         .map((site) => ({ _id: site._id, name: site.name }))}
-                                                    value={values.defaultSite || ""}
+                                                    value={values.siteId || ""}
                                                     onChange={(value) => {
-                                                        setFieldValue("defaultSite", value);
-                                                        markGuardFieldTouched(setFieldTouched, "defaultSite");
+                                                        setFieldValue("siteId", value);
+                                                        markGuardFieldTouched(setFieldTouched, "siteId");
                                                     }}
                                                     placeholder={t("general_module.no_data_found")}
                                                     searchPlaceholder={t("guard_module.search_site_here")}
                                                     noResultsText={t("general_module.no_data_found")}
                                                     isLoading={isSiteLoading}
                                                     extraOption={
-                                                        guardData?.defaultSiteDetails
+                                                        guardData?.siteDetails
                                                             ? {
-                                                                  _id: guardData.defaultSiteDetails._id,
-                                                                  name: guardData.defaultSiteDetails.name,
+                                                                  _id: guardData.siteDetails._id,
+                                                                  name: guardData.siteDetails.name,
                                                               }
                                                             : null
                                                     }
                                                 />
                                                 <ErrorMessage
-                                                    name="defaultSite"
+                                                    name="siteId"
                                                     component="span"
                                                     className="text-red-600 text-sm"
                                                 />
