@@ -214,6 +214,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
     const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
     const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
+    const [submitAttempted, setSubmitAttempted] = useState(false);
 
     const formik = useFormik<
         Omit<AddGuardPayload, "experience" | "civilId" | "civilIdExpiryDate" | "passportExpiryDate" | "drivingLicenceExpiryDate" | "selfieReminderInterval"> &
@@ -276,7 +277,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         },
 
         validateOnBlur: false,
-        validateOnChange: true,
+        validateOnChange: submitAttempted,
         validate: createGuardFormValidator(addGuardSchema, t, { checkPassport: true }),
         onSubmit: async (values) => {
             try {
@@ -367,7 +368,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         errors,
     } = formik;
 
-    const [submitAttempted, setSubmitAttempted] = useState(false);
     const formRef = useRef<HTMLFormElement>(null);
 
     const getFieldErrorClass = useCallback(

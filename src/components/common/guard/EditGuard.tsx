@@ -329,6 +329,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldError("joinDate", ""); // Clear error when date is selected or cleared
     };
 
+    const [submitAttempted, setSubmitAttempted] = useState(false);
+
     const formik = useFormik<
         Omit<UpdateGuardPayload, "experience" | "civilId" | "civilIdExpiryDate" | "passportExpiryDate" | "drivingLicenceExpiryDate" | "selfieReminderInterval"> &
         {
@@ -403,8 +405,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             siteId: guardData?.guard?.siteId ?? "",
             selfieReminderInterval: guardData?.guard?.selfieReminderInterval ?? 30,
         },
-        validateOnBlur: true,
-        validateOnChange: true,
+        validateOnBlur: submitAttempted,
+        validateOnChange: submitAttempted,
         validate: createGuardFormValidator(updateGuardSchema, t, { checkPassport: true }),
         onSubmit: async (values) => {
             try {
@@ -535,7 +537,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         errors,
     } = formik;
 
-    const [submitAttempted, setSubmitAttempted] = useState(false);
     const formRef = useRef<HTMLFormElement>(null);
 
     const getFieldErrorClass = useCallback(
