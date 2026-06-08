@@ -512,8 +512,23 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         },
     });
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } =
-        formik;
+    const {
+        handleSubmit,
+        resetForm,
+        getFieldProps,
+        setFieldError,
+        setFieldValue,
+        setFieldTouched,
+        validateField,
+        values,
+        errors,
+    } = formik;
+
+    const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        setFieldValue("email", value, true);
+        setFieldTouched("email", true, false);
+    };
 
     useEffect(() => {
         if (sameAsCurrent) {
@@ -820,6 +835,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     }, [guardData]);
 
     useEffect(() => {
+        if (!values.email) return;
+        if (values.email.length > 100) {
+            setFieldTouched("email", true, false);
+            validateField("email");
+        }
+    }, [values.email, setFieldTouched, validateField]);
+
+    useEffect(() => {
         if (!values.dateOfBirth) return;
         const maxBirthDate = getAdultMaxBirthDate();
         const dob = values.dateOfBirth instanceof Date ? values.dateOfBirth : new Date(values.dateOfBirth);
@@ -1004,10 +1027,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </label>
                                             <Input
                                                 id="email"
+                                                name="email"
                                                 type="email"
                                                 placeholder={t("guard_module.enter_email")}
-                                                maxLength={100}
-                                                {...getFieldProps("email")}
+                                                value={values.email || ""}
+                                                onChange={handleEmailChange}
+                                                onBlur={() => setFieldTouched("email", true, false)}
                                             />
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
