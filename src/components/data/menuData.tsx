@@ -144,6 +144,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpSosList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("sos_list"));
+  const cmpProfileRequestList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("view_request_profile_list"));
 
   return [
     {
@@ -309,6 +312,23 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("guard/add") ||
                 pathname.includes("guard/edit") ||
                 pathname.includes("guard/view"),
+              icon: <GuardIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpProfileRequestList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/profile-update-requests`,
+              label: t("profile_request.profile_update_requests"),
+              active: pathname.includes("profile-update-requests"),
               icon: <GuardIcon className="size-5" />,
               submenus: [],
             },
@@ -728,6 +748,19 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/guard/list`,
               label: t("guard_module.guard"),
               active: pathname.includes("guard/list") || pathname.includes("guard/view"),
+              icon: <GuardIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/profile-update-requests`,
+              label: t("profile_request.profile_update_requests"),
+              active: pathname.includes("profile-update-requests"),
               icon: <GuardIcon className="size-5" />,
               submenus: [],
             },

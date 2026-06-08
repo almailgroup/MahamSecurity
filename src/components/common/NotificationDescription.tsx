@@ -184,6 +184,13 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
         return translatedText !== "notification.sosResponse" ? translatedText : defaultText;
       }
 
+      case NotificationType.PROFILE_UPDATE_REQUESTED:
+      case NotificationType.PROFILE_UPDATE_APPROVED:
+      case NotificationType.PROFILE_UPDATE_REJECTED:
+      case NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED: {
+        return notification?.message || "";
+      }
+
       default:
         return "";
     }

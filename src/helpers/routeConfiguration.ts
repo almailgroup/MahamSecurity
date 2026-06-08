@@ -289,5 +289,10 @@ export const routeArray = [
       routeName: "/sos",
       permissionName: [{ company: ["sos_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/profile-update-requests",
+      permissionName: [{ company: ["view_request_profile_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    }
 ];
