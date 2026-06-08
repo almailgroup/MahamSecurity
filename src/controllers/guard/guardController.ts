@@ -61,6 +61,7 @@ async function createGuard(req: Request, res: Response) {
   try {
     // get gaurd number
     const guardNumber = await generateUniqueNumber();
+    console.log("req.body :", req.body);
     const {
       name,
       email,
@@ -115,7 +116,7 @@ async function createGuard(req: Request, res: Response) {
       name: trimmedName,
       email,
       mobile,
-      profileImage:profileImage || null,
+      profileImage: profileImage || null,
       userType: UserType.GUARD,
       password: hashedPassword,
       companyId: companyIdFromUser,
@@ -771,6 +772,7 @@ async function getGuardById(req: Request, res: Response) {
 
 // Update Gaurd
 async function updateGuard(req: Request, res: Response) {
+  console.log("update.req.body :", req.body);
   const companyIdFromUser = await getCompanyId(req);
   const guardId = req.body.guardId as string;
   const lockKey = `lock:updateGuard:${guardId}`;
