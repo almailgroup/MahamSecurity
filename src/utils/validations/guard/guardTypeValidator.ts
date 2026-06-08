@@ -76,13 +76,19 @@ const weightStringValidator = (req: Request) =>
     .refine((val) => parseFloat(val) <= WEIGHT_MAX_KG, req.t("validation.weight_max"));
 
 const optionalNotesValidator = (req: Request) =>
-  z
-    .string({ invalid_type_error: req.t("validation.notes_string") })
-    .trim()
-    .min(2, req.t("validation.notes_min"))
-    .max(255, req.t("validation.notes_max"))
-    .optional()
-    .nullable();
+  z.preprocess(
+    (val) => {
+      if (val === "" || val === undefined || val === null) return undefined;
+      const trimmed = String(val).trim();
+      return trimmed === "" ? undefined : trimmed;
+    },
+    z
+      .string({ invalid_type_error: req.t("validation.notes_string") })
+      .min(2, req.t("validation.notes_min"))
+      .max(255, req.t("validation.notes_max"))
+      .optional()
+      .nullable()
+  );
 
 const validateCivilIdExpiryWhenPresent = (
   req: Request,
