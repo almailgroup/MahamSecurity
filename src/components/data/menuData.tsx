@@ -142,7 +142,8 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_support_ticket_list"));
   const cmpSosList =
-    [UserType.COMPANY].includes(adminData.userType) ||
+    [UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_sos_list")) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("sos_list"));
 
   return [

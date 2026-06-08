@@ -29,8 +29,9 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   const { permissions } = permissionProvider();
 
   const canViewSosAlerts =
-    [UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR,].includes(adminData.userType) && permissions.includes("sos_list"));
+    [UserType.ADMIN, UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_sos_list")) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("sos_list"));
 
   const { data: cardData } = useQuery(
     useMemo(() => ["dashboardCard"], []),
