@@ -490,6 +490,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                         companyTimezone
                     ),
                     profileImage: uploadedProfileImageUrl,
+                    notes: typeof values.notes === "string" ? values.notes.trim() : "",
                 };
 
                 if (values.removeDocument && values.removeDocument.length > 0) {
