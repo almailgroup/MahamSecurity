@@ -960,11 +960,9 @@ export const updateGuardValidationSchema = (t: any) =>
       ),
 
       notes: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
-            .string({
-               required_error: t("guard_module.notes_required"),
-            })
+            .string()
             .min(2, { message: t("guard_module.notes_min") })
             .max(255, { message: t("guard_module.notes_max") })
             .optional()
