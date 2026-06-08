@@ -5,6 +5,7 @@ import { ErrorMessage } from "formik";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
+import { cn } from "@/lib/utils";
 
 const addressTextareaClass = "h-[80px] min-h-[80px] max-h-[80px] resize-none";
 
@@ -14,6 +15,7 @@ type GuardPresentAddressTextFieldProps = {
     setFieldValue: (field: string, value: unknown) => void;
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     presentAddressFull: string;
+    fieldErrorClassName?: string;
 };
 
 export const GuardPresentAddressTextField = ({
@@ -22,11 +24,12 @@ export const GuardPresentAddressTextField = ({
     setFieldValue,
     setFieldTouched,
     presentAddressFull,
+    fieldErrorClassName = "",
 }: GuardPresentAddressTextFieldProps) => {
     const presentFieldProps = getFieldProps("presentAddressFull");
 
     return (
-        <div>
+        <div data-guard-field="presentAddressFull">
             <label htmlFor="presentAddressFull" className="block text-md mb-1.5">
                 {t("guard_module.present_address")}
             </label>
@@ -34,7 +37,7 @@ export const GuardPresentAddressTextField = ({
                 id="presentAddressFull"
                 name={presentFieldProps.name as string}
                 placeholder={t("guard_module.enter_present_address")}
-                className={addressTextareaClass}
+                className={cn(addressTextareaClass, fieldErrorClassName)}
                 maxLength={255}
                 value={presentAddressFull || ""}
                 onChange={(e) => {
@@ -60,6 +63,7 @@ type GuardPermanentAddressTextFieldProps = {
     sameAsCurrent?: boolean;
     onSameAsCurrentChange?: (checked: boolean) => void;
     initialSameAsCurrent?: boolean;
+    fieldErrorClassName?: string;
 };
 
 export const GuardPermanentAddressTextField = ({
@@ -72,6 +76,7 @@ export const GuardPermanentAddressTextField = ({
     sameAsCurrent: sameAsCurrentProp,
     onSameAsCurrentChange,
     initialSameAsCurrent = false,
+    fieldErrorClassName = "",
 }: GuardPermanentAddressTextFieldProps) => {
     const [sameAsCurrentState, setSameAsCurrentState] = useState(initialSameAsCurrent);
     const sameAsCurrent = sameAsCurrentProp ?? sameAsCurrentState;
@@ -100,7 +105,7 @@ export const GuardPermanentAddressTextField = ({
     const permanentFieldProps = getFieldProps("address");
 
     return (
-        <div>
+        <div data-guard-field="address">
             <label htmlFor="address" className="block text-md mb-1.5">
                 {t("guard_module.permanent_address")}
                 <span className="text-red-600">*</span>
@@ -109,7 +114,7 @@ export const GuardPermanentAddressTextField = ({
                 id="address"
                 name={permanentFieldProps.name as string}
                 placeholder={t("guard_module.enterAddress")}
-                className={addressTextareaClass}
+                className={cn(addressTextareaClass, fieldErrorClassName)}
                 maxLength={255}
                 disabled={sameAsCurrent}
                 value={sameAsCurrent ? presentAddressFull || "" : address || ""}

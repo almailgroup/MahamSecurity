@@ -13,6 +13,7 @@ import {
     GuardPresentAddressTextField,
 } from "@/components/common/guard/GuardAddressPairFields";
 import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
+import { cn } from "@/lib/utils";
 
 type GuardAddressLocationFieldsProps = {
     t: (key: string) => string;
@@ -46,6 +47,7 @@ type GuardAddressLocationFieldsProps = {
     getCityName: (cityId: string) => string;
     getPresentStateName: (stateId: string) => string;
     getPresentCityName: (cityId: string) => string;
+    getFieldErrorClass?: (fieldName: string) => string;
 };
 
 export const GuardAddressLocationFields = ({
@@ -80,7 +82,10 @@ export const GuardAddressLocationFields = ({
     getCityName,
     getPresentStateName,
     getPresentCityName,
+    getFieldErrorClass,
 }: GuardAddressLocationFieldsProps) => {
+    const fieldErrorClass = (fieldName: string) => getFieldErrorClass?.(fieldName) ?? "";
+
     const touchField = (field: string) => {
         if (setFieldTouched) {
             markGuardFieldTouched(setFieldTouched, field);
@@ -94,7 +99,7 @@ export const GuardAddressLocationFields = ({
                 {t("guard_module.present_address")}
             </label>
             <div className="space-y-4">
-                <div>
+                <div data-guard-field="presentAddressCountryId">
                     <label className="block text-md mb-2">{t("site.country")}</label>
                     <Select
                         value={getFieldProps("presentAddressCountryId").value as string}
@@ -110,7 +115,7 @@ export const GuardAddressLocationFields = ({
                             touchField("presentAddressCountryId");
                         }}
                     >
-                        <SelectTrigger className="input-class h-10 text-md">
+                        <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressCountryId"))}>
                             <SelectValue placeholder={t("site.select_country")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -124,7 +129,7 @@ export const GuardAddressLocationFields = ({
                     <ErrorMessage name="presentAddressCountryId" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
 
-                <div>
+                <div data-guard-field="presentAddressStateId">
                     <label className="block text-md mb-2">{t("site.state")}</label>
                     <Select
                         value={getFieldProps("presentAddressStateId").value as string}
@@ -138,7 +143,7 @@ export const GuardAddressLocationFields = ({
                         }}
                         disabled={!presentCountryId}
                     >
-                        <SelectTrigger className="input-class h-10 text-md">
+                        <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressStateId"))}>
                             <SelectValue placeholder={t("site.select_state")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -162,7 +167,7 @@ export const GuardAddressLocationFields = ({
                     <ErrorMessage name="presentAddressStateId" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
 
-                <div>
+                <div data-guard-field="presentAddressCityId">
                     <label className="block text-md mb-2">{t("site.city")}</label>
                     <Select
                         value={getFieldProps("presentAddressCityId").value as string}
@@ -173,7 +178,7 @@ export const GuardAddressLocationFields = ({
                         }}
                         disabled={!presentStateId}
                     >
-                        <SelectTrigger className="input-class h-10 text-md">
+                        <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressCityId"))}>
                             <SelectValue placeholder={t("site.select_city")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -221,6 +226,7 @@ export const GuardAddressLocationFields = ({
                     setFieldValue={setFieldValue}
                     setFieldTouched={setFieldTouched}
                     presentAddressFull={presentAddressFull}
+                    fieldErrorClassName={fieldErrorClass("presentAddressFull")}
                 />
             </div>
         </div>
@@ -230,7 +236,7 @@ export const GuardAddressLocationFields = ({
                 {t("guard_module.permanent_address")} <span className="text-red-600">*</span>
             </label>
             <div className="space-y-4">
-                <div>
+                <div data-guard-field="countryId">
                     <label className="block text-md mb-2">{t("site.country")} <span className="text-red-600">*</span></label>
                     <Select
                         value={getFieldProps("countryId").value as string}
@@ -247,7 +253,7 @@ export const GuardAddressLocationFields = ({
                         }}
                         disabled={sameAsCurrent}
                     >
-                        <SelectTrigger className="input-class h-10 text-md">
+                        <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("countryId"))}>
                             <SelectValue placeholder={t("site.select_country")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -261,7 +267,7 @@ export const GuardAddressLocationFields = ({
                     <ErrorMessage name="countryId" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
 
-                <div>
+                <div data-guard-field="stateId">
                     <label className="block text-md mb-2">{t("site.state")} <span className="text-red-600">*</span></label>
                     <Select
                         value={getFieldProps("stateId").value as string}
@@ -275,7 +281,7 @@ export const GuardAddressLocationFields = ({
                         }}
                         disabled={sameAsCurrent || !countryId}
                     >
-                        <SelectTrigger className="input-class h-10 text-md">
+                        <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("stateId"))}>
                             <SelectValue placeholder={t("site.select_state")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -299,7 +305,7 @@ export const GuardAddressLocationFields = ({
                     <ErrorMessage name="stateId" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
 
-                <div>
+                <div data-guard-field="cityId">
                     <label className="block text-md mb-2">{t("site.city")} <span className="text-red-600">*</span></label>
                     <Select
                         value={getFieldProps("cityId").value as string}
@@ -310,7 +316,7 @@ export const GuardAddressLocationFields = ({
                         }}
                         disabled={sameAsCurrent || !countryId}
                     >
-                        <SelectTrigger className="input-class h-10 text-md">
+                        <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("cityId"))}>
                             <SelectValue placeholder={t("site.select_city")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -362,6 +368,7 @@ export const GuardAddressLocationFields = ({
                     sameAsCurrent={sameAsCurrent}
                     onSameAsCurrentChange={onSameAsCurrentChange}
                     initialSameAsCurrent={initialSameAsCurrent}
+                    fieldErrorClassName={fieldErrorClass("address")}
                 />
             </div>
         </div>

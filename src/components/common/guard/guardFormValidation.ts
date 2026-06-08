@@ -1,4 +1,9 @@
-import type { FormEvent } from "react";
+import type { FormEvent, RefObject } from "react";
+import { cn } from "@/lib/utils";
+
+export const GUARD_FIELD_ERROR_CLASS = "!border-2 !border-red-500";
+export const GUARD_FIELD_WRAPPER_ERROR_CLASS =
+    "[&_input]:!border-2 [&_input]:!border-red-500 [&_button]:!border-2 [&_button]:!border-red-500";
 
 export const markGuardFieldTouched = (
     setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void,
@@ -16,4 +21,108 @@ export const handleGuardFormFieldInteraction = (
     if (fieldName) {
         markGuardFieldTouched(setFieldTouched, fieldName);
     }
+};
+
+export const guardFieldHasError = (
+    errors: Record<string, unknown>,
+    fieldName: string,
+    submitAttempted: boolean
+): boolean => Boolean(submitAttempted && errors[fieldName]);
+
+export const getGuardFieldErrorClass = (
+    errors: Record<string, unknown>,
+    fieldName: string,
+    submitAttempted: boolean
+): string => (guardFieldHasError(errors, fieldName, submitAttempted) ? GUARD_FIELD_ERROR_CLASS : "");
+
+export const getGuardFieldWrapperErrorClass = (
+    errors: Record<string, unknown>,
+    fieldName: string,
+    submitAttempted: boolean
+): string =>
+    guardFieldHasError(errors, fieldName, submitAttempted) ? GUARD_FIELD_WRAPPER_ERROR_CLASS : "";
+
+export const mergeGuardFieldClassName = (
+    className: string | undefined,
+    errors: Record<string, unknown>,
+    fieldName: string,
+    submitAttempted: boolean
+): string => cn(className, getGuardFieldErrorClass(errors, fieldName, submitAttempted));
+
+export const wrapGuardFieldProps = <T extends { className?: string }>(
+    props: T,
+    errors: Record<string, unknown>,
+    fieldName: string,
+    submitAttempted: boolean
+): T => ({
+    ...props,
+    className: mergeGuardFieldClassName(props.className, errors, fieldName, submitAttempted),
+});
+
+export const getGuardFieldWrapperProps = (
+    fieldName: string,
+    errors: Record<string, unknown>,
+    submitAttempted: boolean
+) => ({
+    "data-guard-field": fieldName,
+    className: getGuardFieldWrapperErrorClass(errors, fieldName, submitAttempted),
+});
+
+export const touchAllGuardFormErrorFields = (
+    validationErrors: Record<string, unknown>,
+    setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void
+) => {
+    Object.keys(validationErrors).forEach((field) => {
+        setFieldTouched(field, true, false);
+    });
+};
+
+export const scrollToFirstGuardFormError = (
+    form: HTMLFormElement | null,
+    validationErrors: Record<string, unknown>
+) => {
+    if (!form || Object.keys(validationErrors).length === 0) return;
+
+    const errorFields = new Set(Object.keys(validationErrors));
+    const candidates = form.querySelectorAll<HTMLElement>("[data-guard-field], [name], [id]");
+
+    for (const element of Array.from(candidates)) {
+        const key =
+            element.getAttribute("data-guard-field") ||
+            element.getAttribute("name") ||
+            element.getAttribute("id");
+        if (!key || !errorFields.has(key)) continue;
+
+        const scrollTarget = element.closest<HTMLElement>("[data-guard-field]") ?? element;
+        scrollTarget.scrollIntoView({ behavior: "smooth", block: "center" });
+
+        const focusable = scrollTarget.querySelector<HTMLElement>(
+            "input:not([type='hidden']), textarea, select, button:not([type='submit'])"
+        );
+        focusable?.focus({ preventScroll: true });
+        return;
+    }
+};
+
+export const createGuardFormSubmitHandler = (options: {
+    validateForm: () => Promise<Record<string, unknown>>;
+    setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
+    setSubmitAttempted: (value: boolean) => void;
+    handleSubmit: (event?: FormEvent<HTMLFormElement>) => void;
+    formRef: RefObject<HTMLFormElement | null>;
+}) => {
+    return async (event?: FormEvent<HTMLFormElement>) => {
+        event?.preventDefault();
+        const validationErrors = await options.validateForm();
+
+        if (Object.keys(validationErrors).length > 0) {
+            options.setSubmitAttempted(true);
+            touchAllGuardFormErrorFields(validationErrors, options.setFieldTouched);
+            scrollToFirstGuardFormError(options.formRef.current, validationErrors);
+            return;
+        }
+
+        options.setSubmitAttempted(false);
+        options.handleSubmit(event);
+    };
 };

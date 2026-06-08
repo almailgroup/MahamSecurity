@@ -22,6 +22,7 @@ type GuardJoinWeekoffRowProps = {
     weekoffDateKeys: string[];
     onWeekoffDateKeysChange: (next: string[]) => void;
     attendanceTimezone?: string;
+    joinDateFieldErrorClassName?: string;
 };
 
 export const GuardJoinWeekoffRow = ({
@@ -37,6 +38,7 @@ export const GuardJoinWeekoffRow = ({
     weekoffDateKeys,
     onWeekoffDateKeysChange,
     attendanceTimezone,
+    joinDateFieldErrorClassName = "",
 }: GuardJoinWeekoffRowProps) => (
     <div className={`${GUARD_JOIN_WEEKOFF_ROW_CLASS} [grid-template-rows:auto_auto_auto_auto]`}>
         <label htmlFor="joinDate" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
@@ -59,6 +61,7 @@ export const GuardJoinWeekoffRow = ({
             today={joinDateToday}
             disabled={joinDateDisabled}
             controlOnly
+            fieldErrorClassName={joinDateFieldErrorClassName}
         />
 
         <WeekoffDatesField

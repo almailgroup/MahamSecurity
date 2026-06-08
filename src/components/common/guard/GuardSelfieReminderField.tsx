@@ -2,6 +2,7 @@
 
 import { ErrorMessage } from "formik";
 import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
+import { cn } from "@/lib/utils";
 
 type GuardSelfieReminderFieldProps = {
     t: (key: string) => string;
@@ -9,6 +10,7 @@ type GuardSelfieReminderFieldProps = {
     setFieldValue: (field: string, value: unknown) => void;
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     getFieldProps: (name: string) => Record<string, unknown>;
+    fieldErrorClassName?: string;
 };
 
 export const GuardSelfieReminderField = ({
@@ -17,6 +19,7 @@ export const GuardSelfieReminderField = ({
     setFieldValue,
     setFieldTouched,
     getFieldProps,
+    fieldErrorClassName = "",
 }: GuardSelfieReminderFieldProps) => {
     const touchField = () => {
         if (setFieldTouched) {
@@ -25,7 +28,7 @@ export const GuardSelfieReminderField = ({
     };
 
     return (
-        <div>
+        <div data-guard-field="selfieReminderInterval">
             <label htmlFor="selfieReminderInterval" className="block text-md mb-1.5">
                 {t("common_setting.notification_interval")}
                 <span className="text-red-600">*</span>
@@ -61,7 +64,10 @@ export const GuardSelfieReminderField = ({
                     }
                     (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
                 }}
-                className="show-spinner flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                className={cn(
+                    "show-spinner flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+                    fieldErrorClassName
+                )}
             />
             <ErrorMessage name="selfieReminderInterval" component="span" className="pt-1 text-red-500 text-sm" />
         </div>

@@ -4,6 +4,7 @@ import { ErrorMessage } from "formik";
 import { Input } from "@/components/ui/input";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
+import { cn } from "@/lib/utils";
 
 type GuardExtendedFormFieldsProps = {
     t: (key: string) => string;
@@ -23,6 +24,7 @@ type GuardExtendedFormFieldsProps = {
     getFieldProps: (name: string) => any;
     today: Date;
     requiredPassport?: boolean;
+    getFieldErrorClass?: (fieldName: string) => string;
 };
 
 export const GuardExtendedFormFields = ({
@@ -34,7 +36,9 @@ export const GuardExtendedFormFields = ({
     getFieldProps,
     today,
     requiredPassport = true,
+    getFieldErrorClass,
 }: GuardExtendedFormFieldsProps) => {
+    const fieldErrorClass = (fieldName: string) => getFieldErrorClass?.(fieldName) ?? "";
     const minExpiryDate = today;
     const touchField = (field: string) => {
         if (setFieldTouched) {
@@ -60,7 +64,7 @@ export const GuardExtendedFormFields = ({
     return (
         <>
             <div className="grid gap-4 md:grid-cols-2">
-                <div>
+                <div data-guard-field="civilId">
                     <label htmlFor="civilId" className={labelClass}>
                         {t("guard_module.civil_id")}
                     </label>
@@ -79,11 +83,12 @@ export const GuardExtendedFormFields = ({
                         }}
                         onBlur={getFieldProps("civilId").onBlur as React.FocusEventHandler<HTMLInputElement>}
                         name={getFieldProps("civilId").name as string}
+                        className={cn(getFieldProps("civilId").className, fieldErrorClass("civilId"))}
                     />
                     <ErrorMessage name="civilId" component="span" className="pt-1 text-red-500 text-sm" />
                 </div>
 
-                <div>
+                <div data-guard-field="civilIdExpiryDate" className={cn(fieldErrorClass("civilIdExpiryDate"))}>
                     <label htmlFor="civilIdExpiryDate" className={labelClass}>
                         {t("guard_module.civil_id_expiry")}
                     </label>
@@ -98,7 +103,7 @@ export const GuardExtendedFormFields = ({
                 </div>
             </div>
 
-            <div>
+            <div data-guard-field="qualification">
                 <label htmlFor="qualification" className={labelClass}>
                     {t("guard_module.qualification")}
                 </label>
@@ -113,12 +118,13 @@ export const GuardExtendedFormFields = ({
                     }}
                     onBlur={getFieldProps("qualification").onBlur as React.FocusEventHandler<HTMLInputElement>}
                     name={getFieldProps("qualification").name as string}
+                    className={cn(getFieldProps("qualification").className, fieldErrorClass("qualification"))}
                 />
                 <ErrorMessage name="qualification" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-                <div>
+                <div data-guard-field="drivingLicence">
                     <label htmlFor="drivingLicence" className={labelClass}>
                         {t("guard_module.driving_licence")}
                     </label>
@@ -135,11 +141,12 @@ export const GuardExtendedFormFields = ({
                         }}
                         onBlur={getFieldProps("drivingLicence").onBlur as React.FocusEventHandler<HTMLInputElement>}
                         name={getFieldProps("drivingLicence").name as string}
+                        className={cn(getFieldProps("drivingLicence").className, fieldErrorClass("drivingLicence"))}
                     />
                     <ErrorMessage name="drivingLicence" component="span" className="pt-1 text-red-500 text-sm" />
                 </div>
 
-                <div>
+                <div data-guard-field="drivingLicenceExpiryDate" className={cn(fieldErrorClass("drivingLicenceExpiryDate"))}>
                     <label htmlFor="drivingLicenceExpiryDate" className={labelClass}>
                         {t("guard_module.driving_licence_expiry")}
                     </label>
@@ -158,7 +165,7 @@ export const GuardExtendedFormFields = ({
                 </div>
             </div>
 
-            <div>
+            <div data-guard-field="experience">
                 <label htmlFor="experience" className={labelClass}>
                     {t("guard_module.experience")}
                 </label>
@@ -177,12 +184,13 @@ export const GuardExtendedFormFields = ({
                     }}
                     onBlur={getFieldProps("experience").onBlur as React.FocusEventHandler<HTMLInputElement>}
                     name={getFieldProps("experience").name as string}
+                    className={cn(getFieldProps("experience").className, fieldErrorClass("experience"))}
                 />
                 <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-                <div>
+                <div data-guard-field="passportNumber">
                     <label htmlFor="passportNumber" className={labelClass}>
                         {t("guard_module.passport_number")}
                         {requiredPassport && <span className="text-red-600">*</span>}
@@ -197,11 +205,12 @@ export const GuardExtendedFormFields = ({
                             touchField("passportNumber");
                             touchField("passportExpiryDate");
                         }}
+                        className={cn(getFieldProps("passportNumber").className, fieldErrorClass("passportNumber"))}
                     />
                     <ErrorMessage name="passportNumber" component="span" className="pt-1 text-red-500 text-sm" />
                 </div>
 
-                <div>
+                <div data-guard-field="passportExpiryDate" className={cn(fieldErrorClass("passportExpiryDate"))}>
                     <label htmlFor="passportExpiryDate" className={labelClass}>
                         {t("guard_module.passport_expiry")}
                         {requiredPassport && <span className="text-red-600">*</span>}
