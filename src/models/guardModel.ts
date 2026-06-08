@@ -30,9 +30,9 @@ export interface guardModelDoc {
     };
     qualification?: string;
     experience?: number;
-    selfieReminderInterval?: number;
     /** Optional default/home site assignment at time of guard creation */
     defaultSite?: mongoose.ObjectId;
+    selfieReminderInterval?: number;
 }
 
 const guardModelSchema = new Schema<guardModelDoc>(
@@ -90,20 +90,24 @@ const guardModelSchema = new Schema<guardModelDoc>(
         drivingLicence: { type: String },
         drivingLicenceExpiryDate: { type: Date },
         presentAddress: {
-            fullAddress: { type: String },
-            country: { type: String },
-            state: { type: String },
-            city: { type: String },
-            street: { type: String },
-            zipCode: { type: String },
+            type: {
+                fullAddress: { type: String },
+                country: { type: String },
+                state: { type: String },
+                city: { type: String },
+                street: { type: String },
+                zipCode: { type: String },
+            },
+            _id: false,
         },
         qualification: { type: String },
         experience: { type: Number },
-        selfieReminderInterval: {
-            type: Number,
         defaultSite: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
+        },
+        selfieReminderInterval: {
+            type: Number,
             default: null,
         },
     },

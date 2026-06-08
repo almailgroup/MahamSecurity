@@ -394,9 +394,12 @@ const guardValidator = (req: Request) =>
         city: z.string().max(100).optional(),
         street: z.string().max(255).optional(),
         zipCode: z.string().max(20).optional(),
+        zipcode: z.string().max(20).optional(),
       })
       .optional()
       .nullable(),
+
+    presentAddressFull: z.string().max(255).optional().nullable(),
 
     qualification: z
       .string()
@@ -419,6 +422,12 @@ const guardValidator = (req: Request) =>
       .nullable(),
 
     defaultSite: objectIdValidator(req, "defaultSite", true).optional().nullable(),
+    selfieReminderInterval: z
+      .number()
+      .min(30, { message: req.t("setting.selfieReminderInterval_min") })
+      .max(720, { message: req.t("setting.selfieReminderInterval_max") })
+      .optional()
+      .nullable(),
   }).superRefine(async (data, ctx) => {
     await validateDefaultSiteForCompany(req, data.defaultSite, ctx);
   });
@@ -658,9 +667,12 @@ const guardupdateValidator = (req: Request) =>
           city: z.string().max(100).optional(),
           street: z.string().max(255).optional(),
           zipCode: z.string().max(20).optional(),
+          zipcode: z.string().max(20).optional(),
         })
         .optional()
         .nullable(),
+
+      presentAddressFull: z.string().max(255).optional().nullable(),
 
       qualification: z
         .string()
@@ -683,6 +695,12 @@ const guardupdateValidator = (req: Request) =>
         .nullable(),
 
       defaultSite: objectIdValidator(req, "defaultSite", true).optional().nullable(),
+      selfieReminderInterval: z
+        .number()
+        .min(30, { message: req.t("setting.selfieReminderInterval_min") })
+        .max(720, { message: req.t("setting.selfieReminderInterval_max") })
+        .optional()
+        .nullable(),
     })
     .superRefine(async (data, ctx: any) => {
       if (data.email && data.guardId) {
