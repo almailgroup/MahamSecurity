@@ -757,7 +757,7 @@ export const addGuardValidationSchema = (t: any) =>
       // ).max(10, { message: t("guard_module.max_10_images") })
       //   .optional(),
    }).superRefine((data, ctx) => {
-      const conditionalErrors = getGuardConditionalExpiryErrors(data, t);
+      const conditionalErrors = getGuardConditionalExpiryErrors(data, t, { checkPassport: true });
       for (const [field, message] of Object.entries(conditionalErrors)) {
          ctx.addIssue({
             code: z.ZodIssueCode.custom,

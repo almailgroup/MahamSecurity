@@ -538,10 +538,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const handleExtendedFormSetFieldValue = useCallback(
         (field: string, value: unknown) => {
             if (field === "qualification" && typeof value === "string") {
-                setFieldValue(field, value.replace(/^\s+/, ""));
+                setFieldValue(field, value.replace(/^\s+/, ""), true);
                 return;
             }
-            setFieldValue(field, value);
+            setFieldValue(field, value, true);
         },
         [setFieldValue]
     );

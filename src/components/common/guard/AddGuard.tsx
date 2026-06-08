@@ -271,7 +271,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
         validateOnBlur: false,
         validateOnChange: true,
-        validate: createGuardFormValidator(addGuardSchema, t),
+        validate: createGuardFormValidator(addGuardSchema, t, { checkPassport: true }),
         onSubmit: async (values) => {
             try {
                 setBtnLoading(true);
@@ -369,10 +369,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const handleExtendedFormSetFieldValue = useCallback(
         (field: string, value: unknown) => {
             if (field === "qualification" && typeof value === "string") {
-                setFieldValue(field, value.replace(/^\s+/, ""));
+                setFieldValue(field, value.replace(/^\s+/, ""), true);
                 return;
             }
-            setFieldValue(field, value);
+            setFieldValue(field, value, true);
         },
         [setFieldValue]
     );
