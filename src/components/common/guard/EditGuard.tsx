@@ -1302,7 +1302,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <GuardNationalityField
                                             t={t}
-                                            required={false}
                                             value={values.nationality || ""}
                                             onChange={(value) => {
                                                 setFieldValue("nationality", value);
@@ -1333,7 +1332,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldError={setFieldError}
                                             getFieldProps={getExtendedFormFieldProps}
                                             today={todayInCompanyTz}
-                                            requiredPassport={false}
                                         />
 
                                         <GuardAddressLocationFields

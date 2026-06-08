@@ -962,11 +962,10 @@ export const updateGuardValidationSchema = (t: any) =>
       nationality: z.preprocess(
          (val) => (val === "" ? undefined : val),
          z
-            .string()
+            .string({ required_error: t("guard_module.nationality_required") })
             .trim()
             .min(2, { message: t("guard_module.nationality_min") })
             .max(100, { message: t("guard_module.nationality_max") })
-            .optional()
       ),
 
       civilId: z.preprocess(
@@ -993,13 +992,13 @@ export const updateGuardValidationSchema = (t: any) =>
       ),
 
       passportNumber: z.preprocess(
-         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         (val) => (val === "" ? undefined : val),
          z
-            .string()
+            .string({ required_error: t("guard_module.passport_number_required") })
+            .trim()
             .min(5, { message: t("guard_module.passport_number_min") })
             .max(20, { message: t("guard_module.passport_number_max") })
             .regex(/^[A-Za-z0-9]+$/, { message: t("guard_module.passport_number_format") })
-            .optional()
       ),
 
       passportExpiryDate: z.preprocess(
@@ -1009,12 +1008,12 @@ export const updateGuardValidationSchema = (t: any) =>
             const parsed = Date.parse(val as string);
             return isNaN(parsed) ? undefined : new Date(parsed);
          },
-         z
-            .date({ invalid_type_error: t("guard_module.passport_expiry_invalid") })
-            .refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
-               message: t("guard_module.passport_expiry_future"),
-            })
-            .optional()
+         z.date({
+            required_error: t("guard_module.passport_expiry_required"),
+            invalid_type_error: t("guard_module.passport_expiry_invalid"),
+         }).refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
+            message: t("guard_module.passport_expiry_future"),
+         })
       ),
 
       drivingLicence: z.preprocess(
