@@ -42,14 +42,26 @@ import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
 import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
+import { acquireLock, releaseLock } from "../../utils/redisLock";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
+  const { _id: addedByUserId } = req.user as UserPayload;
+  const companyIdFromUser = await getCompanyId(req);
+  const lockKey = `lock:createGuard:${companyIdFromUser}`;
+  const lock = await acquireLock(lockKey);
+  if (!lock) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      "error.request_in_progress",
+      StatusCodes.CONFLICT
+    );
+  }
   try {
-    const { _id: addedByUserId } = req.user as UserPayload;
-    const companyIdFromUser = await getCompanyId(req);
     // get gaurd number
     const guardNumber = await generateUniqueNumber();
+    console.log("req.body :", req.body);
     const {
       name,
       email,
@@ -83,10 +95,14 @@ async function createGuard(req: Request, res: Response) {
       passportExpiryDate,
       drivingLicence,
       drivingLicenceExpiryDate,
-      presentAddress,
       qualification,
       experience,
-      defaultSite,
+      siteId,
+      selfieReminderInterval,
+      // Present address location IDs
+      presentAddressCountryId,
+      presentAddressStateId,
+      presentAddressCityId,
     } = req.body;
     if (profileImage) {
       await faceRecognitionService.validateReferenceFaceImage(profileImage);
@@ -104,7 +120,7 @@ async function createGuard(req: Request, res: Response) {
       name: trimmedName,
       email,
       mobile,
-      profileImage:profileImage || null,
+      profileImage: profileImage || null,
       userType: UserType.GUARD,
       password: hashedPassword,
       companyId: companyIdFromUser,
@@ -131,6 +147,8 @@ async function createGuard(req: Request, res: Response) {
         ? await uploadHelper.createDocuments(guardDocument, user._id, UserDocumentType.ADD_GURD)
         : [];
 
+    const resolvedPresentAddress = resolvePresentAddress(req.body);
+
     // Guard creation payload
     const guardPayload = {
       user: user._id,
@@ -152,10 +170,14 @@ async function createGuard(req: Request, res: Response) {
       passportExpiryDate: passportExpiryDate || undefined,
       drivingLicence: drivingLicence || undefined,
       drivingLicenceExpiryDate: drivingLicenceExpiryDate || undefined,
-      presentAddress: presentAddress || undefined,
+      presentAddress: resolvedPresentAddress ?? undefined,
+      presentAddressCountryId: presentAddressCountryId || null,
+      presentAddressStateId: presentAddressStateId || null,
+      presentAddressCityId: presentAddressCityId || null,
       qualification: qualification || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
-      defaultSite: defaultSite || null,
+      siteId: siteId || null,
+      selfieReminderInterval: selfieReminderInterval !== undefined && selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : undefined,
     };
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
@@ -210,8 +232,10 @@ async function createGuard(req: Request, res: Response) {
       findCmp?.company?.email,
       UserType.GUARD
     );
+    await releaseLock(lock);
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_created");
   } catch (error: any) {
+    await releaseLock(lock);
     return await prepareErrorResponse(
       req,
       res,
@@ -566,11 +590,11 @@ async function getGuardById(req: Request, res: Response) {
       },
       { $unwind: { path: "$city", preserveNullAndEmptyArrays: true } },
 
-      // Lookup defaultSite details
+      // Lookup siteId details
       {
         $lookup: {
           from: "users",
-          localField: "guard.defaultSite",
+          localField: "guard.siteId",
           foreignField: "_id",
           pipeline: [
             {
@@ -581,10 +605,10 @@ async function getGuardById(req: Request, res: Response) {
               },
             },
           ],
-          as: "defaultSiteDetails",
+          as: "siteDetails",
         },
       },
-      { $unwind: { path: "$defaultSiteDetails", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$siteDetails", preserveNullAndEmptyArrays: true } },
 
       {
         $lookup: {
@@ -594,6 +618,8 @@ async function getGuardById(req: Request, res: Response) {
           as: "weekoffPlansRaw",
         },
       },
+
+      // Present address location IDs are stored directly on the guard document
 
       // Project final fields
       {
@@ -637,14 +663,19 @@ async function getGuardById(req: Request, res: Response) {
             presentAddress: "$guard.presentAddress",
             qualification: "$guard.qualification",
             experience: "$guard.experience",
-            defaultSite: "$guard.defaultSite",
+            siteId: "$guard.siteId",
+            selfieReminderInterval: "$guard.selfieReminderInterval",
           },
           guardType: {
             _id: "$guardType._id",
             title: "$guardType.title",
           },
           guardDocuments: 1,
-          defaultSiteDetails: 1,
+          siteDetails: 1,
+          // Present address location IDs stored on guard document
+          presentAddressCountryId: "$guard.presentAddressCountryId",
+          presentAddressStateId: "$guard.presentAddressStateId",
+          presentAddressCityId: "$guard.presentAddressCityId",
           weekoffDates: {
             $map: {
               input: "$weekoffPlansRaw",
@@ -684,8 +715,20 @@ async function getGuardById(req: Request, res: Response) {
 
 // Update Gaurd
 async function updateGuard(req: Request, res: Response) {
+  console.log("update.req.body :", req.body);
+  const companyIdFromUser = await getCompanyId(req);
+  const guardId = req.body.guardId as string;
+  const lockKey = `lock:updateGuard:${guardId}`;
+  const lock = await acquireLock(lockKey);
+  if (!lock) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      "error.request_in_progress",
+      StatusCodes.CONFLICT
+    );
+  }
   try {
-    const companyIdFromUser = await getCompanyId(req);
     const {
       guardId,
       name,
@@ -716,10 +759,14 @@ async function updateGuard(req: Request, res: Response) {
       passportExpiryDate,
       drivingLicence,
       drivingLicenceExpiryDate,
-      presentAddress,
       qualification,
       experience,
-      defaultSite,
+      siteId,
+      selfieReminderInterval,
+      // Present address location IDs
+      presentAddressCountryId,
+      presentAddressStateId,
+      presentAddressCityId,
     } = req.body;
 
     const trimmedName = name?.trim();
@@ -783,11 +830,15 @@ async function updateGuard(req: Request, res: Response) {
     userUpdateData.stateId = stateId || null;
     userUpdateData.cityId = cityId || null;
 
+    // Always handle profileImage - either set it, clear it, or preserve existing
     if (profileImage === null || profileImage === "") {
       userUpdateData.profileImage = null;
-    } else if (profileImage) {
+    } else if (profileImage !== undefined) {
       userUpdateData.profileImage = profileImage;
     }
+    // If profileImage is undefined, it won't be updated, preserving the existing value
+
+    const resolvedPresentAddress = resolvePresentAddress(req.body);
 
     // Separate data for Guard model
     const guardUpdateData = Object.fromEntries(
@@ -806,17 +857,35 @@ async function updateGuard(req: Request, res: Response) {
         passportExpiryDate,
         drivingLicence,
         drivingLicenceExpiryDate,
-        presentAddress,
         qualification,
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     ) as Record<string, unknown>;
+
+    if (resolvedPresentAddress !== undefined) {
+      guardUpdateData.presentAddress = resolvedPresentAddress;
+    }
+
+    // Always update present address location IDs when provided
+    if (presentAddressCountryId !== undefined) {
+      guardUpdateData.presentAddressCountryId = presentAddressCountryId || null;
+    }
+    if (presentAddressStateId !== undefined) {
+      guardUpdateData.presentAddressStateId = presentAddressStateId || null;
+    }
+    if (presentAddressCityId !== undefined) {
+      guardUpdateData.presentAddressCityId = presentAddressCityId || null;
+    }
 
     if (experience !== undefined && experience !== null && experience !== "") {
       guardUpdateData.experience = Number(experience);
     }
 
-    if (defaultSite !== undefined) {
-      guardUpdateData.defaultSite = defaultSite || null;
+    if (selfieReminderInterval !== undefined) {
+      guardUpdateData.selfieReminderInterval = selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : null;
+    }
+
+    if (siteId !== undefined) {
+      guardUpdateData.siteId = siteId || null;
     }
 
     if (
@@ -882,8 +951,10 @@ async function updateGuard(req: Request, res: Response) {
       await PayrollSetting.create(payrollDefaults);
     }
 
+    await releaseLock(lock);
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_updated");
   } catch (error: any) {
+    await releaseLock(lock);
     if (
       error?.code === 11000 &&
       (error?.keyPattern?.guardNumber !== undefined ||
@@ -1030,6 +1101,74 @@ async function updateGaurdStatus(req: Request, res: Response) {
       error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
+}
+
+type GuardPresentAddressPayload = {
+  fullAddress?: string;
+  country?: string;
+  state?: string;
+  city?: string;
+  street?: string;
+  zipCode?: string;
+};
+
+function normalizePresentAddressFields(
+  addr: Record<string, unknown>
+): GuardPresentAddressPayload {
+  const fields: GuardPresentAddressPayload = {};
+
+  const assignString = (key: keyof GuardPresentAddressPayload, value: unknown) => {
+    if (value === undefined || value === null) return;
+    const trimmed = String(value).trim();
+    if (trimmed) fields[key] = trimmed;
+  };
+
+  assignString("fullAddress", addr.fullAddress);
+  assignString("country", addr.country);
+  assignString("state", addr.state);
+  assignString("city", addr.city);
+  assignString("street", addr.street);
+  assignString("zipCode", addr.zipCode ?? addr.zipcode);
+
+  return fields;
+}
+
+function resolvePresentAddress(
+  body: Record<string, unknown>
+): GuardPresentAddressPayload | null | undefined {
+  const hasPresentAddressFull = Object.prototype.hasOwnProperty.call(body, "presentAddressFull");
+  const hasPresentAddress = Object.prototype.hasOwnProperty.call(body, "presentAddress");
+
+  if (!hasPresentAddressFull && !hasPresentAddress) {
+    return undefined;
+  }
+
+  const nested = body.presentAddress;
+  if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+    const normalized = normalizePresentAddressFields(nested as Record<string, unknown>);
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
+    }
+    if (hasPresentAddress) {
+      return null;
+    }
+  }
+
+  if (typeof body.presentAddress === "string") {
+    const trimmed = body.presentAddress.trim();
+    return trimmed ? { fullAddress: trimmed } : null;
+  }
+
+  if (hasPresentAddressFull) {
+    const trimmed = String(body.presentAddressFull ?? "").trim();
+    return trimmed ? { fullAddress: trimmed } : null;
+  }
+
+  if (hasPresentAddress) {
+    return null;
+  }
+
+  return undefined;
 }
 
 function extractAddressFields(body: any) {

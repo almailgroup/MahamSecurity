@@ -83,7 +83,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         if (!guardProfile) {
             return throwError("guard.guard_profile_not_found", StatusCodes.NOT_FOUND);
         }
-        const siteId = guardProfile.defaultSite;
+        const siteId = guardProfile.siteId;
         if (!siteId) {
             return throwError("guard.default_site_required", StatusCodes.BAD_REQUEST);
         }
@@ -238,7 +238,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
         // For site supervisor action, verify guard's default site is still the requested site
         if (userType === UserType.SITES) {
             const guardProfile = await Guard.findOne({ user: request.guardId });
-            if (!guardProfile || String(guardProfile.defaultSite) !== String(request.siteId)) {
+            if (!guardProfile || String(guardProfile.siteId) !== String(request.siteId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }
         }

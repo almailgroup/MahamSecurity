@@ -28,11 +28,14 @@ export interface guardModelDoc {
         street?: string;
         zipCode?: string;
     };
+    presentAddressCountryId?: mongoose.ObjectId;
+    presentAddressStateId?: mongoose.ObjectId;
+    presentAddressCityId?: mongoose.ObjectId;
     qualification?: string;
     experience?: number;
-    selfieReminderInterval?: number;
     /** Optional default/home site assignment at time of guard creation */
-    defaultSite?: mongoose.ObjectId;
+    siteId?: mongoose.ObjectId;
+    selfieReminderInterval?: number;
 }
 
 const guardModelSchema = new Schema<guardModelDoc>(
@@ -90,21 +93,39 @@ const guardModelSchema = new Schema<guardModelDoc>(
         drivingLicence: { type: String },
         drivingLicenceExpiryDate: { type: Date },
         presentAddress: {
-            fullAddress: { type: String },
-            country: { type: String },
-            state: { type: String },
-            city: { type: String },
-            street: { type: String },
-            zipCode: { type: String },
+            type: {
+                fullAddress: { type: String },
+                country: { type: String },
+                state: { type: String },
+                city: { type: String },
+                street: { type: String },
+                zipCode: { type: String },
+            },
+            _id: false,
+        },
+        presentAddressCountryId: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.CountriesModel,
+            default: null,
+        },
+        presentAddressStateId: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.StateModel,
+            default: null,
+        },
+        presentAddressCityId: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.CityModel,
+            default: null,
         },
         qualification: { type: String },
         experience: { type: Number },
-        selfieReminderInterval: {
-            type: Number,
-        },
-        defaultSite: {
+        siteId: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
+        },
+        selfieReminderInterval: {
+            type: Number,
             default: null,
         },
     },
@@ -113,6 +134,6 @@ const guardModelSchema = new Schema<guardModelDoc>(
 
 guardModelSchema.index({ user: 1 });
 guardModelSchema.index({ guardType: 1 });
-guardModelSchema.index({ defaultSite: 1 });
+guardModelSchema.index({ siteId: 1 });
 
 export const Guard = model<guardModelDoc>(AppStatic.modelConstants.GuardModel, guardModelSchema);
