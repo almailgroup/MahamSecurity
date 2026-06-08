@@ -442,11 +442,20 @@ export const addGuardValidationSchema = (t: any) =>
 
       cityId: z.string().nonempty({ message: t("guard_module.permanent_address_city_required") }).optional(),
 
-      presentAddressCountryId: z.string().nonempty({ message: t("guard_module.present_address_country_required") }),
+      presentAddressCountryId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
-      presentAddressStateId: z.string().nonempty({ message: t("guard_module.present_address_state_required") }).optional(),
+      presentAddressStateId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
-      presentAddressCityId: z.string().nonempty({ message: t("guard_module.present_address_city_required") }).optional(),
+      presentAddressCityId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
       // street: z.preprocess(
       //   (val) => val === "" ? undefined : val,
@@ -605,9 +614,10 @@ export const addGuardValidationSchema = (t: any) =>
       presentAddressFull: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
-            .string({ required_error: t("guard_module.present_address_required") })
+            .string()
             .min(2, { message: t("guard_module.present_address_min") })
             .max(255, { message: t("guard_module.present_address_max") })
+            .optional()
       ),
 
       qualification: z.preprocess(
@@ -864,11 +874,20 @@ export const updateGuardValidationSchema = (t: any) =>
 
       cityId: z.string().nonempty({ message: t("guard_module.permanent_address_city_required") }).optional(),
 
-      presentAddressCountryId: z.string().nonempty({ message: t("guard_module.present_address_country_required") }),
+      presentAddressCountryId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
-      presentAddressStateId: z.string().nonempty({ message: t("guard_module.present_address_state_required") }).optional(),
+      presentAddressStateId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
-      presentAddressCityId: z.string().nonempty({ message: t("guard_module.present_address_city_required") }).optional(),
+      presentAddressCityId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
       // stateId: z
       //   .string()
@@ -1037,9 +1056,10 @@ export const updateGuardValidationSchema = (t: any) =>
       presentAddressFull: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
-            .string({ required_error: t("guard_module.present_address_required") })
+            .string()
             .min(2, { message: t("guard_module.present_address_min") })
             .max(255, { message: t("guard_module.present_address_max") })
+            .optional()
       ),
 
       qualification: z.preprocess(

@@ -91,11 +91,11 @@ export const GuardAddressLocationFields = ({
     <div className="col-span-2 grid grid-cols-2 gap-4">
         <div>
             <label className="block text-md mb-2">
-                {t("guard_module.present_address")} <span className="text-red-600">*</span>
+                {t("guard_module.present_address")}
             </label>
             <div className="space-y-4">
                 <div>
-                    <label className="block text-md mb-2">{t("site.country")} <span className="text-red-600">*</span></label>
+                    <label className="block text-md mb-2">{t("site.country")}</label>
                     <Select
                         value={getFieldProps("presentAddressCountryId").value as string}
                         onValueChange={(value) => {
@@ -125,7 +125,7 @@ export const GuardAddressLocationFields = ({
                 </div>
 
                 <div>
-                    <label className="block text-md mb-2">{t("site.state")} <span className="text-red-600">*</span></label>
+                    <label className="block text-md mb-2">{t("site.state")}</label>
                     <Select
                         value={getFieldProps("presentAddressStateId").value as string}
                         onValueChange={(value) => {
@@ -163,7 +163,7 @@ export const GuardAddressLocationFields = ({
                 </div>
 
                 <div>
-                    <label className="block text-md mb-2">{t("site.city")} <span className="text-red-600">*</span></label>
+                    <label className="block text-md mb-2">{t("site.city")}</label>
                     <Select
                         value={getFieldProps("presentAddressCityId").value as string}
                         onValueChange={(value) => {
