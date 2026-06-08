@@ -598,6 +598,66 @@ async function getGuardById(req: Request, res: Response) {
         },
       },
 
+      // Lookup present address country by name
+      {
+        $lookup: {
+          from: "countries",
+          let: { presentCountryName: "$guard.presentAddress.country" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ["$name", "$$presentCountryName"],
+                },
+              },
+            },
+            { $limit: 1 },
+            { $project: { _id: 1 } },
+          ],
+          as: "presentAddressCountryMatch",
+        },
+      },
+
+      // Lookup present address state by name (needs country context)
+      {
+        $lookup: {
+          from: "states",
+          let: { presentStateName: "$guard.presentAddress.state" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ["$name", "$$presentStateName"],
+                },
+              },
+            },
+            { $limit: 1 },
+            { $project: { _id: 1 } },
+          ],
+          as: "presentAddressStateMatch",
+        },
+      },
+
+      // Lookup present address city by name (needs state context)
+      {
+        $lookup: {
+          from: "cities",
+          let: { presentCityName: "$guard.presentAddress.city" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ["$name", "$$presentCityName"],
+                },
+              },
+            },
+            { $limit: 1 },
+            { $project: { _id: 1 } },
+          ],
+          as: "presentAddressCityMatch",
+        },
+      },
+
       // Project final fields
       {
         $project: {
@@ -649,6 +709,16 @@ async function getGuardById(req: Request, res: Response) {
           },
           guardDocuments: 1,
           defaultSiteDetails: 1,
+          // Add present address location IDs
+          presentAddressCountryId: {
+            $arrayElemAt: ["$presentAddressCountryMatch._id", 0],
+          },
+          presentAddressStateId: {
+            $arrayElemAt: ["$presentAddressStateMatch._id", 0],
+          },
+          presentAddressCityId: {
+            $arrayElemAt: ["$presentAddressCityMatch._id", 0],
+          },
           weekoffDates: {
             $map: {
               input: "$weekoffPlansRaw",
