@@ -431,9 +431,9 @@ const guardValidator = (req: Request) =>
 
     presentAddressFull: z.string().max(255).optional().nullable(),
 
-    presentAddressCountryId: objectIdValidator(req, "presentAddressCountryId"),
-    presentAddressStateId: objectIdValidator(req, "presentAddressStateId"),
-    presentAddressCityId: objectIdValidator(req, "presentAddressCityId"),
+    presentAddressCountryId: objectIdValidator(req, "presentAddressCountryId", true).optional().nullable(),
+    presentAddressStateId: objectIdValidator(req, "presentAddressStateId", true).optional().nullable(),
+    presentAddressCityId: objectIdValidator(req, "presentAddressCityId", true).optional().nullable(),
 
     qualification: z
       .string()
@@ -700,9 +700,9 @@ const guardupdateValidator = (req: Request) =>
 
       presentAddressFull: z.string().max(255).optional().nullable(),
 
-      presentAddressCountryId: objectIdValidator(req, "presentAddressCountryId"),
-      presentAddressStateId: objectIdValidator(req, "presentAddressStateId"),
-      presentAddressCityId: objectIdValidator(req, "presentAddressCityId"),
+      presentAddressCountryId: objectIdValidator(req, "presentAddressCountryId", true).optional().nullable(),
+      presentAddressStateId: objectIdValidator(req, "presentAddressStateId", true).optional().nullable(),
+      presentAddressCityId: objectIdValidator(req, "presentAddressCityId", true).optional().nullable(),
 
       qualification: z
         .string()
