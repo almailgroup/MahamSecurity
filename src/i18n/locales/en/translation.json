@@ -106,7 +106,8 @@
     "Contact_company_expire_package": "Your company package has expired, please contact the company to renew it.",
     "expiry_date_must_be_future": "Expiry date must be in the future.",
     "Face_recognition_not_configured": "Face verification is not configured. Contact support.",
-    "S3_storage_not_configured": "File storage (S3) is not configured. Contact support."
+    "S3_storage_not_configured": "File storage (S3) is not configured. Contact support.",
+    "Failed_to_process_image_for_face_detection": "Failed to process image for face detection."
   },
   "validation": {
     "token_required": "Token is required.",

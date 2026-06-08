@@ -34,21 +34,46 @@ export async function getCompanyGraceSettings(
   };
 }
 
+const SHIFT_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** True when scheduling is linked to an active shift with valid start/end times. */
+export function hasValidShiftTimes(
+  startTime?: string | null,
+  endTime?: string | null
+): boolean {
+  const start = startTime?.trim();
+  const end = endTime?.trim();
+  return !!(start && end && SHIFT_TIME_PATTERN.test(start) && SHIFT_TIME_PATTERN.test(end));
+}
+
 export async function getScheduledShiftWindow(
-  shiftId: mongoose.Types.ObjectId | string,
+  shiftId: mongoose.Types.ObjectId | string | null | undefined,
   companyTz: string,
   referenceUtc: moment.Moment
 ): Promise<ShiftWindow | null> {
-  const shift = await Shifting.findById(shiftId).select("startTime endTime").lean();
-  if (!shift?.startTime || !shift?.endTime) {
+  if (!shiftId || !mongoose.Types.ObjectId.isValid(String(shiftId))) {
+    return null;
+  }
+
+  const shift = await Shifting.findOne({
+    _id: shiftId,
+    isDeleted: 0,
+    isActive: 1,
+  })
+    .select("startTime endTime")
+    .lean();
+
+  if (!hasValidShiftTimes(shift?.startTime, shift?.endTime)) {
     return null;
   }
 
   const zone = resolveAttendanceZone(companyTz);
   const dayKey = moment.tz(referenceUtc.valueOf(), zone).format("YYYY-MM-DD");
 
-  let shiftStart = moment.tz(`${dayKey} ${shift.startTime}`, "YYYY-MM-DD HH:mm", zone);
-  let shiftEnd = moment.tz(`${dayKey} ${shift.endTime}`, "YYYY-MM-DD HH:mm", zone);
+  const startTime = shift.startTime.trim();
+  const endTime = shift.endTime.trim();
+  let shiftStart = moment.tz(`${dayKey} ${startTime}`, "YYYY-MM-DD HH:mm", zone);
+  let shiftEnd = moment.tz(`${dayKey} ${endTime}`, "YYYY-MM-DD HH:mm", zone);
 
   if (!shiftEnd.isAfter(shiftStart)) {
     shiftEnd = shiftEnd.add(1, "day");

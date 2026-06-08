@@ -89,7 +89,8 @@
     "Contact_company_expire_package": "Dein Firmenpaket ist abgelaufen. Bitte kontaktiere das Unternehmen, um es zu verlängern.",
     "expiry_date_must_be_future": "Ablaufdatum muss in der Zukunft liegen.",
     "Face_recognition_not_configured": "Gesichtserkennung ist nicht konfiguriert. Support kontaktieren.",
-    "S3_storage_not_configured": "Dateispeicher (S3) ist nicht konfiguriert. Support kontaktieren."
+    "S3_storage_not_configured": "Dateispeicher (S3) ist nicht konfiguriert. Support kontaktieren.",
+    "Failed_to_process_image_for_face_detection": "Bild konnte für die Gesichtserkennung nicht verarbeitet werden."
   },
   "validation": {
     "token_required": "Token ist erforderlich.",

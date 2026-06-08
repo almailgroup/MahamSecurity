@@ -182,9 +182,10 @@ const checkIn = async (req: Request, res: Response) => {
     const checkInTime = moment().utc().toDate();
     const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
     const shiftWindow = await getScheduledShiftWindow(String(scheduling.shiftId), companyTz, nowUtc);
-    const isLate =
-      !!shiftWindow &&
-      isLateCheckIn(checkInTime, shiftWindow.shiftStart, graceSettings.lateCheckInTime);
+    // Late check-in approval applies only when the schedule has active shift start/end times.
+    const isLate = shiftWindow
+      ? isLateCheckIn(checkInTime, shiftWindow.shiftStart, graceSettings.lateCheckInTime)
+      : false;
 
     const attendance = new Attendance({
       userId: userId,
@@ -223,7 +224,7 @@ const checkIn = async (req: Request, res: Response) => {
 
     await attendance.save();
 
-    if (isLate && shiftWindow) {
+    if (isLate) {
       await AttendanceApproval.create({
         attendanceId: attendance._id,
         guardId: userId,
@@ -429,9 +430,10 @@ const checkOut = async (req: Request, res: Response) => {
 
     const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
     const shiftWindow = await getScheduledShiftWindow(String(scheduling.shiftId), companyTz, nowUtc);
-    const isEarly =
-      !!shiftWindow &&
-      isEarlyCheckOut(checkOutTime, shiftWindow.shiftEnd, graceSettings.earlyCheckOutTime);
+    // Early check-out approval applies only when the schedule has active shift start/end times.
+    const isEarly = shiftWindow
+      ? isEarlyCheckOut(checkOutTime, shiftWindow.shiftEnd, graceSettings.earlyCheckOutTime)
+      : false;
 
     const findCountry: countryModelDoc = await Country.findOne({
       name: { $regex: new RegExp(`^${country}$`, "i") },
@@ -469,7 +471,7 @@ const checkOut = async (req: Request, res: Response) => {
         : undefined,
     };
 
-    if (isEarly && shiftWindow) {
+    if (isEarly) {
       attendance.checkOutApprovalStatus = AttendanceApprovalStatus.PENDING;
       attendance.isAttendanceCounted = false;
       await attendance.save();

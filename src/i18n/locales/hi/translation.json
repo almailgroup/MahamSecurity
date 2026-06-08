@@ -105,7 +105,8 @@
     "Contact_company_expire_package": "आपकी कंपनी का पैकेज समाप्त हो गया है, कृपया इसे नवीनीकृत करने के लिए कंपनी से संपर्क करें।",
     "expiry_date_must_be_future": "समाप्ति तिथि भविष्य में होनी चाहिए.",
     "Face_recognition_not_configured": "चेहरा सत्यापन कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।",
-    "S3_storage_not_configured": "फ़ाइल स्टोरेज (S3) कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।"
+    "S3_storage_not_configured": "फ़ाइल स्टोरेज (S3) कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।",
+    "Failed_to_process_image_for_face_detection": "चेहरा पहचान के लिए छवि संसाधित करने में विफल।"
   },
   "validation": {
     "token_required": "टोकन आवश्यक है.",

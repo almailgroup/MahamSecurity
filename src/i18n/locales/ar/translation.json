@@ -105,7 +105,8 @@
     "Contact_company_expire_package": "انتهت صلاحية باقة شركتك، يرجى التواصل مع الشركة للتجديد.",
     "expiry_date_must_be_future": "يجب أن يكون تاريخ الانتهاء في المستقبل.",
     "Face_recognition_not_configured": "التحقق من الوجه غير مُعد. تواصل مع الدعم.",
-    "S3_storage_not_configured": "تخزين الملفات (S3) غير مُعد. تواصل مع الدعم."
+    "S3_storage_not_configured": "تخزين الملفات (S3) غير مُعد. تواصل مع الدعم.",
+    "Failed_to_process_image_for_face_detection": "فشل معالجة الصورة للكشف عن الوجه."
   },
   "validation": {
     "token_required": "الرمز مطلوب.",
