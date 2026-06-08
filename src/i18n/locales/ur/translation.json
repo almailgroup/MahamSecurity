@@ -804,7 +804,29 @@
     "map_loading": "نقشہ لوڈ ہو رہا ہے…",
     "map_load_error": "Google Maps لوڈ نہیں ہو سکا",
     "map_missing_api_key": "نقشہ دکھانے کے لیے اپنے ماحول میں NEXT_PUBLIC_GOOGLE_MAPS_API_KEY شامل کریں۔",
-    "open_in_google_maps": "Google Maps میں کھولیں"
+    "open_in_google_maps": "Google Maps میں کھولیں",
+    "approval_list": "حاضری کی منظوریاں",
+    "approval_details": "حاضری منظوری کی تفصیل",
+    "approval_back_to_list": "منظوریوں پر واپس",
+    "approval_type": "درخواست کی قسم",
+    "approval_type_late_checkin": "دیر سے چیک ان",
+    "approval_type_early_checkout": "جلد چیک آؤٹ",
+    "approval_scheduled_time": "مقررہ وقت",
+    "approval_actual_time": "حقیقی وقت",
+    "approval_grace_minutes": "گریس منٹ",
+    "approval_deviation": "انحراف",
+    "approval_minutes": "منٹ",
+    "approval_site_status": "سائٹ منظوری",
+    "approval_company_status": "کمپنی منظوری",
+    "approval_confirm_title": "حاضری منظور کریں؟",
+    "approval_confirm_text": "یہ اس حاضری کی درخواست کے لیے آپ کی منظوری ریکارڈ کرے گا۔",
+    "approval_success": "حاضری کی منظوری کامیابی سے ریکارڈ ہو گئی۔",
+    "approval_failed": "حاضری کی منظوری پر کارروائی ناکام ہوئی۔",
+    "approval_reject_reason": "مسترد کرنے کی وجہ",
+    "approval_enter_reason": "مسترد کرنے کی وجہ درج کریں",
+    "approval_rejection_reason_required": "مسترد کرنے کی وجہ ضروری ہے۔",
+    "approval_rejection_reason_min": "مسترد کرنے کی وجہ کم از کم 2 حروف کی ہونی چاہیے۔",
+    "approval_rejection_reason_max": "مسترد کرنے کی وجہ زیادہ سے زیادہ 500 حروف کی ہونی چاہیے۔"
   },
   "month": {
     "jan": "جنوری",
@@ -1492,7 +1514,11 @@
     "complainEscalated": "{{sender}} کی طرف سے اٹھائی گئی شکایت \"{{subject}}\" کو ایسکلیٹ کر دیا گیا ہے۔",
     "selfieReminder": "یاد دہانی: {{sender}} نے اپنی سیلفی چیک-ان جمع نہیں کرائی۔ براہ کرم فالو اپ کریں۔",
     "complainReply": "{{sender}} نے شکایت \"{{subject}}\" کا جواب دیا۔",
-    "complainReplyAndStatus": "{{sender}} نے شکایت \"{{subject}}\" کا جواب دیا اور اس کی حالت \"{{status}}\" میں اپ ڈیٹ کی۔"
+    "complainReplyAndStatus": "{{sender}} نے شکایت \"{{subject}}\" کا جواب دیا اور اس کی حالت \"{{status}}\" میں اپ ڈیٹ کی۔",
+    "attendanceApprovalRequest": "{{sender}} نے حاضری کی منظوری کی درخواست جمع کی ہے۔ براہ کرم جائزہ لیں۔",
+    "attendanceApprovalGranted": "آپ کی حاضری کی درخواست {{sender}} نے منظور کر دی ہے۔",
+    "attendance_approval_request_details": "حاضری منظوری کی درخواست",
+    "attendance_approval_granted_details": "حاضری منظوری اپ ڈیٹ"
   },
   "complain": {
     "complain_list": "شکایت کی فہرست",

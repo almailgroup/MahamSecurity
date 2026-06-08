@@ -574,7 +574,17 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/attendance`,
               label: t("attendance.attendance"),
-              active: pathname.includes("attendance") && !pathname.includes("attendance-days-setting"),
+              active:
+                pathname.includes("attendance") &&
+                !pathname.includes("attendance-days-setting") &&
+                !pathname.includes("attendance-approval"),
+              icon: <AttendanceIcon className="size-5" />,
+              submenus: [],
+            },
+            {
+              href: `${webUser}/attendance-approval`,
+              label: t("attendance.approval_list"),
+              active: pathname.includes("attendance-approval"),
               icon: <AttendanceIcon className="size-5" />,
               submenus: [],
             },
@@ -740,7 +750,14 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/attendance`,
               label: t("attendance.attendance"),
-              active: pathname.includes("attendance"),
+              active: pathname.includes("attendance") && !pathname.includes("attendance-approval"),
+              icon: <AttendanceIcon className="size-5" />,
+              submenus: [],
+            },
+            {
+              href: `${webUser}/attendance-approval`,
+              label: t("attendance.approval_list"),
+              active: pathname.includes("attendance-approval"),
               icon: <AttendanceIcon className="size-5" />,
               submenus: [],
             },

@@ -1,4 +1,5 @@
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+console.log("API Base URL:", BASE_URL);
 
 function path(root: any, sublink: any) {
    return `${root}${sublink}`;
@@ -145,6 +146,10 @@ const ADMIN_API_URL = {
    manualAttendanceUpdate: path(BASE_URL, "/attendance/manual/update"),
    manualAttendanceCreate: path(BASE_URL, "/attendance/manual/create"),
    deleteAttendance: path(BASE_URL, "/attendance/delete_attendance"),
+   attendanceApprovalList: path(BASE_URL, "/attendance/approval/list"),
+   attendanceApprovalDetail: path(BASE_URL, "/attendance/approval/detail"),
+   attendanceApprovalApprove: path(BASE_URL, "/attendance/approval/approve"),
+   attendanceApprovalReject: path(BASE_URL, "/attendance/approval/reject"),
 
    // PayRoll Module
    payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),

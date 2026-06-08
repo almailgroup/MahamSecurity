@@ -804,7 +804,29 @@
     "map_loading": "Loading map…",
     "map_load_error": "Could not load Google Maps",
     "map_missing_api_key": "Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to your environment to show the map.",
-    "open_in_google_maps": "Open in Google Maps"
+    "open_in_google_maps": "Open in Google Maps",
+    "approval_list": "Attendance Approvals",
+    "approval_details": "Attendance Approval Details",
+    "approval_back_to_list": "Back to Approvals",
+    "approval_type": "Request Type",
+    "approval_type_late_checkin": "Late Check-in",
+    "approval_type_early_checkout": "Early Check-out",
+    "approval_scheduled_time": "Scheduled Time",
+    "approval_actual_time": "Actual Time",
+    "approval_grace_minutes": "Grace Minutes",
+    "approval_deviation": "Deviation",
+    "approval_minutes": "min",
+    "approval_site_status": "Site Approval",
+    "approval_company_status": "Company Approval",
+    "approval_confirm_title": "Approve attendance?",
+    "approval_confirm_text": "This will record your approval for this attendance request.",
+    "approval_success": "Attendance approval recorded successfully.",
+    "approval_failed": "Failed to process attendance approval.",
+    "approval_reject_reason": "Rejection Reason",
+    "approval_enter_reason": "Enter rejection reason",
+    "approval_rejection_reason_required": "Rejection reason is required.",
+    "approval_rejection_reason_min": "Rejection reason must be at least 2 characters.",
+    "approval_rejection_reason_max": "Rejection reason must be at most 500 characters."
   },
   "month": {
     "jan": "Jan",
@@ -1492,7 +1514,11 @@
     "complainEscalated": "Complaint \"{{subject}}\" raised by {{sender}} has been escalated.",
     "selfieReminder": "Reminder: {{sender}} has not submitted their selfie check-in. Please follow up.",
     "complainReply": "{{sender}} replied to complaint \"{{subject}}\".",
-    "complainReplyAndStatus": "{{sender}} replied to complaint \"{{subject}}\" and updated its status to \"{{status}}\"."
+    "complainReplyAndStatus": "{{sender}} replied to complaint \"{{subject}}\" and updated its status to \"{{status}}\".",
+    "attendanceApprovalRequest": "{{sender}} submitted an attendance approval request. Please review.",
+    "attendanceApprovalGranted": "Your attendance request was approved by {{sender}}.",
+    "attendance_approval_request_details": "Attendance Approval Request",
+    "attendance_approval_granted_details": "Attendance Approval Update"
   },
   "complain": {
     "complain_list": "Complain List",

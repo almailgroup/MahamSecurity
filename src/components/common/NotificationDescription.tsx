@@ -184,6 +184,14 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
         return translatedText !== "notification.sosResponse" ? translatedText : defaultText;
       }
 
+      case NotificationType.ATTENDANCE_APPROVAL_REQUEST: {
+        return notification?.message || t("notification.attendanceApprovalRequest", { sender: senderName });
+      }
+
+      case NotificationType.ATTENDANCE_APPROVAL_GRANTED: {
+        return notification?.message || t("notification.attendanceApprovalGranted", { sender: senderName });
+      }
+
       default:
         return "";
     }

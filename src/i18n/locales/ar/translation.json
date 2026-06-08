@@ -803,7 +803,29 @@
     "map_loading": "جاري تحميل الخريطة…",
     "map_load_error": "تعذر تحميل Google Maps",
     "map_missing_api_key": "أضف NEXT_PUBLIC_GOOGLE_MAPS_API_KEY إلى البيئة لعرض الخريطة.",
-    "open_in_google_maps": "فتح في Google Maps"
+    "open_in_google_maps": "فتح في Google Maps",
+    "approval_list": "موافقات الحضور",
+    "approval_details": "تفاصيل موافقة الحضور",
+    "approval_back_to_list": "العودة إلى الموافقات",
+    "approval_type": "نوع الطلب",
+    "approval_type_late_checkin": "تسجيل حضور متأخر",
+    "approval_type_early_checkout": "تسجيل انصراف مبكر",
+    "approval_scheduled_time": "الوقت المجدول",
+    "approval_actual_time": "الوقت الفعلي",
+    "approval_grace_minutes": "دقائق السماح",
+    "approval_deviation": "الانحراف",
+    "approval_minutes": "دقيقة",
+    "approval_site_status": "موافقة الموقع",
+    "approval_company_status": "موافقة الشركة",
+    "approval_confirm_title": "الموافقة على الحضور؟",
+    "approval_confirm_text": "سيتم تسجيل موافقتك على طلب الحضور هذا.",
+    "approval_success": "تم تسجيل موافقة الحضور بنجاح.",
+    "approval_failed": "فشل معالجة موافقة الحضور.",
+    "approval_reject_reason": "سبب الرفض",
+    "approval_enter_reason": "أدخل سبب الرفض",
+    "approval_rejection_reason_required": "سبب الرفض مطلوب.",
+    "approval_rejection_reason_min": "يجب ألا يقل سبب الرفض عن حرفين.",
+    "approval_rejection_reason_max": "يجب ألا يزيد سبب الرفض عن 500 حرف."
   },
   "month": {
     "jan": "يناير",
@@ -1491,7 +1513,11 @@
     "complainEscalated": "تم تصعيد البلاغ \"{{subject}}\" المقدم من {{sender}}.",
     "selfieReminder": "تذكير: لم يقم {{sender}} بتقديم صورة سيلفي لتسجيل الحضور. يرجى المتابعة.",
     "complainReply": "{{sender}} رد على البلاغ \"{{subject}}\".",
-    "complainReplyAndStatus": "{{sender}} رد على البلاغ \"{{subject}}\" وحدّث حالته إلى \"{{status}}\"."
+    "complainReplyAndStatus": "{{sender}} رد على البلاغ \"{{subject}}\" وحدّث حالته إلى \"{{status}}\".",
+    "attendanceApprovalRequest": "قدّم {{sender}} طلب موافقة على الحضور. يرجى المراجعة.",
+    "attendanceApprovalGranted": "تمت الموافقة على طلب حضورك من قِبل {{sender}}.",
+    "attendance_approval_request_details": "طلب موافقة الحضور",
+    "attendance_approval_granted_details": "تحديث موافقة الحضور"
   },
   "complain": {
     "complain_list": "قائمة الشكاوى",

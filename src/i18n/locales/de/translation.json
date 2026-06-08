@@ -804,7 +804,29 @@
     "coordinates": "Koordinaten",
     "no_location_data": "Keine Standortdaten verfügbar",
     "check_in": "Einchecken",
-    "check_out": "Auschecken"
+    "check_out": "Auschecken",
+    "approval_list": "Anwesenheitsgenehmigungen",
+    "approval_details": "Details zur Anwesenheitsgenehmigung",
+    "approval_back_to_list": "Zurück zu Genehmigungen",
+    "approval_type": "Anfragetyp",
+    "approval_type_late_checkin": "Verspätetes Einchecken",
+    "approval_type_early_checkout": "Frühes Auschecken",
+    "approval_scheduled_time": "Geplante Zeit",
+    "approval_actual_time": "Tatsächliche Zeit",
+    "approval_grace_minutes": "Kulanzminuten",
+    "approval_deviation": "Abweichung",
+    "approval_minutes": "Min.",
+    "approval_site_status": "Standortgenehmigung",
+    "approval_company_status": "Unternehmensgenehmigung",
+    "approval_confirm_title": "Anwesenheit genehmigen?",
+    "approval_confirm_text": "Dadurch wird Ihre Genehmigung für diese Anwesenheitsanfrage erfasst.",
+    "approval_success": "Anwesenheitsgenehmigung erfolgreich erfasst.",
+    "approval_failed": "Verarbeitung der Anwesenheitsgenehmigung fehlgeschlagen.",
+    "approval_reject_reason": "Ablehnungsgrund",
+    "approval_enter_reason": "Ablehnungsgrund eingeben",
+    "approval_rejection_reason_required": "Ablehnungsgrund ist erforderlich.",
+    "approval_rejection_reason_min": "Ablehnungsgrund muss mindestens 2 Zeichen lang sein.",
+    "approval_rejection_reason_max": "Ablehnungsgrund darf höchstens 500 Zeichen lang sein."
   },
   "month": {
     "jan": "Jan",
@@ -1495,7 +1517,11 @@
     "complainEscalated": "Die Beschwerde \"{{subject}}\" von {{sender}} wurde eskaliert.",
     "selfieReminder": "Erinnerung: {{sender}} hat kein Selfie-Check-in eingereicht. Bitte nachfassen.",
     "complainReply": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet.",
-    "complainReplyAndStatus": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet und den Status auf \"{{status}}\" aktualisiert."
+    "complainReplyAndStatus": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet und den Status auf \"{{status}}\" aktualisiert.",
+    "attendanceApprovalRequest": "{{sender}} hat eine Anwesenheitsgenehmigungsanfrage eingereicht. Bitte prüfen.",
+    "attendanceApprovalGranted": "Ihre Anwesenheitsanfrage wurde von {{sender}} genehmigt.",
+    "attendance_approval_request_details": "Anwesenheitsgenehmigungsanfrage",
+    "attendance_approval_granted_details": "Anwesenheitsgenehmigung aktualisiert"
   },
   "package": {
     "package": "Paket",

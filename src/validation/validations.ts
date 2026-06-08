@@ -1719,6 +1719,19 @@ export const leaveRejectValidationSchema = (t: any) => {
    });
 };
 
+export const attendanceApprovalRejectValidationSchema = (t: any) => {
+   return z.object({
+      rejectionReason: z
+         .string()
+         .trim()
+         .min(2, { message: t("attendance.approval_rejection_reason_min") })
+         .max(500, { message: t("attendance.approval_rejection_reason_max") })
+         .refine((val) => val !== "", {
+            message: t("attendance.approval_rejection_reason_required"),
+         }),
+   });
+};
+
 export const manualClockInUpdateValidationSchema = (t: any) => {
    return z.object({
       attendanceId: z

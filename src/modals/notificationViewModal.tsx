@@ -444,6 +444,26 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       );
    };
 
+   const renderAttendanceApprovalContent = () => (
+      <>
+         <div className="flex">
+            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
+            <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
+         </div>
+         <div className="flex">
+            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
+            <div className="w-1/2">{notificationData?.message ?? "-"}</div>
+         </div>
+         <div className="flex">
+            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
+            <div className="w-1/2">
+               {formatTime(notificationData?.createdAt)}{" "}
+               <span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+            </div>
+         </div>
+      </>
+   );
+
    const getModalTitle = () => {
       switch (notificationData?.notificationType) {
          case NotificationType.SOS_NOTIFICATION:
@@ -468,6 +488,10 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.support_ticket_created_details");
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return t("notification.support_ticket_closed_details");
+         case NotificationType.ATTENDANCE_APPROVAL_REQUEST:
+            return t("notification.attendance_approval_request_details");
+         case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
+            return t("notification.attendance_approval_granted_details");
          default:
             return t("notification.details");
       }
@@ -498,6 +522,9 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return renderSupportTicketCreatedContent();
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return renderSupportTicketClosedContent();
+         case NotificationType.ATTENDANCE_APPROVAL_REQUEST:
+         case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
+            return renderAttendanceApprovalContent();
 
          default:
             return <div>Unknown notification type</div>;

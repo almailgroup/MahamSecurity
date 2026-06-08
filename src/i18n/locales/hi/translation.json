@@ -804,7 +804,29 @@
     "map_loading": "मानचित्र लोड हो रहा है…",
     "map_load_error": "Google Maps लोड नहीं हो सका",
     "map_missing_api_key": "मानचित्र दिखाने के लिए अपने वातावरण में NEXT_PUBLIC_GOOGLE_MAPS_API_KEY जोड़ें।",
-    "open_in_google_maps": "Google Maps में खोलें"
+    "open_in_google_maps": "Google Maps में खोलें",
+    "approval_list": "उपस्थिति अनुमोदन",
+    "approval_details": "उपस्थिति अनुमोदन विवरण",
+    "approval_back_to_list": "अनुमोदन पर वापस जाएं",
+    "approval_type": "अनुरोध प्रकार",
+    "approval_type_late_checkin": "विलंबित चेक-इन",
+    "approval_type_early_checkout": "जल्दी चेक-आउट",
+    "approval_scheduled_time": "निर्धारित समय",
+    "approval_actual_time": "वास्तविक समय",
+    "approval_grace_minutes": "ग्रेस मिनट",
+    "approval_deviation": "विचलन",
+    "approval_minutes": "मिनट",
+    "approval_site_status": "साइट अनुमोदन",
+    "approval_company_status": "कंपनी अनुमोदन",
+    "approval_confirm_title": "उपस्थिति अनुमोदित करें?",
+    "approval_confirm_text": "यह इस उपस्थिति अनुरोध के लिए आपका अनुमोदन दर्ज करेगा।",
+    "approval_success": "उपस्थिति अनुमोदन सफलतापूर्वक दर्ज किया गया।",
+    "approval_failed": "उपस्थिति अनुमोदन प्रसंस्करण विफल।",
+    "approval_reject_reason": "अस्वीकृति का कारण",
+    "approval_enter_reason": "अस्वीकृति का कारण दर्ज करें",
+    "approval_rejection_reason_required": "अस्वीकृति का कारण आवश्यक है।",
+    "approval_rejection_reason_min": "अस्वीकृति का कारण कम से कम 2 अक्षरों का होना चाहिए।",
+    "approval_rejection_reason_max": "अस्वीकृति का कारण अधिकतम 500 अक्षरों का होना चाहिए।"
   },
   "month": {
     "jan": "जनवरी",
@@ -1492,7 +1514,11 @@
     "complainEscalated": "{{sender}} द्वारा दर्ज शिकायत \"{{subject}}\" को एस्केलेट कर दिया गया है।",
     "selfieReminder": "अनुस्मारक: {{sender}} ने अपनी सेल्फी चेक-इन जमा नहीं की है। कृपया अनुवर्ती कार्रवाई करें।",
     "complainReply": "{{sender}} ने शिकायत \"{{subject}}\" का जवाब दिया।",
-    "complainReplyAndStatus": "{{sender}} ने शिकायत \"{{subject}}\" का जवाब दिया और उसकी स्थिति \"{{status}}\" में अपडेट की।"
+    "complainReplyAndStatus": "{{sender}} ने शिकायत \"{{subject}}\" का जवाब दिया और उसकी स्थिति \"{{status}}\" में अपडेट की।",
+    "attendanceApprovalRequest": "{{sender}} ने उपस्थिति अनुमोदन अनुरोध जमा किया है। कृपया समीक्षा करें।",
+    "attendanceApprovalGranted": "आपका उपस्थिति अनुरोध {{sender}} द्वारा अनुमोदित किया गया।",
+    "attendance_approval_request_details": "उपस्थिति अनुमोदन अनुरोध",
+    "attendance_approval_granted_details": "उपस्थिति अनुमोदन अपडेट"
   },
   "complain": {
     "complain_list": "शिकायत सूची",
