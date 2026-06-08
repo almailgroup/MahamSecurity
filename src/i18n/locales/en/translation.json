@@ -43,7 +43,6 @@
     "guard_password_reset_success": "Employee password has been reset successfully.",
     "site_password_reset_success": "Site password has been reset successfully.",
     "supervisor_password_reset_success": "Supervisor password has been reset successfully.",
-    "otp_verified": "OTP verified successfully.",
     "2fa_not_enabled": "Two-factor authentication is not enabled.",
     "unauthorized_access": "You are not authorized to perform this action.",
     "guard_not_in_company": "This employee does not belong to your company.",
@@ -553,7 +552,15 @@
     "experience_number": "Experience must be a number.",
     "experience_min": "Experience cannot be negative.",
     "experience_max": "Experience cannot exceed 60 years.",
-    "experience_decimal": "Experience can have at most 2 decimal places."
+    "experience_decimal": "Experience can have at most 2 decimal places.",
+    "present_address_full_required": "Present address is required.",
+    "present_address_country_required": "Present address country is required.",
+    "presentAddressCountryId_required": "Present address country ID is required.",
+    "presentAddressCountryId_string": "Present address country ID must be a string.",
+    "presentAddressCountryId_invalid": "Present address country ID is invalid.",
+    "defaultSite_required": "Default site is required.",
+    "defaultSite_string": "Default site must be a string.",
+    "defaultSite_invalid": "Default site is invalid."
   },
   "guardType": {
     "GuardType_created": "Employee type created successfully.",

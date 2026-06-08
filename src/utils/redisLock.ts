@@ -1,0 +1,35 @@
+import Redlock from 'redlock';
+import redisClient from './helper/redisHelper';
+
+export { redisClient };
+
+// Initialize Redlock with Redis client
+export const redlock = new Redlock(
+  [redisClient],  // Pass Redis client here
+  {
+    retryCount: 3,
+    retryDelay: 200,
+    retryJitter: 100,
+  }
+);
+
+export const acquireLock = async (lockKey: string) => {
+   
+    try {
+        return await redlock.acquire([lockKey], 10000);
+    } catch (err: any) {
+        if (err.name === "ExecutionError") {
+            return null;
+        }
+        throw err;  // Re-throw unexpected errors
+    }
+};
+
+// Helper function to release the lock
+export const releaseLock = async (lock: any) => {
+    try {
+        await redlock.release(lock);
+    } catch (e) {
+        console.error("Failed to release Redlock", e);
+    }
+};
