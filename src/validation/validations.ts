@@ -524,10 +524,9 @@ export const addGuardValidationSchema = (t: any) =>
       notes: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
-            .string()
+            .string({ required_error: t("guard_module.notes_required") })
             .min(2, { message: t("guard_module.notes_min") })
             .max(255, { message: t("guard_module.notes_max") })
-            .optional()
       ),
 
       nationality: z.preprocess(
@@ -953,16 +952,11 @@ export const updateGuardValidationSchema = (t: any) =>
       ),
 
       notes: z.preprocess(
-         (val) => {
-            if (val === "" || val === undefined || val === null) return undefined;
-            const trimmed = String(val).trim();
-            return trimmed === "" ? undefined : trimmed;
-         },
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
-            .string()
+            .string({ required_error: t("guard_module.notes_required") })
             .min(2, { message: t("guard_module.notes_min") })
             .max(255, { message: t("guard_module.notes_max") })
-            .optional()
       ),
 
       nationality: z.preprocess(

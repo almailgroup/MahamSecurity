@@ -491,10 +491,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                         companyTimezone
                     ),
                     profileImage: uploadedProfileImageUrl,
-                    notes:
-                        typeof values.notes === "string" && values.notes.trim().length > 0
-                            ? values.notes.trim()
-                            : null,
+                    notes: typeof values.notes === "string" ? values.notes.trim() : "",
                 };
 
                 if (values.removeDocument && values.removeDocument.length > 0) {
@@ -1382,6 +1379,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div>
                                             <label htmlFor="notes" className="block text-sm mb-1.5">
                                                 {t("guard_module.notes")}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Textarea
                                                 id="notes"

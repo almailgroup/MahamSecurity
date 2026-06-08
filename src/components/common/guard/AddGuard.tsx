@@ -1084,6 +1084,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div>
                                     <label htmlFor="notes" className="block text-sm mb-1.5">
                                         {t("guard_module.notes")}
+                                        <span className="text-red-600">*</span>
                                     </label>
                                     <Textarea
                                         id="notes"
