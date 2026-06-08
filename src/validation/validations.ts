@@ -960,7 +960,11 @@ export const updateGuardValidationSchema = (t: any) =>
       ),
 
       notes: z.preprocess(
-         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const trimmed = String(val).trim();
+            return trimmed === "" ? undefined : trimmed;
+         },
          z
             .string()
             .min(2, { message: t("guard_module.notes_min") })
