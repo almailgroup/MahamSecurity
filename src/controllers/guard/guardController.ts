@@ -901,9 +901,7 @@ async function updateGuard(req: Request, res: Response) {
     }
 
     const trimmedName = name?.trim();
-    const hasNotesField = Object.prototype.hasOwnProperty.call(req.body, "notes");
-    const trimmedNote =
-      hasNotesField && notes !== undefined && notes !== null ? String(notes).trim() : undefined;
+    const trimmedNote = notes?.trim();
 
     const guard = await User.findOne({
       _id: guardId,
@@ -999,6 +997,7 @@ async function updateGuard(req: Request, res: Response) {
         weight,
         // language,
         guardType,
+        notes: trimmedNote,
         nationality,
         civilId,
         civilIdExpiryDate,
@@ -1009,10 +1008,6 @@ async function updateGuard(req: Request, res: Response) {
         qualification: qualification?.trim(),
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     ) as Record<string, unknown>;
-
-    if (hasNotesField) {
-      guardUpdateData.notes = trimmedNote ?? "";
-    }
 
     if (resolvedPresentAddress !== undefined) {
       guardUpdateData.presentAddress = resolvedPresentAddress;
