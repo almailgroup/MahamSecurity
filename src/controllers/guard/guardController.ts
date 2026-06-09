@@ -55,6 +55,8 @@ const requiresCivilIdExpiryDate = (civilId: unknown, civilIdExpiryDate: unknown)
   return Boolean(trimmedCivilId) && !hasValidCivilIdExpiryDate(civilIdExpiryDate);
 };
 
+const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
+
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   const { _id: addedByUserId } = req.user as UserPayload;
@@ -314,8 +316,14 @@ async function getAllGuards(req: Request, res: Response) {
     }
 
     const siteIdParam = (req.query.siteId as string)?.trim();
+    const normalizedSiteIdParam = siteIdParam?.toLowerCase() ?? "";
     let siteFilterObjectId: Types.ObjectId | null = null;
-    if (siteIdParam && Types.ObjectId.isValid(siteIdParam) && userType !== UserType.SITES) {
+    if (
+      siteIdParam &&
+      !CLEARED_SITE_FILTER_VALUES.has(normalizedSiteIdParam) &&
+      Types.ObjectId.isValid(siteIdParam) &&
+      userType !== UserType.SITES
+    ) {
       const siteUser = await User.findOne({
         _id: new Types.ObjectId(siteIdParam),
         userType: UserType.SITES,
@@ -350,14 +358,6 @@ async function getAllGuards(req: Request, res: Response) {
       );
 
       matchStage._id = { $in: guardIds };
-    } else if (siteFilterObjectId) {
-      const guardIdsOnSite = await Scheduling.distinct("guardId", {
-        siteId: siteFilterObjectId,
-        companyId,
-        isDeleted: 0,
-        isCancel: 1,
-      });
-      matchStage._id = { $in: guardIdsOnSite };
     }
     const pipeline: any = [
       { $match: matchStage },
@@ -372,6 +372,7 @@ async function getAllGuards(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
       ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
       // Lookup guard type (based on guard.guardType)
       {
@@ -383,7 +384,17 @@ async function getAllGuards(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$guardType", preserveNullAndEmptyArrays: true } },
-      // Add search on guardType.title after lookup/unwind
+      {
+        $lookup: {
+          from: "users",
+          localField: "guard.siteId",
+          foreignField: "_id",
+          as: "assignedSite",
+          pipeline: [{ $project: { _id: 1, name: 1 } }],
+        },
+      },
+      { $unwind: { path: "$assignedSite", preserveNullAndEmptyArrays: true } },
+      // Add search on guardType.title and assigned site name after lookup/unwind
       ...(search
         ? [
           {
@@ -399,6 +410,7 @@ async function getAllGuards(req: Request, res: Response) {
                 // { "address.street": regex },
                 { "guardType.title": regex },
                 { "guard.guardNumber": regex },
+                { "assignedSite.name": regex },
               ],
             },
           },
@@ -460,6 +472,7 @@ async function getAllGuards(req: Request, res: Response) {
                   notes: "$guard.notes",
                   addedBy: "$guard.addedBy",
                   guardNumber: "$guard.guardNumber",
+                  siteId: "$guard.siteId",
                   presentAddress: "$guard.presentAddress",
                   presentAddressCountryId: "$guard.presentAddressCountryId",
                   presentAddressStateId: "$guard.presentAddressStateId",
@@ -468,6 +481,10 @@ async function getAllGuards(req: Request, res: Response) {
                 guardType: {
                   _id: "$guardType._id",
                   title: "$guardType.title",
+                },
+                siteDetails: {
+                  _id: "$assignedSite._id",
+                  name: "$assignedSite.name",
                 },
                 // guardDocuments: {
                 //   $filter: {
