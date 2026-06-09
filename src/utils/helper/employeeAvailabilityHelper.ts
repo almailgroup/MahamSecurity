@@ -39,6 +39,7 @@ export const buildEmployeeAvailabilityRows = (
   timezone: string
 ): EmployeeAvailabilityRow[] => {
   const today = moment().tz(timezone).format("YYYY-MM-DD");
+  const todayPlus7 = moment(today, "YYYY-MM-DD").add(7, "days").format("YYYY-MM-DD");
 
   const schedulesByGuard = new Map<string, ScheduleRecord[]>();
   for (const schedule of schedules) {
@@ -54,49 +55,42 @@ export const buildEmployeeAvailabilityRows = (
     const guardId = guard._id.toString();
     const guardSchedules = schedulesByGuard.get(guardId) ?? [];
 
-    const activeSchedules = guardSchedules.filter((schedule) => {
+    const hasLongActiveSchedule = guardSchedules.some((schedule) => {
       const fromDate = formatYmd(schedule.fromDate, timezone);
       const toDate = formatYmd(schedule.toDate, timezone);
-      return fromDate <= today && toDate >= today;
+      return fromDate <= today && toDate >= today && toDate > todayPlus7;
     });
 
-    if (activeSchedules.length > 0) {
-      const hasLongActiveSchedule = activeSchedules.some((schedule) => {
+    if (hasLongActiveSchedule) {
+      continue;
+    }
+
+    const endingSoonSchedule = guardSchedules
+      .filter((schedule) => {
+        const fromDate = formatYmd(schedule.fromDate, timezone);
         const toDate = formatYmd(schedule.toDate, timezone);
-        return diffCalendarDays(today, toDate) > 7;
+        return fromDate <= today && toDate >= today && toDate <= todayPlus7;
+      })
+      .sort((a, b) =>
+        formatYmd(a.toDate, timezone).localeCompare(formatYmd(b.toDate, timezone))
+      )[0];
+
+    if (endingSoonSchedule) {
+      const toDate = formatYmd(endingSoonSchedule.toDate, timezone);
+      const rawDaysLeft = diffCalendarDays(today, toDate);
+      const daysLeft = Math.max(1, Math.min(7, rawDaysLeft));
+      const siteId = endingSoonSchedule.siteId.toString();
+
+      results.push({
+        guardId,
+        guardName: guard.name,
+        siteName: siteMap.get(siteId) ?? "",
+        siteId,
+        scheduleFrom: endingSoonSchedule.fromDate,
+        scheduleTo: endingSoonSchedule.toDate,
+        daysLeft,
+        status: "expiring",
       });
-
-      if (hasLongActiveSchedule) {
-        continue;
-      }
-
-      const endingSoonSchedule = activeSchedules
-        .filter((schedule) => {
-          const toDate = formatYmd(schedule.toDate, timezone);
-          const daysLeft = diffCalendarDays(today, toDate);
-          return daysLeft >= 0 && daysLeft <= 7;
-        })
-        .sort((a, b) =>
-          formatYmd(a.toDate, timezone).localeCompare(formatYmd(b.toDate, timezone))
-        )[0];
-
-      if (endingSoonSchedule) {
-        const rawDaysLeft = diffCalendarDays(today, formatYmd(endingSoonSchedule.toDate, timezone));
-        const daysLeft = Math.max(1, Math.min(7, rawDaysLeft));
-        const siteId = endingSoonSchedule.siteId.toString();
-
-        results.push({
-          guardId,
-          guardName: guard.name,
-          siteName: siteMap.get(siteId) ?? "",
-          siteId,
-          scheduleFrom: endingSoonSchedule.fromDate,
-          scheduleTo: endingSoonSchedule.toDate,
-          daysLeft,
-          status: "expiring",
-        });
-      }
-
       continue;
     }
 
@@ -108,7 +102,8 @@ export const buildEmployeeAvailabilityRows = (
 
     if (upcomingSchedule) {
       const siteId = upcomingSchedule.siteId.toString();
-      const daysLeft = diffCalendarDays(today, formatYmd(upcomingSchedule.toDate, timezone));
+      const fromDate = formatYmd(upcomingSchedule.fromDate, timezone);
+      const daysUntilStart = Math.max(1, diffCalendarDays(today, fromDate));
 
       results.push({
         guardId,
@@ -117,22 +112,30 @@ export const buildEmployeeAvailabilityRows = (
         siteId,
         scheduleFrom: upcomingSchedule.fromDate,
         scheduleTo: upcomingSchedule.toDate,
-        daysLeft,
+        daysLeft: daysUntilStart,
         status: "upcoming",
       });
       continue;
     }
 
-    results.push({
-      guardId,
-      guardName: guard.name,
-      siteName: "",
-      siteId: "",
-      scheduleFrom: null,
-      scheduleTo: null,
-      daysLeft: 0,
-      status: "free",
+    const hasCurrentSchedule = guardSchedules.some((schedule) => {
+      const fromDate = formatYmd(schedule.fromDate, timezone);
+      const toDate = formatYmd(schedule.toDate, timezone);
+      return fromDate <= today && toDate >= today;
     });
+
+    if (!hasCurrentSchedule) {
+      results.push({
+        guardId,
+        guardName: guard.name,
+        siteName: "",
+        siteId: "",
+        scheduleFrom: null,
+        scheduleTo: null,
+        daysLeft: 0,
+        status: "free",
+      });
+    }
   }
 
   return sortEmployeeAvailabilityRows(results);
@@ -158,7 +161,7 @@ export const sortEmployeeAvailabilityRows = (
     }
 
     if (a.status === "upcoming") {
-      return (b.daysLeft ?? 0) - (a.daysLeft ?? 0);
+      return (a.daysLeft ?? 0) - (b.daysLeft ?? 0);
     }
 
     return a.guardName.localeCompare(b.guardName);
