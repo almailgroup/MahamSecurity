@@ -16,7 +16,7 @@ export const objectIdValidator = (req: Request, fieldName: string, isOptional: b
       message: req.t(`validation.${fieldName}_invalid`),
     });
 
-  return isOptional ? baseValidator.optional() : baseValidator;
+  return isOptional ? baseValidator.optional() : baseValidator  ;
 };
 
 /** Relative path returned by upload API (e.g. profile/image_123.jpg). */

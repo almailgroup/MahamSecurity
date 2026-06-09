@@ -44,6 +44,17 @@ import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper
 import faceRecognitionService from "../../services/faceRecognitionService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 
+const hasValidCivilIdExpiryDate = (value: unknown): boolean => {
+  if (value === undefined || value === null || value === "") return false;
+  const parsed = value instanceof Date ? value : new Date(String(value).trim());
+  return !Number.isNaN(parsed.getTime());
+};
+
+const requiresCivilIdExpiryDate = (civilId: unknown, civilIdExpiryDate: unknown): boolean => {
+  const trimmedCivilId = typeof civilId === "string" ? civilId.trim() : "";
+  return Boolean(trimmedCivilId) && !hasValidCivilIdExpiryDate(civilIdExpiryDate);
+};
+
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   const { _id: addedByUserId } = req.user as UserPayload;
@@ -72,12 +83,12 @@ async function createGuard(req: Request, res: Response) {
       city,
       state,
       country,
-      street,
-      zipcode,
+      // street,
+      // zipcode,
       countryId,
       stateId,
       cityId,
-      coordinates,
+      // coordinates,
       gender,
       dateOfBirth,
       height,
@@ -104,6 +115,16 @@ async function createGuard(req: Request, res: Response) {
       presentAddressStateId,
       presentAddressCityId,
     } = req.body;
+
+    if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "validation.civil_id_expiry_required",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
     if (profileImage) {
       await faceRecognitionService.validateReferenceFaceImage(profileImage);
     }
@@ -114,6 +135,23 @@ async function createGuard(req: Request, res: Response) {
     if (countryId) await countriesController.getCountryById(countryId);
     if (stateId) await countriesController.getStateById(countryId, stateId);
     if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
+
+    if (presentAddressCountryId) {
+      await countriesController.getCountryById(presentAddressCountryId);
+    }
+    if (presentAddressStateId) {
+      await countriesController.getStateById(
+        presentAddressCountryId || countryId,
+        presentAddressStateId
+      );
+    }
+    if (presentAddressCityId) {
+      await countriesController.getCityById(
+        presentAddressCountryId || countryId,
+        presentAddressStateId || stateId,
+        presentAddressCityId
+      );
+    }
 
     // User creation payload
     const userPayload = {
@@ -127,14 +165,14 @@ async function createGuard(req: Request, res: Response) {
       countryId,
       stateId: stateId || null,
       cityId: cityId || null,
-      location: { coordinates },
+      // location: { coordinates },
       address: {
         fullAddress: address,
         city,
         state,
         country,
-        street,
-        zipCode: zipcode,
+        // street,
+        // zipCode: zipcode,
       },
     };
 
@@ -168,13 +206,13 @@ async function createGuard(req: Request, res: Response) {
       civilIdExpiryDate: civilIdExpiryDate || undefined,
       passportNumber: passportNumber || undefined,
       passportExpiryDate: passportExpiryDate || undefined,
-      drivingLicence: drivingLicence || undefined,
+      drivingLicence: drivingLicence?.trim() || undefined,
       drivingLicenceExpiryDate: drivingLicenceExpiryDate || undefined,
       presentAddress: resolvedPresentAddress ?? undefined,
       presentAddressCountryId: presentAddressCountryId || null,
       presentAddressStateId: presentAddressStateId || null,
       presentAddressCityId: presentAddressCityId || null,
-      qualification: qualification || undefined,
+      qualification: qualification?.trim() || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
       siteId: siteId || null,
       selfieReminderInterval: selfieReminderInterval !== undefined && selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : undefined,
@@ -358,7 +396,7 @@ async function getAllGuards(req: Request, res: Response) {
                 { "address.city": regex },
                 { "address.state": regex },
                 { "address.country": regex },
-                { "address.street": regex },
+                // { "address.street": regex },
                 { "guardType.title": regex },
                 { "guard.guardNumber": regex },
               ],
@@ -407,6 +445,9 @@ async function getAllGuards(req: Request, res: Response) {
                 mobile: 1,
                 profileImage: 1,
                 address: 1,
+                countryId: 1,
+                stateId: 1,
+                cityId: 1,
                 isActive: 1,
                 createdAt: 1,
                 // Guard-specific
@@ -419,6 +460,10 @@ async function getAllGuards(req: Request, res: Response) {
                   notes: "$guard.notes",
                   addedBy: "$guard.addedBy",
                   guardNumber: "$guard.guardNumber",
+                  presentAddress: "$guard.presentAddress",
+                  presentAddressCountryId: "$guard.presentAddressCountryId",
+                  presentAddressStateId: "$guard.presentAddressStateId",
+                  presentAddressCityId: "$guard.presentAddressCityId",
                 },
                 guardType: {
                   _id: "$guardType._id",
@@ -590,6 +635,70 @@ async function getGuardById(req: Request, res: Response) {
       },
       { $unwind: { path: "$city", preserveNullAndEmptyArrays: true } },
 
+      // Lookup present address country
+      {
+        $lookup: {
+          from: "countries",
+          localField: "guard.presentAddressCountryId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                code: 1,
+                phoneCode: 1,
+              },
+            },
+          ],
+          as: "presentAddressCountry",
+        },
+      },
+      { $unwind: { path: "$presentAddressCountry", preserveNullAndEmptyArrays: true } },
+
+      // Lookup present address state
+      {
+        $lookup: {
+          from: "states",
+          localField: "guard.presentAddressStateId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                countryId: 1,
+              },
+            },
+          ],
+          as: "presentAddressState",
+        },
+      },
+      { $unwind: { path: "$presentAddressState", preserveNullAndEmptyArrays: true } },
+
+      // Lookup present address city
+      {
+        $lookup: {
+          from: "cities",
+          localField: "guard.presentAddressCityId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                stateCode: 1,
+                countryCode: 1,
+                latitude: 1,
+                longitude: 1,
+              },
+            },
+          ],
+          as: "presentAddressCity",
+        },
+      },
+      { $unwind: { path: "$presentAddressCity", preserveNullAndEmptyArrays: true } },
+
       // Lookup siteId details
       {
         $lookup: {
@@ -640,6 +749,19 @@ async function getGuardById(req: Request, res: Response) {
           country: 1,
           state: 1,
           city: 1,
+          permanentAddressLocation: {
+            country: "$country.name",
+            state: "$state.name",
+            city: "$city.name",
+          },
+          presentAddressCountry: 1,
+          presentAddressState: 1,
+          presentAddressCity: 1,
+          presentAddressLocation: {
+            country: "$presentAddressCountry.name",
+            state: "$presentAddressState.name",
+            city: "$presentAddressCity.name",
+          },
           isDeleted: 1,
           deletedAt: 1,
           // Guard-specific fields
@@ -738,7 +860,7 @@ async function updateGuard(req: Request, res: Response) {
       countryId,
       stateId,
       cityId,
-      coordinates,
+      // coordinates,
       gender,
       dateOfBirth,
       height,
@@ -768,6 +890,15 @@ async function updateGuard(req: Request, res: Response) {
       presentAddressStateId,
       presentAddressCityId,
     } = req.body;
+
+    if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "validation.civil_id_expiry_required",
+        StatusCodes.BAD_REQUEST
+      );
+    }
 
     const trimmedName = name?.trim();
     const trimmedNote = notes?.trim();
@@ -816,6 +947,23 @@ async function updateGuard(req: Request, res: Response) {
         cityId
       );
 
+    if (presentAddressCountryId) {
+      await countriesController.getCountryById(presentAddressCountryId);
+    }
+    if (presentAddressStateId) {
+      await countriesController.getStateById(
+        presentAddressCountryId || countryId || guard.countryId,
+        presentAddressStateId
+      );
+    }
+    if (presentAddressCityId) {
+      await countriesController.getCityById(
+        presentAddressCountryId || countryId || guard.countryId,
+        presentAddressStateId || stateId || guard.stateId,
+        presentAddressCityId
+      );
+    }
+
     // Separate data for User model
     const userUpdateData = Object.fromEntries(
       Object.entries({
@@ -824,7 +972,7 @@ async function updateGuard(req: Request, res: Response) {
         mobile,
         ...mergedAddress,
         countryId,
-        location: { coordinates },
+        // location: { coordinates },
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     );
     userUpdateData.stateId = stateId || null;
@@ -855,9 +1003,9 @@ async function updateGuard(req: Request, res: Response) {
         civilIdExpiryDate,
         passportNumber,
         passportExpiryDate,
-        drivingLicence,
+        drivingLicence: drivingLicence?.trim(),
         drivingLicenceExpiryDate,
-        qualification,
+        qualification: qualification?.trim(),
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     ) as Record<string, unknown>;
 
@@ -1108,8 +1256,8 @@ type GuardPresentAddressPayload = {
   country?: string;
   state?: string;
   city?: string;
-  street?: string;
-  zipCode?: string;
+  // street?: string;
+  // zipCode?: string;
 };
 
 function normalizePresentAddressFields(
@@ -1127,8 +1275,8 @@ function normalizePresentAddressFields(
   assignString("country", addr.country);
   assignString("state", addr.state);
   assignString("city", addr.city);
-  assignString("street", addr.street);
-  assignString("zipCode", addr.zipCode ?? addr.zipcode);
+  // assignString("street", addr.street);
+  // assignString("zipCode", addr.zipCode ?? addr.zipcode);
 
   return fields;
 }
@@ -1172,15 +1320,15 @@ function resolvePresentAddress(
 }
 
 function extractAddressFields(body: any) {
-  const { address, city, state, country, street, zipcode } = body;
+  const { address, city, state, country /* , street, zipcode */ } = body;
 
   const fields: any = {};
   if (address !== undefined) fields.fullAddress = address;
   if (city !== undefined) fields.city = city;
   if (state !== undefined) fields.state = state;
   if (country !== undefined) fields.country = country;
-  if (street !== undefined) fields.street = street;
-  if (zipcode !== undefined) fields.zipCode = zipcode;
+  // if (street !== undefined) fields.street = street;
+  // if (zipcode !== undefined) fields.zipCode = zipcode;
 
   return fields;
 }

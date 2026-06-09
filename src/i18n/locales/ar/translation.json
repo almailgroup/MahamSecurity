@@ -149,7 +149,9 @@
     "name_only_letters": "الاسم يجب أن يحتوي على حروف فقط.",
     "password_complexity": "كلمة المرور يجب أن تحتوي على حرف كبير، حرف صغير، رقم، رمز خاص، بحد أدنى 8 وحد أقصى 20 حرفاً.",
     "height_format": "الطول يجب أن يكون رقماً حتى 3 خانات وبحد أقصى رقمين عشريين.",
+    "height_max": "لا يمكن أن يتجاوز الطول 300.",
     "weight_format": "الوزن يجب أن يكون رقماً حتى 3 خانات وبحد أقصى رقمين عشريين.",
+    "weight_max": "لا يمكن أن يتجاوز الوزن 500.",
     "height_required": "الطول مطلوب.",
     "weight_required": "الوزن مطلوب.",
     "user_already_exists": "المستخدم موجود مسبقاً",
@@ -534,7 +536,15 @@
     "guard_id_required": "معرف الموظف مطلوب.",
     "site_id_required": "معرف الموقع مطلوب.",
     "guard_or_site_id_required": "معرف الموظف أو الموقع أو المشرف مطلوب.",
-    "only_one_id_allowed": "يمكن تقديم معرف واحد فقط في كل مرة."
+    "only_one_id_allowed": "يمكن تقديم معرف واحد فقط في كل مرة.",
+    "civil_id_expiry_required": "تاريخ انتهاء الهوية المدنية مطلوب عند إدخال الهوية المدنية.",
+    "driving_licence_format": "رخصة القيادة يمكن أن تحتوي فقط على أحرف وأرقام وشرطات.",
+    "presentAddressStateId_required": "معرّف منطقة العنوان الحالي مطلوب.",
+    "presentAddressStateId_string": "معرّف منطقة العنوان الحالي يجب أن يكون نصاً.",
+    "presentAddressStateId_invalid": "معرّف منطقة العنوان الحالي غير صالح.",
+    "presentAddressCityId_required": "معرّف مدينة العنوان الحالي مطلوب.",
+    "presentAddressCityId_string": "معرّف مدينة العنوان الحالي يجب أن يكون نصاً.",
+    "presentAddressCityId_invalid": "معرّف مدينة العنوان الحالي غير صالح."
   },
   "guardType": {
     "GuardType_created": "تم إنشاء نوع الموظف بنجاح",
