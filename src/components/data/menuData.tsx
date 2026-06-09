@@ -19,6 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { NotebookTabs, ListTodo } from "lucide-react";
 
 type Submenu = {
   href: string;
@@ -90,6 +91,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpGuardList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_list"));
+  const cmpNotesList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"));
   const cmpSiteList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_list"));
@@ -318,6 +322,7 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+
     ...(cmpSiteList
       ? [
         {
@@ -474,13 +479,31 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/task`,
               label: t("task.task"),
               active: pathname.includes("/task"),
-              icon: <TaskIcon className="size-5" />,
+              icon: <ListTodo className="size-5" />,
               submenus: [],
             },
           ],
         },
       ]
       : []),
+
+    ...(cmpNotesList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/guard-notes`,
+              label: t("notes.guard_notes") || "Guard Notes",
+              active: pathname.includes("guard-notes"),
+              icon: <NotebookTabs className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
 
     ...(cmpSettingList
       ? [
@@ -718,6 +741,8 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
+
+
 
     // For sites
     ...(adminData?.userType === UserType.SITES

@@ -289,5 +289,10 @@ export const routeArray = [
       routeName: "/sos",
       permissionName: [{ admin: ["admin_sos_list"] }, { company: ["sos_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/guard-notes",
+      permissionName: [{ company: ["employee_list_notes"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
    }
 ];

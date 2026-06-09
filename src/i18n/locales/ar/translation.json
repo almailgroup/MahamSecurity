@@ -1759,5 +1759,15 @@
     "patrolling": "دوريات",
     "maintenance": "صيانة",
     "site": "موقع"
+  },
+  "notes": {
+    "guard_notes": "ملاحظات الموظف",
+    "select_guard": "اختر الموظف",
+    "search_notes": "البحث في الملاحظات...",
+    "date_created": "تاريخ الإنشاء",
+    "guard_name": "اسم الموظف",
+    "title": "العنوان",
+    "description": "الوصف",
+    "notes_list": "قائمة الملاحظات"
   }
 }

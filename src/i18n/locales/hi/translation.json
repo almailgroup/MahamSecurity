@@ -1760,5 +1760,15 @@
     "patrolling": "गश्त",
     "maintenance": "रखरखाव",
     "site": "साइट"
+  },
+  "notes": {
+    "guard_notes": "कर्मचारी नोट्स",
+    "select_guard": "कर्मचारी चुनें",
+    "search_notes": "नोट्स खोजें...",
+    "date_created": "बनाने की तिथि",
+    "guard_name": "कर्मचारी का नाम",
+    "title": "शीर्षक",
+    "description": "विवरण",
+    "notes_list": "नोट्स सूची"
   }
 }

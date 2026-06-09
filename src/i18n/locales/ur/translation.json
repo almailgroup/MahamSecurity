@@ -1760,5 +1760,15 @@
     "patrolling": "گشت",
     "maintenance": "دیکھ بھال",
     "site": "سائٹ"
+  },
+  "notes": {
+    "guard_notes": "ملازم کے نوٹس",
+    "select_guard": "ملازم منتخب کریں",
+    "search_notes": "نوٹس تلاش کریں...",
+    "date_created": "تخلیق کی تاریخ",
+    "guard_name": "ملازم کا نام",
+    "title": "عنوان",
+    "description": "تفصیل",
+    "notes_list": "نوٹس کی فہرست"
   }
 }
