@@ -1221,13 +1221,52 @@ async function getEmployeeAvailability(req: Request, res: Response) {
       .select("_id name")
       .lean();
 
-    const schedules = await Scheduling.find({
-      companyId,
-      isDeleted: 0,
-      isCancel: 1,
-    })
-      .select("guardId siteId fromDate toDate")
-      .lean();
+    const guardUserIds = guards.map((guard) => guard._id);
+
+    const [schedules, guardProfiles, approvedLeaves] = await Promise.all([
+      Scheduling.find({
+        companyId,
+        isDeleted: 0,
+        isCancel: 1,
+      })
+        .select("guardId siteId fromDate toDate")
+        .lean(),
+      Guard.find({
+        user: { $in: guardUserIds },
+      })
+        .select("user weekOffDays")
+        .lean(),
+      Leave.find({
+        userId: { $in: guardUserIds },
+        status: LeaveStatus.APPROVED,
+        isDeleted: 0,
+      })
+        .select("userId status leaveDate")
+        .lean(),
+    ]);
+
+    const weekOffDaysByGuard = new Map<string, number[]>(
+      guardProfiles.map((profile) => [
+        profile.user.toString(),
+        Array.isArray(profile.weekOffDays)
+          ? profile.weekOffDays.filter(
+              (day) => Number.isInteger(day) && day >= 0 && day <= 6
+            )
+          : [],
+      ])
+    );
+
+    const leavesByGuard = new Map<string, typeof approvedLeaves>();
+    for (const leave of approvedLeaves) {
+      if (!Array.isArray(leave.leaveDate) || leave.leaveDate.length === 0) {
+        continue;
+      }
+
+      const guardId = leave.userId.toString();
+      const existing = leavesByGuard.get(guardId) ?? [];
+      existing.push(leave);
+      leavesByGuard.set(guardId, existing);
+    }
 
     const siteIds = [
       ...new Set(schedules.map((schedule) => schedule.siteId.toString())),
@@ -1245,11 +1284,19 @@ async function getEmployeeAvailability(req: Request, res: Response) {
 
     const siteMap = new Map(sites.map((site) => [site._id.toString(), site.name]));
 
-    let rows = buildEmployeeAvailabilityRows(guards, schedules, siteMap, companyTimezone);
+    let rows = buildEmployeeAvailabilityRows(
+      guards,
+      schedules,
+      siteMap,
+      companyTimezone,
+      leavesByGuard,
+      weekOffDaysByGuard
+    );
     rows = filterEmployeeAvailabilityRows(rows, search, daysLeftParam);
     rows = rows.filter(
       (g) =>
         g.status === "free" ||
+        g.status === "gap" ||
         (g.daysLeft !== null && g.daysLeft >= 1 && g.daysLeft <= 7)
     );
 

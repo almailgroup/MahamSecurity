@@ -1,7 +1,8 @@
 import moment, { Moment } from "moment-timezone";
 import { Types } from "mongoose";
+import { LeaveDurationType } from "../enum";
 
-export type EmployeeAvailabilityStatus = "expiring" | "upcoming" | "free";
+export type EmployeeAvailabilityStatus = "expiring" | "upcoming" | "free" | "gap";
 
 export interface EmployeeAvailabilityRow {
   guardId: string;
@@ -12,6 +13,10 @@ export interface EmployeeAvailabilityRow {
   scheduleTo: Date | null;
   daysLeft: number | null;
   status: EmployeeAvailabilityStatus;
+  /** True when the current/expiring schedule is followed by a gap before the next schedule. */
+  hasUpcomingScheduleGap?: boolean;
+  /** Calendar days from current schedule end to next schedule start (for gap alert tooltip). */
+  daysTillNextSchedule?: number | null;
 }
 
 /** Accepts ObjectId instances and Mongoose `.lean()` id fields (both support toString()). */
@@ -22,16 +27,21 @@ interface GuardRecord {
   name: string;
 }
 
+interface LeaveDateEntry {
+  date: Date;
+  durationType: number;
+}
+
+interface LeaveRecord {
+  userId: ObjectIdLike;
+  leaveDate: LeaveDateEntry[];
+}
+
 interface ScheduleRecord {
   guardId: ObjectIdLike;
   siteId: ObjectIdLike;
   fromDate: Date;
   toDate: Date;
-}
-
-interface ActiveScheduleInfo {
-  schedule: ScheduleRecord;
-  daysLeft: number;
 }
 
 const getTodayInTimezone = (timezone: string): Moment =>
@@ -59,38 +69,346 @@ const getActiveDaysLeft = (
   timezone: string
 ): number => getScheduleTo(schedule, timezone).diff(today, "days");
 
-const getActiveScheduleInfos = (
+const resolveScheduleChainEnd = (
+  startSchedule: ScheduleRecord,
+  guardSchedules: ScheduleRecord[],
+  leaves: LeaveRecord[],
+  weekOffDays: number[] | null | undefined,
+  timezone: string
+): ScheduleRecord => {
+  const sortedSchedules = sortSchedulesByStart(guardSchedules, timezone);
+  let currentIndex = sortedSchedules.findIndex((schedule) =>
+    schedulesMatch(schedule, startSchedule, timezone)
+  );
+
+  if (currentIndex < 0) {
+    return startSchedule;
+  }
+
+  let currentSchedule = sortedSchedules[currentIndex];
+
+  while (currentIndex < sortedSchedules.length - 1) {
+    const followingSchedule = sortedSchedules[currentIndex + 1];
+    const gapDetails = calculateSchedulePairGap(
+      currentSchedule,
+      followingSchedule,
+      guardSchedules,
+      leaves,
+      weekOffDays,
+      timezone
+    );
+
+    if (gapDetails && gapDetails.freeDays > 0) {
+      break;
+    }
+
+    currentIndex += 1;
+    currentSchedule = followingSchedule;
+  }
+
+  return currentSchedule;
+};
+
+const findPrimaryActiveSchedule = (
   guardSchedules: ScheduleRecord[],
   today: Moment,
   timezone: string
-): ActiveScheduleInfo[] => {
-  const activeScheduleInfos: ActiveScheduleInfo[] = [];
+): ScheduleRecord | null => {
+  const activeSchedules = guardSchedules.filter((schedule) =>
+    isScheduleCurrentlyActive(schedule, today, timezone)
+  );
 
-  for (const schedule of guardSchedules) {
-    if (!isScheduleCurrentlyActive(schedule, today, timezone)) {
+  if (!activeSchedules.length) {
+    return null;
+  }
+
+  return activeSchedules.sort((a, b) =>
+    getScheduleTo(a, timezone).diff(getScheduleTo(b, timezone))
+  )[0];
+};
+
+interface ScheduleGapInfo {
+  gapStart: Moment;
+  gapEnd: Moment;
+  freeDays: number;
+  daysTillNextSchedule: number;
+  precedingSchedule: ScheduleRecord;
+  followingSchedule: ScheduleRecord;
+}
+
+const schedulesMatch = (
+  a: ScheduleRecord,
+  b: ScheduleRecord,
+  timezone: string
+): boolean =>
+  getScheduleFrom(a, timezone).isSame(getScheduleFrom(b, timezone), "day") &&
+  getScheduleTo(a, timezone).isSame(getScheduleTo(b, timezone), "day");
+
+const sortSchedulesByStart = (
+  guardSchedules: ScheduleRecord[],
+  timezone: string
+): ScheduleRecord[] =>
+  [...guardSchedules].sort((a, b) =>
+    getScheduleFrom(a, timezone).diff(getScheduleFrom(b, timezone))
+  );
+
+const findFollowingSchedule = (
+  guardSchedules: ScheduleRecord[],
+  precedingSchedule: ScheduleRecord,
+  timezone: string
+): ScheduleRecord | null => {
+  const sortedSchedules = sortSchedulesByStart(guardSchedules, timezone);
+  const precedingIndex = sortedSchedules.findIndex((schedule) =>
+    schedulesMatch(schedule, precedingSchedule, timezone)
+  );
+
+  if (precedingIndex < 0 || precedingIndex >= sortedSchedules.length - 1) {
+    return null;
+  }
+
+  return sortedSchedules[precedingIndex + 1];
+};
+
+const calculateSchedulePairGap = (
+  precedingSchedule: ScheduleRecord,
+  followingSchedule: ScheduleRecord,
+  guardSchedules: ScheduleRecord[],
+  leaves: LeaveRecord[],
+  weekOffDays: number[] | null | undefined,
+  timezone: string
+): Omit<ScheduleGapInfo, "precedingSchedule" | "followingSchedule"> | null => {
+  const scheduleEnd = getScheduleTo(precedingSchedule, timezone);
+  const scheduleStart = getScheduleFrom(followingSchedule, timezone);
+  const rawGap = scheduleStart.diff(scheduleEnd, "days") - 1;
+  const daysTillNextSchedule = scheduleStart.diff(scheduleEnd, "days");
+
+  if (rawGap <= 0) {
+    return null;
+  }
+
+  const gapStart = scheduleEnd.clone().add(1, "day");
+  const gapEnd = scheduleStart.clone().subtract(1, "day");
+  const unavailableDays = countUnavailableDaysInGap(
+    leaves,
+    weekOffDays,
+    gapStart,
+    gapEnd,
+    timezone
+  );
+  const freeDaysExact = rawGap - unavailableDays;
+
+  if (freeDaysExact <= 0) {
+    return null;
+  }
+
+  if (isGapCoveredBySchedule(guardSchedules, gapStart, gapEnd, timezone)) {
+    return null;
+  }
+
+  return {
+    gapStart,
+    gapEnd,
+    freeDays: Math.floor(freeDaysExact) || 1,
+    daysTillNextSchedule,
+  };
+};
+
+const normalizeWeekOffDays = (weekOffDays: number[] | null | undefined): number[] => {
+  if (!Array.isArray(weekOffDays)) {
+    return [];
+  }
+
+  return weekOffDays.filter(
+    (day) => Number.isInteger(day) && day >= 0 && day <= 6
+  );
+};
+
+const getLeaveFractionForDay = (
+  leaves: LeaveRecord[],
+  day: Moment,
+  timezone: string
+): number => {
+  let fraction = 0;
+  const dayKey = day.format("YYYY-MM-DD");
+
+  for (const leave of leaves) {
+    for (const entry of leave.leaveDate ?? []) {
+      if (!entry?.date) {
+        continue;
+      }
+
+      const leaveDay = moment.utc(entry.date).tz(timezone).startOf("day");
+
+      if (leaveDay.format("YYYY-MM-DD") !== dayKey) {
+        continue;
+      }
+
+      const entryFraction =
+        entry.durationType === LeaveDurationType.FULL_DAY
+          ? 1
+          : entry.durationType === LeaveDurationType.FIRST_HALF ||
+              entry.durationType === LeaveDurationType.SECOND_HALF
+            ? 0.5
+            : null;
+
+      if (entryFraction === null) {
+        continue;
+      }
+
+      fraction = Math.max(fraction, entryFraction);
+    }
+  }
+
+  return fraction;
+};
+
+/**
+ * Counts unavailable days inside a gap. Each calendar day counts at most once.
+ * A day is fully unavailable when it is a week-off OR covered by approved full-day leave.
+ * Half-day leave counts as 0.5 unavailable when the day is not already fully unavailable.
+ */
+const countUnavailableDaysInGap = (
+  leaves: LeaveRecord[],
+  weekOffDays: number[] | null | undefined,
+  gapStart: Moment,
+  gapEnd: Moment,
+  timezone: string
+): number => {
+  const normalizedWeekOffDays = normalizeWeekOffDays(weekOffDays);
+  let unavailable = 0;
+  const cursor = gapStart.clone();
+
+  while (cursor.isSameOrBefore(gapEnd, "day")) {
+    const leaveFraction = getLeaveFractionForDay(leaves, cursor, timezone);
+    const isWeekOff = normalizedWeekOffDays.includes(cursor.day());
+
+    if (isWeekOff || leaveFraction >= 1) {
+      unavailable += 1;
+    } else if (leaveFraction > 0) {
+      unavailable += leaveFraction;
+    }
+
+    cursor.add(1, "day");
+  }
+
+  return unavailable;
+};
+
+const isGapCoveredBySchedule = (
+  guardSchedules: ScheduleRecord[],
+  gapStart: Moment,
+  gapEnd: Moment,
+  timezone: string
+): boolean =>
+  guardSchedules.some((schedule) => {
+    const fromDate = getScheduleFrom(schedule, timezone);
+    const toDate = getScheduleTo(schedule, timezone);
+    return (
+      fromDate.isSameOrBefore(gapEnd, "day") && toDate.isSameOrAfter(gapStart, "day")
+    );
+  });
+
+const findBestScheduleGap = (
+  guardSchedules: ScheduleRecord[],
+  leaves: LeaveRecord[],
+  weekOffDays: number[] | null | undefined,
+  today: Moment,
+  timezone: string
+): ScheduleGapInfo | null => {
+  if (guardSchedules.length < 2) {
+    return null;
+  }
+
+  const sortedSchedules = sortSchedulesByStart(guardSchedules, timezone);
+  const validGaps: ScheduleGapInfo[] = [];
+
+  for (let index = 0; index < sortedSchedules.length - 1; index += 1) {
+    const precedingSchedule = sortedSchedules[index];
+    const followingSchedule = sortedSchedules[index + 1];
+    const gapDetails = calculateSchedulePairGap(
+      precedingSchedule,
+      followingSchedule,
+      guardSchedules,
+      leaves,
+      weekOffDays,
+      timezone
+    );
+
+    if (!gapDetails) {
       continue;
     }
 
-    const daysLeft = getActiveDaysLeft(schedule, today, timezone);
-
-    if (daysLeft > 7) {
+    if (gapDetails.gapEnd.isBefore(today, "day")) {
       continue;
     }
 
-    activeScheduleInfos.push({
-      schedule,
-      daysLeft,
+    validGaps.push({
+      ...gapDetails,
+      precedingSchedule,
+      followingSchedule,
     });
   }
 
-  return activeScheduleInfos;
+  if (!validGaps.length) {
+    return null;
+  }
+
+  const currentGap = validGaps.find(
+    (gap) =>
+      today.isSameOrAfter(gap.gapStart, "day") && today.isSameOrBefore(gap.gapEnd, "day")
+  );
+
+  if (currentGap) {
+    return currentGap;
+  }
+
+  const futureGaps = validGaps
+    .filter((gap) => gap.gapStart.isAfter(today, "day"))
+    .sort((a, b) => a.gapStart.diff(b.gapStart));
+
+  if (futureGaps.length) {
+    return futureGaps[0];
+  }
+
+  return validGaps.sort((a, b) => a.gapStart.diff(b.gapStart))[0];
+};
+
+const detectUpcomingGapAfterSchedule = (
+  currentSchedule: ScheduleRecord,
+  guardSchedules: ScheduleRecord[],
+  leaves: LeaveRecord[],
+  weekOffDays: number[] | null | undefined,
+  timezone: string
+): { daysTillNextSchedule: number } | null => {
+  const followingSchedule = findFollowingSchedule(guardSchedules, currentSchedule, timezone);
+
+  if (!followingSchedule) {
+    return null;
+  }
+
+  const gapDetails = calculateSchedulePairGap(
+    currentSchedule,
+    followingSchedule,
+    guardSchedules,
+    leaves,
+    weekOffDays,
+    timezone
+  );
+
+  if (!gapDetails) {
+    return null;
+  }
+
+  return { daysTillNextSchedule: gapDetails.daysTillNextSchedule };
 };
 
 export const buildEmployeeAvailabilityRows = (
   guards: GuardRecord[],
   schedules: ScheduleRecord[],
   siteMap: Map<string, string>,
-  timezone: string
+  timezone: string,
+  leavesByGuard: Map<string, LeaveRecord[]> = new Map(),
+  weekOffDaysByGuard: Map<string, number[]> = new Map()
 ): EmployeeAvailabilityRow[] => {
   const today = getTodayInTimezone(timezone);
 
@@ -107,56 +425,51 @@ export const buildEmployeeAvailabilityRows = (
   for (const guard of guards) {
     const guardId = guard._id.toString();
     const guardSchedules = schedulesByGuard.get(guardId) ?? [];
+    const guardLeaves = (leavesByGuard.get(guardId) ?? []).filter(
+      (leave) => Array.isArray(leave.leaveDate) && leave.leaveDate.length > 0
+    );
+    const guardWeekOffDays = normalizeWeekOffDays(weekOffDaysByGuard.get(guardId));
 
-    let hasActiveScheduleBeyondSevenDays = false;
+    const primaryActiveSchedule = findPrimaryActiveSchedule(
+      guardSchedules,
+      today,
+      timezone
+    );
 
-    for (const schedule of guardSchedules) {
-      if (!isScheduleCurrentlyActive(schedule, today, timezone)) {
-        continue;
-      }
-
-      const daysLeft = getActiveDaysLeft(schedule, today, timezone);
-
-      if (daysLeft > 7) {
-        hasActiveScheduleBeyondSevenDays = true;
-        break;
-      }
-    }
-
-    if (hasActiveScheduleBeyondSevenDays) {
-      continue;
-    }
-
-    const activeScheduleInfos = getActiveScheduleInfos(guardSchedules, today, timezone);
-
-    const endingSoonInfo = activeScheduleInfos
-      .filter((info) => info.daysLeft >= 0 && info.daysLeft <= 7)
-      .sort((a, b) =>
-        getScheduleTo(a.schedule, timezone).diff(getScheduleTo(b.schedule, timezone))
-      )[0];
-
-    if (endingSoonInfo) {
-      const daysLeft = getActiveDaysLeft(endingSoonInfo.schedule, today, timezone);
-      console.log(
-        `[EmployeeAvailability] guard=${guard.name} status=expiring daysLeft=${daysLeft}`
+    if (primaryActiveSchedule) {
+      const terminalSchedule = resolveScheduleChainEnd(
+        primaryActiveSchedule,
+        guardSchedules,
+        guardLeaves,
+        guardWeekOffDays,
+        timezone
       );
+      const daysUntilChainEnds = getActiveDaysLeft(terminalSchedule, today, timezone);
 
-      if (daysLeft > 7) {
-        continue;
+      if (daysUntilChainEnds >= 0 && daysUntilChainEnds <= 7) {
+        const siteId = terminalSchedule.siteId.toString();
+        const upcomingGap = detectUpcomingGapAfterSchedule(
+          terminalSchedule,
+          guardSchedules,
+          guardLeaves,
+          guardWeekOffDays,
+          timezone
+        );
+
+        results.push({
+          guardId,
+          guardName: guard.name,
+          siteName: siteMap.get(siteId) ?? "",
+          siteId,
+          scheduleFrom: terminalSchedule.fromDate,
+          scheduleTo: terminalSchedule.toDate,
+          daysLeft: Math.max(1, daysUntilChainEnds),
+          status: "expiring",
+          hasUpcomingScheduleGap: Boolean(upcomingGap),
+          daysTillNextSchedule: upcomingGap?.daysTillNextSchedule ?? null,
+        });
       }
 
-      const siteId = endingSoonInfo.schedule.siteId.toString();
-
-      results.push({
-        guardId,
-        guardName: guard.name,
-        siteName: siteMap.get(siteId) ?? "",
-        siteId,
-        scheduleFrom: endingSoonInfo.schedule.fromDate,
-        scheduleTo: endingSoonInfo.schedule.toDate,
-        daysLeft: Math.max(1, daysLeft),
-        status: "expiring",
-      });
       continue;
     }
 
@@ -165,6 +478,30 @@ export const buildEmployeeAvailabilityRows = (
     );
 
     if (hasAnyActiveSchedule) {
+      continue;
+    }
+
+    const scheduleGap = findBestScheduleGap(
+      guardSchedules,
+      guardLeaves,
+      guardWeekOffDays,
+      today,
+      timezone
+    );
+
+    if (scheduleGap && scheduleGap.freeDays >= 1 && scheduleGap.freeDays <= 7) {
+      const followingSiteId = scheduleGap.followingSchedule.siteId.toString();
+
+      results.push({
+        guardId,
+        guardName: guard.name,
+        siteName: siteMap.get(followingSiteId) ?? "",
+        siteId: followingSiteId,
+        scheduleFrom: scheduleGap.gapStart.toDate(),
+        scheduleTo: scheduleGap.gapEnd.toDate(),
+        daysLeft: scheduleGap.freeDays,
+        status: "gap",
+      });
       continue;
     }
 
@@ -226,6 +563,7 @@ export const buildEmployeeAvailabilityRows = (
   return sortedResults.filter(
     (g) =>
       g.status === "free" ||
+      g.status === "gap" ||
       (g.daysLeft !== null && g.daysLeft >= 1 && g.daysLeft <= 7)
   );
 };
@@ -271,7 +609,11 @@ export const filterEmployeeAvailabilityRows = (
     } else {
       const days = parseInt(daysLeftFilter, 10);
       if (!isNaN(days)) {
-        filtered = filtered.filter((row) => row.status === "expiring" && row.daysLeft === days);
+        filtered = filtered.filter(
+          (row) =>
+            (row.status === "expiring" && row.daysLeft === days) ||
+            (row.status === "gap" && row.daysLeft === days)
+        );
       }
     }
   }
@@ -280,6 +622,7 @@ export const filterEmployeeAvailabilityRows = (
     (g) =>
       g.status === "free" ||
       g.status === "upcoming" ||
+      g.status === "gap" ||
       (g.daysLeft !== null && g.daysLeft <= 7)
   );
 };
