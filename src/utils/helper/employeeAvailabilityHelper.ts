@@ -1,4 +1,4 @@
-import moment from "moment-timezone";
+import moment, { Moment } from "moment-timezone";
 import { Types } from "mongoose";
 
 export type EmployeeAvailabilityStatus = "expiring" | "upcoming" | "free";
@@ -31,32 +31,61 @@ interface ActiveScheduleInfo {
   daysLeft: number;
 }
 
-const formatYmd = (date: Date, timezone: string): string =>
-  moment.utc(date).tz(timezone).format("YYYY-MM-DD");
+const getTodayInTimezone = (timezone: string): Moment =>
+  moment().tz(timezone).startOf("day");
 
-const diffCalendarDays = (fromYmd: string, toYmd: string): number =>
-  moment(toYmd, "YYYY-MM-DD").diff(moment(fromYmd, "YYYY-MM-DD"), "days");
+const getScheduleFrom = (schedule: ScheduleRecord, timezone: string): Moment =>
+  moment.tz(schedule.fromDate, timezone).startOf("day");
+
+const getScheduleTo = (schedule: ScheduleRecord, timezone: string): Moment =>
+  moment.tz(schedule.toDate, timezone).startOf("day");
+
+const isScheduleCurrentlyActive = (
+  schedule: ScheduleRecord,
+  today: Moment,
+  timezone: string
+): boolean => {
+  const fromDate = getScheduleFrom(schedule, timezone);
+  const toDate = getScheduleTo(schedule, timezone);
+  return fromDate.isSameOrBefore(today, "day") && toDate.isSameOrAfter(today, "day");
+};
+
+const getActiveDaysLeft = (
+  schedule: ScheduleRecord,
+  today: Moment,
+  timezone: string
+): number => getScheduleTo(schedule, timezone).diff(today, "days");
 
 const getActiveScheduleInfos = (
   guardSchedules: ScheduleRecord[],
-  today: string,
+  today: Moment,
   timezone: string
 ): ActiveScheduleInfo[] =>
   guardSchedules
     .map((schedule) => {
-      const fromDate = formatYmd(schedule.fromDate, timezone);
-      const toDate = formatYmd(schedule.toDate, timezone);
-
-      if (fromDate <= today && toDate >= today) {
-        return {
-          schedule,
-          daysLeft: diffCalendarDays(today, toDate),
-        };
+      if (!isScheduleCurrentlyActive(schedule, today, timezone)) {
+        return null;
       }
 
-      return null;
+      return {
+        schedule,
+        daysLeft: getActiveDaysLeft(schedule, today, timezone),
+      };
     })
     .filter((info): info is ActiveScheduleInfo => info !== null);
+
+const guardHasActiveScheduleBeyondSevenDays = (
+  guardSchedules: ScheduleRecord[],
+  today: Moment,
+  timezone: string
+): boolean =>
+  guardSchedules.some((schedule) => {
+    if (!isScheduleCurrentlyActive(schedule, today, timezone)) {
+      return false;
+    }
+
+    return getActiveDaysLeft(schedule, today, timezone) > 7;
+  });
 
 export const buildEmployeeAvailabilityRows = (
   guards: GuardRecord[],
@@ -64,7 +93,7 @@ export const buildEmployeeAvailabilityRows = (
   siteMap: Map<string, string>,
   timezone: string
 ): EmployeeAvailabilityRow[] => {
-  const today = moment().tz(timezone).format("YYYY-MM-DD");
+  const today = getTodayInTimezone(timezone);
 
   const schedulesByGuard = new Map<string, ScheduleRecord[]>();
   for (const schedule of schedules) {
@@ -79,18 +108,17 @@ export const buildEmployeeAvailabilityRows = (
   for (const guard of guards) {
     const guardId = guard._id.toString();
     const guardSchedules = schedulesByGuard.get(guardId) ?? [];
-    const activeScheduleInfos = getActiveScheduleInfos(guardSchedules, today, timezone);
 
-    if (activeScheduleInfos.some((info) => info.daysLeft > 7)) {
+    if (guardHasActiveScheduleBeyondSevenDays(guardSchedules, today, timezone)) {
       continue;
     }
+
+    const activeScheduleInfos = getActiveScheduleInfos(guardSchedules, today, timezone);
 
     const endingSoonInfo = activeScheduleInfos
       .filter((info) => info.daysLeft >= 0 && info.daysLeft <= 7)
       .sort((a, b) =>
-        formatYmd(a.schedule.toDate, timezone).localeCompare(
-          formatYmd(b.schedule.toDate, timezone)
-        )
+        getScheduleTo(a.schedule, timezone).diff(getScheduleTo(b.schedule, timezone))
       )[0];
 
     if (endingSoonInfo) {
@@ -115,15 +143,17 @@ export const buildEmployeeAvailabilityRows = (
     }
 
     const upcomingSchedule = guardSchedules
-      .filter((schedule) => formatYmd(schedule.fromDate, timezone) > today)
+      .filter((schedule) => getScheduleFrom(schedule, timezone).isAfter(today, "day"))
       .sort((a, b) =>
-        formatYmd(a.fromDate, timezone).localeCompare(formatYmd(b.fromDate, timezone))
+        getScheduleFrom(a, timezone).diff(getScheduleFrom(b, timezone))
       )[0];
 
     if (upcomingSchedule) {
       const siteId = upcomingSchedule.siteId.toString();
-      const fromDate = formatYmd(upcomingSchedule.fromDate, timezone);
-      const daysUntilStart = Math.max(1, diffCalendarDays(today, fromDate));
+      const daysUntilStart = Math.max(
+        1,
+        getScheduleFrom(upcomingSchedule, timezone).diff(today, "days")
+      );
 
       results.push({
         guardId,
