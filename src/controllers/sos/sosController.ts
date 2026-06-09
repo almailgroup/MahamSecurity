@@ -27,6 +27,18 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
       return throwError("notification.Sender_guard_not_found", StatusCodes.NOT_FOUND);
     }
 
+    // Check for SOS activations within the last 5 minutes
+    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+    const activationsCount = await sos.countDocuments({
+      userId: senderId,
+      createdAt: { $gte: fiveMinutesAgo },
+      isDeleted: 0,
+    });
+
+    if (activationsCount >= 2 && (!message || message.trim() === "")) {
+      return throwError("validation.message_required", StatusCodes.BAD_REQUEST);
+    }
+
     // Get today's date range
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -34,7 +46,7 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
     tomorrow.setDate(tomorrow.getDate() + 1);
 
     // Find all recipients in parallel
-    const [guards, sites, supervisors] = await Promise.all([
+    const [guards, sites, supervisors, admins, subAdmins] = await Promise.all([
       // Find checked-in guards
       User.aggregate([
         {
@@ -91,8 +103,18 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
         userType: UserType.SUPERVISOR,
         isDeleted: 0,
       }).select("_id name email userType"),
+      // Find admins
+      User.find({
+        userType: UserType.ADMIN,
+        isDeleted: 0,
+      }).select("_id name email userType"),
+      // Find sub admins
+      User.find({
+        userType: UserType.SUB_ADMIN,
+        isDeleted: 0,
+      }).select("_id name email userType"),
     ]);
-    const allRecipients = [...guards, ...sites, ...supervisors];
+    const allRecipients = [...guards, ...sites, ...supervisors, ...admins, ...subAdmins];
     const recipientUsers =
       allRecipients
         ?.filter((recipient) => recipient?._id.toString() !== senderId.toString())
@@ -438,7 +460,10 @@ export const addSosResponse = async (req: Request, res: Response) => {
     }
 
     const targetUsers = await User.find({
-      companyId: sosEntry.companyId,
+      $or: [
+        { companyId: sosEntry.companyId },
+        { userType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] } }
+      ],
       isDeleted: 0,
     }).select("_id");
     const targetUserIds = targetUsers.map(u => u._id.toString());
