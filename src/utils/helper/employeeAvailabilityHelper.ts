@@ -276,5 +276,10 @@ export const filterEmployeeAvailabilityRows = (
     }
   }
 
-  return filtered;
+  return filtered.filter(
+    (g) =>
+      g.status === "free" ||
+      g.status === "upcoming" ||
+      (g.daysLeft !== null && g.daysLeft <= 7)
+  );
 };
