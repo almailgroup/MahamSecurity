@@ -1210,7 +1210,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
-                                        <div data-guard-field="guardType">
+                                        <div className={GUARD_FULL_WIDTH_ROW_CLASS} data-guard-field="guardType">
                                             <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.select_guard_type")}
                                                 <span className="text-red-600">*</span>
