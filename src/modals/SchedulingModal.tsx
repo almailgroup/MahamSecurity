@@ -17,23 +17,17 @@ import {
    addScheduling,
    type AddSchedulingPayload,
    editScheduling,
-   schedulingListApi,
    type EditSchedulingPayload,
    type SchedulingPayload,
 } from "@/actions/schedulingAction";
-import { getGuardList } from "@/actions/authAction";
+import { getGuardByIdApi, getGuardList } from "@/actions/authAction";
 // import { getInstructionList } from "@/actions/instruction";
 // import { MultiSelect } from "@/components/ui/multi-select";
 import moment from "moment";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
-import {
-   findMostRecentActiveOrUpcomingSchedule,
-   getCurrentDateInCompanyTimezone,
-   isScheduleCurrentlyActive,
-   resolveScheduleSiteId,
-} from "@/lib/schedulingDateHelper";
+import { getCurrentDateInCompanyTimezone, isScheduleCurrentlyActive } from "@/lib/schedulingDateHelper";
 
 // Helper function to convert Arabic numerals to Western numerals
 const convertArabicToEnglishNumbers = (str: string): string => {
@@ -346,20 +340,15 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
 
-   const { data: guardSchedulesForSite } = useQuery(
-      useMemo(() => ["guard-schedules-site-prefill", values.guardId], [values.guardId]),
+   const { data: selectedGuardData } = useQuery(
+      useMemo(() => ["guard-site-prefill", values.guardId], [values.guardId]),
       async () => {
-         const response = await schedulingListApi({
-            guardId: values.guardId,
-            isCancel: "1",
-            page: 1,
-            limit: 100,
-         });
+         const response = await getGuardByIdApi(values.guardId, true);
          if (response?.status == 2) {
             handleApiError(response);
-            return [];
+            return null;
          }
-         return response?.data ?? [];
+         return response?.data ?? null;
       },
       {
          enabled: !editData && !!values.guardId,
@@ -368,21 +357,23 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    );
 
    useEffect(() => {
-      if (editData || !values.guardId || !guardSchedulesForSite) return;
+      if (editData || !values.guardId || selectedGuardData === undefined) return;
       if (siteManuallyChangedRef.current) return;
       if (lastAutoFilledGuardIdRef.current === values.guardId) return;
 
-      const recentSchedule = findMostRecentActiveOrUpcomingSchedule(guardSchedulesForSite, companyTimezone);
-      const siteId = recentSchedule ? resolveScheduleSiteId(recentSchedule) : "";
+      const siteId = selectedGuardData?.guard?.siteId ?? "";
 
       if (siteId) {
          setFieldValue("siteId", siteId);
          setSelectedSiteId(siteId);
          setFieldError("siteId", "");
+      } else {
+         setFieldValue("siteId", "");
+         setSelectedSiteId("");
       }
 
       lastAutoFilledGuardIdRef.current = values.guardId;
-   }, [editData, values.guardId, guardSchedulesForSite, companyTimezone, setFieldValue, setFieldError]);
+   }, [editData, values.guardId, selectedGuardData, setFieldValue, setFieldError]);
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
