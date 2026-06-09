@@ -1195,19 +1195,28 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
-                                        {/* Weight */}
-                                        <div data-guard-field="weight">
-                                            <label htmlFor="weight" className="block text-sm mb-1.5">
-                                                {t("guard_module.weight")}
-                                            </label>
-                                            <Input
-                                                id="weight"
-                                                type="number"
-                                                placeholder={t("guard_module.enter_weight")}
-                                                {...getFieldProps("weight")}
-                                                onChange={(e) => setFieldValue("weight", e.target.value)}
+                                        <div className={GUARD_PAIRED_ROW_CLASS}>
+                                            <div data-guard-field="weight">
+                                                <label htmlFor="weight" className="block text-sm mb-1.5">
+                                                    {t("guard_module.weight")}
+                                                </label>
+                                                <Input
+                                                    id="weight"
+                                                    type="number"
+                                                    placeholder={t("guard_module.enter_weight")}
+                                                    {...getFieldProps("weight")}
+                                                    onChange={(e) => setFieldValue("weight", e.target.value)}
+                                                />
+                                                <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
+                                            </div>
+
+                                            <GuardSelfieReminderField
+                                                t={t}
+                                                value={values.selfieReminderInterval ?? 30}
+                                                setFieldValue={setFieldValue}
+                                                setFieldTouched={setFieldTouched}
+                                                getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
                                             />
-                                            <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
                                         <div className={GUARD_FULL_WIDTH_ROW_CLASS} data-guard-field="guardType">
@@ -1307,16 +1316,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 />
                                             </div>
                                         )} */}
-
-                                        <div className={GUARD_FULL_WIDTH_ROW_CLASS}>
-                                            <GuardSelfieReminderField
-                                                t={t}
-                                                value={values.selfieReminderInterval ?? 30}
-                                                setFieldValue={setFieldValue}
-                                                setFieldTouched={setFieldTouched}
-                                                getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
-                                            />
-                                        </div>
 
                                         <GuardJoinWeekoffRow
                                             t={t}
