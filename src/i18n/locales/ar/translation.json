@@ -1362,6 +1362,7 @@
     "select_status": "اختر الحالة",
     "searchPlaceholder": "يبحث...",
     "all": "الكل",
+    "clear": "مسح",
     "previous": "السابق",
     "next": "التالي",
     "rows_per_page": "عدد الصفوف لكل صفحة:",

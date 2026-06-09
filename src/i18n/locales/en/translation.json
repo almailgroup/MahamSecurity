@@ -1367,6 +1367,7 @@
     "searchPlaceholder": "Search...",
     "select_status": "Select Status",
     "all": "All",
+    "clear": "Clear",
     "previous": "Previous",
     "next": "Next",
     "rows_per_page": "Rows per page :",

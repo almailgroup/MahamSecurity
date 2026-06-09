@@ -1298,6 +1298,7 @@
     "search": "Suchen",
     "select_status": "Status auswählen",
     "all": "Alle",
+    "clear": "Löschen",
     "previous": "Zurück",
     "next": "Weiter",
     "rows_per_page": "Zeilen pro Seite:",

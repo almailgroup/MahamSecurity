@@ -11,6 +11,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import ChangePasswordModal from "./ChangePasswordModal";
+import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
@@ -98,7 +99,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         }
     );
 
-    const { data: siteOptions = [] } = useQuery(
+    const { data: siteOptions = [], isLoading: isSiteOptionsLoading } = useQuery(
         useMemo(
             () => ["sitesForGuardListFilter", companyId, userType],
             [companyId, userType]
@@ -145,17 +146,16 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             [currentPage, limit, searchText, statusFilter, guardTypeFilter, siteFilter, companyId]
         ),
         async () => {
-            let isActive;
-            if (statusFilter === "active") isActive = 1;
-            else if (statusFilter === "inactive") isActive = 2;
-
             const params: Record<string, string | number | undefined> = {
                 companyId: companyId ?? undefined,
                 search: searchText,
                 page: currentPage,
                 limit,
-                isActive: statusFilter,
             };
+            const trimmedStatus = statusFilter.trim();
+            if (trimmedStatus) {
+                params.isActive = trimmedStatus;
+            }
             const trimmedGuardType = guardTypeFilter.trim();
             if (trimmedGuardType) {
                 params.guardTypeId = trimmedGuardType;
@@ -179,6 +179,15 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             keepPreviousData: true,
         }
     );
+
+    const hasActiveFilters = Boolean(statusFilter.trim() || guardTypeFilter.trim() || siteFilter.trim());
+
+    const handleClearFilters = () => {
+        setStatusFilter("");
+        setGuardTypeFilter("");
+        setSiteFilter("");
+        setCurrentPage(1);
+    };
 
     // Handle search input
     const handleSearch = (value: string) => {
@@ -537,9 +546,9 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
-                    <>
+                    <div className="flex flex-wrap items-center gap-2">
                         <Select
-                            value={statusFilter}
+                            value={statusFilter || " "}
                             onValueChange={(value) => {
                                 setStatusFilter(value.trim());
                                 setCurrentPage(1);
@@ -568,7 +577,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectGroup>
-                                    <SelectItem value=" ">{t("guard_module.select_guard_type")}</SelectItem>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
                                     {guardTypeOptions.map((gt) => (
                                         <SelectItem key={gt._id} value={gt._id}>
                                             {gt.title}
@@ -578,29 +587,26 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                             </SelectContent>
                         </Select>
                         {showSiteFilter && (
-                            <Select
-                                value={siteFilter || " "}
-                                onValueChange={(value) => {
-                                    setSiteFilter(value.trim());
+                            <GuardSiteSearchSelect
+                                sites={siteOptions}
+                                value={siteFilter}
+                                onChange={(value) => {
+                                    setSiteFilter(value);
                                     setCurrentPage(1);
                                 }}
-                            >
-                                <SelectTrigger className="input-class text-muted min-w-[220px] max-w-[220px]">
-                                    <SelectValue placeholder={t("guard_module.select_site")} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectItem value=" ">{t("guard_module.select_site")}</SelectItem>
-                                        {siteOptions.map((site) => (
-                                            <SelectItem key={site._id} value={site._id}>
-                                                {site.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
+                                placeholder={t("guard_module.select_site")}
+                                searchPlaceholder={t("guard_module.search_site_here")}
+                                noResultsText={t("general_module.no_data_found")}
+                                isLoading={isSiteOptionsLoading}
+                                triggerClassName="input-class text-muted w-[220px] min-w-[220px]"
+                            />
                         )}
-                    </>
+                        {hasActiveFilters && (
+                            <Button type="button" variant="outline" size="sm" onClick={handleClearFilters}>
+                                {t("common.clear")}
+                            </Button>
+                        )}
+                    </div>
                 }
                 headerActions={
                     [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ? (
