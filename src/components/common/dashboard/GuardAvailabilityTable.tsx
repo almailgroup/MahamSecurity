@@ -31,7 +31,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
     const { adminData } = useAuthStore();
     const companyTimezone = adminData?.attendanceTimezone;
 
-    const { rawRows, isFetching, isError } = useGuardAvailabilityQuery();
+    const { rawRows, total, isFetching, isError } = useGuardAvailabilityQuery();
 
     const labeledRows = useMemo(() => labelGuardAvailabilityRows(rawRows, t), [rawRows, t]);
 
@@ -39,6 +39,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
         () =>
             labeledRows
                 .filter((row) => row.status === "expiring")
+                .sort((a, b) => (b.daysRemaining ?? 0) - (a.daysRemaining ?? 0))
                 .slice(0, SECTION_ROW_LIMIT),
         [labeledRows]
     );
@@ -51,15 +52,9 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
         [labeledRows]
     );
 
-    const totalDashboardRecords = useMemo(() => {
-        const expiringCount = labeledRows.filter((row) => row.status === "expiring").length;
-        const freeCount = labeledRows.filter((row) => row.status === "free").length;
-        return expiringCount + freeCount;
-    }, [labeledRows]);
+    const showViewAll = total > DASHBOARD_TOTAL_LIMIT;
 
-    const showViewAll = totalDashboardRecords > DASHBOARD_TOTAL_LIMIT;
-
-    const expiringColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
+    const columns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
         () =>
             buildGuardAvailabilityColumns({
                 t,
@@ -87,11 +82,11 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
 
     if (isFetching) {
         return (
-            <Card className={`mb-6 ${tableClass ?? ""}`}>
+            <Card className="mb-6">
                 <CardHeader>
                     <CardTitle>{t("dashboard.guard_availability_list")}</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                     <Loading />
                 </CardContent>
             </Card>
@@ -101,7 +96,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
     const hasAnyRows = expiringRows.length > 0 || freeRows.length > 0;
 
     return (
-        <Card className={`mb-6 ${tableClass ?? ""}`}>
+        <Card className="mb-6">
             <CardHeader className="flex flex-row items-center justify-between gap-4">
                 <CardTitle>{t("dashboard.guard_availability_list")}</CardTitle>
                 {showViewAll ? (
@@ -112,19 +107,21 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                     </Button>
                 ) : null}
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                 {!hasAnyRows ? (
                     <div className="py-8 text-center text-sm text-muted-foreground">{emptyMessage}</div>
                 ) : (
-                    <>
+                    <div className="space-y-6">
                         <div>
                             <h3 className="mb-3 text-sm font-semibold">
                                 {t("dashboard.expiring_soon_section")}
                             </h3>
                             <GuardAvailabilitySectionTable
-                                columns={expiringColumns}
+                                columns={columns}
                                 data={expiringRows}
                                 emptyMessage={t("dashboard.guard_availability_empty")}
+                                showHeader={true}
+                                tableClass={tableClass}
                             />
                         </div>
                         <div>
@@ -135,9 +132,11 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                                 columns={freeColumns}
                                 data={freeRows}
                                 emptyMessage={t("dashboard.guard_availability_empty")}
+                                showHeader={false}
+                                tableClass={tableClass}
                             />
                         </div>
-                    </>
+                    </div>
                 )}
             </CardContent>
         </Card>
