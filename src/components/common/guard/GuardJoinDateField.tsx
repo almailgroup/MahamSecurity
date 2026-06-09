@@ -67,7 +67,7 @@ export const GuardJoinDateField = ({
                 {t("guard_module.join_date")}
                 {required && <span className="text-red-600">*</span>}
             </label>
-            <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>{t("guard_module.join_date_hint")}</p>
+            {/* <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>{t("guard_module.join_date_hint")}</p> */}
             {control}
             <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
         </div>
