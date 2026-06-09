@@ -1343,7 +1343,21 @@
     "on_time_guards": "وقت پر ملازمین",
     "not_in_guards": "غیر حاضر ملازمین",
     "late_guards": "دیر سے آنے والے ملازمین",
-    "leave_guards": "چھٹی پر ملازمین"
+    "leave_guards": "چھٹی پر ملازمین",
+    "guard_availability_list": "ملازم کی دستیابی",
+    "time_left": "باقی وقت",
+    "shift_start": "شفٹ شروع",
+    "shift_end": "شفٹ ختم",
+    "free_guard": "آزاد ملازم",
+    "days_remaining_one": "1 دن",
+    "days_remaining_other": "{{count}} دن",
+    "search_guard_name": "نام سے تلاش کریں",
+    "search_guard_name_placeholder": "ملازم کا نام تلاش کریں",
+    "filter_days": "دن",
+    "filter_days_placeholder": "دنوں کے مطابق فلٹر کریں",
+    "clear_filters": "صاف کریں",
+    "guard_availability_empty": "کوئی ملازم دستیابی کے معیار سے مطابقت نہیں رکھتا۔",
+    "guard_availability_error": "ملازم کی دستیابی لوڈ نہیں ہو سکی۔"
   },
   "common": {
     "failedToUpdate": "اسٹیٹس کو اپ ڈیٹ کرنے میں ناکام",

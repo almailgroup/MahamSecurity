@@ -1282,7 +1282,21 @@
     "on_time_guards": "Pünktliche Wachmänner",
     "not_in_guards": "Nicht anwesende Wachmänner",
     "late_guards": "Verspätete Wachmänner",
-    "leave_guards": "Wachmänner im Urlaub"
+    "leave_guards": "Wachmänner im Urlaub",
+    "guard_availability_list": "Mitarbeiterverfügbarkeit",
+    "time_left": "Verbleibende Zeit",
+    "shift_start": "Schichtbeginn",
+    "shift_end": "Schichtende",
+    "free_guard": "Freier Mitarbeiter",
+    "days_remaining_one": "1 Tag",
+    "days_remaining_other": "{{count}} Tage",
+    "search_guard_name": "Nach Name suchen",
+    "search_guard_name_placeholder": "Mitarbeitername suchen",
+    "filter_days": "Tage",
+    "filter_days_placeholder": "Nach Tagen filtern",
+    "clear_filters": "Zurücksetzen",
+    "guard_availability_empty": "Keine Mitarbeiter entsprechen den Verfügbarkeitskriterien.",
+    "guard_availability_error": "Mitarbeiterverfügbarkeit konnte nicht geladen werden."
   },
   "common": {
     "failedToUpdate": "Status-Update fehlgeschlagen",

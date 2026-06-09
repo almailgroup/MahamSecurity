@@ -1344,7 +1344,21 @@
     "on_time_guards": "الحراس في الوقت المحدد",
     "not_in_guards": "الحراس غير الموجودين",
     "late_guards": "الحراس المتأخرون",
-    "leave_guards": "الحراس في إجازة"
+    "leave_guards": "الحراس في إجازة",
+    "guard_availability_list": "توفر الموظفين",
+    "time_left": "الوقت المتبقي",
+    "shift_start": "بداية الوردية",
+    "shift_end": "نهاية الوردية",
+    "free_guard": "موظف متاح",
+    "days_remaining_one": "يوم واحد",
+    "days_remaining_other": "{{count}} أيام",
+    "search_guard_name": "البحث بالاسم",
+    "search_guard_name_placeholder": "ابحث عن اسم الموظف",
+    "filter_days": "الأيام",
+    "filter_days_placeholder": "تصفية حسب الأيام",
+    "clear_filters": "مسح",
+    "guard_availability_empty": "لا يوجد موظفون يطابقون معايير التوفر.",
+    "guard_availability_error": "تعذر تحميل توفر الموظفين."
   },
   "common": {
     "failedToUpdate": "فشل تحديث الحالة",

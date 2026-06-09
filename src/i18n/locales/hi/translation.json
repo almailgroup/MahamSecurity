@@ -1345,7 +1345,21 @@
     "on_time_guards": "समय पर कर्मचारी",
     "not_in_guards": "अनुपस्थित कर्मचारी",
     "late_guards": "देर से आए कर्मचारी",
-    "leave_guards": "छुट्टी पर कर्मचारी"
+    "leave_guards": "छुट्टी पर कर्मचारी",
+    "guard_availability_list": "कर्मचारी उपलब्धता",
+    "time_left": "शेष समय",
+    "shift_start": "शिफ्ट प्रारंभ",
+    "shift_end": "शिफ्ट समाप्ति",
+    "free_guard": "मुक्त कर्मचारी",
+    "days_remaining_one": "1 दिन",
+    "days_remaining_other": "{{count}} दिन",
+    "search_guard_name": "नाम से खोजें",
+    "search_guard_name_placeholder": "कर्मचारी का नाम खोजें",
+    "filter_days": "दिन",
+    "filter_days_placeholder": "दिनों के अनुसार फ़िल्टर करें",
+    "clear_filters": "साफ़ करें",
+    "guard_availability_empty": "कोई कर्मचारी उपलब्धता मानदंड से मेल नहीं खाता।",
+    "guard_availability_error": "कर्मचारी उपलब्धता लोड नहीं हो सकी।"
   },
   "common": {
     "failedToUpdate": "स्थिति अपडेट करने में विफल",

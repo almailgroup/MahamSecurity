@@ -1349,7 +1349,21 @@
     "on_time_guards": "On Time Employees",
     "not_in_guards": "Not In Employees",
     "late_guards": "Late Employees",
-    "leave_guards": "Leave Employees"
+    "leave_guards": "Leave Employees",
+    "guard_availability_list": "Employee Availability",
+    "time_left": "Time Left",
+    "shift_start": "Shift Start",
+    "shift_end": "Shift End",
+    "free_guard": "Free Guard",
+    "days_remaining_one": "1 day",
+    "days_remaining_other": "{{count}} days",
+    "search_guard_name": "Search by name",
+    "search_guard_name_placeholder": "Search employee name",
+    "filter_days": "Days",
+    "filter_days_placeholder": "Filter by days",
+    "clear_filters": "Clear",
+    "guard_availability_empty": "No employees match the availability criteria.",
+    "guard_availability_error": "Unable to load employee availability."
   },
   "common": {
     "failedToUpdate": "Failed to update status",
