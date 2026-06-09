@@ -3,7 +3,7 @@
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 
-export type EmployeeAvailabilityStatus = "expiring" | "upcoming" | "free";
+export type EmployeeAvailabilityStatus = "expiring" | "upcoming" | "free" | "gap";
 
 export interface EmployeeAvailabilityItem {
     guardId: string;
@@ -14,6 +14,8 @@ export interface EmployeeAvailabilityItem {
     scheduleTo: string | Date | null;
     daysLeft: number | null;
     status: EmployeeAvailabilityStatus;
+    hasUpcomingScheduleGap?: boolean;
+    daysTillNextSchedule?: number | null;
 }
 
 export interface EmployeeAvailabilityListPayload {

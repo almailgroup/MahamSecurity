@@ -3,7 +3,7 @@ import type { GuardAvailabilityRow } from "@/lib/dashboardGuardAvailability";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { cn } from "@/lib/utils";
-
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 export type LabeledGuardAvailabilityRow = GuardAvailabilityRow & {
     timeLeftLabel: string;
 };
@@ -27,11 +27,17 @@ export const labelGuardAvailabilityRows = (
         ...row,
         timeLeftLabel: row.isFreeGuard
             ? t("dashboard.free_guard")
-            : row.daysRemaining === 1
-              ? t("dashboard.days_remaining_one")
-              : t("dashboard.days_remaining_other", {
-                    count: row.daysRemaining ?? 0,
-                }),
+            : row.isGapAlert
+              ? row.daysRemaining === 1
+                  ? t("dashboard.days_gap_free_one")
+                  : t("dashboard.days_gap_free_other", {
+                        count: row.daysRemaining ?? 0,
+                    })
+              : row.daysRemaining === 1
+                ? t("dashboard.days_remaining_one")
+                : t("dashboard.days_remaining_other", {
+                      count: row.daysRemaining ?? 0,
+                  }),
     }));
 
 export const buildGuardAvailabilityColumns = ({
@@ -78,19 +84,56 @@ export const buildGuardAvailabilityColumns = ({
         accessorKey: "timeLeftLabel",
         header: t("dashboard.time_left"),
         cell: ({ row }) => {
-            const { isFreeGuard, timeLeftLabel } = row.original;
+            const {
+                isFreeGuard,
+                isGapAlert,
+                hasUpcomingScheduleGap,
+                daysTillNextSchedule,
+                timeLeftLabel,
+            } = row.original;
+
+            const gapTooltipLabel =
+                hasUpcomingScheduleGap && daysTillNextSchedule
+                    ? daysTillNextSchedule === 1
+                        ? t("dashboard.days_till_next_schedule_one")
+                        : t("dashboard.days_till_next_schedule_other", {
+                              count: daysTillNextSchedule,
+                          })
+                    : null;
+
             return (
-                <span
-                    className={cn(
-                        "inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-medium",
-                        isFreeGuard
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                            : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                    )}
-                >
-                    {timeLeftLabel}
-                </span>
+                <div className="inline-flex items-center gap-1.5">
+                    <span
+                        className={cn(
+                            "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium",
+                            isFreeGuard
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                : isGapAlert
+                                  ? "border-yellow-300 bg-yellow-50 text-yellow-800 dark:border-yellow-700 dark:bg-yellow-950 dark:text-yellow-200"
+                                  : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                        )}
+                    >
+                        {isGapAlert ? <span aria-hidden="true">⚠</span> : null}
+                        {timeLeftLabel}
+                    </span>
+                    {hasUpcomingScheduleGap && gapTooltipLabel ? (
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <span
+                                        className="inline-flex h-6 w-6 cursor-help items-center justify-center rounded-full border border-yellow-300 bg-yellow-50 text-xs text-yellow-800 dark:border-yellow-700 dark:bg-yellow-950 dark:text-yellow-200"
+                                        aria-label={gapTooltipLabel}
+                                    >
+                                        ⚠
+                                    </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{gapTooltipLabel}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    ) : null}
+                </div>
             );
-        },
-    },
+        },    },
 ];

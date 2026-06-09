@@ -39,7 +39,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
     const expiringRows = useMemo(
         () =>
             labeledRows
-                .filter((row) => row.status === "expiring")
+                .filter((row) => row.status === "expiring" || row.status === "gap")
                 .sort((a, b) => (a.daysRemaining ?? 0) - (b.daysRemaining ?? 0))
                 .slice(0, SECTION_ROW_LIMIT),
         [labeledRows]

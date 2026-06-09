@@ -10,6 +10,9 @@ export type GuardAvailabilityRow = {
     daysRemaining: number | null;
     status: EmployeeAvailabilityItem["status"];
     isFreeGuard: boolean;
+    isGapAlert: boolean;
+    hasUpcomingScheduleGap: boolean;
+    daysTillNextSchedule: number | null;
 };
 
 export const mapEmployeeAvailabilityToRow = (
@@ -24,6 +27,9 @@ export const mapEmployeeAvailabilityToRow = (
     daysRemaining: item.status === "free" ? null : item.daysLeft,
     status: item.status,
     isFreeGuard: item.status === "free",
+    isGapAlert: item.status === "gap",
+    hasUpcomingScheduleGap: Boolean(item.hasUpcomingScheduleGap),
+    daysTillNextSchedule: item.daysTillNextSchedule ?? null,
 });
 
 export const mapEmployeeAvailabilityList = (
