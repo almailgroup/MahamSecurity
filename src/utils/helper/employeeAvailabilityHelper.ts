@@ -35,10 +35,10 @@ const getTodayInTimezone = (timezone: string): Moment =>
   moment().tz(timezone).startOf("day");
 
 const getScheduleFrom = (schedule: ScheduleRecord, timezone: string): Moment =>
-  moment.tz(schedule.fromDate, timezone).startOf("day");
+  moment.utc(schedule.fromDate).tz(timezone).startOf("day");
 
 const getScheduleTo = (schedule: ScheduleRecord, timezone: string): Moment =>
-  moment.tz(schedule.toDate, timezone).startOf("day");
+  moment.utc(schedule.toDate).tz(timezone).startOf("day");
 
 const isScheduleCurrentlyActive = (
   schedule: ScheduleRecord,
@@ -60,32 +60,28 @@ const getActiveScheduleInfos = (
   guardSchedules: ScheduleRecord[],
   today: Moment,
   timezone: string
-): ActiveScheduleInfo[] =>
-  guardSchedules
-    .map((schedule) => {
-      if (!isScheduleCurrentlyActive(schedule, today, timezone)) {
-        return null;
-      }
+): ActiveScheduleInfo[] => {
+  const activeScheduleInfos: ActiveScheduleInfo[] = [];
 
-      return {
-        schedule,
-        daysLeft: getActiveDaysLeft(schedule, today, timezone),
-      };
-    })
-    .filter((info): info is ActiveScheduleInfo => info !== null);
-
-const guardHasActiveScheduleBeyondSevenDays = (
-  guardSchedules: ScheduleRecord[],
-  today: Moment,
-  timezone: string
-): boolean =>
-  guardSchedules.some((schedule) => {
+  for (const schedule of guardSchedules) {
     if (!isScheduleCurrentlyActive(schedule, today, timezone)) {
-      return false;
+      continue;
     }
 
-    return getActiveDaysLeft(schedule, today, timezone) > 7;
-  });
+    const daysLeft = getActiveDaysLeft(schedule, today, timezone);
+
+    if (daysLeft > 7) {
+      continue;
+    }
+
+    activeScheduleInfos.push({
+      schedule,
+      daysLeft,
+    });
+  }
+
+  return activeScheduleInfos;
+};
 
 export const buildEmployeeAvailabilityRows = (
   guards: GuardRecord[],
@@ -109,7 +105,22 @@ export const buildEmployeeAvailabilityRows = (
     const guardId = guard._id.toString();
     const guardSchedules = schedulesByGuard.get(guardId) ?? [];
 
-    if (guardHasActiveScheduleBeyondSevenDays(guardSchedules, today, timezone)) {
+    let hasActiveScheduleBeyondSevenDays = false;
+
+    for (const schedule of guardSchedules) {
+      if (!isScheduleCurrentlyActive(schedule, today, timezone)) {
+        continue;
+      }
+
+      const daysLeft = getActiveDaysLeft(schedule, today, timezone);
+
+      if (daysLeft > 7) {
+        hasActiveScheduleBeyondSevenDays = true;
+        break;
+      }
+    }
+
+    if (hasActiveScheduleBeyondSevenDays) {
       continue;
     }
 
@@ -122,7 +133,12 @@ export const buildEmployeeAvailabilityRows = (
       )[0];
 
     if (endingSoonInfo) {
-      const daysLeft = Math.max(1, Math.min(7, endingSoonInfo.daysLeft));
+      const daysLeft = endingSoonInfo.daysLeft;
+
+      if (daysLeft > 7) {
+        continue;
+      }
+
       const siteId = endingSoonInfo.schedule.siteId.toString();
 
       results.push({
@@ -132,13 +148,17 @@ export const buildEmployeeAvailabilityRows = (
         siteId,
         scheduleFrom: endingSoonInfo.schedule.fromDate,
         scheduleTo: endingSoonInfo.schedule.toDate,
-        daysLeft,
+        daysLeft: Math.max(1, daysLeft),
         status: "expiring",
       });
       continue;
     }
 
-    if (activeScheduleInfos.length > 0) {
+    const hasAnyActiveSchedule = guardSchedules.some((schedule) =>
+      isScheduleCurrentlyActive(schedule, today, timezone)
+    );
+
+    if (hasAnyActiveSchedule) {
       continue;
     }
 
