@@ -1282,41 +1282,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </Select>
                                         </div>
 
-                                        {/* {showSiteSelect && (
-                                            <div data-guard-field="siteId">
-                                                <label htmlFor="siteId" className="block text-sm font-medium mb-1.5">
-                                                    {t("guard_module.select_site")}
-                                                </label>
-                                                <GuardSiteSearchSelect
-                                                    sites={siteOptions
-                                                        .filter((site) => site.isActive !== 0)
-                                                        .map((site) => ({ _id: site._id, name: site.name }))}
-                                                    value={values.siteId || ""}
-                                                    onChange={(value) => {
-                                                        setFieldValue("siteId", value);
-                                                        markGuardFieldTouched(setFieldTouched, "siteId");
-                                                    }}
-                                                    placeholder={t("general_module.no_data_found")}
-                                                    searchPlaceholder={t("guard_module.search_site_here")}
-                                                    noResultsText={t("general_module.no_data_found")}
-                                                    isLoading={isSiteLoading}
-                                                    extraOption={
-                                                        guardData?.siteDetails
-                                                            ? {
-                                                                  _id: guardData.siteDetails._id,
-                                                                  name: guardData.siteDetails.name,
-                                                              }
-                                                            : null
-                                                    }
-                                                />
-                                                <ErrorMessage
-                                                    name="siteId"
-                                                    component="span"
-                                                    className="text-red-600 text-sm"
-                                                />
-                                            </div>
-                                        )} */}
-
                                         <GuardJoinWeekoffRow
                                             t={t}
                                             weekoffDateKeys={values.weekoffDateKeys}
@@ -1339,15 +1304,50 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 today={todayInCompanyTz}
                                                 disabled
                                             />
-                                            <GuardNationalityField
-                                                t={t}
-                                                value={values.nationality || ""}
-                                                onChange={(value) => {
-                                                    setFieldValue("nationality", value);
-                                                    markGuardFieldTouched(setFieldTouched, "nationality");
-                                                }}
-                                            />
+                                            {showSiteSelect && (
+                                                <div data-guard-field="siteId">
+                                                    <label htmlFor="siteId" className="block text-sm font-medium mb-1.5">
+                                                        {t("guard_module.select_site")}
+                                                    </label>
+                                                    <GuardSiteSearchSelect
+                                                        sites={siteOptions
+                                                            .filter((site) => site.isActive !== 0)
+                                                            .map((site) => ({ _id: site._id, name: site.name }))}
+                                                        value={values.siteId || ""}
+                                                        onChange={(value) => {
+                                                            setFieldValue("siteId", value);
+                                                            markGuardFieldTouched(setFieldTouched, "siteId");
+                                                        }}
+                                                        placeholder={t("general_module.no_data_found")}
+                                                        searchPlaceholder={t("guard_module.search_site_here")}
+                                                        noResultsText={t("general_module.no_data_found")}
+                                                        isLoading={isSiteLoading}
+                                                        extraOption={
+                                                            guardData?.siteDetails
+                                                                ? {
+                                                                      _id: guardData.siteDetails._id,
+                                                                      name: guardData.siteDetails.name,
+                                                                  }
+                                                                : null
+                                                        }
+                                                    />
+                                                    <ErrorMessage
+                                                        name="siteId"
+                                                        component="span"
+                                                        className="text-red-600 text-sm"
+                                                    />
+                                                </div>
+                                            )}
                                         </div>
+
+                                        <GuardNationalityField
+                                            t={t}
+                                            value={values.nationality || ""}
+                                            onChange={(value) => {
+                                                setFieldValue("nationality", value);
+                                                markGuardFieldTouched(setFieldTouched, "nationality");
+                                            }}
+                                        />
 
                                         <GuardExtendedFormFields
                                             t={t}
