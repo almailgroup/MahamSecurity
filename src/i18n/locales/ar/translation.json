@@ -1361,7 +1361,7 @@
     "clear_filters": "مسح",
     "guard_availability_empty": "لا يوجد موظفون يطابقون معايير التوفر.",
     "guard_availability_error": "تعذر تحميل توفر الموظفين.",
-    "expiring_soon_section": "ينتهي قريبًا (1–7 أيام)",
+    "expiring_soon_section": "سيصبح الحارس متاحًا خلال",
     "free_guards_section": "حراس متاحون"
   },
   "common": {

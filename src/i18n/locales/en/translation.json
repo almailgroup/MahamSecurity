@@ -1366,7 +1366,7 @@
     "clear_filters": "Clear",
     "guard_availability_empty": "No employees match the availability criteria.",
     "guard_availability_error": "Unable to load employee availability.",
-    "expiring_soon_section": "Expiring Soon (1–7 days)",
+    "expiring_soon_section": "Guard Will Be Free In",
     "free_guards_section": "Free Guards"
   },
   "common": {

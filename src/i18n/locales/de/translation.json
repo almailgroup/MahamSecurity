@@ -1299,7 +1299,7 @@
     "clear_filters": "Zurücksetzen",
     "guard_availability_empty": "Keine Mitarbeiter entsprechen den Verfügbarkeitskriterien.",
     "guard_availability_error": "Mitarbeiterverfügbarkeit konnte nicht geladen werden.",
-    "expiring_soon_section": "Läuft bald ab (1–7 Tage)",
+    "expiring_soon_section": "Wache wird frei in",
     "free_guards_section": "Freie Mitarbeiter"
   },
   "common": {

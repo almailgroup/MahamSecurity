@@ -1360,7 +1360,7 @@
     "clear_filters": "صاف کریں",
     "guard_availability_empty": "کوئی ملازم دستیابی کے معیار سے مطابقت نہیں رکھتا۔",
     "guard_availability_error": "ملازم کی دستیابی لوڈ نہیں ہو سکی۔",
-    "expiring_soon_section": "جلد ختم ہونے والے (1–7 دن)",
+    "expiring_soon_section": "گارڈ کب فری ہوگا",
     "free_guards_section": "دستیاب ملازم"
   },
   "common": {
