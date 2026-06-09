@@ -11,8 +11,8 @@ export type GuardAvailabilityRow = {
     guardId: string;
     guardName: string;
     siteName: string;
-    shiftStart: string;
-    shiftEnd: string;
+    scheduleFrom: string | Date | null;
+    scheduleTo: string | Date | null;
     timeLeftLabel: string;
     timeLeftSort: number;
     isFreeGuard: boolean;
@@ -112,8 +112,8 @@ export const buildGuardAvailabilityRows = (
                 guardId: guard._id,
                 guardName: guard.name,
                 siteName: endingSoonSchedule.site?.name ?? "—",
-                shiftStart: endingSoonSchedule.shift?.startTime ?? "—",
-                shiftEnd: endingSoonSchedule.shift?.endTime ?? "—",
+                scheduleFrom: endingSoonSchedule.fromDate ?? null,
+                scheduleTo: endingSoonSchedule.toDate ?? null,
                 timeLeftLabel: t
                     ? formatDaysRemainingLabel(daysRemaining, t)
                     : `${daysRemaining} days`,
@@ -135,8 +135,8 @@ export const buildGuardAvailabilityRows = (
                 guardId: guard._id,
                 guardName: guard.name,
                 siteName: "—",
-                shiftStart: "—",
-                shiftEnd: "—",
+                scheduleFrom: null,
+                scheduleTo: null,
                 timeLeftLabel: t ? t("dashboard.free_guard") : "Free Guard",
                 timeLeftSort: FREE_GUARD_SORT,
                 isFreeGuard: true,

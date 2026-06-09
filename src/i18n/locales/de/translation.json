@@ -1287,6 +1287,8 @@
     "time_left": "Verbleibende Zeit",
     "shift_start": "Schichtbeginn",
     "shift_end": "Schichtende",
+    "schedule_from": "Einsatz von",
+    "schedule_to": "Einsatz bis",
     "free_guard": "Freier Mitarbeiter",
     "days_remaining_one": "1 Tag",
     "days_remaining_other": "{{count}} Tage",

@@ -1349,6 +1349,8 @@
     "time_left": "الوقت المتبقي",
     "shift_start": "بداية الوردية",
     "shift_end": "نهاية الوردية",
+    "schedule_from": "بداية الجدولة",
+    "schedule_to": "نهاية الجدولة",
     "free_guard": "موظف متاح",
     "days_remaining_one": "يوم واحد",
     "days_remaining_other": "{{count}} أيام",

@@ -1348,6 +1348,8 @@
     "time_left": "باقی وقت",
     "shift_start": "شفٹ شروع",
     "shift_end": "شفٹ ختم",
+    "schedule_from": "شیڈول شروع",
+    "schedule_to": "شیڈول ختم",
     "free_guard": "آزاد ملازم",
     "days_remaining_one": "1 دن",
     "days_remaining_other": "{{count}} دن",
