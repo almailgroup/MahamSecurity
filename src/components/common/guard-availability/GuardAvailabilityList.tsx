@@ -8,7 +8,6 @@ import GuardAvailabilityFilters from "@/components/common/guard-availability/Gua
 import { useGuardAvailabilityQuery } from "@/hooks/useGuardAvailabilityQuery";
 import {
     buildGuardAvailabilityColumns,
-    filterGuardAvailabilityRows,
     labelGuardAvailabilityRows,
     type LabeledGuardAvailabilityRow,
 } from "@/lib/guardAvailabilityPresentation";
@@ -27,21 +26,15 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
 
-    const { rawRows, isFetching, isError } = useGuardAvailabilityQuery(companyTimezone);
+    const { rawRows, total, isFetching, isError } = useGuardAvailabilityQuery({
+        search: searchName,
+        daysLeft: daysFilter,
+        page: currentPage,
+        limit,
+    });
 
     const labeledRows = useMemo(() => labelGuardAvailabilityRows(rawRows, t), [rawRows, t]);
 
-    const filteredRows = useMemo(
-        () => filterGuardAvailabilityRows(labeledRows, searchName, daysFilter),
-        [labeledRows, searchName, daysFilter]
-    );
-
-    const paginatedRows = useMemo(() => {
-        const start = (currentPage - 1) * limit;
-        return filteredRows.slice(start, start + limit);
-    }, [filteredRows, currentPage, limit]);
-
-    const total = filteredRows.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
 
     const handlePageChange = (page: number) => {
@@ -83,7 +76,7 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
     return (
         <DataTable
             columns={columns}
-            data={paginatedRows}
+            data={labeledRows}
             totalCount={total}
             currentPage={currentPage}
             limit={limit}

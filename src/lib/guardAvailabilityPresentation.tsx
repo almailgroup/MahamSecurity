@@ -34,30 +34,6 @@ export const labelGuardAvailabilityRows = (
                 }),
     }));
 
-export const filterGuardAvailabilityRows = (
-    rows: LabeledGuardAvailabilityRow[],
-    searchName: string,
-    daysFilter: string
-) => {
-    let filtered = rows;
-
-    if (searchName.trim()) {
-        const query = searchName.trim().toLowerCase();
-        filtered = filtered.filter((row) => row.guardName.toLowerCase().includes(query));
-    }
-
-    if (daysFilter) {
-        if (daysFilter === "free") {
-            filtered = filtered.filter((row) => row.isFreeGuard);
-        } else {
-            const days = Number(daysFilter);
-            filtered = filtered.filter((row) => !row.isFreeGuard && row.daysRemaining === days);
-        }
-    }
-
-    return filtered;
-};
-
 export const buildGuardAvailabilityColumns = ({
     t,
     lng,

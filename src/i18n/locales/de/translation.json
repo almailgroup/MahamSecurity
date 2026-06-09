@@ -1298,7 +1298,9 @@
     "filter_days_placeholder": "Nach Tagen filtern",
     "clear_filters": "Zurücksetzen",
     "guard_availability_empty": "Keine Mitarbeiter entsprechen den Verfügbarkeitskriterien.",
-    "guard_availability_error": "Mitarbeiterverfügbarkeit konnte nicht geladen werden."
+    "guard_availability_error": "Mitarbeiterverfügbarkeit konnte nicht geladen werden.",
+    "expiring_soon_section": "Läuft bald ab (1–7 Tage)",
+    "free_guards_section": "Freie Mitarbeiter"
   },
   "common": {
     "failedToUpdate": "Status-Update fehlgeschlagen",

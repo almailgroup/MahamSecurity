@@ -1,32 +1,25 @@
 "use server";
 
-import { getGuardList } from "@/actions/authAction";
-import { schedulingListApi } from "@/actions/schedulingAction";
+import { employeeAvailabilityApi } from "@/actions/employeeAvailabilityAction";
 import {
-    buildGuardAvailabilityRows,
+    mapEmployeeAvailabilityList,
     type GuardAvailabilityRow,
 } from "@/lib/dashboardGuardAvailability";
 
-export async function fetchDashboardGuardAvailability(
-    attendanceTimezone?: string | null
-): Promise<{ status: number; data?: GuardAvailabilityRow[]; error?: unknown }> {
+export async function fetchDashboardGuardAvailability(): Promise<{
+    status: number;
+    data?: GuardAvailabilityRow[];
+    error?: unknown;
+}> {
     try {
-        const [guardsResponse, schedulesResponse] = await Promise.all([
-            getGuardList({ isActive: "1", page: 1, limit: 1000 }),
-            schedulingListApi({ page: 1, limit: 2000, isCancel: "1" }),
-        ]);
+        const response = await employeeAvailabilityApi();
 
-        if (guardsResponse?.status === 2) {
-            return { status: 2, error: guardsResponse.error };
-        }
-        if (schedulesResponse?.status === 2) {
-            return { status: 2, error: schedulesResponse.error };
+        if (response?.status === 2) {
+            return { status: 2, error: response.error };
         }
 
-        const guards = Array.isArray(guardsResponse?.data) ? guardsResponse.data : [];
-        const schedules = Array.isArray(schedulesResponse?.data) ? schedulesResponse.data : [];
-
-        const data = buildGuardAvailabilityRows(guards, schedules, attendanceTimezone);
+        const items = Array.isArray(response?.data) ? response.data : [];
+        const data = mapEmployeeAvailabilityList(items);
 
         return { status: 1, data };
     } catch (error) {

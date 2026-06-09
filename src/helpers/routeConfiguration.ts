@@ -151,6 +151,11 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
+      routeName: "/scheduling/employee-availability",
+      permissionName: [{ company: ["scheduling_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
       routeName: "/leave-policy",
       permissionName: [{ company: ["leave_policy_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],

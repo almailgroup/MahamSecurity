@@ -1365,7 +1365,9 @@
     "filter_days_placeholder": "Filter by days",
     "clear_filters": "Clear",
     "guard_availability_empty": "No employees match the availability criteria.",
-    "guard_availability_error": "Unable to load employee availability."
+    "guard_availability_error": "Unable to load employee availability.",
+    "expiring_soon_section": "Expiring Soon (1–7 days)",
+    "free_guards_section": "Free Guards"
   },
   "common": {
     "failedToUpdate": "Failed to update status",
