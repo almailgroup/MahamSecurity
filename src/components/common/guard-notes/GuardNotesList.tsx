@@ -121,7 +121,7 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
     },
     {
       accessorKey: "userId.name",
-      header: t("notes.guard_name") || "Guard Name",
+      header: t("notes.employee_name") || "Employee Name",
       cell: ({ row }) => {
         const guard = row.original.userId;
         return <span>{guard?.name ?? "-"}</span>;
@@ -194,14 +194,14 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
             }}
           >
             <SelectTrigger className="input-class text-muted w-[250px] min-w-[250px] h-10">
-              <SelectValue placeholder={t("notes.select_guard") || "Select Guard"} />
+              <SelectValue placeholder={t("notes.select_employee") || "Select Employee"} />
             </SelectTrigger>
             <SelectContent
               showSearch={true}
-              searchPlaceholder={t("notes.select_guard") || "Select Guard"}
+              searchPlaceholder={t("notes.select_employee") || "Select Employee"}
             >
               <SelectGroup>
-                <SelectItem value=" ">{t("notes.select_guard") || "Select Guard"}</SelectItem>
+                <SelectItem value=" ">{t("notes.select_employee") || "Select Employee"}</SelectItem>
                 {guardOptions.map((guard) => (
                   <SelectItem key={guard._id} value={guard._id}>
                     {guard.name}
@@ -219,14 +219,14 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
           <DialogContent className="max-w-2xl bg-white dark:bg-[#050505] rounded-2xl shadow-xl border border-border">
             <DialogHeader className="px-6 py-4 border-b border-border">
               <DialogTitle className="text-xl font-semibold text-gray-900 dark:text-white">
-                {t("notes.guard_notes") || "Guard Notes"}
+                {t("notes.employee_notes") || "Employee Notes"}
               </DialogTitle>
             </DialogHeader>
             <div className="p-6 space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-                    {t("notes.guard_name") || "Guard Name"}
+                    {t("notes.employee_name") || "Employee Name"}
                   </span>
                   <p className="text-sm font-medium text-foreground">{selectedNote.userId?.name ?? "-"}</p>
                 </div>

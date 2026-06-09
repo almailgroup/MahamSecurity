@@ -11,7 +11,7 @@ export default function GuardNotesPage() {
   const { t } = useTranslation(lng);
 
   return (
-    <ContentLayout title={t("notes.guard_notes") || "Guard Notes"}>
+    <ContentLayout title={t("notes.employee_notes") || "Employee Notes"}>
       <GuardNotesList t={t} webUser={webUser} lng={lng} />
     </ContentLayout>
   );

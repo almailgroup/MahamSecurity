@@ -1767,11 +1767,11 @@
     "date_format_tooltip": "Das Datum muss im Format: Tag.Monat.Jahr sein (z.B. 03.10.2025)"
   },
   "notes": {
-    "guard_notes": "Mitarbeiternotizen",
-    "select_guard": "Mitarbeiter auswählen",
+    "employee_notes": "Mitarbeiternotizen",
+    "select_employee": "Mitarbeiter auswählen",
     "search_notes": "Notizen suchen...",
     "date_created": "Erstellungsdatum",
-    "guard_name": "Mitarbeitername",
+    "employee_name": "Mitarbeitername",
     "title": "Titel",
     "description": "Beschreibung",
     "notes_list": "Notizenliste"

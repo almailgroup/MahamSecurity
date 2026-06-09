@@ -1762,11 +1762,11 @@
     "site": "Site"
   },
   "notes": {
-    "guard_notes": "Guard Notes",
-    "select_guard": "Select Guard",
+    "employee_notes": "Employee Notes",
+    "select_employee": "Select Employee",
     "search_notes": "Search notes...",
     "date_created": "Date Created",
-    "guard_name": "Guard Name",
+    "employee_name": "Employee Name",
     "title": "Title",
     "description": "Description",
     "notes_list": "Notes List"

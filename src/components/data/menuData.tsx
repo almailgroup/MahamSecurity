@@ -494,7 +494,7 @@ export function useMenuList(pathname: string): Group[] {
           menus: [
             {
               href: `${webUser}/guard-notes`,
-              label: t("notes.guard_notes") || "Guard Notes",
+              label: t("notes.employee_notes") || "Employee Notes",
               active: pathname.includes("guard-notes"),
               icon: <NotebookTabs className="size-5" />,
               submenus: [],

@@ -1762,11 +1762,11 @@
     "site": "سائٹ"
   },
   "notes": {
-    "guard_notes": "ملازم کے نوٹس",
-    "select_guard": "ملازم منتخب کریں",
+    "employee_notes": "ملازم کے نوٹس",
+    "select_employee": "ملازم منتخب کریں",
     "search_notes": "نوٹس تلاش کریں...",
     "date_created": "تخلیق کی تاریخ",
-    "guard_name": "ملازم کا نام",
+    "employee_name": "ملازم کا نام",
     "title": "عنوان",
     "description": "تفصیل",
     "notes_list": "نوٹس کی فہرست"
