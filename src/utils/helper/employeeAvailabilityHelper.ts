@@ -26,11 +26,37 @@ interface ScheduleRecord {
   toDate: Date;
 }
 
+interface ActiveScheduleInfo {
+  schedule: ScheduleRecord;
+  daysLeft: number;
+}
+
 const formatYmd = (date: Date, timezone: string): string =>
-  moment(date).tz(timezone).format("YYYY-MM-DD");
+  moment.utc(date).tz(timezone).format("YYYY-MM-DD");
 
 const diffCalendarDays = (fromYmd: string, toYmd: string): number =>
   moment(toYmd, "YYYY-MM-DD").diff(moment(fromYmd, "YYYY-MM-DD"), "days");
+
+const getActiveScheduleInfos = (
+  guardSchedules: ScheduleRecord[],
+  today: string,
+  timezone: string
+): ActiveScheduleInfo[] =>
+  guardSchedules
+    .map((schedule) => {
+      const fromDate = formatYmd(schedule.fromDate, timezone);
+      const toDate = formatYmd(schedule.toDate, timezone);
+
+      if (fromDate <= today && toDate >= today) {
+        return {
+          schedule,
+          daysLeft: diffCalendarDays(today, toDate),
+        };
+      }
+
+      return null;
+    })
+    .filter((info): info is ActiveScheduleInfo => info !== null);
 
 export const buildEmployeeAvailabilityRows = (
   guards: GuardRecord[],
@@ -39,7 +65,6 @@ export const buildEmployeeAvailabilityRows = (
   timezone: string
 ): EmployeeAvailabilityRow[] => {
   const today = moment().tz(timezone).format("YYYY-MM-DD");
-  const todayPlus7 = moment(today, "YYYY-MM-DD").add(7, "days").format("YYYY-MM-DD");
 
   const schedulesByGuard = new Map<string, ScheduleRecord[]>();
   for (const schedule of schedules) {
@@ -54,43 +79,38 @@ export const buildEmployeeAvailabilityRows = (
   for (const guard of guards) {
     const guardId = guard._id.toString();
     const guardSchedules = schedulesByGuard.get(guardId) ?? [];
+    const activeScheduleInfos = getActiveScheduleInfos(guardSchedules, today, timezone);
 
-    const hasLongActiveSchedule = guardSchedules.some((schedule) => {
-      const fromDate = formatYmd(schedule.fromDate, timezone);
-      const toDate = formatYmd(schedule.toDate, timezone);
-      return fromDate <= today && toDate >= today && toDate > todayPlus7;
-    });
-
-    if (hasLongActiveSchedule) {
+    if (activeScheduleInfos.some((info) => info.daysLeft > 7)) {
       continue;
     }
 
-    const endingSoonSchedule = guardSchedules
-      .filter((schedule) => {
-        const fromDate = formatYmd(schedule.fromDate, timezone);
-        const toDate = formatYmd(schedule.toDate, timezone);
-        return fromDate <= today && toDate >= today && toDate <= todayPlus7;
-      })
+    const endingSoonInfo = activeScheduleInfos
+      .filter((info) => info.daysLeft >= 0 && info.daysLeft <= 7)
       .sort((a, b) =>
-        formatYmd(a.toDate, timezone).localeCompare(formatYmd(b.toDate, timezone))
+        formatYmd(a.schedule.toDate, timezone).localeCompare(
+          formatYmd(b.schedule.toDate, timezone)
+        )
       )[0];
 
-    if (endingSoonSchedule) {
-      const toDate = formatYmd(endingSoonSchedule.toDate, timezone);
-      const rawDaysLeft = diffCalendarDays(today, toDate);
-      const daysLeft = Math.max(1, Math.min(7, rawDaysLeft));
-      const siteId = endingSoonSchedule.siteId.toString();
+    if (endingSoonInfo) {
+      const daysLeft = Math.max(1, Math.min(7, endingSoonInfo.daysLeft));
+      const siteId = endingSoonInfo.schedule.siteId.toString();
 
       results.push({
         guardId,
         guardName: guard.name,
         siteName: siteMap.get(siteId) ?? "",
         siteId,
-        scheduleFrom: endingSoonSchedule.fromDate,
-        scheduleTo: endingSoonSchedule.toDate,
+        scheduleFrom: endingSoonInfo.schedule.fromDate,
+        scheduleTo: endingSoonInfo.schedule.toDate,
         daysLeft,
         status: "expiring",
       });
+      continue;
+    }
+
+    if (activeScheduleInfos.length > 0) {
       continue;
     }
 
@@ -118,28 +138,27 @@ export const buildEmployeeAvailabilityRows = (
       continue;
     }
 
-    const hasCurrentSchedule = guardSchedules.some((schedule) => {
-      const fromDate = formatYmd(schedule.fromDate, timezone);
-      const toDate = formatYmd(schedule.toDate, timezone);
-      return fromDate <= today && toDate >= today;
+    results.push({
+      guardId,
+      guardName: guard.name,
+      siteName: "",
+      siteId: "",
+      scheduleFrom: null,
+      scheduleTo: null,
+      daysLeft: 0,
+      status: "free",
     });
-
-    if (!hasCurrentSchedule) {
-      results.push({
-        guardId,
-        guardName: guard.name,
-        siteName: "",
-        siteId: "",
-        scheduleFrom: null,
-        scheduleTo: null,
-        daysLeft: 0,
-        status: "free",
-      });
-    }
   }
 
-  return sortEmployeeAvailabilityRows(results);
+  return excludeInvalidExpiringRows(sortEmployeeAvailabilityRows(results));
 };
+
+export const excludeInvalidExpiringRows = (
+  rows: EmployeeAvailabilityRow[]
+): EmployeeAvailabilityRow[] =>
+  rows.filter(
+    (row) => !(row.status === "expiring" && row.daysLeft !== null && row.daysLeft > 7)
+  );
 
 export const sortEmployeeAvailabilityRows = (
   rows: EmployeeAvailabilityRow[]
@@ -173,7 +192,7 @@ export const filterEmployeeAvailabilityRows = (
   search?: string,
   daysLeftFilter?: string
 ): EmployeeAvailabilityRow[] => {
-  let filtered = rows;
+  let filtered = excludeInvalidExpiringRows(rows);
 
   if (search?.trim()) {
     const query = search.trim().toLowerCase();
