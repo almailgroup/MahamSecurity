@@ -1350,6 +1350,8 @@
     "time_left": "शेष समय",
     "shift_start": "शिफ्ट प्रारंभ",
     "shift_end": "शिफ्ट समाप्ति",
+    "schedule_from": "शेड्यूल प्रारंभ",
+    "schedule_to": "शेड्यूल समाप्ति",
     "free_guard": "मुक्त कर्मचारी",
     "days_remaining_one": "1 दिन",
     "days_remaining_other": "{{count}} दिन",

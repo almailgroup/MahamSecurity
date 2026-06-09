@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import moment from "moment";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/common/tables/DataTable";
 import Loading from "@/components/common/loader";
@@ -21,6 +20,7 @@ import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { cn } from "@/lib/utils";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 type GuardAvailabilityTableProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
@@ -28,15 +28,15 @@ type GuardAvailabilityTableProps = {
     tableClass?: string;
 };
 
-const formatShiftTime = (time: string) => {
-    if (!time || time === "—") return "—";
-    const parsed = moment(time, ["HH:mm", "hh:mm A"], true);
-    return parsed.isValid() ? parsed.format("hh:mm A") : time;
-};
-
 const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTableProps) => {
     const { adminData } = useAuthStore();
     const companyTimezone = adminData?.attendanceTimezone;
+
+    const formatScheduleDate = (value: string | Date | null | undefined) => {
+        if (!value) return "—";
+        const formatted = formatDateInTimezone(value, companyTimezone);
+        return formatted === "-" ? "—" : formatted;
+    };
     const [searchName, setSearchName] = useState("");
     const [daysFilter, setDaysFilter] = useState("");
 
@@ -113,14 +113,14 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
             header: t("site.site_name"),
         },
         {
-            accessorKey: "shiftStart",
-            header: t("dashboard.shift_start"),
-            cell: ({ row }) => <div>{formatShiftTime(row.original.shiftStart)}</div>,
+            accessorKey: "scheduleFrom",
+            header: t("dashboard.schedule_from"),
+            cell: ({ row }) => <div>{formatScheduleDate(row.original.scheduleFrom)}</div>,
         },
         {
-            accessorKey: "shiftEnd",
-            header: t("dashboard.shift_end"),
-            cell: ({ row }) => <div>{formatShiftTime(row.original.shiftEnd)}</div>,
+            accessorKey: "scheduleTo",
+            header: t("dashboard.schedule_to"),
+            cell: ({ row }) => <div>{formatScheduleDate(row.original.scheduleTo)}</div>,
         },
         {
             accessorKey: "timeLeftLabel",

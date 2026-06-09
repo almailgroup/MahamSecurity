@@ -1354,6 +1354,8 @@
     "time_left": "Time Left",
     "shift_start": "Shift Start",
     "shift_end": "Shift End",
+    "schedule_from": "Schedule From",
+    "schedule_to": "Schedule To",
     "free_guard": "Free Guard",
     "days_remaining_one": "1 day",
     "days_remaining_other": "{{count}} days",
