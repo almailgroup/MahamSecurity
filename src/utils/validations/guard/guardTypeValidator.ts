@@ -207,6 +207,15 @@ const yearWiseWeekoffDatesValidator = (req: Request) =>
       .default([]),
   });
 
+const weekOffDaysValidator = (req: Request) =>
+  z
+    .array(z.number().int().min(0).max(6))
+    .max(7)
+    .optional()
+    .refine((arr) => !arr || arr.length === new Set(arr).size, {
+      message: req.t("validation.weekoff_days_unique"),
+    });
+
 // Validator for creating or updating Guard
 const guardValidator = (req: Request) =>
   z.object({
@@ -395,6 +404,8 @@ const guardValidator = (req: Request) =>
     notes: notesValidator(req),
 
     weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
+
+    weekOffDays: weekOffDaysValidator(req),
 
     profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required").optional().nullable(),
 
@@ -654,6 +665,8 @@ const guardupdateValidator = (req: Request) =>
       notes: notesValidator(req),
 
       weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
+
+      weekOffDays: weekOffDaysValidator(req),
 
       profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required").optional().nullable(),
 

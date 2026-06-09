@@ -41,6 +41,7 @@ import { PayrollSetting } from "../../models/payrollSettingModel";
 import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
 import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper";
+import { normalizeWeekOffDays } from "../../utils/helper/weekOffDaysHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 
@@ -112,6 +113,7 @@ async function createGuard(req: Request, res: Response) {
       experience,
       siteId,
       selfieReminderInterval,
+      weekOffDays,
       // Present address location IDs
       presentAddressCountryId,
       presentAddressStateId,
@@ -218,6 +220,7 @@ async function createGuard(req: Request, res: Response) {
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
       siteId: siteId || null,
       selfieReminderInterval: selfieReminderInterval !== undefined && selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : undefined,
+      weekOffDays: normalizeWeekOffDays(weekOffDays),
     };
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
@@ -804,6 +807,7 @@ async function getGuardById(req: Request, res: Response) {
             experience: "$guard.experience",
             siteId: "$guard.siteId",
             selfieReminderInterval: "$guard.selfieReminderInterval",
+            weekOffDays: "$guard.weekOffDays",
           },
           guardType: {
             _id: "$guardType._id",
@@ -902,6 +906,7 @@ async function updateGuard(req: Request, res: Response) {
       experience,
       siteId,
       selfieReminderInterval,
+      weekOffDays,
       // Present address location IDs
       presentAddressCountryId,
       presentAddressStateId,
@@ -1064,6 +1069,10 @@ async function updateGuard(req: Request, res: Response) {
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
     if (joinDate !== undefined && joinDate !== null && joinDate !== "") {
       guardUpdateData.joinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
+    }
+
+    if (weekOffDays !== undefined) {
+      guardUpdateData.weekOffDays = normalizeWeekOffDays(weekOffDays);
     }
 
     // Update guard and user

@@ -36,6 +36,8 @@ export interface guardModelDoc {
     /** Optional default/home site assignment at time of guard creation */
     siteId?: mongoose.ObjectId;
     selfieReminderInterval?: number;
+    /** Recurring week-off days: 0=Sunday … 6=Saturday */
+    weekOffDays?: number[];
 }
 
 const guardModelSchema = new Schema<guardModelDoc>(
@@ -127,6 +129,21 @@ const guardModelSchema = new Schema<guardModelDoc>(
         selfieReminderInterval: {
             type: Number,
             default: null,
+        },
+        weekOffDays: {
+            type: [Number],
+            default: [],
+            validate: {
+                validator: function (arr: number[]) {
+                    return (
+                        arr.every((v) => Number.isInteger(v) && v >= 0 && v <= 6) &&
+                        arr.length === new Set(arr).size &&
+                        arr.length <= 7
+                    );
+                },
+                message:
+                    "weekOffDays must contain unique integers between 0 and 6 only",
+            },
         },
     },
     { timestamps: true }

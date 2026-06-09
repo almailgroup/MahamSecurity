@@ -14,14 +14,17 @@ export interface EmployeeAvailabilityRow {
   status: EmployeeAvailabilityStatus;
 }
 
+/** Accepts ObjectId instances and Mongoose `.lean()` id fields (both support toString()). */
+type ObjectIdLike = Types.ObjectId | { toString(): string };
+
 interface GuardRecord {
-  _id: Types.ObjectId;
+  _id: ObjectIdLike;
   name: string;
 }
 
 interface ScheduleRecord {
-  guardId: Types.ObjectId;
-  siteId: Types.ObjectId;
+  guardId: ObjectIdLike;
+  siteId: ObjectIdLike;
   fromDate: Date;
   toDate: Date;
 }
@@ -133,7 +136,10 @@ export const buildEmployeeAvailabilityRows = (
       )[0];
 
     if (endingSoonInfo) {
-      const daysLeft = endingSoonInfo.daysLeft;
+      const daysLeft = getActiveDaysLeft(endingSoonInfo.schedule, today, timezone);
+      console.log(
+        `[EmployeeAvailability] guard=${guard.name} status=expiring daysLeft=${daysLeft}`
+      );
 
       if (daysLeft > 7) {
         continue;
@@ -169,11 +175,26 @@ export const buildEmployeeAvailabilityRows = (
       )[0];
 
     if (upcomingSchedule) {
-      const siteId = upcomingSchedule.siteId.toString();
       const daysUntilStart = Math.max(
         1,
         getScheduleFrom(upcomingSchedule, timezone).diff(today, "days")
       );
+
+      if (daysUntilStart > 7) {
+        results.push({
+          guardId,
+          guardName: guard.name,
+          siteName: "",
+          siteId: "",
+          scheduleFrom: null,
+          scheduleTo: null,
+          daysLeft: 0,
+          status: "free",
+        });
+        continue;
+      }
+
+      const siteId = upcomingSchedule.siteId.toString();
 
       results.push({
         guardId,
@@ -205,8 +226,7 @@ export const buildEmployeeAvailabilityRows = (
   return sortedResults.filter(
     (g) =>
       g.status === "free" ||
-      g.status === "upcoming" ||
-      (g.daysLeft !== null && g.daysLeft <= 7)
+      (g.daysLeft !== null && g.daysLeft >= 1 && g.daysLeft <= 7)
   );
 };
 
@@ -220,24 +240,13 @@ export const excludeInvalidExpiringRows = (
 export const sortEmployeeAvailabilityRows = (
   rows: EmployeeAvailabilityRow[]
 ): EmployeeAvailabilityRow[] => {
-  const statusOrder: Record<EmployeeAvailabilityStatus, number> = {
-    expiring: 0,
-    upcoming: 1,
-    free: 2,
-  };
+  const getSortOrder = (row: EmployeeAvailabilityRow): number =>
+    row.status === "free" ? 0 : (row.daysLeft ?? 8);
 
   return [...rows].sort((a, b) => {
-    const statusDiff = statusOrder[a.status] - statusOrder[b.status];
-    if (statusDiff !== 0) {
-      return statusDiff;
-    }
-
-    if (a.status === "expiring") {
-      return (b.daysLeft ?? 0) - (a.daysLeft ?? 0);
-    }
-
-    if (a.status === "upcoming") {
-      return (a.daysLeft ?? 0) - (b.daysLeft ?? 0);
+    const orderDiff = getSortOrder(a) - getSortOrder(b);
+    if (orderDiff !== 0) {
+      return orderDiff;
     }
 
     return a.guardName.localeCompare(b.guardName);
