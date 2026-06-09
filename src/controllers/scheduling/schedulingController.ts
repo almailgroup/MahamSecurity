@@ -30,6 +30,11 @@ import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import { Leave } from "../../models/leaveModel";
 import { determineAttendanceStatus } from "../../cronjobs/dailyAttendanceCronService";
 import { isGuardUserWeekoffOnDate } from "../../utils/helper/weekoffPlanHelper";
+import { User } from "../../models/userModel";
+import {
+  buildEmployeeAvailabilityRows,
+  filterEmployeeAvailabilityRows,
+} from "../../utils/helper/employeeAvailabilityHelper";
 
 const toUtcStartOfLocalDay = (dateValue: string | Date, timezone: string) =>
   moment.tz(dateValue, timezone).startOf("day").utc().toDate();
@@ -1198,6 +1203,70 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
 //   return false;
 // }
 
+// Get Employee Availability
+async function getEmployeeAvailability(req: Request, res: Response) {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
+    const search = (req.query.search as string)?.trim();
+    const daysLeftParam = (req.query.daysLeft as string)?.trim();
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+
+    const guards = await User.find({
+      companyId,
+      userType: UserType.GUARD,
+      isDeleted: 0,
+    })
+      .select("_id name")
+      .lean();
+
+    const schedules = await Scheduling.find({
+      companyId,
+      isDeleted: 0,
+      isCancel: 1,
+    })
+      .select("guardId siteId fromDate toDate")
+      .lean();
+
+    const siteIds = [
+      ...new Set(schedules.map((schedule) => schedule.siteId.toString())),
+    ].map((id) => new Types.ObjectId(id));
+
+    const sites =
+      siteIds.length > 0
+        ? await User.find({
+            _id: { $in: siteIds },
+            isDeleted: 0,
+          })
+            .select("_id name")
+            .lean()
+        : [];
+
+    const siteMap = new Map(sites.map((site) => [site._id.toString(), site.name]));
+
+    let rows = buildEmployeeAvailabilityRows(guards, schedules, siteMap, companyTimezone);
+    rows = filterEmployeeAvailabilityRows(rows, search, daysLeftParam);
+
+    const total = rows.length;
+    const hasPagination = !isNaN(page) && !isNaN(limit) && page > 0 && limit > 0;
+    const data = hasPagination ? rows.slice((page - 1) * limit, page * limit) : rows;
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
+      total,
+      page: hasPagination ? page : 1,
+      limit: hasPagination ? limit : total,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 export default {
   createScheduling,
   getAllScheduling,
@@ -1206,4 +1275,5 @@ export default {
   cancelScheduling,
   deleteScheduling,
   getRunningScheduleDetails,
+  getEmployeeAvailability,
 };
