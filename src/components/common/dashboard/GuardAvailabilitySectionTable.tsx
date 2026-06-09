@@ -10,6 +10,8 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { LabeledGuardAvailabilityRow } from "@/lib/guardAvailabilityPresentation";
 
+const COLUMN_WIDTHS = ["8%", "22%", "18%", "16%", "16%", "20%"];
+
 type GuardAvailabilitySectionTableProps = {
     columns: ColumnDef<LabeledGuardAvailabilityRow>[];
     data: LabeledGuardAvailabilityRow[];
@@ -38,8 +40,13 @@ const GuardAvailabilitySectionTable = ({
     }
 
     return (
-        <div className={cn("overflow-x-auto", tableClass)}>
-            <Table>
+        <div className={cn("w-full overflow-x-auto", tableClass)}>
+            <Table className="table-fixed w-full">
+                <colgroup>
+                    {COLUMN_WIDTHS.map((width, index) => (
+                        <col key={index} style={{ width }} />
+                    ))}
+                </colgroup>
                 {showHeader && (
                     <THead>
                         {table.getHeaderGroups().map((headerGroup) => (

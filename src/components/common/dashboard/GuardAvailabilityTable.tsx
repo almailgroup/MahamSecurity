@@ -65,17 +65,6 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
         [t, lng, companyTimezone]
     );
 
-    const freeColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
-        () =>
-            buildGuardAvailabilityColumns({
-                t,
-                lng,
-                companyTimezone,
-                idOffset: expiringRows.length,
-            }),
-        [t, lng, companyTimezone, expiringRows.length]
-    );
-
     const emptyMessage = isError
         ? t("dashboard.guard_availability_error")
         : t("dashboard.guard_availability_empty");
@@ -129,10 +118,10 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                                 {t("dashboard.free_guards_section")}
                             </h3>
                             <GuardAvailabilitySectionTable
-                                columns={freeColumns}
+                                columns={columns}
                                 data={freeRows}
                                 emptyMessage={t("dashboard.guard_availability_empty")}
-                                showHeader={false}
+                                showHeader={true}
                                 tableClass={tableClass}
                             />
                         </div>
