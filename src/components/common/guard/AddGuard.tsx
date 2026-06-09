@@ -31,7 +31,8 @@ import PhoneInput from "@/components/ui/phone-input";
 import { addGuardValidationSchema } from "@/validation/validations";
 import { handleApiError } from "@/lib/validation";
 import { createGuardFormValidator } from "@/lib/guardExpiryValidation";
-import { buildWeekoffPayload } from "@/lib/weekoffDates";
+// import { buildWeekoffPayload } from "@/lib/weekoffDates";
+import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
@@ -224,7 +225,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 civilIdExpiryDate: Date | null;
                 passportExpiryDate: Date | null;
                 drivingLicenceExpiryDate: Date | null;
-                weekoffDateKeys: string[];
+                weekOffDays: number[];
+                // weekoffDateKeys: string[];
                 presentAddressFull: string;
                 presentAddressCountryId: string;
                 presentAddressStateId: string;
@@ -270,7 +272,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             presentAddressCountry: "",
             presentAddressState: "",
             presentAddressCity: "",
-            weekoffDateKeys: [],
+            weekOffDays: [],
+            // weekoffDateKeys: [],
             siteId: "",
             ...emptyGuardExtendedFormValues,
         },
@@ -308,12 +311,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { weekoffDateKeys, ...rest } = omitPresentAddressFormFields(values as unknown as Record<string, unknown>) as { weekoffDateKeys: string[] } & Record<string, unknown>;
-                const weekoffDates = buildWeekoffPayload(
-                    weekoffDateKeys as string[],
-                    undefined,
-                    adminData?.attendanceTimezone
-                );
+                const { weekOffDays, ...rest } = omitPresentAddressFormFields(values as unknown as Record<string, unknown>) as { weekOffDays: number[] } & Record<string, unknown>;
+                // const weekoffDates = buildWeekoffPayload(
+                //     weekoffDateKeys as string[],
+                //     undefined,
+                //     adminData?.attendanceTimezone
+                // );
                 let uploadedProfileImageUrl = null;
                 if (profileImageFile) {
                     try {
@@ -345,7 +348,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                             : values.joinDate || null,
                     guardDocument: uploadedFileObjects,
                     profileImage: uploadedProfileImageUrl,
-                    ...(weekoffDates.length > 0 ? { weekoffDates } : {}),
+                    weekOffDays: sanitizeWeekOffDays(weekOffDays as number[]),
+                    // ...(weekoffDates.length > 0 ? { weekoffDates } : {}),
                 };
 
                 await addGuard(payload);
@@ -1018,9 +1022,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <GuardJoinWeekoffRow
                                     t={t}
-                                    weekoffDateKeys={values.weekoffDateKeys}
-                                    onWeekoffDateKeysChange={(next) => setFieldValue("weekoffDateKeys", next)}
-                                    attendanceTimezone={adminData?.attendanceTimezone}
+                                    weekOffDays={values.weekOffDays}
+                                    onWeekOffDaysChange={(next) => setFieldValue("weekOffDays", next)}
                                 />
 
                                 <div className={GUARD_PAIRED_ROW_CLASS}>

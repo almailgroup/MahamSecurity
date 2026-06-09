@@ -28,7 +28,8 @@ type GuardAvailabilityTableProps = {
 const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTableProps) => {
     const params = useParams() as { lng: string; webUser: string };
     const { webUser } = params;
-    const { adminData } = useAuthStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
 
     const { rawRows, total, isFetching, isError } = useGuardAvailabilityQuery();
@@ -39,7 +40,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
         () =>
             labeledRows
                 .filter((row) => row.status === "expiring")
-                .sort((a, b) => (b.daysRemaining ?? 0) - (a.daysRemaining ?? 0))
+                .sort((a, b) => (a.daysRemaining ?? 0) - (b.daysRemaining ?? 0))
                 .slice(0, SECTION_ROW_LIMIT),
         [labeledRows]
     );

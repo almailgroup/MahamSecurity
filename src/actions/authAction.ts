@@ -656,6 +656,8 @@ export interface AddGuardPayload {
     cityId: string;
     /** Year-wise ISO dates (YYYY-MM-DD); optional on create */
     weekoffDates?: YearWiseWeekoffPayload[];
+    /** Recurring week-off days: 0=Sunday … 6=Saturday */
+    weekOffDays?: number[];
     profileImage?: string | null;
     // New fields
     nationality: string;
@@ -739,6 +741,8 @@ export interface UpdateGuardPayload {
     cityId: string;
     guardId?: string;
     weekoffDates?: YearWiseWeekoffPayload[];
+    /** Recurring week-off days: 0=Sunday … 6=Saturday */
+    weekOffDays?: number[];
     profileImage?: string | null;
     siteId?: string | null;
     selfieReminderInterval?: number | null;

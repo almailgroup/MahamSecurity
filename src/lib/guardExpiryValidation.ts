@@ -1,11 +1,11 @@
 import type { ZodSchema } from "zod";
 
 export type GuardConditionalExpiryValues = {
-    civilId?: string;
+    civilId?: string | null;
     civilIdExpiryDate?: Date | string | null;
-    drivingLicence?: string;
+    drivingLicence?: string | null;
     drivingLicenceExpiryDate?: Date | string | null;
-    passportNumber?: string;
+    passportNumber?: string | null;
     passportExpiryDate?: Date | string | null;
 };
 
@@ -57,13 +57,17 @@ const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
     }, {});
 };
 
-export const createGuardFormValidator = (
+export const createGuardFormValidator = <T extends Record<string, unknown> = Record<string, unknown>>(
     schema: ZodSchema,
     t: (key: string) => string,
     options?: { checkPassport?: boolean }
 ) => {
-    return async (values: GuardConditionalExpiryValues & Record<string, unknown>) => {
-        const conditionalErrors = getGuardConditionalExpiryErrors(values, t, options);
+    return async (values: T) => {
+        const conditionalErrors = getGuardConditionalExpiryErrors(
+            values as GuardConditionalExpiryValues,
+            t,
+            options
+        );
 
         try {
             schema.parse(values);

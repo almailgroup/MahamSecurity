@@ -22,7 +22,7 @@ type GuardAvailabilityFiltersProps = {
     daysOrder?: Array<number | "free">;
 };
 
-const DEFAULT_DAYS_ORDER: Array<number | "free"> = [7, 6, 5, 4, 3, 2, 1, "free"];
+const DEFAULT_DAYS_ORDER: Array<number | "free"> = ["free", 1, 2, 3, 4, 5, 6, 7];
 
 const GuardAvailabilityFilters = ({
     t,

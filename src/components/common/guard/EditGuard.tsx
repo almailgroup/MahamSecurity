@@ -33,12 +33,13 @@ import { InputIcon } from "@/components/ui/input-icon";
 import { updateGuardValidationSchema } from "@/validation/validations";
 import { handleApiError } from "@/lib/validation";
 import { createGuardFormValidator } from "@/lib/guardExpiryValidation";
-import {
-    buildWeekoffPayload,
-    flattenWeekoffFromApi,
-    toYearWiseWeekoffPlans,
-    type WeekoffDatesApiInput,
-} from "@/lib/weekoffDates";
+// import {
+//     buildWeekoffPayload,
+//     flattenWeekoffFromApi,
+//     toYearWiseWeekoffPlans,
+//     type WeekoffDatesApiInput,
+// } from "@/lib/weekoffDates";
+import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
@@ -367,7 +368,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             civilIdExpiryDate: Date | null;
             passportExpiryDate: Date | null;
             drivingLicenceExpiryDate: Date | null;
-            weekoffDateKeys: string[];
+            weekOffDays: number[];
+            // weekoffDateKeys: string[];
             presentAddressFull: string;
             presentAddressCountryId: string;
             presentAddressStateId: string;
@@ -404,10 +406,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             countryId: guardData?.countryId ?? "",
             stateId: guardData?.stateId ?? "",
             cityId: guardData?.cityId ?? "",
-            weekoffDateKeys: flattenWeekoffFromApi(
-                (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates,
-                companyTimezone
+            weekOffDays: sanitizeWeekOffDays(
+                (guardData?.guard as { weekOffDays?: number[] } | undefined)?.weekOffDays ?? []
             ),
+            // weekoffDateKeys: flattenWeekoffFromApi(
+            //     (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates,
+            //     companyTimezone
+            // ),
             nationality: guardData?.guard?.nationality ?? "",
             civilId: guardData?.guard?.civilId ?? "",
             civilIdExpiryDate: parseGuardDate(guardData?.guard?.civilIdExpiryDate),
@@ -466,7 +471,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { guard, weekoffDateKeys, ...restValues } = omitPresentAddressFormFields(values as unknown as Record<string, unknown>) as { guard: unknown; weekoffDateKeys: string[] } & Record<string, unknown>;
+                const { guard, weekOffDays, ...restValues } = omitPresentAddressFormFields(values as unknown as Record<string, unknown>) as { guard: unknown; weekOffDays: number[] } & Record<string, unknown>;
 
                 const countryName = getCountryName(values.countryId);
                 const stateName = getStateName(values.stateId);
@@ -521,13 +526,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     state: stateName,
                     city: cityName,
                     guardDocument: [...uploadedFileObjects],
-                    weekoffDates: buildWeekoffPayload(
-                        weekoffDateKeys as string[],
-                        toYearWiseWeekoffPlans(
-                            (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates
-                        ),
-                        companyTimezone
-                    ),
+                    weekOffDays: sanitizeWeekOffDays(weekOffDays as number[]),
+                    // weekoffDates: buildWeekoffPayload(
+                    //     weekoffDateKeys as string[],
+                    //     toYearWiseWeekoffPlans(
+                    //         (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates
+                    //     ),
+                    //     companyTimezone
+                    // ),
                     profileImage: uploadedProfileImageUrl,
                     notes: typeof values.notes === "string" ? values.notes.trim() : "",
                 };
@@ -1320,12 +1326,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <GuardJoinWeekoffRow
                                             t={t}
-                                            weekoffDateKeys={values.weekoffDateKeys}
-                                            onWeekoffDateKeysChange={(next) => {
-                                                setFieldValue("weekoffDateKeys", next);
-                                                markGuardFieldTouched(setFieldTouched, "weekoffDateKeys");
+                                            weekOffDays={values.weekOffDays}
+                                            onWeekOffDaysChange={(next) => {
+                                                setFieldValue("weekOffDays", next);
+                                                markGuardFieldTouched(setFieldTouched, "weekOffDays");
                                             }}
-                                            attendanceTimezone={companyTimezone}
                                         />
 
                                         <div className={GUARD_PAIRED_ROW_CLASS}>

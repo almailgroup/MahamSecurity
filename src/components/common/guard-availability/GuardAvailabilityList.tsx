@@ -19,7 +19,8 @@ type GuardAvailabilityListProps = {
 };
 
 const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
-    const { adminData } = useAuthStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
     const [searchName, setSearchName] = useState("");
     const [daysFilter, setDaysFilter] = useState("");

@@ -1,6 +1,7 @@
 "use client";
 
-import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
+// import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
+import { WeekOffDaysField } from "@/components/common/guard/WeekOffDaysField";
 import {
     GUARD_FULL_WIDTH_ROW_CLASS,
     GUARD_PAIRED_FIELD_HINT_CLASS,
@@ -9,20 +10,23 @@ import {
 
 type GuardJoinWeekoffRowProps = {
     t: (key: string) => string;
-    weekoffDateKeys: string[];
-    onWeekoffDateKeysChange: (next: string[]) => void;
-    attendanceTimezone?: string;
+    weekOffDays: number[];
+    onWeekOffDaysChange: (next: number[]) => void;
+    // weekoffDateKeys: string[];
+    // onWeekoffDateKeysChange: (next: string[]) => void;
+    // attendanceTimezone?: string;
 };
 
 export const GuardJoinWeekoffRow = ({
     t,
-    weekoffDateKeys,
-    onWeekoffDateKeysChange,
-    attendanceTimezone,
+    weekOffDays,
+    onWeekOffDaysChange,
 }: GuardJoinWeekoffRowProps) => (
     <div className={GUARD_FULL_WIDTH_ROW_CLASS}>
         <label className={GUARD_PAIRED_FIELD_LABEL_CLASS}>{t("guard_module.weekoff_dates")}</label>
-        <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>{t("guard_module.weekoff_dates_hint")}</p>
+        <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>{t("guard_module.weekoff_days_hint")}</p>
+        <WeekOffDaysField value={weekOffDays} onChange={onWeekOffDaysChange} t={t} />
+        {/*
         <WeekoffDatesField
             value={weekoffDateKeys}
             onChange={onWeekoffDateKeysChange}
@@ -30,5 +34,6 @@ export const GuardJoinWeekoffRow = ({
             attendanceTimezone={attendanceTimezone}
             controlOnly
         />
+        */}
     </div>
 );
