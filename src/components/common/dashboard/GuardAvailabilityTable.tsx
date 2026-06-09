@@ -54,7 +54,18 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
 
     const showViewAll = total > DASHBOARD_TOTAL_LIMIT;
 
-    const columns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
+    const expiringColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
+        () =>
+            buildGuardAvailabilityColumns({
+                t,
+                lng,
+                companyTimezone,
+                idOffset: 0,
+            }),
+        [t, lng, companyTimezone]
+    );
+
+    const freeColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
         () =>
             buildGuardAvailabilityColumns({
                 t,
@@ -82,8 +93,6 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
         );
     }
 
-    const hasAnyRows = expiringRows.length > 0 || freeRows.length > 0;
-
     return (
         <Card className="mb-6">
             <CardHeader className="flex flex-row items-center justify-between gap-4">
@@ -96,37 +105,29 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                     </Button>
                 ) : null}
             </CardHeader>
-            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
-                {!hasAnyRows ? (
-                    <div className="py-8 text-center text-sm text-muted-foreground">{emptyMessage}</div>
-                ) : (
-                    <div className="space-y-6">
-                        <div>
-                            <h3 className="mb-3 text-sm font-semibold">
-                                {t("dashboard.expiring_soon_section")}
-                            </h3>
-                            <GuardAvailabilitySectionTable
-                                columns={columns}
-                                data={expiringRows}
-                                emptyMessage={t("dashboard.guard_availability_empty")}
-                                showHeader={true}
-                                tableClass={tableClass}
-                            />
-                        </div>
-                        <div>
-                            <h3 className="mb-3 text-sm font-semibold">
-                                {t("dashboard.free_guards_section")}
-                            </h3>
-                            <GuardAvailabilitySectionTable
-                                columns={columns}
-                                data={freeRows}
-                                emptyMessage={t("dashboard.guard_availability_empty")}
-                                showHeader={true}
-                                tableClass={tableClass}
-                            />
-                        </div>
-                    </div>
-                )}
+            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0 space-y-6">
+                <div>
+                    <h3 className="mb-3 text-sm font-semibold">
+                        {t("dashboard.expiring_soon_section")}
+                    </h3>
+                    <GuardAvailabilitySectionTable
+                        columns={expiringColumns}
+                        data={expiringRows}
+                        emptyMessage={emptyMessage}
+                        tableClass={tableClass}
+                    />
+                </div>
+                <div>
+                    <h3 className="mb-3 text-sm font-semibold">
+                        {t("dashboard.free_guards_section")}
+                    </h3>
+                    <GuardAvailabilitySectionTable
+                        columns={freeColumns}
+                        data={freeRows}
+                        emptyMessage={emptyMessage}
+                        tableClass={tableClass}
+                    />
+                </div>
             </CardContent>
         </Card>
     );
