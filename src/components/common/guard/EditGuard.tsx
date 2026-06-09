@@ -1271,7 +1271,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </Select>
                                         </div>
 
-                                        {showSiteSelect && (
+                                        {/* {showSiteSelect && (
                                             <div data-guard-field="siteId">
                                                 <label htmlFor="siteId" className="block text-sm font-medium mb-1.5">
                                                     {t("guard_module.select_site")}
@@ -1304,7 +1304,15 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     className="text-red-600 text-sm"
                                                 />
                                             </div>
-                                        )}
+                                        )} */}
+
+                                        <GuardSelfieReminderField
+                                            t={t}
+                                            value={values.selfieReminderInterval ?? 30}
+                                            setFieldValue={setFieldValue}
+                                            setFieldTouched={setFieldTouched}
+                                            getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
+                                        />
 
                                         <GuardJoinWeekoffRow
                                             t={t}
@@ -1461,13 +1469,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                         </div>
 
-                                        <GuardSelfieReminderField
-                                            t={t}
-                                            value={values.selfieReminderInterval ?? 30}
-                                            setFieldValue={setFieldValue}
-                                            setFieldTouched={setFieldTouched}
-                                            getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
-                                        />
                                     </div>
 
                                     {/* Submit Button */}
