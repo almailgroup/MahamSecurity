@@ -35,7 +35,9 @@ import { buildWeekoffPayload } from "@/lib/weekoffDates";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
+import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
+import { GUARD_PAIRED_ROW_CLASS } from "@/components/common/guard/guardFormFieldLayout";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import {
@@ -1040,22 +1042,27 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <GuardJoinWeekoffRow
                                     t={t}
-                                    joinDate={parseGuardDate(values.joinDate)}
-                                    onJoinDateChange={handleJoinDateChange}
-                                    joinDatePlaceholder={t("date_time_picker.placeholder")}
-                                    joinDateMin={GUARD_JOIN_DATE_MIN}
-                                    joinDateMax={getGuardJoinDateMax()}
-                                    joinDateToday={todayInCompanyTz}
                                     weekoffDateKeys={values.weekoffDateKeys}
                                     onWeekoffDateKeysChange={(next) => setFieldValue("weekoffDateKeys", next)}
                                     attendanceTimezone={adminData?.attendanceTimezone}
                                 />
 
-                                <GuardNationalityField
-                                    t={t}
-                                    value={values.nationality}
-                                    onChange={(value) => setFieldValue("nationality", value)}
-                                />
+                                <div className={GUARD_PAIRED_ROW_CLASS}>
+                                    <GuardJoinDateField
+                                        t={t}
+                                        date={parseGuardDate(values.joinDate)}
+                                        onDateChange={handleJoinDateChange}
+                                        placeholder={t("date_time_picker.placeholder")}
+                                        minDate={GUARD_JOIN_DATE_MIN}
+                                        maxDate={getGuardJoinDateMax()}
+                                        today={todayInCompanyTz}
+                                    />
+                                    <GuardNationalityField
+                                        t={t}
+                                        value={values.nationality}
+                                        onChange={(value) => setFieldValue("nationality", value)}
+                                    />
+                                </div>
 
                                 <GuardExtendedFormFields
                                     t={t}

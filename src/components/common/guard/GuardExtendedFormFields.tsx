@@ -64,7 +64,53 @@ export const GuardExtendedFormFields = ({
 
     return (
         <>
-            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 md:grid-cols-2`}>
+            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 grid-cols-2`}>
+                <div data-guard-field="qualification">
+                    <label htmlFor="qualification" className={labelClass}>
+                        {t("guard_module.qualification")}
+                    </label>
+                    <Input
+                        id="qualification"
+                        type="text"
+                        placeholder={t("guard_module.enter_qualification")}
+                        value={values.qualification || ""}
+                        onChange={(e) => {
+                            setFieldValue("qualification", e.target.value);
+                            touchField("qualification");
+                        }}
+                        onBlur={getFieldProps("qualification").onBlur as React.FocusEventHandler<HTMLInputElement>}
+                        name={getFieldProps("qualification").name as string}
+                        className={cn(getFieldProps("qualification").className, fieldErrorClass("qualification"))}
+                    />
+                    <ErrorMessage name="qualification" component="span" className="pt-1 text-red-500 text-sm" />
+                </div>
+
+                <div data-guard-field="experience">
+                    <label htmlFor="experience" className={labelClass}>
+                        {t("guard_module.experience")}
+                    </label>
+                    <Input
+                        id="experience"
+                        type="text"
+                        inputMode="decimal"
+                        placeholder={t("guard_module.enter_experience")}
+                        value={values.experience === 0 || values.experience ? String(values.experience) : ""}
+                        onChange={(e) => {
+                            const next = e.target.value;
+                            if (next === "" || /^\d+(\.\d{0,2})?$/.test(next)) {
+                                setFieldValue("experience", next);
+                                touchField("experience");
+                            }
+                        }}
+                        onBlur={getFieldProps("experience").onBlur as React.FocusEventHandler<HTMLInputElement>}
+                        name={getFieldProps("experience").name as string}
+                        className={cn(getFieldProps("experience").className, fieldErrorClass("experience"))}
+                    />
+                    <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
+                </div>
+            </div>
+
+            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 grid-cols-2`}>
                 <div data-guard-field="civilId">
                     <label htmlFor="civilId" className={labelClass}>
                         {t("guard_module.civil_id")}
@@ -104,27 +150,7 @@ export const GuardExtendedFormFields = ({
                 </div>
             </div>
 
-            <div data-guard-field="qualification">
-                <label htmlFor="qualification" className={labelClass}>
-                    {t("guard_module.qualification")}
-                </label>
-                <Input
-                    id="qualification"
-                    type="text"
-                    placeholder={t("guard_module.enter_qualification")}
-                    value={values.qualification || ""}
-                    onChange={(e) => {
-                        setFieldValue("qualification", e.target.value);
-                        touchField("qualification");
-                    }}
-                    onBlur={getFieldProps("qualification").onBlur as React.FocusEventHandler<HTMLInputElement>}
-                    name={getFieldProps("qualification").name as string}
-                    className={cn(getFieldProps("qualification").className, fieldErrorClass("qualification"))}
-                />
-                <ErrorMessage name="qualification" component="span" className="pt-1 text-red-500 text-sm" />
-            </div>
-
-            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 md:grid-cols-2`}>
+            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 grid-cols-2`}>
                 <div data-guard-field="drivingLicence">
                     <label htmlFor="drivingLicence" className={labelClass}>
                         {t("guard_module.driving_licence")}
@@ -166,31 +192,7 @@ export const GuardExtendedFormFields = ({
                 </div>
             </div>
 
-            <div data-guard-field="experience">
-                <label htmlFor="experience" className={labelClass}>
-                    {t("guard_module.experience")}
-                </label>
-                <Input
-                    id="experience"
-                    type="text"
-                    inputMode="decimal"
-                    placeholder={t("guard_module.enter_experience")}
-                    value={values.experience === 0 || values.experience ? String(values.experience) : ""}
-                    onChange={(e) => {
-                        const next = e.target.value;
-                        if (next === "" || /^\d+(\.\d{0,2})?$/.test(next)) {
-                            setFieldValue("experience", next);
-                            touchField("experience");
-                        }
-                    }}
-                    onBlur={getFieldProps("experience").onBlur as React.FocusEventHandler<HTMLInputElement>}
-                    name={getFieldProps("experience").name as string}
-                    className={cn(getFieldProps("experience").className, fieldErrorClass("experience"))}
-                />
-                <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
-            </div>
-
-            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 md:grid-cols-2`}>
+            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 grid-cols-2`}>
                 <div data-guard-field="passportNumber">
                     <label htmlFor="passportNumber" className={labelClass}>
                         {t("guard_module.passport_number")}

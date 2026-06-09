@@ -42,7 +42,9 @@ import {
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
+import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
+import { GUARD_FULL_WIDTH_ROW_CLASS, GUARD_PAIRED_ROW_CLASS } from "@/components/common/guard/guardFormFieldLayout";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import {
@@ -1306,24 +1308,18 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                         )} */}
 
-                                        <GuardSelfieReminderField
-                                            t={t}
-                                            value={values.selfieReminderInterval ?? 30}
-                                            setFieldValue={setFieldValue}
-                                            setFieldTouched={setFieldTouched}
-                                            getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
-                                        />
+                                        <div className={GUARD_FULL_WIDTH_ROW_CLASS}>
+                                            <GuardSelfieReminderField
+                                                t={t}
+                                                value={values.selfieReminderInterval ?? 30}
+                                                setFieldValue={setFieldValue}
+                                                setFieldTouched={setFieldTouched}
+                                                getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
+                                            />
+                                        </div>
 
                                         <GuardJoinWeekoffRow
                                             t={t}
-                                            joinDateRequired={false}
-                                            joinDate={toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate)}
-                                            onJoinDateChange={handleJoinDateChange}
-                                            joinDatePlaceholder={t("date_time_picker.placeholder")}
-                                            joinDateMin={GUARD_JOIN_DATE_MIN}
-                                            joinDateMax={getGuardJoinDateMax()}
-                                            joinDateToday={todayInCompanyTz}
-                                            joinDateDisabled
                                             weekoffDateKeys={values.weekoffDateKeys}
                                             onWeekoffDateKeysChange={(next) => {
                                                 setFieldValue("weekoffDateKeys", next);
@@ -1332,14 +1328,27 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             attendanceTimezone={companyTimezone}
                                         />
 
-                                        <GuardNationalityField
-                                            t={t}
-                                            value={values.nationality || ""}
-                                            onChange={(value) => {
-                                                setFieldValue("nationality", value);
-                                                markGuardFieldTouched(setFieldTouched, "nationality");
-                                            }}
-                                        />
+                                        <div className={GUARD_PAIRED_ROW_CLASS}>
+                                            <GuardJoinDateField
+                                                t={t}
+                                                required={false}
+                                                date={toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate)}
+                                                onDateChange={handleJoinDateChange}
+                                                placeholder={t("date_time_picker.placeholder")}
+                                                minDate={GUARD_JOIN_DATE_MIN}
+                                                maxDate={getGuardJoinDateMax()}
+                                                today={todayInCompanyTz}
+                                                disabled
+                                            />
+                                            <GuardNationalityField
+                                                t={t}
+                                                value={values.nationality || ""}
+                                                onChange={(value) => {
+                                                    setFieldValue("nationality", value);
+                                                    markGuardFieldTouched(setFieldTouched, "nationality");
+                                                }}
+                                            />
+                                        </div>
 
                                         <GuardExtendedFormFields
                                             t={t}
