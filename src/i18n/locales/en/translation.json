@@ -1,4 +1,4 @@
-﻿{
+{
   "auth": {
     "login": "Login",
     "title": "Login to your account",
@@ -477,10 +477,13 @@
     "enter_address": "Enter address",
     "country": "Country",
     "select_country": "Select Country",
+    "search_country": "Search country...",
     "state": "State",
     "select_state": "Select State",
+    "search_state": "Search state...",
     "city": "City",
     "select_city": "Select City",
+    "search_city": "Search city...",
     "submit": "Submit",
     "update": "Update",
     "address": "Address",

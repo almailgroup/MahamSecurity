@@ -1,4 +1,4 @@
-﻿{
+{
   "auth": {
     "login": "تسجيل الدخول",
     "title": "تسجيل الدخول إلى حسابك",
@@ -476,10 +476,13 @@
     "enter_address": "أدخل العنوان",
     "country": "الدولة",
     "select_country": "اختر الدولة",
+    "search_country": "ابحث عن دولة...",
     "state": "الولاية",
     "select_state": "اختر الولاية",
+    "search_state": "ابحث عن ولاية...",
     "city": "المدينة",
     "select_city": "اختر المدينة",
+    "search_city": "ابحث عن مدينة...",
     "submit": "إرسال",
     "update": "تحديث",
     "address": "العنوان",

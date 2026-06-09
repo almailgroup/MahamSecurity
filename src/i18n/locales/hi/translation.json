@@ -1,4 +1,4 @@
-﻿{
+{
   "auth": {
     "login": "लॉग इन करें",
     "title": "अपने अकाउंट में लॉग इन करें",
@@ -477,10 +477,13 @@
     "enter_address": "पता दर्ज करें",
     "country": "देश",
     "select_country": "देश चुनें",
+    "search_country": "देश खोजें...",
     "state": "राज्य",
     "select_state": "राज्य चुनें",
+    "search_state": "राज्य खोजें...",
     "city": "शहर",
     "select_city": "शहर चुनें",
+    "search_city": "शहर खोजें...",
     "submit": "जमा करना",
     "update": "अद्यतन",
     "address": "पता",

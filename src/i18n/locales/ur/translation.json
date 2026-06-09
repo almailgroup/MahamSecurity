@@ -1,4 +1,4 @@
-﻿{
+{
   "auth": {
     "login": "لاگ ان",
     "title": "اپنے اکاؤنٹ میں لاگ ان کریں۔",
@@ -477,10 +477,13 @@
     "enter_address": "پتہ درج کریں۔",
     "country": "ملک",
     "select_country": "ملک منتخب کریں۔",
+    "search_country": "ملک تلاش کریں...",
     "state": "ریاست",
     "select_state": "ریاست منتخب کریں۔",
+    "search_state": "ریاست تلاش کریں...",
     "city": "شہر",
     "select_city": "شہر منتخب کریں۔",
+    "search_city": "شہر تلاش کریں...",
     "submit": "جمع کروائیں۔",
     "update": "اپ ڈیٹ کریں۔",
     "address": "پتہ",
