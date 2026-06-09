@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { type FC, useState, useMemo, useEffect } from "react";
+import { type FC, useState, useMemo, useEffect, useRef } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
@@ -17,6 +17,7 @@ import {
    addScheduling,
    type AddSchedulingPayload,
    editScheduling,
+   schedulingListApi,
    type EditSchedulingPayload,
    type SchedulingPayload,
 } from "@/actions/schedulingAction";
@@ -27,8 +28,12 @@ import moment from "moment";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
-
-const todayDate = new Date().toISOString().split("T")[0];
+import {
+   findMostRecentActiveOrUpcomingSchedule,
+   getCurrentDateInCompanyTimezone,
+   isScheduleCurrentlyActive,
+   resolveScheduleSiteId,
+} from "@/lib/schedulingDateHelper";
 
 // Helper function to convert Arabic numerals to Western numerals
 const convertArabicToEnglishNumbers = (str: string): string => {
@@ -56,6 +61,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    const [selectedSiteId, setSelectedSiteId] = useState<string>("");
    // Add state to track if form has been initialized
    const [formInitialized, setFormInitialized] = useState(false);
+   const siteManuallyChangedRef = useRef(false);
+   const lastAutoFilledGuardIdRef = useRef<string>("");
    const useStore = useAuthStore();
    const { adminData } = useStore();
    const companyTimezone = adminData?.attendanceTimezone;
@@ -89,12 +96,23 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       return isNaN(d.getTime()) ? new Date() : d;
    })();
 
-   // Check if fields should be disabled (when editing and fromDate is less than current date)
-   const shouldDisableFields = useMemo(() => {
+   const todayYmd = useMemo(
+      () => getCurrentDateInCompanyTimezone(companyTimezone),
+      [companyTimezone]
+   );
+
+   const shouldDisableEditStartFields = useMemo(() => {
       if (!editData?.fromDate) return false;
       const fromDate = formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD");
-      return fromDate < todayDate;
-   }, [editData?.fromDate]);
+      return fromDate < todayYmd;
+   }, [editData?.fromDate, companyTimezone, todayYmd]);
+
+   const isScheduleCurrentlyRunning = useMemo(() => {
+      if (!editData) return false;
+      return isScheduleCurrentlyActive(editData, companyTimezone);
+   }, [editData, companyTimezone, todayYmd]);
+
+   const isSiteSelectDisabled = isScheduleCurrentlyRunning;
 
    const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t);
 
@@ -264,10 +282,28 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       setListSiteData([]);
       setSelectedSiteId(""); // Reset selected site
       setFormInitialized(false); // Reset form initialization flag
+      siteManuallyChangedRef.current = false;
+      lastAutoFilledGuardIdRef.current = "";
+   };
+
+   const handleGuardChange = (guardId: string) => {
+      setFieldValue("guardId", guardId);
+      setFieldError("guardId", "");
+      setFieldTouched("guardId", false);
+      siteManuallyChangedRef.current = false;
+      lastAutoFilledGuardIdRef.current = "";
+      setFieldValue("siteId", "");
+      setSelectedSiteId("");
+      setFieldValue("shiftId", "");
+      setFieldValue("instructions", []);
+      setFieldError("siteId", "");
+      setFieldError("shiftId", "");
+      setFieldError("instructions", "");
    };
 
    // Handle site selection change
    const handleSiteChange = (siteId: string) => {
+      siteManuallyChangedRef.current = true;
       setFieldValue("siteId", siteId);
       setSelectedSiteId(siteId);
       // Clear the siteId error and reset touched state
@@ -309,7 +345,44 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    };
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
-   console.log({values})
+
+   const { data: guardSchedulesForSite } = useQuery(
+      useMemo(() => ["guard-schedules-site-prefill", values.guardId], [values.guardId]),
+      async () => {
+         const response = await schedulingListApi({
+            guardId: values.guardId,
+            isCancel: "1",
+            page: 1,
+            limit: 100,
+         });
+         if (response?.status == 2) {
+            handleApiError(response);
+            return [];
+         }
+         return response?.data ?? [];
+      },
+      {
+         enabled: !editData && !!values.guardId,
+         refetchOnWindowFocus: false,
+      }
+   );
+
+   useEffect(() => {
+      if (editData || !values.guardId || !guardSchedulesForSite) return;
+      if (siteManuallyChangedRef.current) return;
+      if (lastAutoFilledGuardIdRef.current === values.guardId) return;
+
+      const recentSchedule = findMostRecentActiveOrUpcomingSchedule(guardSchedulesForSite, companyTimezone);
+      const siteId = recentSchedule ? resolveScheduleSiteId(recentSchedule) : "";
+
+      if (siteId) {
+         setFieldValue("siteId", siteId);
+         setSelectedSiteId(siteId);
+         setFieldError("siteId", "");
+      }
+
+      lastAutoFilledGuardIdRef.current = values.guardId;
+   }, [editData, values.guardId, guardSchedulesForSite, companyTimezone, setFieldValue, setFieldError]);
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -344,8 +417,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                     </label>
                                     <Select
                                        value={getFieldProps("guardId").value}
-                                       onValueChange={(value) => setFieldValue("guardId", value)}
-                                       disabled={shouldDisableFields}
+                                       onValueChange={handleGuardChange}
+                                       disabled={shouldDisableEditStartFields}
                                     >
                                        <SelectTrigger className="input-class h-10 text-sm">
                                           <SelectValue placeholder={t("scheduling.select_guard")} />
@@ -375,7 +448,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                     <Select
                                        value={getFieldProps("siteId").value}
                                        onValueChange={handleSiteChange}
-                                       disabled={shouldDisableFields}
+                                       disabled={isSiteSelectDisabled}
                                     >
                                        <SelectTrigger className="input-class h-10 text-sm">
                                           <SelectValue placeholder={t("shifting.select_site")} />
@@ -395,6 +468,11 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                        </SelectContent>
                                     </Select>
                                     <ErrorMessage name="siteId" component="p" className="text-red-600 text-sm mt-1" />
+                                    {isSiteSelectDisabled && (
+                                       <p className="text-xs text-muted-foreground mt-1">
+                                          {t("scheduling.site_locked_active_schedule")}
+                                       </p>
+                                    )}
                                  </div>
 
                                  <div>
@@ -405,7 +483,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                     <Select
                                        value={getFieldProps("shiftId").value}
                                        onValueChange={(value) => setFieldValue("shiftId", value)}
-                                       disabled={shouldDisableFields || !selectedSiteId || shiftIsFetching}
+                                       disabled={!selectedSiteId || shiftIsFetching}
                                     >
                                        {shiftIsFetching ? (
                                           <div className="flex items-center justify-center">
@@ -468,7 +546,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                        date={values.fromDate}
                                        onDateChange={handleFromDateChange}
                                        placeholder={t("date_time_picker.placeholder")}
-                                       disabled={shouldDisableFields}
+                                       disabled={shouldDisableEditStartFields}
                                        today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />

@@ -265,6 +265,7 @@
     "guard_name": "اسم الموظف",
     "select_guard_type": "اختر نوع الموظف",
     "select_site": "اختر الموقع",
+    "active_schedule_edit_blocked": "لا يمكن تعديل هذا الحارس لأنه لديه جدول نشط. يرجى الإلغاء أو انتظار انتهاء الجدول.",
     "search_site_here": "ابحث هنا",
     "select_gender": "اختر الجنس",
     "guard_type": "نوع الموظف",
@@ -596,7 +597,8 @@
     "deleteConfirmTitle": "هل أنت متأكد؟",
     "deleteConfirmText": "هل تريد حذف هذه الجدولة؟",
     "deleteSuccess": "تم حذف هذه الجدولة بنجاح",
-    "scheduling_details": "تفاصيل الجدولة"
+    "scheduling_details": "تفاصيل الجدولة",
+    "site_locked_active_schedule": "لا يمكن تغيير الموقع لجدول قيد التنفيذ."
   },
   "instruction": {
     "instruction_list": "قائمة التعليمات",

@@ -249,6 +249,7 @@
     "guard_name": "Mitarbeitername",
     "select_guard_type": "Mitarbeitertyp auswählen",
     "select_site": "Standort auswählen",
+    "active_schedule_edit_blocked": "Dieser Mitarbeiter kann nicht bearbeitet werden, da er einen aktiven Einsatzplan hat. Bitte stornieren Sie den Plan oder warten Sie, bis er endet.",
     "search_site_here": "Hier suchen",
     "select_gender": "Geschlecht auswählen",
     "guard_type": "Mitarbeitertyp",
@@ -558,7 +559,8 @@
     "deleteConfirmTitle": "Sind Sie sicher?",
     "deleteConfirmText": "Möchten Sie diese Terminplanung löschen?",
     "deleteSuccess": "Diese Terminplanung wurde erfolgreich gelöscht",
-    "scheduling_details": "Planungsdetails"
+    "scheduling_details": "Planungsdetails",
+    "site_locked_active_schedule": "Der Standort kann für einen laufenden Einsatzplan nicht geändert werden."
   },
   "instruction": {
     "instruction_list": "Anweisungsliste",

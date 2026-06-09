@@ -266,6 +266,7 @@
     "guard_name": "ملازم کا نام",
     "select_guard_type": "ملازم کی قسم منتخب کریں۔",
     "select_site": "سائٹ منتخب کریں",
+    "active_schedule_edit_blocked": "اس ملازم میں ترمیم نہیں کی جا سکتی کیونکہ ان کا ایک فعال شیڈول ہے۔ براہ کرم شیڈول منسوخ کریں یا اس کے ختم ہونے کا انتظار کریں۔",
     "search_site_here": "یہاں تلاش کریں",
     "select_gender": "صنف منتخب کریں۔",
     "guard_type": "ملازم کی قسم",
@@ -595,7 +596,8 @@
     "deleteConfirmTitle": "کیا آپ کو یقین ہے؟",
     "deleteConfirmText": "آپ اس شیڈولنگ کو حذف کرنا چاہتے ہیں؟",
     "deleteSuccess": "یہ شیڈولنگ کامیابی کے ساتھ حذف کر دی گئی ہے۔",
-    "scheduling_details": "شیڈولنگ کی تفصیلات"
+    "scheduling_details": "شیڈولنگ کی تفصیلات",
+    "site_locked_active_schedule": "جاری شیڈول کے لیے سائٹ تبدیل نہیں کی جا سکتی۔"
   },
   "instruction": {
     "instruction_list": "ہدایات کی فہرست",

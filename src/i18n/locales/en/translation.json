@@ -266,6 +266,7 @@
     "guard_name": "Employee Name",
     "select_guard_type": "Select Employee Type",
     "select_site": "Select Site",
+    "active_schedule_edit_blocked": "This guard cannot be edited as they have an active schedule. Please cancel or wait for the schedule to end.",
     "search_site_here": "Search here",
     "select_gender": "Select Gender",
     "guard_type": "Employee Type",
@@ -601,7 +602,8 @@
     "deleteConfirmTitle": "Are you sure?",
     "deleteConfirmText": "You want to delete this scheduling?",
     "deleteSuccess": "This scheduling has been deleted successfully",
-    "scheduling_details": "Scheduling Details"
+    "scheduling_details": "Scheduling Details",
+    "site_locked_active_schedule": "Site cannot be changed for an ongoing schedule."
   },
   "instruction": {
     "instruction_list": "Instruction List",
