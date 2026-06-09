@@ -1247,6 +1247,12 @@ async function getEmployeeAvailability(req: Request, res: Response) {
 
     let rows = buildEmployeeAvailabilityRows(guards, schedules, siteMap, companyTimezone);
     rows = filterEmployeeAvailabilityRows(rows, search, daysLeftParam);
+    rows = rows.filter(
+      (g) =>
+        g.status === "free" ||
+        g.status === "upcoming" ||
+        (g.daysLeft !== null && g.daysLeft <= 7)
+    );
 
     const total = rows.length;
     const hasPagination = !isNaN(page) && !isNaN(limit) && page > 0 && limit > 0;

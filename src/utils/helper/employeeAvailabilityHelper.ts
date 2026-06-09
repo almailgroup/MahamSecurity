@@ -200,7 +200,14 @@ export const buildEmployeeAvailabilityRows = (
     });
   }
 
-  return excludeInvalidExpiringRows(sortEmployeeAvailabilityRows(results));
+  const sortedResults = sortEmployeeAvailabilityRows(results);
+
+  return sortedResults.filter(
+    (g) =>
+      g.status === "free" ||
+      g.status === "upcoming" ||
+      (g.daysLeft !== null && g.daysLeft <= 7)
+  );
 };
 
 export const excludeInvalidExpiringRows = (
