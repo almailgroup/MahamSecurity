@@ -5,6 +5,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import noteController from "../../controllers/note/noteController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const noteRoutesArray: RouteProps[] = [
     {
@@ -25,6 +26,15 @@ const noteRoutesArray: RouteProps[] = [
         path: "/delete-note",
         handler: noteController.deleteNote,
         middleware: [JwtAuth([UserType.GUARD])],
+    },
+    {
+        method: "get",
+        path: "/company-get-notes",
+        handler: noteController.companyGetNotes,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["employee_list_notes"] }),
+        ],
     },
 ];
 
