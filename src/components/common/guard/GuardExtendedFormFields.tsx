@@ -4,6 +4,7 @@ import { ErrorMessage } from "formik";
 import { Input } from "@/components/ui/input";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
+import { GUARD_FULL_WIDTH_ROW_CLASS } from "@/components/common/guard/guardFormFieldLayout";
 import { cn } from "@/lib/utils";
 
 type GuardExtendedFormFieldsProps = {
@@ -63,7 +64,7 @@ export const GuardExtendedFormFields = ({
 
     return (
         <>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 md:grid-cols-2`}>
                 <div data-guard-field="civilId">
                     <label htmlFor="civilId" className={labelClass}>
                         {t("guard_module.civil_id")}
@@ -123,7 +124,7 @@ export const GuardExtendedFormFields = ({
                 <ErrorMessage name="qualification" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 md:grid-cols-2`}>
                 <div data-guard-field="drivingLicence">
                     <label htmlFor="drivingLicence" className={labelClass}>
                         {t("guard_module.driving_licence")}
@@ -189,7 +190,7 @@ export const GuardExtendedFormFields = ({
                 <ErrorMessage name="experience" component="span" className="pt-1 text-red-500 text-sm" />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 md:grid-cols-2`}>
                 <div data-guard-field="passportNumber">
                     <label htmlFor="passportNumber" className={labelClass}>
                         {t("guard_module.passport_number")}
