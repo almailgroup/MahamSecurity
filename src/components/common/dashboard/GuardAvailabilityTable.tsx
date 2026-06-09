@@ -54,18 +54,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
 
     const showViewAll = total > DASHBOARD_TOTAL_LIMIT;
 
-    const expiringColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
-        () =>
-            buildGuardAvailabilityColumns({
-                t,
-                lng,
-                companyTimezone,
-                idOffset: 0,
-            }),
-        [t, lng, companyTimezone]
-    );
-
-    const freeColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
+    const columns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
         () =>
             buildGuardAvailabilityColumns({
                 t,
@@ -105,28 +94,34 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                     </Button>
                 ) : null}
             </CardHeader>
-            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0 space-y-6">
-                <div>
-                    <h3 className="mb-3 text-sm font-semibold">
-                        {t("dashboard.expiring_soon_section")}
-                    </h3>
-                    <GuardAvailabilitySectionTable
-                        columns={expiringColumns}
-                        data={expiringRows}
-                        emptyMessage={emptyMessage}
-                        tableClass={tableClass}
-                    />
-                </div>
-                <div>
-                    <h3 className="mb-3 text-sm font-semibold">
-                        {t("dashboard.free_guards_section")}
-                    </h3>
-                    <GuardAvailabilitySectionTable
-                        columns={freeColumns}
-                        data={freeRows}
-                        emptyMessage={emptyMessage}
-                        tableClass={tableClass}
-                    />
+            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-stretch">
+                    <div className="flex min-h-full flex-col">
+                        <h3 className="mb-3 text-sm font-semibold">
+                            {t("dashboard.expiring_soon_section")}
+                        </h3>
+                        <div className="flex-1">
+                            <GuardAvailabilitySectionTable
+                                columns={columns}
+                                data={expiringRows}
+                                emptyMessage={emptyMessage}
+                                tableClass={tableClass}
+                            />
+                        </div>
+                    </div>
+                    <div className="flex min-h-full flex-col">
+                        <h3 className="mb-3 text-sm font-semibold">
+                            {t("dashboard.free_guards_section")}
+                        </h3>
+                        <div className="flex-1">
+                            <GuardAvailabilitySectionTable
+                                columns={columns}
+                                data={freeRows}
+                                emptyMessage={emptyMessage}
+                                tableClass={tableClass}
+                            />
+                        </div>
+                    </div>
                 </div>
             </CardContent>
         </Card>
