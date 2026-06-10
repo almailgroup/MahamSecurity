@@ -92,6 +92,10 @@ export enum NotificationType {
   COMPLAIN_REPLY = 16,
   COMPLAIN_REPLY_AND_STATUS_UPDATE = 17,
   SOS_RESPONSE = 18,
+  PROFILE_UPDATE_REQUESTED = 19,
+  PROFILE_UPDATE_APPROVED = 20,
+  PROFILE_UPDATE_REJECTED = 21,
+  PROFILE_UPDATE_AUTO_TRANSFERRED = 22,
 }
 
 export enum TaskType {
@@ -153,4 +157,16 @@ export enum SettingType {
 export enum ApplyToOption {
   NEW = 0,
   ALL = 1,
+}
+
+export enum ProfileUpdateStatus {
+  PENDING = 0,
+  APPROVED = 1,
+  REJECTED = 2,
+  AUTO_TRANSFERRED = 3,
+}
+
+export enum IsSiteTransfer {
+  NO = 0,
+  YES = 1,
 }

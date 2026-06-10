@@ -87,9 +87,11 @@
     "States_retrieved": "تم جلب المناطق بنجاح.",
     "state_id_required": "معرّف المنطقة مطلوب.",
     "City_not_found": "المدن غير موجودة.",
-    "Cities_retrieved": "تم جلب المدن بنجاح."
+    "Cities_retrieved": "تم جلب المدن بنجاح.",
+    "invalid_request_id": "معرف طلب ملف شخصي غير صالح."
   },
   "error": {
+    "unauthorized_access": "أنت غير مصرح لك بتنفيذ هذا الإجراء.",
     "internal_server_error": "خطأ داخلي في السيرفر.",
     "invalid_base64_image_format": "صيغة صورة base64 غير صالحة.",
     "invalid_image_format": "صيغة الصورة غير صالحة.",
@@ -105,7 +107,8 @@
     "Contact_company_expire_package": "انتهت صلاحية باقة شركتك، يرجى التواصل مع الشركة للتجديد.",
     "expiry_date_must_be_future": "يجب أن يكون تاريخ الانتهاء في المستقبل.",
     "Face_recognition_not_configured": "التحقق من الوجه غير مُعد. تواصل مع الدعم.",
-    "S3_storage_not_configured": "تخزين الملفات (S3) غير مُعد. تواصل مع الدعم."
+    "S3_storage_not_configured": "تخزين الملفات (S3) غير مُعد. تواصل مع الدعم.",
+    "Failed_to_process_image_for_face_detection": "فشل في معالجة الصورة للتعرف على الوجه. يرجى رفع صورة صالحة وواضحة بصيغة PNG أو JPEG تحتوي على وجه واحد."
   },
   "validation": {
     "token_required": "الرمز مطلوب.",
@@ -544,7 +547,11 @@
     "presentAddressStateId_invalid": "معرّف منطقة العنوان الحالي غير صالح.",
     "presentAddressCityId_required": "معرّف مدينة العنوان الحالي مطلوب.",
     "presentAddressCityId_string": "معرّف مدينة العنوان الحالي يجب أن يكون نصاً.",
-    "presentAddressCityId_invalid": "معرّف مدينة العنوان الحالي غير صالح."
+    "presentAddressCityId_invalid": "معرّف مدينة العنوان الحالي غير صالح.",
+    "no_fields_to_update": "يجب تقديم حقل ملف شخصي واحد على الأقل لطلب التحديث.",
+    "rejection_reason_required": "يرجى تقديم سبب الرفض.",
+    "action_required": "الإجراء مطلوب.",
+    "invalid_action": "إجراء غير صالح."
   },
   "guardType": {
     "GuardType_created": "تم إنشاء نوع الموظف بنجاح",
@@ -612,7 +619,16 @@
     "Profile_image_required": "صورة الملف الشخصي مطلوبة لتسجيل الوجه.",
     "Invalid_profile_image_path": "مسار صورة الملف الشخصي غير صالح.",
     "No_face_detected_in_profile_image": "لم يُكتشف وجه في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام.",
-    "Multiple_faces_detected_in_profile_image": "تم اكتشاف وجوه متعددة في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام."
+    "Multiple_faces_detected_in_profile_image": "تم اكتشاف وجوه متعددة في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام.",
+    "profile_update_already_pending": "طلب تحديث الملف الشخصي قيد الانتظار بالفعل.",
+    "guard_profile_not_found": "ملف تعريف الموظف غير موجود.",
+    "default_site_required": "مطلوب تعيين الموقع الافتراضي لطلب تحديثات الملف الشخصي.",
+    "profile_update_requested": "تم طلب تحديث الملف الشخصي بنجاح.",
+    "profile_request_not_found": "طلب تحديث الملف الشخصي غير موجود.",
+    "profile_request_already_processed": "تمت معالجة طلب تحديث الملف الشخصي هذا بالفعل.",
+    "profile_request_auto_transferred": "تم نقل هذا الطلب تلقائيًا إلى الشركة ولا يمكن معالجته بواسطة الموقع.",
+    "profile_request_pending_site_approval": "هذا الطلب في انتظار موافقة مشرف الموقع.",
+    "profile_request_updated": "تم إكمال إجراء طلب الملف الشخصي بنجاح."
   },
   "company": {
     "Company_email_already_exists": "هذا البريد الإلكتروني موجود مسبقاً",
@@ -1155,7 +1171,9 @@
     "time_min": "يجب أن يكون الوقت 5 دقائق على الأقل.",
     "time_max": "يجب ألا يتجاوز الوقت 120 دقيقة.",
     "selfieReminderInterval_min": "يجب أن يكون الفاصل الزمني 30 دقيقة على الأقل.",
-    "selfieReminderInterval_max": "يجب ألا يتجاوز الفاصل الزمني 1440 دقيقة.",
+    "selfieReminderInterval_max": "يجب ألا يتجاوز الفاصل الزمني 720 دقيقة.",
+    "profileUpdateThreshold_min": "يجب أن يكون حد تحديث الملف الشخصي 30 دقيقة على الأقل.",
+    "profileUpdateThreshold_max": "يجب ألا يتجاوز حد تحديث الملف الشخصي 10080 دقيقة (7 أيام).",
     "created_successfully": "تم إنشاء الإعداد بنجاح",
     "updated_successfully": "تم تحديث الإعداد بنجاح",
     "not_found": "الإعداد غير موجود",

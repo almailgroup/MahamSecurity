@@ -71,9 +71,11 @@
     "States_retrieved": "Bundesländer erfolgreich abgerufen.",
     "state_id_required": "Bundesland-ID erforderlich.",
     "City_not_found": "Städte nicht gefunden.",
-    "Cities_retrieved": "Städte erfolgreich abgerufen."
+    "Cities_retrieved": "Städte erfolgreich abgerufen.",
+    "invalid_request_id": "Ungültige Profilanforderungs-ID."
   },
   "error": {
+    "unauthorized_access": "Sie sind nicht berechtigt, diese Aktion auszuführen.",
     "internal_server_error": "Interner Serverfehler.",
     "invalid_base64_image_format": "Ungültiges Base64-Bildformat.",
     "invalid_image_format": "Ungültiges Bildformat.",
@@ -89,7 +91,8 @@
     "Contact_company_expire_package": "Dein Firmenpaket ist abgelaufen. Bitte kontaktiere das Unternehmen, um es zu verlängern.",
     "expiry_date_must_be_future": "Ablaufdatum muss in der Zukunft liegen.",
     "Face_recognition_not_configured": "Gesichtserkennung ist nicht konfiguriert. Support kontaktieren.",
-    "S3_storage_not_configured": "Dateispeicher (S3) ist nicht konfiguriert. Support kontaktieren."
+    "S3_storage_not_configured": "Dateispeicher (S3) ist nicht konfiguriert. Support kontaktieren.",
+    "Failed_to_process_image_for_face_detection": "Bild konnte für die Gesichtserkennung nicht verarbeitet werden. Bitte laden Sie ein deutliches PNG- oder JPEG-Bild mit einem einzelnen Gesicht hoch."
   },
   "validation": {
     "token_required": "Token ist erforderlich.",
@@ -572,7 +575,11 @@
     "user_type_number": "Benutzertyp muss eine Zahl sein.",
     "user_type_invalid": "Ungültiger Benutzertyp.",
     "title_required": "Titel ist erforderlich.",
-    "title_string": "Titel muss ein String sein."
+    "title_string": "Titel muss ein String sein.",
+    "no_fields_to_update": "Es muss mindestens ein Profilfeld angegeben werden, um eine Aktualisierung zu beantragen.",
+    "rejection_reason_required": "Bitte geben Sie einen Grund für die Ablehnung an.",
+    "action_required": "Aktion ist erforderlich.",
+    "invalid_action": "Ungültige Aktion."
   },
   "guard": {
     "Guard_created": "Mitarbeiter erfolgreich erstellt.",
@@ -596,7 +603,16 @@
     "Profile_image_required": "Profilbild ist für die Gesichtsregistrierung erforderlich.",
     "Invalid_profile_image_path": "Ungültiger Profilbild-Pfad.",
     "No_face_detected_in_profile_image": "Kein Gesicht im Profilbild erkannt. Laden Sie ein klares Frontalfoto hoch.",
-    "Multiple_faces_detected_in_profile_image": "Mehrere Gesichter im Profilbild erkannt. Laden Sie ein klares, nach vorne gerichtetes Foto hoch."
+    "Multiple_faces_detected_in_profile_image": "Mehrere Gesichter im Profilbild erkannt. Laden Sie ein klares, nach vorne gerichtetes Foto hoch.",
+    "profile_update_already_pending": "Eine Anfrage zur Profilaktualisierung steht bereits zur Genehmigung aus.",
+    "guard_profile_not_found": "Mitarbeiterprofil nicht gefunden.",
+    "default_site_required": "Die Zuweisung einer Standard-Site ist erforderlich, um Profilaktualisierungen zu beantragen.",
+    "profile_update_requested": "Profilaktualisierung erfolgreich beantragt.",
+    "profile_request_not_found": "Profilaktualisierungsanfrage nicht gefunden.",
+    "profile_request_already_processed": "Diese Profilaktualisierungsanfrage wurde bereits bearbeitet.",
+    "profile_request_auto_transferred": "Diese Anfrage wurde automatisch an das Unternehmen übertragen und kann nicht von der Site bearbeitet werden.",
+    "profile_request_pending_site_approval": "Diese Anfrage steht noch zur Genehmigung durch den Site Supervisor aus.",
+    "profile_request_updated": "Profilanfrageaktion erfolgreich abgeschlossen."
   },
   "company": {
     "Company_email_already_exists": "Diese E-Mail existiert bereits.",
@@ -1140,7 +1156,9 @@
     "time_min": "Die Zeit muss mindestens 5 Minuten betragen.",
     "time_max": "Die Zeit darf 120 Minuten nicht überschreiten.",
     "selfieReminderInterval_min": "Das Intervall muss mindestens 30 Minuten betragen.",
-    "selfieReminderInterval_max": "Das Intervall darf 1440 Minuten nicht überschreiten.",
+    "selfieReminderInterval_max": "Das Intervall darf 720 Minuten nicht überschreiten.",
+    "profileUpdateThreshold_min": "Der Schwellenwert für das Profilupdate muss mindestens 30 Minuten betragen.",
+    "profileUpdateThreshold_max": "Der Schwellenwert für das Profilupdate darf 10080 Minuten (7 Tage) nicht überschreiten.",
     "created_successfully": "Einstellung erfolgreich erstellt.",
     "updated_successfully": "Einstellung erfolgreich aktualisiert.",
     "not_found": "Einstellung nicht gefunden.",

@@ -1,0 +1,57 @@
+import { Router } from "express";
+import JwtAuth from "../../middlewares/jwtAuth";
+import { UserType } from "../../utils/enum";
+import apiRouteHandler from "../../utils/handler/routehandler";
+import { RouteProps } from "../../utils/interface/common";
+import { validation } from "../../utils/validations/validateRequest";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
+import {
+    createProfileUpdateRequest,
+    getProfileUpdateRequests,
+    actionProfileUpdateRequest,
+} from "../../controllers/profileUpdateRequest/profileUpdateRequestController";
+
+const profileUpdateRequestRoutesArray: RouteProps[] = [
+    {
+        method: "post",
+        path: "/",
+        handler: createProfileUpdateRequest,
+        validation: validation("createProfileUpdateRequestValidator"),
+        middleware: [JwtAuth([UserType.GUARD])],
+    },
+    {
+        method: "get",
+        path: "/",
+        handler: getProfileUpdateRequests,
+        middleware: [
+            JwtAuth([
+                UserType.GUARD,
+                UserType.SITES,
+                UserType.SUPERVISOR,
+                UserType.COMPANY,
+            ]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["view_request_profile_list"],
+            }),
+        ],
+    },
+    {
+        method: "put",
+        path: "/:requestId/action",
+        handler: actionProfileUpdateRequest,
+        validation: validation("actionProfileUpdateRequestValidator"),
+        middleware: [
+            JwtAuth([
+                UserType.SITES,
+                UserType.SUPERVISOR,
+                UserType.COMPANY,
+            ]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["request_profile_status_action"],
+            }),
+        ],
+    },
+];
+
+const router = Router();
+export default apiRouteHandler(profileUpdateRequestRoutesArray, router, false);

@@ -30,6 +30,7 @@ export interface INotification {
   attendanceId?: string | mongoose.ObjectId;
   siteId?: string | mongoose.ObjectId;
   sosId?: string | mongoose.ObjectId;
+  profileRequestId?: string | mongoose.ObjectId;
   taskStatus?: number;
   complainStatus?: number;
   isRead?: Boolean;
@@ -82,6 +83,10 @@ const notificationSchema = new Schema<INotification>(
     sosId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.SosModel,
+    },
+    profileRequestId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.ProfileUpdateRequestModel,
     },
     taskStatus: {
       type: Number,

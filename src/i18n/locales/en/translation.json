@@ -87,9 +87,11 @@
     "States_retrieved": "States retrieved successfully.",
     "state_id_required": "State id required.",
     "City_not_found": "Cities not found.",
-    "Cities_retrieved": "Cities retrieved successfully."
+    "Cities_retrieved": "Cities retrieved successfully.",
+    "invalid_request_id": "Invalid profile request ID."
   },
   "error": {
+    "unauthorized_access": "You are not authorized to perform this action.",
     "internal_server_error": "Internal server error.",
     "invalid_base64_image_format": "Invalid base64 image format.",
     "invalid_image_format": "Invalid image format.",
@@ -105,7 +107,8 @@
     "Contact_company_expire_package": "Your company package has expired, please contact the company to renew it.",
     "expiry_date_must_be_future": "Expiry date must be in the future.",
     "Face_recognition_not_configured": "Face verification is not configured. Contact support.",
-    "S3_storage_not_configured": "File storage (S3) is not configured. Contact support."
+    "S3_storage_not_configured": "File storage (S3) is not configured. Contact support.",
+    "Failed_to_process_image_for_face_detection": "Failed to process image for face detection. Please upload a clear PNG or JPEG image containing a single face."
   },
   "validation": {
     "token_required": "Token is required.",
@@ -558,6 +561,10 @@
     "experience_min": "Experience cannot be negative.",
     "experience_max": "Experience cannot exceed 60 years.",
     "experience_decimal": "Experience can have at most 2 decimal places.",
+    "no_fields_to_update": "At least one profile field must be provided to request an update.",
+    "rejection_reason_required": "Please provide a reason for rejection.",
+    "action_required": "Action is required.",
+    "invalid_action": "Invalid action.",
     "present_address_full_required": "Present address is required.",
     "present_address_country_required": "Present address country is required.",
     "presentAddressCountryId_required": "Present address country ID is required.",
@@ -641,7 +648,16 @@
     "No_face_detected_in_profile_image": "No face detected in profile image. Upload a clear front-facing photo.",
     "Multiple_faces_detected_in_profile_image": "Multiple faces detected in profile image. Upload a clear front-facing photo.",
     "No_guards_found": "No employees found.",
-    "All_guards_permanently_deleted": "All employees permanently deleted."
+    "All_guards_permanently_deleted": "All employees permanently deleted.",
+    "profile_update_already_pending": "A profile update request is already pending approval.",
+    "guard_profile_not_found": "Employee profile not found.",
+    "default_site_required": "Default site assignment is required to request profile updates.",
+    "profile_update_requested": "Profile update requested successfully.",
+    "profile_request_not_found": "Profile update request not found.",
+    "profile_request_already_processed": "This profile update request has already been processed.",
+    "profile_request_auto_transferred": "This request has been automatically transferred to the company and cannot be processed by the site.",
+    "profile_request_pending_site_approval": "This request is pending Site Supervisor approval.",
+    "profile_request_updated": "Profile request action completed successfully."
   },
   "company": {
     "Company_email_already_exists": "This Email already exists.",
@@ -1184,7 +1200,9 @@
     "time_min": "Time must be at least 5 minutes.",
     "time_max": "Time must not exceed 120 minutes.",
     "selfieReminderInterval_min": "Interval must be at least 30 minutes.",
-    "selfieReminderInterval_max": "Interval must not exceed 1440 minutes.",
+    "selfieReminderInterval_max": "Interval must not exceed 720 minutes.",
+    "profileUpdateThreshold_min": "Profile update threshold must be at least 30 minutes.",
+    "profileUpdateThreshold_max": "Profile update threshold must not exceed 10080 minutes(7 Days).",
     "created_successfully": "Setting created successfully.",
     "updated_successfully": "Setting updated successfully.",
     "not_found": "Setting not found.",
