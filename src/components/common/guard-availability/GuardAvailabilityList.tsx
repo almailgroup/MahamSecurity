@@ -47,12 +47,6 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
         setCurrentPage(1);
     };
 
-    const handleClearFilters = () => {
-        setSearchName("");
-        setDaysFilter("");
-        setCurrentPage(1);
-    };
-
     const handleSearchNameChange = (value: string) => {
         setSearchName(value);
         setCurrentPage(1);
@@ -89,17 +83,14 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
             isLoading={isFetching}
             loadingComponent={<Loading />}
             headerDatePicker={
-                <div className="flex w-full justify-start">
-                    <GuardAvailabilityFilters
-                        t={t}
-                        lng={lng}
-                        searchName={searchName}
-                        daysFilter={daysFilter}
-                        onSearchNameChange={handleSearchNameChange}
-                        onDaysFilterChange={handleDaysFilterChange}
-                        onClear={handleClearFilters}
-                    />
-                </div>
+                <GuardAvailabilityFilters
+                    t={t}
+                    lng={lng}
+                    searchName={searchName}
+                    daysFilter={daysFilter}
+                    onSearchNameChange={handleSearchNameChange}
+                    onDaysFilterChange={handleDaysFilterChange}
+                />
             }
             emptyState={
                 <div className="py-8 text-center text-sm text-muted-foreground">

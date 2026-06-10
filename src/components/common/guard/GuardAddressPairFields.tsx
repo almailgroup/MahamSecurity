@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { ErrorMessage } from "formik";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,6 +14,9 @@ type GuardPresentAddressTextFieldProps = {
     setFieldValue: (field: string, value: unknown) => void;
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     presentAddressFull: string;
+    sameAsPermanent?: boolean;
+    onSameAsPermanentChange?: (checked: boolean) => void;
+    disabled?: boolean;
     fieldErrorClassName?: string;
 };
 
@@ -24,9 +26,13 @@ export const GuardPresentAddressTextField = ({
     setFieldValue,
     setFieldTouched,
     presentAddressFull,
+    sameAsPermanent = false,
+    onSameAsPermanentChange,
+    disabled = false,
     fieldErrorClassName = "",
 }: GuardPresentAddressTextFieldProps) => {
     const presentFieldProps = getFieldProps("presentAddressFull");
+    const isDisabled = disabled || sameAsPermanent;
 
     return (
         <div data-guard-field="presentAddressFull">
@@ -39,6 +45,7 @@ export const GuardPresentAddressTextField = ({
                 placeholder={t("guard_module.enter_present_address")}
                 className={cn(addressTextareaClass, fieldErrorClassName)}
                 maxLength={255}
+                disabled={isDisabled}
                 value={presentAddressFull || ""}
                 onChange={(e) => {
                     setFieldValue("presentAddressFull", e.target.value);
@@ -48,6 +55,16 @@ export const GuardPresentAddressTextField = ({
                 }}
                 onBlur={presentFieldProps.onBlur as React.FocusEventHandler<HTMLTextAreaElement>}
             />
+            <div className="flex items-center gap-2 mt-2">
+                <Checkbox
+                    id="presentSameAsPermanent"
+                    checked={sameAsPermanent}
+                    onCheckedChange={(value) => onSameAsPermanentChange?.(value === true)}
+                />
+                <label htmlFor="presentSameAsPermanent" className="text-sm cursor-pointer select-none">
+                    {t("guard_module.same_as_permanent_address")}
+                </label>
+            </div>
             <ErrorMessage name="presentAddressFull" component="span" className="pt-1 text-red-500 text-sm" />
         </div>
     );
@@ -59,10 +76,6 @@ type GuardPermanentAddressTextFieldProps = {
     setFieldValue: (field: string, value: unknown) => void;
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     address: string;
-    presentAddressFull: string;
-    sameAsCurrent?: boolean;
-    onSameAsCurrentChange?: (checked: boolean) => void;
-    initialSameAsCurrent?: boolean;
     fieldErrorClassName?: string;
 };
 
@@ -72,36 +85,8 @@ export const GuardPermanentAddressTextField = ({
     setFieldValue,
     setFieldTouched,
     address,
-    presentAddressFull,
-    sameAsCurrent: sameAsCurrentProp,
-    onSameAsCurrentChange,
-    initialSameAsCurrent = false,
     fieldErrorClassName = "",
 }: GuardPermanentAddressTextFieldProps) => {
-    const [sameAsCurrentState, setSameAsCurrentState] = useState(initialSameAsCurrent);
-    const sameAsCurrent = sameAsCurrentProp ?? sameAsCurrentState;
-
-    useEffect(() => {
-        if (sameAsCurrent) {
-            setFieldValue("address", presentAddressFull || "");
-        }
-    }, [sameAsCurrent, presentAddressFull, setFieldValue]);
-
-    const handleSameAsCurrentChange = (checked: boolean) => {
-        if (onSameAsCurrentChange) {
-            onSameAsCurrentChange(checked);
-        } else {
-            setSameAsCurrentState(checked);
-        }
-
-        if (checked) {
-            setFieldValue("address", presentAddressFull || "");
-            if (setFieldTouched) {
-                markGuardFieldTouched(setFieldTouched, "address");
-            }
-        }
-    };
-
     const permanentFieldProps = getFieldProps("address");
 
     return (
@@ -116,8 +101,7 @@ export const GuardPermanentAddressTextField = ({
                 placeholder={t("guard_module.enterAddress")}
                 className={cn(addressTextareaClass, fieldErrorClassName)}
                 maxLength={255}
-                disabled={sameAsCurrent}
-                value={sameAsCurrent ? presentAddressFull || "" : address || ""}
+                value={address || ""}
                 onChange={(e) => {
                     setFieldValue("address", e.target.value);
                     if (setFieldTouched) {
@@ -126,16 +110,6 @@ export const GuardPermanentAddressTextField = ({
                 }}
                 onBlur={permanentFieldProps.onBlur as React.FocusEventHandler<HTMLTextAreaElement>}
             />
-            <div className="flex items-center gap-2 mt-2">
-                <Checkbox
-                    id="permanentSameAsCurrent"
-                    checked={sameAsCurrent}
-                    onCheckedChange={(value) => handleSameAsCurrentChange(value === true)}
-                />
-                <label htmlFor="permanentSameAsCurrent" className="text-sm cursor-pointer select-none">
-                    {t("guard_module.same_as_present_address")}
-                </label>
-            </div>
             <ErrorMessage name="address" component="p" className="text-red-600 text-sm mt-1" />
         </div>
     );

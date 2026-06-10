@@ -391,6 +391,7 @@
     "guard_number": "Mitarbeiter-ID",
     "guard_number_placeholder": "Mitarbeiter-ID eingeben",
     "guard_number_max": "Mitarbeiter-ID darf höchstens 50 Zeichen haben",
+    "employee_id_already_exists": "Mitarbeiter-ID existiert bereits",
     "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG-, WEBP- und PDF-Dateien zulässig!",
     "nationality": "Nationalität",
     "enter_nationality": "Nationalität eingeben",

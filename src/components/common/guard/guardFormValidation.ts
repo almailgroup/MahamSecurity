@@ -77,6 +77,13 @@ export const markGuardFieldTouched = (
     setFieldTouched(field, true, false);
 };
 
+export const clearGuardFieldError = (
+    setFieldError: (field: string, message?: string) => void,
+    field: string
+) => {
+    setFieldError(field, "");
+};
+
 export const handleGuardFormFieldInteraction = (
     setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void,
     event: FormEvent<HTMLFormElement>

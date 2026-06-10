@@ -182,14 +182,10 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         }
     );
 
-    const hasActiveFilters = Boolean(statusFilter.trim() || guardTypeFilter.trim() || siteFilter.trim());
-
-    const handleClearFilters = () => {
-        setStatusFilter("");
-        setGuardTypeFilter("");
-        setSiteFilter("");
-        setCurrentPage(1);
-    };
+    const showAddEmployeeButton =
+        [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ||
+        [UserType.COMPANY].includes(userType) ||
+        ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_add"));
 
     // Handle search input
     const handleSearch = (value: string) => {
@@ -554,9 +550,9 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex w-full flex-nowrap items-center gap-2 overflow-visible">
-                        <div className="min-w-0 flex-[1_1_auto]">
-                            <div className="relative flex items-center w-[200px] min-w-[200px] max-w-full">
+                    <div className="flex w-full flex-col gap-2">
+                        <div className="w-full">
+                            <div className="relative flex items-center w-full">
                                 <Input
                                     placeholder={t("common.search")}
                                     onKeyDown={(ev) => {
@@ -595,7 +591,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 </div>
                             </div>
                         </div>
-                        <div className="min-w-0 flex-[1_1_auto]">
+                        <div className="flex flex-nowrap items-center justify-start gap-2 overflow-visible">
                             <Select
                                 value={statusFilter || " "}
                                 onValueChange={(value) => {
@@ -614,8 +610,6 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
-                        </div>
-                        <div className="min-w-0 flex-[1_1_auto]">
                             <Select
                                 value={guardTypeFilter || " "}
                                 onValueChange={(value) => {
@@ -637,9 +631,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
-                        </div>
-                        {showSiteFilter && (
-                            <div className="min-w-0 flex-[1_1_auto]">
+                            {showSiteFilter && (
                                 <GuardSiteSearchSelect
                                     sites={siteOptions}
                                     value={siteFilter}
@@ -653,32 +645,23 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     isLoading={isSiteOptionsLoading}
                                     triggerClassName="input-class text-muted w-[220px] min-w-[220px]"
                                 />
-                            </div>
-                        )}
-                        {hasActiveFilters && (
-                            <div className="min-w-0 flex-[1_1_auto] shrink-0">
-                                <Button type="button" variant="outline" size="sm" onClick={handleClearFilters}>
-                                    {t("common.clear")}
-                                </Button>
-                            </div>
-                        )}
-                        {([UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ||
-                            [UserType.COMPANY].includes(userType) ||
-                            ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_add"))) && (
-                            <div className="ms-auto shrink-0">
-                                {[UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ? (
-                                    <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("company")}>
-                                        <ArrowLeft className="me-1" /> {t("general_module.back")}
-                                    </Button>
-                                ) : (
-                                    <Button type="button" onClick={() => router.push("add")}>
-                                        <Plus className="mr-2 h-4 w-4" />
-                                        {t("guard_module.add_guard")}
-                                    </Button>
-                                )}
-                            </div>
-                        )}
+                            )}
+                        </div>
                     </div>
+                }
+                headerActions={
+                    showAddEmployeeButton ? (
+                        [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ? (
+                            <Button className="ps-2" size="sm" onClick={() => navigateTo("company")}>
+                                <ArrowLeft className="me-1" /> {t("general_module.back")}
+                            </Button>
+                        ) : (
+                            <Button type="button" onClick={() => router.push("add")}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t("guard_module.add_guard")}
+                            </Button>
+                        )
+                    ) : null
                 }
             />
             {imagePreviewModal && (

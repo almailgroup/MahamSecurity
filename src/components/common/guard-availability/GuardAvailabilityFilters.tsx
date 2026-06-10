@@ -20,7 +20,6 @@ type GuardAvailabilityFiltersProps = {
     daysFilter: string;
     onSearchNameChange: (value: string) => void;
     onDaysFilterChange: (value: string) => void;
-    onClear: () => void;
     daysOrder?: Array<number | "free">;
 };
 
@@ -33,12 +32,11 @@ const GuardAvailabilityFilters = ({
     daysFilter,
     onSearchNameChange,
     onDaysFilterChange,
-    onClear,
     daysOrder = DEFAULT_DAYS_ORDER,
 }: GuardAvailabilityFiltersProps) => (
-    <div className="flex flex-nowrap items-center justify-start gap-2 overflow-visible">
-        <div className="shrink-0">
-            <div className="relative flex items-center w-[200px] min-w-[200px]">
+    <div className="flex w-full flex-col gap-2">
+        <div className="w-full">
+            <div className="relative flex items-center w-full">
                 <Input
                     value={searchName}
                     onChange={(e) => onSearchNameChange(e.target.value)}
@@ -77,7 +75,7 @@ const GuardAvailabilityFilters = ({
                 </div>
             </div>
         </div>
-        <div className="shrink-0">
+        <div className="flex flex-nowrap items-center justify-start gap-2 overflow-visible">
             <Select value={daysFilter || undefined} onValueChange={onDaysFilterChange}>
                 <SelectTrigger className="input-class text-muted w-[150px] min-w-[150px]">
                     <SelectValue placeholder={t("dashboard.filter_days_placeholder")} />
@@ -103,11 +101,6 @@ const GuardAvailabilityFilters = ({
                     </SelectGroup>
                 </SelectContent>
             </Select>
-        </div>
-        <div className="shrink-0">
-            <Button type="button" variant="outline" size="sm" onClick={onClear}>
-                {t("common.clear")}
-            </Button>
         </div>
     </div>
 );

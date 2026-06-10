@@ -332,6 +332,17 @@ export const guardTypeValidationSchema = (t: any, isEdit = false) =>
 
 export const addGuardValidationSchema = (t: any) =>
    z.object({
+      guardNumber: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({
+               required_error: t("guard_module.guard_number_required"),
+            })
+            .trim()
+            .min(1, { message: t("guard_module.guard_number_required") })
+            .max(50, { message: t("guard_module.guard_number_max") })
+      ),
+
       name: z.preprocess(
          (val) => (val === "" ? undefined : val),
          z
@@ -432,9 +443,15 @@ export const addGuardValidationSchema = (t: any) =>
 
       countryId: z.string().nonempty({ message: t("guard_module.permanent_address_country_required") }),
 
-      stateId: z.string().nonempty({ message: t("guard_module.permanent_address_state_required") }).optional(),
+      stateId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
-      cityId: z.string().nonempty({ message: t("guard_module.permanent_address_city_required") }).optional(),
+      cityId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
       presentAddressCountryId: z.preprocess(
          (val) => (val === "" ? undefined : val),
@@ -856,9 +873,15 @@ export const updateGuardValidationSchema = (t: any) =>
 
       countryId: z.string().nonempty({ message: t("guard_module.permanent_address_country_required") }),
 
-      stateId: z.string().nonempty({ message: t("guard_module.permanent_address_state_required") }).optional(),
+      stateId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
-      cityId: z.string().nonempty({ message: t("guard_module.permanent_address_city_required") }).optional(),
+      cityId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
       presentAddressCountryId: z.preprocess(
          (val) => (val === "" ? undefined : val),

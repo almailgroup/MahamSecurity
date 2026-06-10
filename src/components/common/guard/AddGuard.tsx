@@ -38,7 +38,10 @@ import { GuardNationalityField } from "@/components/common/guard/GuardNationalit
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
-import { GUARD_PAIRED_ROW_CLASS } from "@/components/common/guard/guardFormFieldLayout";
+import {
+    GUARD_PAIRED_FIELD_LABEL_CLASS,
+    GUARD_PAIRED_ROW_CLASS,
+} from "@/components/common/guard/guardFormFieldLayout";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
 import {
     buildGuardExtendedApiFields,
@@ -64,6 +67,7 @@ import { UserType } from "@/actions/clientCommon";
 import {
     blockSpaceKeyDown,
     createGuardFieldBlurHandler,
+    clearGuardFieldError,
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
     handleGuardFormFieldInteraction,
@@ -120,6 +124,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [presentCountryId, setPresentCountryId] = useState<any>();
     const [presentStateId, setPresentStateId] = useState<any>();
     const [sameAsCurrent, setSameAsCurrent] = useState(false);
+    const presentAddressSnapshot = useRef<Record<string, string> | null>(null);
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -267,6 +272,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         initialValues: {
             name: "",
             email: "",
+            guardNumber: "",
             mobile: "",
             password: "",
             gender: "",
@@ -371,6 +377,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     passportNumber: values.passportNumber || "",
                     passportExpiryDate: values.passportExpiryDate ?? null,
                     siteId: values.siteId?.trim() ? values.siteId.trim() : null,
+                    guardNumber: values.guardNumber?.trim() || "",
                     joinDate:
                         values.joinDate instanceof Date
                             ? formatDateAsYmd(values.joinDate)
@@ -458,69 +465,76 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         [guardTextFieldHandlers]
     );
 
+    const copyPermanentToPresent = useCallback(() => {
+        setFieldValue("presentAddressFull", values.address || "");
+        setFieldValue("presentAddressCountryId", values.countryId || "");
+        setFieldValue("presentAddressStateId", values.stateId || "");
+        setFieldValue("presentAddressCityId", values.cityId || "");
+        setFieldValue("presentAddressCountry", values.country || "");
+        setFieldValue("presentAddressState", values.state || "");
+        setFieldValue("presentAddressCity", values.city || "");
+        setPresentCountryId(values.countryId || undefined);
+        setPresentStateId(values.stateId || undefined);
+        clearGuardFieldError(setFieldError, "presentAddressFull");
+        clearGuardFieldError(setFieldError, "presentAddressCountryId");
+        clearGuardFieldError(setFieldError, "presentAddressStateId");
+        clearGuardFieldError(setFieldError, "presentAddressCityId");
+    }, [
+        values.address,
+        values.countryId,
+        values.stateId,
+        values.cityId,
+        values.country,
+        values.state,
+        values.city,
+        setFieldValue,
+        setFieldError,
+    ]);
+
     useEffect(() => {
         if (sameAsCurrent) {
-            setFieldValue("address", values.presentAddressFull || "");
-            setFieldValue("countryId", values.presentAddressCountryId || "");
-            setFieldValue("stateId", values.presentAddressStateId || "");
-            setFieldValue("cityId", values.presentAddressCityId || "");
-            setFieldValue("country", values.presentAddressCountry || "");
-            setFieldValue("state", values.presentAddressState || "");
-            setFieldValue("city", values.presentAddressCity || "");
-            setCountryId(values.presentAddressCountryId || undefined);
-            setStateId(values.presentAddressStateId || undefined);
-            setFieldError("address", "");
-            setFieldError("countryId", "");
-            setFieldError("stateId", "");
-            setFieldError("cityId", "");
+            copyPermanentToPresent();
         }
-    }, [sameAsCurrent, values.presentAddressFull, values.presentAddressCountryId, values.presentAddressStateId, values.presentAddressCityId, values.presentAddressCountry, values.presentAddressState, values.presentAddressCity, setFieldValue, setFieldError]);
+    }, [sameAsCurrent, copyPermanentToPresent]);
 
     useEffect(() => {
-        if (sameAsCurrent && values.presentAddressCityId && citiesData && citiesData.length > 0) {
-            const cityExists = citiesData.find((city: any) => city._id === values.presentAddressCityId);
-            if (cityExists && values.cityId !== values.presentAddressCityId) {
-                setFieldValue("cityId", values.presentAddressCityId);
-                setFieldError("cityId", "");
+        if (sameAsCurrent && values.cityId && presentCitiesData && presentCitiesData.length > 0) {
+            const cityExists = presentCitiesData.find((city: any) => city._id === values.cityId);
+            if (cityExists && values.presentAddressCityId !== values.cityId) {
+                setFieldValue("presentAddressCityId", values.cityId);
+                clearGuardFieldError(setFieldError, "presentAddressCityId");
             }
         }
-    }, [sameAsCurrent, values.presentAddressCityId, citiesData, values.cityId, setFieldValue, setFieldError]);
-
-    useEffect(() => {
-        if (sameAsCurrent && values.presentAddressCityId === values.cityId) {
-            return;
-        }
-        if (citiesData && values.cityId) {
-            const cityExists = citiesData.find((city: any) => city._id === values.cityId);
-            if (!cityExists) {
-                setFieldValue("cityId", "");
-                setFieldValue("city", "");
-                setFieldError("cityId", "");
-            }
-        }
-    }, [citiesData, values.cityId, sameAsCurrent, values.presentAddressCityId, setFieldValue, setFieldError]);
+    }, [sameAsCurrent, values.cityId, presentCitiesData, values.presentAddressCityId, setFieldValue, setFieldError]);
 
     const handleSameAsCurrentChange = (checked: boolean) => {
-        setSameAsCurrent(checked);
         if (checked) {
-            setFieldValue("address", values.presentAddressFull || "");
-            setFieldValue("countryId", values.presentAddressCountryId || "");
-            setFieldValue("stateId", values.presentAddressStateId || "");
-            setFieldValue("cityId", values.presentAddressCityId || "");
-            setFieldValue("country", values.presentAddressCountry || "");
-            setFieldValue("state", values.presentAddressState || "");
-            setFieldValue("city", values.presentAddressCity || "");
-            setCountryId(values.presentAddressCountryId || undefined);
-            setStateId(values.presentAddressStateId || undefined);
-            setFieldTouched("address", true);
-            setFieldTouched("countryId", true);
-            setFieldTouched("stateId", true);
-            setFieldTouched("cityId", true);
-            setFieldError("address", "");
-            setFieldError("countryId", "");
-            setFieldError("stateId", "");
-            setFieldError("cityId", "");
+            presentAddressSnapshot.current = {
+                presentAddressFull: values.presentAddressFull || "",
+                presentAddressCountryId: values.presentAddressCountryId || "",
+                presentAddressStateId: values.presentAddressStateId || "",
+                presentAddressCityId: values.presentAddressCityId || "",
+                presentAddressCountry: values.presentAddressCountry || "",
+                presentAddressState: values.presentAddressState || "",
+                presentAddressCity: values.presentAddressCity || "",
+            };
+            copyPermanentToPresent();
+        } else {
+            const snapshot = presentAddressSnapshot.current;
+            if (snapshot) {
+                setFieldValue("presentAddressFull", snapshot.presentAddressFull);
+                setFieldValue("presentAddressCountryId", snapshot.presentAddressCountryId);
+                setFieldValue("presentAddressStateId", snapshot.presentAddressStateId);
+                setFieldValue("presentAddressCityId", snapshot.presentAddressCityId);
+                setFieldValue("presentAddressCountry", snapshot.presentAddressCountry);
+                setFieldValue("presentAddressState", snapshot.presentAddressState);
+                setFieldValue("presentAddressCity", snapshot.presentAddressCity);
+                setPresentCountryId(snapshot.presentAddressCountryId || undefined);
+                setPresentStateId(snapshot.presentAddressStateId || undefined);
+            }
+            presentAddressSnapshot.current = null;
         }
+        setSameAsCurrent(checked);
     };
 
     const { mutateAsync: addGuard } = useMutation(
@@ -845,6 +859,25 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
+                                <div className="col-span-2" data-guard-field="guardNumber">
+                                    <label htmlFor="guardNumber" className="block text-md mb-1.5">
+                                        {t("guard_module.guard_number")}
+                                        <span className="text-red-600">*</span>
+                                    </label>
+                                    <Input
+                                        id="guardNumber"
+                                        type="text"
+                                        placeholder={t("guard_module.guard_number_placeholder")}
+                                        maxLength={50}
+                                        {...getGuardTextFieldProps("guardNumber")}
+                                    />
+                                    <ErrorMessage
+                                        name="guardNumber"
+                                        component="span"
+                                        className="pt-1 text-red-500 text-sm"
+                                    />
+                                </div>
+
                                 {/* Mobile */}
                                 {/* <div>
                                     <label htmlFor="mobile" className="block text-sm mb-1.5">{t("guard_module.mobile")}</label>
@@ -894,6 +927,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         value={values.gender}
                                         onValueChange={(value) => {
                                             setFieldValue("gender", value);
+                                            clearGuardFieldError(setFieldError, "gender");
                                         }}
                                     >
                                         <SelectTrigger className="input-class text-md">
@@ -1000,6 +1034,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         value={values.guardType}
                                         onValueChange={(value) => {
                                             setFieldValue("guardType", value);
+                                            clearGuardFieldError(setFieldError, "guardType");
                                         }}
                                     >
                                         <SelectTrigger className="input-class text-muted">
@@ -1081,16 +1116,19 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         today={todayInCompanyTz}
                                     />
                                     {showSiteSelect && (
-                                        <div data-guard-field="siteId">
-                                            <label htmlFor="siteId" className="block text-md mb-1.5">
+                                        <div className="w-full space-y-0" data-guard-field="siteId">
+                                            <label htmlFor="siteId" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
                                                 {t("guard_module.select_site")}
                                             </label>
                                             <Select
                                                 value={values.siteId || ""}
-                                                onValueChange={(value) => setFieldValue("siteId", value)}
+                                                onValueChange={(value) => {
+                                                    setFieldValue("siteId", value);
+                                                    clearGuardFieldError(setFieldError, "siteId");
+                                                }}
                                                 disabled={isSiteLoading}
                                             >
-                                                <SelectTrigger className="input-class text-md">
+                                                <SelectTrigger className="input-class h-10 text-md w-full">
                                                     <SelectValue
                                                         placeholder={
                                                             isSiteLoading
@@ -1121,7 +1159,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <GuardNationalityField
                                     t={t}
                                     value={values.nationality}
-                                    onChange={(value) => setFieldValue("nationality", value)}
+                                    onChange={(value) => {
+                                        setFieldValue("nationality", value);
+                                        clearGuardFieldError(setFieldError, "nationality");
+                                    }}
                                 />
 
                                 <GuardExtendedFormFields
@@ -1148,6 +1189,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     getFieldProps={getGuardTextFieldProps as unknown as (name: string) => Record<string, unknown>}
                                     setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}
+                                    setFieldError={setFieldError}
                                     address={values.address}
                                     presentAddressFull={values.presentAddressFull}
                                     sameAsCurrent={sameAsCurrent}

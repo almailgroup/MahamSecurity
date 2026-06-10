@@ -404,6 +404,7 @@
     "guard_number_placeholder": "Enter employee id",
     "guard_number_required": "Employee Id is required",
     "guard_number_max": "Employee Id must be at most 50 characters",
+    "employee_id_already_exists": "Employee ID already exists",
     "invalid_file_type": "Only PNG, JPG, JPEG, WEBP, PDF files are allowed!",
     "change_password": "Change Password",
     "change_password_for": "Change password for",
