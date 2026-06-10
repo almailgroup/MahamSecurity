@@ -549,6 +549,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                         toast.error(t(data.error) || data.error);
                     } else {
                         handleApiError(data?.error, setFieldError);
+                        const fieldErrors = data?.error?.error ?? data?.error;
+                        if (fieldErrors && typeof fieldErrors === "object") {
+                            setSubmitAttempted(true);
+                            if ("guardNumber" in fieldErrors) {
+                                setFieldTouched("guardNumber", true, false);
+                                setFieldError("guardNumber", t("guard_module.employee_id_already_exists"));
+                            }
+                        }
                     }
                     // Cleanup orphaned profile image if backend validation fails
                     if (variables.profileImage) {
