@@ -1724,9 +1724,8 @@
     "profile_update_threshold": "प्रोफ़ाइल अपडेट सीमा (मिनट)",
     "enter_profile_update_threshold": "प्रोफ़ाइल अपडेट सीमा दर्ज करें",
     "profile_update_threshold_note": "कंपनी को प्रोफ़ाइल अपडेट अनुरोध स्वचालित रूप से स्थानांतरित होने से पहले का समय (मिनटों में)।",
-    "selfie_reminder_note": "उपस्थिति के लिए सेल्फी जमा करने के लिए गार्ड को अनुस्मारक अधिसूचना भेजे जाने से पहले का समय (मिनटों में)।",
     "profileUpdateThreshold_required": "प्रोफ़ाइल अपडेट सीमा आवश्यक है",
-    "profileUpdateThreshold_min": "सीमा कम से कम 30 मिनट होनी चाहिए",
+    "profileUpdateThreshold_min": "सीमा कम से कम 360 मिनट होनी चाहिए",
     "profileUpdateThreshold_max": "सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए"
   },
   "error": {

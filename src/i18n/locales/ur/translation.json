@@ -1722,9 +1722,8 @@
     "profile_update_threshold": "پروفائل اپ ڈیٹ کی حد (منٹ)",
     "enter_profile_update_threshold": "پروفائل اپ ڈیٹ کی حد درج کریں",
     "profile_update_threshold_note": "کمپنی کو پروفائل اپ ڈیٹ کی درخواست خود کار طریقے سے منتقل ہونے سے پہلے کا وقت (منٹوں میں)۔",
-    "selfie_reminder_note": "حاضری کے لیے سیلفی جمع کرانے کے لیے گارڈ کو یاد دہانی کا نوٹیفکیشن بھیجے جانے سے پہلے کا وقت (منٹوں میں)۔",
     "profileUpdateThreshold_required": "پروفائل اپ ڈیٹ کی حد درکار ہے",
-    "profileUpdateThreshold_min": "حد کم از کم 30 منٹ ہونی چاہیے",
+    "profileUpdateThreshold_min": "حد کم از کم 360 منٹ ہونی چاہیے",
     "profileUpdateThreshold_max": "حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے"
   },
   "error": {

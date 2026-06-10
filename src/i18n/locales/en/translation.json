@@ -1736,9 +1736,8 @@
     "profile_update_threshold": "Profile Update Threshold (Minutes)",
     "enter_profile_update_threshold": "Enter profile update threshold",
     "profile_update_threshold_note": "Time in minutes before a profile update request is automatically transferred to the company.",
-    "selfie_reminder_note": "Time in minutes before a reminder notification is sent to guards for selfie attendance submission.",
     "profileUpdateThreshold_required": "Profile update threshold is required",
-    "profileUpdateThreshold_min": "Threshold must be at least 30 minutes",
+    "profileUpdateThreshold_min": "Threshold must be at least 360 minutes",
     "profileUpdateThreshold_max": "Threshold must not exceed 10080 minutes (7 days)"
   },
   "error": {
