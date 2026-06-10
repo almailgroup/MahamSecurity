@@ -817,6 +817,7 @@ async function getGuardById(req: Request, res: Response) {
           isDeleted: 1,
           deletedAt: 1,
           // Guard-specific fields
+          nationality: "$guard.nationality",
           guard: {
             gender: "$guard.gender",
             dateOfBirth: "$guard.dateOfBirth",
@@ -1176,7 +1177,8 @@ async function updateGuard(req: Request, res: Response) {
         req,
         res,
         "guard.Guard_number_already_exists",
-        StatusCodes.BAD_REQUEST
+        StatusCodes.BAD_REQUEST,
+        { guardNumber: req.t("guard.Guard_number_already_exists") }
       );
     }
     return await prepareErrorResponse(
