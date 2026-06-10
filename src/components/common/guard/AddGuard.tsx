@@ -377,7 +377,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     passportNumber: values.passportNumber || "",
                     passportExpiryDate: values.passportExpiryDate ?? null,
                     siteId: values.siteId?.trim() ? values.siteId.trim() : null,
-                    guardNumber: values.guardNumber?.trim() || "",
+                    ...(values.guardNumber?.trim() ? { guardNumber: values.guardNumber.trim() } : {}),
                     joinDate:
                         values.joinDate instanceof Date
                             ? formatDateAsYmd(values.joinDate)
@@ -400,6 +400,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         resetForm,
         getFieldProps,
         setFieldError,
+        setErrors,
         setFieldValue,
         setFieldTouched,
         validateField,
@@ -427,12 +428,13 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         () =>
             createGuardFormSubmitHandler({
                 validateForm,
+                setErrors,
                 setFieldTouched,
                 setSubmitAttempted,
                 handleSubmit,
                 formRef,
             }),
-        [validateForm, setFieldTouched, handleSubmit]
+        [validateForm, setErrors, setFieldTouched, handleSubmit]
     );
 
     const guardTextFieldHandlers = useMemo(
@@ -870,7 +872,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div className="col-span-2" data-guard-field="guardNumber">
                                     <label htmlFor="guardNumber" className="block text-md mb-1.5">
                                         {t("guard_module.guard_number")}
-                                        <span className="text-red-600">*</span>
                                     </label>
                                     <Input
                                         id="guardNumber"

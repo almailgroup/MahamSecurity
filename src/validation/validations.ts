@@ -333,14 +333,12 @@ export const guardTypeValidationSchema = (t: any, isEdit = false) =>
 export const addGuardValidationSchema = (t: any) =>
    z.object({
       guardNumber: z.preprocess(
-         (val) => (val === "" ? undefined : val),
-         z
-            .string({
-               required_error: t("guard_module.guard_number_required"),
-            })
-            .trim()
-            .min(1, { message: t("guard_module.guard_number_required") })
-            .max(50, { message: t("guard_module.guard_number_max") })
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const trimmed = String(val).trim();
+            return trimmed || undefined;
+         },
+         z.string().max(50, { message: t("guard_module.guard_number_max") }).optional()
       ),
 
       name: z.preprocess(

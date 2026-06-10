@@ -570,6 +570,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         resetForm,
         getFieldProps,
         setFieldError,
+        setErrors,
         setFieldValue,
         setFieldTouched,
         validateField,
@@ -584,12 +585,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         () =>
             createGuardFormSubmitHandler({
                 validateForm,
+                setErrors,
                 setFieldTouched,
                 setSubmitAttempted,
                 handleSubmit,
                 formRef,
             }),
-        [validateForm, setFieldTouched, handleSubmit]
+        [validateForm, setErrors, setFieldTouched, handleSubmit]
     );
 
     const guardTextFieldHandlers = useMemo(
@@ -1507,9 +1509,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     maxFiles={5}
                                                     accept="image/*,.pdf"
                                                     className={cn("my-custom", formik.values.guardDocument.length > 0 && "border-none")}
-                                                    selectedFiles={values.guardDocument
-                                                        .filter((file: any) => file?.file instanceof File)
-                                                        .map((doc: any) => doc.file)}
+                                                    selectedFiles={values.guardDocument}
                                                     selectFileText={t("common.select_image")}
                                                     selectedFilesText={t("common.image_selected")}
                                                     fileTypeText={t("common.supported_guard_file_types")}

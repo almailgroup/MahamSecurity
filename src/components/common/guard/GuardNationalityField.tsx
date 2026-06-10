@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useQuery } from "react-query";
 import { ErrorMessage } from "formik";
 import {
@@ -57,26 +57,14 @@ export const GuardNationalityField = ({
                 unique.add(nationality);
             }
         });
+        const trimmed = value?.trim();
+        if (trimmed) {
+            unique.add(trimmed);
+        }
         return Array.from(unique).sort((a, b) => a.localeCompare(b));
-    }, [countries]);
+    }, [countries, value]);
 
-    const selectedValue = useMemo(() => {
-        const trimmed = value?.trim();
-        if (!trimmed) {
-            return "";
-        }
-        return nationalityOptions.includes(trimmed) ? trimmed : "";
-    }, [nationalityOptions, value]);
-
-    useEffect(() => {
-        if (isLoading || nationalityOptions.length === 0) {
-            return;
-        }
-        const trimmed = value?.trim();
-        if (trimmed && !nationalityOptions.includes(trimmed)) {
-            onChange("");
-        }
-    }, [isLoading, nationalityOptions, value, onChange]);
+    const selectedValue = value?.trim() || "";
 
     return (
         <div data-guard-field="nationality" className={cn(fieldErrorClassName)}>

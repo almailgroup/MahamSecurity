@@ -6,7 +6,7 @@ import { useTranslation } from "@/i18n/client";
 
 interface FileUploaderProps {
    onChange: (files: File[]) => void | any;
-   selectedFiles?: (File | { file: File })[];
+   selectedFiles?: (File | { file: File } | { _id?: string; path?: string; name?: string })[];
    multiple?: boolean;
    accept?: string | any;
    maxFiles?: number;
@@ -51,13 +51,25 @@ const FileUploader: FC<FileUploaderProps> = ({
       disabled,
    });
 
+   const getFileCount = () =>
+      selectedFiles.filter((file) => {
+         if (file instanceof File) return true;
+         if (file && typeof file === "object" && "file" in file && file.file instanceof File) return true;
+         if (file && typeof file === "object" && ("_id" in file || "path" in file)) return true;
+         return false;
+      }).length;
+
    const getHelperText = () => {
       if (disabled) return "Upload disabled";
 
-      const fileCount = selectedFiles.filter((file) => file instanceof File || file?.file instanceof File).length;
+      const fileCount = getFileCount();
 
       if (fileCount > 0) {
-         return multiple ? `${fileCount} ${selectedFilesText}` : selectedFileText;
+         return multiple
+            ? fileCount === 1
+               ? selectedFileText
+               : `${fileCount} ${selectedFilesText}`
+            : selectedFileText;
       }
 
       return selectFileText;

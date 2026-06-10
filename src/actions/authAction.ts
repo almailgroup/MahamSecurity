@@ -632,7 +632,7 @@ export interface GuardPresentAddressPayload {
 export interface AddGuardPayload {
     name: string;
     email: string;
-    guardNumber: string;
+    guardNumber?: string;
     mobile: string;
     password: string;
     gender: string;

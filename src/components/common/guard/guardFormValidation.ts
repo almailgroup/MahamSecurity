@@ -178,6 +178,7 @@ export const scrollToFirstGuardFormError = (
 
 export const createGuardFormSubmitHandler = (options: {
     validateForm: () => Promise<Record<string, unknown>>;
+    setErrors: (errors: Record<string, string>) => void;
     setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     setSubmitAttempted: (value: boolean) => void;
     handleSubmit: (event?: FormEvent<HTMLFormElement>) => void;
@@ -189,12 +190,14 @@ export const createGuardFormSubmitHandler = (options: {
 
         if (Object.keys(validationErrors).length > 0) {
             options.setSubmitAttempted(true);
+            options.setErrors(validationErrors as Record<string, string>);
             touchAllGuardFormErrorFields(validationErrors, options.setFieldTouched);
             scrollToFirstGuardFormError(options.formRef.current, validationErrors);
             return;
         }
 
         options.setSubmitAttempted(false);
+        options.setErrors({});
         options.handleSubmit(event);
     };
 };

@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound, Search, X } from "lucide-react";
+import { SearchInput } from "@/components/ui/search-input";
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
@@ -552,44 +552,14 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 headerDatePicker={
                     <div className="flex w-full flex-col gap-2">
                         <div className="w-full">
-                            <div className="relative flex items-center w-full">
-                                <Input
-                                    placeholder={t("common.search")}
-                                    onKeyDown={(ev) => {
-                                        if (ev.key === "Enter") {
-                                            submitSearch();
-                                        }
-                                    }}
-                                    onChange={(e) => setSearchInputValue(e.target.value)}
-                                    type="text"
-                                    value={searchInputValue}
-                                    className="pe-10 w-full"
-                                />
-                                <div className="absolute end-0 top-0 h-full flex items-center">
-                                    {searchInputValue && (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            className="h-full px-2 hover:bg-transparent"
-                                            onClick={handleClearSearch}
-                                        >
-                                            <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                                            <span className="sr-only">Clear search</span>
-                                        </Button>
-                                    )}
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-full px-3 hover:bg-transparent"
-                                        onClick={submitSearch}
-                                    >
-                                        <Search className="h-4 w-4 text-muted-foreground" />
-                                        <span className="sr-only">Search</span>
-                                    </Button>
-                                </div>
-                            </div>
+                            <SearchInput
+                                placeholder={t("common.search")}
+                                value={searchInputValue}
+                                onChange={setSearchInputValue}
+                                onSearch={submitSearch}
+                                onClear={handleClearSearch}
+                                className="w-full"
+                            />
                         </div>
                         <div className="flex flex-nowrap items-center justify-start gap-2 overflow-visible">
                             <Select

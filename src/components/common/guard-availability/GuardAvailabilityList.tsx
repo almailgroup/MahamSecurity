@@ -23,6 +23,7 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
     const [searchName, setSearchName] = useState("");
+    const [searchInputValue, setSearchInputValue] = useState("");
     const [daysFilter, setDaysFilter] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -47,8 +48,14 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
         setCurrentPage(1);
     };
 
-    const handleSearchNameChange = (value: string) => {
-        setSearchName(value);
+    const handleSearchSubmit = () => {
+        setSearchName(searchInputValue);
+        setCurrentPage(1);
+    };
+
+    const handleSearchClear = () => {
+        setSearchInputValue("");
+        setSearchName("");
         setCurrentPage(1);
     };
 
@@ -86,9 +93,11 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
                 <GuardAvailabilityFilters
                     t={t}
                     lng={lng}
-                    searchName={searchName}
+                    searchInputValue={searchInputValue}
                     daysFilter={daysFilter}
-                    onSearchNameChange={handleSearchNameChange}
+                    onSearchInputChange={setSearchInputValue}
+                    onSearchSubmit={handleSearchSubmit}
+                    onSearchClear={handleSearchClear}
                     onDaysFilterChange={handleDaysFilterChange}
                 />
             }
