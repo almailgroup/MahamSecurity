@@ -131,6 +131,27 @@ export const resolveSelfieReminderInterval = (
     return parsed;
 };
 
+export type AttendanceSettingRecord = {
+    selfieReminderInterval?: number;
+};
+
+export const resolveAttendanceSettingRecord = (data: unknown): AttendanceSettingRecord | null => {
+    if (Array.isArray(data)) {
+        return (data[0] as AttendanceSettingRecord | undefined) ?? null;
+    }
+    if (data && typeof data === "object") {
+        return data as AttendanceSettingRecord;
+    }
+    return null;
+};
+
+export const resolveDefaultSelfieReminderInterval = (
+    attendanceSetting: AttendanceSettingRecord | null | undefined
+): number => {
+    const parsed = Number(attendanceSetting?.selfieReminderInterval);
+    return Number.isFinite(parsed) && parsed >= 30 ? parsed : 30;
+};
+
 export const buildGuardExtendedApiFields = (
     values: GuardExtendedFormValues,
     defaultSelfieReminderInterval = 30

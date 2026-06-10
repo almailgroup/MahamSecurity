@@ -47,6 +47,8 @@ import {
     emptyGuardExtendedFormValues,
     omitPresentAddressFormFields,
     parseGuardDate,
+    resolveAttendanceSettingRecord,
+    resolveDefaultSelfieReminderInterval,
 } from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
@@ -65,20 +67,6 @@ import {
     handleGuardFormFieldInteraction,
 } from "@/components/common/guard/guardFormValidation";
 import { getAttandanceSettingV2 } from "@/actions/profileAction";
-
-type AttendanceSettingRecord = {
-    selfieReminderInterval?: number;
-};
-
-const resolveAttendanceSettingRecord = (data: unknown): AttendanceSettingRecord | null => {
-    if (Array.isArray(data)) {
-        return (data[0] as AttendanceSettingRecord | undefined) ?? null;
-    }
-    if (data && typeof data === "object") {
-        return data as AttendanceSettingRecord;
-    }
-    return null;
-};
 
 export interface FileDetail {
     name: string;
@@ -153,10 +141,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    const defaultSelfieReminderInterval = useMemo(() => {
-        const parsed = Number(attendanceSetting?.selfieReminderInterval);
-        return Number.isFinite(parsed) && parsed >= 30 ? parsed : 30;
-    }, [attendanceSetting?.selfieReminderInterval]);
+    const defaultSelfieReminderInterval = useMemo(
+        () => resolveDefaultSelfieReminderInterval(attendanceSetting),
+        [attendanceSetting]
+    );
 
     const { data: siteOptions = [], isLoading: isSiteLoading } = useQuery(
         useMemo(() => ["sitesForAddGuard", userType], [userType]),
@@ -1067,6 +1055,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <GuardSelfieReminderField
                                     t={t}
                                     value={values.selfieReminderInterval ?? ""}
+                                    defaultInterval={defaultSelfieReminderInterval}
                                     setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}
                                     getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}

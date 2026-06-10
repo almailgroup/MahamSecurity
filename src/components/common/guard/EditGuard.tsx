@@ -54,6 +54,8 @@ import {
     omitPresentAddressFormFields,
     parseGuardDate,
     presentAddressLine,
+    resolveAttendanceSettingRecord,
+    resolveDefaultSelfieReminderInterval,
 } from "@/lib/guardFormPayload";
 import {
     createGuardFormSubmitHandler,
@@ -139,7 +141,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 handleApiError(response);
                 return null;
             }
-            return response?.data as { selfieReminderInterval?: number } | null;
+            return resolveAttendanceSettingRecord(response?.data);
         },
         {
             refetchOnWindowFocus: false,
@@ -147,10 +149,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    const defaultSelfieReminderInterval = useMemo(() => {
-        const parsed = Number(attendanceSetting?.selfieReminderInterval);
-        return Number.isFinite(parsed) && parsed >= 30 ? parsed : 30;
-    }, [attendanceSetting?.selfieReminderInterval]);
+    const defaultSelfieReminderInterval = useMemo(
+        () => resolveDefaultSelfieReminderInterval(attendanceSetting),
+        [attendanceSetting]
+    );
 
     const { data: siteOptions = [], isLoading: isSiteLoading } = useQuery(
         useMemo(() => ["sitesForEditGuard", userType], [userType]),
@@ -498,7 +500,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 const payload: UpdateGuardPayload = {
                     ...(restValues as unknown as UpdateGuardPayload),
                     guardId: values.guardId || guardId || guardData?._id || "",
-                    ...buildGuardExtendedApiFields(values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0]),
+                    ...buildGuardExtendedApiFields(
+                        values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0],
+                        defaultSelfieReminderInterval
+                    ),
                     presentAddress: buildGuardPresentAddressPayload(values) ?? undefined,
                     presentAddressCountryId: values.presentAddressCountryId || null,
                     presentAddressStateId: values.presentAddressStateId || null,
@@ -1241,6 +1246,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <GuardSelfieReminderField
                                                 t={t}
                                                 value={values.selfieReminderInterval ?? ""}
+                                                defaultInterval={defaultSelfieReminderInterval}
                                                 setFieldValue={setFieldValue}
                                                 setFieldTouched={setFieldTouched}
                                                 getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
