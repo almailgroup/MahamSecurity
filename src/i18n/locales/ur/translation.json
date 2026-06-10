@@ -1368,6 +1368,8 @@
     "days_gap_free_other": "{{count}} دن خالی",
     "days_till_next_schedule_one": "اگلی شیڈولنگ تک 1 دن باقی",
     "days_till_next_schedule_other": "اگلی شیڈولنگ تک {{count}} دن باقی",
+    "days_gap_before_next_schedule_one": "اگلی شیڈولنگ سے پہلے 1 آزاد دن",
+    "days_gap_before_next_schedule_other": "اگلی شیڈولنگ سے پہلے {{count}} آزاد دن",
     "search_guard_name": "نام سے تلاش کریں",
     "search_guard_name_placeholder": "ملازم کا نام تلاش کریں",
     "filter_days": "دن",

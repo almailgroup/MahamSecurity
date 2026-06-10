@@ -1314,6 +1314,8 @@
     "days_gap_free_other": "{{count}} Tage frei",
     "days_till_next_schedule_one": "1 Tag verbleibt bis zur nächsten Planung",
     "days_till_next_schedule_other": "{{count}} Tage verbleiben bis zur nächsten Planung",
+    "days_gap_before_next_schedule_one": "1 freier Tag vor der nächsten Planung",
+    "days_gap_before_next_schedule_other": "{{count}} freie Tage vor der nächsten Planung",
     "search_guard_name": "Nach Name suchen",
     "search_guard_name_placeholder": "Mitarbeitername suchen",
     "filter_days": "Tage",

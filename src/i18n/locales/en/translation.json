@@ -1374,6 +1374,8 @@
     "days_gap_free_other": "{{count}} days free",
     "days_till_next_schedule_one": "1 day is remaining till next scheduling",
     "days_till_next_schedule_other": "{{count}} days is remaining till next scheduling",
+    "days_gap_before_next_schedule_one": "1 free day before next scheduling",
+    "days_gap_before_next_schedule_other": "{{count}} free days before next scheduling",
     "search_guard_name": "Search by name",
     "search_guard_name_placeholder": "Search employee name",
     "filter_days": "Days",
