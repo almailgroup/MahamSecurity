@@ -133,13 +133,7 @@ export const v2GetSetting = async (req: Request, res: Response) => {
         // console.log("cachedSetting", cachedSetting);
         if (cachedSetting) {
             const setting = JSON.parse(cachedSetting);
-            return prepareSuccessResponse(
-                StatusCodes.OK,
-                req,
-                res,
-                "setting.fetched_successfully",
-                setting
-            );
+            return res.status(StatusCodes.OK).json(setting);
         }
 
         // 2. Fetch from database if cache miss
@@ -154,13 +148,7 @@ export const v2GetSetting = async (req: Request, res: Response) => {
             await redisClient.set(cacheKey, JSON.stringify(setting));
         }
 
-        return prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "setting.fetched_successfully",
-            setting || null
-        );
+        return res.status(StatusCodes.OK).json(setting || {});
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
