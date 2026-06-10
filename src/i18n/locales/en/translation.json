@@ -642,7 +642,7 @@
     "Guard_not_found_or_not_in_company": "The assigned employee was not found or does not belong to your company.",
     "Default_site_not_found": "Selected site was not found or is not active for your company.",
     "guardId_must_be_array": "Employee IDs must be an array.",
-    "Guard_number_already_exists": "This employee number is already in use. Please choose a different one.",
+    "Guard_number_already_exists": "Employee ID already exists",
     "Profile_image_required": "Profile image is required for face registration.",
     "Invalid_profile_image_path": "Invalid profile image path.",
     "No_face_detected_in_profile_image": "No face detected in profile image. Upload a clear front-facing photo.",

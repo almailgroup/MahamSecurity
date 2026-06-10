@@ -18,6 +18,7 @@ import {
   getCompanyAttendanceTimezone,
   getCompanySelfieReminderInterval,
   getGuardScheduleEditMetadata,
+  guardNumberExistsInCompany,
 } from "../../utils/helper/userHelper";
 import {
   normalizeJoinDateToStoredInstant,
@@ -31,7 +32,6 @@ import {
   updateDailyAttendanceForGuardStatus,
 } from "../../utils/helper/dailyAttendanceHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
-import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 import { Scheduling } from "../../models/schedulingModel";
 import { GuardType } from "../../models/guardTypeModel";
 import { UserPayload } from "../../utils/interface/user";
@@ -75,14 +75,13 @@ async function createGuard(req: Request, res: Response) {
     );
   }
   try {
-    // get gaurd number
-    const guardNumber = await generateUniqueNumber();
     console.log("req.body :", req.body);
     const {
       name,
       email,
       mobile,
       password,
+      guardNumber: guardNumberInput,
       // language,
       address,
       city,
@@ -121,6 +120,29 @@ async function createGuard(req: Request, res: Response) {
       presentAddressStateId,
       presentAddressCityId,
     } = req.body;
+
+    const trimmedGuardNumber =
+      guardNumberInput !== undefined && guardNumberInput !== null
+        ? String(guardNumberInput).trim()
+        : "";
+    if (!trimmedGuardNumber) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "validation.guardNumber_min",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    if (await guardNumberExistsInCompany(companyIdFromUser, trimmedGuardNumber)) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "guard.Guard_number_already_exists",
+        StatusCodes.BAD_REQUEST,
+        { guardNumber: req.t("guard.Guard_number_already_exists") }
+      );
+    }
+    const guardNumber = trimmedGuardNumber;
 
     if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
       return await prepareErrorResponse(
