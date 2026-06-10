@@ -500,6 +500,33 @@ export const checkGuardActiveSchedules = async (guardId: string) => {
   return existingSchedule;
 };
 
+/** Schedule flags for the guard edit page; details stay editable even when a schedule has started. */
+export const getGuardScheduleEditMetadata = async (guardId: string, timezone: string) => {
+  const today = moment.tz(timezone).startOf("day");
+  const todayUtc = today.utc().toDate();
+
+  const activeSchedules = await Scheduling.find({
+    guardId,
+    isDeleted: 0,
+    isCancel: 1,
+    toDate: { $gte: todayUtc },
+  })
+    .select("fromDate toDate")
+    .lean();
+
+  const isScheduleStarted = activeSchedules.some((schedule) => {
+    const from = moment.utc(schedule.fromDate).tz(timezone).startOf("day");
+    const to = moment.utc(schedule.toDate).tz(timezone).startOf("day");
+    return from.isSameOrBefore(today, "day") && to.isSameOrAfter(today, "day");
+  });
+
+  return {
+    hasActiveSchedule: activeSchedules.length > 0,
+    isScheduleStarted,
+    canEditGuardDetails: true,
+  };
+};
+
 // Inactive shifting while deleting site
 export const inactiveShifting = async (siteId: string) => {
   await Shifting.updateMany({ siteId: new mongoose.Types.ObjectId(siteId) }, { $set: { isActive: 2 } });

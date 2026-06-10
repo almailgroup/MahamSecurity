@@ -16,6 +16,7 @@ import {
   checkGuardActiveSchedules,
   checkPackageLimits,
   getCompanyAttendanceTimezone,
+  getGuardScheduleEditMetadata,
 } from "../../utils/helper/userHelper";
 import {
   normalizeJoinDateToStoredInstant,
@@ -845,7 +846,13 @@ async function getGuardById(req: Request, res: Response) {
       return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
     }
 
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_fetched", guard);
+    const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
+    const scheduleEditMetadata = await getGuardScheduleEditMetadata(guardId, attendanceTz);
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_fetched", {
+      ...guard,
+      ...scheduleEditMetadata,
+    });
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
