@@ -151,6 +151,11 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
+      routeName: "/scheduling/employee-availability",
+      permissionName: [{ company: ["scheduling_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
       routeName: "/leave-policy",
       permissionName: [{ company: ["leave_policy_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
@@ -299,5 +304,15 @@ export const routeArray = [
       routeName: "/sos",
       permissionName: [{ admin: ["admin_sos_list"] }, { company: ["sos_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/guard-notes",
+      permissionName: [{ company: ["employee_list_notes"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/profile-update-requests",
+      permissionName: [{ company: ["view_request_profile_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    }
 ];

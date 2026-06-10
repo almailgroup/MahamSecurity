@@ -30,8 +30,12 @@ export enum NotificationType {
     COMPLAIN_REPLY = 16,
     COMPLAIN_REPLY_AND_STATUS_UPDATE = 17,
     SOS_RESPONSE = 18,
-    ATTENDANCE_APPROVAL_REQUEST = 19,
-    ATTENDANCE_APPROVAL_GRANTED = 20,
+    PROFILE_UPDATE_REQUESTED = 19,
+    PROFILE_UPDATE_APPROVED = 20,
+    PROFILE_UPDATE_REJECTED = 21,
+    PROFILE_UPDATE_AUTO_TRANSFERRED = 22,
+    ATTENDANCE_APPROVAL_REQUEST = 23,
+    ATTENDANCE_APPROVAL_GRANTED = 24,
 }
 
 export enum AttendanceApprovalType {
@@ -100,8 +104,15 @@ export const forgetPawdCookieKeyName = (key: string) => {
         case WebUserType.SITE_USER:
             return "forgot-data-site";
             break;
-        default:
+    default:
             return "forgot-data";
             break;
     }
 };
+
+export enum ProfileUpdateStatus {
+    PENDING = 0,
+    APPROVED = 1,
+    REJECTED = 2,
+    AUTO_TRANSFERRED = 3,
+}

@@ -48,6 +48,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
             if (response?.status == 2) {
                 handleApiError(response);
             }
+            console.log("Guard API Response:", response?.data);
             return response?.data;
         },
         {
@@ -118,13 +119,17 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                  <div className="absolute inset-0 bg-blue-600/20 rounded-full blur-md group-hover:bg-blue-600/30 transition-all duration-300"></div>
                                                  
                                                  <div className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white dark:border-zinc-900 shadow-xl bg-muted flex items-center justify-center">
-                                                     {guardData?.profileImage ? (
+                                                     {guardData?.profileImage && BASE_URL ? (
                                                          <Image
-                                                             src={`${BASE_URL || "your-base-url"}/${guardData.profileImage}`}
+                                                             src={`${BASE_URL}/${guardData.profileImage}`}
                                                              alt="Guard Profile"
                                                              width={112}
                                                              height={112}
                                                              className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-300"
+                                                             onError={(e) => {
+                                                                 // Handle image load errors gracefully
+                                                                 (e.target as HTMLImageElement).style.display = "none";
+                                                             }}
                                                          />
                                                      ) : (
                                                          <div className="w-full h-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center">
@@ -309,21 +314,31 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
-                                                    <FormField
-                                                        icon={Users}
-                                                        label={t("guard_module.select_guard_type")}
-                                                        value={guardData?.guardType?.title}
-                                                        className="max-w-md"
-                                                    />
-                                                    <FormField
-                                                        icon={MapPin}
-                                                        label={t("guard_module.select_site")}
-                                                        value={
-                                                            guardData?.defaultSiteDetails?.name ||
-                                                            guardData?.guard?.defaultSite
-                                                        }
-                                                        className="max-w-md"
-                                                    />
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                        <FormField
+                                                            icon={Users}
+                                                            label={t("guard_module.select_guard_type")}
+                                                            value={guardData?.guardType?.title}
+                                                        />
+                                                        <FormField
+                                                            icon={MapPin}
+                                                            label={t("guard_module.select_site")}
+                                                            value={
+                                                                guardData?.siteDetails?.name ||
+                                                                guardData?.guard?.siteId
+                                                            }
+                                                        />
+                                                        <FormField
+                                                            icon={Calendar}
+                                                            label={t("common_setting.notification_interval")}
+                                                            value={
+                                                                guardData?.guard?.selfieReminderInterval !== undefined && 
+                                                                guardData?.guard?.selfieReminderInterval !== null
+                                                                    ? `${guardData.guard.selfieReminderInterval} minutes`
+                                                                    : undefined
+                                                            }
+                                                        />
+                                                    </div>
                                                 </div>
                                             </div>
 
@@ -337,40 +352,65 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                 </div>
                                                 <div className="p-6">
                                                     <div className="grid gap-6">
-                                                        <FormField
-                                                            icon={MapPin}
-                                                            label={t("guard_module.permanent_address")}
-                                                            value={
-                                                                guardData?.address?.fullAddress ||
-                                                                `${guardData?.city || ""}, ${guardData?.state || ""}, ${guardData?.country || ""
-                                                                }`
-                                                            }
-                                                        />
-                                                        <FormField
-                                                            icon={MapPin}
-                                                            label={t("guard_module.present_address")}
-                                                            value={guardData?.guard?.presentAddress?.fullAddress}
-                                                            className="md:col-span-2"
-                                                        />
+                                                        <div>
+                                                            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-4">
+                                                                {t("guard_module.permanent_address")}
+                                                            </h3>
+                                                            <div className="grid gap-6">
+                                                                <FormField
+                                                                    icon={MapPin}
+                                                                    label={t("guard_module.permanent_address")}
+                                                                    value={guardData?.address?.fullAddress}
+                                                                />
+                                                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                                                    <FormField
+                                                                        icon={Globe}
+                                                                        label={t("guard_module.country")}
+                                                                        value={guardData?.address?.country}
+                                                                    />
+                                                                    <FormField
+                                                                        icon={MapPin}
+                                                                        label={t("guard_module.state")}
+                                                                        value={guardData?.address?.state}
+                                                                    />
+                                                                    <FormField
+                                                                        icon={MapPin}
+                                                                        label={t("guard_module.city")}
+                                                                        value={guardData?.address?.city}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        </div>
 
-                                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                                            <FormField
-                                                                icon={Globe}
-                                                                label={t("guard_module.country")}
-                                                                value={guardData?.country?.name}
-                                                            />
-
-                                                            <FormField
-                                                                icon={MapPin}
-                                                                label={t("guard_module.state")}
-                                                                value={guardData?.state?.name}
-                                                            />
-
-                                                            <FormField
-                                                                icon={MapPin}
-                                                                label={t("guard_module.city")}
-                                                                value={guardData?.city?.name}
-                                                            />
+                                                        <div>
+                                                            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-4">
+                                                                {t("guard_module.present_address")}
+                                                            </h3>
+                                                            <div className="grid gap-6">
+                                                                <FormField
+                                                                    icon={MapPin}
+                                                                    label={t("guard_module.present_address")}
+                                                                    value={guardData?.guard?.presentAddress?.fullAddress}
+                                                                    className="md:col-span-2"
+                                                                />
+                                                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                                                    <FormField
+                                                                        icon={Globe}
+                                                                        label={t("guard_module.country")}
+                                                                        value={guardData?.guard?.presentAddress?.country}
+                                                                    />
+                                                                    <FormField
+                                                                        icon={MapPin}
+                                                                        label={t("guard_module.state")}
+                                                                        value={guardData?.guard?.presentAddress?.state}
+                                                                    />
+                                                                    <FormField
+                                                                        icon={MapPin}
+                                                                        label={t("guard_module.city")}
+                                                                        value={guardData?.guard?.presentAddress?.city}
+                                                                    />
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>

@@ -191,6 +191,12 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
       case NotificationType.ATTENDANCE_APPROVAL_GRANTED: {
         return notification?.message || t("notification.attendanceApprovalGranted", { sender: senderName });
       }
+      case NotificationType.PROFILE_UPDATE_REQUESTED:
+      case NotificationType.PROFILE_UPDATE_APPROVED:
+      case NotificationType.PROFILE_UPDATE_REJECTED:
+      case NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED: {
+        return notification?.message || "";
+      }
 
       default:
         return "";

@@ -1,0 +1,139 @@
+import type { ColumnDef } from "@tanstack/react-table";
+import type { GuardAvailabilityRow } from "@/lib/dashboardGuardAvailability";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+export type LabeledGuardAvailabilityRow = GuardAvailabilityRow & {
+    timeLeftLabel: string;
+};
+
+type TranslationFn = (key: string, options?: Record<string, string | number>) => string;
+
+export const formatGuardAvailabilityScheduleDate = (
+    value: string | Date | null | undefined,
+    companyTimezone?: string
+) => {
+    if (!value) return "—";
+    const formatted = formatDateInTimezone(value, companyTimezone);
+    return formatted === "-" ? "—" : formatted;
+};
+
+export const labelGuardAvailabilityRows = (
+    rows: GuardAvailabilityRow[],
+    t: TranslationFn
+): LabeledGuardAvailabilityRow[] =>
+    rows.map((row) => ({
+        ...row,
+        timeLeftLabel: row.isFreeGuard
+            ? t("dashboard.free_guard")
+            : row.isGapAlert
+              ? row.daysRemaining === 1
+                  ? t("dashboard.days_gap_free_one")
+                  : t("dashboard.days_gap_free_other", {
+                        count: row.daysRemaining ?? 0,
+                    })
+              : row.daysRemaining === 1
+                ? t("dashboard.days_remaining_one")
+                : t("dashboard.days_remaining_other", {
+                      count: row.daysRemaining ?? 0,
+                  }),
+    }));
+
+export const buildGuardAvailabilityColumns = ({
+    t,
+    lng,
+    companyTimezone,
+    idOffset = 0,
+}: {
+    t: TranslationFn;
+    lng: string;
+    companyTimezone?: string;
+    idOffset?: number;
+}): ColumnDef<LabeledGuardAvailabilityRow>[] => [
+    {
+        accessorKey: "id",
+        header: t("general_module.id"),
+        cell: ({ row }) => (
+            <div>{convertToArabicNumerals(String(row.index + 1 + idOffset), lng)}</div>
+        ),
+    },
+    {
+        accessorKey: "guardName",
+        header: t("guard_module.guard_name"),
+    },
+    {
+        accessorKey: "siteName",
+        header: t("site.site_name"),
+    },
+    {
+        accessorKey: "scheduleFrom",
+        header: t("dashboard.schedule_from"),
+        cell: ({ row }) => (
+            <div>{formatGuardAvailabilityScheduleDate(row.original.scheduleFrom, companyTimezone)}</div>
+        ),
+    },
+    {
+        accessorKey: "scheduleTo",
+        header: t("dashboard.schedule_to"),
+        cell: ({ row }) => (
+            <div>{formatGuardAvailabilityScheduleDate(row.original.scheduleTo, companyTimezone)}</div>
+        ),
+    },
+    {
+        accessorKey: "timeLeftLabel",
+        header: t("dashboard.time_left"),
+        cell: ({ row }) => {
+            const {
+                isFreeGuard,
+                isGapAlert,
+                hasUpcomingScheduleGap,
+                gapFreeDays,
+                timeLeftLabel,
+            } = row.original;
+
+            const gapTooltipLabel =
+                hasUpcomingScheduleGap && gapFreeDays
+                    ? gapFreeDays === 1
+                        ? t("dashboard.days_gap_before_next_schedule_one")
+                        : t("dashboard.days_gap_before_next_schedule_other", {
+                              count: gapFreeDays,
+                          })
+                    : null;
+
+            return (
+                <div className="inline-flex items-center gap-1.5">
+                    <span
+                        className={cn(
+                            "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium",
+                            isFreeGuard
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                : isGapAlert
+                                  ? "border-yellow-300 bg-yellow-50 text-yellow-800 dark:border-yellow-700 dark:bg-yellow-950 dark:text-yellow-200"
+                                  : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                        )}
+                    >
+                        {isGapAlert ? <span aria-hidden="true">⚠</span> : null}
+                        {timeLeftLabel}
+                    </span>
+                    {hasUpcomingScheduleGap && gapTooltipLabel ? (
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <span
+                                        className="inline-flex h-6 w-6 cursor-help items-center justify-center rounded-full border border-yellow-300 bg-yellow-50 text-xs text-yellow-800 dark:border-yellow-700 dark:bg-yellow-950 dark:text-yellow-200"
+                                        aria-label={gapTooltipLabel}
+                                    >
+                                        ⚠
+                                    </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{gapTooltipLabel}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    ) : null}
+                </div>
+            );
+        },    },
+];

@@ -1,0 +1,56 @@
+import { useMemo } from "react";
+import { useQuery } from "react-query";
+import { employeeAvailabilityApi } from "@/actions/employeeAvailabilityAction";
+import { mapEmployeeAvailabilityList } from "@/lib/dashboardGuardAvailability";
+import { handleApiError } from "@/lib/validation";
+
+type UseGuardAvailabilityQueryOptions = {
+    search?: string;
+    daysLeft?: string;
+    page?: number;
+    limit?: number;
+    enabled?: boolean;
+};
+
+export const useGuardAvailabilityQuery = (options: UseGuardAvailabilityQueryOptions = {}) => {
+    const { search = "", daysLeft = "", page, limit, enabled = true } = options;
+
+    const query = useQuery(
+        useMemo(
+            () => ["guard-availability", search, daysLeft, page, limit],
+            [search, daysLeft, page, limit]
+        ),
+        async () => {
+            const response = await employeeAvailabilityApi({
+                search: search || undefined,
+                daysLeft: daysLeft || undefined,
+                page,
+                limit,
+            });
+
+            if (response?.status === 2) {
+                handleApiError(response);
+                return { rows: [], total: 0 };
+            }
+
+            const items = Array.isArray(response?.data) ? response.data : [];
+
+            return {
+                rows: mapEmployeeAvailabilityList(items),
+                total: response?.meta?.total ?? items.length,
+            };
+        },
+        {
+            enabled,
+            refetchOnWindowFocus: false,
+            keepPreviousData: true,
+        }
+    );
+
+    return {
+        rawRows: query.data?.rows ?? [],
+        total: query.data?.total ?? 0,
+        isFetching: query.isFetching,
+        isError: query.isError,
+    };
+};

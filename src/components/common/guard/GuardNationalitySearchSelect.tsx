@@ -14,6 +14,7 @@ type GuardNationalitySearchSelectProps = {
     noResultsText: string;
     loadErrorText: string;
     disabled?: boolean;
+    className?: string;
 };
 
 export const GuardNationalitySearchSelect = ({
@@ -24,6 +25,7 @@ export const GuardNationalitySearchSelect = ({
     noResultsText,
     loadErrorText,
     disabled = false,
+    className,
 }: GuardNationalitySearchSelectProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
@@ -76,7 +78,8 @@ export const GuardNationalitySearchSelect = ({
                 className={cn(
                     "flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm cursor-text",
                     "focus-within:outline-none focus-within:ring-1 focus-within:ring-input",
-                    disabled && "cursor-not-allowed opacity-50"
+                    disabled && "cursor-not-allowed opacity-50",
+                    className
                 )}
                 onClick={() => {
                     if (!disabled && !isLoading) {
