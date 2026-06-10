@@ -1715,6 +1715,7 @@
     "attendance_days": "Attendance Days",
     "enter_days": "Enter days",
     "notification_interval": "Selfie Reminder Time (Minutes)",
+    "selfie_reminder_help_text": "Time in minutes before a reminder notification is sent to guards for selfie attendance submission.",
     "enter_notification_interval": "Enter interval",
     "notificationInterval_required": "Selfie reminder time is required",
     "notificationInterval_min": "Interval must be at least 30 minutes",

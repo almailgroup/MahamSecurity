@@ -111,7 +111,10 @@ export const buildGuardPresentAddressPayload = (
         values.presentAddressZipCode
     ) ?? null;
 
-export const buildGuardExtendedApiFields = (values: GuardExtendedFormValues) => ({
+export const buildGuardExtendedApiFields = (
+    values: GuardExtendedFormValues,
+    defaultSelfieReminderInterval = 30
+) => ({
     nationality: values.nationality?.trim(),
     civilId: values.civilId?.trim() || undefined,
     civilIdExpiryDate: formatOptionalGuardDate(values.civilIdExpiryDate ?? null),
@@ -130,7 +133,7 @@ export const buildGuardExtendedApiFields = (values: GuardExtendedFormValues) => 
             : Number(values.experience),
     selfieReminderInterval:
         values.selfieReminderInterval === "" || values.selfieReminderInterval === undefined || values.selfieReminderInterval === null
-            ? 30
+            ? defaultSelfieReminderInterval
             : Number(values.selfieReminderInterval),
 });
 
@@ -145,5 +148,5 @@ export const emptyGuardExtendedFormValues = {
     presentAddressFull: "",
     qualification: "",
     experience: "" as number | string,
-    selfieReminderInterval: 30 as number | string,
+    selfieReminderInterval: "" as number | string,
 };

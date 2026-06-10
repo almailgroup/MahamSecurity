@@ -1532,6 +1532,7 @@
     "attendance_days": "Präsenztage",
     "enter_days": "Tage eingeben",
     "notification_interval": "Benachrichtigungsintervall (Minuten)",
+    "selfie_reminder_help_text": "Zeit in Minuten, bevor eine Erinnerungsbenachrichtigung an Mitarbeiter für die Selfie-Anwesenheitsmeldung gesendet wird.",
     "enter_notification_interval": "Intervall eingeben",
     "notificationInterval_required": "Benachrichtigungsintervall ist erforderlich",
     "notificationInterval_min": "Das Intervall muss mindestens 30 Minuten betragen",

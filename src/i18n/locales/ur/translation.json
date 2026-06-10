@@ -1709,6 +1709,7 @@
     "attendance_days": "حاضری کے دن",
     "enter_days": "دن داخل کریں۔",
     "notification_interval": "نوٹیفکیشن کا وقفہ (منٹ)",
+    "selfie_reminder_help_text": "سیلفی حاضری جمع کرانے کے لیے گارڈز کو یاد دہانی بھیجنے سے پہلے منٹوں میں وقت۔",
     "enter_notification_interval": "وقفہ درج کریں",
     "notificationInterval_required": "نوٹیفکیشن کا وقفہ درکار ہے",
     "notificationInterval_min": "وقفہ کم از کم 30 منٹ ہونا چاہیے",

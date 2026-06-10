@@ -64,6 +64,7 @@ import {
     createGuardFormSubmitHandler,
     handleGuardFormFieldInteraction,
 } from "@/components/common/guard/guardFormValidation";
+import { getAttandanceSettingV2 } from "@/actions/profileAction";
 
 export interface FileDetail {
     name: string;
@@ -121,6 +122,27 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const addGuardSchema = addGuardValidationSchema(t);
     const userType = Number(adminData?.userType);
     const showSiteSelect = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+
+    const { data: attendanceSetting } = useQuery(
+        useMemo(() => ["getAttendanceSettingV2ForAddGuard"], []),
+        async () => {
+            const response = await getAttandanceSettingV2();
+            if (response?.status == 2) {
+                handleApiError(response);
+                return null;
+            }
+            return response?.data as { selfieReminderInterval?: number } | null;
+        },
+        {
+            refetchOnWindowFocus: false,
+            staleTime: 60_000,
+        }
+    );
+
+    const defaultSelfieReminderInterval = useMemo(() => {
+        const parsed = Number(attendanceSetting?.selfieReminderInterval);
+        return Number.isFinite(parsed) && parsed >= 30 ? parsed : 30;
+    }, [attendanceSetting?.selfieReminderInterval]);
 
     const { data: siteOptions = [], isLoading: isSiteLoading } = useQuery(
         useMemo(() => ["sitesForAddGuard", userType], [userType]),
@@ -332,7 +354,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 
                 const payload: AddGuardPayload = {
                     ...(rest as unknown as AddGuardPayload),
-                    ...buildGuardExtendedApiFields(values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0]),
+                    ...buildGuardExtendedApiFields(
+                        values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0],
+                        defaultSelfieReminderInterval
+                    ),
                     presentAddress: presentAddressPayload,
                     presentAddressCountryId: values.presentAddressCountryId || null,
                     presentAddressStateId: values.presentAddressStateId || null,
@@ -371,6 +396,19 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         values,
         errors,
     } = formik;
+
+    const hasAppliedSettingDefault = useRef(false);
+    useEffect(() => {
+        if (hasAppliedSettingDefault.current || attendanceSetting?.selfieReminderInterval == null) {
+            return;
+        }
+        const parsed = Number(attendanceSetting.selfieReminderInterval);
+        if (!Number.isFinite(parsed)) {
+            return;
+        }
+        setFieldValue("selfieReminderInterval", parsed);
+        hasAppliedSettingDefault.current = true;
+    }, [attendanceSetting?.selfieReminderInterval, setFieldValue]);
 
     const formRef = useRef<HTMLFormElement>(null);
 
@@ -1014,7 +1052,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <GuardSelfieReminderField
                                     t={t}
-                                    value={values.selfieReminderInterval ?? 30}
+                                    value={
+                                        values.selfieReminderInterval === "" || values.selfieReminderInterval === undefined
+                                            ? defaultSelfieReminderInterval
+                                            : values.selfieReminderInterval
+                                    }
+                                    defaultInterval={defaultSelfieReminderInterval}
                                     setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}
                                     getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
