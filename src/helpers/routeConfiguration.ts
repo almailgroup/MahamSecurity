@@ -299,5 +299,10 @@ export const routeArray = [
       routeName: "/guard-notes",
       permissionName: [{ company: ["employee_list_notes"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/profile-update-requests",
+      permissionName: [{ company: ["view_request_profile_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    }
 ];

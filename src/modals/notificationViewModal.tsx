@@ -444,6 +444,30 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       );
    };
 
+   const renderProfileUpdateContent = () => {
+      return (
+         <>
+            <div className="flex">
+               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
+               <div className="w-1/2">{notificationData?.message ?? "-"}</div>
+            </div>
+            {notificationData?.sender?.name && (
+               <div className="flex">
+                  <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
+                  <div className="w-1/2">{notificationData?.sender?.name}</div>
+               </div>
+            )}
+            <div className="flex">
+               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
+               <div className="w-1/2">
+                  {formatTime(notificationData?.createdAt)}{" "}
+                  <span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+               </div>
+            </div>
+         </>
+      );
+   };
+
    const getModalTitle = () => {
       switch (notificationData?.notificationType) {
          case NotificationType.SOS_NOTIFICATION:
@@ -468,6 +492,14 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.support_ticket_created_details");
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return t("notification.support_ticket_closed_details");
+         case NotificationType.PROFILE_UPDATE_REQUESTED:
+            return t("notification.profile_update_requested_details");
+         case NotificationType.PROFILE_UPDATE_APPROVED:
+            return t("notification.profile_update_approved_details");
+         case NotificationType.PROFILE_UPDATE_REJECTED:
+            return t("notification.profile_update_rejected_details");
+         case NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED:
+            return t("notification.profile_update_auto_transferred_details");
          default:
             return t("notification.details");
       }
@@ -498,6 +530,11 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return renderSupportTicketCreatedContent();
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return renderSupportTicketClosedContent();
+         case NotificationType.PROFILE_UPDATE_REQUESTED:
+         case NotificationType.PROFILE_UPDATE_APPROVED:
+         case NotificationType.PROFILE_UPDATE_REJECTED:
+         case NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED:
+            return renderProfileUpdateContent();
 
          default:
             return <div>Unknown notification type</div>;

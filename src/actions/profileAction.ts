@@ -232,6 +232,7 @@ export interface CreateAttendanceSettingsPayload {
     selfieReminderInterval?: number;
     lateCheckInTime?: number;
     earlyCheckOutTime?: number;
+    profileUpdateThreshold?: number;
     applyTo?: 0 | 1;
 }
 

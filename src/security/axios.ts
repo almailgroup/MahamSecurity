@@ -225,6 +225,10 @@ const ADMIN_API_URL = {
    listPublicCms: path(BASE_URL, "/cms/public-cms"),
    addCms: path(BASE_URL, "/cms/add-cms"),
 
+   // Profile Update Request Module
+   profileUpdateRequestList: path(BASE_URL, "/profile-update-requests"),
+   profileUpdateRequestAction: path(BASE_URL, "/profile-update-requests"),
+
    // Admin setting Module
    addUpdateAttandanceSetting: path(BASE_URL, "/setting/add-update-setting"),
    getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
