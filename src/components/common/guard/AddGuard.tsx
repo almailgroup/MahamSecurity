@@ -1066,12 +1066,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <GuardSelfieReminderField
                                     t={t}
-                                    value={
-                                        values.selfieReminderInterval === "" || values.selfieReminderInterval === undefined
-                                            ? defaultSelfieReminderInterval
-                                            : values.selfieReminderInterval
-                                    }
-                                    defaultInterval={defaultSelfieReminderInterval}
+                                    value={values.selfieReminderInterval ?? ""}
                                     setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}
                                     getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}

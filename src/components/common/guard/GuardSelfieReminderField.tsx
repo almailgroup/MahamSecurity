@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 type GuardSelfieReminderFieldProps = {
     t: (key: string) => string;
     value: number | string;
-    defaultInterval?: number;
     setFieldValue: (field: string, value: unknown) => void;
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     getFieldProps: (name: string) => Record<string, unknown>;
@@ -17,7 +16,6 @@ type GuardSelfieReminderFieldProps = {
 export const GuardSelfieReminderField = ({
     t,
     value,
-    defaultInterval = 30,
     setFieldValue,
     setFieldTouched,
     getFieldProps,
@@ -53,14 +51,13 @@ export const GuardSelfieReminderField = ({
                 onBlur={(e) => {
                     const raw = e.target.value;
                     if (raw === "") {
-                        setFieldValue("selfieReminderInterval", defaultInterval);
                         touchField();
                         (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
                         return;
                     }
                     const val = Number(raw);
                     if (isNaN(val) || val < 30) {
-                        setFieldValue("selfieReminderInterval", defaultInterval);
+                        setFieldValue("selfieReminderInterval", 30);
                     } else if (val > 720) {
                         setFieldValue("selfieReminderInterval", 720);
                     }
