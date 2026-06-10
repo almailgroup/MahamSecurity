@@ -1,6 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound, Search, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
@@ -44,6 +45,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient();
     const [searchText, setSearchText] = useState("");
+    const [searchInputValue, setSearchInputValue] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
@@ -193,6 +195,15 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const handleSearch = (value: string) => {
         setSearchText(value);
         setCurrentPage(1); // Reset to first page when searching
+    };
+
+    const submitSearch = () => {
+        handleSearch(searchInputValue);
+    };
+
+    const handleClearSearch = () => {
+        setSearchInputValue("");
+        handleSearch("");
     };
 
     // Handle page change
@@ -532,9 +543,6 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 // title={t("guard_module.guard_list")}
                 columns={columns}
                 data={guardData || []}
-                searchKey="name"
-                searchPlaceholder={t("common.search")}
-                onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}
                 limit={limit}
@@ -545,8 +553,46 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 showPagination={true}
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
-                headerFilters={
-                    <div className="flex flex-wrap items-center gap-2">
+                headerDatePicker={
+                    <div className="flex w-full flex-nowrap items-center gap-2 min-w-0">
+                        <div className="relative flex items-center min-w-0 flex-1 max-w-[200px]">
+                            <Input
+                                placeholder={t("common.search")}
+                                onKeyDown={(ev) => {
+                                    if (ev.key === "Enter") {
+                                        submitSearch();
+                                    }
+                                }}
+                                onChange={(e) => setSearchInputValue(e.target.value)}
+                                type="text"
+                                value={searchInputValue}
+                                className="pe-10 w-full h-10"
+                            />
+                            <div className="absolute end-0 top-0 h-full flex items-center">
+                                {searchInputValue && (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-full px-2 hover:bg-transparent"
+                                        onClick={handleClearSearch}
+                                    >
+                                        <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                                        <span className="sr-only">Clear search</span>
+                                    </Button>
+                                )}
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-full px-3 hover:bg-transparent"
+                                    onClick={submitSearch}
+                                >
+                                    <Search className="h-4 w-4 text-muted-foreground" />
+                                    <span className="sr-only">Search</span>
+                                </Button>
+                            </div>
+                        </div>
                         <Select
                             value={statusFilter || " "}
                             onValueChange={(value) => {
@@ -554,7 +600,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 setCurrentPage(1);
                             }}
                         >
-                            <SelectTrigger className="input-class text-muted w-[200px] min-w-[200px]">
+                            <SelectTrigger className="input-class text-muted min-w-0 flex-1 max-w-[200px] h-10">
                                 <SelectValue placeholder={t("common.select_status")} />
                             </SelectTrigger>
                             <SelectContent>
@@ -572,7 +618,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 setCurrentPage(1);
                             }}
                         >
-                            <SelectTrigger className="input-class text-muted w-[220px] min-w-[220px]">
+                            <SelectTrigger className="input-class text-muted min-w-0 flex-1 max-w-[220px] h-10">
                                 <SelectValue placeholder={t("guard_module.select_guard_type")} />
                             </SelectTrigger>
                             <SelectContent>
@@ -598,11 +644,11 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 searchPlaceholder={t("guard_module.search_site_here")}
                                 noResultsText={t("general_module.no_data_found")}
                                 isLoading={isSiteOptionsLoading}
-                                triggerClassName="input-class text-muted w-[220px] min-w-[220px]"
+                                triggerClassName="input-class text-muted min-w-0 flex-1 max-w-[220px]"
                             />
                         )}
                         {hasActiveFilters && (
-                            <Button type="button" variant="outline" size="sm" onClick={handleClearFilters}>
+                            <Button type="button" variant="outline" size="sm" className="h-10 shrink-0" onClick={handleClearFilters}>
                                 {t("common.clear")}
                             </Button>
                         )}
