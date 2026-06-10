@@ -41,6 +41,7 @@ import { PayrollSetting } from "../../models/payrollSettingModel";
 import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
 import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper";
+import { normalizeWeekOffDays } from "../../utils/helper/weekOffDaysHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 
@@ -54,6 +55,8 @@ const requiresCivilIdExpiryDate = (civilId: unknown, civilIdExpiryDate: unknown)
   const trimmedCivilId = typeof civilId === "string" ? civilId.trim() : "";
   return Boolean(trimmedCivilId) && !hasValidCivilIdExpiryDate(civilIdExpiryDate);
 };
+
+const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -110,6 +113,7 @@ async function createGuard(req: Request, res: Response) {
       experience,
       siteId,
       selfieReminderInterval,
+      weekOffDays,
       // Present address location IDs
       presentAddressCountryId,
       presentAddressStateId,
@@ -216,6 +220,7 @@ async function createGuard(req: Request, res: Response) {
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
       siteId: siteId || null,
       selfieReminderInterval: selfieReminderInterval !== undefined && selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : undefined,
+      weekOffDays: normalizeWeekOffDays(weekOffDays),
     };
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
@@ -314,8 +319,14 @@ async function getAllGuards(req: Request, res: Response) {
     }
 
     const siteIdParam = (req.query.siteId as string)?.trim();
+    const normalizedSiteIdParam = siteIdParam?.toLowerCase() ?? "";
     let siteFilterObjectId: Types.ObjectId | null = null;
-    if (siteIdParam && Types.ObjectId.isValid(siteIdParam) && userType !== UserType.SITES) {
+    if (
+      siteIdParam &&
+      !CLEARED_SITE_FILTER_VALUES.has(normalizedSiteIdParam) &&
+      Types.ObjectId.isValid(siteIdParam) &&
+      userType !== UserType.SITES
+    ) {
       const siteUser = await User.findOne({
         _id: new Types.ObjectId(siteIdParam),
         userType: UserType.SITES,
@@ -350,14 +361,6 @@ async function getAllGuards(req: Request, res: Response) {
       );
 
       matchStage._id = { $in: guardIds };
-    } else if (siteFilterObjectId) {
-      const guardIdsOnSite = await Scheduling.distinct("guardId", {
-        siteId: siteFilterObjectId,
-        companyId,
-        isDeleted: 0,
-        isCancel: 1,
-      });
-      matchStage._id = { $in: guardIdsOnSite };
     }
     const pipeline: any = [
       { $match: matchStage },
@@ -372,6 +375,7 @@ async function getAllGuards(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
       ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
       // Lookup guard type (based on guard.guardType)
       {
@@ -383,7 +387,17 @@ async function getAllGuards(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$guardType", preserveNullAndEmptyArrays: true } },
-      // Add search on guardType.title after lookup/unwind
+      {
+        $lookup: {
+          from: "users",
+          localField: "guard.siteId",
+          foreignField: "_id",
+          as: "assignedSite",
+          pipeline: [{ $project: { _id: 1, name: 1 } }],
+        },
+      },
+      { $unwind: { path: "$assignedSite", preserveNullAndEmptyArrays: true } },
+      // Add search on guardType.title and assigned site name after lookup/unwind
       ...(search
         ? [
           {
@@ -399,6 +413,7 @@ async function getAllGuards(req: Request, res: Response) {
                 // { "address.street": regex },
                 { "guardType.title": regex },
                 { "guard.guardNumber": regex },
+                { "assignedSite.name": regex },
               ],
             },
           },
@@ -460,6 +475,7 @@ async function getAllGuards(req: Request, res: Response) {
                   notes: "$guard.notes",
                   addedBy: "$guard.addedBy",
                   guardNumber: "$guard.guardNumber",
+                  siteId: "$guard.siteId",
                   presentAddress: "$guard.presentAddress",
                   presentAddressCountryId: "$guard.presentAddressCountryId",
                   presentAddressStateId: "$guard.presentAddressStateId",
@@ -468,6 +484,10 @@ async function getAllGuards(req: Request, res: Response) {
                 guardType: {
                   _id: "$guardType._id",
                   title: "$guardType.title",
+                },
+                siteDetails: {
+                  _id: "$assignedSite._id",
+                  name: "$assignedSite.name",
                 },
                 // guardDocuments: {
                 //   $filter: {
@@ -787,6 +807,7 @@ async function getGuardById(req: Request, res: Response) {
             experience: "$guard.experience",
             siteId: "$guard.siteId",
             selfieReminderInterval: "$guard.selfieReminderInterval",
+            weekOffDays: "$guard.weekOffDays",
           },
           guardType: {
             _id: "$guardType._id",
@@ -885,6 +906,7 @@ async function updateGuard(req: Request, res: Response) {
       experience,
       siteId,
       selfieReminderInterval,
+      weekOffDays,
       // Present address location IDs
       presentAddressCountryId,
       presentAddressStateId,
@@ -1047,6 +1069,10 @@ async function updateGuard(req: Request, res: Response) {
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
     if (joinDate !== undefined && joinDate !== null && joinDate !== "") {
       guardUpdateData.joinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
+    }
+
+    if (weekOffDays !== undefined) {
+      guardUpdateData.weekOffDays = normalizeWeekOffDays(weekOffDays);
     }
 
     // Update guard and user
