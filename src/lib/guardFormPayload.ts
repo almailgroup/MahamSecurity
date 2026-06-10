@@ -111,6 +111,26 @@ export const buildGuardPresentAddressPayload = (
         values.presentAddressZipCode
     ) ?? null;
 
+export const resolveSelfieReminderInterval = (
+    value: number | string | undefined | null,
+    defaultInterval: number
+): number => {
+    if (value === "" || value === undefined || value === null) {
+        return defaultInterval;
+    }
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) {
+        return defaultInterval;
+    }
+    if (parsed < 30) {
+        return 30;
+    }
+    if (parsed > 720) {
+        return 720;
+    }
+    return parsed;
+};
+
 export const buildGuardExtendedApiFields = (
     values: GuardExtendedFormValues,
     defaultSelfieReminderInterval = 30
@@ -131,10 +151,10 @@ export const buildGuardExtendedApiFields = (
         values.experience === "" || values.experience === undefined || values.experience === null
             ? undefined
             : Number(values.experience),
-    selfieReminderInterval:
-        values.selfieReminderInterval === "" || values.selfieReminderInterval === undefined || values.selfieReminderInterval === null
-            ? defaultSelfieReminderInterval
-            : Number(values.selfieReminderInterval),
+    selfieReminderInterval: resolveSelfieReminderInterval(
+        values.selfieReminderInterval,
+        defaultSelfieReminderInterval
+    ),
 });
 
 export const emptyGuardExtendedFormValues = {

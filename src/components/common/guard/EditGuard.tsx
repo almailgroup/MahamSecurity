@@ -74,6 +74,7 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
+import { getAttandanceSettingV2 } from "@/actions/profileAction";
 
 const todayDate = new Date().toISOString().split("T")[0];
 
@@ -129,6 +130,27 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const [isDataLoaded, setIsDataLoaded] = useState(false);
     const userType = Number(adminData?.userType);
     const showSiteSelect = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+
+    const { data: attendanceSetting } = useQuery(
+        useMemo(() => ["getAttendanceSettingV2ForEditGuard"], []),
+        async () => {
+            const response = await getAttandanceSettingV2();
+            if (response?.status == 2) {
+                handleApiError(response);
+                return null;
+            }
+            return response?.data as { selfieReminderInterval?: number } | null;
+        },
+        {
+            refetchOnWindowFocus: false,
+            staleTime: 60_000,
+        }
+    );
+
+    const defaultSelfieReminderInterval = useMemo(() => {
+        const parsed = Number(attendanceSetting?.selfieReminderInterval);
+        return Number.isFinite(parsed) && parsed >= 30 ? parsed : 30;
+    }, [attendanceSetting?.selfieReminderInterval]);
 
     const { data: siteOptions = [], isLoading: isSiteLoading } = useQuery(
         useMemo(() => ["sitesForEditGuard", userType], [userType]),
