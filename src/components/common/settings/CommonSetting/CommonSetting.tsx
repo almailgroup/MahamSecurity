@@ -206,7 +206,8 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <ErrorMessage name="selfieReminderInterval" component="span" className="text-red-600 text-sm" />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.selfie_reminder_note")}</p>
+                                            <ErrorMessage name="selfieReminderInterval" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         <div>
                                             <label htmlFor="profileUpdateThreshold" className="block text-md font-medium mb-2">

@@ -2608,6 +2608,6 @@ export const adminSettingValidationSchema = (t: any) =>
          .number({
             invalid_type_error: t("common_setting.profileUpdateThreshold_required"),
          })
-         .min(360, { message: t("common_setting.profileUpdateThreshold_min") })
+         .min(30, { message: t("common_setting.profileUpdateThreshold_min") })
          .max(10080, { message: t("common_setting.profileUpdateThreshold_max") }),
    });

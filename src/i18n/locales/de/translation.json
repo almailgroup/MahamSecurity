@@ -1537,8 +1537,9 @@
     "profile_update_threshold": "Schwellenwert für Profilupdate (Minuten)",
     "enter_profile_update_threshold": "Geben Sie den Schwellenwert für das Profilupdate ein",
     "profile_update_threshold_note": "Zeit in Minuten, bevor eine Anfrage zur Profilaktualisierung automatisch an das Unternehmen übertragen wird.",
+    "selfie_reminder_note": "Zeit in Minuten, bevor eine Erinnerungsbenachrichtigung an den Wachmann zur Einreichung eines Selfies für die Anwesenheit gesendet wird.",
     "profileUpdateThreshold_required": "Schwellenwert für Profilupdate ist erforderlich",
-    "profileUpdateThreshold_min": "Der Schwellenwert muss mindestens 360 Minuten betragen",
+    "profileUpdateThreshold_min": "Der Schwellenwert muss mindestens 30 Minuten betragen",
     "profileUpdateThreshold_max": "Der Schwellenwert darf 10080 Minuten (7 Tage) nicht überschreiten"
   },
   "complain": {
