@@ -88,7 +88,7 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
             showPagination={true}
             isLoading={isFetching}
             loadingComponent={<Loading />}
-            headerFilters={
+            headerDatePicker={
                 <GuardAvailabilityFilters
                     t={t}
                     lng={lng}
