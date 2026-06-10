@@ -66,7 +66,9 @@ import {
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
     handleGuardFormFieldInteraction,
+    applyGuardNumberDuplicateFieldError,
     clearGuardFieldError,
+    isGuardNumberDuplicateApiError,
     markGuardFieldTouched,
 } from "@/components/common/guard/guardFormValidation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
@@ -417,7 +419,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             //     (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates,
             //     companyTimezone
             // ),
-            nationality: guardData?.guard?.nationality ?? "",
+            nationality: guardData?.nationality ?? guardData?.guard?.nationality ?? "",
             civilId: guardData?.guard?.civilId ?? "",
             civilIdExpiryDate: parseGuardDate(guardData?.guard?.civilIdExpiryDate),
             passportNumber: guardData?.guard?.passportNumber ?? "",
@@ -709,7 +711,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         const guard = guardData?.guard;
         if (!guard || typeof guard !== "object") return;
 
-        setFieldValue("nationality", guard.nationality ?? "");
+        setFieldValue(
+            "nationality",
+            guard.nationality ?? (guardData as { nationality?: string })?.nationality ?? ""
+        );
         setFieldValue("civilId", guard.civilId ?? "");
         setFieldValue("passportNumber", guard.passportNumber ?? "");
         setFieldValue("drivingLicence", guard.drivingLicence ?? "");
@@ -746,7 +751,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    if (typeof data?.error === "string") {
+                    if (isGuardNumberDuplicateApiError(data)) {
+                        applyGuardNumberDuplicateFieldError({
+                            setFieldError,
+                            setFieldTouched,
+                            setSubmitAttempted,
+                            message: t("guard_module.employee_id_already_exists"),
+                        });
+                    } else if (typeof data?.error === "string") {
                         toast.error(t(data.error) || data.error);
                     } else {
                         handleApiError(data?.error, setFieldError);
@@ -1158,6 +1170,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 placeholder={t("guard_module.guard_number_placeholder")}
                                                 maxLength={50}
                                                 {...getGuardTextFieldProps("guardNumber")}
+                                                onChange={(e) => {
+                                                    setFieldValue("guardNumber", e.target.value);
+                                                    clearGuardFieldError(setFieldError, "guardNumber");
+                                                }}
                                             />
                                             <ErrorMessage
                                                 name="guardNumber"
@@ -1237,6 +1253,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div data-guard-field="height">
                                             <label htmlFor="height" className="block text-sm mb-1.5">
                                                 {t("guard_module.height")}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 id="height"
@@ -1252,6 +1269,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <div data-guard-field="weight">
                                                 <label htmlFor="weight" className="block text-sm mb-1.5">
                                                     {t("guard_module.weight")}
+                                                    <span className="text-red-600">*</span>
                                                 </label>
                                                 <Input
                                                     id="weight"
@@ -1482,6 +1500,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             getCityName={getCityName}
                                             getPresentStateName={getPresentStateName}
                                             getPresentCityName={getPresentCityName}
+                                            validateField={validateField}
                                         />
 
                                         {/* Notes */}

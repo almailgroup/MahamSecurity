@@ -78,10 +78,40 @@ export const markGuardFieldTouched = (
 };
 
 export const clearGuardFieldError = (
-    setFieldError: (field: string, message?: string) => void,
+    setFieldError: (field: string, message?: string | undefined) => void,
     field: string
 ) => {
-    setFieldError(field, "");
+    setFieldError(field, undefined);
+};
+
+export const isGuardNumberDuplicateApiError = (data: {
+    error?: string | Record<string, unknown> | { error?: Record<string, unknown> };
+}): boolean => {
+    const apiError = data?.error;
+    if (typeof apiError === "string") {
+        const normalized = apiError.toLowerCase();
+        return (
+            normalized.includes("employee id already exists") ||
+            normalized.includes("guard_number_already_exists") ||
+            apiError.includes("Guard_number_already_exists")
+        );
+    }
+    const fieldErrors =
+        apiError && typeof apiError === "object" && "error" in apiError
+            ? (apiError as { error?: Record<string, unknown> }).error
+            : apiError;
+    return Boolean(fieldErrors && typeof fieldErrors === "object" && "guardNumber" in fieldErrors);
+};
+
+export const applyGuardNumberDuplicateFieldError = (options: {
+    setFieldError: (field: string, message?: string | undefined) => void;
+    setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
+    setSubmitAttempted: (value: boolean) => void;
+    message: string;
+}) => {
+    options.setSubmitAttempted(true);
+    options.setFieldTouched("guardNumber", true, false);
+    options.setFieldError("guardNumber", options.message);
 };
 
 export const handleGuardFormFieldInteraction = (

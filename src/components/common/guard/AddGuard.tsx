@@ -67,10 +67,12 @@ import { UserType } from "@/actions/clientCommon";
 import {
     blockSpaceKeyDown,
     createGuardFieldBlurHandler,
+    applyGuardNumberDuplicateFieldError,
     clearGuardFieldError,
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
     handleGuardFormFieldInteraction,
+    isGuardNumberDuplicateApiError,
 } from "@/components/common/guard/guardFormValidation";
 import { getAttandanceSettingV2 } from "@/actions/profileAction";
 
@@ -547,18 +549,17 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             onSuccess: async (data: any, variables: AddGuardPayload) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    if (typeof data?.error === "string") {
+                    if (isGuardNumberDuplicateApiError(data)) {
+                        applyGuardNumberDuplicateFieldError({
+                            setFieldError,
+                            setFieldTouched,
+                            setSubmitAttempted,
+                            message: t("guard_module.employee_id_already_exists"),
+                        });
+                    } else if (typeof data?.error === "string") {
                         toast.error(t(data.error) || data.error);
                     } else {
                         handleApiError(data?.error, setFieldError);
-                        const fieldErrors = data?.error?.error ?? data?.error;
-                        if (fieldErrors && typeof fieldErrors === "object") {
-                            setSubmitAttempted(true);
-                            if ("guardNumber" in fieldErrors) {
-                                setFieldTouched("guardNumber", true, false);
-                                setFieldError("guardNumber", t("guard_module.employee_id_already_exists"));
-                            }
-                        }
                     }
                     // Cleanup orphaned profile image if backend validation fails
                     if (variables.profileImage) {
@@ -879,6 +880,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         placeholder={t("guard_module.guard_number_placeholder")}
                                         maxLength={50}
                                         {...getGuardTextFieldProps("guardNumber")}
+                                        onChange={(e) => {
+                                            setFieldValue("guardNumber", e.target.value);
+                                            clearGuardFieldError(setFieldError, "guardNumber");
+                                        }}
                                     />
                                     <ErrorMessage
                                         name="guardNumber"
@@ -1225,6 +1230,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     getCityName={getCityName}
                                     getPresentStateName={getPresentStateName}
                                     getPresentCityName={getPresentCityName}
+                                    validateField={validateField}
                                 />
 
                                 {/* Notes */}

@@ -401,7 +401,7 @@
     "guard_number": "कर्मचारी आईडी",
     "guard_number_placeholder": "कर्मचारी आईडी दर्ज करें",
     "guard_number_max": "कर्मचारी आईडी अधिकतम 50 अक्षरों की होनी चाहिए",
-    "employee_id_already_exists": "कर्मचारी आईडी पहले से मौजूद है",
+    "employee_id_already_exists": "यह कर्मचारी आईडी पहले से उपयोग में है। कृपया कोई दूसरी आईडी चुनें।",
     "invalid_file_type": "केवल पीएनजी, जेपीजी, जेपीईजी, वेबपी, पीडीएफ फाइलों की अनुमति है!",
     "change_password": "पासवर्ड बदलें",
     "change_password_for": "इसके लिए पासवर्ड बदलें",

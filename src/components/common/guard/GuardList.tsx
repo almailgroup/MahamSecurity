@@ -550,18 +550,15 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex w-full flex-col gap-2">
-                        <div className="w-full">
+                    <div className="flex flex-nowrap items-center justify-start gap-2 overflow-visible">
                             <SearchInput
                                 placeholder={t("common.search")}
                                 value={searchInputValue}
                                 onChange={setSearchInputValue}
                                 onSearch={submitSearch}
                                 onClear={handleClearSearch}
-                                className="w-full"
+                                className="w-[200px] min-w-[200px] shrink-0"
                             />
-                        </div>
-                        <div className="flex flex-nowrap items-center justify-start gap-2 overflow-visible">
                             <Select
                                 value={statusFilter || " "}
                                 onValueChange={(value) => {
@@ -612,11 +609,11 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     placeholder={t("guard_module.select_site")}
                                     searchPlaceholder={t("guard_module.search_site_here")}
                                     noResultsText={t("general_module.no_data_found")}
+                                    allOptionLabel={t("common.all")}
                                     isLoading={isSiteOptionsLoading}
                                     triggerClassName="input-class text-muted w-[220px] min-w-[220px]"
                                 />
                             )}
-                        </div>
                     </div>
                 }
                 headerActions={

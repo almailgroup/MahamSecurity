@@ -48,6 +48,7 @@ type GuardAddressLocationFieldsProps = {
     getPresentStateName: (stateId: string) => string;
     getPresentCityName: (cityId: string) => string;
     getFieldErrorClass?: (fieldName: string) => string;
+    validateField?: (field: string) => Promise<unknown> | void;
 };
 
 export const GuardAddressLocationFields = ({
@@ -83,6 +84,7 @@ export const GuardAddressLocationFields = ({
     getPresentStateName,
     getPresentCityName,
     getFieldErrorClass,
+    validateField,
 }: GuardAddressLocationFieldsProps) => {
     const fieldErrorClass = (fieldName: string) => getFieldErrorClass?.(fieldName) ?? "";
 
@@ -96,6 +98,10 @@ export const GuardAddressLocationFields = ({
         if (setFieldError) {
             clearGuardFieldError(setFieldError, field);
         }
+        if (setFieldTouched) {
+            setFieldTouched(field, true, true);
+        }
+        void validateField?.(field);
     };
 
     return (

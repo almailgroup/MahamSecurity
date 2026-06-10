@@ -19,6 +19,7 @@ type GuardSiteSearchSelectProps = {
     isLoading?: boolean;
     disabled?: boolean;
     extraOption?: GuardSiteOption | null;
+    allOptionLabel?: string;
     triggerClassName?: string;
 };
 
@@ -32,6 +33,7 @@ export const GuardSiteSearchSelect = ({
     isLoading = false,
     disabled = false,
     extraOption = null,
+    allOptionLabel,
     triggerClassName = "",
 }: GuardSiteSearchSelectProps) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -105,7 +107,15 @@ export const GuardSiteSearchSelect = ({
                             setIsOpen(true);
                         }}
                         onFocus={() => setIsOpen(true)}
-                        placeholder={selected ? selected.name : isLoading ? "..." : searchPlaceholder}
+                        placeholder={
+                            selected
+                                ? selected.name
+                                : isLoading
+                                  ? "..."
+                                  : value
+                                    ? searchPlaceholder
+                                    : placeholder
+                        }
                         className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
                         disabled={disabled || isLoading}
                     />
@@ -120,8 +130,20 @@ export const GuardSiteSearchSelect = ({
 
             {isOpen && !disabled && !isLoading && (
                 <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-md shadow-lg max-h-60 overflow-auto">
-                    {filteredOptions.length > 0 ? (
+                    {allOptionLabel || filteredOptions.length > 0 ? (
                         <div className="p-1">
+                            {allOptionLabel ? (
+                                <button
+                                    type="button"
+                                    className={cn(
+                                        "w-full text-left px-3 py-2 text-sm rounded-sm hover:bg-primary/20",
+                                        !value && "bg-primary/10 font-medium"
+                                    )}
+                                    onClick={() => handleSelect("")}
+                                >
+                                    {allOptionLabel}
+                                </button>
+                            ) : null}
                             {filteredOptions.map((site) => (
                                 <button
                                     key={site._id}

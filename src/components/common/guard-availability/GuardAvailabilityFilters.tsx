@@ -51,7 +51,10 @@ const GuardAvailabilityFilters = ({
         </div>
         <div className="flex flex-nowrap items-center justify-start gap-2 overflow-visible">
             <div className="relative w-[150px] min-w-[150px]">
-                <Select value={daysFilter || undefined} onValueChange={onDaysFilterChange}>
+                <Select
+                    value={daysFilter || " "}
+                    onValueChange={(value) => onDaysFilterChange(value.trim())}
+                >
                     <SelectTrigger
                         className={cn("input-class text-muted w-full", daysFilter && "pe-8")}
                     >
@@ -59,6 +62,7 @@ const GuardAvailabilityFilters = ({
                     </SelectTrigger>
                     <SelectContent>
                         <SelectGroup>
+                            <SelectItem value=" ">{t("common.all")}</SelectItem>
                             {daysOrder.map((day) =>
                                 day === "free" ? (
                                     <SelectItem key="free" value="free">

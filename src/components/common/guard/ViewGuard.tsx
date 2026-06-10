@@ -206,9 +206,9 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                             </div>
 
                                             {/* Identity & documents Section */}
-                                            <div className="bg-white dark:bg-card rounded-2xl shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
-                                                <div className="bg-gradient-to-r from-teal-600/80 to-teal-700/20 px-6 py-4">
-                                                    <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+                                            <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+                                                <div className="bg-muted/30 border-b border-border px-6 py-4">
+                                                    <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
                                                         <FileText className="w-5 h-5" />
                                                         {t("guard_module.identity_details")}
                                                     </h2>

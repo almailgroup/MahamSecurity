@@ -65,6 +65,7 @@ export const GuardNationalityField = ({
     }, [countries, value]);
 
     const selectedValue = value?.trim() || "";
+    const optionsReady = !isLoading && !isError && nationalityOptions.length > 0;
 
     return (
         <div data-guard-field="nationality" className={cn(fieldErrorClassName)}>
@@ -73,7 +74,8 @@ export const GuardNationalityField = ({
                 {required && <span className="text-red-600">*</span>}
             </label>
             <Select
-                value={selectedValue}
+                key={optionsReady ? `ready-${selectedValue}` : "loading"}
+                value={optionsReady && selectedValue ? selectedValue : undefined}
                 onValueChange={onChange}
                 disabled={isLoading || isError}
             >

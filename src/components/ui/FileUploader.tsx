@@ -65,11 +65,8 @@ const FileUploader: FC<FileUploaderProps> = ({
       const fileCount = getFileCount();
 
       if (fileCount > 0) {
-         return multiple
-            ? fileCount === 1
-               ? selectedFileText
-               : `${fileCount} ${selectedFilesText}`
-            : selectedFileText;
+         const countLabel = fileCount === 1 ? `1 ${selectedFilesText}` : `${fileCount} ${selectedFilesText}`;
+         return multiple ? countLabel : countLabel;
       }
 
       return selectFileText;

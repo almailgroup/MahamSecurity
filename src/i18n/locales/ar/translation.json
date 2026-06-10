@@ -400,7 +400,7 @@
     "guard_number": "معرّف الموظف",
     "guard_number_placeholder": "أدخل معرّف الموظف",
     "guard_number_max": "يجب ألا يتجاوز معرّف الموظف 50 حرفًا",
-    "employee_id_already_exists": "معرّف الموظف موجود بالفعل",
+    "employee_id_already_exists": "معرّف الموظف هذا قيد الاستخدام بالفعل. يُرجى اختيار معرّف آخر.",
     "invalid_file_type": "يسمح فقط بملفات PNG, JPG, JPEG, WEBP, PDF!",
     "change_password": "تغيير كلمة المرور",
     "change_password_for": "تغيير كلمة المرور لـ",
