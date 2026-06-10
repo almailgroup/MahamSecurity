@@ -1222,12 +1222,15 @@ async function getEmployeeAvailability(req: Request, res: Response) {
       .lean();
 
     const guardUserIds = guards.map((guard) => guard._id);
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
 
     const [schedules, guardProfiles, approvedLeaves] = await Promise.all([
       Scheduling.find({
         companyId,
         isDeleted: 0,
         isCancel: 1,
+        toDate: { $gte: todayStart },
       })
         .select("guardId siteId fromDate toDate")
         .lean(),
