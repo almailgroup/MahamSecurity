@@ -10,7 +10,7 @@ import mongoose from "mongoose";
 async function listCountries(req: Request, res: Response) {
   const isAll = parseInt(req.query.isAll as string);
   if (isAll === 1) {
-    const countryList = await Country.find({ isActive: 0 }).select("name");
+    const countryList = await Country.find({ isActive: 0 }).select("name nationality");
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -22,7 +22,19 @@ async function listCountries(req: Request, res: Response) {
   if (isAll === 2) {
     const countryList = await Country.find()
       .sort({ name: 1 })
-      .select("code name phoneCode isActive deliveryDays");
+      .select("code name nationality phoneCode isActive deliveryDays");
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "common.Countries_retrieved",
+      countryList
+    );
+  }
+  if (isAll === 3) {
+    const countryList = await Country.find({ isActive: 0 })
+      .sort({ nationality: 1 })
+      .select("_id name nationality code");
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -33,7 +45,7 @@ async function listCountries(req: Request, res: Response) {
   }
   const countries = await Country.find({ isActive: 0 })
     .sort({ name: 1 })
-    .select("code name phoneCode isActive deliveryDays");
+    .select("code name nationality phoneCode isActive deliveryDays");
 
   if (!countries) {
     return throwError("Countries not found.", StatusCodes.NOT_FOUND);
