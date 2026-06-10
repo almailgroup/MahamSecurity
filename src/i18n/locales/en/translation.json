@@ -1384,6 +1384,8 @@
     "search_guard_name_placeholder": "Search employee name",
     "filter_days": "Days",
     "filter_days_placeholder": "Filter by days",
+    "filter_days_option_one": "1 Day",
+    "filter_days_option_other": "{{count}} Days",
     "clear_filters": "Clear",
     "guard_availability_empty": "No employees match the availability criteria.",
     "guard_availability_error": "Unable to load employee availability.",

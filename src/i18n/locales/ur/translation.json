@@ -1378,6 +1378,8 @@
     "search_guard_name_placeholder": "ملازم کا نام تلاش کریں",
     "filter_days": "دن",
     "filter_days_placeholder": "دنوں کے مطابق فلٹر کریں",
+    "filter_days_option_one": "1 دن",
+    "filter_days_option_other": "{{count}} دن",
     "clear_filters": "صاف کریں",
     "guard_availability_empty": "کوئی ملازم دستیابی کے معیار سے مطابقت نہیں رکھتا۔",
     "guard_availability_error": "ملازم کی دستیابی لوڈ نہیں ہو سکی۔",

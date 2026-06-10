@@ -103,7 +103,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                                 {t("dashboard.expiring_soon_section")}
                             </h3>
                         </CardHeader>
-                        <CardContent className="flex-1 p-4 xl:p-6 pt-0 xl:pt-0">
+                        <CardContent className="flex-1 p-4 xl:p-6">
                             <GuardAvailabilitySectionTable
                                 columns={columns}
                                 data={expiringRows}
@@ -118,7 +118,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                                 {t("dashboard.free_guards_section")}
                             </h3>
                         </CardHeader>
-                        <CardContent className="flex-1 p-4 xl:p-6 pt-0 xl:pt-0">
+                        <CardContent className="flex-1 p-4 xl:p-6">
                             <GuardAvailabilitySectionTable
                                 columns={columns}
                                 data={freeRows}

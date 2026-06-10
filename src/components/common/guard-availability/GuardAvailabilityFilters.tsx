@@ -12,7 +12,7 @@ import {
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 type GuardAvailabilityFiltersProps = {
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, string | number>) => string;
     lng: string;
     searchName: string;
     daysFilter: string;
@@ -34,9 +34,8 @@ const GuardAvailabilityFilters = ({
     onClear,
     daysOrder = DEFAULT_DAYS_ORDER,
 }: GuardAvailabilityFiltersProps) => (
-    <div className="flex flex-col gap-3 w-full sm:flex-row sm:flex-wrap sm:items-end">
-        <div className="flex-1 min-w-[200px]">
-            <label className="block text-sm font-medium mb-1.5">{t("dashboard.search_guard_name")}</label>
+    <div className="flex flex-col gap-3 w-full sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="w-full sm:w-[180px]">
             <Input
                 value={searchName}
                 onChange={(e) => onSearchNameChange(e.target.value)}
@@ -45,7 +44,6 @@ const GuardAvailabilityFilters = ({
             />
         </div>
         <div className="w-full sm:w-[180px]">
-            <label className="block text-sm font-medium mb-1.5">{t("dashboard.filter_days")}</label>
             <Select value={daysFilter || undefined} onValueChange={onDaysFilterChange}>
                 <SelectTrigger className="input-class h-10 text-sm">
                     <SelectValue placeholder={t("dashboard.filter_days_placeholder")} />
@@ -58,7 +56,12 @@ const GuardAvailabilityFilters = ({
                             </SelectItem>
                         ) : (
                             <SelectItem key={day} value={String(day)}>
-                                {convertToArabicNumerals(String(day), lng)}
+                                {convertToArabicNumerals(
+                                    day === 1
+                                        ? t("dashboard.filter_days_option_one")
+                                        : t("dashboard.filter_days_option_other", { count: day }),
+                                    lng
+                                )}
                             </SelectItem>
                         )
                     )}

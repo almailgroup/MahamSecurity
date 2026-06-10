@@ -1324,6 +1324,8 @@
     "search_guard_name_placeholder": "Mitarbeitername suchen",
     "filter_days": "Tage",
     "filter_days_placeholder": "Nach Tagen filtern",
+    "filter_days_option_one": "1 Tag",
+    "filter_days_option_other": "{{count}} Tage",
     "clear_filters": "Zurücksetzen",
     "guard_availability_empty": "Keine Mitarbeiter entsprechen den Verfügbarkeitskriterien.",
     "guard_availability_error": "Mitarbeiterverfügbarkeit konnte nicht geladen werden.",

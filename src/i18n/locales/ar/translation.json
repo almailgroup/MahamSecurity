@@ -1379,6 +1379,8 @@
     "search_guard_name_placeholder": "ابحث عن اسم الموظف",
     "filter_days": "الأيام",
     "filter_days_placeholder": "تصفية حسب الأيام",
+    "filter_days_option_one": "يوم واحد",
+    "filter_days_option_other": "{{count}} أيام",
     "clear_filters": "مسح",
     "guard_availability_empty": "لا يوجد موظفون يطابقون معايير التوفر.",
     "guard_availability_error": "تعذر تحميل توفر الموظفين.",

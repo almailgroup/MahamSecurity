@@ -1380,6 +1380,8 @@
     "search_guard_name_placeholder": "कर्मचारी का नाम खोजें",
     "filter_days": "दिन",
     "filter_days_placeholder": "दिनों के अनुसार फ़िल्टर करें",
+    "filter_days_option_one": "1 दिन",
+    "filter_days_option_other": "{{count}} दिन",
     "clear_filters": "साफ़ करें",
     "guard_availability_empty": "कोई कर्मचारी उपलब्धता मानदंड से मेल नहीं खाता।",
     "guard_availability_error": "कर्मचारी उपलब्धता लोड नहीं हो सकी।",
