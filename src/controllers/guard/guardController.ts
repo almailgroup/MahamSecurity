@@ -20,6 +20,7 @@ import {
   getGuardScheduleEditMetadata,
   guardNumberExistsInCompany,
 } from "../../utils/helper/userHelper";
+import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 import {
   normalizeJoinDateToStoredInstant,
   companyLocalDateKey,
@@ -125,24 +126,21 @@ async function createGuard(req: Request, res: Response) {
       guardNumberInput !== undefined && guardNumberInput !== null
         ? String(guardNumberInput).trim()
         : "";
+    let guardNumber: string;
     if (!trimmedGuardNumber) {
-      return await prepareErrorResponse(
-        req,
-        res,
-        "validation.guardNumber_min",
-        StatusCodes.BAD_REQUEST
-      );
+      guardNumber = await generateUniqueNumber();
+    } else {
+      if (await guardNumberExistsInCompany(companyIdFromUser, trimmedGuardNumber)) {
+        return await prepareErrorResponse(
+          req,
+          res,
+          "guard.Guard_number_already_exists",
+          StatusCodes.BAD_REQUEST,
+          { guardNumber: req.t("guard.Guard_number_already_exists") }
+        );
+      }
+      guardNumber = trimmedGuardNumber;
     }
-    if (await guardNumberExistsInCompany(companyIdFromUser, trimmedGuardNumber)) {
-      return await prepareErrorResponse(
-        req,
-        res,
-        "guard.Guard_number_already_exists",
-        StatusCodes.BAD_REQUEST,
-        { guardNumber: req.t("guard.Guard_number_already_exists") }
-      );
-    }
-    const guardNumber = trimmedGuardNumber;
 
     if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
       return await prepareErrorResponse(

@@ -268,28 +268,35 @@ const guardValidator = (req: Request) =>
         }
       }),
 
-    guardNumber: z
-      .string({
-        required_error: req.t("validation.guardNumber_min"),
-        invalid_type_error: req.t("validation.guardNumber_string"),
-      })
-      .trim()
-      .min(1, req.t("validation.guardNumber_min"))
-      .max(30, req.t("validation.guardNumber_max"))
-      .regex(/^[A-Za-z0-9-]+$/, req.t("validation.guardNumber_format"))
-      .superRefine(async (guardNumber, ctx: any) => {
-        const companyIdFromUser = await getCompanyId(req);
-        const duplicateNumber = await guardNumberExistsInCompany(
-          companyIdFromUser,
-          guardNumber
-        );
-        if (duplicateNumber) {
-          ctx.addIssue({
-            path: ["guardNumber"],
-            message: req.t("guard.Guard_number_already_exists"),
-          });
+    guardNumber: z.preprocess(
+      (val) => {
+        if (val === undefined || val === null || String(val).trim() === "") {
+          return undefined;
         }
-      }),
+        return String(val).trim();
+      },
+      z
+        .string({
+          invalid_type_error: req.t("validation.guardNumber_string"),
+        })
+        .min(1, req.t("validation.guardNumber_min"))
+        .max(30, req.t("validation.guardNumber_max"))
+        .regex(/^[A-Za-z0-9-]+$/, req.t("validation.guardNumber_format"))
+        .superRefine(async (guardNumber, ctx: any) => {
+          const companyIdFromUser = await getCompanyId(req);
+          const duplicateNumber = await guardNumberExistsInCompany(
+            companyIdFromUser,
+            guardNumber
+          );
+          if (duplicateNumber) {
+            ctx.addIssue({
+              path: ["guardNumber"],
+              message: req.t("guard.Guard_number_already_exists"),
+            });
+          }
+        })
+        .optional()
+    ),
 
     password: z
       .string({
