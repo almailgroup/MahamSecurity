@@ -70,6 +70,7 @@ export const sendNotification = async (data: any) => {
     siteId,
     sosId,
     approvalType,
+    profileRequestId
   } = data;
   let title = "";
   let body = "";
@@ -483,15 +484,29 @@ export const sendNotification = async (data: any) => {
           ? `${guardName} checked out early. Please review and approve the attendance request.`
           : `${guardName} checked in late. Please review and approve the attendance request.`);
 
+          notification = await createNotification({
+            userId: recipientId,
+            senderId,
+            userType: receiverData?.userType,
+            senderType: senderData?.userType,
+            message: body,
+            notificationType: NotificationType.ATTENDANCE_APPROVAL_REQUEST,
+            attendanceId,
+            schedulingId,
+          });
+          break;
+        }
+    case NotificationType.PROFILE_UPDATE_REQUESTED: {
+      title = "Profile Update Request";
+      body = message || "A guard has requested a profile update. Please review it.";
       notification = await createNotification({
         userId: recipientId,
         senderId,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
         message: body,
-        notificationType: NotificationType.ATTENDANCE_APPROVAL_REQUEST,
-        attendanceId,
-        schedulingId,
+        notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+        profileRequestId,
       });
       break;
     }
@@ -507,16 +522,60 @@ export const sendNotification = async (data: any) => {
         (isEarlyCheckOut
           ? `Your early check-out has been approved by ${approverName}.`
           : `Your late check-in has been approved by ${approverName}.`);
+          notification = await createNotification({
+            userId: recipientId,
+            senderId,
+            userType: receiverData?.userType,
+            senderType: senderData?.userType,
+            message: body,
+            notificationType: NotificationType.ATTENDANCE_APPROVAL_GRANTED,
+            attendanceId,
+            schedulingId,
+          });
+          break;
+        }
 
+    case NotificationType.PROFILE_UPDATE_APPROVED: {
+      title = "Profile Update Approved";
+      body = message || "Your profile update request has been approved and updated.";
       notification = await createNotification({
         userId: recipientId,
         senderId,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
         message: body,
-        notificationType: NotificationType.ATTENDANCE_APPROVAL_GRANTED,
-        attendanceId,
-        schedulingId,
+        notificationType: NotificationType.PROFILE_UPDATE_APPROVED,
+        profileRequestId,
+      });
+      break;
+    }
+
+    case NotificationType.PROFILE_UPDATE_REJECTED: {
+      title = "Profile Update Rejected";
+      body = message || "Your profile update request has been rejected.";
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
+        profileRequestId,
+      });
+      break;
+    }
+
+    case NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED: {
+      title = "Profile Request Auto-Transferred";
+      body = message || "A profile update request has been automatically transferred to the company.";
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED,
+        profileRequestId,
       });
       break;
     }

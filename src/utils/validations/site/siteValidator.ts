@@ -25,6 +25,7 @@ const siteValidator = (req: Request) =>
       .trim()
       .email(req.t("validation.email_invalid"))
       .min(1, req.t("validation.email_required"))
+      .max(100, req.t("validation.email_max"))
       .superRefine(async (email, ctx: any) => {
         const existingEmail = await emailExistsForOtherUser(email);
         if (existingEmail) {
@@ -33,8 +34,8 @@ const siteValidator = (req: Request) =>
           });
         }
       }),
-      
-      password: z
+
+    password: z
       .string({
         required_error: req.t("validation.password_required"),
         invalid_type_error: req.t("validation.password_string"),

@@ -27,6 +27,18 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
       return throwError("notification.Sender_guard_not_found", StatusCodes.NOT_FOUND);
     }
 
+    // Check for SOS activations within the last 5 minutes
+    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+    const activationsCount = await sos.countDocuments({
+      userId: senderId,
+      createdAt: { $gte: fiveMinutesAgo },
+      isDeleted: 0,
+    });
+
+    if (activationsCount >= 2 && (!message || message.trim() === "")) {
+      return throwError("validation.message_required", StatusCodes.BAD_REQUEST);
+    }
+
     // Get today's date range
     const today = new Date();
     today.setHours(0, 0, 0, 0);

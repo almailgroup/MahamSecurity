@@ -41,15 +41,41 @@ import { PayrollSetting } from "../../models/payrollSettingModel";
 import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
 import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper";
+import { normalizeWeekOffDays } from "../../utils/helper/weekOffDaysHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
+import { acquireLock, releaseLock } from "../../utils/redisLock";
+
+const hasValidCivilIdExpiryDate = (value: unknown): boolean => {
+  if (value === undefined || value === null || value === "") return false;
+  const parsed = value instanceof Date ? value : new Date(String(value).trim());
+  return !Number.isNaN(parsed.getTime());
+};
+
+const requiresCivilIdExpiryDate = (civilId: unknown, civilIdExpiryDate: unknown): boolean => {
+  const trimmedCivilId = typeof civilId === "string" ? civilId.trim() : "";
+  return Boolean(trimmedCivilId) && !hasValidCivilIdExpiryDate(civilIdExpiryDate);
+};
+
+const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
+  const { _id: addedByUserId } = req.user as UserPayload;
+  const companyIdFromUser = await getCompanyId(req);
+  const lockKey = `lock:createGuard:${companyIdFromUser}`;
+  const lock = await acquireLock(lockKey);
+  if (!lock) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      "error.request_in_progress",
+      StatusCodes.CONFLICT
+    );
+  }
   try {
-    const { _id: addedByUserId } = req.user as UserPayload;
-    const companyIdFromUser = await getCompanyId(req);
     // get gaurd number
     const guardNumber = await generateUniqueNumber();
+    console.log("req.body :", req.body);
     const {
       name,
       email,
@@ -60,12 +86,12 @@ async function createGuard(req: Request, res: Response) {
       city,
       state,
       country,
-      street,
-      zipcode,
+      // street,
+      // zipcode,
       countryId,
       stateId,
       cityId,
-      coordinates,
+      // coordinates,
       gender,
       dateOfBirth,
       height,
@@ -85,9 +111,24 @@ async function createGuard(req: Request, res: Response) {
       drivingLicenceExpiryDate,
       qualification,
       experience,
-      defaultSite,
+      siteId,
       selfieReminderInterval,
+      weekOffDays,
+      // Present address location IDs
+      presentAddressCountryId,
+      presentAddressStateId,
+      presentAddressCityId,
     } = req.body;
+
+    if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "validation.civil_id_expiry_required",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
     if (profileImage) {
       await faceRecognitionService.validateReferenceFaceImage(profileImage);
     }
@@ -99,26 +140,43 @@ async function createGuard(req: Request, res: Response) {
     if (stateId) await countriesController.getStateById(countryId, stateId);
     if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
 
+    if (presentAddressCountryId) {
+      await countriesController.getCountryById(presentAddressCountryId);
+    }
+    if (presentAddressStateId) {
+      await countriesController.getStateById(
+        presentAddressCountryId || countryId,
+        presentAddressStateId
+      );
+    }
+    if (presentAddressCityId) {
+      await countriesController.getCityById(
+        presentAddressCountryId || countryId,
+        presentAddressStateId || stateId,
+        presentAddressCityId
+      );
+    }
+
     // User creation payload
     const userPayload = {
       name: trimmedName,
       email,
       mobile,
-      profileImage:profileImage || null,
+      profileImage: profileImage || null,
       userType: UserType.GUARD,
       password: hashedPassword,
       companyId: companyIdFromUser,
       countryId,
       stateId: stateId || null,
       cityId: cityId || null,
-      location: { coordinates },
+      // location: { coordinates },
       address: {
         fullAddress: address,
         city,
         state,
         country,
-        street,
-        zipCode: zipcode,
+        // street,
+        // zipCode: zipcode,
       },
     };
 
@@ -152,13 +210,17 @@ async function createGuard(req: Request, res: Response) {
       civilIdExpiryDate: civilIdExpiryDate || undefined,
       passportNumber: passportNumber || undefined,
       passportExpiryDate: passportExpiryDate || undefined,
-      drivingLicence: drivingLicence || undefined,
+      drivingLicence: drivingLicence?.trim() || undefined,
       drivingLicenceExpiryDate: drivingLicenceExpiryDate || undefined,
       presentAddress: resolvedPresentAddress ?? undefined,
-      qualification: qualification || undefined,
+      presentAddressCountryId: presentAddressCountryId || null,
+      presentAddressStateId: presentAddressStateId || null,
+      presentAddressCityId: presentAddressCityId || null,
+      qualification: qualification?.trim() || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
-      defaultSite: defaultSite || null,
+      siteId: siteId || null,
       selfieReminderInterval: selfieReminderInterval !== undefined && selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : undefined,
+      weekOffDays: normalizeWeekOffDays(weekOffDays),
     };
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
@@ -213,8 +275,10 @@ async function createGuard(req: Request, res: Response) {
       findCmp?.company?.email,
       UserType.GUARD
     );
+    await releaseLock(lock);
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_created");
   } catch (error: any) {
+    await releaseLock(lock);
     return await prepareErrorResponse(
       req,
       res,
@@ -255,8 +319,14 @@ async function getAllGuards(req: Request, res: Response) {
     }
 
     const siteIdParam = (req.query.siteId as string)?.trim();
+    const normalizedSiteIdParam = siteIdParam?.toLowerCase() ?? "";
     let siteFilterObjectId: Types.ObjectId | null = null;
-    if (siteIdParam && Types.ObjectId.isValid(siteIdParam) && userType !== UserType.SITES) {
+    if (
+      siteIdParam &&
+      !CLEARED_SITE_FILTER_VALUES.has(normalizedSiteIdParam) &&
+      Types.ObjectId.isValid(siteIdParam) &&
+      userType !== UserType.SITES
+    ) {
       const siteUser = await User.findOne({
         _id: new Types.ObjectId(siteIdParam),
         userType: UserType.SITES,
@@ -291,14 +361,6 @@ async function getAllGuards(req: Request, res: Response) {
       );
 
       matchStage._id = { $in: guardIds };
-    } else if (siteFilterObjectId) {
-      const guardIdsOnSite = await Scheduling.distinct("guardId", {
-        siteId: siteFilterObjectId,
-        companyId,
-        isDeleted: 0,
-        isCancel: 1,
-      });
-      matchStage._id = { $in: guardIdsOnSite };
     }
     const pipeline: any = [
       { $match: matchStage },
@@ -313,6 +375,7 @@ async function getAllGuards(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
       ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
       // Lookup guard type (based on guard.guardType)
       {
@@ -324,7 +387,17 @@ async function getAllGuards(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$guardType", preserveNullAndEmptyArrays: true } },
-      // Add search on guardType.title after lookup/unwind
+      {
+        $lookup: {
+          from: "users",
+          localField: "guard.siteId",
+          foreignField: "_id",
+          as: "assignedSite",
+          pipeline: [{ $project: { _id: 1, name: 1 } }],
+        },
+      },
+      { $unwind: { path: "$assignedSite", preserveNullAndEmptyArrays: true } },
+      // Add search on guardType.title and assigned site name after lookup/unwind
       ...(search
         ? [
           {
@@ -337,9 +410,10 @@ async function getAllGuards(req: Request, res: Response) {
                 { "address.city": regex },
                 { "address.state": regex },
                 { "address.country": regex },
-                { "address.street": regex },
+                // { "address.street": regex },
                 { "guardType.title": regex },
                 { "guard.guardNumber": regex },
+                { "assignedSite.name": regex },
               ],
             },
           },
@@ -386,6 +460,9 @@ async function getAllGuards(req: Request, res: Response) {
                 mobile: 1,
                 profileImage: 1,
                 address: 1,
+                countryId: 1,
+                stateId: 1,
+                cityId: 1,
                 isActive: 1,
                 createdAt: 1,
                 // Guard-specific
@@ -398,10 +475,19 @@ async function getAllGuards(req: Request, res: Response) {
                   notes: "$guard.notes",
                   addedBy: "$guard.addedBy",
                   guardNumber: "$guard.guardNumber",
+                  siteId: "$guard.siteId",
+                  presentAddress: "$guard.presentAddress",
+                  presentAddressCountryId: "$guard.presentAddressCountryId",
+                  presentAddressStateId: "$guard.presentAddressStateId",
+                  presentAddressCityId: "$guard.presentAddressCityId",
                 },
                 guardType: {
                   _id: "$guardType._id",
                   title: "$guardType.title",
+                },
+                siteDetails: {
+                  _id: "$assignedSite._id",
+                  name: "$assignedSite.name",
                 },
                 // guardDocuments: {
                 //   $filter: {
@@ -569,11 +655,75 @@ async function getGuardById(req: Request, res: Response) {
       },
       { $unwind: { path: "$city", preserveNullAndEmptyArrays: true } },
 
-      // Lookup defaultSite details
+      // Lookup present address country
+      {
+        $lookup: {
+          from: "countries",
+          localField: "guard.presentAddressCountryId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                code: 1,
+                phoneCode: 1,
+              },
+            },
+          ],
+          as: "presentAddressCountry",
+        },
+      },
+      { $unwind: { path: "$presentAddressCountry", preserveNullAndEmptyArrays: true } },
+
+      // Lookup present address state
+      {
+        $lookup: {
+          from: "states",
+          localField: "guard.presentAddressStateId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                countryId: 1,
+              },
+            },
+          ],
+          as: "presentAddressState",
+        },
+      },
+      { $unwind: { path: "$presentAddressState", preserveNullAndEmptyArrays: true } },
+
+      // Lookup present address city
+      {
+        $lookup: {
+          from: "cities",
+          localField: "guard.presentAddressCityId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                stateCode: 1,
+                countryCode: 1,
+                latitude: 1,
+                longitude: 1,
+              },
+            },
+          ],
+          as: "presentAddressCity",
+        },
+      },
+      { $unwind: { path: "$presentAddressCity", preserveNullAndEmptyArrays: true } },
+
+      // Lookup siteId details
       {
         $lookup: {
           from: "users",
-          localField: "guard.defaultSite",
+          localField: "guard.siteId",
           foreignField: "_id",
           pipeline: [
             {
@@ -584,10 +734,10 @@ async function getGuardById(req: Request, res: Response) {
               },
             },
           ],
-          as: "defaultSiteDetails",
+          as: "siteDetails",
         },
       },
-      { $unwind: { path: "$defaultSiteDetails", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$siteDetails", preserveNullAndEmptyArrays: true } },
 
       {
         $lookup: {
@@ -597,6 +747,8 @@ async function getGuardById(req: Request, res: Response) {
           as: "weekoffPlansRaw",
         },
       },
+
+      // Present address location IDs are stored directly on the guard document
 
       // Project final fields
       {
@@ -617,6 +769,19 @@ async function getGuardById(req: Request, res: Response) {
           country: 1,
           state: 1,
           city: 1,
+          permanentAddressLocation: {
+            country: "$country.name",
+            state: "$state.name",
+            city: "$city.name",
+          },
+          presentAddressCountry: 1,
+          presentAddressState: 1,
+          presentAddressCity: 1,
+          presentAddressLocation: {
+            country: "$presentAddressCountry.name",
+            state: "$presentAddressState.name",
+            city: "$presentAddressCity.name",
+          },
           isDeleted: 1,
           deletedAt: 1,
           // Guard-specific fields
@@ -640,15 +805,20 @@ async function getGuardById(req: Request, res: Response) {
             presentAddress: "$guard.presentAddress",
             qualification: "$guard.qualification",
             experience: "$guard.experience",
-            defaultSite: "$guard.defaultSite",
+            siteId: "$guard.siteId",
             selfieReminderInterval: "$guard.selfieReminderInterval",
+            weekOffDays: "$guard.weekOffDays",
           },
           guardType: {
             _id: "$guardType._id",
             title: "$guardType.title",
           },
           guardDocuments: 1,
-          defaultSiteDetails: 1,
+          siteDetails: 1,
+          // Present address location IDs stored on guard document
+          presentAddressCountryId: "$guard.presentAddressCountryId",
+          presentAddressStateId: "$guard.presentAddressStateId",
+          presentAddressCityId: "$guard.presentAddressCityId",
           weekoffDates: {
             $map: {
               input: "$weekoffPlansRaw",
@@ -688,8 +858,20 @@ async function getGuardById(req: Request, res: Response) {
 
 // Update Gaurd
 async function updateGuard(req: Request, res: Response) {
+  console.log("update.req.body :", req.body);
+  const companyIdFromUser = await getCompanyId(req);
+  const guardId = req.body.guardId as string;
+  const lockKey = `lock:updateGuard:${guardId}`;
+  const lock = await acquireLock(lockKey);
+  if (!lock) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      "error.request_in_progress",
+      StatusCodes.CONFLICT
+    );
+  }
   try {
-    const companyIdFromUser = await getCompanyId(req);
     const {
       guardId,
       name,
@@ -699,7 +881,7 @@ async function updateGuard(req: Request, res: Response) {
       countryId,
       stateId,
       cityId,
-      coordinates,
+      // coordinates,
       gender,
       dateOfBirth,
       height,
@@ -722,9 +904,23 @@ async function updateGuard(req: Request, res: Response) {
       drivingLicenceExpiryDate,
       qualification,
       experience,
-      defaultSite,
+      siteId,
       selfieReminderInterval,
+      weekOffDays,
+      // Present address location IDs
+      presentAddressCountryId,
+      presentAddressStateId,
+      presentAddressCityId,
     } = req.body;
+
+    if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "validation.civil_id_expiry_required",
+        StatusCodes.BAD_REQUEST
+      );
+    }
 
     const trimmedName = name?.trim();
     const trimmedNote = notes?.trim();
@@ -773,6 +969,23 @@ async function updateGuard(req: Request, res: Response) {
         cityId
       );
 
+    if (presentAddressCountryId) {
+      await countriesController.getCountryById(presentAddressCountryId);
+    }
+    if (presentAddressStateId) {
+      await countriesController.getStateById(
+        presentAddressCountryId || countryId || guard.countryId,
+        presentAddressStateId
+      );
+    }
+    if (presentAddressCityId) {
+      await countriesController.getCityById(
+        presentAddressCountryId || countryId || guard.countryId,
+        presentAddressStateId || stateId || guard.stateId,
+        presentAddressCityId
+      );
+    }
+
     // Separate data for User model
     const userUpdateData = Object.fromEntries(
       Object.entries({
@@ -781,7 +994,7 @@ async function updateGuard(req: Request, res: Response) {
         mobile,
         ...mergedAddress,
         countryId,
-        location: { coordinates },
+        // location: { coordinates },
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     );
     userUpdateData.stateId = stateId || null;
@@ -812,14 +1025,25 @@ async function updateGuard(req: Request, res: Response) {
         civilIdExpiryDate,
         passportNumber,
         passportExpiryDate,
-        drivingLicence,
+        drivingLicence: drivingLicence?.trim(),
         drivingLicenceExpiryDate,
-        qualification,
+        qualification: qualification?.trim(),
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     ) as Record<string, unknown>;
 
     if (resolvedPresentAddress !== undefined) {
       guardUpdateData.presentAddress = resolvedPresentAddress;
+    }
+
+    // Always update present address location IDs when provided
+    if (presentAddressCountryId !== undefined) {
+      guardUpdateData.presentAddressCountryId = presentAddressCountryId || null;
+    }
+    if (presentAddressStateId !== undefined) {
+      guardUpdateData.presentAddressStateId = presentAddressStateId || null;
+    }
+    if (presentAddressCityId !== undefined) {
+      guardUpdateData.presentAddressCityId = presentAddressCityId || null;
     }
 
     if (experience !== undefined && experience !== null && experience !== "") {
@@ -830,8 +1054,8 @@ async function updateGuard(req: Request, res: Response) {
       guardUpdateData.selfieReminderInterval = selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : null;
     }
 
-    if (defaultSite !== undefined) {
-      guardUpdateData.defaultSite = defaultSite || null;
+    if (siteId !== undefined) {
+      guardUpdateData.siteId = siteId || null;
     }
 
     if (
@@ -845,6 +1069,10 @@ async function updateGuard(req: Request, res: Response) {
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
     if (joinDate !== undefined && joinDate !== null && joinDate !== "") {
       guardUpdateData.joinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
+    }
+
+    if (weekOffDays !== undefined) {
+      guardUpdateData.weekOffDays = normalizeWeekOffDays(weekOffDays);
     }
 
     // Update guard and user
@@ -897,8 +1125,10 @@ async function updateGuard(req: Request, res: Response) {
       await PayrollSetting.create(payrollDefaults);
     }
 
+    await releaseLock(lock);
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_updated");
   } catch (error: any) {
+    await releaseLock(lock);
     if (
       error?.code === 11000 &&
       (error?.keyPattern?.guardNumber !== undefined ||
@@ -1052,8 +1282,8 @@ type GuardPresentAddressPayload = {
   country?: string;
   state?: string;
   city?: string;
-  street?: string;
-  zipCode?: string;
+  // street?: string;
+  // zipCode?: string;
 };
 
 function normalizePresentAddressFields(
@@ -1071,8 +1301,8 @@ function normalizePresentAddressFields(
   assignString("country", addr.country);
   assignString("state", addr.state);
   assignString("city", addr.city);
-  assignString("street", addr.street);
-  assignString("zipCode", addr.zipCode ?? addr.zipcode);
+  // assignString("street", addr.street);
+  // assignString("zipCode", addr.zipCode ?? addr.zipcode);
 
   return fields;
 }
@@ -1116,15 +1346,15 @@ function resolvePresentAddress(
 }
 
 function extractAddressFields(body: any) {
-  const { address, city, state, country, street, zipcode } = body;
+  const { address, city, state, country /* , street, zipcode */ } = body;
 
   const fields: any = {};
   if (address !== undefined) fields.fullAddress = address;
   if (city !== undefined) fields.city = city;
   if (state !== undefined) fields.state = state;
   if (country !== undefined) fields.country = country;
-  if (street !== undefined) fields.street = street;
-  if (zipcode !== undefined) fields.zipCode = zipcode;
+  // if (street !== undefined) fields.street = street;
+  // if (zipcode !== undefined) fields.zipCode = zipcode;
 
   return fields;
 }

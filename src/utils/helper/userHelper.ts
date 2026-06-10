@@ -187,28 +187,41 @@ export async function getCompany(req: Request) {
   return companyId;
 }
 
+export async function getUserContactInfo(userId?: string) {
+  if (!userId || !Types.ObjectId.isValid(userId)) return null;
+  return User.findById(userId).select("email mobile").lean();
+}
+
 export async function emailExistsForOtherUser(email?: string, userId?: string) {
-  if (email) {
-    const existingUser = await User.findOne({
-      email,
-      isDeleted: 0,
-      _id: { $ne: userId },
-    });
-    return !!existingUser;
+  if (!email?.trim()) return false;
+
+  const filter: Record<string, unknown> = {
+    email: email.trim(),
+    isDeleted: 0,
+  };
+
+  if (userId && Types.ObjectId.isValid(userId)) {
+    filter._id = { $ne: new Types.ObjectId(userId) };
   }
-  return false;
+
+  const existingUser = await User.findOne(filter).select("_id").lean();
+  return !!existingUser;
 }
 
 export async function mobileExistsForOtherUser(mobile?: string, userId?: string) {
-  if (mobile) {
-    const existingUser = await User.findOne({
-      mobile,
-      isDeleted: 0,
-      _id: { $ne: userId },
-    });
-    return !!existingUser;
+  if (!mobile?.trim()) return false;
+
+  const filter: Record<string, unknown> = {
+    mobile: mobile.trim(),
+    isDeleted: 0,
+  };
+
+  if (userId && Types.ObjectId.isValid(userId)) {
+    filter._id = { $ne: new Types.ObjectId(userId) };
   }
-  return false;
+
+  const existingUser = await User.findOne(filter).select("_id").lean();
+  return !!existingUser;
 }
 
 /** True if another guard profile already uses this guardNumber (excludes the guard user being updated). */

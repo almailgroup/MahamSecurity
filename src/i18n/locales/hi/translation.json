@@ -87,9 +87,11 @@
     "States_retrieved": "राज्यों को सफलतापूर्वक पुनर्प्राप्त किया गया.",
     "state_id_required": "राज्य आईडी आवश्यक है.",
     "City_not_found": "शहर नहीं मिले.",
-    "Cities_retrieved": "शहरों को सफलतापूर्वक पुनर्प्राप्त किया गया."
+    "Cities_retrieved": "शहरों को सफलतापूर्वक पुनर्प्राप्त किया गया.",
+    "invalid_request_id": "अमान्य प्रोफ़ाइल अनुरोध आईडी।"
   },
   "error": {
+    "unauthorized_access": "आप इस कार्रवाई को करने के लिए अधिकृत नहीं हैं।",
     "internal_server_error": "आंतरिक सर्वर त्रुटि।",
     "invalid_base64_image_format": "अमान्य बेस64 छवि प्रारूप.",
     "invalid_image_format": "अमान्य छवि प्रारूप.",
@@ -106,7 +108,7 @@
     "expiry_date_must_be_future": "समाप्ति तिथि भविष्य में होनी चाहिए.",
     "Face_recognition_not_configured": "चेहरा सत्यापन कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।",
     "S3_storage_not_configured": "फ़ाइल स्टोरेज (S3) कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।",
-    "Failed_to_process_image_for_face_detection": "चेहरा पहचान के लिए छवि संसाधित करने में विफल।"
+    "Failed_to_process_image_for_face_detection": "चेहरा सत्यापन के लिए छवि संसाधित करने में विफल। कृपया एक स्पष्ट पीएनजी या जेपीईजी छवि अपलोड करें जिसमें एक चेहरा हो।"
   },
   "validation": {
     "token_required": "टोकन आवश्यक है.",
@@ -150,7 +152,9 @@
     "name_only_letters": "नाम में केवल अक्षर होने चाहिए.",
     "password_complexity": "पासवर्ड में कम से कम एक अपरकेस अक्षर, एक लोअरकेस अक्षर, एक संख्या, एक विशेष अक्षर, न्यूनतम 8 अक्षर और अधिकतम 20 अक्षर होने चाहिए।",
     "height_format": "ऊंचाई अधिकतम 2 दशमलव अंकों के साथ 3 अंकों तक की संख्या होनी चाहिए।",
+    "height_max": "ऊंचाई 300 से अधिक नहीं हो सकती।",
     "weight_format": "वज़न अधिकतम 2 दशमलव के साथ 3 अंकों तक की संख्या होनी चाहिए।",
+    "weight_max": "वज़न 500 से अधिक नहीं हो सकता।",
     "height_required": "ऊँचाई आवश्यक है।",
     "weight_required": "वज़न आवश्यक है।",
     "user_already_exists": "उपयोगकर्ता पहले से मौजूद है",
@@ -538,7 +542,19 @@
     "guard_id_required": "कर्मचारी आईडी आवश्यक है।",
     "site_id_required": "साइट आईडी आवश्यक है।",
     "guard_or_site_id_required": "कर्मचारी आईडी, साइट आईडी, या सुपरवाइजर आईडी आवश्यक है।",
-    "only_one_id_allowed": "एक समय में केवल एक आईडी प्रदान की जा सकती है।"
+    "only_one_id_allowed": "एक समय में केवल एक आईडी प्रदान की जा सकती है।",
+    "civil_id_expiry_required": "सिविल आईडी भरने पर सिविल आईडी की समाप्ति तिथि आवश्यक है।",
+    "driving_licence_format": "ड्राइविंग लाइसेंस में केवल अक्षर, अंक और हाइफ़न हो सकते हैं।",
+    "presentAddressStateId_required": "वर्तमान पते की राज्य आईडी आवश्यक है।",
+    "presentAddressStateId_string": "वर्तमान पते की राज्य आईडी एक स्ट्रिंग होनी चाहिए।",
+    "presentAddressStateId_invalid": "वर्तमान पते की राज्य आईडी अमान्य है।",
+    "presentAddressCityId_required": "वर्तमान पते की शहर आईडी आवश्यक है।",
+    "presentAddressCityId_string": "वर्तमान पते की शहर आईडी एक स्ट्रिंग होनी चाहिए।",
+    "presentAddressCityId_invalid": "वर्तमान पते की शहर आईडी अमान्य है।",
+    "no_fields_to_update": "अपडेट का अनुरोध करने के लिए कम से कम एक प्रोफ़ाइल फ़ील्ड प्रदान किया जाना चाहिए।",
+    "rejection_reason_required": "कृपया अस्वीकृति का कारण प्रदान करें।",
+    "action_required": "कार्रवाई आवश्यक है।",
+    "invalid_action": "अमान्य कार्रवाई।"
   },
   "guardType": {
     "GuardType_created": "कर्मचारी प्रकार सफलतापूर्वक बनाया गया.",
@@ -606,7 +622,16 @@
     "Profile_image_required": "चेहरा पंजीकरण के लिए प्रोफाइल छवि आवश्यक है।",
     "Invalid_profile_image_path": "अमान्य प्रोफाइल छवि पथ।",
     "No_face_detected_in_profile_image": "प्रोफाइल छवि में चेहरा नहीं मिला। स्पष्ट सामने की फोटो अपलोड करें।",
-    "Multiple_faces_detected_in_profile_image": "प्रोफ़ाइल छवि में एक से अधिक चेहरे पाए गए। कृपया सामने की ओर का स्पष्ट फ़ोटो अपलोड करें।"
+    "Multiple_faces_detected_in_profile_image": "प्रोफ़ाइल छवि में एक से अधिक चेहरे पाए गए। कृपया सामने की ओर का स्पष्ट फ़ोटो अपलोड करें।",
+    "profile_update_already_pending": "एक प्रोफ़ाइल अपडेट अनुरोध पहले से ही अनुमोदन के लिए लंबित है।",
+    "guard_profile_not_found": "कर्मचारी प्रोफ़ाइल नहीं मिली।",
+    "default_site_required": "प्रोफ़ाइल अपडेट का अनुरोध करने के लिए डिफ़ॉल्ट साइट असाइनमेंट आवश्यक है।",
+    "profile_update_requested": "प्रोफ़ाइल अपडेट का अनुरोध सफलतापूर्वक किया गया।",
+    "profile_request_not_found": "प्रोफ़ाइल अपडेट अनुरोध नहीं मिला।",
+    "profile_request_already_processed": "यह प्रोफ़ाइल अपडेट अनुरोध पहले ही संसाधित किया जा चुका है।",
+    "profile_request_auto_transferred": "यह अनुरोध स्वचालित रूप से कंपनी को स्थानांतरित कर दिया गया है और साइट द्वारा इस पर कार्रवाई नहीं की जा सकती है।",
+    "profile_request_pending_site_approval": "यह अनुरोध साइट पर्यवेक्षक के अनुमोदन के लिए लंबित है।",
+    "profile_request_updated": "प्रोफ़ाइल अनुरोध कार्रवाई सफलतापूर्वक पूरी हुई।"
   },
   "company": {
     "Company_email_already_exists": "यह ईमेल पहले से मौजूद है।",
@@ -1164,7 +1189,9 @@
     "time_min": "समय कम से कम 5 मिनट होना चाहिए।",
     "time_max": "समय 120 मिनट से अधिक नहीं होना चाहिए।",
     "selfieReminderInterval_min": "अंतराल कम से कम 30 मिनट होना चाहिए।",
-    "selfieReminderInterval_max": "अंतराल 1440 मिनट से अधिक नहीं होना चाहिए।",
+    "selfieReminderInterval_max": "अंतराल 720 मिनट से अधिक नहीं होना चाहिए।",
+    "profileUpdateThreshold_min": "प्रोफ़ाइल अपडेट सीमा कम से कम 30 मिनट होनी चाहिए।",
+    "profileUpdateThreshold_max": "प्रोफ़ाइल अपडेट सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए।",
     "created_successfully": "सेटिंग सफलतापूर्वक बनाई गई.",
     "updated_successfully": "सेटिंग सफलतापूर्वक अपडेट की गई.",
     "not_found": "सेटिंग नहीं मिली.",

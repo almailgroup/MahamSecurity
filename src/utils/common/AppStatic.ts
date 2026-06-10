@@ -45,6 +45,7 @@ const modelConstants = {
   ComplainHistoryModel: "ComplainHistory",
   CmsModel: "Cms",
   CompnaySetting: "CompnaySetting",
+  ProfileUpdateRequestModel: "ProfileUpdateRequest",
 };
 
 export default { modelConstants };

@@ -7,6 +7,8 @@ import {
 import { StatusCodes } from "http-status-codes";
 import mongoose from "mongoose";
 import { UserPayload } from "../../utils/interface/user";
+import { User } from "../../models/userModel";
+import { UserType } from "../../utils/enum";
 import { Note } from "../../models/noteModel";
 import { isEmpty } from "lodash";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
@@ -141,8 +143,71 @@ export const deleteNote = async (req: Request, res: Response) => {
     }
 };
 
+// GET COMPANY WISE NOTES (OF ALL GUARDS)
+export const companyGetNotes = async (req: Request, res: Response) => {
+    try {
+        const page = parseInt(req.query.page as string);
+        const limit = parseInt(req.query.limit as string);
+        const skip = page && limit ? (page - 1) * limit : 0;
+        const search = req.query.search as string;
+        const guardIdParam = req.query.guardId as string;
+
+        const companyId = await getCompanyId(req);
+
+        // Find all active (not deleted) guards under this company
+        const guards = await User.find({
+            userType: UserType.GUARD,
+            companyId,
+            isDeleted: 0,
+        }).select("_id");
+
+        const guardIds = guards.map((g) => g._id);
+
+        const query: any = {
+            isDeleted: 0,
+            userId: { $in: guardIds },
+        };
+
+        if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
+            query.userId = new mongoose.Types.ObjectId(guardIdParam);
+        }
+
+        if (search) {
+            query.title = { $regex: search, $options: "i" };
+        }
+
+        const [notes, total] = await Promise.all([
+            Note.find(query)
+                .populate({
+                    path: "userId",
+                    select: "name email profileImage mobile",
+                })
+                .skip(skip)
+                .limit(limit)
+                .sort({ createdAt: -1 }),
+            Note.countDocuments(query),
+        ]);
+
+        const meta = {
+            total,
+            page: page || 1,
+            limit: limit || total,
+        };
+
+        return await preparePaginationResponse(StatusCodes.OK, req, res, notes, meta);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
 export default {
     createAndUpdateNote,
     getNotes,
     deleteNote,
+    companyGetNotes,
 };

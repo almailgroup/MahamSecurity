@@ -64,7 +64,7 @@ export const sosAlertValidator = (req: Request) =>
         required_error: req.t("validation.message_required"),
       })
         .min(2, req.t("validation.message_too_short"))
-    )
+    ).optional()
   });
 
 

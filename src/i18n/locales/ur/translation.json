@@ -87,9 +87,11 @@
     "States_retrieved": "ریاستیں کامیابی کے ساتھ بازیافت ہوئیں۔",
     "state_id_required": "ریاستی شناخت درکار ہے۔",
     "City_not_found": "شہر نہیں ملے۔",
-    "Cities_retrieved": "شہر کامیابی کے ساتھ بازیافت ہوئے۔"
+    "Cities_retrieved": "شہر کامیابی کے ساتھ بازیافت ہوئے۔",
+    "invalid_request_id": "غلط پروفائل درخواست ID۔"
   },
   "error": {
+    "unauthorized_access": "آپ اس کارروائی کو انجام دینے کے لیے مجاز نہیں ہیں۔",
     "internal_server_error": "اندرونی سرور کی خرابی۔",
     "invalid_base64_image_format": "غلط بیس 64 امیج فارمیٹ۔",
     "invalid_image_format": "غلط تصویری فارمیٹ۔",
@@ -106,7 +108,7 @@
     "expiry_date_must_be_future": "میعاد ختم ہونے کی تاریخ مستقبل میں ہونی چاہیے۔",
     "Face_recognition_not_configured": "چہرے کی تصدیق ترتیب نہیں دی گئی۔ سپورٹ سے رابطہ کریں۔",
     "S3_storage_not_configured": "فائل اسٹوریج (S3) ترتیب نہیں دی گئی۔ سپورٹ سے رابطہ کریں۔",
-    "Failed_to_process_image_for_face_detection": "چہرے کی شناخت کے لیے تصویر پر کارروائی ناکام ہو گئی۔"
+    "Failed_to_process_image_for_face_detection": "چہرے کی شناخت کے لیے تصویر پر کارروائی کرنے میں ناکام۔ براہ کرم ایک واضح PNG یا JPEG تصویر اپ لوڈ کریں جس میں ایک چہرہ ہو۔"
   },
   "validation": {
     "token_required": "ٹوکن درکار ہے۔",
@@ -150,7 +152,9 @@
     "name_only_letters": "نام صرف حروف پر مشتمل ہونا چاہیے۔",
     "password_complexity": "پاس ورڈ میں کم از کم ایک بڑے حروف، ایک چھوٹے حروف، ایک عدد، ایک خصوصی حرف، کم از کم 8 حروف اور زیادہ سے زیادہ 20 حروف پر مشتمل ہونا چاہیے۔",
     "height_format": "اونچائی زیادہ سے زیادہ 2 اعشاریہ کے ساتھ 3 ہندسوں تک کا نمبر ہونا چاہیے۔",
+    "height_max": "اونچائی 300 سے زیادہ نہیں ہو سکتی۔",
     "weight_format": "وزن زیادہ سے زیادہ 2 اعشاریہ کے ساتھ 3 ہندسوں تک کا نمبر ہونا چاہیے۔",
+    "weight_max": "وزن 500 سے زیادہ نہیں ہو سکتا۔",
     "height_required": "اونچائی درکار ہے۔",
     "weight_required": "وزن درکار ہے۔",
     "user_already_exists": "صارف پہلے سے موجود ہے۔",
@@ -266,7 +270,7 @@
     "dateFormat_required": "تاریخ کی شکل درکار ہے۔",
     "timeFormat_required": "وقت کی شکل درکار ہے۔",
     "guardTypeId_required": "آئی ڈی درکار ہے۔",
-    "guardTypeId_string": "آئی ڈی ایک تار ہونا چاہیے۔",
+    "guardTypeId_string": "آئی ڈی ایک تار ہونا چاہیے.",
     "invalid_guardTypeId": "غلط آئی ڈی۔",
     "user_id_required": "یوزر آئی ڈی درکار ہے۔",
     "user_id_string": "صارف کی شناخت ایک سٹرنگ ہونی چاہیے۔",
@@ -538,7 +542,19 @@
     "guard_id_required": "ملازم کی شناخت درکار ہے۔",
     "site_id_required": "سائٹ کی شناخت درکار ہے۔",
     "guard_or_site_id_required": "ملازم کی شناخت، سائٹ کی شناخت، یا سپروائزر کی شناخت درکار ہے۔",
-    "only_one_id_allowed": "ایک وقت میں صرف ایک شناخت فراہم کی جا سکتی ہے۔"
+    "only_one_id_allowed": "ایک وقت میں صرف ایک شناخت فراہم کی جا سکتی ہے۔",
+    "civil_id_expiry_required": "سول آئی ڈی بھرنے پر سول آئی ڈی کی میعاد ختم ہونے کی تاریخ درکار ہے۔",
+    "driving_licence_format": "ڈرائیونگ لائسنس میں صرف حروف، اعداد اور ہائفن ہو سکتے ہیں۔",
+    "presentAddressStateId_required": "موجودہ پتے کی ریاستی شناخت درکار ہے۔",
+    "presentAddressStateId_string": "موجودہ پتے کی ریاستی شناخت ایک تار ہونی چاہیے۔",
+    "presentAddressStateId_invalid": "موجودہ پتے کی ریاستی شناخت غلط ہے۔",
+    "presentAddressCityId_required": "موجودہ پتے کی شہر کی شناخت درکار ہے۔",
+    "presentAddressCityId_string": "موجودہ پتے کی شہر کی شناخت ایک تار ہونی چاہیے۔",
+    "presentAddressCityId_invalid": "موجودہ پتے کی شہر کی شناخت غلط ہے۔",
+    "no_fields_to_update": "اپ ڈیٹ کی درخواست کرنے کے لیے کم از کم ایک پروفائل فیلڈ فراہم کی جانی چاہیے۔",
+    "rejection_reason_required": "براہ کرم مسترد کرنے کی وجہ فراہم کریں۔",
+    "action_required": "کارروائی درکار ہے۔",
+    "invalid_action": "غلط اقدام۔"
   },
   "guardType": {
     "GuardType_created": "ملازم کی قسم کامیابی کے ساتھ بنائی گئی۔",
@@ -606,7 +622,16 @@
     "Profile_image_required": "چہرے کی رجسٹریشن کے لیے پروفائل تصویر ضروری ہے۔",
     "Invalid_profile_image_path": "غلط پروفائل تصویر کا راستہ۔",
     "No_face_detected_in_profile_image": "پروفائل تصویر میں چہرہ نہیں ملا۔ واضح سامنے کی تصویر اپ لوڈ کریں۔",
-    "Multiple_faces_detected_in_profile_image": "پروفائل کی تصویر میں ایک سے زیادہ چہرے پائے گئے۔ براہ کرم سامنے سے لی گئی واضح تصویر اپ لوڈ کریں۔"
+    "Multiple_faces_detected_in_profile_image": "پروفائل کی تصویر میں ایک سے زیادہ چہرے پائے گئے۔ براہ کرم سامنے سے لی گئی واضح تصویر اپ لوڈ کریں۔",
+    "profile_update_already_pending": "ایک پروفائل اپ ڈیٹ کی درخواست پہلے ہی منظوری کے لیے زیر التواء ہے۔",
+    "guard_profile_not_found": "ملازم کا پروفائل نہیں ملا۔",
+    "default_site_required": "پروفائل اپ ڈیٹس کی درخواست کرنے کے لیے پہلے سے طے شدہ سائٹ تفویض درکار ہے۔",
+    "profile_update_requested": "پروفائل اپ ڈیٹ کی درخواست کامیابی سے کی گئی۔",
+    "profile_request_not_found": "پروفائل اپ ڈیٹ کی درخواست نہیں ملی۔",
+    "profile_request_already_processed": "اس پروفائل اپ ڈیٹ کی درخواست پر پہلے ہی کارروائی ہو چکی ہے۔",
+    "profile_request_auto_transferred": "یہ درخواست خود کار طریقے سے کمپنی کو منتقل کر دی گئی ہے اور سائٹ اس پر کارروائی نہیں کر سکتی۔",
+    "profile_request_pending_site_approval": "یہ درخواست سائٹ سپروائزر की منظوری کے لیے زیر التواء ہے۔",
+    "profile_request_updated": "پروفائل درخواست کی کارروائی کامیابی سے مکمل ہو گئی۔"
   },
   "company": {
     "Company_email_already_exists": "یہ ای میل پہلے سے موجود ہے۔",
@@ -1164,7 +1189,9 @@
     "time_min": "وقت کم از کم 5 منٹ ہونا چاہیے۔",
     "time_max": "وقت 120 منٹ سے زیادہ نہیں ہونا چاہیے۔",
     "selfieReminderInterval_min": "وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
-    "selfieReminderInterval_max": "وقفہ 1440 منٹ سے زیادہ نہیں ہونا چاہیے۔",
+    "selfieReminderInterval_max": "وقفہ 720 منٹ سے زیادہ نہیں ہونا چاہیے۔",
+    "profileUpdateThreshold_min": "پروفائل اپ ڈیٹ کی حد کم از کم 30 منٹ ہونی چاہیے۔",
+    "profileUpdateThreshold_max": "پروفائل اپ ڈیٹ کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔",
     "created_successfully": "ترتیب کامیابی کے ساتھ بنائی گئی۔",
     "updated_successfully": "ترتیب کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
     "not_found": "ترتیب نہیں ملی۔",
