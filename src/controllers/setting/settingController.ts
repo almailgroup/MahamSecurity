@@ -46,8 +46,8 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
             result.upsertedCount > 0 ? "setting.created_successfully" : "setting.updated_successfully";
 
         // Update Redis Cache with the latest company settings
-        const freshSettings = await CompnaySetting.find({ companyId, isDeleted: 0 }).lean();
-        await redisClient.set(`setting:company:${companyId}`, JSON.stringify(freshSettings));
+        const freshSetting = await CompnaySetting.findOne({ companyId, isDeleted: 0 }).lean();
+        await redisClient.set(`setting:company:${companyId}`, JSON.stringify(freshSetting));
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, message);
     } catch (error: any) {
@@ -129,29 +129,29 @@ export const v2GetSetting = async (req: Request, res: Response) => {
         const cacheKey = `setting:company:${companyId}`;
 
         // 1. Check Redis cache first
-        const cachedSettings = await redisClient.get(cacheKey);
-        // console.log("cachedSettings", cachedSettings);
-        if (cachedSettings) {
-            const settings = JSON.parse(cachedSettings);
+        const cachedSetting = await redisClient.get(cacheKey);
+        // console.log("cachedSetting", cachedSetting);
+        if (cachedSetting) {
+            const setting = JSON.parse(cachedSetting);
             return prepareSuccessResponse(
                 StatusCodes.OK,
                 req,
                 res,
                 "setting.fetched_successfully",
-                settings
+                setting
             );
         }
 
         // 2. Fetch from database if cache miss
-        const settings = await CompnaySetting.find({
+        const setting = await CompnaySetting.findOne({
             companyId: new mongoose.Types.ObjectId(companyId),
             isDeleted: 0,
         }).lean();
-        // console.log("settings", settings);
+        // console.log("setting", setting);
 
         // 3. Store in Redis
-        if (settings && settings.length > 0) {
-            await redisClient.set(cacheKey, JSON.stringify(settings));
+        if (setting) {
+            await redisClient.set(cacheKey, JSON.stringify(setting));
         }
 
         return prepareSuccessResponse(
@@ -159,7 +159,7 @@ export const v2GetSetting = async (req: Request, res: Response) => {
             req,
             res,
             "setting.fetched_successfully",
-            settings
+            setting || null
         );
     } catch (error: any) {
         return await prepareErrorResponse(
