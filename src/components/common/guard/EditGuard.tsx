@@ -47,7 +47,6 @@ import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import { GUARD_FULL_WIDTH_ROW_CLASS, GUARD_PAIRED_ROW_CLASS } from "@/components/common/guard/guardFormFieldLayout";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import {
     buildGuardExtendedApiFields,
     buildGuardPresentAddressPayload,
@@ -1179,7 +1178,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     <SelectValue placeholder={t("guard_module.select_gender")} />
                                                 </SelectTrigger>
 
-                                                <SelectContent>
+                                                <SelectContent
+                                                    showSearch
+                                                    searchPlaceholder={t("common.search")}
+                                                    noResultsText={t("general_module.no_data_found")}
+                                                >
                                                     <SelectGroup>
                                                         <SelectLabel>{t("guard_module.select_gender")}</SelectLabel>
 
@@ -1268,7 +1271,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     <SelectValue placeholder={t("guard_module.select_guard_type")} />
                                                 </SelectTrigger>
 
-                                                <SelectContent>
+                                                <SelectContent
+                                                    showSearch
+                                                    searchPlaceholder={t("common.search")}
+                                                    noResultsText={t("general_module.no_data_found")}
+                                                >
                                                     <SelectGroup>
                                                         <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
 
@@ -1341,28 +1348,52 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     <label htmlFor="siteId" className="block text-sm font-medium mb-1.5">
                                                         {t("guard_module.select_site")}
                                                     </label>
-                                                    <GuardSiteSearchSelect
-                                                        sites={siteOptions
-                                                            .filter((site) => site.isActive !== 0)
-                                                            .map((site) => ({ _id: site._id, name: site.name }))}
+                                                    <Select
                                                         value={values.siteId || ""}
-                                                        onChange={(value) => {
+                                                        onValueChange={(value) => {
                                                             setFieldValue("siteId", value);
                                                             markGuardFieldTouched(setFieldTouched, "siteId");
                                                         }}
-                                                        placeholder={t("general_module.no_data_found")}
-                                                        searchPlaceholder={t("guard_module.search_site_here")}
-                                                        noResultsText={t("general_module.no_data_found")}
-                                                        isLoading={isSiteLoading}
-                                                        extraOption={
-                                                            guardData?.siteDetails
-                                                                ? {
-                                                                      _id: guardData.siteDetails._id,
-                                                                      name: guardData.siteDetails.name,
-                                                                  }
-                                                                : null
-                                                        }
-                                                    />
+                                                        disabled={isSiteLoading}
+                                                    >
+                                                        <SelectTrigger className="input-class text-md">
+                                                            <SelectValue
+                                                                placeholder={
+                                                                    isSiteLoading
+                                                                        ? t("common.loading")
+                                                                        : t("guard_module.select_site")
+                                                                }
+                                                            />
+                                                        </SelectTrigger>
+                                                        <SelectContent
+                                                            showSearch
+                                                            searchPlaceholder={t("guard_module.search_site_here")}
+                                                            noResultsText={t("general_module.no_data_found")}
+                                                        >
+                                                            {(() => {
+                                                                const siteMap = new Map<string, { _id: string; name: string }>();
+                                                                siteOptions
+                                                                    .filter((site) => site.isActive !== 0)
+                                                                    .forEach((site) => {
+                                                                        siteMap.set(site._id, { _id: site._id, name: site.name });
+                                                                    });
+                                                                if (
+                                                                    guardData?.siteDetails &&
+                                                                    !siteMap.has(guardData.siteDetails._id)
+                                                                ) {
+                                                                    siteMap.set(guardData.siteDetails._id, {
+                                                                        _id: guardData.siteDetails._id,
+                                                                        name: guardData.siteDetails.name,
+                                                                    });
+                                                                }
+                                                                return Array.from(siteMap.values()).map((site) => (
+                                                                    <SelectItem key={site._id} value={site._id} className="text-md">
+                                                                        {site.name}
+                                                                    </SelectItem>
+                                                                ));
+                                                            })()}
+                                                        </SelectContent>
+                                                    </Select>
                                                     <ErrorMessage
                                                         name="siteId"
                                                         component="span"

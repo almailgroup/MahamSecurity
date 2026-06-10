@@ -40,7 +40,6 @@ import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import { GUARD_PAIRED_ROW_CLASS } from "@/components/common/guard/guardFormFieldLayout";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import {
     buildGuardExtendedApiFields,
     buildGuardPresentAddressPayload,
@@ -901,7 +900,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             <SelectValue placeholder={t("guard_module.select_gender")} />
                                         </SelectTrigger>
 
-                                        <SelectContent>
+                                        <SelectContent
+                                            showSearch
+                                            searchPlaceholder={t("common.search")}
+                                            noResultsText={t("general_module.no_data_found")}
+                                        >
                                             <SelectGroup>
                                                 <SelectLabel>{t("guard_module.select_gender")}</SelectLabel>
 
@@ -1006,7 +1009,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         <SelectTrigger className="input-class text-muted">
                                             <SelectValue placeholder={t("guard_module.select_guard_type")} />
                                         </SelectTrigger>
-                                        <SelectContent>
+                                        <SelectContent
+                                            showSearch
+                                            searchPlaceholder={t("common.search")}
+                                            noResultsText={t("general_module.no_data_found")}
+                                        >
                                             {/* <SelectGroup>
                                                 <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
                                                 {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
@@ -1086,17 +1093,34 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             <label htmlFor="siteId" className="block text-md mb-1.5">
                                                 {t("guard_module.select_site")}
                                             </label>
-                                            <GuardSiteSearchSelect
-                                                sites={siteOptions
-                                                    .filter((site) => site.isActive !== 0)
-                                                    .map((site) => ({ _id: site._id, name: site.name }))}
+                                            <Select
                                                 value={values.siteId || ""}
-                                                onChange={(value) => setFieldValue("siteId", value)}
-                                                placeholder={t("general_module.no_data_found")}
-                                                searchPlaceholder={t("guard_module.search_site_here")}
-                                                noResultsText={t("general_module.no_data_found")}
-                                                isLoading={isSiteLoading}
-                                            />
+                                                onValueChange={(value) => setFieldValue("siteId", value)}
+                                                disabled={isSiteLoading}
+                                            >
+                                                <SelectTrigger className="input-class text-md">
+                                                    <SelectValue
+                                                        placeholder={
+                                                            isSiteLoading
+                                                                ? t("common.loading")
+                                                                : t("guard_module.select_site")
+                                                        }
+                                                    />
+                                                </SelectTrigger>
+                                                <SelectContent
+                                                    showSearch
+                                                    searchPlaceholder={t("guard_module.search_site_here")}
+                                                    noResultsText={t("general_module.no_data_found")}
+                                                >
+                                                    {siteOptions
+                                                        .filter((site) => site.isActive !== 0)
+                                                        .map((site) => (
+                                                            <SelectItem key={site._id} value={site._id} className="text-md">
+                                                                {site.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                </SelectContent>
+                                            </Select>
                                             <ErrorMessage
                                                 name="siteId"
                                                 component="span"

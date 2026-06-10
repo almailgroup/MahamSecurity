@@ -98,19 +98,32 @@ const SearchContext = React.createContext<{
    showSearch?: boolean;
 } | null>(null);
 
+type SelectSearchItem = {
+   value: string;
+   text: string;
+};
+
+const ItemsCollectorContext = React.createContext<((item: SelectSearchItem) => void) | null>(null);
+
 interface SelectContentProps extends React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> {
    showSearch?: boolean;
    searchPlaceholder?: string;
    searchValue?: string;
    onSearchChange?: (val: string) => void;
+   noResultsText?: string;
 }
 
 const SelectContent = React.forwardRef<
    React.ElementRef<typeof SelectPrimitive.Content>,
    SelectContentProps
->(({ className, children, position = "popper", showSearch, searchPlaceholder, searchValue: controlledSearchValue, onSearchChange: controlledSearchChange, ...props }, forwardedRef) => {
+>(({ className, children, position = "popper", showSearch, searchPlaceholder, searchValue: controlledSearchValue, onSearchChange: controlledSearchChange, noResultsText, ...props }, forwardedRef) => {
    const rootSearchContext = React.useContext(SelectSearchContext);
    const [localSearch, setLocalSearch] = React.useState("");
+   const collectedItemsRef = React.useRef<SelectSearchItem[]>([]);
+   collectedItemsRef.current = [];
+   const collectItem = React.useCallback((item: SelectSearchItem) => {
+      collectedItemsRef.current.push(item);
+   }, []);
 
    const isControlled = controlledSearchValue !== undefined;
    const searchValue = isControlled
@@ -172,17 +185,35 @@ const SelectContent = React.forwardRef<
                   />
                </div>
             )}
-            <SearchContext.Provider value={{ searchValue, showSearch }}>
-               <SelectPrimitive.Viewport
-                  className={cn(
-                     "p-1",
-                     position === "popper" &&
-                        "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
-                  )}
-               >
-                  {children}
-               </SelectPrimitive.Viewport>
-            </SearchContext.Provider>
+            <ItemsCollectorContext.Provider value={collectItem}>
+               <SearchContext.Provider value={{ searchValue, showSearch }}>
+                  <SelectPrimitive.Viewport
+                     className={cn(
+                        "p-1",
+                        position === "popper" &&
+                           "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
+                     )}
+                  >
+                     {children}
+                  </SelectPrimitive.Viewport>
+                  {showSearch &&
+                     searchValue.trim() &&
+                     !collectedItemsRef.current.some((item) => {
+                        const isSelected =
+                           rootSearchContext &&
+                           item.value !== undefined &&
+                           rootSearchContext.selectedValue === item.value;
+                        return (
+                           isSelected ||
+                           item.text.toLowerCase().includes(searchValue.trim().toLowerCase())
+                        );
+                     }) && (
+                        <div className="px-3 py-2 text-sm text-muted-foreground text-center">
+                           {noResultsText || "No results found"}
+                        </div>
+                     )}
+               </SearchContext.Provider>
+            </ItemsCollectorContext.Provider>
             <SelectScrollDownButton />
          </SelectPrimitive.Content>
       </SelectPrimitive.Portal>
@@ -208,17 +239,30 @@ const SelectItem = React.forwardRef<
 >(({ className, children, value, ...props }, ref) => {
    const context = React.useContext(SearchContext);
    const rootSearchContext = React.useContext(SelectSearchContext);
+   const collectItem = React.useContext(ItemsCollectorContext);
+
+   const itemText =
+      typeof children === "string"
+         ? children
+         : React.Children.toArray(children)
+              .map((child) => {
+                 if (typeof child === "string" || typeof child === "number") {
+                    return String(child);
+                 }
+                 return "";
+              })
+              .join(" ");
+
+   collectItem?.({
+      value: String(value),
+      text: itemText,
+   });
 
    let isHidden = false;
    if (context?.showSearch && context.searchValue) {
       const isSelected = rootSearchContext && value !== undefined && rootSearchContext.selectedValue === value;
       const search = context.searchValue.toLowerCase();
-      const text = typeof children === "string" ? children : React.Children.toArray(children).map(child => {
-         if (typeof child === "string" || typeof child === "number") return String(child);
-         return "";
-      }).join(" ");
-
-      if (!text.toLowerCase().includes(search)) {
+      if (!itemText.toLowerCase().includes(search)) {
          if (isSelected) {
             isHidden = true;
          } else {

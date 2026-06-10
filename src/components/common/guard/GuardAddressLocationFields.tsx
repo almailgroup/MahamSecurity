@@ -118,7 +118,11 @@ export const GuardAddressLocationFields = ({
                         <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressCountryId"))}>
                             <SelectValue placeholder={t("site.select_country")} />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                            showSearch
+                            searchPlaceholder={t("site.search_country")}
+                            noResultsText={t("general_module.no_data_found")}
+                        >
                             {countriesData?.map((country) => (
                                 <SelectItem key={country._id} value={country._id} className="text-md">
                                     {country.name}
@@ -146,7 +150,11 @@ export const GuardAddressLocationFields = ({
                         <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressStateId"))}>
                             <SelectValue placeholder={t("site.select_state")} />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                            showSearch
+                            searchPlaceholder={t("site.search_state")}
+                            noResultsText={t("general_module.no_data_found")}
+                        >
                             {presentStatesData?.length === 0 ? (
                                 <div className="px-3 py-2 text-sm text-muted-foreground">
                                     {t("site.this_country_has_not_state")}
@@ -181,7 +189,11 @@ export const GuardAddressLocationFields = ({
                         <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressCityId"))}>
                             <SelectValue placeholder={t("site.select_city")} />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                            showSearch
+                            searchPlaceholder={t("site.search_city")}
+                            noResultsText={t("general_module.no_data_found")}
+                        >
                             {presentStateFetching ? (
                                 <div className="px-3 py-2 text-sm text-muted-foreground">{t("common.loading")}</div>
                             ) : presentStatesData?.length === 0 ? (
@@ -256,7 +268,11 @@ export const GuardAddressLocationFields = ({
                         <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("countryId"))}>
                             <SelectValue placeholder={t("site.select_country")} />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                            showSearch
+                            searchPlaceholder={t("site.search_country")}
+                            noResultsText={t("general_module.no_data_found")}
+                        >
                             {countriesData?.map((country) => (
                                 <SelectItem key={country._id} value={country._id} className="text-md">
                                     {country.name}
@@ -284,7 +300,11 @@ export const GuardAddressLocationFields = ({
                         <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("stateId"))}>
                             <SelectValue placeholder={t("site.select_state")} />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                            showSearch
+                            searchPlaceholder={t("site.search_state")}
+                            noResultsText={t("general_module.no_data_found")}
+                        >
                             {statesData?.length === 0 ? (
                                 <div className="px-3 py-2 text-sm text-muted-foreground">
                                     {t("site.this_country_has_not_state")}
@@ -319,7 +339,11 @@ export const GuardAddressLocationFields = ({
                         <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("cityId"))}>
                             <SelectValue placeholder={t("site.select_city")} />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                            showSearch
+                            searchPlaceholder={t("site.search_city")}
+                            noResultsText={t("general_module.no_data_found")}
+                        >
                             {stateFetching ? (
                                 <div className="px-3 py-2 text-sm text-muted-foreground">{t("common.loading")}</div>
                             ) : statesData?.length === 0 ? (
