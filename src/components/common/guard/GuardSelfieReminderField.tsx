@@ -2,7 +2,6 @@
 
 import { ErrorMessage } from "formik";
 import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
-import { resolveSelfieReminderInterval } from "@/lib/guardFormPayload";
 import { cn } from "@/lib/utils";
 
 type GuardSelfieReminderFieldProps = {
@@ -42,6 +41,7 @@ export const GuardSelfieReminderField = ({
                 min={30}
                 max={720}
                 step={1}
+                placeholder={String(defaultInterval)}
                 name={getFieldProps("selfieReminderInterval").name as string}
                 value={value === 0 || value ? String(value) : ""}
                 onChange={(e) => {
@@ -53,8 +53,16 @@ export const GuardSelfieReminderField = ({
                 }}
                 onBlur={(e) => {
                     const raw = e.target.value;
-                    const next = resolveSelfieReminderInterval(raw === "" ? "" : raw, defaultInterval);
-                    setFieldValue("selfieReminderInterval", next);
+                    if (raw === "") {
+                        setFieldValue("selfieReminderInterval", defaultInterval);
+                    } else {
+                        const val = Number(raw);
+                        if (Number.isNaN(val) || val < 30) {
+                            setFieldValue("selfieReminderInterval", 30);
+                        } else if (val > 720) {
+                            setFieldValue("selfieReminderInterval", 720);
+                        }
+                    }
                     touchField();
                     (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
                 }}
