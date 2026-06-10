@@ -70,9 +70,7 @@ import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { sitesList } from "@/actions/siteAction";
-import { schedulingListApi } from "@/actions/schedulingAction";
 import { UserType } from "@/actions/clientCommon";
-import { hasActiveRunningSchedule } from "@/lib/schedulingDateHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
@@ -244,32 +242,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             enabled: !!presentStateId,
             refetchOnWindowFocus: false,
         }
-    );
-
-    const { data: guardSchedules = [], isLoading: isGuardSchedulesLoading } = useQuery(
-        useMemo(() => ["guard-active-schedules", guardId], [guardId]),
-        async () => {
-            const response = await schedulingListApi({
-                guardId,
-                isCancel: "1",
-                page: 1,
-                limit: 500,
-            });
-            if (response?.status == 2) {
-                handleApiError(response);
-                return [];
-            }
-            return response?.data ?? [];
-        },
-        {
-            enabled: !!guardId,
-            refetchOnWindowFocus: false,
-        }
-    );
-
-    const isEditBlockedByActiveSchedule = useMemo(
-        () => hasActiveRunningSchedule(guardSchedules, companyTimezone),
-        [guardSchedules, companyTimezone]
     );
 
     const { data: guardData, isLoading: isGuardDetailLoading } = useQuery(
@@ -1023,7 +995,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <>
-            {countryFetching || isGuardDetailLoading || isGuardSchedulesLoading ? (
+            {countryFetching || isGuardDetailLoading ? (
                 <Loading />
             ) : (
                 <Card className="mb-6">
@@ -1038,20 +1010,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                         <div className="dialog-body">
                             <FormikProvider value={formik}>
-                                {isEditBlockedByActiveSchedule && (
-                                    <div className="mx-6 mt-4 rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-                                        {t("guard_module.active_schedule_edit_blocked")}
-                                    </div>
-                                )}
                                 <form
                                     ref={formRef}
                                     onSubmit={onGuardFormSubmit}
                                     onChange={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
                                     onBlur={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
-                                    className={cn(
-                                        "space-y-4 px-6 py-4",
-                                        isEditBlockedByActiveSchedule && "pointer-events-none opacity-60"
-                                    )}
+                                    className="space-y-4 px-6 py-4"
                                 >
                                     <div className="flex justify-center mb-6">
                                         <div className="w-32 h-32 relative">
@@ -1524,7 +1488,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                     <div className="p-0 xl:p-0 flex items-center justify-end">
                                         <Button
                                             type="submit"
-                                            disabled={btnLoading || isEditBlockedByActiveSchedule}
+                                            disabled={btnLoading}
                                             className="min-w-28"
                                         >
                                             {btnLoading ? <Loader /> : t("common.update")}
