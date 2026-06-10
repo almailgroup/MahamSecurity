@@ -656,6 +656,8 @@ export interface AddGuardPayload {
     cityId: string;
     /** Year-wise ISO dates (YYYY-MM-DD); optional on create */
     weekoffDates?: YearWiseWeekoffPayload[];
+    /** Recurring week-off days: 0=Sunday … 6=Saturday */
+    weekOffDays?: number[];
     profileImage?: string | null;
     // New fields
     nationality: string;
@@ -675,7 +677,12 @@ export interface AddGuardPayload {
     } | null;
     qualification?: string | null;
     experience?: number | null;
-    defaultSite?: string | null;
+    siteId?: string | null;
+    selfieReminderInterval?: number | null;
+    // Present address location ObjectIds
+    presentAddressCountryId?: string | null;
+    presentAddressStateId?: string | null;
+    presentAddressCityId?: string | null;
 }
 
 export async function addGuardApi(payload: AddGuardPayload) {
@@ -712,7 +719,7 @@ export interface UpdateGuardPayload {
     state: string;
     country: string;
     address: string;
-    notes: string;
+    notes: string | null;
     nationality?: string;
     civilId?: string;
     civilIdExpiryDate?: string | Date | null;
@@ -734,26 +741,15 @@ export interface UpdateGuardPayload {
     cityId: string;
     guardId?: string;
     weekoffDates?: YearWiseWeekoffPayload[];
+    /** Recurring week-off days: 0=Sunday … 6=Saturday */
+    weekOffDays?: number[];
     profileImage?: string | null;
-    // New fields
-    nationality?: string;
-    civilId?: string | null;
-    civilIdExpiryDate?: string | Date | null;
-    passportNumber?: string;
-    passportExpiryDate?: string | Date | null;
-    drivingLicence?: string | null;
-    drivingLicenceExpiryDate?: string | Date | null;
-    presentAddress?: {
-        fullAddress?: string;
-        country?: string;
-        state?: string;
-        city?: string;
-        street?: string;
-        zipCode?: string;
-    } | null;
-    qualification?: string | null;
-    experience?: number | null;
-    defaultSite?: string | null;
+    siteId?: string | null;
+    selfieReminderInterval?: number | null;
+    // Present address location ObjectIds
+    presentAddressCountryId?: string | null;
+    presentAddressStateId?: string | null;
+    presentAddressCityId?: string | null;
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {

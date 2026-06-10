@@ -7,6 +7,7 @@ import {
     GUARD_PAIRED_FIELD_HINT_CLASS,
     GUARD_PAIRED_FIELD_LABEL_CLASS,
 } from "@/components/common/guard/guardFormFieldLayout";
+import { cn } from "@/lib/utils";
 
 type GuardJoinDateFieldProps = {
     t: (key: string) => string;
@@ -20,6 +21,7 @@ type GuardJoinDateFieldProps = {
     disabled?: boolean;
     /** Render only the date control (used inside GuardJoinWeekoffRow grid) */
     controlOnly?: boolean;
+    fieldErrorClassName?: string;
 };
 
 export const GuardJoinDateField = ({
@@ -33,9 +35,16 @@ export const GuardJoinDateField = ({
     today,
     disabled = false,
     controlOnly = false,
+    fieldErrorClassName = "",
 }: GuardJoinDateFieldProps) => {
     const control = (
-        <div className={`${GUARD_PAIRED_FIELD_CONTROL_CLASS} [&_input]:h-10 [&_input]:min-h-10`}>
+        <div
+            data-guard-field="joinDate"
+            className={cn(
+                `${GUARD_PAIRED_FIELD_CONTROL_CLASS} [&_input]:h-10 [&_input]:min-h-10`,
+                fieldErrorClassName
+            )}
+        >
             <AdvanceDatePicker
                 date={date || undefined}
                 onDateChange={onDateChange}
@@ -58,7 +67,7 @@ export const GuardJoinDateField = ({
                 {t("guard_module.join_date")}
                 {required && <span className="text-red-600">*</span>}
             </label>
-            <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>{t("guard_module.join_date_hint")}</p>
+            {/* <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>{t("guard_module.join_date_hint")}</p> */}
             {control}
             <ErrorMessage name="joinDate" component="div" className="text-red-500 text-sm mt-1" />
         </div>

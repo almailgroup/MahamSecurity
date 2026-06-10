@@ -266,6 +266,7 @@
     "guard_name": "ملازم کا نام",
     "select_guard_type": "ملازم کی قسم منتخب کریں۔",
     "select_site": "سائٹ منتخب کریں",
+    "active_schedule_edit_blocked": "اس ملازم میں ترمیم نہیں کی جا سکتی کیونکہ ان کا ایک فعال شیڈول ہے۔ براہ کرم شیڈول منسوخ کریں یا اس کے ختم ہونے کا انتظار کریں۔",
     "search_site_here": "یہاں تلاش کریں",
     "select_gender": "صنف منتخب کریں۔",
     "guard_type": "ملازم کی قسم",
@@ -321,6 +322,7 @@
     "name_invalid": "صرف خطوط کی اجازت ہے۔",
     "email_required": "ای میل درکار ہے۔",
     "email_invalid": "ای میل ایک درست ای میل پتہ ہونا چاہیے۔",
+    "email_max": "ای میل 100 حروف سے زیادہ نہیں ہو سکتی",
     "password_required": "پاس ورڈ درکار ہے۔",
     "password_min": "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔",
     "password_max": "پاس ورڈ زیادہ سے زیادہ 20 حروف کا ہونا چاہیے۔",
@@ -456,7 +458,17 @@
     "identity_details": "شناخت اور سفری دستاویزات",
     "default_site_invalid": "براہ کرم درست سائٹ منتخب کریں",
     "civil_id_expiry_required_when_id": "سول آئی ڈی درج کرنے پر میعاد ختم ہونے کی تاریخ ضروری ہے",
-    "driving_licence_expiry_required_when_id": "ڈرائیونگ لائسنس درج کرنے پر میعاد ختم ہونے کی تاریخ ضروری ہے"
+    "driving_licence_expiry_required_when_id": "ڈرائیونگ لائسنس درج کرنے پر میعاد ختم ہونے کی تاریخ ضروری ہے",
+    "passport_expiry_required_when_id": "پاسپورٹ نمبر درج کرنے پر میعاد ختم ہونے کی تاریخ ضروری ہے",
+    "permanent_address_required": "مستقل پتہ درکار ہے",
+    "permanent_address_min": "مستقل پتہ کم از کم 2 حروف کا ہونا چاہیے",
+    "permanent_address_max": "مستقل پتہ زیادہ سے زیادہ 255 حروف کا ہو سکتا ہے",
+    "permanent_address_country_required": "مستقل پتے کا ملک ضروری ہے",
+    "permanent_address_state_required": "مستقل پتے کی ریاست ضروری ہے",
+    "permanent_address_city_required": "مستقل پتے کا شہر ضروری ہے",
+    "present_address_country_required": "موجودہ پتے کا ملک ضروری ہے",
+    "present_address_state_required": "موجودہ پتے کی ریاست ضروری ہے",
+    "present_address_city_required": "موجودہ پتے کا شہر ضروری ہے"
   },
   "site": {
     "sites": "سائٹس",
@@ -587,7 +599,8 @@
     "deleteConfirmTitle": "کیا آپ کو یقین ہے؟",
     "deleteConfirmText": "آپ اس شیڈولنگ کو حذف کرنا چاہتے ہیں؟",
     "deleteSuccess": "یہ شیڈولنگ کامیابی کے ساتھ حذف کر دی گئی ہے۔",
-    "scheduling_details": "شیڈولنگ کی تفصیلات"
+    "scheduling_details": "شیڈولنگ کی تفصیلات",
+    "site_locked_active_schedule": "جاری شیڈول کے لیے سائٹ تبدیل نہیں کی جا سکتی۔"
   },
   "instruction": {
     "instruction_list": "ہدایات کی فہرست",
@@ -1333,7 +1346,29 @@
     "on_time_guards": "وقت پر ملازمین",
     "not_in_guards": "غیر حاضر ملازمین",
     "late_guards": "دیر سے آنے والے ملازمین",
-    "leave_guards": "چھٹی پر ملازمین"
+    "leave_guards": "چھٹی پر ملازمین",
+    "guard_availability_list": "ملازم کی دستیابی",
+    "time_left": "باقی وقت",
+    "shift_start": "شفٹ شروع",
+    "shift_end": "شفٹ ختم",
+    "schedule_from": "شیڈول شروع",
+    "schedule_to": "شیڈول ختم",
+    "free_guard": "آزاد ملازم",
+    "days_remaining_one": "1 دن",
+    "days_remaining_other": "{{count}} دن",
+    "days_gap_free_one": "1 دن خالی",
+    "days_gap_free_other": "{{count}} دن خالی",
+    "days_till_next_schedule_one": "اگلی شیڈولنگ تک 1 دن باقی",
+    "days_till_next_schedule_other": "اگلی شیڈولنگ تک {{count}} دن باقی",
+    "search_guard_name": "نام سے تلاش کریں",
+    "search_guard_name_placeholder": "ملازم کا نام تلاش کریں",
+    "filter_days": "دن",
+    "filter_days_placeholder": "دنوں کے مطابق فلٹر کریں",
+    "clear_filters": "صاف کریں",
+    "guard_availability_empty": "کوئی ملازم دستیابی کے معیار سے مطابقت نہیں رکھتا۔",
+    "guard_availability_error": "ملازم کی دستیابی لوڈ نہیں ہو سکی۔",
+    "expiring_soon_section": "گارڈ کب فری ہوگا",
+    "free_guards_section": "دستیاب ملازم"
   },
   "common": {
     "failedToUpdate": "اسٹیٹس کو اپ ڈیٹ کرنے میں ناکام",
@@ -1353,6 +1388,7 @@
     "searchPlaceholder": "تلاش کریں...",
     "select_status": "اسٹیٹس کو منتخب کریں۔",
     "all": "تمام",
+    "clear": "صاف کریں",
     "previous": "پچھلا",
     "next": "اگلا",
     "rows_per_page": "قطار فی صفحہ:",
@@ -1677,7 +1713,8 @@
     "earlyCheckOutTime_required": "جلدی چیک آؤٹ کا وقت درکار ہے",
     "time_min": "وقت کم از کم 5 منٹ ہونا چاہیے",
     "time_max": "وقت 120 منٹ سے زیادہ نہیں ہونا چاہیے",
-    "notificationInterval_max": "وقفہ 1440 منٹ سے زیادہ نہیں ہونا چاہیے"
+    "notificationInterval_max": "وقفہ 1440 منٹ سے زیادہ نہیں ہونا چاہیے",
+    "notificationInterval_max_720": "وقفہ 720 منٹ سے زیادہ نہیں ہونا چاہیے"
   },
   "error": {
     "select_only_svg_file": "براہ کرم صرف svg فائل منتخب کریں۔"

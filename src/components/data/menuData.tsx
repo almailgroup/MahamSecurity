@@ -384,11 +384,27 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/scheduling`,
+              href: "",
               label: t("scheduling.scheduling"),
               active: pathname.includes("scheduling"),
               icon: <SchedulingIcon className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/scheduling`,
+                  label: t("scheduling.scheduling_list"),
+                  active:
+                    pathname.includes("/scheduling") && !pathname.includes("employee-availability"),
+                },
+                ...(cmpGuardList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/scheduling/employee-availability`,
+                      label: t("dashboard.guard_availability_list"),
+                      active: pathname.includes("employee-availability"),
+                    },
+                  ]
+                  : []),
+              ],
             },
           ],
         },
@@ -843,11 +859,18 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/scheduling`,
+              href: "",
               label: t("scheduling.scheduling"),
               active: pathname.includes("scheduling"),
               icon: <SchedulingIcon className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/scheduling`,
+                  label: t("scheduling.scheduling_list"),
+                  active:
+                    pathname.includes("/scheduling") && !pathname.includes("employee-availability"),
+                },
+              ],
             },
           ],
         },

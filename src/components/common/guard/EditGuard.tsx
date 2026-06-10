@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
@@ -31,20 +31,35 @@ import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
 import { updateGuardValidationSchema } from "@/validation/validations";
-import { createZodValidator, handleApiError } from "@/lib/validation";
-import {
-    buildWeekoffPayload,
-    flattenWeekoffFromApi,
-    toYearWiseWeekoffPlans,
-    type WeekoffDatesApiInput,
-} from "@/lib/weekoffDates";
+import { handleApiError } from "@/lib/validation";
+import { createGuardFormValidator } from "@/lib/guardExpiryValidation";
+// import {
+//     buildWeekoffPayload,
+//     flattenWeekoffFromApi,
+//     toYearWiseWeekoffPlans,
+//     type WeekoffDatesApiInput,
+// } from "@/lib/weekoffDates";
+import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
-import { GuardAddressPairFields } from "@/components/common/guard/GuardAddressPairFields";
+import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
+import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
+import { GUARD_FULL_WIDTH_ROW_CLASS, GUARD_PAIRED_ROW_CLASS } from "@/components/common/guard/guardFormFieldLayout";
+import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
-import { buildGuardExtendedApiFields, parseGuardDate, presentAddressLine } from "@/lib/guardFormPayload";
-import { handleGuardFormFieldInteraction, markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
+import {
+    buildGuardExtendedApiFields,
+    buildGuardPresentAddressPayload,
+    omitPresentAddressFormFields,
+    parseGuardDate,
+    presentAddressLine,
+} from "@/lib/guardFormPayload";
+import {
+    createGuardFormSubmitHandler,
+    handleGuardFormFieldInteraction,
+    markGuardFieldTouched,
+} from "@/components/common/guard/guardFormValidation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -55,9 +70,12 @@ import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { sitesList } from "@/actions/siteAction";
+import { schedulingListApi } from "@/actions/schedulingAction";
 import { UserType } from "@/actions/clientCommon";
+import { hasActiveRunningSchedule } from "@/lib/schedulingDateHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { cn } from "@/lib/utils";
 
 const todayDate = new Date().toISOString().split("T")[0];
 
@@ -103,6 +121,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
     const [countryId, setCountryId] = useState<any>();
     const [stateId, setStateId] = useState<any>();
+    const [presentCountryId, setPresentCountryId] = useState<any>();
+    const [presentStateId, setPresentStateId] = useState<any>();
+    const [sameAsCurrent, setSameAsCurrent] = useState(false);
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
@@ -197,6 +218,60 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
+    const { data: presentStatesData, isFetching: presentStateFetching } = useQuery(
+        useMemo(() => ["list-states", presentCountryId, "present"], [presentCountryId]),
+        async () => {
+            if (presentCountryId) {
+                const response = await stateList(presentCountryId);
+                return response?.data;
+            }
+        },
+        {
+            enabled: !!presentCountryId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const { data: presentCitiesData, isFetching: presentCityFetching } = useQuery(
+        useMemo(() => ["list-cities", presentStateId, "present"], [presentStateId]),
+        async () => {
+            if (presentStateId) {
+                const response = await citiesList(presentStateId);
+                return response?.data;
+            }
+        },
+        {
+            enabled: !!presentStateId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const { data: guardSchedules = [], isLoading: isGuardSchedulesLoading } = useQuery(
+        useMemo(() => ["guard-active-schedules", guardId], [guardId]),
+        async () => {
+            const response = await schedulingListApi({
+                guardId,
+                isCancel: "1",
+                page: 1,
+                limit: 500,
+            });
+            if (response?.status == 2) {
+                handleApiError(response);
+                return [];
+            }
+            return response?.data ?? [];
+        },
+        {
+            enabled: !!guardId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const isEditBlockedByActiveSchedule = useMemo(
+        () => hasActiveRunningSchedule(guardSchedules, companyTimezone),
+        [guardSchedules, companyTimezone]
+    );
+
     const { data: guardData, isLoading: isGuardDetailLoading } = useQuery(
         useMemo(() => ["get-guard-details", guardId], [guardId]),
         async () => {
@@ -227,7 +302,20 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     setLocationFiledDisable(false);
                 }
 
-                if (response?.data?.profileImage) {
+                // Set present address location IDs
+                if (response?.data.presentAddressCountryId) {
+                    setFieldValue("presentAddressCountryId", response.data.presentAddressCountryId);
+                    setPresentCountryId(response.data.presentAddressCountryId);
+                }
+                if (response?.data.presentAddressStateId) {
+                    setFieldValue("presentAddressStateId", response.data.presentAddressStateId);
+                    setPresentStateId(response.data.presentAddressStateId);
+                }
+                if (response?.data.presentAddressCityId) {
+                    setFieldValue("presentAddressCityId", response.data.presentAddressCityId);
+                }
+
+                if (response?.data?.profileImage && BASE_URL) {
                     setProfileImagePreview(`${BASE_URL}/${response.data.profileImage}`);
                 }
 
@@ -269,7 +357,30 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldError("joinDate", ""); // Clear error when date is selected or cleared
     };
 
-    const formik = useFormik<UpdateGuardPayload & { weekoffDateKeys: string[]; presentAddressFull: string }>({
+    const [submitAttempted, setSubmitAttempted] = useState(false);
+
+    const formik = useFormik<
+        Omit<UpdateGuardPayload, "experience" | "civilId" | "civilIdExpiryDate" | "passportExpiryDate" | "drivingLicenceExpiryDate" | "selfieReminderInterval"> &
+        {
+            experience: number | string;
+            selfieReminderInterval: number | string;
+            civilId: string;
+            civilIdExpiryDate: Date | null;
+            passportExpiryDate: Date | null;
+            drivingLicenceExpiryDate: Date | null;
+            weekOffDays: number[];
+            // weekoffDateKeys: string[];
+            presentAddressFull: string;
+            presentAddressCountryId: string;
+            presentAddressStateId: string;
+            presentAddressCityId: string;
+            presentAddressCountry: string;
+            presentAddressState: string;
+            presentAddressCity: string;
+            presentAddressStreet?: string;
+            presentAddressZipCode?: string;
+        }
+    >({
         enableReinitialize: true,
         initialValues: {
             guardId: guardData?._id ?? "",
@@ -295,10 +406,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             countryId: guardData?.countryId ?? "",
             stateId: guardData?.stateId ?? "",
             cityId: guardData?.cityId ?? "",
-            weekoffDateKeys: flattenWeekoffFromApi(
-                (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates,
-                companyTimezone
+            weekOffDays: sanitizeWeekOffDays(
+                (guardData?.guard as { weekOffDays?: number[] } | undefined)?.weekOffDays ?? []
             ),
+            // weekoffDateKeys: flattenWeekoffFromApi(
+            //     (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates,
+            //     companyTimezone
+            // ),
             nationality: guardData?.guard?.nationality ?? "",
             civilId: guardData?.guard?.civilId ?? "",
             civilIdExpiryDate: parseGuardDate(guardData?.guard?.civilIdExpiryDate),
@@ -307,16 +421,26 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             drivingLicence: guardData?.guard?.drivingLicence ?? "",
             drivingLicenceExpiryDate: parseGuardDate(guardData?.guard?.drivingLicenceExpiryDate),
             presentAddressFull: presentAddressLine(guardData?.guard?.presentAddress),
-            qualification: guardData?.guard?.qualification ?? "",
+            presentAddressCountryId: guardData?.presentAddressCountryId ?? "",
+            presentAddressStateId: guardData?.presentAddressStateId ?? "",
+            presentAddressCityId: guardData?.presentAddressCityId ?? "",
+            presentAddressCountry: guardData?.guard?.presentAddress?.country ?? "",
+            presentAddressState: guardData?.guard?.presentAddress?.state ?? "",
+            presentAddressCity: guardData?.guard?.presentAddress?.city ?? "",
+            presentAddressStreet: guardData?.guard?.presentAddress?.street ?? "",
+            presentAddressZipCode: guardData?.guard?.presentAddress?.zipCode ?? "",
+            qualification: guardData?.guard?.qualification?.trim() ?? "",
             experience:
                 guardData?.guard?.experience === 0 || guardData?.guard?.experience
                     ? guardData.guard.experience
                     : "",
-            defaultSite: guardData?.guard?.defaultSite ?? "",
+            siteId: guardData?.guard?.siteId ?? "",
+            selfieReminderInterval: guardData?.guard?.selfieReminderInterval ?? 30,
         },
-        validateOnBlur: true,
-        validateOnChange: true,
-        validate: createZodValidator(updateGuardSchema),
+        validateOnMount: false,
+        validateOnBlur: submitAttempted,
+        validateOnChange: submitAttempted,
+        validate: createGuardFormValidator(updateGuardSchema, t, { checkPassport: true }),
         onSubmit: async (values) => {
             try {
                 setBtnLoading(true);
@@ -347,7 +471,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { guard, weekoffDateKeys, presentAddressFull, ...restValues } = values;
+                const { guard, weekOffDays, ...restValues } = omitPresentAddressFormFields(values as unknown as Record<string, unknown>) as { guard: unknown; weekOffDays: number[] } & Record<string, unknown>;
 
                 const countryName = getCountryName(values.countryId);
                 const stateName = getStateName(values.stateId);
@@ -378,9 +502,18 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 }
 
                 const payload: UpdateGuardPayload = {
-                    ...restValues,
-                    ...buildGuardExtendedApiFields(values),
-                    defaultSite: values.defaultSite?.trim() ? values.defaultSite.trim() : null,
+                    ...(restValues as unknown as UpdateGuardPayload),
+                    guardId: values.guardId || guardId || guardData?._id || "",
+                    ...buildGuardExtendedApiFields(values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0]),
+                    presentAddress: buildGuardPresentAddressPayload(values) ?? undefined,
+                    presentAddressCountryId: values.presentAddressCountryId || null,
+                    presentAddressStateId: values.presentAddressStateId || null,
+                    presentAddressCityId: values.presentAddressCityId || null,
+                    nationality: values.nationality || "",
+                    civilId: values.civilId?.trim() || undefined,
+                    passportNumber: values.passportNumber || "",
+                    passportExpiryDate: values.passportExpiryDate ?? null,
+                    siteId: values.siteId?.trim() ? values.siteId.trim() : null,
                     guardNumber:
                         typeof values.guardNumber === "string" && values.guardNumber.trim().length > 0
                             ? values.guardNumber.trim()
@@ -393,14 +526,16 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     state: stateName,
                     city: cityName,
                     guardDocument: [...uploadedFileObjects],
-                    weekoffDates: buildWeekoffPayload(
-                        weekoffDateKeys,
-                        toYearWiseWeekoffPlans(
-                            (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates
-                        ),
-                        companyTimezone
-                    ),
+                    weekOffDays: sanitizeWeekOffDays(weekOffDays as number[]),
+                    // weekoffDates: buildWeekoffPayload(
+                    //     weekoffDateKeys as string[],
+                    //     toYearWiseWeekoffPlans(
+                    //         (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates
+                    //     ),
+                    //     companyTimezone
+                    // ),
                     profileImage: uploadedProfileImageUrl,
+                    notes: typeof values.notes === "string" ? values.notes.trim() : "",
                 };
 
                 if (values.removeDocument && values.removeDocument.length > 0) {
@@ -423,8 +558,134 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         },
     });
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } =
-        formik;
+    const {
+        handleSubmit,
+        resetForm,
+        getFieldProps,
+        setFieldError,
+        setFieldValue,
+        setFieldTouched,
+        validateField,
+        validateForm,
+        values,
+        errors,
+    } = formik;
+
+    const formRef = useRef<HTMLFormElement>(null);
+
+    const onGuardFormSubmit = useMemo(
+        () =>
+            createGuardFormSubmitHandler({
+                validateForm,
+                setFieldTouched,
+                setSubmitAttempted,
+                handleSubmit,
+                formRef,
+            }),
+        [validateForm, setFieldTouched, handleSubmit]
+    );
+
+    const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        setFieldValue("email", value, submitAttempted);
+        setFieldTouched("email", true, false);
+    };
+
+    const handleExtendedFormSetFieldValue = useCallback(
+        (field: string, value: unknown) => {
+            if (field === "qualification" && typeof value === "string") {
+                setFieldValue(field, value.replace(/^\s+/, ""), submitAttempted);
+                return;
+            }
+            setFieldValue(field, value, submitAttempted);
+        },
+        [setFieldValue, submitAttempted]
+    );
+
+    const getExtendedFormFieldProps = useCallback(
+        (name: string) => {
+            const props = getFieldProps(name);
+            if (name !== "qualification") return props;
+            return {
+                ...props,
+                onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
+                    (props.onBlur as React.FocusEventHandler<HTMLInputElement> | undefined)?.(e);
+                    const trimmed = e.target.value.trim();
+                    if (trimmed !== e.target.value) {
+                        setFieldValue("qualification", trimmed);
+                    }
+                },
+            };
+        },
+        [getFieldProps, setFieldValue]
+    );
+
+    useEffect(() => {
+        if (sameAsCurrent) {
+            setFieldValue("address", values.presentAddressFull || "");
+            setFieldValue("countryId", values.presentAddressCountryId || "");
+            setFieldValue("stateId", values.presentAddressStateId || "");
+            setFieldValue("cityId", values.presentAddressCityId || "");
+            setFieldValue("country", values.presentAddressCountry || "");
+            setFieldValue("state", values.presentAddressState || "");
+            setFieldValue("city", values.presentAddressCity || "");
+            setCountryId(values.presentAddressCountryId || undefined);
+            setStateId(values.presentAddressStateId || undefined);
+            setFieldError("address", "");
+            setFieldError("countryId", "");
+            setFieldError("stateId", "");
+            setFieldError("cityId", "");
+        }
+    }, [
+        sameAsCurrent,
+        values.presentAddressFull,
+        values.presentAddressCountryId,
+        values.presentAddressStateId,
+        values.presentAddressCityId,
+        values.presentAddressCountry,
+        values.presentAddressState,
+        values.presentAddressCity,
+        setFieldValue,
+        setFieldError,
+    ]);
+
+    // Re-set cityId after cities data is loaded to ensure it persists
+    useEffect(() => {
+        if (sameAsCurrent && values.presentAddressCityId && citiesData && citiesData.length > 0) {
+            const cityExists = citiesData.find((city: any) => city._id === values.presentAddressCityId);
+            if (cityExists && values.cityId !== values.presentAddressCityId) {
+                setFieldValue("cityId", values.presentAddressCityId);
+                setFieldError("cityId", "");
+            }
+        }
+    }, [sameAsCurrent, values.presentAddressCityId, citiesData, values.cityId, setFieldValue, setFieldError]);
+
+    const handleSameAsCurrentChange = (checked: boolean) => {
+        setSameAsCurrent(checked);
+        if (checked) {
+            setFieldValue("address", values.presentAddressFull || "");
+            setFieldValue("countryId", values.presentAddressCountryId || "");
+            setFieldValue("stateId", values.presentAddressStateId || "");
+            setFieldValue("cityId", values.presentAddressCityId || "");
+            setFieldValue("country", values.presentAddressCountry || "");
+            setFieldValue("state", values.presentAddressState || "");
+            setFieldValue("city", values.presentAddressCity || "");
+            setCountryId(values.presentAddressCountryId || undefined);
+            setStateId(values.presentAddressStateId || undefined);
+            setFieldTouched("address", true);
+            setFieldTouched("countryId", true);
+            setFieldTouched("stateId", true);
+            setFieldTouched("cityId", true);
+            setFieldTouched("presentAddressFull", true);
+            setFieldTouched("presentAddressCountryId", true);
+            setFieldTouched("presentAddressStateId", true);
+            setFieldTouched("presentAddressCityId", true);
+            setFieldError("address", "");
+            setFieldError("countryId", "");
+            setFieldError("stateId", "");
+            setFieldError("cityId", "");
+        }
+    };
 
     useEffect(() => {
         const guard = guardData?.guard;
@@ -434,13 +695,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldValue("civilId", guard.civilId ?? "");
         setFieldValue("passportNumber", guard.passportNumber ?? "");
         setFieldValue("drivingLicence", guard.drivingLicence ?? "");
-        setFieldValue("qualification", guard.qualification ?? "");
+        setFieldValue("qualification", guard.qualification?.trim() ?? "");
         setFieldValue(
             "experience",
             guard.experience === 0 || guard.experience ? String(guard.experience) : ""
         );
         setFieldValue("presentAddressFull", presentAddressLine(guard.presentAddress));
-        setFieldValue("defaultSite", guard.defaultSite ?? "");
+        setFieldValue("presentAddressCountry", guard.presentAddress?.country ?? "");
+        setFieldValue("presentAddressState", guard.presentAddress?.state ?? "");
+        setFieldValue("presentAddressCity", guard.presentAddress?.city ?? "");
+        setFieldValue("presentAddressStreet", guard.presentAddress?.street ?? "");
+        setFieldValue("presentAddressZipCode", guard.presentAddress?.zipCode ?? "");
+        setFieldValue("siteId", guard.siteId ?? "");
+        setFieldValue("selfieReminderInterval", guard.selfieReminderInterval ?? 30);
         if (guard.civilIdExpiryDate) {
             setFieldValue("civilIdExpiryDate", parseGuardDate(guard.civilIdExpiryDate));
         }
@@ -493,6 +760,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     toast.success(data.message || "Guard updated successfully.");
                     router.push(`list`);
                     queryClient.invalidateQueries(["GuardList"]);
+                    queryClient.invalidateQueries(["get-guard-details", guardId]);
                     newlyUploadedProfileImageRef.current = null;
                 }
                 setBtnLoading(false);
@@ -573,6 +841,24 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         return city?.name || "";
     };
 
+    const getCountryIdByName = (name?: string) => {
+        return countriesData?.find((country: any) => country.name === name)?._id || "";
+    };
+
+    const getPresentStateIdByName = (name?: string) => {
+        return presentStatesData?.find((state: any) => state.name === name)?._id || "";
+    };
+
+    const getPresentCityName = (cityId: string) => {
+        const city = presentCitiesData?.find((c: any) => c._id === cityId);
+        return city?.name || "";
+    };
+
+    const getPresentStateName = (stateId: string) => {
+        const state = presentStatesData?.find((s: any) => s._id === stateId);
+        return state?.name || "";
+    };
+
     // FIX 7: Enhanced useEffect to clear invalid selections
     useEffect(() => {
         if (statesData && formik.values.stateId) {
@@ -590,6 +876,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     }, [statesData, formik.values.stateId]);
 
     useEffect(() => {
+        // Don't clear cityId if "Same as present address" is checked and we're waiting for cities to load
+        if (sameAsCurrent && values.presentAddressCityId === formik.values.cityId) {
+            return;
+        }
+        
         if (citiesData && formik.values.cityId) {
             const cityExists = citiesData.find((city: any) => city._id === formik.values.cityId);
             if (!cityExists) {
@@ -598,7 +889,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 formik.setFieldError("cityId", "");
             }
         }
-    }, [citiesData, formik.values.cityId]);
+    }, [citiesData, formik.values.cityId, sameAsCurrent, values.presentAddressCityId]);
 
     useEffect(() => {
         if (guardData) {
@@ -635,14 +926,22 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     }, [guardData]);
 
     useEffect(() => {
-        if (!values.dateOfBirth) return;
+        if (!submitAttempted || !values.email) return;
+        if (values.email.length > 100) {
+            setFieldTouched("email", true, false);
+            validateField("email");
+        }
+    }, [submitAttempted, values.email, setFieldTouched, validateField]);
+
+    useEffect(() => {
+        if (!submitAttempted || !values.dateOfBirth) return;
         const maxBirthDate = getAdultMaxBirthDate();
         const dob = values.dateOfBirth instanceof Date ? values.dateOfBirth : new Date(values.dateOfBirth);
         if (!Number.isNaN(dob.getTime()) && dob > maxBirthDate) {
             setFieldTouched("dateOfBirth", true, false);
             setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
         }
-    }, [values.dateOfBirth, setFieldError, setFieldTouched, t]);
+    }, [submitAttempted, values.dateOfBirth, setFieldError, setFieldTouched, t]);
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -659,7 +958,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
         const hasInvalidType = files.some((file) => !allowedTypes.includes(file.type));
         if (hasInvalidType) {
-            toast.error(t("common.invalid_file_type"));
+            toast.error(t("guard_module.invalid_file_type"));
             return;
         }
 
@@ -724,7 +1023,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <>
-            {countryFetching || isGuardDetailLoading ? (
+            {countryFetching || isGuardDetailLoading || isGuardSchedulesLoading ? (
                 <Loading />
             ) : (
                 <Card className="mb-6">
@@ -739,11 +1038,20 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                         <div className="dialog-body">
                             <FormikProvider value={formik}>
+                                {isEditBlockedByActiveSchedule && (
+                                    <div className="mx-6 mt-4 rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+                                        {t("guard_module.active_schedule_edit_blocked")}
+                                    </div>
+                                )}
                                 <form
-                                    onSubmit={handleSubmit}
+                                    ref={formRef}
+                                    onSubmit={onGuardFormSubmit}
                                     onChange={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
                                     onBlur={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
-                                    className="space-y-4 px-6 py-4"
+                                    className={cn(
+                                        "space-y-4 px-6 py-4",
+                                        isEditBlockedByActiveSchedule && "pointer-events-none opacity-60"
+                                    )}
                                 >
                                     <div className="flex justify-center mb-6">
                                         <div className="w-32 h-32 relative">
@@ -797,7 +1105,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                     {/* Two fields per row */}
                                     <div className="grid grid-cols-2 gap-4">
                                         {/* Name */}
-                                        <div>
+                                        <div data-guard-field="name">
                                             <label htmlFor="name" className="block text-sm mb-1.5">
                                                 {t("guard_module.name")}
                                                 <span className="text-red-600">*</span>
@@ -812,28 +1120,33 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         {/* Email */}
-                                        <div>
+                                        <div data-guard-field="email">
                                             <label htmlFor="email" className="block text-sm mb-1.5">
                                                 {t("guard_module.email")}
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 id="email"
+                                                name="email"
                                                 type="email"
                                                 placeholder={t("guard_module.enter_email")}
-                                                {...getFieldProps("email")}
+                                                value={values.email || ""}
+                                                onChange={handleEmailChange}
+                                                onBlur={() => setFieldTouched("email", true, false)}
                                             />
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
-                                        <div className="col-span-2">
+                                        <div className="col-span-2" data-guard-field="guardNumber">
                                             <label htmlFor="guardNumber" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.guard_number")}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 id="guardNumber"
                                                 type="text"
                                                 placeholder={t("guard_module.guard_number_placeholder")}
+                                                maxLength={50}
                                                 {...getFieldProps("guardNumber")}
                                             />
                                             <ErrorMessage
@@ -844,7 +1157,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         {/* Mobile */}
-                                        <div>
+                                        <div data-guard-field="mobile">
                                             <label htmlFor="number" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.mobile")}
                                                 <span className="text-red-600">*</span>
@@ -860,7 +1173,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>
 
-                                        <div>
+                                        <div data-guard-field="gender">
                                             <label htmlFor="gender" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.gender")}
                                                 <span className="text-red-600">*</span>
@@ -890,7 +1203,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="gender" component="span" className="text-red-600 text-sm" />
                                         </div>
 
-                                        <div>
+                                        <div data-guard-field="dateOfBirth">
                                             <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
                                                 {t("guard_module.date_of_birth")}
                                                 <span className="text-red-600">*</span>
@@ -910,7 +1223,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         {/* Height */}
-                                        <div>
+                                        <div data-guard-field="height">
                                             <label htmlFor="height" className="block text-sm mb-1.5">
                                                 {t("guard_module.height")}
                                             </label>
@@ -924,22 +1237,31 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
-                                        {/* Weight */}
-                                        <div>
-                                            <label htmlFor="weight" className="block text-sm mb-1.5">
-                                                {t("guard_module.weight")}
-                                            </label>
-                                            <Input
-                                                id="weight"
-                                                type="number"
-                                                placeholder={t("guard_module.enter_weight")}
-                                                {...getFieldProps("weight")}
-                                                onChange={(e) => setFieldValue("weight", e.target.value)}
+                                        <div className={GUARD_PAIRED_ROW_CLASS}>
+                                            <div data-guard-field="weight">
+                                                <label htmlFor="weight" className="block text-sm mb-1.5">
+                                                    {t("guard_module.weight")}
+                                                </label>
+                                                <Input
+                                                    id="weight"
+                                                    type="number"
+                                                    placeholder={t("guard_module.enter_weight")}
+                                                    {...getFieldProps("weight")}
+                                                    onChange={(e) => setFieldValue("weight", e.target.value)}
+                                                />
+                                                <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
+                                            </div>
+
+                                            <GuardSelfieReminderField
+                                                t={t}
+                                                value={values.selfieReminderInterval ?? 30}
+                                                setFieldValue={setFieldValue}
+                                                setFieldTouched={setFieldTouched}
+                                                getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
                                             />
-                                            <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
-                                        <div>
+                                        <div className={GUARD_FULL_WIDTH_ROW_CLASS} data-guard-field="guardType">
                                             <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.select_guard_type")}
                                                 <span className="text-red-600">*</span>
@@ -1002,62 +1324,65 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </Select>
                                         </div>
 
-                                        {showSiteSelect && (
-                                            <div>
-                                                <label htmlFor="defaultSite" className="block text-sm font-medium mb-1.5">
-                                                    {t("guard_module.select_site")}
-                                                </label>
-                                                <GuardSiteSearchSelect
-                                                    sites={siteOptions
-                                                        .filter((site) => site.isActive !== 0)
-                                                        .map((site) => ({ _id: site._id, name: site.name }))}
-                                                    value={values.defaultSite || ""}
-                                                    onChange={(value) => {
-                                                        setFieldValue("defaultSite", value);
-                                                        markGuardFieldTouched(setFieldTouched, "defaultSite");
-                                                    }}
-                                                    placeholder={t("general_module.no_data_found")}
-                                                    searchPlaceholder={t("guard_module.search_site_here")}
-                                                    noResultsText={t("general_module.no_data_found")}
-                                                    isLoading={isSiteLoading}
-                                                    extraOption={
-                                                        guardData?.defaultSiteDetails
-                                                            ? {
-                                                                  _id: guardData.defaultSiteDetails._id,
-                                                                  name: guardData.defaultSiteDetails.name,
-                                                              }
-                                                            : null
-                                                    }
-                                                />
-                                                <ErrorMessage
-                                                    name="defaultSite"
-                                                    component="span"
-                                                    className="text-red-600 text-sm"
-                                                />
-                                            </div>
-                                        )}
-
                                         <GuardJoinWeekoffRow
                                             t={t}
-                                            joinDateRequired={false}
-                                            joinDate={toCompanyTimezoneDate(values.joinDate) || values.joinDate}
-                                            onJoinDateChange={handleJoinDateChange}
-                                            joinDatePlaceholder={t("date_time_picker.placeholder")}
-                                            joinDateMin={GUARD_JOIN_DATE_MIN}
-                                            joinDateMax={getGuardJoinDateMax()}
-                                            joinDateToday={todayInCompanyTz}
-                                            joinDateDisabled
-                                            weekoffDateKeys={values.weekoffDateKeys}
-                                            onWeekoffDateKeysChange={(next) => {
-                                                setFieldValue("weekoffDateKeys", next);
-                                                markGuardFieldTouched(setFieldTouched, "weekoffDateKeys");
+                                            weekOffDays={values.weekOffDays}
+                                            onWeekOffDaysChange={(next) => {
+                                                setFieldValue("weekOffDays", next);
+                                                markGuardFieldTouched(setFieldTouched, "weekOffDays");
                                             }}
-                                            attendanceTimezone={companyTimezone}
                                         />
+
+                                        <div className={GUARD_PAIRED_ROW_CLASS}>
+                                            <GuardJoinDateField
+                                                t={t}
+                                                required={false}
+                                                date={toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate)}
+                                                onDateChange={handleJoinDateChange}
+                                                placeholder={t("date_time_picker.placeholder")}
+                                                minDate={GUARD_JOIN_DATE_MIN}
+                                                maxDate={getGuardJoinDateMax()}
+                                                today={todayInCompanyTz}
+                                                disabled
+                                            />
+                                            {showSiteSelect && (
+                                                <div data-guard-field="siteId">
+                                                    <label htmlFor="siteId" className="block text-sm font-medium mb-1.5">
+                                                        {t("guard_module.select_site")}
+                                                    </label>
+                                                    <GuardSiteSearchSelect
+                                                        sites={siteOptions
+                                                            .filter((site) => site.isActive !== 0)
+                                                            .map((site) => ({ _id: site._id, name: site.name }))}
+                                                        value={values.siteId || ""}
+                                                        onChange={(value) => {
+                                                            setFieldValue("siteId", value);
+                                                            markGuardFieldTouched(setFieldTouched, "siteId");
+                                                        }}
+                                                        placeholder={t("general_module.no_data_found")}
+                                                        searchPlaceholder={t("guard_module.search_site_here")}
+                                                        noResultsText={t("general_module.no_data_found")}
+                                                        isLoading={isSiteLoading}
+                                                        extraOption={
+                                                            guardData?.siteDetails
+                                                                ? {
+                                                                      _id: guardData.siteDetails._id,
+                                                                      name: guardData.siteDetails.name,
+                                                                  }
+                                                                : null
+                                                        }
+                                                    />
+                                                    <ErrorMessage
+                                                        name="siteId"
+                                                        component="span"
+                                                        className="text-red-600 text-sm"
+                                                    />
+                                                </div>
+                                            )}
+                                        </div>
 
                                         <GuardNationalityField
                                             t={t}
-                                            required={false}
                                             value={values.nationality || ""}
                                             onChange={(value) => {
                                                 setFieldValue("nationality", value);
@@ -1065,187 +1390,72 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             }}
                                         />
 
-                                        {/* Country */}
-                                        <div>
-                                            {/* {CountrySelect} */}
-                                            <label className="block text-md font-medium mb-2">
-                                                {t("site.country")}
-                                                <span className="text-red-600">*</span>
-                                            </label>
-                                            <Select
-                                                value={getFieldProps("countryId").value}
-                                                onValueChange={(value) => {
-                                                    setFieldValue("countryId", value);
-                                                    setFieldValue("country", getCountryName(value)); // Set country name
-                                                    setCountryId(value);
-                                                    setFieldValue("stateId", "");
-                                                    setFieldValue("state", ""); // Clear state name
-                                                    setFieldValue("cityId", "");
-                                                    setFieldValue("city", ""); // Clear city name
-                                                    setStateId(undefined);
-                                                    markGuardFieldTouched(setFieldTouched, "countryId");
-                                                }}
-                                            >
-                                                <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder={t("site.select_country")} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {countriesData?.map((country: any) => (
-                                                        <SelectItem key={country._id} value={country._id} className="text-md">
-                                                            {country.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <ErrorMessage name="countryId" component="p" className="text-red-600 text-md mt-1" />
-                                        </div>
-
-                                        {/* State */}
-                                        <div>
-                                            {/* {StateSelect} */}
-                                            <label className="block text-md font-medium mb-2">{t("site.state")}</label>
-                                            <Select
-                                                value={getFieldProps("stateId").value}
-                                                onValueChange={(value) => {
-                                                    setFieldValue("stateId", value);
-                                                    setFieldValue("state", getStateName(value)); // Set state name
-                                                    setStateId(value);
-                                                    setFieldValue("cityId", "");
-                                                    setFieldValue("city", ""); // Clear city name
-                                                    markGuardFieldTouched(setFieldTouched, "stateId");
-                                                }}
-                                                disabled={!countryId}
-                                            >
-                                                <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder={t("site.select_state")} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {statesData?.length == 0 ? (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("site.this_country_has_not_state")}
-                                                        </div>
-                                                    ) : !countryId ? (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("site.select_country_first")}
-                                                        </div>
-                                                    ) : statesData && statesData?.length > 0 ? (
-                                                        statesData?.map((state: any) => (
-                                                            <SelectItem key={state._id} value={state._id} className="text-md">
-                                                                {state.name}
-                                                            </SelectItem>
-                                                        ))
-                                                    ) : (
-                                                        ""
-                                                    )}
-                                                </SelectContent>
-                                            </Select>
-                                            <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
-                                        </div>
-
-                                        {/* City */}
-                                        <div>
-                                            {/* {CitySelect} */}
-                                            <label className="block text-md font-medium mb-2">{t("site.city")}</label>
-                                            <Select
-                                                value={getFieldProps("cityId").value}
-                                                onValueChange={(value) => {
-                                                    setFieldValue("cityId", value);
-                                                    setFieldValue("city", getCityName(value)); // Set city name
-                                                    markGuardFieldTouched(setFieldTouched, "cityId");
-                                                }}
-                                                disabled={!countryId}
-                                            >
-                                                <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder={t("site.select_city")} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {stateFetching ? (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("common.loading")}
-                                                        </div>
-                                                    ) : statesData?.length == 0 ? (
-                                                        cityFetching ? (
-                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                {t("common.loading_cities")}
-                                                            </div>
-                                                        ) : citiesData && citiesData.length > 0 ? (
-                                                            citiesData?.map((city: any) => (
-                                                                <SelectItem key={city._id} value={city._id} className="text-md">
-                                                                    {city.name}
-                                                                </SelectItem>
-                                                            ))
-                                                        ) : (
-                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                {t("site.this_country_has_not_city")}
-                                                            </div>
-                                                        )
-                                                    ) : !stateId ? (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("site.select_state_first")}
-                                                        </div>
-                                                    ) : cityFetching ? (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("common.loading_cities")}
-                                                        </div>
-                                                    ) : citiesData && citiesData.length > 0 ? (
-                                                        citiesData?.map((city: any) => (
-                                                            <SelectItem key={city._id} value={city._id} className="text-md">
-                                                                {city.name}
-                                                            </SelectItem>
-                                                        ))
-                                                    ) : (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("site.this_state_has_not_city")}
-                                                        </div>
-                                                    )}
-                                                </SelectContent>
-                                            </Select>
-                                            <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
-                                        </div>
-
-                                        <GuardAddressPairFields
+                                        <GuardExtendedFormFields
                                             t={t}
-                                            getFieldProps={getFieldProps}
+                                            values={{
+                                                civilId: values.civilId || "",
+                                                civilIdExpiryDate:
+                                                    toCompanyTimezoneDate(values.civilIdExpiryDate) ??
+                                                    values.civilIdExpiryDate ?? null,
+                                                passportNumber: values.passportNumber || "",
+                                                passportExpiryDate:
+                                                    toCompanyTimezoneDate(values.passportExpiryDate) ??
+                                                    values.passportExpiryDate ?? null,
+                                                drivingLicence: values.drivingLicence || "",
+                                                drivingLicenceExpiryDate:
+                                                    toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ??
+                                                    values.drivingLicenceExpiryDate ?? null,
+                                                qualification: values.qualification || "",
+                                                experience: values.experience ?? "",
+                                            }}
+                                            setFieldValue={handleExtendedFormSetFieldValue}
+                                            setFieldTouched={setFieldTouched}
+                                            setFieldError={setFieldError}
+                                            getFieldProps={getExtendedFormFieldProps}
+                                            today={todayInCompanyTz}
+                                        />
+
+                                        <GuardAddressLocationFields
+                                            t={t}
+                                            getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             address={values.address}
                                             presentAddressFull={values.presentAddressFull}
+                                            sameAsCurrent={sameAsCurrent}
+                                            onSameAsCurrentChange={handleSameAsCurrentChange}
                                             initialSameAsCurrent={
                                                 !!guardData &&
                                                 (presentAddressLine(guardData?.guard?.presentAddress) || "").trim() ===
                                                     (guardData?.address?.fullAddress ?? "").trim() &&
                                                 !!(guardData?.address?.fullAddress ?? "").trim()
                                             }
-                                        />
-
-                                        <GuardExtendedFormFields
-                                            t={t}
-                                            values={{
-                                                civilId: values.civilId || "",
-                                                civilIdExpiryDate:
-                                                    toCompanyTimezoneDate(values.civilIdExpiryDate) ||
-                                                    values.civilIdExpiryDate,
-                                                passportNumber: values.passportNumber || "",
-                                                passportExpiryDate:
-                                                    toCompanyTimezoneDate(values.passportExpiryDate) ||
-                                                    values.passportExpiryDate,
-                                                drivingLicence: values.drivingLicence || "",
-                                                drivingLicenceExpiryDate:
-                                                    toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ||
-                                                    values.drivingLicenceExpiryDate,
-                                                qualification: values.qualification || "",
-                                                experience: values.experience ?? "",
-                                            }}
-                                            setFieldValue={setFieldValue}
-                                            setFieldTouched={setFieldTouched}
-                                            setFieldError={setFieldError}
-                                            getFieldProps={getFieldProps}
-                                            today={todayInCompanyTz}
-                                            requiredPassport={false}
+                                            countryId={countryId}
+                                            stateId={stateId}
+                                            presentCountryId={presentCountryId}
+                                            presentStateId={presentStateId}
+                                            setCountryId={setCountryId}
+                                            setStateId={setStateId}
+                                            setPresentCountryId={setPresentCountryId}
+                                            setPresentStateId={setPresentStateId}
+                                            countriesData={countriesData}
+                                            statesData={statesData}
+                                            citiesData={citiesData}
+                                            presentStatesData={presentStatesData}
+                                            presentCitiesData={presentCitiesData}
+                                            stateFetching={stateFetching}
+                                            cityFetching={cityFetching}
+                                            presentStateFetching={presentStateFetching}
+                                            presentCityFetching={presentCityFetching}
+                                            getCountryName={getCountryName}
+                                            getStateName={getStateName}
+                                            getCityName={getCityName}
+                                            getPresentStateName={getPresentStateName}
+                                            getPresentCityName={getPresentCityName}
                                         />
 
                                         {/* Notes */}
-                                        <div>
+                                        <div data-guard-field="notes">
                                             <label htmlFor="notes" className="block text-sm mb-1.5">
                                                 {t("guard_module.notes")}
                                                 <span className="text-red-600">*</span>
@@ -1256,62 +1466,67 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 className="h-[120px] resize-none"
                                                 {...getFieldProps("notes")}
                                             />
-                                            <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-md" />
+                                            <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
                                         {/* File Upload */}
-                                        <div className="mt-1">
-                                            <label className="block text-sm mb-1.5">{t("guard_module.guard_image")}</label>
-                                            {/* <input type="file" accept="image/*" multiple onChange={handleFileChange} /> */}
-                                            <FileUploader
-                                                onChange={handleFileChange}
-                                                multiple
-                                                maxFiles={5}
-                                                accept="image/*,.pdf"
-                                                className="my-custom-class"
-                                                selectedFiles={values.guardDocument
-                                                    .filter((file: any) => file?.file instanceof File)
-                                                    .map((doc: any) => doc.file)} // Extract the File objects
-                                                selectFileText={t("common.select_image")}
-                                                selectedFilesText={t("common.image_selected")}
-                                                fileTypeText={t("common.supported_guard_file_types")}
-                                            />
+                                        <div className={cn("mt-0")}>
+                                            <label className="block text-md mb-1.5">{t("guard_module.guard_image")}</label>
+                                            <div className={cn("", formik.values.guardDocument.length > 0 && "border rounded-md")}>
+                                                <FileUploader
+                                                    onChange={handleFileChange}
+                                                    multiple
+                                                    maxFiles={5}
+                                                    accept="image/*,.pdf"
+                                                    className={cn("my-custom", formik.values.guardDocument.length > 0 && "border-none")}
+                                                    selectedFiles={values.guardDocument
+                                                        .filter((file: any) => file?.file instanceof File)
+                                                        .map((doc: any) => doc.file)}
+                                                    selectFileText={t("common.select_image")}
+                                                    selectedFilesText={t("common.image_selected")}
+                                                    fileTypeText={t("common.supported_guard_file_types")}
+                                                />
+                                                <ErrorMessage
+                                                    name="guardDocument"
+                                                    component="span"
+                                                    className="pt-1 text-red-500 text-sm"
+                                                />
 
-                                            <ErrorMessage
-                                                name="guardDocument"
-                                                component="span"
-                                                className="pt-1 text-red-500 text-sm"
-                                            />
-
-                                            <div className="flex flex-wrap mt-2 gap-2">
-                                                {formik.values.guardDocument.map((file: any, idx: any) => (
-                                                    <div key={idx} className="relative w-24 h-24 border border-input rounded overflow-hidden">
-                                                        {isPDF(file) ? (
-                                                            <IconPdf />
-                                                        ) : (
-                                                            <Image
-                                                                src={file.path}
-                                                                alt={`preview-${idx}`}
-                                                                className="object-cover"
-                                                                fill
-                                                            />
-                                                        )}
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRemoveImage(idx)}
-                                                            className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
-                                                        >
-                                                            <X className="w-4 h-4 text-red-600" />
-                                                        </button>
-                                                    </div>
-                                                ))}
+                                                <div className="flex flex-wrap p-2 gap-2">
+                                                    {formik.values.guardDocument.map((file: any, idx: any) => (
+                                                        <div key={idx} className="relative w-24 h-24 border border-input rounded overflow-hidden">
+                                                            {isPDF(file) ? (
+                                                                <IconPdf />
+                                                            ) : (
+                                                                <Image
+                                                                    src={file.path}
+                                                                    alt={`preview-${idx}`}
+                                                                    className="object-cover"
+                                                                    fill
+                                                                />
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRemoveImage(idx)}
+                                                                className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
+                                                            >
+                                                                <X className="w-4 h-4 text-red-600" />
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
                                             </div>
                                         </div>
+
                                     </div>
 
                                     {/* Submit Button */}
                                     <div className="p-0 xl:p-0 flex items-center justify-end">
-                                        <Button type="submit" disabled={btnLoading} className="min-w-28">
+                                        <Button
+                                            type="submit"
+                                            disabled={btnLoading || isEditBlockedByActiveSchedule}
+                                            className="min-w-28"
+                                        >
                                             {btnLoading ? <Loader /> : t("common.update")}
                                         </Button>
                                     </div>
