@@ -15,7 +15,7 @@ export interface EmployeeAvailabilityItem {
     daysLeft: number | null;
     status: EmployeeAvailabilityStatus;
     hasUpcomingScheduleGap?: boolean;
-    daysTillNextSchedule?: number | null;
+    gapFreeDays?: number | null;
 }
 
 export interface EmployeeAvailabilityListPayload {

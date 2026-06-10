@@ -88,16 +88,16 @@ export const buildGuardAvailabilityColumns = ({
                 isFreeGuard,
                 isGapAlert,
                 hasUpcomingScheduleGap,
-                daysTillNextSchedule,
+                gapFreeDays,
                 timeLeftLabel,
             } = row.original;
 
             const gapTooltipLabel =
-                hasUpcomingScheduleGap && daysTillNextSchedule
-                    ? daysTillNextSchedule === 1
-                        ? t("dashboard.days_till_next_schedule_one")
-                        : t("dashboard.days_till_next_schedule_other", {
-                              count: daysTillNextSchedule,
+                hasUpcomingScheduleGap && gapFreeDays
+                    ? gapFreeDays === 1
+                        ? t("dashboard.days_gap_before_next_schedule_one")
+                        : t("dashboard.days_gap_before_next_schedule_other", {
+                              count: gapFreeDays,
                           })
                     : null;
 

@@ -1358,6 +1358,8 @@
     "days_gap_free_other": "{{count}} أيام متاحة",
     "days_till_next_schedule_one": "يوم واحد متبقٍ حتى الجدولة التالية",
     "days_till_next_schedule_other": "{{count}} أيام متبقية حتى الجدولة التالية",
+    "days_gap_before_next_schedule_one": "يوم واحد متاح قبل الجدولة التالية",
+    "days_gap_before_next_schedule_other": "{{count}} أيام متاحة قبل الجدولة التالية",
     "search_guard_name": "البحث بالاسم",
     "search_guard_name_placeholder": "ابحث عن اسم الموظف",
     "filter_days": "الأيام",
