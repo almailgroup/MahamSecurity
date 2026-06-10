@@ -554,120 +554,131 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex w-full flex-nowrap items-center gap-2 min-w-0">
-                        <div className="relative flex items-center min-w-0 flex-1 max-w-[200px]">
-                            <Input
-                                placeholder={t("common.search")}
-                                onKeyDown={(ev) => {
-                                    if (ev.key === "Enter") {
-                                        submitSearch();
-                                    }
-                                }}
-                                onChange={(e) => setSearchInputValue(e.target.value)}
-                                type="text"
-                                value={searchInputValue}
-                                className="pe-10 w-full h-10"
-                            />
-                            <div className="absolute end-0 top-0 h-full flex items-center">
-                                {searchInputValue && (
+                    <div className="flex w-full flex-nowrap items-center gap-2 overflow-visible">
+                        <div className="min-w-0 flex-[1_1_auto]">
+                            <div className="relative flex items-center w-[200px] min-w-[200px] max-w-full">
+                                <Input
+                                    placeholder={t("common.search")}
+                                    onKeyDown={(ev) => {
+                                        if (ev.key === "Enter") {
+                                            submitSearch();
+                                        }
+                                    }}
+                                    onChange={(e) => setSearchInputValue(e.target.value)}
+                                    type="text"
+                                    value={searchInputValue}
+                                    className="pe-10 w-full"
+                                />
+                                <div className="absolute end-0 top-0 h-full flex items-center">
+                                    {searchInputValue && (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-full px-2 hover:bg-transparent"
+                                            onClick={handleClearSearch}
+                                        >
+                                            <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                                            <span className="sr-only">Clear search</span>
+                                        </Button>
+                                    )}
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        className="h-full px-2 hover:bg-transparent"
-                                        onClick={handleClearSearch}
+                                        className="h-full px-3 hover:bg-transparent"
+                                        onClick={submitSearch}
                                     >
-                                        <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                                        <span className="sr-only">Clear search</span>
+                                        <Search className="h-4 w-4 text-muted-foreground" />
+                                        <span className="sr-only">Search</span>
                                     </Button>
-                                )}
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-full px-3 hover:bg-transparent"
-                                    onClick={submitSearch}
-                                >
-                                    <Search className="h-4 w-4 text-muted-foreground" />
-                                    <span className="sr-only">Search</span>
-                                </Button>
+                                </div>
                             </div>
                         </div>
-                        <Select
-                            value={statusFilter || " "}
-                            onValueChange={(value) => {
-                                setStatusFilter(value.trim());
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted min-w-0 flex-1 max-w-[200px] h-10">
-                                <SelectValue placeholder={t("common.select_status")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    <SelectItem value="1">{t("common.actived")}</SelectItem>
-                                    <SelectItem value="2">{t("common.inactived")}</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                        <Select
-                            value={guardTypeFilter || " "}
-                            onValueChange={(value) => {
-                                setGuardTypeFilter(value.trim());
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted min-w-0 flex-1 max-w-[220px] h-10">
-                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    {guardTypeOptions.map((gt) => (
-                                        <SelectItem key={gt._id} value={gt._id}>
-                                            {gt.title}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                        {showSiteFilter && (
-                            <GuardSiteSearchSelect
-                                sites={siteOptions}
-                                value={siteFilter}
-                                onChange={(value) => {
-                                    setSiteFilter(value);
+                        <div className="min-w-0 flex-[1_1_auto]">
+                            <Select
+                                value={statusFilter || " "}
+                                onValueChange={(value) => {
+                                    setStatusFilter(value.trim());
                                     setCurrentPage(1);
                                 }}
-                                placeholder={t("guard_module.select_site")}
-                                searchPlaceholder={t("guard_module.search_site_here")}
-                                noResultsText={t("general_module.no_data_found")}
-                                isLoading={isSiteOptionsLoading}
-                                triggerClassName="input-class text-muted min-w-0 flex-1 max-w-[220px]"
-                            />
+                            >
+                                <SelectTrigger className="input-class text-muted w-[200px] min-w-[200px]">
+                                    <SelectValue placeholder={t("common.select_status")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                        <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                        <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="min-w-0 flex-[1_1_auto]">
+                            <Select
+                                value={guardTypeFilter || " "}
+                                onValueChange={(value) => {
+                                    setGuardTypeFilter(value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[220px] min-w-[220px]">
+                                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                        {guardTypeOptions.map((gt) => (
+                                            <SelectItem key={gt._id} value={gt._id}>
+                                                {gt.title}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        {showSiteFilter && (
+                            <div className="min-w-0 flex-[1_1_auto]">
+                                <GuardSiteSearchSelect
+                                    sites={siteOptions}
+                                    value={siteFilter}
+                                    onChange={(value) => {
+                                        setSiteFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    placeholder={t("guard_module.select_site")}
+                                    searchPlaceholder={t("guard_module.search_site_here")}
+                                    noResultsText={t("general_module.no_data_found")}
+                                    isLoading={isSiteOptionsLoading}
+                                    triggerClassName="input-class text-muted w-[220px] min-w-[220px]"
+                                />
+                            </div>
                         )}
                         {hasActiveFilters && (
-                            <Button type="button" variant="outline" size="sm" className="h-10 shrink-0" onClick={handleClearFilters}>
-                                {t("common.clear")}
-                            </Button>
+                            <div className="min-w-0 flex-[1_1_auto] shrink-0">
+                                <Button type="button" variant="outline" size="sm" onClick={handleClearFilters}>
+                                    {t("common.clear")}
+                                </Button>
+                            </div>
+                        )}
+                        {([UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ||
+                            [UserType.COMPANY].includes(userType) ||
+                            ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_add"))) && (
+                            <div className="ms-auto shrink-0">
+                                {[UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ? (
+                                    <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("company")}>
+                                        <ArrowLeft className="me-1" /> {t("general_module.back")}
+                                    </Button>
+                                ) : (
+                                    <Button type="button" onClick={() => router.push("add")}>
+                                        <Plus className="mr-2 h-4 w-4" />
+                                        {t("guard_module.add_guard")}
+                                    </Button>
+                                )}
+                            </div>
                         )}
                     </div>
-                }
-                headerActions={
-                    [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ? (
-                        <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("company")}>
-                            <ArrowLeft className="me-1" /> {t("general_module.back")}
-                        </Button>
-                    ) : (
-                        ([UserType.COMPANY].includes(userType) ||
-                            ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_add"))) && (
-                            <Button type="button" onClick={() => router.push("add")}>
-                                <Plus className="mr-2 h-4 w-4" />
-                                {t("guard_module.add_guard")}
-                            </Button>
-                        )
-                    )
                 }
             />
             {imagePreviewModal && (

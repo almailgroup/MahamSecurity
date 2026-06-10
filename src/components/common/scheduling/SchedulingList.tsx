@@ -513,137 +513,147 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex w-full flex-nowrap items-center gap-2 min-w-0">
-                        <div className="relative flex items-center min-w-0 flex-1 max-w-[200px]">
-                            <Input
-                                placeholder={t("general_module.search")}
-                                onKeyDown={(ev) => {
-                                    if (ev.key === "Enter") {
-                                        submitSearch();
-                                    }
-                                }}
-                                onChange={(e) => setSearchInputValue(e.target.value)}
-                                type="text"
-                                value={searchInputValue}
-                                className="pe-10 w-full h-10"
-                            />
-                            <div className="absolute end-0 top-0 h-full flex items-center">
-                                {searchInputValue && (
+                    <div className="flex w-full flex-nowrap items-center gap-2 overflow-visible">
+                        <div className="min-w-0 flex-[1_1_auto]">
+                            <div className="relative flex items-center w-[200px] min-w-[200px] max-w-full">
+                                <Input
+                                    placeholder={t("general_module.search")}
+                                    onKeyDown={(ev) => {
+                                        if (ev.key === "Enter") {
+                                            submitSearch();
+                                        }
+                                    }}
+                                    onChange={(e) => setSearchInputValue(e.target.value)}
+                                    type="text"
+                                    value={searchInputValue}
+                                    className="pe-10 w-full"
+                                />
+                                <div className="absolute end-0 top-0 h-full flex items-center">
+                                    {searchInputValue && (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-full px-2 hover:bg-transparent"
+                                            onClick={handleClearSearch}
+                                        >
+                                            <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                                            <span className="sr-only">Clear search</span>
+                                        </Button>
+                                    )}
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        className="h-full px-2 hover:bg-transparent"
-                                        onClick={handleClearSearch}
+                                        className="h-full px-3 hover:bg-transparent"
+                                        onClick={submitSearch}
                                     >
-                                        <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                                        <span className="sr-only">Clear search</span>
+                                        <Search className="h-4 w-4 text-muted-foreground" />
+                                        <span className="sr-only">Search</span>
                                     </Button>
-                                )}
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-full px-3 hover:bg-transparent"
-                                    onClick={submitSearch}
-                                >
-                                    <Search className="h-4 w-4 text-muted-foreground" />
-                                    <span className="sr-only">Search</span>
-                                </Button>
+                                </div>
                             </div>
                         </div>
-                        <div className="min-w-0 flex-1 max-w-[260px]">
-                            <DatePickerRange
-                                className="!w-full"
-                                noMaxDate={true}
-                                startDate={startDate}
-                                endDate={endDate}
-                                setStartDate={setStartDate}
-                                setEndDate={setEndDate}
-                                timezone={companyTimezone}
-                            />
+                        <div className="min-w-0 flex-[1_1_auto]">
+                            <div className="w-[260px] min-w-[260px] max-w-full">
+                                <DatePickerRange
+                                    className="!w-full"
+                                    noMaxDate={true}
+                                    startDate={startDate}
+                                    endDate={endDate}
+                                    setStartDate={setStartDate}
+                                    setEndDate={setEndDate}
+                                    timezone={companyTimezone}
+                                />
+                            </div>
                         </div>
-                        <Select
-                            value={filterOption}
-                            onValueChange={(value) => {
-                                setFilterOption(value.trim());
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted min-w-0 flex-1 max-w-[150px] h-10">
-                                <SelectValue placeholder={t("common.select_status")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    <SelectItem value="1">{t("common.actived")}</SelectItem>
-                                    <SelectItem value="2">{t("scheduling.cancelled")}</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                        <div className="min-w-0 flex-[1_1_auto]">
+                            <Select
+                                value={filterOption}
+                                onValueChange={(value) => {
+                                    setFilterOption(value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[150px] min-w-[150px]">
+                                    <SelectValue placeholder={t("common.select_status")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                        <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                        <SelectItem value="2">{t("scheduling.cancelled")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </div>
 
                         {adminData?.userType !== UserType.SITES && (
                             <>
                                 {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
-                                    <Select
-                                        value={siteId}
-                                        onValueChange={(value: string) => {
-                                            setSiteId(value === "all" ? "" : value);
-                                            setCurrentPage(1);
-                                        }}
-                                    >
-                                        <SelectTrigger className="input-class text-muted min-w-0 flex-1 max-w-[150px] h-10">
-                                            <SelectValue placeholder={t("shifting.select_site")} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
-                                                {siteData?.map((site: any) => (
-                                                    <SelectItem key={site._id} value={site._id} className="text-sm">
-                                                        {site.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
+                                    <div className="min-w-0 flex-[1_1_auto]">
+                                        <Select
+                                            value={siteId}
+                                            onValueChange={(value: string) => {
+                                                setSiteId(value === "all" ? "" : value);
+                                                setCurrentPage(1);
+                                            }}
+                                        >
+                                            <SelectTrigger className="input-class text-muted w-[150px] min-w-[150px]">
+                                                <SelectValue placeholder={t("shifting.select_site")} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
+                                                    {siteData?.map((site: any) => (
+                                                        <SelectItem key={site._id} value={site._id} className="text-sm">
+                                                            {site.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 )}
 
                                 {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
-                                    <Select
-                                        value={guardId}
-                                        onValueChange={(value: string) => {
-                                            setGuardId(value === "all" ? "" : value);
-                                            setCurrentPage(1);
-                                        }}
-                                    >
-                                        <SelectTrigger className="input-class text-muted min-w-0 flex-1 max-w-[150px] h-10">
-                                            <SelectValue placeholder={t("scheduling.select_guard")} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
-                                                {guardData?.map((guard: any) => (
-                                                    <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                                        {guard.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
+                                    <div className="min-w-0 flex-[1_1_auto]">
+                                        <Select
+                                            value={guardId}
+                                            onValueChange={(value: string) => {
+                                                setGuardId(value === "all" ? "" : value);
+                                                setCurrentPage(1);
+                                            }}
+                                        >
+                                            <SelectTrigger className="input-class text-muted w-[150px] min-w-[150px]">
+                                                <SelectValue placeholder={t("scheduling.select_guard")} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
+                                                    {guardData?.map((guard: any) => (
+                                                        <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                                                            {guard.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 )}
                             </>
                         )}
+                        {adminData?.userType !== UserType.SITES &&
+                            ([UserType.COMPANY].includes(adminData.userType) ||
+                                (adminData.userType === UserType.SUPERVISOR && permissions.includes("scheduling_add"))) && (
+                                <div className="ms-auto shrink-0">
+                                    <Button type="button" onClick={() => setOpenModal(true)}>
+                                        <Plus className="mr-2 h-4 w-4" />
+                                        {t("scheduling.add_scheduling")}
+                                    </Button>
+                                </div>
+                            )}
                     </div>
-                }
-                headerActions={
-                    adminData?.userType !== UserType.SITES &&
-                        ([UserType.COMPANY].includes(adminData.userType) ||
-                            (adminData.userType === UserType.SUPERVISOR && permissions.includes("scheduling_add"))) ? (
-                        <Button type="button" onClick={() => setOpenModal(true)}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("scheduling.add_scheduling")}
-                        </Button>
-                    ) : null
                 }
             />
 
