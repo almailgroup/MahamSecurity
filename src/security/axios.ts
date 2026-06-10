@@ -98,6 +98,7 @@ const ADMIN_API_URL = {
 
    // Scheduling Module
    schedulingList: path(BASE_URL, "/scheduling/scheduling-list"),
+   employeeAvailability: path(BASE_URL, "/scheduling/employee-availability"),
    addScheduling: path(BASE_URL, "/scheduling/add-scheduling"),
    editScheduling: path(BASE_URL, "/scheduling/update-scheduling"),
    cancelScheduling: path(BASE_URL, "/scheduling/cancel-scheduling"),
@@ -231,6 +232,9 @@ const ADMIN_API_URL = {
    // Admin setting Module
    addUpdateAttandanceSetting: path(BASE_URL, "/setting/add-update-setting"),
    getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
+
+   // Notes Module
+   companyGetNotesList: path(BASE_URL, "/note/company-get-notes"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

@@ -1,0 +1,111 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@/components/common/tables/DataTable";
+import Loading from "@/components/common/loader";
+import GuardAvailabilityFilters from "@/components/common/guard-availability/GuardAvailabilityFilters";
+import { useGuardAvailabilityQuery } from "@/hooks/useGuardAvailabilityQuery";
+import {
+    buildGuardAvailabilityColumns,
+    labelGuardAvailabilityRows,
+    type LabeledGuardAvailabilityRow,
+} from "@/lib/guardAvailabilityPresentation";
+import { useAuthStore } from "@/hooks/useAuthStore";
+
+type GuardAvailabilityListProps = {
+    t: (key: string, options?: Record<string, string | number>) => string;
+    lng: string;
+};
+
+const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone;
+    const [searchName, setSearchName] = useState("");
+    const [daysFilter, setDaysFilter] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+
+    const { rawRows, total, isFetching, isError } = useGuardAvailabilityQuery({
+        search: searchName,
+        daysLeft: daysFilter,
+        page: currentPage,
+        limit,
+    });
+
+    const labeledRows = useMemo(() => labelGuardAvailabilityRows(rawRows, t), [rawRows, t]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page);
+    };
+
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit);
+        setCurrentPage(1);
+    };
+
+    const handleClearFilters = () => {
+        setSearchName("");
+        setDaysFilter("");
+        setCurrentPage(1);
+    };
+
+    const handleSearchNameChange = (value: string) => {
+        setSearchName(value);
+        setCurrentPage(1);
+    };
+
+    const handleDaysFilterChange = (value: string) => {
+        setDaysFilter(value);
+        setCurrentPage(1);
+    };
+
+    const columns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
+        () =>
+            buildGuardAvailabilityColumns({
+                t,
+                lng,
+                companyTimezone,
+                idOffset: limit * (currentPage - 1),
+            }),
+        [t, lng, companyTimezone, limit, currentPage]
+    );
+
+    return (
+        <DataTable
+            columns={columns}
+            data={labeledRows}
+            totalCount={total}
+            currentPage={currentPage}
+            limit={limit}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+            handleLimitChange={handleLimitChange}
+            showCheckbox={false}
+            showPagination={true}
+            isLoading={isFetching}
+            loadingComponent={<Loading />}
+            headerFilters={
+                <GuardAvailabilityFilters
+                    t={t}
+                    lng={lng}
+                    searchName={searchName}
+                    daysFilter={daysFilter}
+                    onSearchNameChange={handleSearchNameChange}
+                    onDaysFilterChange={handleDaysFilterChange}
+                    onClear={handleClearFilters}
+                />
+            }
+            emptyState={
+                <div className="py-8 text-center text-sm text-muted-foreground">
+                    {isError ? t("dashboard.guard_availability_error") : t("dashboard.guard_availability_empty")}
+                </div>
+            }
+        />
+    );
+};
+
+export default GuardAvailabilityList;
