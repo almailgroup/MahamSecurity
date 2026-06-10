@@ -66,6 +66,20 @@ import {
 } from "@/components/common/guard/guardFormValidation";
 import { getAttandanceSettingV2 } from "@/actions/profileAction";
 
+type AttendanceSettingRecord = {
+    selfieReminderInterval?: number;
+};
+
+const resolveAttendanceSettingRecord = (data: unknown): AttendanceSettingRecord | null => {
+    if (Array.isArray(data)) {
+        return (data[0] as AttendanceSettingRecord | undefined) ?? null;
+    }
+    if (data && typeof data === "object") {
+        return data as AttendanceSettingRecord;
+    }
+    return null;
+};
+
 export interface FileDetail {
     name: string;
     size: number;
@@ -131,7 +145,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 handleApiError(response);
                 return null;
             }
-            return response?.data as { selfieReminderInterval?: number } | null;
+            return resolveAttendanceSettingRecord(response?.data);
         },
         {
             refetchOnWindowFocus: false,
