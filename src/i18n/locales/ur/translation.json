@@ -91,6 +91,7 @@
     "invalid_request_id": "غلط پروفائل درخواست ID۔"
   },
   "error": {
+    "unauthorized_access": "آپ اس کارروائی کو انجام دینے کے لیے مجاز نہیں ہیں۔",
     "internal_server_error": "اندرونی سرور کی خرابی۔",
     "invalid_base64_image_format": "غلط بیس 64 امیج فارمیٹ۔",
     "invalid_image_format": "غلط تصویری فارمیٹ۔",
@@ -106,7 +107,8 @@
     "Contact_company_expire_package": "آپ کے کمپنی کے پیکیج کی میعاد ختم ہو گئی ہے، براہ کرم اس کی تجدید کے لیے کمپنی سے رابطہ کریں۔",
     "expiry_date_must_be_future": "میعاد ختم ہونے کی تاریخ مستقبل میں ہونی چاہیے۔",
     "Face_recognition_not_configured": "چہرے کی تصدیق ترتیب نہیں دی گئی۔ سپورٹ سے رابطہ کریں۔",
-    "S3_storage_not_configured": "فائل اسٹوریج (S3) ترتیب نہیں دی گئی۔ سپورٹ سے رابطہ کریں۔"
+    "S3_storage_not_configured": "فائل اسٹوریج (S3) ترتیب نہیں دی گئی۔ سپورٹ سے رابطہ کریں۔",
+    "Failed_to_process_image_for_face_detection": "چہرے کی شناخت کے لیے تصویر پر کارروائی کرنے میں ناکام۔ براہ کرم ایک واضح PNG یا JPEG تصویر اپ لوڈ کریں جس میں ایک چہرہ ہو۔"
   },
   "validation": {
     "token_required": "ٹوکن درکار ہے۔",
@@ -1160,7 +1162,7 @@
     "time_max": "وقت 120 منٹ سے زیادہ نہیں ہونا چاہیے۔",
     "selfieReminderInterval_min": "وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
     "selfieReminderInterval_max": "وقفہ 720 منٹ سے زیادہ نہیں ہونا چاہیے۔",
-    "profileUpdateThreshold_min": "پروفائل اپ ڈیٹ کی حد کم از کم 360 منٹ ہونی چاہیے۔",
+    "profileUpdateThreshold_min": "پروفائل اپ ڈیٹ کی حد کم از کم 30 منٹ ہونی چاہیے۔",
     "profileUpdateThreshold_max": "پروفائل اپ ڈیٹ کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔",
     "created_successfully": "ترتیب کامیابی کے ساتھ بنائی گئی۔",
     "updated_successfully": "ترتیب کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",

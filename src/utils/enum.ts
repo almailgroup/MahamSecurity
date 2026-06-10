@@ -165,3 +165,8 @@ export enum ProfileUpdateStatus {
   REJECTED = 2,
   AUTO_TRANSFERRED = 3,
 }
+
+export enum IsSiteTransfer {
+  NO = 0,
+  YES = 1,
+}

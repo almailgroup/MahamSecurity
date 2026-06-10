@@ -91,6 +91,7 @@
     "invalid_request_id": "Invalid profile request ID."
   },
   "error": {
+    "unauthorized_access": "You are not authorized to perform this action.",
     "internal_server_error": "Internal server error.",
     "invalid_base64_image_format": "Invalid base64 image format.",
     "invalid_image_format": "Invalid image format.",
@@ -106,7 +107,8 @@
     "Contact_company_expire_package": "Your company package has expired, please contact the company to renew it.",
     "expiry_date_must_be_future": "Expiry date must be in the future.",
     "Face_recognition_not_configured": "Face verification is not configured. Contact support.",
-    "S3_storage_not_configured": "File storage (S3) is not configured. Contact support."
+    "S3_storage_not_configured": "File storage (S3) is not configured. Contact support.",
+    "Failed_to_process_image_for_face_detection": "Failed to process image for face detection. Please upload a clear PNG or JPEG image containing a single face."
   },
   "validation": {
     "token_required": "Token is required.",
@@ -1188,7 +1190,7 @@
     "time_max": "Time must not exceed 120 minutes.",
     "selfieReminderInterval_min": "Interval must be at least 30 minutes.",
     "selfieReminderInterval_max": "Interval must not exceed 720 minutes.",
-    "profileUpdateThreshold_min": "Profile update threshold must be at least 360 minutes.",
+    "profileUpdateThreshold_min": "Profile update threshold must be at least 30 minutes.",
     "profileUpdateThreshold_max": "Profile update threshold must not exceed 10080 minutes(7 Days).",
     "created_successfully": "Setting created successfully.",
     "updated_successfully": "Setting updated successfully.",

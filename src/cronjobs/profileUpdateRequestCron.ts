@@ -2,8 +2,11 @@ import cron from "node-cron";
 import { ProfileUpdateRequest } from "../models/profileUpdateRequestModel";
 import { User } from "../models/userModel";
 import { CompnaySetting } from "../models/SettingModel";
-import { ProfileUpdateStatus, NotificationType } from "../utils/enum";
+import { ProfileUpdateStatus, NotificationType, IsSiteTransfer } from "../utils/enum";
 import { sendNotification } from "../controllers/notification/notificationController";
+import { Company } from "../models/companyModel";
+import { Scheduling } from "../models/schedulingModel";
+import moment from "moment-timezone";
 
 let isProfileUpdateRequestCronRunning = false;
 
@@ -94,9 +97,136 @@ const processProfileUpdateRequestAutoTransfer = async () => {
   }
 };
 
+let isPendingRequestScheduleTransferRunning = false;
+
+const processPendingRequestScheduleTransfer = async () => {
+  if (isPendingRequestScheduleTransferRunning) {
+    console.log("Pending request schedule transfer skipped: previous run still in progress");
+    return;
+  }
+
+  isPendingRequestScheduleTransferRunning = true;
+
+  try {
+    const executionTime = new Date();
+    // Find all active companies with timezone
+    const companies = await Company.find({ isDeleted: 0 }).select("_id attendanceTimezone company lastScheduleTransferDate").lean();
+
+    if (!companies.length) {
+      return;
+    }
+
+    for (const company of companies) {
+      const timezone = company.attendanceTimezone || "UTC";
+
+      // Get current time in company's timezone relative to the frozen execution time
+      const companyTime = moment.tz(executionTime, timezone);
+      const todayLocalDate = companyTime.format("YYYY-MM-DD");
+
+      // Skip if already processed for this local date
+      if (company.lastScheduleTransferDate === todayLocalDate) {
+        continue;
+      }
+
+      console.log(`Processing pending request schedule transfer for company ${company.company} for date ${todayLocalDate} in timezone ${timezone}`);
+
+      const todayLocalStart = companyTime.clone().startOf("day").toDate();
+
+      // 1. Find all requests for this company where siteStatus = 0 (PENDING)
+      const requests = await ProfileUpdateRequest.find({
+        companyId: company.company,
+        siteStatus: ProfileUpdateStatus.PENDING,
+      });
+
+      for (const request of requests) {
+        // Verify company and guard are active and not deleted
+        const companyUser = await User.findOne({
+          _id: request.companyId,
+          isActive: 1,
+          isDeleted: 0,
+        });
+
+        if (!companyUser) {
+          continue;
+        }
+
+        const guardUser = await User.findOne({
+          _id: request.guardId,
+          isActive: 1,
+          isDeleted: 0,
+        }).select("name");
+
+
+        if (!guardUser) {
+          continue;
+        }
+
+        // 2. Get active schedule for today's date
+        const activeSchedule = await Scheduling.findOne({
+          guardId: request.guardId,
+          fromDate: { $lte: todayLocalStart },
+          toDate: { $gte: todayLocalStart },
+          isCancel: 1,
+          isDeleted: 0,
+        });
+
+        // If no active schedule exists, do nothing (keep at current site)
+        if (!activeSchedule) {
+          continue;
+        }
+
+        // Verify active schedule's site user is active and not deleted
+        const siteUser = await User.findOne({
+          _id: activeSchedule.siteId,
+          isActive: 1,
+          isDeleted: 0,
+        });
+        if (!siteUser) {
+          continue;
+        }
+
+        // 3. Compare current request siteId with active schedule siteId
+        if (String(request.siteId) !== String(activeSchedule.siteId)) {
+          console.log(`Transferring request ${request._id} from site ${request.siteId} to active schedule site ${activeSchedule.siteId}`);
+
+          // Transfer request to the active schedule's site
+          request.previousSiteId = request.siteId;
+          request.siteId = activeSchedule.siteId;
+          request.isSiteTransfer = IsSiteTransfer.YES;
+          request.isSiteTransferAt = new Date();
+          await request.save();
+
+          // Send notification to the new Site Supervisor / Site User
+          try {
+            await sendNotification({
+              senderId: request.guardId.toString(),
+              recipientId: activeSchedule.siteId.toString(),
+              notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+              profileRequestId: request._id.toString(),
+              message: `Guard ${guardUser.name || "Guard"} has requested a profile update. Please review and approve.`,
+            });
+          } catch (notificationError) {
+            console.error(`Failed to send transfer notification to site ${activeSchedule.siteId} for request ${request._id}:`, notificationError);
+          }
+        }
+      }
+
+      // Update lastScheduleTransferDate for the company to prevent re-running today
+      await Company.updateOne(
+        { _id: company._id },
+        { $set: { lastScheduleTransferDate: todayLocalDate } }
+      );
+    }
+  } catch (error) {
+    console.error("Error in pending request schedule transfer cron:", error);
+  } finally {
+    isPendingRequestScheduleTransferRunning = false;
+  }
+};
+
 export const initializeProfileUpdateRequestCron = () => {
   cron.schedule(
-    "*/30 * * * *", // Run every 15 minutes
+    "*/30 * * * *", // Run every 30 minutes
     async () => {
       await processProfileUpdateRequestAutoTransfer();
     },
@@ -106,5 +236,15 @@ export const initializeProfileUpdateRequestCron = () => {
     }
   );
 
-  console.log("Profile update request auto-transfer cron initialized (every 48Hrs)");
+  cron.schedule(
+    "*/30 * * * *", // Run every 30 minutes to check local midnight
+    async () => {
+      await processPendingRequestScheduleTransfer();
+    },
+    {
+      scheduled: true,
+    }
+  );
+
+  console.log("Profile update request crons initialized (auto-transfer and schedule-based transfer)");
 };

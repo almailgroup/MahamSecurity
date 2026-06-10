@@ -7,6 +7,7 @@ import { CompnaySetting } from "../../models/SettingModel";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import mongoose from "mongoose";
+import redisClient from "../../utils/helper/redisHelper";
 
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
@@ -43,6 +44,10 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
 
         const message =
             result.upsertedCount > 0 ? "setting.created_successfully" : "setting.updated_successfully";
+
+        // Update Redis Cache with the latest company settings
+        const freshSettings = await CompnaySetting.find({ companyId, isDeleted: 0 }).lean();
+        await redisClient.set(`setting:company:${companyId}`, JSON.stringify(freshSettings));
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, message);
     } catch (error: any) {
@@ -118,7 +123,56 @@ export const getSetting = async (req: Request, res: Response) => {
     }
 };
 
+export const v2GetSetting = async (req: Request, res: Response) => {
+    try {
+        const companyId: any = await getCompanyId(req);
+        const cacheKey = `setting:company:${companyId}`;
+
+        // 1. Check Redis cache first
+        const cachedSettings = await redisClient.get(cacheKey);
+        // console.log("cachedSettings", cachedSettings);
+        if (cachedSettings) {
+            const settings = JSON.parse(cachedSettings);
+            return prepareSuccessResponse(
+                StatusCodes.OK,
+                req,
+                res,
+                "setting.fetched_successfully",
+                settings
+            );
+        }
+
+        // 2. Fetch from database if cache miss
+        const settings = await CompnaySetting.find({
+            companyId: new mongoose.Types.ObjectId(companyId),
+            isDeleted: 0,
+        }).lean();
+        // console.log("settings", settings);
+
+        // 3. Store in Redis
+        if (settings && settings.length > 0) {
+            await redisClient.set(cacheKey, JSON.stringify(settings));
+        }
+
+        return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "setting.fetched_successfully",
+            settings
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
 export default {
     createAndUpdateSetting,
     getSetting,
+    v2GetSetting,
 };

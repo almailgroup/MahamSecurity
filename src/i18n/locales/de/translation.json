@@ -75,6 +75,7 @@
     "invalid_request_id": "Ungültige Profilanforderungs-ID."
   },
   "error": {
+    "unauthorized_access": "Sie sind nicht berechtigt, diese Aktion auszuführen.",
     "internal_server_error": "Interner Serverfehler.",
     "invalid_base64_image_format": "Ungültiges Base64-Bildformat.",
     "invalid_image_format": "Ungültiges Bildformat.",
@@ -90,7 +91,8 @@
     "Contact_company_expire_package": "Dein Firmenpaket ist abgelaufen. Bitte kontaktiere das Unternehmen, um es zu verlängern.",
     "expiry_date_must_be_future": "Ablaufdatum muss in der Zukunft liegen.",
     "Face_recognition_not_configured": "Gesichtserkennung ist nicht konfiguriert. Support kontaktieren.",
-    "S3_storage_not_configured": "Dateispeicher (S3) ist nicht konfiguriert. Support kontaktieren."
+    "S3_storage_not_configured": "Dateispeicher (S3) ist nicht konfiguriert. Support kontaktieren.",
+    "Failed_to_process_image_for_face_detection": "Bild konnte für die Gesichtserkennung nicht verarbeitet werden. Bitte laden Sie ein deutliches PNG- oder JPEG-Bild mit einem einzelnen Gesicht hoch."
   },
   "validation": {
     "token_required": "Token ist erforderlich.",
@@ -1145,7 +1147,7 @@
     "time_max": "Die Zeit darf 120 Minuten nicht überschreiten.",
     "selfieReminderInterval_min": "Das Intervall muss mindestens 30 Minuten betragen.",
     "selfieReminderInterval_max": "Das Intervall darf 720 Minuten nicht überschreiten.",
-    "profileUpdateThreshold_min": "Der Schwellenwert für das Profilupdate muss mindestens 360 Minuten betragen.",
+    "profileUpdateThreshold_min": "Der Schwellenwert für das Profilupdate muss mindestens 30 Minuten betragen.",
     "profileUpdateThreshold_max": "Der Schwellenwert für das Profilupdate darf 10080 Minuten (7 Tage) nicht überschreiten.",
     "created_successfully": "Einstellung erfolgreich erstellt.",
     "updated_successfully": "Einstellung erfolgreich aktualisiert.",

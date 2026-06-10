@@ -1,6 +1,6 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { ProfileUpdateStatus } from "../utils/enum";
+import { ProfileUpdateStatus, IsSiteTransfer } from "../utils/enum";
 
 export interface ProfileUpdateRequestDoc {
     guardId: mongoose.Schema.Types.ObjectId;
@@ -44,6 +44,9 @@ export interface ProfileUpdateRequestDoc {
     status: number;
     rejectionReason: string | null;
     autoTransferAt: Date;
+    previousSiteId?: mongoose.Schema.Types.ObjectId | null;
+    isSiteTransfer?: number;
+    isSiteTransferAt?: Date | null;
 }
 
 const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
@@ -121,6 +124,20 @@ const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
         },
         rejectionReason: { type: String, default: null },
         autoTransferAt: { type: Date, default: null },
+        previousSiteId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
+        isSiteTransfer: {
+            type: Number,
+            enum: IsSiteTransfer,
+            default: IsSiteTransfer.NO,
+        },
+        isSiteTransferAt: {
+            type: Date,
+            default: null,
+        },
     },
     { timestamps: true }
 );

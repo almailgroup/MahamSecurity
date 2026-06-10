@@ -3,7 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import { ProfileUpdateRequest } from "../../models/profileUpdateRequestModel";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
-import { CompnaySetting } from "../../models/SettingModel";
+import { Scheduling } from "../../models/schedulingModel";
 import { UserType, ProfileUpdateStatus, NotificationType } from "../../utils/enum";
 import { throwError } from "../../utils/handler/errorHandler";
 import {
@@ -84,8 +84,20 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             status: ProfileUpdateStatus.PENDING,
         });
 
+        const getRawAddress = (addr: any) => {
+            if (!addr) return {};
+            if (typeof addr.toObject === "function") {
+                return addr.toObject();
+            }
+            return addr;
+        };
+
+        const isUpdating = !!existingRequest;
+
         if (existingRequest) {
-            return throwError("guard.profile_update_already_pending", StatusCodes.BAD_REQUEST);
+            if (existingRequest.siteStatus !== ProfileUpdateStatus.PENDING) {
+                return throwError("guard.profile_update_already_pending", StatusCodes.BAD_REQUEST);
+            }
         }
 
         // Retrieve guard information
@@ -98,10 +110,71 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         }
         const companyId = guardUser.companyId;
 
-        // Check email/mobile uniqueness for other active/non-deleted users and other pending requests
-        if (updateFields.email) {
+        const guardProfile = await Guard.findOne({ user: userId });
+        if (!guardProfile) {
+            return throwError("guard.guard_profile_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        // Determine request routing based on scheduling
+        let siteId = null;
+        const now = new Date();
+        const activeSchedule = await Scheduling.findOne({
+            guardId: userId,
+            fromDate: { $lte: now },
+            toDate: { $gte: now },
+            isCancel: 1,
+            isDeleted: 0,
+        });
+
+        if (activeSchedule) {
+            siteId = activeSchedule.siteId;
+        } else {
+            // Check if guard has schedules but no active schedule for the current date
+            // Send request to the Last Scheduled Site (most recent schedule in the past)
+            const lastSchedule = await Scheduling.findOne({
+                guardId: userId,
+                toDate: { $lt: now },
+                isCancel: 1,
+                isDeleted: 0,
+            }).sort({ toDate: -1 });
+
+            if (lastSchedule) {
+                siteId = lastSchedule.siteId;
+            } else {
+                // If the guard has no schedules at all (or none in the past), route to Default Site
+                siteId = guardProfile.siteId;
+            }
+        }
+
+        if (!siteId) {
+            return throwError("guard.default_site_required", StatusCodes.BAD_REQUEST);
+        }
+
+        // Construct merged fields to validate and check changes
+        const finalFields: any = {};
+        for (const field of allowedFields) {
+            if (updateFields[field] !== undefined) {
+                if (field === "presentAddress") {
+                    finalFields.presentAddress = {
+                        ...(isUpdating ? getRawAddress(existingRequest.presentAddress) : {}),
+                        ...updateFields.presentAddress
+                    };
+                } else {
+                    finalFields[field] = updateFields[field];
+                }
+            } else if (isUpdating && (existingRequest as any)[field] !== undefined) {
+                if (field === "presentAddress") {
+                    finalFields.presentAddress = getRawAddress(existingRequest.presentAddress);
+                } else {
+                    finalFields[field] = (existingRequest as any)[field];
+                }
+            }
+        }
+
+        // Check email/mobile uniqueness for final fields
+        if (finalFields.email) {
             const emailExists = await User.findOne({
-                email: updateFields.email.toLowerCase(),
+                email: finalFields.email.toLowerCase(),
                 isDeleted: 0,
                 _id: { $ne: userId }
             });
@@ -109,31 +182,21 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
                 return throwError("validation.email_already_exist", StatusCodes.BAD_REQUEST);
             }
         }
-        if (updateFields.mobile) {
+        if (finalFields.mobile) {
             const mobileExists = await User.findOne({
-                mobile: updateFields.mobile,
+                mobile: finalFields.mobile,
                 isDeleted: 0,
                 _id: { $ne: userId }
             });
             if (mobileExists) {
                 return throwError("validation.mobile_already_exist", StatusCodes.BAD_REQUEST);
             }
-
         }
 
-        const guardProfile = await Guard.findOne({ user: userId });
-        if (!guardProfile) {
-            return throwError("guard.guard_profile_not_found", StatusCodes.NOT_FOUND);
-        }
-        const siteId = guardProfile.siteId;
-        if (!siteId) {
-            return throwError("guard.default_site_required", StatusCodes.BAD_REQUEST);
-        }
-
-        // Check if there are any actual changes
+        // Check if there are any actual changes compared to the active profile
         let hasChanges = false;
-        for (const key of Object.keys(updateFields)) {
-            const incomingVal = updateFields[key];
+        for (const key of Object.keys(finalFields)) {
+            const incomingVal = finalFields[key];
             if (["name", "email", "mobile", "profileImage"].includes(key)) {
                 const currentVal = (guardUser as any)[key];
                 if (!isPrimitiveEqual(incomingVal, currentVal)) {
@@ -167,26 +230,47 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             });
         }
 
-        const request = await ProfileUpdateRequest.create({
-            guardId: userId,
-            companyId,
-            siteId,
-            ...updateFields,
-            siteStatus: ProfileUpdateStatus.PENDING,
-            companyStatus: ProfileUpdateStatus.PENDING,
-            status: ProfileUpdateStatus.PENDING,
-        });
+        if (isUpdating && existingRequest) {
+            // Update existing request
+            for (const key of allowedFields) {
+                if (updateFields[key] !== undefined) {
+                    if (key === "presentAddress") {
+                        existingRequest.presentAddress = {
+                            ...getRawAddress(existingRequest.presentAddress),
+                            ...updateFields.presentAddress
+                        };
+                    } else {
+                        (existingRequest as any)[key] = updateFields[key];
+                    }
+                }
+            }
+            await existingRequest.save();
 
-        // Send notification to Site Supervisor / Site User
-        await sendNotification({
-            senderId: userId,
-            recipientId: siteId,
-            notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
-            profileRequestId: request._id,
-            message: `Guard ${guardUser.name} has requested a profile update. Please review and approve.`,
-        });
 
-        return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "guard.profile_update_requested");
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.profile_update_requested");
+        } else {
+            // Create new request
+            const request = await ProfileUpdateRequest.create({
+                guardId: userId,
+                companyId,
+                siteId,
+                ...updateFields,
+                siteStatus: ProfileUpdateStatus.PENDING,
+                companyStatus: ProfileUpdateStatus.PENDING,
+                status: ProfileUpdateStatus.PENDING,
+            });
+
+            // Send notification to Site Supervisor / Site User
+            await sendNotification({
+                senderId: userId,
+                recipientId: siteId,
+                notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+                profileRequestId: request._id,
+                message: `Guard ${guardUser.name} has requested a profile update. Please review and approve.`,
+            });
+
+            return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "guard.profile_update_requested");
+        }
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -321,13 +405,6 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
             return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
         }
 
-        // For site supervisor action, verify guard's default site is still the requested site
-        if (userType === UserType.SITES) {
-            const guardProfile = await Guard.findOne({ user: request.guardId });
-            if (!guardProfile || String(guardProfile.siteId) !== String(request.siteId)) {
-                return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
-            }
-        }
 
         // Check email/mobile uniqueness for other active/non-deleted users at approval time
         if (action === ProfileUpdateStatus.APPROVED) {

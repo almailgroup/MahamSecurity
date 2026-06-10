@@ -27,6 +27,15 @@ const settingRoutesArray: RouteProps[] = [
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["common_setting_view"] }),
         ],
     },
+    {
+        method: "get",
+        path: "/v2/get-setting",
+        handler: settingController.v2GetSetting,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["common_setting_view"] }),
+        ],
+    },
 ];
 
 const router = Router();

@@ -91,6 +91,7 @@
     "invalid_request_id": "अमान्य प्रोफ़ाइल अनुरोध आईडी।"
   },
   "error": {
+    "unauthorized_access": "आप इस कार्रवाई को करने के लिए अधिकृत नहीं हैं।",
     "internal_server_error": "आंतरिक सर्वर त्रुटि।",
     "invalid_base64_image_format": "अमान्य बेस64 छवि प्रारूप.",
     "invalid_image_format": "अमान्य छवि प्रारूप.",
@@ -106,7 +107,8 @@
     "Contact_company_expire_package": "आपकी कंपनी का पैकेज समाप्त हो गया है, कृपया इसे नवीनीकृत करने के लिए कंपनी से संपर्क करें।",
     "expiry_date_must_be_future": "समाप्ति तिथि भविष्य में होनी चाहिए.",
     "Face_recognition_not_configured": "चेहरा सत्यापन कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।",
-    "S3_storage_not_configured": "फ़ाइल स्टोरेज (S3) कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।"
+    "S3_storage_not_configured": "फ़ाइल स्टोरेज (S3) कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।",
+    "Failed_to_process_image_for_face_detection": "चेहरा सत्यापन के लिए छवि संसाधित करने में विफल। कृपया एक स्पष्ट पीएनजी या जेपीईजी छवि अपलोड करें जिसमें एक चेहरा हो।"
   },
   "validation": {
     "token_required": "टोकन आवश्यक है.",
@@ -1160,7 +1162,7 @@
     "time_max": "समय 120 मिनट से अधिक नहीं होना चाहिए।",
     "selfieReminderInterval_min": "अंतराल कम से कम 30 मिनट होना चाहिए।",
     "selfieReminderInterval_max": "अंतराल 720 मिनट से अधिक नहीं होना चाहिए।",
-    "profileUpdateThreshold_min": "प्रोफ़ाइल अपडेट सीमा कम से कम 360 मिनट होनी चाहिए।",
+    "profileUpdateThreshold_min": "प्रोफ़ाइल अपडेट सीमा कम से कम 30 मिनट होनी चाहिए।",
     "profileUpdateThreshold_max": "प्रोफ़ाइल अपडेट सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए।",
     "created_successfully": "सेटिंग सफलतापूर्वक बनाई गई.",
     "updated_successfully": "सेटिंग सफलतापूर्वक अपडेट की गई.",

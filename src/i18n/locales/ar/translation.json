@@ -91,6 +91,7 @@
     "invalid_request_id": "معرف طلب ملف شخصي غير صالح."
   },
   "error": {
+    "unauthorized_access": "أنت غير مصرح لك بتنفيذ هذا الإجراء.",
     "internal_server_error": "خطأ داخلي في السيرفر.",
     "invalid_base64_image_format": "صيغة صورة base64 غير صالحة.",
     "invalid_image_format": "صيغة الصورة غير صالحة.",
@@ -106,7 +107,8 @@
     "Contact_company_expire_package": "انتهت صلاحية باقة شركتك، يرجى التواصل مع الشركة للتجديد.",
     "expiry_date_must_be_future": "يجب أن يكون تاريخ الانتهاء في المستقبل.",
     "Face_recognition_not_configured": "التحقق من الوجه غير مُعد. تواصل مع الدعم.",
-    "S3_storage_not_configured": "تخزين الملفات (S3) غير مُعد. تواصل مع الدعم."
+    "S3_storage_not_configured": "تخزين الملفات (S3) غير مُعد. تواصل مع الدعم.",
+    "Failed_to_process_image_for_face_detection": "فشل في معالجة الصورة للتعرف على الوجه. يرجى رفع صورة صالحة وواضحة بصيغة PNG أو JPEG تحتوي على وجه واحد."
   },
   "validation": {
     "token_required": "الرمز مطلوب.",
@@ -1160,7 +1162,7 @@
     "time_max": "يجب ألا يتجاوز الوقت 120 دقيقة.",
     "selfieReminderInterval_min": "يجب أن يكون الفاصل الزمني 30 دقيقة على الأقل.",
     "selfieReminderInterval_max": "يجب ألا يتجاوز الفاصل الزمني 720 دقيقة.",
-    "profileUpdateThreshold_min": "يجب أن يكون حد تحديث الملف الشخصي 360 دقيقة على الأقل.",
+    "profileUpdateThreshold_min": "يجب أن يكون حد تحديث الملف الشخصي 30 دقيقة على الأقل.",
     "profileUpdateThreshold_max": "يجب ألا يتجاوز حد تحديث الملف الشخصي 10080 دقيقة (7 أيام).",
     "created_successfully": "تم إنشاء الإعداد بنجاح",
     "updated_successfully": "تم تحديث الإعداد بنجاح",
