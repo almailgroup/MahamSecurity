@@ -3,6 +3,7 @@ import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { getGuardConditionalExpiryErrors } from "@/lib/guardExpiryValidation";
+import { getGuardPasswordValidationError } from "@/lib/guardPasswordValidation";
 
 const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
    if (!dateString) return undefined;
@@ -367,26 +368,18 @@ export const addGuardValidationSchema = (t: any) =>
             .max(20, { message: t("guard_module.phone_max") })
       ),
 
-      password: z
-         .preprocess(
-            (val) => (val === "" ? undefined : val),
-            z
-               .string({
-                  required_error: t("guard_module.password_required"),
-               })
-               .trim()
-               .min(8, { message: t("guard_module.password_min") })
-               .max(20, { message: t("guard_module.password_max") })
-         )
-         .refine(
-            (val) => {
-               if (!val || val.length < 8) return true; // ✅ Skip refine if value is empty or too short to meet `.min()` → allow `.min()` error to show
-               return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/.test(val);
-            },
-            {
-               message: t("guard_module.password_format"),
+      password: z.preprocess(
+         (val) => (val === undefined || val === null ? "" : String(val).trim()),
+         z.string().superRefine((val, ctx) => {
+            const error = getGuardPasswordValidationError(val, t);
+            if (error) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: error,
+               });
             }
-         ),
+         })
+      ),
 
       gender: z.preprocess(
          (val) => (val === "" ? undefined : val),
@@ -772,6 +765,7 @@ export const updateGuardValidationSchema = (t: any) =>
             .string({
                required_error: t("guard_module.name_required"),
             })
+            .trim()
             .min(2, { message: t("guard_module.name_min") })
             .max(50, { message: t("guard_module.name_max") })
             .regex(/^[a-zA-Z\s]+$/, {

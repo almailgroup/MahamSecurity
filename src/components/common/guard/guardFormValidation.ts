@@ -1,5 +1,70 @@
-import type { FormEvent, RefObject } from "react";
+import type { FocusEventHandler, FormEvent, KeyboardEvent, RefObject } from "react";
 import { cn } from "@/lib/utils";
+
+export type GuardTextFieldOptions = {
+    blockSpaces?: boolean;
+};
+
+export const blockSpaceKeyDown = (event: KeyboardEvent) => {
+    if (event.key === " " || event.key === "Spacebar") {
+        event.preventDefault();
+    }
+};
+
+export const createGuardFieldBlurHandler = (options: {
+    fieldName: string;
+    setFieldValue: (field: string, value: unknown) => void;
+    setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
+    validateField?: (field: string) => Promise<unknown> | void;
+    originalOnBlur?: FocusEventHandler<HTMLInputElement | HTMLTextAreaElement>;
+}) => {
+    const { fieldName, setFieldValue, setFieldTouched, validateField, originalOnBlur } = options;
+
+    return (event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        originalOnBlur?.(event);
+
+        const trimmed = event.target.value.trim();
+        if (trimmed !== event.target.value) {
+            setFieldValue(fieldName, trimmed);
+        }
+
+        setFieldTouched(fieldName, true, false);
+        void validateField?.(fieldName);
+    };
+};
+
+export const createGuardTextFieldProps = <T extends Record<string, unknown>>(
+    fieldName: string,
+    getFieldProps: (name: string) => T,
+    handlers: {
+        setFieldValue: (field: string, value: unknown) => void;
+        setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
+        validateField?: (field: string) => Promise<unknown> | void;
+    },
+    options?: GuardTextFieldOptions
+) => {
+    const props = getFieldProps(fieldName);
+    const blurHandler = createGuardFieldBlurHandler({
+        fieldName,
+        ...handlers,
+        originalOnBlur: props.onBlur as FocusEventHandler<HTMLInputElement | HTMLTextAreaElement> | undefined,
+    });
+
+    if (!options?.blockSpaces) {
+        return { ...props, onBlur: blurHandler };
+    }
+
+    return {
+        ...props,
+        onBlur: blurHandler,
+        onKeyDown: (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            blockSpaceKeyDown(event);
+            (props.onKeyDown as ((event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void) | undefined)?.(
+                event
+            );
+        },
+    };
+};
 
 export const GUARD_FIELD_ERROR_CLASS = "!border-2 !border-red-500";
 export const GUARD_FIELD_WRAPPER_ERROR_CLASS =

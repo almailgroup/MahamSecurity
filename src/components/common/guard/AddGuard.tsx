@@ -63,7 +63,10 @@ import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { sitesList } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
 import {
+    blockSpaceKeyDown,
+    createGuardFieldBlurHandler,
     createGuardFormSubmitHandler,
+    createGuardTextFieldProps,
     handleGuardFormFieldInteraction,
 } from "@/components/common/guard/guardFormValidation";
 import { getAttandanceSettingV2 } from "@/actions/profileAction";
@@ -426,39 +429,34 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         [validateForm, setFieldTouched, handleSubmit]
     );
 
+    const guardTextFieldHandlers = useMemo(
+        () => ({
+            setFieldValue,
+            setFieldTouched,
+            validateField,
+        }),
+        [setFieldValue, setFieldTouched, validateField]
+    );
+
+    const getGuardTextFieldProps = useCallback(
+        (fieldName: string, options?: { blockSpaces?: boolean }) =>
+            createGuardTextFieldProps(fieldName, getFieldProps, guardTextFieldHandlers, options),
+        [getFieldProps, guardTextFieldHandlers]
+    );
+
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setFieldValue("email", value, submitAttempted);
         setFieldTouched("email", true, false);
     };
 
-    const handleExtendedFormSetFieldValue = useCallback(
-        (field: string, value: unknown) => {
-            if (field === "qualification" && typeof value === "string") {
-                setFieldValue(field, value.replace(/^\s+/, ""), submitAttempted);
-                return;
-            }
-            setFieldValue(field, value, submitAttempted);
-        },
-        [setFieldValue, submitAttempted]
-    );
-
-    const getExtendedFormFieldProps = useCallback(
-        (name: string) => {
-            const props = getFieldProps(name);
-            if (name !== "qualification") return props;
-            return {
-                ...props,
-                onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
-                    (props.onBlur as React.FocusEventHandler<HTMLInputElement> | undefined)?.(e);
-                    const trimmed = e.target.value.trim();
-                    if (trimmed !== e.target.value) {
-                        setFieldValue("qualification", trimmed);
-                    }
-                },
-            };
-        },
-        [getFieldProps, setFieldValue]
+    const handleEmailBlur = useMemo(
+        () =>
+            createGuardFieldBlurHandler({
+                fieldName: "email",
+                ...guardTextFieldHandlers,
+            }),
+        [guardTextFieldHandlers]
     );
 
     useEffect(() => {
@@ -823,7 +821,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         id="name"
                                         type="text"
                                         placeholder={t("guard_module.enter_name")}
-                                        {...getFieldProps("name")}
+                                        {...getGuardTextFieldProps("name")}
                                     />
                                     <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
@@ -842,7 +840,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         autoComplete=""
                                         value={values.email || ""}
                                         onChange={handleEmailChange}
-                                        onBlur={() => setFieldTouched("email", true, false)}
+                                        onKeyDown={blockSpaceKeyDown}
+                                        onBlur={handleEmailBlur}
                                     />
                                     <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
@@ -880,7 +879,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         id="password"
                                         type="password"
                                         placeholder={t("guard_module.enter_password")}
-                                        {...getFieldProps("password")}
+                                        {...getGuardTextFieldProps("password", { blockSpaces: true })}
                                         autoComplete="new-password"
                                     />
                                     <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-sm" />
@@ -957,7 +956,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         id="height"
                                         type="number"
                                         placeholder={t("guard_module.enter_height")}
-                                        {...getFieldProps("height")}
+                                        {...getGuardTextFieldProps("height")}
                                         onChange={(e) => setFieldValue("height", e.target.value)}
                                         onKeyDown={preventPlusMinus}
                                     />
@@ -974,7 +973,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         id="weight"
                                         type="number"
                                         placeholder={t("guard_module.enter_weight")}
-                                        {...getFieldProps("weight")}
+                                        {...getGuardTextFieldProps("weight")}
                                         onChange={(e) => setFieldValue("weight", e.target.value)}
                                         onKeyDown={preventPlusMinus}
                                     />
@@ -984,7 +983,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 {/* Language */}
                                 {/* <div>
                                     <label htmlFor="language" className="block text-sm mb-1.5">{t("guard_module.language")}</label>
-                                    <Input id="language" type="text" placeholder={t("guard_module.enter_language")} {...getFieldProps("language")} />
+                                    <Input
+                                        id="language"
+                                        type="text"
+                                        placeholder={t("guard_module.enter_language")}
+                                        {...getGuardTextFieldProps("language")}
+                                    />
                                     <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div> */}
 
@@ -1120,16 +1124,16 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         qualification: values.qualification || "",
                                         experience: values.experience ?? "",
                                     }}
-                                    setFieldValue={handleExtendedFormSetFieldValue}
+                                    setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}
                                     setFieldError={setFieldError}
-                                    getFieldProps={getExtendedFormFieldProps}
+                                    getFieldProps={getGuardTextFieldProps}
                                     today={todayInCompanyTz}
                                 />
 
                                 <GuardAddressLocationFields
                                     t={t}
-                                    getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
+                                    getFieldProps={getGuardTextFieldProps as unknown as (name: string) => Record<string, unknown>}
                                     setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}
                                     address={values.address}
@@ -1170,7 +1174,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         id="notes"
                                         placeholder={t("guard_module.enter_notes")}
                                         className="h-[120px] resize-none"
-                                        {...getFieldProps("notes")}
+                                        {...getGuardTextFieldProps("notes")}
                                     />
                                     <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
