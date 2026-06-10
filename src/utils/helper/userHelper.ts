@@ -10,6 +10,7 @@ import { Request } from "express";
 import { GuardType } from "../../models/guardTypeModel";
 import { Shifting } from "../../models/shiftingModel";
 import { Scheduling } from "../../models/schedulingModel";
+import { CompnaySetting } from "../../models/SettingModel";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { Instruction } from "../../models/instructionModel";
 import moment from "moment-timezone";
@@ -498,6 +499,20 @@ export const checkGuardActiveSchedules = async (guardId: string) => {
   });
 
   return existingSchedule;
+};
+
+export const getCompanySelfieReminderInterval = async (
+  companyId: string | Types.ObjectId
+): Promise<number | undefined> => {
+  const setting = await CompnaySetting.findOne({
+    companyId: new Types.ObjectId(companyId),
+    isDeleted: 0,
+  })
+    .select("selfieReminderInterval")
+    .lean();
+
+  const interval = setting?.selfieReminderInterval;
+  return interval !== undefined && interval !== null ? Number(interval) : undefined;
 };
 
 /** Schedule flags for the guard edit page; details stay editable even when a schedule has started. */

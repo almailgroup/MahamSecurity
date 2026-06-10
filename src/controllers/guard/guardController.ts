@@ -16,6 +16,7 @@ import {
   checkGuardActiveSchedules,
   checkPackageLimits,
   getCompanyAttendanceTimezone,
+  getCompanySelfieReminderInterval,
   getGuardScheduleEditMetadata,
 } from "../../utils/helper/userHelper";
 import {
@@ -192,6 +193,16 @@ async function createGuard(req: Request, res: Response) {
 
     const resolvedPresentAddress = resolvePresentAddress(req.body);
 
+    let resolvedSelfieReminderInterval =
+      selfieReminderInterval !== undefined &&
+      selfieReminderInterval !== null &&
+      selfieReminderInterval !== ""
+        ? Number(selfieReminderInterval)
+        : undefined;
+    if (resolvedSelfieReminderInterval === undefined) {
+      resolvedSelfieReminderInterval = await getCompanySelfieReminderInterval(companyIdFromUser);
+    }
+
     // Guard creation payload
     const guardPayload = {
       user: user._id,
@@ -220,7 +231,7 @@ async function createGuard(req: Request, res: Response) {
       qualification: qualification?.trim() || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
       siteId: siteId || null,
-      selfieReminderInterval: selfieReminderInterval !== undefined && selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : undefined,
+      selfieReminderInterval: resolvedSelfieReminderInterval,
       weekOffDays: normalizeWeekOffDays(weekOffDays),
     };
 
