@@ -1178,11 +1178,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     <SelectValue placeholder={t("guard_module.select_gender")} />
                                                 </SelectTrigger>
 
-                                                <SelectContent
-                                                    showSearch
-                                                    searchPlaceholder={t("common.search")}
-                                                    noResultsText={t("general_module.no_data_found")}
-                                                >
+                                                <SelectContent>
                                                     <SelectGroup>
                                                         <SelectLabel>{t("guard_module.select_gender")}</SelectLabel>
 
@@ -1271,11 +1267,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     <SelectValue placeholder={t("guard_module.select_guard_type")} />
                                                 </SelectTrigger>
 
-                                                <SelectContent
-                                                    showSearch
-                                                    searchPlaceholder={t("common.search")}
-                                                    noResultsText={t("general_module.no_data_found")}
-                                                >
+                                                <SelectContent>
                                                     <SelectGroup>
                                                         <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
 
@@ -1365,11 +1357,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                                 }
                                                             />
                                                         </SelectTrigger>
-                                                        <SelectContent
-                                                            showSearch
-                                                            searchPlaceholder={t("guard_module.search_site_here")}
-                                                            noResultsText={t("general_module.no_data_found")}
-                                                        >
+                                                        <SelectContent>
                                                             {(() => {
                                                                 const siteMap = new Map<string, { _id: string; name: string }>();
                                                                 siteOptions

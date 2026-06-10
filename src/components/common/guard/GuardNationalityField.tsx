@@ -100,11 +100,7 @@ export const GuardNationalityField = ({
                         }
                     />
                 </SelectTrigger>
-                <SelectContent
-                    showSearch
-                    searchPlaceholder={t("guard_module.search_nationality")}
-                    noResultsText={t("guard_module.no_nationality_found")}
-                >
+                <SelectContent>
                     {nationalityOptions.map((nationality) => (
                         <SelectItem key={nationality} value={nationality} className="text-md">
                             {nationality}

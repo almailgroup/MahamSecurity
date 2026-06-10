@@ -900,11 +900,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             <SelectValue placeholder={t("guard_module.select_gender")} />
                                         </SelectTrigger>
 
-                                        <SelectContent
-                                            showSearch
-                                            searchPlaceholder={t("common.search")}
-                                            noResultsText={t("general_module.no_data_found")}
-                                        >
+                                        <SelectContent>
                                             <SelectGroup>
                                                 <SelectLabel>{t("guard_module.select_gender")}</SelectLabel>
 
@@ -1009,11 +1005,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         <SelectTrigger className="input-class text-muted">
                                             <SelectValue placeholder={t("guard_module.select_guard_type")} />
                                         </SelectTrigger>
-                                        <SelectContent
-                                            showSearch
-                                            searchPlaceholder={t("common.search")}
-                                            noResultsText={t("general_module.no_data_found")}
-                                        >
+                                        <SelectContent>
                                             {/* <SelectGroup>
                                                 <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
                                                 {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
@@ -1107,11 +1099,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                         }
                                                     />
                                                 </SelectTrigger>
-                                                <SelectContent
-                                                    showSearch
-                                                    searchPlaceholder={t("guard_module.search_site_here")}
-                                                    noResultsText={t("general_module.no_data_found")}
-                                                >
+                                                <SelectContent>
                                                     {siteOptions
                                                         .filter((site) => site.isActive !== 0)
                                                         .map((site) => (
