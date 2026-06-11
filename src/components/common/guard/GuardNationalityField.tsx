@@ -39,7 +39,7 @@ export const GuardNationalityField = memo(function GuardNationalityField({
     value,
     onChange,
     fieldErrorClassName = "",
-}: GuardNationalityFieldProps) => {
+}: GuardNationalityFieldProps)  {
     const { data: countries = [], isLoading, isError } = useQuery(
         ["country-nationalities"],
         fetchCountryNationalities,

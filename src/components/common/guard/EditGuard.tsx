@@ -609,7 +609,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const getGuardTextFieldProps = useCallback(
         (fieldName: string, options?: { blockSpaces?: boolean }) =>
-            createGuardTextFieldProps(fieldName, getFieldProps, guardTextFieldHandlers, options),
+            createGuardTextFieldProps(fieldName, getFieldProps as any, guardTextFieldHandlers, options),
         [getFieldProps, guardTextFieldHandlers]
     );
 

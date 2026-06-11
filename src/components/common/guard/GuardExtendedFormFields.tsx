@@ -39,7 +39,7 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
     today,
     requiredPassport = true,
     getFieldErrorClass,
-}: GuardExtendedFormFieldsProps) => {
+}: GuardExtendedFormFieldsProps)  {
     const fieldErrorClass = (fieldName: string) => getFieldErrorClass?.(fieldName) ?? "";
     const minExpiryDate = today;
     const touchField = (field: string) => {
