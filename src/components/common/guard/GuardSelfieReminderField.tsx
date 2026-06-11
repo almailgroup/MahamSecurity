@@ -3,6 +3,7 @@
 import { ErrorMessage } from "formik";
 import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 type GuardSelfieReminderFieldProps = {
     t: (key: string) => string;
@@ -35,7 +36,7 @@ export const GuardSelfieReminderField = ({
                 {t("common_setting.notification_interval")}
                 <span className="text-red-600">*</span>
             </label>
-            <input
+            <Input
                 id="selfieReminderInterval"
                 type="number"
                 min={30}
