@@ -84,6 +84,37 @@ export const clearGuardFieldError = (
     setFieldError(field, undefined);
 };
 
+export const clearGuardFieldErrorState = (options: {
+    field: string;
+    setFieldError: (field: string, message?: string | undefined) => void;
+    setErrors?: (errors: Record<string, string>) => void;
+    errors?: Record<string, unknown>;
+}) => {
+    clearGuardFieldError(options.setFieldError, options.field);
+    if (options.setErrors && options.errors) {
+        const nextErrors = { ...(options.errors as Record<string, string>) };
+        delete nextErrors[options.field];
+        options.setErrors(nextErrors);
+    }
+};
+
+export const handleGuardFieldValueChange = (options: {
+    field: string;
+    value: unknown;
+    setFieldValue: (field: string, value: unknown, shouldValidate?: boolean) => void;
+    setFieldError: (field: string, message?: string | undefined) => void;
+    setErrors?: (errors: Record<string, string>) => void;
+    errors?: Record<string, unknown>;
+}) => {
+    options.setFieldValue(options.field, options.value, false);
+    clearGuardFieldErrorState({
+        field: options.field,
+        setFieldError: options.setFieldError,
+        setErrors: options.setErrors,
+        errors: options.errors,
+    });
+};
+
 export const isGuardNumberDuplicateApiError = (data: {
     error?: string | Record<string, unknown> | { error?: Record<string, unknown> };
 }): boolean => {

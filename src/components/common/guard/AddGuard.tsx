@@ -71,6 +71,7 @@ import {
     clearGuardFieldError,
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
+    handleGuardFieldValueChange,
     handleGuardFormFieldInteraction,
     isGuardNumberDuplicateApiError,
 } from "@/components/common/guard/guardFormValidation";
@@ -940,8 +941,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <Select
                                         value={values.gender}
                                         onValueChange={(value) => {
-                                            setFieldValue("gender", value);
-                                            clearGuardFieldError(setFieldError, "gender");
+                                            handleGuardFieldValueChange({
+                                                field: "gender",
+                                                value,
+                                                setFieldValue,
+                                                setFieldError,
+                                                setErrors,
+                                                errors,
+                                            });
                                         }}
                                     >
                                         <SelectTrigger className="input-class text-md">
@@ -1047,8 +1054,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <Select
                                         value={values.guardType}
                                         onValueChange={(value) => {
-                                            setFieldValue("guardType", value);
-                                            clearGuardFieldError(setFieldError, "guardType");
+                                            handleGuardFieldValueChange({
+                                                field: "guardType",
+                                                value,
+                                                setFieldValue,
+                                                setFieldError,
+                                                setErrors,
+                                                errors,
+                                            });
                                         }}
                                     >
                                         <SelectTrigger className="input-class text-muted">
@@ -1137,8 +1150,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             <Select
                                                 value={values.siteId || ""}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("siteId", value);
-                                                    clearGuardFieldError(setFieldError, "siteId");
+                                                    handleGuardFieldValueChange({
+                                                        field: "siteId",
+                                                        value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                    });
                                                 }}
                                                 disabled={isSiteLoading}
                                             >
@@ -1174,8 +1193,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     t={t}
                                     value={values.nationality}
                                     onChange={(value) => {
-                                        setFieldValue("nationality", value);
-                                        clearGuardFieldError(setFieldError, "nationality");
+                                        handleGuardFieldValueChange({
+                                            field: "nationality",
+                                            value,
+                                            setFieldValue,
+                                            setFieldError,
+                                            setErrors,
+                                            errors,
+                                        });
                                     }}
                                 />
 
@@ -1204,6 +1229,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}
                                     setFieldError={setFieldError}
+                                    setErrors={setErrors}
+                                    errors={errors}
                                     address={values.address}
                                     presentAddressFull={values.presentAddressFull}
                                     sameAsCurrent={sameAsCurrent}
@@ -1230,7 +1257,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     getCityName={getCityName}
                                     getPresentStateName={getPresentStateName}
                                     getPresentCityName={getPresentCityName}
-                                    validateField={validateField}
                                 />
 
                                 {/* Notes */}

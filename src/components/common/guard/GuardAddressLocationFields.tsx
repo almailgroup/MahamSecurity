@@ -12,15 +12,17 @@ import {
     GuardPermanentAddressTextField,
     GuardPresentAddressTextField,
 } from "@/components/common/guard/GuardAddressPairFields";
-import { clearGuardFieldError, markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
+import { clearGuardFieldErrorState, markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
 import { cn } from "@/lib/utils";
 
 type GuardAddressLocationFieldsProps = {
     t: (key: string) => string;
     getFieldProps: (name: string) => Record<string, unknown>;
-    setFieldValue: (field: string, value: unknown) => void;
+    setFieldValue: (field: string, value: unknown, shouldValidate?: boolean) => void;
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     setFieldError?: (field: string, message?: string) => void;
+    setErrors?: (errors: Record<string, string>) => void;
+    errors?: Record<string, unknown>;
     address: string;
     presentAddressFull: string;
     sameAsCurrent: boolean;
@@ -48,7 +50,6 @@ type GuardAddressLocationFieldsProps = {
     getPresentStateName: (stateId: string) => string;
     getPresentCityName: (cityId: string) => string;
     getFieldErrorClass?: (fieldName: string) => string;
-    validateField?: (field: string) => Promise<unknown> | void;
 };
 
 export const GuardAddressLocationFields = ({
@@ -57,6 +58,8 @@ export const GuardAddressLocationFields = ({
     setFieldValue,
     setFieldTouched,
     setFieldError,
+    setErrors,
+    errors,
     address,
     presentAddressFull,
     sameAsCurrent,
@@ -84,7 +87,6 @@ export const GuardAddressLocationFields = ({
     getPresentStateName,
     getPresentCityName,
     getFieldErrorClass,
-    validateField,
 }: GuardAddressLocationFieldsProps) => {
     const fieldErrorClass = (fieldName: string) => getFieldErrorClass?.(fieldName) ?? "";
 
@@ -96,12 +98,13 @@ export const GuardAddressLocationFields = ({
 
     const clearError = (field: string) => {
         if (setFieldError) {
-            clearGuardFieldError(setFieldError, field);
+            clearGuardFieldErrorState({
+                field,
+                setFieldError,
+                setErrors,
+                errors,
+            });
         }
-        if (setFieldTouched) {
-            setFieldTouched(field, true, true);
-        }
-        void validateField?.(field);
     };
 
     return (
@@ -118,13 +121,13 @@ export const GuardAddressLocationFields = ({
                         <Select
                             value={getFieldProps("countryId").value as string}
                             onValueChange={(value) => {
-                                setFieldValue("countryId", value);
-                                setFieldValue("country", getCountryName(value));
+                                setFieldValue("countryId", value, false);
+                                setFieldValue("country", getCountryName(value), false);
                                 setCountryId(value);
-                                setFieldValue("stateId", "");
-                                setFieldValue("state", "");
-                                setFieldValue("cityId", "");
-                                setFieldValue("city", "");
+                                setFieldValue("stateId", "", false);
+                                setFieldValue("state", "", false);
+                                setFieldValue("cityId", "", false);
+                                setFieldValue("city", "", false);
                                 setStateId(undefined);
                                 touchField("countryId");
                                 clearError("countryId");
@@ -149,11 +152,11 @@ export const GuardAddressLocationFields = ({
                         <Select
                             value={getFieldProps("stateId").value as string}
                             onValueChange={(value) => {
-                                setFieldValue("stateId", value);
-                                setFieldValue("state", getStateName(value));
+                                setFieldValue("stateId", value, false);
+                                setFieldValue("state", getStateName(value), false);
                                 setStateId(value);
-                                setFieldValue("cityId", "");
-                                setFieldValue("city", "");
+                                setFieldValue("cityId", "", false);
+                                setFieldValue("city", "", false);
                                 touchField("stateId");
                                 clearError("stateId");
                             }}
@@ -188,8 +191,8 @@ export const GuardAddressLocationFields = ({
                         <Select
                             value={getFieldProps("cityId").value as string}
                             onValueChange={(value) => {
-                                setFieldValue("cityId", value);
-                                setFieldValue("city", getCityName(value));
+                                setFieldValue("cityId", value, false);
+                                setFieldValue("city", getCityName(value), false);
                                 touchField("cityId");
                                 clearError("cityId");
                             }}
@@ -242,6 +245,9 @@ export const GuardAddressLocationFields = ({
                         getFieldProps={getFieldProps}
                         setFieldValue={setFieldValue}
                         setFieldTouched={setFieldTouched}
+                        setFieldError={setFieldError}
+                        setErrors={setErrors}
+                        errors={errors}
                         address={address}
                         fieldErrorClassName={fieldErrorClass("address")}
                     />
@@ -256,13 +262,13 @@ export const GuardAddressLocationFields = ({
                         <Select
                             value={getFieldProps("presentAddressCountryId").value as string}
                             onValueChange={(value) => {
-                                setFieldValue("presentAddressCountryId", value);
-                                setFieldValue("presentAddressCountry", getCountryName(value));
+                                setFieldValue("presentAddressCountryId", value, false);
+                                setFieldValue("presentAddressCountry", getCountryName(value), false);
                                 setPresentCountryId(value);
-                                setFieldValue("presentAddressStateId", "");
-                                setFieldValue("presentAddressState", "");
-                                setFieldValue("presentAddressCityId", "");
-                                setFieldValue("presentAddressCity", "");
+                                setFieldValue("presentAddressStateId", "", false);
+                                setFieldValue("presentAddressState", "", false);
+                                setFieldValue("presentAddressCityId", "", false);
+                                setFieldValue("presentAddressCity", "", false);
                                 setPresentStateId(undefined);
                                 touchField("presentAddressCountryId");
                                 clearError("presentAddressCountryId");
@@ -290,11 +296,11 @@ export const GuardAddressLocationFields = ({
                         <Select
                             value={getFieldProps("presentAddressStateId").value as string}
                             onValueChange={(value) => {
-                                setFieldValue("presentAddressStateId", value);
-                                setFieldValue("presentAddressState", getPresentStateName(value));
+                                setFieldValue("presentAddressStateId", value, false);
+                                setFieldValue("presentAddressState", getPresentStateName(value), false);
                                 setPresentStateId(value);
-                                setFieldValue("presentAddressCityId", "");
-                                setFieldValue("presentAddressCity", "");
+                                setFieldValue("presentAddressCityId", "", false);
+                                setFieldValue("presentAddressCity", "", false);
                                 touchField("presentAddressStateId");
                                 clearError("presentAddressStateId");
                             }}
@@ -331,8 +337,8 @@ export const GuardAddressLocationFields = ({
                         <Select
                             value={getFieldProps("presentAddressCityId").value as string}
                             onValueChange={(value) => {
-                                setFieldValue("presentAddressCityId", value);
-                                setFieldValue("presentAddressCity", getPresentCityName(value));
+                                setFieldValue("presentAddressCityId", value, false);
+                                setFieldValue("presentAddressCity", getPresentCityName(value), false);
                                 touchField("presentAddressCityId");
                                 clearError("presentAddressCityId");
                             }}

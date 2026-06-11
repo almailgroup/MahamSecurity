@@ -77,8 +77,8 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                     {label}
                 </label>
             </div>
-            <p className="font-medium text-lg leading-relaxed">
-                {value || <span className="text-gray-400 italic">Not specified</span>}
+            <p className="font-medium text-lg leading-relaxed capitalize">
+                {value || <span className="text-gray-400 italic normal-case">Not specified</span>}
             </p>
         </div>
     );

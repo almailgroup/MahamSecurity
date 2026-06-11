@@ -3,7 +3,7 @@
 import { ErrorMessage } from "formik";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
+import { clearGuardFieldErrorState, markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
 import { cn } from "@/lib/utils";
 
 const addressTextareaClass = "h-[80px] min-h-[80px] max-h-[80px] resize-none";
@@ -73,8 +73,11 @@ export const GuardPresentAddressTextField = ({
 type GuardPermanentAddressTextFieldProps = {
     t: (key: string) => string;
     getFieldProps: (name: string) => Record<string, unknown>;
-    setFieldValue: (field: string, value: unknown) => void;
+    setFieldValue: (field: string, value: unknown, shouldValidate?: boolean) => void;
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
+    setFieldError?: (field: string, message?: string) => void;
+    setErrors?: (errors: Record<string, string>) => void;
+    errors?: Record<string, unknown>;
     address: string;
     fieldErrorClassName?: string;
 };
@@ -84,6 +87,9 @@ export const GuardPermanentAddressTextField = ({
     getFieldProps,
     setFieldValue,
     setFieldTouched,
+    setFieldError,
+    setErrors,
+    errors,
     address,
     fieldErrorClassName = "",
 }: GuardPermanentAddressTextFieldProps) => {
@@ -103,9 +109,17 @@ export const GuardPermanentAddressTextField = ({
                 maxLength={255}
                 value={address || ""}
                 onChange={(e) => {
-                    setFieldValue("address", e.target.value);
+                    setFieldValue("address", e.target.value, false);
                     if (setFieldTouched) {
                         markGuardFieldTouched(setFieldTouched, "address");
+                    }
+                    if (setFieldError) {
+                        clearGuardFieldErrorState({
+                            field: "address",
+                            setFieldError,
+                            setErrors,
+                            errors,
+                        });
                     }
                 }}
                 onBlur={permanentFieldProps.onBlur as React.FocusEventHandler<HTMLTextAreaElement>}

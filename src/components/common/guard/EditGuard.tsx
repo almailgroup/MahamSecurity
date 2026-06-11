@@ -68,6 +68,7 @@ import {
     handleGuardFormFieldInteraction,
     applyGuardNumberDuplicateFieldError,
     clearGuardFieldError,
+    handleGuardFieldValueChange,
     isGuardNumberDuplicateApiError,
     markGuardFieldTouched,
 } from "@/components/common/guard/guardFormValidation";
@@ -1207,9 +1208,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <Select
                                                 value={values.gender || guardData?.guard?.gender || ""}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("gender", value);
-                                                    markGuardFieldTouched(setFieldTouched, "gender");
-                                                    clearGuardFieldError(setFieldError, "gender");
+                                                    handleGuardFieldValueChange({
+                                                        field: "gender",
+                                                        value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                    });
                                                 }}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
@@ -1299,9 +1305,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <Select
                                                 value={values.guardType}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("guardType", value);
-                                                    markGuardFieldTouched(setFieldTouched, "guardType");
-                                                    clearGuardFieldError(setFieldError, "guardType");
+                                                    handleGuardFieldValueChange({
+                                                        field: "guardType",
+                                                        value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                    });
                                                 }}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
@@ -1384,9 +1395,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     <Select
                                                         value={values.siteId || ""}
                                                         onValueChange={(value) => {
-                                                            setFieldValue("siteId", value);
-                                                            markGuardFieldTouched(setFieldTouched, "siteId");
-                                                            clearGuardFieldError(setFieldError, "siteId");
+                                                            handleGuardFieldValueChange({
+                                                                field: "siteId",
+                                                                value,
+                                                                setFieldValue,
+                                                                setFieldError,
+                                                                setErrors,
+                                                                errors,
+                                                            });
                                                         }}
                                                         disabled={isSiteLoading}
                                                     >
@@ -1437,9 +1453,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             t={t}
                                             value={values.nationality || ""}
                                             onChange={(value) => {
-                                                setFieldValue("nationality", value);
-                                                markGuardFieldTouched(setFieldTouched, "nationality");
-                                                clearGuardFieldError(setFieldError, "nationality");
+                                                handleGuardFieldValueChange({
+                                                    field: "nationality",
+                                                    value,
+                                                    setFieldValue,
+                                                    setFieldError,
+                                                    setErrors,
+                                                    errors,
+                                                });
                                             }}
                                         />
 
@@ -1474,6 +1495,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             setFieldError={setFieldError}
+                                            setErrors={setErrors}
+                                            errors={errors}
                                             address={values.address}
                                             presentAddressFull={values.presentAddressFull}
                                             sameAsCurrent={sameAsCurrent}
@@ -1500,7 +1523,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             getCityName={getCityName}
                                             getPresentStateName={getPresentStateName}
                                             getPresentCityName={getPresentCityName}
-                                            validateField={validateField}
                                         />
 
                                         {/* Notes */}

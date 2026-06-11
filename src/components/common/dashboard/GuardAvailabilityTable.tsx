@@ -96,7 +96,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                 ) : null}
             </CardHeader>
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-stretch">
+                <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 md:items-stretch xl:mt-6">
                     <Card className="flex min-h-full flex-col gap-0">
                         <CardHeader className="border-b border-border px-4 py-3 xl:px-6">
                             <h3 className="text-sm font-semibold">

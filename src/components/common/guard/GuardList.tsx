@@ -618,16 +618,30 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 }
                 headerActions={
                     showAddEmployeeButton ? (
-                        [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ? (
-                            <Button className="ps-2" size="sm" onClick={() => navigateTo("company")}>
-                                <ArrowLeft className="me-1" /> {t("general_module.back")}
-                            </Button>
-                        ) : (
-                            <Button type="button" onClick={() => router.push("add")}>
-                                <Plus className="mr-2 h-4 w-4" />
-                                {t("guard_module.add_guard")}
-                            </Button>
-                        )
+                        <TooltipProvider>
+                            {[UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ? (
+                                <Button className="ps-2" size="sm" onClick={() => navigateTo("company")}>
+                                    <ArrowLeft className="me-1" /> {t("general_module.back")}
+                                </Button>
+                            ) : (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            onClick={() => router.push("add")}
+                                            aria-label={t("guard_module.add_guard")}
+                                            className="shrink-0"
+                                        >
+                                            <Plus className="h-4 w-4 md:mr-2" />
+                                            <span className="hidden md:inline">{t("guard_module.add_guard")}</span>
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent className="md:hidden">
+                                        <p>{t("guard_module.add_guard")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        </TooltipProvider>
                     ) : null
                 }
             />

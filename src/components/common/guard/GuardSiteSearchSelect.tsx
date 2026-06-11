@@ -51,6 +51,8 @@ export const GuardSiteSearchSelect = ({
     }, [sites, extraOption]);
 
     const selected = allOptions.find((s) => s._id === value);
+    const isAllSelected = !value && Boolean(allOptionLabel);
+    const triggerLabel = isAllSelected ? allOptionLabel : selected?.name;
 
     const filteredOptions = allOptions.filter((site) =>
         site.name.toLowerCase().includes(searchTerm.trim().toLowerCase())
@@ -95,8 +97,8 @@ export const GuardSiteSearchSelect = ({
                     }
                 }}
             >
-                {selected && !isOpen ? (
-                    <span className="flex-1 truncate text-md">{selected.name}</span>
+                {triggerLabel && !isOpen ? (
+                    <span className="flex-1 truncate text-md">{triggerLabel}</span>
                 ) : (
                     <input
                         ref={inputRef}
@@ -120,7 +122,7 @@ export const GuardSiteSearchSelect = ({
                         disabled={disabled || isLoading}
                     />
                 )}
-                {selected && !disabled && (
+                {selected && !disabled && !isAllSelected && (
                     <button type="button" onClick={handleClear} className="text-muted-foreground hover:text-foreground">
                         <X className="h-4 w-4" />
                     </button>
