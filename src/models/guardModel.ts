@@ -137,7 +137,7 @@ const guardModelSchema = new Schema<guardModelDoc>(
                     return (
                         arr.every((v) => Number.isInteger(v) && v >= 0 && v <= 6) &&
                         arr.length === new Set(arr).size &&
-                        arr.length <= 5
+                        arr.length <= 7
                     );
                 },
                 message:

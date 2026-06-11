@@ -190,7 +190,7 @@
     "weekoff_year_required": "Jahr ist erforderlich.",
     "weekoff_year_number": "Jahr muss eine Zahl sein.",
     "weekoff_date_invalid": "Ungültiges Datum für freien Tag.",
-    "weekoff_days_max": "Wochenfreitage dürfen 5 Tage nicht überschreiten",
+    "weekoff_days_max": "Wochenfreitage dürfen 4 Tage nicht überschreiten",
     "guardNumber_string": "Die Mitarbeiternummer muss eine Zeichenfolge sein.",
     "guardNumber_min": "Die Mitarbeiternummer ist erforderlich.",
     "guardNumber_max": "Die Mitarbeiternummer darf maximal 30 Zeichen haben.",

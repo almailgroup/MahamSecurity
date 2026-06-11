@@ -206,7 +206,7 @@
     "weekoff_year_required": "سال درکار ہے۔",
     "weekoff_year_number": "سال ایک عدد ہونا چاہیے۔",
     "weekoff_date_invalid": "ہفتے کی چھٹی کی غلط تاریخ۔",
-    "weekoff_days_max": "ہفتہ وار تعطیلات 5 دنوں سے زیادہ نہیں ہو سکتیں",
+    "weekoff_days_max": "ہفتہ وار تعطیلات 4 دنوں سے زیادہ نہیں ہو سکتیں",
     "guardNumber_string": "ملازم نمبر ایک سٹرنگ ہونا چاہیے۔",
     "guardNumber_min": "ملازم نمبر درکار ہے۔",
     "guardNumber_max": "ملازم نمبر 30 حروف سے زیادہ نہیں ہو سکتا۔",

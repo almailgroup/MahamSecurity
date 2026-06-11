@@ -25,14 +25,7 @@ const validateSiteIdForCompany = async (
   siteId: string | null | undefined,
   ctx: z.RefinementCtx
 ) => {
-  if (!siteId || String(siteId).trim() === "") {
-    ctx.addIssue({
-      path: ["siteId"],
-      code: z.ZodIssueCode.custom,
-      message: req.t("validation.site_required"),
-    });
-    return;
-  }
+  if (!siteId) return;
   const companyId = await getCompanyId(req);
   const site = await findActiveUserByCompany(siteId, String(companyId), UserType.SITES);
   if (!site) {
@@ -218,7 +211,7 @@ const yearWiseWeekoffDatesValidator = (req: Request) =>
 const weekOffDaysValidator = (req: Request) =>
   z
     .array(z.number().int().min(0).max(6))
-    .max(5, { message: req.t("validation.weekoff_days_max") })
+    .max(4, { message: req.t("validation.weekoff_days_max") })
     .optional()
     .refine((arr) => !arr || arr.length === new Set(arr).size, {
       message: req.t("validation.weekoff_days_unique"),
@@ -536,7 +529,7 @@ const guardValidator = (req: Request) =>
       .optional()
       .nullable(),
 
-    siteId: objectIdValidator(req, "siteId"),
+    siteId: objectIdValidator(req, "siteId", true).optional().nullable(),
     selfieReminderInterval: z
       .number()
       .min(30, { message: req.t("setting.selfieReminderInterval_min") })
@@ -818,7 +811,7 @@ const guardupdateValidator = (req: Request) =>
         .optional()
         .nullable(),
 
-      siteId: objectIdValidator(req, "siteId"),
+      siteId: objectIdValidator(req, "siteId", true).optional().nullable(),
       selfieReminderInterval: z
         .number()
         .min(30, { message: req.t("setting.selfieReminderInterval_min") })
