@@ -60,9 +60,15 @@ async function prepareErrorResponse(
 ) {
     const localizedMessage = req.t(messageKey);
     if (fieldErrors && Object.keys(fieldErrors).length > 0) {
-        return res.status(statusCode).send({ error: fieldErrors });
+        const normalizedFieldErrors = Object.fromEntries(
+            Object.entries(fieldErrors).map(([field, message]) => [
+                field,
+                typeof message === "string" ? message : String(message),
+            ])
+        ) as Record<string, string>;
+        return res.status(statusCode).json({ error: normalizedFieldErrors });
     }
-    return res.status(statusCode).send({ error: localizedMessage });
+    return res.status(statusCode).json({ error: localizedMessage });
 }
 
 export {

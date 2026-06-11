@@ -14,7 +14,7 @@ export function normalizeWeekOffDays(input: unknown): number[] {
     }
     seen.add(day);
     result.push(day);
-    if (result.length >= 7) {
+    if (result.length >= 5) {
       break;
     }
   }
