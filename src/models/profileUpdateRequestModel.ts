@@ -43,7 +43,7 @@ export interface ProfileUpdateRequestDoc {
     companyActionedAt: Date | null;
     status: number;
     rejectionReason: string | null;
-    autoTransferAt: Date;
+    escalatedAt: Date;
     previousSiteId?: mongoose.Schema.Types.ObjectId | null;
     isSiteTransfer?: number;
     isSiteTransferAt?: Date | null;
@@ -123,7 +123,7 @@ const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
             default: ProfileUpdateStatus.PENDING,
         },
         rejectionReason: { type: String, default: null },
-        autoTransferAt: { type: Date, default: null },
+        escalatedAt: { type: Date, default: null },
         previousSiteId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,

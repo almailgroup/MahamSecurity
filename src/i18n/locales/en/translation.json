@@ -655,7 +655,7 @@
     "profile_update_requested": "Profile update requested successfully.",
     "profile_request_not_found": "Profile update request not found.",
     "profile_request_already_processed": "This profile update request has already been processed.",
-    "profile_request_auto_transferred": "This request has been automatically transferred to the company and cannot be processed by the site.",
+    "profile_request_escalated": "This request has been escalated to the company and cannot be processed by the site.",
     "profile_request_pending_site_approval": "This request is pending Site Supervisor approval.",
     "profile_request_updated": "Profile request action completed successfully."
   },

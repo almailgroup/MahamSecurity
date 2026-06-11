@@ -299,7 +299,7 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
         } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
             const companyId = await getCompanyId(req);
             match.companyId = new Types.ObjectId(String(companyId));
-            match.siteStatus = { $in: [ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.AUTO_TRANSFERRED] };
+            match.siteStatus = { $in: [ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.ESCALATED] };
         } else {
             return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
         }
@@ -308,10 +308,37 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
             match.status = parseInt(req.query.status as string);
         }
         if (req.query.siteStatus) {
-            match.siteStatus = parseInt(req.query.siteStatus as string);
+            const siteStatusVal = parseInt(req.query.siteStatus as string);
+            if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+                if ([ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.ESCALATED].includes(siteStatusVal)) {
+                    match.siteStatus = siteStatusVal;
+                } else {
+                    match.siteStatus = -1; // restrict unauthorized values
+                }
+            } else {
+                match.siteStatus = siteStatusVal;
+            }
         }
         if (req.query.companyStatus) {
             match.companyStatus = parseInt(req.query.companyStatus as string);
+        }
+        if (req.query.siteId) {
+            match.siteId = new Types.ObjectId(req.query.siteId as string);
+        }
+        if (req.query.search) {
+            const searchRegex = new RegExp(String(req.query.search).trim(), "i");
+            const matchingUsers = await User.find({
+                name: searchRegex,
+                isDeleted: 0,
+            }).select("_id").lean();
+            const userIds = matchingUsers.map((u) => u._id);
+            if (userType === UserType.GUARD) {
+                if (!userIds.some((id) => id.toString() === userId.toString())) {
+                    match.guardId = new Types.ObjectId();
+                }
+            } else {
+                match.guardId = { $in: userIds };
+            }
         }
 
         const list = await ProfileUpdateRequest.find(match)
@@ -431,7 +458,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
         }
 
         const now = new Date();
-        const isAutoTransferred = request.siteStatus === ProfileUpdateStatus.AUTO_TRANSFERRED;
+        const isEscalated = request.siteStatus === ProfileUpdateStatus.ESCALATED;
 
         // Site Supervisor action logic
         if (userType === UserType.SITES) {
@@ -439,8 +466,8 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }
 
-            if (isAutoTransferred) {
-                return throwError("guard.profile_request_auto_transferred", StatusCodes.BAD_REQUEST);
+            if (isEscalated) {
+                return throwError("guard.profile_request_escalated", StatusCodes.BAD_REQUEST);
             }
 
             if (request.siteStatus !== ProfileUpdateStatus.PENDING) {
@@ -521,7 +548,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
 
             // Ensure Site phase has been resolved, either by approval or threshold timeout
             const isSiteApproved = request.siteStatus === ProfileUpdateStatus.APPROVED;
-            if (!isSiteApproved && !isAutoTransferred) {
+            if (!isSiteApproved && !isEscalated) {
                 return throwError("guard.profile_request_pending_site_approval", StatusCodes.BAD_REQUEST);
             }
 
@@ -540,8 +567,6 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
 
                 if (Object.keys(userUpdate).length > 0) {
                     await User.updateOne({ _id: request.guardId }, { $set: userUpdate });
-
-
                 }
 
                 const guardUpdate: any = {};
