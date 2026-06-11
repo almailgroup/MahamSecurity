@@ -20,6 +20,7 @@ type GuardSiteSearchSelectProps = {
     isLoading?: boolean;
     disabled?: boolean;
     extraOption?: GuardSiteOption | null;
+    allOptionLabel?: string;
     triggerClassName?: string;
     /** When selected._id equals this value the clear (×) button is hidden */
     clearSentinelId?: string;
@@ -35,6 +36,7 @@ export const GuardSiteSearchSelect = ({
     isLoading = false,
     disabled = false,
     extraOption = null,
+    allOptionLabel,
     triggerClassName = "",
     clearSentinelId,
 }: GuardSiteSearchSelectProps) => {
@@ -54,6 +56,8 @@ export const GuardSiteSearchSelect = ({
     }, [sites, extraOption]);
 
     const selected = allOptions.find((s) => s._id === value);
+    const isAllSelected = !value && Boolean(allOptionLabel);
+    const triggerLabel = isAllSelected ? allOptionLabel : selected?.name;
 
     const filteredOptions = allOptions.filter((site) =>
         site.name.toLowerCase().includes(searchTerm.trim().toLowerCase())
@@ -156,8 +160,8 @@ export const GuardSiteSearchSelect = ({
                     }
                 }}
             >
-                {selected && !isOpen ? (
-                    <span className="flex-1 truncate text-md">{selected.name}</span>
+                {triggerLabel && !isOpen ? (
+                    <span className="flex-1 truncate text-md">{triggerLabel}</span>
                 ) : (
                     <input
                         ref={inputRef}
@@ -167,19 +171,58 @@ export const GuardSiteSearchSelect = ({
                             setSearchTerm(e.target.value);
                             setIsOpen(true);
                         }}
-                        onFocus={() => {
-                            setIsOpen(true);
-                            updatePosition();
-                        }}
-                        placeholder={selected ? selected.name : isLoading ? "..." : searchPlaceholder}
+                        onFocus={() => setIsOpen(true)}
+                        placeholder={
+                            selected
+                                ? selected.name
+                                : isLoading
+                                  ? "..."
+                                  : value
+                                    ? searchPlaceholder
+                                    : placeholder
+                        }
                         className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
                         disabled={disabled || isLoading}
                     />
                 )}
-                <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
+                <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground", isOpen && "rotate-180")} />
             </div>
 
-            {typeof window !== "undefined" && createPortal(dropdown, document.body)}
+            {isOpen && !disabled && !isLoading && (
+                <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-md shadow-lg max-h-60 overflow-auto">
+                    {allOptionLabel || filteredOptions.length > 0 ? (
+                        <div className="p-1">
+                            {allOptionLabel ? (
+                                <button
+                                    type="button"
+                                    className={cn(
+                                        "w-full text-left px-3 py-2 text-sm rounded-sm hover:bg-primary/20",
+                                        !value && "bg-primary/10 font-medium"
+                                    )}
+                                    onClick={() => handleSelect("")}
+                                >
+                                    {allOptionLabel}
+                                </button>
+                            ) : null}
+                            {filteredOptions.map((site) => (
+                                <button
+                                    key={site._id}
+                                    type="button"
+                                    className={cn(
+                                        "w-full text-left px-3 py-2 text-sm rounded-sm hover:bg-primary/20",
+                                        value === site._id && "bg-primary/10 font-medium"
+                                    )}
+                                    onClick={() => handleSelect(site._id)}
+                                >
+                                    {site.name}
+                                </button>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="px-3 py-2 text-sm text-muted-foreground text-center">{noResultsText}</div>
+                    )}
+                </div>
+            )}
         </div>
     );
 };

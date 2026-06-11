@@ -77,8 +77,8 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                     {label}
                 </label>
             </div>
-            <p className="font-medium text-lg leading-relaxed">
-                {value || <span className="text-gray-400 italic">Not specified</span>}
+            <p className="font-medium text-lg leading-relaxed capitalize">
+                {value || <span className="text-gray-400 italic normal-case">Not specified</span>}
             </p>
         </div>
     );
@@ -206,9 +206,9 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                             </div>
 
                                             {/* Identity & documents Section */}
-                                            <div className="bg-white dark:bg-card rounded-2xl shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
-                                                <div className="bg-gradient-to-r from-teal-600/80 to-teal-700/20 px-6 py-4">
-                                                    <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+                                            <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+                                                <div className="bg-muted/30 border-b border-border px-6 py-4">
+                                                    <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
                                                         <FileText className="w-5 h-5" />
                                                         {t("guard_module.identity_details")}
                                                     </h2>

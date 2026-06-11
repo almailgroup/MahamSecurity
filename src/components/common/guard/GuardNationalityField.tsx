@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { memo, useMemo } from "react";
 import { useQuery } from "react-query";
 import { ErrorMessage } from "formik";
 import {
@@ -33,13 +33,13 @@ const fetchCountryNationalities = async (): Promise<CountryNationalityRecord[]> 
     return (response?.data as CountryNationalityRecord[]) ?? [];
 };
 
-export const GuardNationalityField = ({
+export const GuardNationalityField = memo(function GuardNationalityField({
     t,
     required = true,
     value,
     onChange,
     fieldErrorClassName = "",
-}: GuardNationalityFieldProps) => {
+}: GuardNationalityFieldProps)  {
     const { data: countries = [], isLoading, isError } = useQuery(
         ["country-nationalities"],
         fetchCountryNationalities,
@@ -57,26 +57,15 @@ export const GuardNationalityField = ({
                 unique.add(nationality);
             }
         });
+        const trimmed = value?.trim();
+        if (trimmed) {
+            unique.add(trimmed);
+        }
         return Array.from(unique).sort((a, b) => a.localeCompare(b));
-    }, [countries]);
+    }, [countries, value]);
 
-    const selectedValue = useMemo(() => {
-        const trimmed = value?.trim();
-        if (!trimmed) {
-            return "";
-        }
-        return nationalityOptions.includes(trimmed) ? trimmed : "";
-    }, [nationalityOptions, value]);
-
-    useEffect(() => {
-        if (isLoading || nationalityOptions.length === 0) {
-            return;
-        }
-        const trimmed = value?.trim();
-        if (trimmed && !nationalityOptions.includes(trimmed)) {
-            onChange("");
-        }
-    }, [isLoading, nationalityOptions, value, onChange]);
+    const selectedValue = value?.trim() || "";
+    const optionsReady = !isLoading && !isError && nationalityOptions.length > 0;
 
     return (
         <div data-guard-field="nationality" className={cn(fieldErrorClassName)}>
@@ -85,7 +74,8 @@ export const GuardNationalityField = ({
                 {required && <span className="text-red-600">*</span>}
             </label>
             <Select
-                value={selectedValue}
+                key={optionsReady ? `ready-${selectedValue}` : "loading"}
+                value={optionsReady && selectedValue ? selectedValue : undefined}
                 onValueChange={onChange}
                 disabled={isLoading || isError}
             >
@@ -111,4 +101,4 @@ export const GuardNationalityField = ({
             <ErrorMessage name="nationality" component="span" className="pt-1 text-red-500 text-sm" />
         </div>
     );
-};
+});

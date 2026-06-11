@@ -10,11 +10,11 @@ export type SchedulingDateRecord = {
 };
 
 export const getCurrentDateInCompanyTimezone = (attendanceTimezone?: string | null): string => {
-    return formatDateInTimezone(getTimezoneCurrentDate(attendanceTimezone), attendanceTimezone || undefined, "YYYY-MM-DD");
+    return formatDateInTimezone(getTimezoneCurrentDate(attendanceTimezone), attendanceTimezone as any, "YYYY-MM-DD");
 };
 
 export const formatScheduleDateYmd = (date: string | Date, timezone?: string | null): string => {
-    return formatDateInTimezone(date, timezone || undefined, "YYYY-MM-DD");
+    return formatDateInTimezone(date, timezone as any, "YYYY-MM-DD");
 };
 
 export const isValidSchedulingRecord = (schedule: SchedulingDateRecord): boolean => {
