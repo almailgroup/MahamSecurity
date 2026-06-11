@@ -88,7 +88,7 @@ export const GuardAddressLocationFields = memo(function GuardAddressLocationFiel
     getPresentStateName,
     getPresentCityName,
     getFieldErrorClass,
-}: GuardAddressLocationFieldsProps) => {
+}: GuardAddressLocationFieldsProps) {
     const fieldErrorClass = (fieldName: string) => getFieldErrorClass?.(fieldName) ?? "";
 
     const touchField = (field: string) => {
