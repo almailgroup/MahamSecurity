@@ -287,7 +287,7 @@ const SelectItem = React.forwardRef<
       </SelectPrimitive.Item>
    );
 });
-SelectItem.displayName = SelectPrimitive.Item.displayName;
+SelectItem.displayName = "SelectItem";
 
 const SelectSeparator = React.forwardRef<
    React.ElementRef<typeof SelectPrimitive.Separator>,

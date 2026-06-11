@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { useParams, useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import { sitesList } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
 import { complainListApi, deleteComplain, replyComplainStatus } from "@/actions/complainAction";
@@ -561,27 +562,20 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                         {adminData?.userType !== UserType.SITES && complainType !== ComplainType.GUARD && (
                             <>
                                 {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
-                                    <Select
-                                        value={siteId}
-                                        onValueChange={(value: string) => {
+                                    <GuardSiteSearchSelect
+                                        sites={siteData || []}
+                                        value={siteId || "all"}
+                                        onChange={(value: string) => {
                                             setSiteId(value === "all" ? "" : value);
                                             setCurrentPage(1);
                                         }}
-                                    >
-                                        <SelectTrigger className="input-class text-muted w-[160px]">
-                                            <SelectValue placeholder={t("shifting.select_site")} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
-                                                {siteData?.map((site: any) => (
-                                                    <SelectItem key={site._id} value={site._id} className="text-sm">
-                                                        {site.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
+                                        placeholder={t("shifting.select_site")}
+                                        searchPlaceholder={t("guard_module.search_site_here")}
+                                        noResultsText={t("general_module.no_sites_found")}
+                                        extraOption={{ _id: "all", name: t("common.all") }}
+                                        clearSentinelId="all"
+                                        triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
+                                    />
                                 )}
                             </>
                         )}

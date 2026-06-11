@@ -13,6 +13,7 @@ import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import ChangePasswordModal from "./ChangePasswordModal";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
+import { GuardTypeSearchSelect } from "@/components/common/guard/GuardTypeSearchSelect";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
@@ -611,27 +612,20 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
-                        <Select
-                            value={guardTypeFilter || " "}
-                            onValueChange={(value) => {
-                                setGuardTypeFilter(value.trim());
+                        <GuardTypeSearchSelect
+                            guardTypes={guardTypeOptions || []}
+                            value={guardTypeFilter || "all"}
+                            onChange={(value: string) => {
+                                setGuardTypeFilter(value === "all" ? "" : value);
                                 setCurrentPage(1);
                             }}
-                        >
-                            <SelectTrigger className="input-class text-muted min-w-0 flex-1 max-w-[220px] h-10">
-                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    {guardTypeOptions.map((gt) => (
-                                        <SelectItem key={gt._id} value={gt._id}>
-                                            {gt.title}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                            placeholder={t("guard_module.select_guard_type")}
+                            searchPlaceholder={t("guard_module.search_site_here")}
+                            noResultsText={t("general_module.no_data_found")}
+                            extraOption={{ _id: "all", title: t("common.all") }}
+                            clearSentinelId="all"
+                            triggerClassName="input-class text-muted w-[220px] min-w-[220px] h-10 text-sm"
+                        />
                         {showSiteFilter && (
                             <GuardSiteSearchSelect
                                 sites={siteOptions}
@@ -646,11 +640,6 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 isLoading={isSiteOptionsLoading}
                                 triggerClassName="input-class text-muted min-w-0 flex-1 max-w-[220px]"
                             />
-                        )}
-                        {hasActiveFilters && (
-                            <Button type="button" variant="outline" size="sm" className="h-10 shrink-0" onClick={handleClearFilters}>
-                                {t("common.clear")}
-                            </Button>
                         )}
                     </div>
                 }
