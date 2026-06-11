@@ -75,6 +75,7 @@ import {
     handleGuardFieldValueChange,
     handleGuardFormFieldInteraction,
     isGuardNumberDuplicateApiError,
+    scrollToFirstGuardFormError,
 } from "@/components/common/guard/guardFormValidation";
 import { getAttandanceSettingV2 } from "@/actions/profileAction";
 
@@ -589,17 +590,19 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     if (isGuardNumberDuplicateApiError(data)) {
+                        const duplicateMessage = extractGuardNumberDuplicateMessage(
+                            data,
+                            t("guard_module.employee_id_already_exists")
+                        );
                         applyGuardNumberDuplicateFieldError({
                             setFieldError,
                             setFieldTouched,
                             setSubmitAttempted,
                             setErrors,
                             errors,
-                            message: extractGuardNumberDuplicateMessage(
-                                data,
-                                t("guard_module.employee_id_already_exists")
-                            ),
+                            message: duplicateMessage,
                         });
+                        scrollToFirstGuardFormError(formRef.current, { guardNumber: duplicateMessage });
                     } else if (typeof data?.error === "string") {
                         toast.error(t(data.error) || data.error);
                     } else {

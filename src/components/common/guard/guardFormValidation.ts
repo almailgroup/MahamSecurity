@@ -243,25 +243,31 @@ export const scrollToFirstGuardFormError = (
 ) => {
     if (!form || Object.keys(validationErrors).length === 0) return;
 
-    const errorFields = new Set(Object.keys(validationErrors));
-    const candidates = form.querySelectorAll<HTMLElement>("[data-guard-field], [name], [id]");
+    const scrollToFirstError = () => {
+        const errorFields = new Set(Object.keys(validationErrors));
+        const candidates = form.querySelectorAll<HTMLElement>("[data-guard-field], [name], [id]");
 
-    for (const element of Array.from(candidates)) {
-        const key =
-            element.getAttribute("data-guard-field") ||
-            element.getAttribute("name") ||
-            element.getAttribute("id");
-        if (!key || !errorFields.has(key)) continue;
+        for (const element of Array.from(candidates)) {
+            const key =
+                element.getAttribute("data-guard-field") ||
+                element.getAttribute("name") ||
+                element.getAttribute("id");
+            if (!key || !errorFields.has(key)) continue;
 
-        const scrollTarget = element.closest<HTMLElement>("[data-guard-field]") ?? element;
-        scrollTarget.scrollIntoView({ behavior: "smooth", block: "center" });
+            const scrollTarget = element.closest<HTMLElement>("[data-guard-field]") ?? element;
+            scrollTarget.scrollIntoView({ behavior: "smooth", block: "center" });
 
-        const focusable = scrollTarget.querySelector<HTMLElement>(
-            "input:not([type='hidden']), textarea, select, button:not([type='submit'])"
-        );
-        focusable?.focus({ preventScroll: true });
-        return;
-    }
+            const focusable = scrollTarget.querySelector<HTMLElement>(
+                'input:not([type="hidden"]), textarea, select, button:not([type="submit"]), [role="combobox"]'
+            );
+            focusable?.focus({ preventScroll: true });
+            return;
+        }
+    };
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(scrollToFirstError);
+    });
 };
 
 export const createGuardFormSubmitHandler = (options: {
