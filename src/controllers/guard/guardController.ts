@@ -47,6 +47,7 @@ import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper
 import { normalizeWeekOffDays } from "../../utils/helper/weekOffDaysHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
+import { Mongoose } from "mongoose";
 
 const hasValidCivilIdExpiryDate = (value: unknown): boolean => {
   if (value === undefined || value === null || value === "") return false;
@@ -130,7 +131,7 @@ async function createGuard(req: Request, res: Response) {
     if (!trimmedGuardNumber) {
       guardNumber = await generateUniqueNumber();
     } else {
-      if (await guardNumberExistsInCompany(companyIdFromUser, trimmedGuardNumber)) {
+      if (await guardNumberExistsInCompany(companyIdFromUser as any, trimmedGuardNumber)) {
         return await prepareErrorResponse(
           req,
           res,
@@ -220,7 +221,7 @@ async function createGuard(req: Request, res: Response) {
         ? Number(selfieReminderInterval)
         : undefined;
     if (resolvedSelfieReminderInterval === undefined) {
-      resolvedSelfieReminderInterval = await getCompanySelfieReminderInterval(companyIdFromUser);
+      resolvedSelfieReminderInterval = await getCompanySelfieReminderInterval(companyIdFromUser as any);
     }
 
     // Guard creation payload
