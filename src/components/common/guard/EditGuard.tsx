@@ -455,12 +455,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         validateOnMount: false,
         validateOnBlur: submitAttempted,
         validateOnChange: submitAttempted,
-        validate: createGuardFormValidator(updateGuardSchema, t, (values) => {
-            if (showSiteSelect && !String(values.siteId ?? "").trim()) {
-                return { siteId: t("guard_module.site_required") };
-            }
-            return {};
-        }),
+        validate: createGuardFormValidator(updateGuardSchema, t),
         onSubmit: async (values) => {
             try {
                 setBtnLoading(true);
@@ -606,10 +601,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 setSubmitAttempted,
                 handleSubmit,
                 formRef,
-                getExtraSubmitErrors: () =>
-                    profileImageError ? { profileImage: profileImageError } : {},
             }),
-        [validateForm, setErrors, setFieldTouched, handleSubmit, profileImageError]
+        [validateForm, setErrors, setFieldTouched, handleSubmit]
     );
 
     const guardTextFieldHandlers = useMemo(
@@ -784,8 +777,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     } else if (typeof data?.error === "string") {
                         toast.error(t(data.error) || data.error);
                     } else {
-                        handleApiError(data?.error, setFieldError, t);
-                        scrollToFirstGuardFormError(formRef.current, errors);
+                        handleApiError(data?.error, setFieldError);
                     }
                     // Cleanup orphaned profile image if backend validation fails
                     if (newlyUploadedProfileImageRef.current) {
@@ -1098,7 +1090,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                     onBlur={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
                                     className="space-y-4 px-6 py-4"
                                 >
-                                    <div className="flex justify-center mb-6" data-guard-field="profileImage">
+                                    <div className="flex justify-center mb-6">
                                         <div className="w-32 h-32 relative">
                                             <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-gray-200">
                                                 {profileImagePreview ? (
@@ -1149,9 +1141,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
                                     </div>
                                     {profileImageError ? (
-                                        <p className="mt-2 text-red-500 text-sm text-center" role="alert">
-                                            {profileImageError}
-                                        </p>
+                                        <p className="mt-2 text-red-500 text-sm text-center">{profileImageError}</p>
                                     ) : null}
                                     {/* Two fields per row */}
                                     <div className="grid grid-cols-2 gap-4">
@@ -1394,7 +1384,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="w-full space-y-0" data-guard-field="siteId">
                                                     <label htmlFor="siteId" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
                                                         {t("guard_module.select_site")}
-                                                        <span className="text-red-600">*</span>
                                                     </label>
                                                     <Select
                                                         value={values.siteId || ""}

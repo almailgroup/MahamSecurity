@@ -68,7 +68,7 @@ export const GuardSelfieReminderField = ({
                     (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
                 }}
                 className={cn(
-                    "input-class flex h-10 w-full text-md placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+                    "input-class show-spinner flex h-10 w-full text-md placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
                     fieldErrorClassName
                 )}
             />

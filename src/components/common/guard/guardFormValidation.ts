@@ -237,20 +237,37 @@ export const touchAllGuardFormErrorFields = (
     });
 };
 
-export const scrollGuardFormToTop = (form: HTMLFormElement | null) => {
-    if (!form) return;
-
-    requestAnimationFrame(() => {
-        form.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-};
-
 export const scrollToFirstGuardFormError = (
     form: HTMLFormElement | null,
     validationErrors: Record<string, unknown>
 ) => {
     if (!form || Object.keys(validationErrors).length === 0) return;
-    scrollGuardFormToTop(form);
+
+    const scrollToFirstError = () => {
+        const errorFields = new Set(Object.keys(validationErrors));
+        const candidates = form.querySelectorAll<HTMLElement>("[data-guard-field], [name], [id]");
+
+        for (const element of Array.from(candidates)) {
+            const key =
+                element.getAttribute("data-guard-field") ||
+                element.getAttribute("name") ||
+                element.getAttribute("id");
+            if (!key || !errorFields.has(key)) continue;
+
+            const scrollTarget = element.closest<HTMLElement>("[data-guard-field]") ?? element;
+            scrollTarget.scrollIntoView({ behavior: "smooth", block: "center" });
+
+            const focusable = scrollTarget.querySelector<HTMLElement>(
+                'input:not([type="hidden"]), textarea, select, button:not([type="submit"]), [role="combobox"]'
+            );
+            focusable?.focus({ preventScroll: true });
+            return;
+        }
+    };
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(scrollToFirstError);
+    });
 };
 
 export const createGuardFormSubmitHandler = (options: {
@@ -260,14 +277,10 @@ export const createGuardFormSubmitHandler = (options: {
     setSubmitAttempted: (value: boolean) => void;
     handleSubmit: (event?: FormEvent<HTMLFormElement>) => void;
     formRef: RefObject<HTMLFormElement | null>;
-    getExtraSubmitErrors?: () => Record<string, string>;
 }) => {
     return async (event?: FormEvent<HTMLFormElement>) => {
         event?.preventDefault();
-        const validationErrors = {
-            ...(await options.validateForm()),
-            ...(options.getExtraSubmitErrors?.() ?? {}),
-        };
+        const validationErrors = await options.validateForm();
 
         if (Object.keys(validationErrors).length > 0) {
             options.setSubmitAttempted(true);
@@ -279,7 +292,7 @@ export const createGuardFormSubmitHandler = (options: {
             );
             options.setErrors(normalizedErrors);
             touchAllGuardFormErrorFields(validationErrors, options.setFieldTouched);
-            scrollGuardFormToTop(options.formRef.current);
+            scrollToFirstGuardFormError(options.formRef.current, validationErrors);
             return;
         }
 

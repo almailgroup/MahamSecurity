@@ -59,14 +59,12 @@ const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
 
 export const createGuardFormValidator = <T extends Record<string, unknown> = Record<string, unknown>>(
     schema: ZodSchema,
-    t: (key: string) => string,
-    getExtraErrors?: (values: T) => Record<string, string>
+    t: (key: string) => string
 ) => {
     return async (values: T) => {
         const conditionalErrors = {
             ...getGuardConditionalExpiryErrors(values as GuardConditionalExpiryValues, t),
             ...getGuardWeekOffDaysErrors(values as { weekOffDays?: number[] }, t),
-            ...(getExtraErrors?.(values) ?? {}),
         };
 
         try {
