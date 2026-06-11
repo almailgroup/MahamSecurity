@@ -225,20 +225,52 @@ export async function mobileExistsForOtherUser(mobile?: string, userId?: string)
   return !!existingUser;
 }
 
-/** True if another guard profile already uses this guardNumber (excludes the guard user being updated). */
-export async function guardNumberExistsForOtherGuard(
+/** True if another guard in the same company already uses this guardNumber. */
+export async function guardNumberExistsInCompany(
+  companyId: string | Types.ObjectId,
   guardNumber: string | undefined,
-  currentGuardUserId: string
+  excludeGuardUserId?: string
 ): Promise<boolean> {
-  if (!guardNumber?.trim() || !Types.ObjectId.isValid(currentGuardUserId)) return false;
+  if (!guardNumber?.trim() || !companyId) return false;
   const normalized = guardNumber.trim();
+  const userFilter: Record<string, unknown> = {
+    companyId,
+    userType: UserType.GUARD,
+    isDeleted: 0,
+  };
+  if (excludeGuardUserId && Types.ObjectId.isValid(excludeGuardUserId)) {
+    userFilter._id = { $ne: new Types.ObjectId(excludeGuardUserId) };
+  }
+  const companyGuardUsers = await User.find(userFilter).select("_id").lean();
+  const userIds = companyGuardUsers.map((user) => user._id);
+  if (userIds.length === 0) return false;
   const existing = await Guard.findOne({
     guardNumber: normalized,
-    user: { $ne: new Types.ObjectId(currentGuardUserId) },
+    user: { $in: userIds },
   })
     .select("_id")
     .lean();
   return !!existing;
+}
+
+/** True if another guard profile already uses this guardNumber within the same company (excludes the guard user being updated). */
+export async function guardNumberExistsForOtherGuard(
+  guardNumber: string | undefined,
+  currentGuardUserId: string,
+  companyId?: string | Types.ObjectId
+): Promise<boolean> {
+  if (!guardNumber?.trim() || !Types.ObjectId.isValid(currentGuardUserId)) return false;
+  if (!companyId) {
+    const normalized = guardNumber.trim();
+    const existing = await Guard.findOne({
+      guardNumber: normalized,
+      user: { $ne: new Types.ObjectId(currentGuardUserId) },
+    })
+      .select("_id")
+      .lean();
+    return !!existing;
+  }
+  return guardNumberExistsInCompany(companyId, guardNumber, currentGuardUserId);
 }
 
 export async function checkAvailable(data: string, type: number): Promise<{ status: boolean }> {

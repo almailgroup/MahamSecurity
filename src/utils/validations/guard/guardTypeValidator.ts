@@ -13,6 +13,7 @@ import {
   getCompanyId,
   getUserContactInfo,
   guardNumberExistsForOtherGuard,
+  guardNumberExistsInCompany,
   mobileExistsForOtherUser,
   someCheckTitleExists,
 } from "../../helper/userHelper";
@@ -267,6 +268,36 @@ const guardValidator = (req: Request) =>
         }
       }),
 
+    guardNumber: z.preprocess(
+      (val) => {
+        if (val === undefined || val === null || String(val).trim() === "") {
+          return undefined;
+        }
+        return String(val).trim();
+      },
+      z
+        .string({
+          invalid_type_error: req.t("validation.guardNumber_string"),
+        })
+        .min(1, req.t("validation.guardNumber_min"))
+        .max(30, req.t("validation.guardNumber_max"))
+        .regex(/^[A-Za-z0-9-]+$/, req.t("validation.guardNumber_format"))
+        .superRefine(async (guardNumber, ctx: any) => {
+          const companyIdFromUser = await getCompanyId(req);
+          const duplicateNumber = await guardNumberExistsInCompany(
+            companyIdFromUser,
+            guardNumber
+          );
+          if (duplicateNumber) {
+            ctx.addIssue({
+              path: ["guardNumber"],
+              message: req.t("guard.Guard_number_already_exists"),
+            });
+          }
+        })
+        .optional()
+    ),
+
     password: z
       .string({
         required_error: req.t("validation.password_required"),
@@ -410,8 +441,8 @@ const guardValidator = (req: Request) =>
     profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required").optional().nullable(),
 
     countryId: objectIdValidator(req, "countryId"),
-    stateId: objectIdValidator(req, "stateId"),
-    cityId: objectIdValidator(req, "cityId"),
+    stateId: objectIdValidator(req, "stateId", true),
+    cityId: objectIdValidator(req, "cityId", true),
 
     // New fields
     nationality: z
@@ -692,8 +723,8 @@ const guardupdateValidator = (req: Request) =>
       //   .optional(),
 
       countryId: objectIdValidator(req, "countryId"),
-      stateId: objectIdValidator(req, "stateId"),
-      cityId: objectIdValidator(req, "cityId"),
+      stateId: objectIdValidator(req, "stateId", true),
+      cityId: objectIdValidator(req, "cityId", true),
 
       // New fields for update
       nationality: z
@@ -844,9 +875,11 @@ const guardupdateValidator = (req: Request) =>
       }
 
       if (data.guardNumber?.trim() && data.guardId) {
+        const companyIdFromUser = await getCompanyId(req);
         const duplicateNumber = await guardNumberExistsForOtherGuard(
           data.guardNumber,
-          data.guardId
+          data.guardId,
+          companyIdFromUser
         );
         if (duplicateNumber) {
           ctx.addIssue({
