@@ -9,7 +9,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { X } from "lucide-react";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { cn } from "@/lib/utils";
 
@@ -56,7 +55,7 @@ const GuardAvailabilityFilters = ({
                     onValueChange={(value) => onDaysFilterChange(value.trim())}
                 >
                     <SelectTrigger
-                        className={cn("input-class text-muted w-full", daysFilter && "pe-8")}
+                        className="input-class text-muted w-full"
                     >
                         <SelectValue placeholder={t("dashboard.filter_days_placeholder")} />
                     </SelectTrigger>
@@ -92,7 +91,6 @@ const GuardAvailabilityFilters = ({
                             onDaysFilterChange("");
                         }}
                     >
-                        <X className="h-4 w-4" />
                         <span className="sr-only">Clear filter</span>
                     </button>
                 )}

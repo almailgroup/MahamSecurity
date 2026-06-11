@@ -513,20 +513,20 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex w-full flex-nowrap items-center gap-2 overflow-visible">
-                        <div className="min-w-0 flex-[1_1_auto]">
-                            <div className="relative flex items-center w-[200px] min-w-[200px] max-w-full">
+                    <div className="flex flex-col gap-2">
+                        {/* Row 1: Search */}
+                        {/* Row 1: Search */}
+                        <div className="flex items-center px-2">
+                            <div className="relative">
                                 <Input
                                     placeholder={t("general_module.search")}
                                     onKeyDown={(ev) => {
-                                        if (ev.key === "Enter") {
-                                            submitSearch();
-                                        }
+                                        if (ev.key === "Enter") submitSearch();
                                     }}
                                     onChange={(e) => setSearchInputValue(e.target.value)}
                                     type="text"
                                     value={searchInputValue}
-                                    className="pe-10 w-full"
+                                    className="pe-10 w-[260px]"
                                 />
                                 <div className="absolute end-0 top-0 h-full flex items-center">
                                     {searchInputValue && (
@@ -554,20 +554,17 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                 </div>
                             </div>
                         </div>
-                        <div className="min-w-0 flex-[1_1_auto]">
-                            <div className="w-[260px] min-w-[260px] max-w-full">
-                                <DatePickerRange
-                                    className="!w-full"
-                                    noMaxDate={true}
-                                    startDate={startDate}
-                                    endDate={endDate}
-                                    setStartDate={setStartDate}
-                                    setEndDate={setEndDate}
-                                    timezone={companyTimezone}
-                                />
-                            </div>
-                        </div>
-                        <div className="min-w-0 flex-[1_1_auto]">
+                        {/* Row 2: Filters */}
+                        <div className="flex flex-nowrap items-center gap-2">
+                            <DatePickerRange
+                                className="w-[230px]"
+                                noMaxDate={true}
+                                startDate={startDate}
+                                endDate={endDate}
+                                setStartDate={setStartDate}
+                                setEndDate={setEndDate}
+                                timezone={companyTimezone}
+                            />
                             <Select
                                 value={filterOption}
                                 onValueChange={(value) => {
@@ -575,7 +572,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                     setCurrentPage(1);
                                 }}
                             >
-                                <SelectTrigger className="input-class text-muted w-[150px] min-w-[150px]">
+                                <SelectTrigger className="input-class text-muted w-[160px]">
                                     <SelectValue placeholder={t("common.select_status")} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -586,12 +583,10 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
-                        </div>
 
-                        {adminData?.userType !== UserType.SITES && (
-                            <>
-                                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
-                                    <div className="min-w-0 flex-[1_1_auto]">
+                            {adminData?.userType !== UserType.SITES && (
+                                <>
+                                    {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
                                         <Select
                                             value={siteId}
                                             onValueChange={(value: string) => {
@@ -599,12 +594,12 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                                 setCurrentPage(1);
                                             }}
                                         >
-                                            <SelectTrigger className="input-class text-muted w-[150px] min-w-[150px]">
+                                            <SelectTrigger className="input-class text-muted w-[160px]">
                                                 <SelectValue placeholder={t("shifting.select_site")} />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
-                                                    <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
+                                                    <SelectItem value="all">{t("common.all")}</SelectItem>
                                                     {siteData?.map((site: any) => (
                                                         <SelectItem key={site._id} value={site._id} className="text-sm">
                                                             {site.name}
@@ -613,11 +608,9 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
-                                    </div>
-                                )}
+                                    )}
 
-                                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
-                                    <div className="min-w-0 flex-[1_1_auto]">
+                                    {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
                                         <Select
                                             value={guardId}
                                             onValueChange={(value: string) => {
@@ -625,12 +618,12 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                                 setCurrentPage(1);
                                             }}
                                         >
-                                            <SelectTrigger className="input-class text-muted w-[150px] min-w-[150px]">
+                                            <SelectTrigger className="input-class text-muted w-[160px]">
                                                 <SelectValue placeholder={t("scheduling.select_guard")} />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
-                                                    <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
+                                                    <SelectItem value="all">{t("common.all")}</SelectItem>
                                                     {guardData?.map((guard: any) => (
                                                         <SelectItem key={guard._id} value={guard._id} className="text-sm">
                                                             {guard.name}
@@ -639,21 +632,21 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
-                                    </div>
-                                )}
-                            </>
-                        )}
-                        {adminData?.userType !== UserType.SITES &&
-                            ([UserType.COMPANY].includes(adminData.userType) ||
-                                (adminData.userType === UserType.SUPERVISOR && permissions.includes("scheduling_add"))) && (
-                                <div className="ms-auto shrink-0">
-                                    <Button type="button" onClick={() => setOpenModal(true)}>
-                                        <Plus className="mr-2 h-4 w-4" />
-                                        {t("scheduling.add_scheduling")}
-                                    </Button>
-                                </div>
+                                    )}
+                                </>
                             )}
+                        </div>
                     </div>
+                }
+                headerActions={
+                    adminData?.userType !== UserType.SITES &&
+                        ([UserType.COMPANY].includes(adminData.userType) ||
+                            (adminData.userType === UserType.SUPERVISOR && permissions.includes("scheduling_add"))) ? (
+                        <Button type="button" onClick={() => setOpenModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("scheduling.add_scheduling")}
+                        </Button>
+                    ) : null
                 }
             />
 

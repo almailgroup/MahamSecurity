@@ -122,11 +122,6 @@ export const GuardSiteSearchSelect = ({
                         disabled={disabled || isLoading}
                     />
                 )}
-                {selected && !disabled && !isAllSelected && (
-                    <button type="button" onClick={handleClear} className="text-muted-foreground hover:text-foreground">
-                        <X className="h-4 w-4" />
-                    </button>
-                )}
                 <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground", isOpen && "rotate-180")} />
             </div>
 
