@@ -46,19 +46,20 @@ import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffR
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import {
-    GUARD_FULL_WIDTH_ROW_CLASS,
     GUARD_PAIRED_FIELD_LABEL_CLASS,
     GUARD_PAIRED_ROW_CLASS,
 } from "@/components/common/guard/guardFormFieldLayout";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import { GuardTypeSearchSelect } from "@/components/common/guard/GuardTypeSearchSelect";
+import { validateGuardProfileImageFile } from "@/components/common/guard/guardProfileImageValidation";
 import {
     buildGuardExtendedApiFields,
     buildGuardPresentAddressPayload,
     omitPresentAddressFormFields,
     parseGuardDate,
     presentAddressLine,
+    GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS,
     resolveAttendanceSettingRecord,
     resolveDefaultSelfieReminderInterval,
 } from "@/lib/guardFormPayload";
@@ -158,10 +159,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             }
             return resolveAttendanceSettingRecord(response?.data);
         },
-        {
-            refetchOnWindowFocus: false,
-            staleTime: 60_000,
-        }
+        GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS
     );
 
     const defaultSelfieReminderInterval = useMemo(
@@ -188,6 +186,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
     const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
+    const [profileImageError, setProfileImageError] = useState("");
     const [isProfileImageRemoved, setIsProfileImageRemoved] = useState<boolean>(false);
 
     // Defer S3 deletions until successful save
@@ -197,16 +196,21 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (file) {
-            const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-            if (!allowedTypes.includes(file.type)) {
-                toast.error("Invalid file type. Only images are allowed.");
-                return;
-            }
-            setProfileImageFile(file);
-            setProfileImagePreview(URL.createObjectURL(file));
-            setIsProfileImageRemoved(false);
+        if (!file) {
+            return;
         }
+        const validationError = validateGuardProfileImageFile(file, t);
+        if (validationError) {
+            setProfileImageError(validationError);
+            setProfileImageFile(null);
+            setProfileImagePreview(null);
+            e.target.value = "";
+            return;
+        }
+        setProfileImageError("");
+        setProfileImageFile(file);
+        setProfileImagePreview(URL.createObjectURL(file));
+        setIsProfileImageRemoved(false);
     };
 
     // country list
@@ -451,7 +455,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         validateOnMount: false,
         validateOnBlur: submitAttempted,
         validateOnChange: submitAttempted,
-        validate: createGuardFormValidator(updateGuardSchema, t, { checkPassport: true }),
+        validate: createGuardFormValidator(updateGuardSchema, t),
         onSubmit: async (values) => {
             try {
                 setBtnLoading(true);
@@ -1123,6 +1127,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         onClick={() => {
                                                             setProfileImageFile(null);
                                                             setProfileImagePreview(null);
+                                                            setProfileImageError("");
                                                             setIsProfileImageRemoved(true);
                                                             const fileInput = document.getElementById('profile-upload') as HTMLInputElement;
                                                             if (fileInput) fileInput.value = '';
@@ -1135,6 +1140,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                         </div>
                                     </div>
+                                    {profileImageError ? (
+                                        <p className="mt-2 text-red-500 text-sm text-center">{profileImageError}</p>
+                                    ) : null}
                                     {/* Two fields per row */}
                                     <div className="grid grid-cols-2 gap-4">
                                         {/* Name */}
@@ -1171,36 +1179,74 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
-                                        <div className="col-span-2" data-guard-field="guardNumber">
-                                            <label htmlFor="guardNumber" className="block text-sm font-medium mb-1.5">
-                                                {t("guard_module.guard_number")}
-                                                <span className="text-red-600">*</span>
-                                            </label>
-                                            <Input
-                                                id="guardNumber"
-                                                type="text"
-                                                placeholder={t("guard_module.guard_number_placeholder")}
-                                                maxLength={50}
-                                                {...getGuardTextFieldProps("guardNumber")}
-                                                onChange={(e) => {
-                                                    clearGuardFieldError(setFieldError, "guardNumber");
-                                                    setErrors?.({ ...(errors as Record<string, string>), guardNumber: "" });
-
-                                                    handleGuardFieldValueChange({
-                                                        field: "guardNumber",
-                                                        value: e.target.value,
-                                                        setFieldValue,
-                                                        setFieldError,
-                                                        setErrors,
-                                                        errors,
-                                                    });
-                                                }}
-                                            />
-                                            <ErrorMessage
-                                                name="guardNumber"
-                                                component="span"
-                                                className="pt-1 text-red-500 text-md"
-                                            />
+                                        <div className={GUARD_PAIRED_ROW_CLASS}>
+                                            <div data-guard-field="guardNumber">
+                                                <label htmlFor="guardNumber" className="block text-sm font-medium mb-1.5">
+                                                    {t("guard_module.guard_number")}
+                                                    <span className="text-red-600">*</span>
+                                                </label>
+                                                <Input
+                                                    id="guardNumber"
+                                                    type="text"
+                                                    placeholder={t("guard_module.guard_number_placeholder")}
+                                                    maxLength={50}
+                                                    {...getGuardTextFieldProps("guardNumber")}
+                                                    onChange={(e) => {
+                                                        clearGuardFieldError(setFieldError, "guardNumber");
+                                                        setErrors?.({ ...(errors as Record<string, string>), guardNumber: "" });
+                                                        handleGuardFieldValueChange({
+                                                            field: "guardNumber",
+                                                            value: e.target.value,
+                                                            setFieldValue,
+                                                            setFieldError,
+                                                            setErrors,
+                                                            errors,
+                                                        });
+                                                    }}
+                                                />
+                                                <ErrorMessage
+                                                    name="guardNumber"
+                                                    component="span"
+                                                    className="pt-1 text-red-500 text-md"
+                                                />
+                                            </div>
+                                            <div data-guard-field="guardType">
+                                                <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
+                                                    {t("guard_module.select_guard_type")}
+                                                    <span className="text-red-600">*</span>
+                                                </label>
+                                                <GuardTypeSearchSelect
+                                                    guardTypes={
+                                                        guardTypeData?.data
+                                                            ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1)
+                                                            : []
+                                                    }
+                                                    value={values.guardType}
+                                                    onChange={(value) => {
+                                                        setFieldValue("guardType", value);
+                                                        markGuardFieldTouched(setFieldTouched, "guardType");
+                                                    }}
+                                                    placeholder={t("guard_module.select_guard_type")}
+                                                    searchPlaceholder={t("guard_module.search_site_here")}
+                                                    noResultsText={t("general_module.no_data_found")}
+                                                    isLoading={isGuardTypeLoading}
+                                                    triggerClassName="input-class text-muted h-10 text-sm"
+                                                    extraOption={
+                                                        guardData?.guardType &&
+                                                        !(
+                                                            guardTypeData?.data
+                                                                ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1)
+                                                                : []
+                                                        ).find((g: any) => g._id === guardData.guardType._id)
+                                                            ? {
+                                                                  _id: guardData.guardType._id,
+                                                                  title: guardData.guardType.title,
+                                                              }
+                                                            : null
+                                                    }
+                                                />
+                                                <ErrorMessage name="guardType" component="span" className="text-red-600 text-sm" />
+                                            </div>
                                         </div>
 
                                         {/* Mobile */}
@@ -1218,6 +1264,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 }}
                                             />
                                             <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
+                                        </div>
+
+                                        <div aria-hidden="true" className="pointer-events-none invisible">
+                                            <label className="block text-sm font-medium mb-1.5">
+                                                {t("guard_module.password")}
+                                            </label>
+                                            <div className="h-10" />
                                         </div>
 
                                         <div data-guard-field="gender">
@@ -1291,55 +1344,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
-                                        <div className={GUARD_PAIRED_ROW_CLASS}>
-                                            <div data-guard-field="weight">
-                                                <label htmlFor="weight" className="block text-sm mb-1.5">
-                                                    {t("guard_module.weight")}
-                                                    <span className="text-red-600">*</span>
-                                                </label>
-                                                <Input
-                                                    id="weight"
-                                                    type="number"
-                                                    placeholder={t("guard_module.enter_weight")}
-                                                    {...getGuardTextFieldProps("weight")}
-                                                    onChange={(e) => setFieldValue("weight", e.target.value)}
-                                                />
-                                                <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
-                                            </div>
-
-                                            <GuardSelfieReminderField
-                                                t={t}
-                                                value={values.selfieReminderInterval ?? ""}
-                                                defaultInterval={defaultSelfieReminderInterval}
-                                                setFieldValue={setFieldValue}
-                                                setFieldTouched={setFieldTouched}
-                                                getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
-                                            />
-                                        </div>
-
-                                        <div className={GUARD_FULL_WIDTH_ROW_CLASS} data-guard-field="guardType">
-                                            <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
-                                                {t("guard_module.select_guard_type")}
+                                        <div data-guard-field="weight">
+                                            <label htmlFor="weight" className="block text-sm mb-1.5">
+                                                {t("guard_module.weight")}
                                                 <span className="text-red-600">*</span>
                                             </label>
-                                            <GuardTypeSearchSelect
-                                                guardTypes={guardTypeData?.data ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1) : []}
-                                                value={values.guardType}
-                                                onChange={(value) => {
-                                                    setFieldValue("guardType", value);
-                                                    markGuardFieldTouched(setFieldTouched, "guardType");
-                                                }}
-                                                placeholder={t("guard_module.select_guard_type")}
-                                                searchPlaceholder={t("guard_module.search_site_here")}
-                                                noResultsText={t("general_module.no_data_found")}
-                                                isLoading={isGuardTypeLoading}
-                                                triggerClassName="input-class text-muted h-10 text-sm"
-                                                extraOption={
-                                                    guardData?.guardType && !(guardTypeData?.data ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1) : []).find((g: any) => g._id === guardData.guardType._id)
-                                                        ? { _id: guardData.guardType._id, title: guardData.guardType.title }
-                                                        : null
-                                                }
+                                            <Input
+                                                id="weight"
+                                                type="number"
+                                                placeholder={t("guard_module.enter_weight")}
+                                                {...getGuardTextFieldProps("weight")}
+                                                onChange={(e) => setFieldValue("weight", e.target.value)}
                                             />
+                                            <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
                                         <GuardJoinWeekoffRow
@@ -1425,20 +1442,30 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             )}
                                         </div>
 
-                                        <GuardNationalityField
-                                            t={t}
-                                            value={values.nationality || ""}
-                                            onChange={(value) => {
-                                                handleGuardFieldValueChange({
-                                                    field: "nationality",
-                                                    value,
-                                                    setFieldValue,
-                                                    setFieldError,
-                                                    setErrors,
-                                                    errors,
-                                                });
-                                            }}
-                                        />
+                                        <div className={GUARD_PAIRED_ROW_CLASS}>
+                                            <GuardNationalityField
+                                                t={t}
+                                                value={values.nationality || ""}
+                                                onChange={(value) => {
+                                                    handleGuardFieldValueChange({
+                                                        field: "nationality",
+                                                        value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                    });
+                                                }}
+                                            />
+                                            <GuardSelfieReminderField
+                                                t={t}
+                                                value={values.selfieReminderInterval ?? ""}
+                                                defaultInterval={defaultSelfieReminderInterval}
+                                                setFieldValue={setFieldValue}
+                                                setFieldTouched={setFieldTouched}
+                                                getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
+                                            />
+                                        </div>
 
                                         <GuardExtendedFormFields
                                             t={t}

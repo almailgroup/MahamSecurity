@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorMessage } from "formik";
 // import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
 import { WeekOffDaysField } from "@/components/common/guard/WeekOffDaysField";
 import {
@@ -26,6 +27,7 @@ export const GuardJoinWeekoffRow = ({
         <label className={GUARD_PAIRED_FIELD_LABEL_CLASS}>{t("guard_module.weekoff_dates")}</label>
         <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>{t("guard_module.weekoff_days_hint")}</p>
         <WeekOffDaysField value={weekOffDays} onChange={onWeekOffDaysChange} t={t} />
+        <ErrorMessage name="weekOffDays" component="span" className="pt-1 text-red-500 text-sm" />
         {/*
         <WeekoffDatesField
             value={weekoffDateKeys}

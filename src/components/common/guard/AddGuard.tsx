@@ -40,12 +40,14 @@ import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
 import { GuardTypeSearchSelect } from "@/components/common/guard/GuardTypeSearchSelect";
+import { validateGuardProfileImageFile } from "@/components/common/guard/guardProfileImageValidation";
 import {
     buildGuardExtendedApiFields,
     buildGuardPresentAddressPayload,
     emptyGuardExtendedFormValues,
     omitPresentAddressFormFields,
     parseGuardDate,
+    GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS,
     resolveAttendanceSettingRecord,
     resolveDefaultSelfieReminderInterval,
 } from "@/lib/guardFormPayload";
@@ -62,24 +64,23 @@ import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { sitesList } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
 import { getAttandanceSettingV2 } from "@/actions/profileAction";
-    import {
-        GUARD_PAIRED_FIELD_LABEL_CLASS,
-        GUARD_PAIRED_ROW_CLASS,
-    } from "@/components/common/guard/guardFormFieldLayout";
-
-    import {
-        blockSpaceKeyDown,
-        createGuardFieldBlurHandler,
-        applyGuardNumberDuplicateFieldError,
-        clearGuardFieldError,
-        createGuardFormSubmitHandler,
-        createGuardTextFieldProps,
-        extractGuardNumberDuplicateMessage,
-        handleGuardFieldValueChange,
-        handleGuardFormFieldInteraction,
-        isGuardNumberDuplicateApiError,
-        scrollToFirstGuardFormError,
-    } from "@/components/common/guard/guardFormValidation";
+import {
+    GUARD_PAIRED_FIELD_LABEL_CLASS,
+    GUARD_PAIRED_ROW_CLASS,
+} from "@/components/common/guard/guardFormFieldLayout";
+import {
+    blockSpaceKeyDown,
+    createGuardFieldBlurHandler,
+    applyGuardNumberDuplicateFieldError,
+    clearGuardFieldError,
+    createGuardFormSubmitHandler,
+    createGuardTextFieldProps,
+    extractGuardNumberDuplicateMessage,
+    handleGuardFieldValueChange,
+    handleGuardFormFieldInteraction,
+    isGuardNumberDuplicateApiError,
+    scrollToFirstGuardFormError,
+} from "@/components/common/guard/guardFormValidation";
 
     export interface FileDetail {
         name: string;
@@ -149,10 +150,7 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
                 }
                 return resolveAttendanceSettingRecord(response?.data);
             },
-            {
-                refetchOnWindowFocus: false,
-                staleTime: 60_000,
-            }
+            GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS
         );
 
         const defaultSelfieReminderInterval = useMemo(
@@ -252,6 +250,7 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
 
         const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
         const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
+        const [profileImageError, setProfileImageError] = useState("");
         const [submitAttempted, setSubmitAttempted] = useState(false);
 
         const formik = useFormik<
@@ -320,7 +319,7 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
             validateOnMount: false,
             validateOnBlur: false,
             validateOnChange: submitAttempted,
-            validate: createGuardFormValidator(addGuardSchema, t, { checkPassport: true }),
+            validate: createGuardFormValidator(addGuardSchema, t),
             onSubmit: async (values) => {
                 try {
                     setBtnLoading(true);
@@ -416,9 +415,8 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
             errors,
         } = formik;
 
-        const hasAppliedSettingDefault = useRef(false);
         useEffect(() => {
-            if (hasAppliedSettingDefault.current || attendanceSetting?.selfieReminderInterval == null) {
+            if (attendanceSetting?.selfieReminderInterval == null) {
                 return;
             }
             const parsed = Number(attendanceSetting.selfieReminderInterval);
@@ -426,7 +424,6 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
                 return;
             }
             setFieldValue("selfieReminderInterval", parsed);
-            hasAppliedSettingDefault.current = true;
         }, [attendanceSetting?.selfieReminderInterval, setFieldValue]);
 
         const formRef = useRef<HTMLFormElement>(null);
@@ -733,15 +730,20 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
 
         const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
             const file = e.target.files?.[0];
-            if (file) {
-                const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-                if (!allowedTypes.includes(file.type)) {
-                    toast.error(t("Invalid file type. Only images are allowed."));
-                    return;
-                }
-                setProfileImageFile(file);
-                setProfileImagePreview(URL.createObjectURL(file));
+            if (!file) {
+                return;
             }
+            const validationError = validateGuardProfileImageFile(file, t);
+            if (validationError) {
+                setProfileImageError(validationError);
+                setProfileImageFile(null);
+                setProfileImagePreview(null);
+                e.target.value = "";
+                return;
+            }
+            setProfileImageError("");
+            setProfileImageFile(file);
+            setProfileImagePreview(URL.createObjectURL(file));
         };
 
         const handleFindLocation = () => {
@@ -871,6 +873,7 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
                                                     onClick={() => {
                                                         setProfileImageFile(null);
                                                         setProfileImagePreview(null);
+                                                        setProfileImageError("");
                                                         const fileInput = document.getElementById('profile-upload') as HTMLInputElement;
                                                         if (fileInput) fileInput.value = '';
                                                     }}
@@ -882,6 +885,9 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
                                         </div>
                                     </div>
                                 </div>
+                                {profileImageError ? (
+                                    <p className="mt-2 text-red-500 text-sm text-center">{profileImageError}</p>
+                                ) : null}
                                 {/* Two fields per row */}
                                 <div className="grid grid-cols-2 gap-4">
                                     {/* Name */}
@@ -919,35 +925,88 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
                                         <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-sm" />
                                     </div>
 
-                                    <div className="col-span-2" data-guard-field="guardNumber">
-                                        <label htmlFor="guardNumber" className="block text-md mb-1.5">
-                                            {t("guard_module.guard_number")}
-                                        </label>
-                                        <Input
-                                            id="guardNumber"
-                                            type="text"
-                                            placeholder={t("guard_module.guard_number_placeholder")}
-                                            maxLength={50}
-                                            {...getGuardTextFieldProps("guardNumber")}
-                                            onChange={(e) => {
-                                                clearGuardFieldError(setFieldError, "guardNumber");
-                                                setErrors?.({ ...(errors as Record<string, string>), guardNumber: "" });
-
-                                                handleGuardFieldValueChange({
-                                                    field: "guardNumber",
-                                                    value: e.target.value,
-                                                    setFieldValue,
-                                                    setFieldError,
-                                                    setErrors,
-                                                    errors,
-                                                });
-                                            }}
-                                        />
-                                        <ErrorMessage
-                                            name="guardNumber"
-                                            component="span"
-                                            className="pt-1 text-red-500 text-sm"
-                                        />
+                                    <div className={GUARD_PAIRED_ROW_CLASS}>
+                                        <div data-guard-field="guardNumber">
+                                            <label htmlFor="guardNumber" className="block text-md mb-1.5">
+                                                {t("guard_module.guard_number")}
+                                            </label>
+                                            <Input
+                                                id="guardNumber"
+                                                type="text"
+                                                placeholder={t("guard_module.guard_number_placeholder")}
+                                                maxLength={50}
+                                                {...getGuardTextFieldProps("guardNumber")}
+                                                onChange={(e) => {
+                                                    clearGuardFieldError(setFieldError, "guardNumber");
+                                                    setErrors?.({ ...(errors as Record<string, string>), guardNumber: "" });
+                                                    handleGuardFieldValueChange({
+                                                        field: "guardNumber",
+                                                        value: e.target.value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                    });
+                                                }}
+                                            />
+                                            <ErrorMessage
+                                                name="guardNumber"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-sm"
+                                            />
+                                        </div>
+                                        <div data-guard-field="guardType">
+                                            <label htmlFor="package" className="block text-md mb-1.5">
+                                                {t("guard_module.select_guard_type")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <Select
+                                                value={values.guardType}
+                                                onValueChange={(value) => {
+                                                    handleGuardFieldValueChange({
+                                                        field: "guardType",
+                                                        value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                    });
+                                                }}
+                                            >
+                                                <SelectTrigger className="input-class text-muted">
+                                                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
+                                                        {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                                        {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
+                                                            (() => {
+                                                                const activeGuardTypes = guardTypeData.data.filter(
+                                                                    (pkg: any) => pkg.isActive == 1
+                                                                );
+                                                                return activeGuardTypes.length > 0 ? (
+                                                                    activeGuardTypes.map((pkg: any) => (
+                                                                        <SelectItem key={pkg._id} value={pkg._id}>
+                                                                            {pkg.title}
+                                                                        </SelectItem>
+                                                                    ))
+                                                                ) : (
+                                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                        {t("general_module.no_data_found")}
+                                                                    </div>
+                                                                );
+                                                            })()
+                                                        ) : (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("general_module.no_guards_found")}
+                                                            </div>
+                                                        )}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                            <ErrorMessage name="guardType" component="span" className="text-red-600 text-sm" />
+                                        </div>
                                     </div>
 
                                     {/* Mobile */}
@@ -1103,86 +1162,6 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
                                         <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-sm" />
                                     </div> */}
 
-                                    <div data-guard-field="guardType">
-                                        <label htmlFor="package" className="block text-md mb-1.5">
-                                            {t("guard_module.select_guard_type")}
-                                            <span className="text-red-600">*</span>
-                                        </label>
-                                        <Select
-                                            value={values.guardType}
-                                            onValueChange={(value) => {
-                                                handleGuardFieldValueChange({
-                                                    field: "guardType",
-                                                    value,
-                                                    setFieldValue,
-                                                    setFieldError,
-                                                    setErrors,
-                                                    errors,
-                                                });
-                                            }}
-                                        >
-                                            <SelectTrigger className="input-class text-muted">
-                                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {/* <SelectGroup>
-                                                    <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
-                                                    {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                    {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
-                                                        guardTypeData?.data
-                                                            .filter((pkg: any) => pkg.isActive == 1) // ✅ Only active guard types
-                                                            .map((pkg: any) => (
-                                                                <SelectItem key={pkg._id} value={pkg._id}>
-                                                                    {pkg.title}
-                                                                </SelectItem>
-                                                            ))
-                                                    ) : (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("general_module.no_guards_found")}
-                                                        </div>
-                                                    )}
-                                                </SelectGroup> */}
-                                                <SelectGroup>
-                                                    <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
-                                                    {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                    {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
-                                                        (() => {
-                                                            const activeGuardTypes = guardTypeData.data.filter(
-                                                                (pkg: any) => pkg.isActive == 1
-                                                            );
-                                                            return activeGuardTypes.length > 0 ? (
-                                                                activeGuardTypes.map((pkg: any) => (
-                                                                    <SelectItem key={pkg._id} value={pkg._id}>
-                                                                        {pkg.title}
-                                                                    </SelectItem>
-                                                                ))
-                                                            ) : (
-                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                    {t("general_module.no_data_found")}
-                                                                </div>
-                                                            );
-                                                        })()
-                                                    ) : (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("general_module.no_guards_found")}
-                                                        </div>
-                                                    )}
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-
-                                        <ErrorMessage name="guardType" component="span" className="text-red-600 text-sm" />
-                                    </div>
-
-                                    <GuardSelfieReminderField
-                                        t={t}
-                                        value={values.selfieReminderInterval ?? ""}
-                                        defaultInterval={defaultSelfieReminderInterval}
-                                        setFieldValue={setFieldValue}
-                                        setFieldTouched={setFieldTouched}
-                                        getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
-                                    />
-
                                     <GuardJoinWeekoffRow
                                         t={t}
                                         weekOffDays={values.weekOffDays}
@@ -1246,11 +1225,21 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
                                         )}
                                     </div>
 
-                                    <GuardNationalityField
-                                        t={t}
-                                        value={values.nationality}
-                                        onChange={handleNationalityChange}
-                                    />
+                                    <div className={GUARD_PAIRED_ROW_CLASS}>
+                                        <GuardNationalityField
+                                            t={t}
+                                            value={values.nationality}
+                                            onChange={handleNationalityChange}
+                                        />
+                                        <GuardSelfieReminderField
+                                            t={t}
+                                            value={values.selfieReminderInterval ?? ""}
+                                            defaultInterval={defaultSelfieReminderInterval}
+                                            setFieldValue={setFieldValue}
+                                            setFieldTouched={setFieldTouched}
+                                            getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
+                                        />
+                                    </div>
 
                                     <GuardExtendedFormFields
                                         t={t}

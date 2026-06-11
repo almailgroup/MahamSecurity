@@ -2,6 +2,8 @@ export const WEEK_OFF_DAY_VALUES = [0, 1, 2, 3, 4, 5, 6] as const;
 
 export type WeekOffDay = (typeof WEEK_OFF_DAY_VALUES)[number];
 
+export const MAX_WEEK_OFF_DAYS = 4;
+
 export const WEEK_OFF_DAYS: ReadonlyArray<{ value: WeekOffDay; labelKey: string }> = [
     { value: 0, labelKey: "guard_module.weekoff_day_sunday" },
     { value: 1, labelKey: "guard_module.weekoff_day_monday" },
@@ -12,7 +14,7 @@ export const WEEK_OFF_DAYS: ReadonlyArray<{ value: WeekOffDay; labelKey: string 
     { value: 6, labelKey: "guard_module.weekoff_day_saturday" },
 ];
 
-/** Keep only unique integers 0–6, max 7 entries, sorted ascending. */
+/** Keep only unique integers 0–6, max 4 entries, sorted ascending. */
 export function sanitizeWeekOffDays(days: number[]): number[] {
     const seen = new Set<number>();
     const result: number[] = [];
@@ -23,7 +25,7 @@ export function sanitizeWeekOffDays(days: number[]): number[] {
         }
         seen.add(day);
         result.push(day);
-        if (result.length >= 7) {
+        if (result.length >= MAX_WEEK_OFF_DAYS) {
             break;
         }
     }

@@ -1,12 +1,11 @@
 import type { ZodSchema } from "zod";
+import { MAX_WEEK_OFF_DAYS } from "@/lib/weekOffDays";
 
 export type GuardConditionalExpiryValues = {
     civilId?: string | null;
     civilIdExpiryDate?: Date | string | null;
     drivingLicence?: string | null;
     drivingLicenceExpiryDate?: Date | string | null;
-    passportNumber?: string | null;
-    passportExpiryDate?: Date | string | null;
 };
 
 const hasValidExpiryDate = (value: unknown): boolean => {
@@ -17,8 +16,7 @@ const hasValidExpiryDate = (value: unknown): boolean => {
 
 export const getGuardConditionalExpiryErrors = (
     values: GuardConditionalExpiryValues,
-    t: (key: string) => string,
-    options?: { checkPassport?: boolean }
+    t: (key: string) => string
 ): Record<string, string> => {
     const errors: Record<string, string> = {};
 
@@ -34,16 +32,18 @@ export const getGuardConditionalExpiryErrors = (
         errors.drivingLicenceExpiryDate = t("guard_module.driving_licence_expiry_required_when_id");
     }
 
-    if (
-        options?.checkPassport &&
-        typeof values.passportNumber === "string" &&
-        values.passportNumber.trim() &&
-        !hasValidExpiryDate(values.passportExpiryDate)
-    ) {
-        errors.passportExpiryDate = t("guard_module.passport_expiry_required_when_id");
-    }
-
     return errors;
+};
+
+export const getGuardWeekOffDaysErrors = (
+    values: { weekOffDays?: number[] },
+    t: (key: string) => string
+): Record<string, string> => {
+    const days = values.weekOffDays ?? [];
+    if (days.length > MAX_WEEK_OFF_DAYS) {
+        return { weekOffDays: t("guard_module.weekoff_max_days_exceeded") };
+    }
+    return {};
 };
 
 const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
@@ -59,15 +59,13 @@ const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
 
 export const createGuardFormValidator = <T extends Record<string, unknown> = Record<string, unknown>>(
     schema: ZodSchema,
-    t: (key: string) => string,
-    options?: { checkPassport?: boolean }
+    t: (key: string) => string
 ) => {
     return async (values: T) => {
-        const conditionalErrors = getGuardConditionalExpiryErrors(
-            values as GuardConditionalExpiryValues,
-            t,
-            options
-        );
+        const conditionalErrors = {
+            ...getGuardConditionalExpiryErrors(values as GuardConditionalExpiryValues, t),
+            ...getGuardWeekOffDaysErrors(values as { weekOffDays?: number[] }, t),
+        };
 
         try {
             schema.parse(values);

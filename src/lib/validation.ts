@@ -29,6 +29,25 @@ export const normalizeFieldErrorMessage = (value: unknown): string => {
    return "";
 };
 
+export const formatApiErrorMessage = (error: unknown): string => {
+   if (typeof error === "string") return error;
+   if (!error || typeof error !== "object") return "";
+
+   const fieldErrors = (() => {
+      const record = error as Record<string, unknown>;
+      if (record.error && typeof record.error === "object" && record.error !== null) {
+         return Object.values(record.error as Record<string, unknown>);
+      }
+      return Object.values(record);
+   })();
+
+   const messages = fieldErrors
+      .map((entry) => normalizeFieldErrorMessage(entry))
+      .filter((message) => message.length > 0);
+
+   return messages.join(", ");
+};
+
 const extractApiFieldErrors = (error: unknown): Record<string, unknown> | null => {
    if (!error || typeof error !== "object") return null;
    const record = error as Record<string, unknown>;
@@ -70,8 +89,6 @@ export const handleApiError = (error: any, setFieldError?: SetFieldErrorFn) => {
       }
 
       const dataError = error?.error;
-
-
       const dataNewError = error?.error?.error;
 
       if (typeof dataError === "string") {
@@ -79,7 +96,8 @@ export const handleApiError = (error: any, setFieldError?: SetFieldErrorFn) => {
       } else if (typeof dataNewError === "string") {
          toast.error(dataNewError);
       } else {
-         toast.error("Something went wrong! Please try again.");
+         const formatted = formatApiErrorMessage(error);
+         toast.error(formatted || "Something went wrong! Please try again.");
       }
    } catch (err) {
       console.log(err);
