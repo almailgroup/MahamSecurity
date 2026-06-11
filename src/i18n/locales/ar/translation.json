@@ -206,6 +206,7 @@
     "weekoff_year_required": "السنة مطلوبة.",
     "weekoff_year_number": "السنة يجب أن تكون رقماً.",
     "weekoff_date_invalid": "تاريخ الإجازة الأسبوعية غير صالح.",
+    "weekoff_days_max": "لا يمكن أن تتجاوز أيام الإجازة الأسبوعية 4 أيام",
     "guardNumber_string": "يجب أن يكون رقم الموظف نصًا.",
     "guardNumber_min": "رقم الموظف مطلوب.",
     "guardNumber_max": "لا يمكن أن يتجاوز رقم الموظف 30 حرفًا.",

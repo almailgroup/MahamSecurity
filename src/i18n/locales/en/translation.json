@@ -207,6 +207,7 @@
     "weekoff_year_number": "Year must be a number.",
     "weekoff_date_invalid": "Invalid week off date.",
     "weekoff_days_unique": "Week-off days must be unique values between 0 and 6.",
+    "weekoff_days_max": "Week-off days cannot exceed 4 days",
     "guardNumber_string": "Employee number must be a string.",
     "guardNumber_min": "Employee number is required.",
     "guardNumber_max": "Employee number cannot exceed 30 characters.",
