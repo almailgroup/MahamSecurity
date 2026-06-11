@@ -1,4 +1,4 @@
-﻿{
+{
   "app": {
     "connection_established": "बूम..पोर्ट पर काम कर रहा ऐप:{{port}}",
     "failure_connection": "उफ़, किसी तरह अस्थायी ऐप कनेक्शन बंद हो गया।"
@@ -40,10 +40,29 @@
     "invalid_type": "अमान्य प्रकार",
     "invalid_verify_type": "अमान्य सत्यापन प्रकार",
     "password_updated": "पासवर्ड सफलतापूर्वक अद्यतन।",
+    "guard_password_reset_success": "कर्मचारी पासवर्ड सफलतापूर्वक रीसेट किया गया।",
+    "site_password_reset_success": "साइट पासवर्ड सफलतापूर्वक रीसेट किया गया।",
+    "supervisor_password_reset_success": "पर्यवेक्षक पासवर्ड सफलतापूर्वक रीसेट किया गया।",
+    "unauthorized_access": "आप इस कार्रवाई को करने के लिए अधिकृत नहीं हैं।",
+    "guard_not_in_company": "यह कर्मचारी आपकी कंपनी से संबंधित नहीं है।",
+    "site_not_in_company": "यह साइट आपकी कंपनी से संबंधित नहीं है।",
+    "supervisor_not_in_company": "यह पर्यवेक्षक आपकी कंपनी से संबंधित नहीं है।",
+    "guard_not_assigned_to_site": "यह कर्मचारी आपकी साइट को सौंपा नहीं गया है।",
+    "sites_can_only_reset_guard_password": "साइट केवल अपनी साइट पर नियुक्त गार्ड का पासवर्ड रीसेट कर सकती है।",
+    "unauthorized_to_reset_this_user_type": "आप इस उपयोगकर्ता प्रकार के लिए पासवर्ड रीसेट करने के लिए अधिकृत नहीं हैं।",
+    "cannot_change_own_password": "आप इस एंडपॉइंट का उपयोग करके अपना पासवर्ड रीसेट नहीं कर सकते। इसके बजाय पासवर्ड बदलें विकल्प का उपयोग करें।",
+    "no_permission_to_reset_password": "आपके पास इस उपयोगकर्ता प्रकार का पासवर्ड रीसेट करने की अनुमति नहीं है।",
+    "user_not_in_company": "यह उपयोगकर्ता आपकी कंपनी से संबंधित नहीं है।",
+    "2fa_required_for_password_reset": "पासवर्ड रीसेट करने के लिए दो-कारक प्रमाणीकरण सक्षम होना चाहिए।",
+    "2fa_secret_not_found": "दो-कारक प्रमाणीकरण रहस्य नहीं मिला।",
     "access_denied": "पहुंच अस्वीकृत। आवश्यक भूमिकाएँ: [${allowed}], लेकिन आपकी भूमिका है:${currentRole}",
     "token_expired_or_invalidated": "टोकन समाप्त हो गया या अमान्य हो गया",
     "access_token_missing": "एक्सेस टोकन गायब है.",
-    "invalid_token_payload": "अमान्य टोकन पेलोड."
+    "invalid_token_payload": "अमान्य टोकन पेलोड.",
+    "admin_cannot_reset_guard_site_password": "प्रशासक साइट या कर्मचारी उपयोगकर्ताओं के लिए पासवर्ड रीसेट नहीं कर सकते।",
+    "subadmin_cannot_reset_guard_site_password": "उप-प्रशासक साइट या कर्मचारी उपयोगकर्ताओं के लिए पासवर्ड रीसेट नहीं कर सकते।",
+    "2fa_not_enabled": "टू-फैक्टर ऑथेंटिकेशन सक्षम नहीं है।",
+    "otp_required": "पासवर्ड रीसेट के लिए OTP आवश्यक है।"
   },
   "user": {
     "created_successfully": "उपयोगकर्ता सफलतापूर्वक बनाया गया.",
@@ -53,7 +72,9 @@
     "inactive_account": "आपका खाता निष्क्रिय है",
     "user_not_login_app": "इस उपयोगकर्ता ने ऐप के माध्यम से लॉग इन नहीं किया है",
     "user_not_login_web": "इस उपयोगकर्ता ने वेब के माध्यम से लॉग इन नहीं किया है",
-    "account_deleted": "आपका खाता हटा दिया गया है"
+    "account_deleted": "आपका खाता हटा दिया गया है",
+    "site_not_found": "साइट नहीं मिली।",
+    "supervisor_not_found": "सुपरवाइजर नहीं मिला।"
   },
   "common": {
     "mobile": "गतिमान",
@@ -66,9 +87,11 @@
     "States_retrieved": "राज्यों को सफलतापूर्वक पुनर्प्राप्त किया गया.",
     "state_id_required": "राज्य आईडी आवश्यक है.",
     "City_not_found": "शहर नहीं मिले.",
-    "Cities_retrieved": "शहरों को सफलतापूर्वक पुनर्प्राप्त किया गया."
+    "Cities_retrieved": "शहरों को सफलतापूर्वक पुनर्प्राप्त किया गया.",
+    "invalid_request_id": "अमान्य प्रोफ़ाइल अनुरोध आईडी।"
   },
   "error": {
+    "unauthorized_access": "आप इस कार्रवाई को करने के लिए अधिकृत नहीं हैं।",
     "internal_server_error": "आंतरिक सर्वर त्रुटि।",
     "invalid_base64_image_format": "अमान्य बेस64 छवि प्रारूप.",
     "invalid_image_format": "अमान्य छवि प्रारूप.",
@@ -82,7 +105,10 @@
     "package_not_found": "पैकेज नहीं मिला.",
     "expiry_date_in_past": "कंपनी का पैकेज समाप्त हो गया है.",
     "Contact_company_expire_package": "आपकी कंपनी का पैकेज समाप्त हो गया है, कृपया इसे नवीनीकृत करने के लिए कंपनी से संपर्क करें।",
-    "expiry_date_must_be_future": "समाप्ति तिथि भविष्य में होनी चाहिए."
+    "expiry_date_must_be_future": "समाप्ति तिथि भविष्य में होनी चाहिए.",
+    "Face_recognition_not_configured": "चेहरा सत्यापन कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।",
+    "S3_storage_not_configured": "फ़ाइल स्टोरेज (S3) कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।",
+    "Failed_to_process_image_for_face_detection": "चेहरा सत्यापन के लिए छवि संसाधित करने में विफल। कृपया एक स्पष्ट पीएनजी या जेपीईजी छवि अपलोड करें जिसमें एक चेहरा हो।"
   },
   "validation": {
     "token_required": "टोकन आवश्यक है.",
@@ -126,7 +152,9 @@
     "name_only_letters": "नाम में केवल अक्षर होने चाहिए.",
     "password_complexity": "पासवर्ड में कम से कम एक अपरकेस अक्षर, एक लोअरकेस अक्षर, एक संख्या, एक विशेष अक्षर, न्यूनतम 8 अक्षर और अधिकतम 20 अक्षर होने चाहिए।",
     "height_format": "ऊंचाई अधिकतम 2 दशमलव अंकों के साथ 3 अंकों तक की संख्या होनी चाहिए।",
+    "height_max": "ऊंचाई 300 से अधिक नहीं हो सकती।",
     "weight_format": "वज़न अधिकतम 2 दशमलव के साथ 3 अंकों तक की संख्या होनी चाहिए।",
+    "weight_max": "वज़न 500 से अधिक नहीं हो सकता।",
     "height_required": "ऊँचाई आवश्यक है।",
     "weight_required": "वज़न आवश्यक है।",
     "user_already_exists": "उपयोगकर्ता पहले से मौजूद है",
@@ -170,6 +198,7 @@
     "civil_id_min": "सिविल आईडी कम से कम {{count}} अक्षरों की होनी चाहिए।",
     "civil_id_max": "सिविल आईडी {{count}} अक्षरों से अधिक नहीं हो सकती।",
     "civil_id_format": "सिविल आईडी में केवल अक्षर और संख्याएँ हो सकती हैं।",
+    "civil_id_digits_max": "सिविल आईडी अधिकतम 12 अंकों की हो सकती है।",
     "passport_number_min": "पासपोर्ट संख्या कम से कम {{count}} अक्षरों की होनी चाहिए।",
     "passport_number_max": "पासपोर्ट संख्या {{count}} अक्षरों से अधिक नहीं हो सकती।",
     "passport_number_format": "पासपोर्ट संख्या में केवल अक्षर और संख्याएँ हो सकती हैं।",
@@ -506,7 +535,23 @@
     "overtime_minutes_must_be_number": "ओवरटाइम मिनट एक संख्या होनी चाहिए",
     "overtime_minutes_must_be_positive": "ओवरटाइम मिनट एक धनात्मक संख्या होनी चाहिए",
     "account_number_numeric": "खाता संख्या में केवल संख्याएँ और अक्षर होने चाहिए",
-    "account_holder_name_alpha_only": "खाताधारक के नाम में केवल अक्षर होने चाहिए"
+    "account_holder_name_alpha_only": "खाताधारक के नाम में केवल अक्षर होने चाहिए",
+    "guard_id_required": "कर्मचारी आईडी आवश्यक है।",
+    "site_id_required": "साइट आईडी आवश्यक है।",
+    "guard_or_site_id_required": "कर्मचारी आईडी, साइट आईडी, या सुपरवाइजर आईडी आवश्यक है।",
+    "only_one_id_allowed": "एक समय में केवल एक आईडी प्रदान की जा सकती है।",
+    "civil_id_expiry_required": "सिविल आईडी भरने पर सिविल आईडी की समाप्ति तिथि आवश्यक है।",
+    "driving_licence_format": "ड्राइविंग लाइसेंस में केवल अक्षर, अंक और हाइफ़न हो सकते हैं।",
+    "presentAddressStateId_required": "वर्तमान पते की राज्य आईडी आवश्यक है।",
+    "presentAddressStateId_string": "वर्तमान पते की राज्य आईडी एक स्ट्रिंग होनी चाहिए।",
+    "presentAddressStateId_invalid": "वर्तमान पते की राज्य आईडी अमान्य है।",
+    "presentAddressCityId_required": "वर्तमान पते की शहर आईडी आवश्यक है।",
+    "presentAddressCityId_string": "वर्तमान पते की शहर आईडी एक स्ट्रिंग होनी चाहिए।",
+    "presentAddressCityId_invalid": "वर्तमान पते की शहर आईडी अमान्य है।",
+    "no_fields_to_update": "अपडेट का अनुरोध करने के लिए कम से कम एक प्रोफ़ाइल फ़ील्ड प्रदान किया जाना चाहिए।",
+    "rejection_reason_required": "कृपया अस्वीकृति का कारण प्रदान करें।",
+    "action_required": "कार्रवाई आवश्यक है।",
+    "invalid_action": "अमान्य कार्रवाई।"
   },
   "guardType": {
     "GuardType_created": "कर्मचारी प्रकार सफलतापूर्वक बनाया गया.",
@@ -568,8 +613,22 @@
     "Cannot_deactivate_guard_with_active_schedules": "सक्रिय शेड्यूल वाले कर्मचारी को निष्क्रिय नहीं किया जा सकता. पहले शेड्यूल रद्द करें.",
     "Cannot_delete_guard_with_active_schedules": "सक्रिय शेड्यूल वाले कर्मचारी को हटाया नहीं जा सकता. पहले शेड्यूल रद्द करें.",
     "Guard_not_found_or_not_in_company": "नियुक्त कर्मचारी नहीं मिला या वह आपकी कंपनी का नहीं है।",
+    "Default_site_not_found": "चयनित साइट नहीं मिली या आपकी कंपनी के लिए सक्रिय नहीं है।",
     "guardId_must_be_array": "कर्मचारी आईडी एक सरणी होनी चाहिए।",
-    "Guard_number_already_exists": "यह कर्मचारी नंबर पहले से उपयोग में है। कृपया दूसरा चुनें।"
+    "Guard_number_already_exists": "यह कर्मचारी नंबर पहले से उपयोग में है। कृपया दूसरा चुनें।",
+    "Profile_image_required": "चेहरा पंजीकरण के लिए प्रोफाइल छवि आवश्यक है।",
+    "Invalid_profile_image_path": "अमान्य प्रोफाइल छवि पथ।",
+    "No_face_detected_in_profile_image": "प्रोफाइल छवि में चेहरा नहीं मिला। स्पष्ट सामने की फोटो अपलोड करें।",
+    "Multiple_faces_detected_in_profile_image": "प्रोफ़ाइल छवि में एक से अधिक चेहरे पाए गए। कृपया सामने की ओर का स्पष्ट फ़ोटो अपलोड करें।",
+    "profile_update_already_pending": "एक प्रोफ़ाइल अपडेट अनुरोध पहले से ही अनुमोदन के लिए लंबित है।",
+    "guard_profile_not_found": "कर्मचारी प्रोफ़ाइल नहीं मिली।",
+    "default_site_required": "प्रोफ़ाइल अपडेट का अनुरोध करने के लिए डिफ़ॉल्ट साइट असाइनमेंट आवश्यक है।",
+    "profile_update_requested": "प्रोफ़ाइल अपडेट का अनुरोध सफलतापूर्वक किया गया।",
+    "profile_request_not_found": "प्रोफ़ाइल अपडेट अनुरोध नहीं मिला।",
+    "profile_request_already_processed": "यह प्रोफ़ाइल अपडेट अनुरोध पहले ही संसाधित किया जा चुका है।",
+    "profile_request_escalated": "यह अनुरोध कंपनी को एस्केलेट किया गया है और साइट द्वारा इस पर कार्रवाई नहीं की जा सकती है।",
+    "profile_request_pending_site_approval": "यह अनुरोध साइट पर्यवेक्षक के अनुमोदन के लिए लंबित है।",
+    "profile_request_updated": "प्रोफ़ाइल अनुरोध कार्रवाई सफलतापूर्वक पूरी हुई।"
   },
   "company": {
     "Company_email_already_exists": "यह ईमेल पहले से मौजूद है।",
@@ -818,8 +877,13 @@
     "Scheduling_not_started": "आप निर्धारित समय से पहले चेक इन नहीं कर सकते.",
     "Scheduling_not_update": "आप निर्धारित समय से पहले उपस्थिति अपडेट नहीं कर सकते.",
     "Profile_image_required_before_checkin": "चेक-इन से पहले प्रोफाइल इमेज अपलोड करें।",
+    "Check_in_image_required": "चेक-इन सेल्फी छवि आवश्यक है।",
+    "Invalid_check_in_image_path": "अमान्य चेक-इन छवि पथ।",
+    "No_face_detected_in_check_in_image": "चेक-इन छवि में चेहरा नहीं मिला। स्पष्ट सामने की फोटो से पुनः प्रयास करें।",
+    "Face_verification_failed": "चेहरा सत्यापन विफल। चेक-इन छवि पंजीकृत प्रोफाइल से मेल नहीं खाती।",
     "Site_location_or_allowed_radius_not_configured": "साइट लोकेशन या अनुमति रेडियस कॉन्फ़िगर नहीं है।",
-    "Not_in_site_location": "आप साइट लोकेशन में नहीं हैं।"
+    "Not_in_site_location": "आप साइट लोकेशन में नहीं हैं।",
+    "Multiple_faces_detected_in_check_in_image": "चेक-इन छवि में एक से अधिक चेहरे पाए गए। स्पष्ट सामने की ओर का फ़ोटो अपलोड करें।"
   },
   "holidaySetting": {
     "Duplicate_in_request": "अनुरोध में डुप्लिकेट छुट्टियाँ.",
@@ -1104,6 +1168,12 @@
   "setting": {
     "days_min": "दिन कम से कम 0 होना चाहिए",
     "days_max": "दिन 27 से अधिक नहीं हो सकता",
+    "time_min": "समय कम से कम 5 मिनट होना चाहिए।",
+    "time_max": "समय 120 मिनट से अधिक नहीं होना चाहिए।",
+    "selfieReminderInterval_min": "अंतराल कम से कम 30 मिनट होना चाहिए।",
+    "selfieReminderInterval_max": "अंतराल 720 मिनट से अधिक नहीं होना चाहिए।",
+    "profileUpdateThreshold_min": "प्रोफ़ाइल अपडेट सीमा कम से कम 30 मिनट होनी चाहिए।",
+    "profileUpdateThreshold_max": "प्रोफ़ाइल अपडेट सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए।",
     "created_successfully": "सेटिंग सफलतापूर्वक बनाई गई.",
     "updated_successfully": "सेटिंग सफलतापूर्वक अपडेट की गई.",
     "not_found": "सेटिंग नहीं मिली.",

@@ -1,4 +1,4 @@
-﻿{
+{
   "app": {
     "connection_established": "تم تشغيل التطبيق على المنفذ: {{port}}",
     "failure_connection": "عذراً، تم إيقاف اتصال التطبيق المؤقت."
@@ -40,10 +40,29 @@
     "invalid_type": "نوع غير صالح",
     "invalid_verify_type": "نوع التحقق غير صالح",
     "password_updated": "تم تحديث كلمة المرور بنجاح.",
+    "guard_password_reset_success": "تم إعادة تعيين كلمة مرور الموظف بنجاح.",
+    "site_password_reset_success": "تم إعادة تعيين كلمة مرور الموقع بنجاح.",
+    "supervisor_password_reset_success": "تم إعادة تعيين كلمة مرور المشرف بنجاح.",
+    "unauthorized_access": "أنت غير مصرح لك بتنفيذ هذا الإجراء.",
+    "guard_not_in_company": "هذا الموظف لا ينتمي إلى شركتك.",
+    "site_not_in_company": "هذا الموقع لا ينتمي إلى شركتك.",
+    "supervisor_not_in_company": "هذا المشرف لا ينتمي إلى شركتك.",
+    "guard_not_assigned_to_site": "هذا الموظف غير مخصص لموقعك.",
+    "sites_can_only_reset_guard_password": "يمكن للمواقع فقط إعادة تعيين كلمات مرور الحراس المعينين لموقعهم.",
+    "unauthorized_to_reset_this_user_type": "أنت غير مصرح لك بإعادة تعيين كلمات المرور لهذا النوع من المستخدمين.",
+    "cannot_change_own_password": "لا يمكنك إعادة تعيين كلمة مرورك الخاصة عبر هذه النقطة. استخدم خيار تغيير كلمة المرور بدلاً من ذلك.",
+    "no_permission_to_reset_password": "ليس لديك صلاحية إعادة تعيين كلمة المرور لهذا النوع من المستخدمين.",
+    "user_not_in_company": "هذا المستخدم لا ينتمي إلى شركتك.",
+    "2fa_required_for_password_reset": "يجب تمكين المصادقة الثنائية لإعادة تعيين كلمات المرور.",
+    "2fa_secret_not_found": "لم يتم العثور على سر المصادقة الثنائية.",
     "access_denied": "تم رفض الوصول. الأدوار المطلوبة: [${allowed}]، دورك الحالي: ${currentRole}",
     "token_expired_or_invalidated": "انتهت صلاحية الرمز أو تم إلغاؤه",
     "access_token_missing": "رمز الوصول غير موجود.",
-    "invalid_token_payload": "بيانات الرمز غير صالحة."
+    "invalid_token_payload": "بيانات الرمز غير صالحة.",
+    "admin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين.",
+    "subadmin_cannot_reset_guard_site_password": "لا يمكن للمسؤولين الفرعيين إعادة تعيين كلمات المرور لمستخدمي الموقع أو الموظفين.",
+    "2fa_not_enabled": "المصادقة الثنائية غير مفعلة.",
+    "otp_required": "رمز OTP مطلوب لإعادة تعيين كلمة المرور."
   },
   "user": {
     "created_successfully": "تم إنشاء المستخدم بنجاح.",
@@ -53,7 +72,9 @@
     "inactive_account": "حسابك غير نشط",
     "user_not_login_app": "هذا المستخدم لم يسجل الدخول عبر التطبيق",
     "user_not_login_web": "هذا المستخدم لم يسجل الدخول عبر الويب",
-    "account_deleted": "تم حذف حسابك"
+    "account_deleted": "تم حذف حسابك",
+    "site_not_found": "الموقع غير موجود.",
+    "supervisor_not_found": "المشرف غير موجود."
   },
   "common": {
     "mobile": "هاتف",
@@ -66,9 +87,11 @@
     "States_retrieved": "تم جلب المناطق بنجاح.",
     "state_id_required": "معرّف المنطقة مطلوب.",
     "City_not_found": "المدن غير موجودة.",
-    "Cities_retrieved": "تم جلب المدن بنجاح."
+    "Cities_retrieved": "تم جلب المدن بنجاح.",
+    "invalid_request_id": "معرف طلب ملف شخصي غير صالح."
   },
   "error": {
+    "unauthorized_access": "أنت غير مصرح لك بتنفيذ هذا الإجراء.",
     "internal_server_error": "خطأ داخلي في السيرفر.",
     "invalid_base64_image_format": "صيغة صورة base64 غير صالحة.",
     "invalid_image_format": "صيغة الصورة غير صالحة.",
@@ -82,7 +105,10 @@
     "package_not_found": "الباقة غير موجودة.",
     "expiry_date_in_past": "انتهت صلاحية باقة الشركة.",
     "Contact_company_expire_package": "انتهت صلاحية باقة شركتك، يرجى التواصل مع الشركة للتجديد.",
-    "expiry_date_must_be_future": "يجب أن يكون تاريخ الانتهاء في المستقبل."
+    "expiry_date_must_be_future": "يجب أن يكون تاريخ الانتهاء في المستقبل.",
+    "Face_recognition_not_configured": "التحقق من الوجه غير مُعد. تواصل مع الدعم.",
+    "S3_storage_not_configured": "تخزين الملفات (S3) غير مُعد. تواصل مع الدعم.",
+    "Failed_to_process_image_for_face_detection": "فشل في معالجة الصورة للتعرف على الوجه. يرجى رفع صورة صالحة وواضحة بصيغة PNG أو JPEG تحتوي على وجه واحد."
   },
   "validation": {
     "token_required": "الرمز مطلوب.",
@@ -126,7 +152,9 @@
     "name_only_letters": "الاسم يجب أن يحتوي على حروف فقط.",
     "password_complexity": "كلمة المرور يجب أن تحتوي على حرف كبير، حرف صغير، رقم، رمز خاص، بحد أدنى 8 وحد أقصى 20 حرفاً.",
     "height_format": "الطول يجب أن يكون رقماً حتى 3 خانات وبحد أقصى رقمين عشريين.",
+    "height_max": "لا يمكن أن يتجاوز الطول 300.",
     "weight_format": "الوزن يجب أن يكون رقماً حتى 3 خانات وبحد أقصى رقمين عشريين.",
+    "weight_max": "لا يمكن أن يتجاوز الوزن 500.",
     "height_required": "الطول مطلوب.",
     "weight_required": "الوزن مطلوب.",
     "user_already_exists": "المستخدم موجود مسبقاً",
@@ -170,6 +198,7 @@
     "civil_id_min": "يجب ألا يقل الرقم المدني عن {{count}} أحرف.",
     "civil_id_max": "لا يجوز أن يتجاوز الرقم المدني {{count}} حرفًا.",
     "civil_id_format": "يجب أن يحتوي الرقم المدني على أحرف وأرقام فقط.",
+    "civil_id_digits_max": "يجب ألا يتجاوز الرقم المدني 12 رقمًا.",
     "passport_number_min": "يجب ألا يقل رقم جواز السفر عن {{count}} أحرف.",
     "passport_number_max": "لا يجوز أن يتجاوز رقم جواز السفر {{count}} حرفًا.",
     "passport_number_format": "يجب أن يحتوي رقم جواز السفر على أحرف وأرقام فقط.",
@@ -506,7 +535,23 @@
     "overtime_minutes_must_be_number": "دقائق الوقت الإضافي لازم تكون رقم",
     "overtime_minutes_must_be_positive": "دقائق الوقت الإضافي لازم تكون رقم موجب",
     "account_number_numeric": "رقم الحساب لازم يحتوي أرقام وحروف فقط",
-    "account_holder_name_alpha_only": "اسم صاحب الحساب لازم يحتوي حروف فقط"
+    "account_holder_name_alpha_only": "اسم صاحب الحساب لازم يحتوي حروف فقط",
+    "guard_id_required": "معرف الموظف مطلوب.",
+    "site_id_required": "معرف الموقع مطلوب.",
+    "guard_or_site_id_required": "معرف الموظف أو الموقع أو المشرف مطلوب.",
+    "only_one_id_allowed": "يمكن تقديم معرف واحد فقط في كل مرة.",
+    "civil_id_expiry_required": "تاريخ انتهاء الهوية المدنية مطلوب عند إدخال الهوية المدنية.",
+    "driving_licence_format": "رخصة القيادة يمكن أن تحتوي فقط على أحرف وأرقام وشرطات.",
+    "presentAddressStateId_required": "معرّف منطقة العنوان الحالي مطلوب.",
+    "presentAddressStateId_string": "معرّف منطقة العنوان الحالي يجب أن يكون نصاً.",
+    "presentAddressStateId_invalid": "معرّف منطقة العنوان الحالي غير صالح.",
+    "presentAddressCityId_required": "معرّف مدينة العنوان الحالي مطلوب.",
+    "presentAddressCityId_string": "معرّف مدينة العنوان الحالي يجب أن يكون نصاً.",
+    "presentAddressCityId_invalid": "معرّف مدينة العنوان الحالي غير صالح.",
+    "no_fields_to_update": "يجب تقديم حقل ملف شخصي واحد على الأقل لطلب التحديث.",
+    "rejection_reason_required": "يرجى تقديم سبب الرفض.",
+    "action_required": "الإجراء مطلوب.",
+    "invalid_action": "إجراء غير صالح."
   },
   "guardType": {
     "GuardType_created": "تم إنشاء نوع الموظف بنجاح",
@@ -568,8 +613,22 @@
     "Cannot_deactivate_guard_with_active_schedules": "ما تقدر توقف الموظف عنده جداول نشطة، ألغِ الجداول أولاً",
     "Cannot_delete_guard_with_active_schedules": "لا يمكن حذف الموظف بجداول زمنية نشطة. قم بإلغاء الجداول الزمنية أولاً.",
     "Guard_not_found_or_not_in_company": "الموظف المعيّن غير موجود أو ما يتبع شركتك",
+    "Default_site_not_found": "الموقع المحدد غير موجود أو غير نشط لشركتك.",
     "guardId_must_be_array": "معرّفات الموظفين لازم تكون مصفوفة",
-    "Guard_number_already_exists": "رقم الموظف هذا مستخدم بالفعل. يُرجى اختيار رقم آخر."
+    "Guard_number_already_exists": "رقم الموظف هذا مستخدم بالفعل. يُرجى اختيار رقم آخر.",
+    "Profile_image_required": "صورة الملف الشخصي مطلوبة لتسجيل الوجه.",
+    "Invalid_profile_image_path": "مسار صورة الملف الشخصي غير صالح.",
+    "No_face_detected_in_profile_image": "لم يُكتشف وجه في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام.",
+    "Multiple_faces_detected_in_profile_image": "تم اكتشاف وجوه متعددة في صورة الملف الشخصي. ارفع صورة واضحة للوجه من الأمام.",
+    "profile_update_already_pending": "طلب تحديث الملف الشخصي قيد الانتظار بالفعل.",
+    "guard_profile_not_found": "ملف تعريف الموظف غير موجود.",
+    "default_site_required": "مطلوب تعيين الموقع الافتراضي لطلب تحديثات الملف الشخصي.",
+    "profile_update_requested": "تم طلب تحديث الملف الشخصي بنجاح.",
+    "profile_request_not_found": "طلب تحديث الملف الشخصي غير موجود.",
+    "profile_request_already_processed": "تمت معالجة طلب تحديث الملف الشخصي هذا بالفعل.",
+    "profile_request_escalated": "تم تصعيد هذا الطلب إلى الشركة ولا يمكن معالجته بواسطة الموقع.",
+    "profile_request_pending_site_approval": "هذا الطلب في انتظار موافقة مشرف الموقع.",
+    "profile_request_updated": "تم إكمال إجراء طلب الملف الشخصي بنجاح."
   },
   "company": {
     "Company_email_already_exists": "هذا البريد الإلكتروني موجود مسبقاً",
@@ -818,8 +877,13 @@
     "Scheduling_not_started": "ما تقدر تسجل دخول قبل الوقت المجدول",
     "Scheduling_not_update": "ما تقدر تحدّث الحضور قبل الوقت المجدول",
     "Profile_image_required_before_checkin": "يرجى رفع صورة الملف الشخصي قبل تسجيل الحضور.",
+    "Check_in_image_required": "صورة السيلفي عند تسجيل الدخول مطلوبة.",
+    "Invalid_check_in_image_path": "مسار صورة تسجيل الدخول غير صالح.",
+    "No_face_detected_in_check_in_image": "لم يُكتشف وجه في صورة تسجيل الدخول. حاول مرة أخرى بصورة واضحة للوجه من الأمام.",
+    "Face_verification_failed": "فشل التحقق من الوجه. صورة تسجيل الدخول لا تطابق الملف المسجل.",
     "Site_location_or_allowed_radius_not_configured": "موقع الموقع أو نصف القطر المسموح غير مُعد.",
-    "Not_in_site_location": "أنت لست ضمن موقع الموقع."
+    "Not_in_site_location": "أنت لست ضمن موقع الموقع.",
+    "Multiple_faces_detected_in_check_in_image": "تم اكتشاف وجوه متعددة في صورة تسجيل الدخول. حاول مرة أخرى بصورة واضحة للوجه من الأمام."
   },
   "holidaySetting": {
     "Duplicate_in_request": "عطلات مكررة بالطلب",
@@ -1104,6 +1168,12 @@
   "setting": {
     "days_min": "اليوم لازم يكون 0 على الأقل",
     "days_max": "اليوم ما يتجاوز 27",
+    "time_min": "يجب أن يكون الوقت 5 دقائق على الأقل.",
+    "time_max": "يجب ألا يتجاوز الوقت 120 دقيقة.",
+    "selfieReminderInterval_min": "يجب أن يكون الفاصل الزمني 30 دقيقة على الأقل.",
+    "selfieReminderInterval_max": "يجب ألا يتجاوز الفاصل الزمني 720 دقيقة.",
+    "profileUpdateThreshold_min": "يجب أن يكون حد تحديث الملف الشخصي 30 دقيقة على الأقل.",
+    "profileUpdateThreshold_max": "يجب ألا يتجاوز حد تحديث الملف الشخصي 10080 دقيقة (7 أيام).",
     "created_successfully": "تم إنشاء الإعداد بنجاح",
     "updated_successfully": "تم تحديث الإعداد بنجاح",
     "not_found": "الإعداد غير موجود",

@@ -31,11 +31,17 @@ import notificationRoutes from "./notification/notificationRoutes";
 import complainRoutes from "./complain/complainRoutes";
 import cmsRouter from "./cms/cmsRouter";
 import settingRouter from "./setting/settingRouter";
+import uploadRouter from "./upload/uploadRouter";
+import profileUpdateRequestRouter from "./profileUpdateRequest/profileUpdateRequestRouter";
+import JwtAuth from "../middlewares/jwtAuth";
+import { UserType } from "../utils/enum";
+import decryptedData from "../middlewares/secure/decryptData";
 
 const router = Router();
-router.post("/upload-file", use(uploadHelper.uploadFiles));
+// router.post("/upload-file", use(uploadHelper.uploadFiles));
 // router.delete('/remove-file', use(uploadHelper.removeFile))
 
+router.use("/upload", uploadRouter);
 router.use("/user", userRoutes);
 router.use("/gaurd", guardRoutes);
 router.use("/company", companyRouter);
@@ -66,5 +72,6 @@ router.use("/notification", notificationRoutes);
 router.use("/complain", complainRoutes);
 router.use("/cms", cmsRouter);
 router.use("/setting", settingRouter);
+router.use("/profile-update-requests", profileUpdateRequestRouter);
 
 export default router;

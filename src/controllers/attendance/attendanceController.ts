@@ -27,6 +27,7 @@ import newPayrollController from "../../controllers/payroll/newPayrollController
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 import { calculateDistanceInKm } from "../../utils/helper/distanceHelper";
 import QRCodeService from "../../services/qrCodeService";
+import faceRecognitionService from "../../services/faceRecognitionService";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
@@ -42,11 +43,12 @@ const checkIn = async (req: Request, res: Response) => {
       street,
       zipcode,
       coordinates,
+      checkInImage,
     } = req.body;
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
 
-    // Guard must upload profile image before check-in.
+    // Guard must have a reference profile image (set at create/update).
     const guardUser = await User.findOne({ _id: userId, userType: UserType.GUARD, isDeleted: 0 })
       .select("profileImage")
       .lean();
@@ -55,6 +57,19 @@ const checkIn = async (req: Request, res: Response) => {
         req,
         res,
         "attendance.Profile_image_required_before_checkin",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const faceMatch = await faceRecognitionService.compareGuardFaceImages(
+      String(guardUser.profileImage).trim(),
+      checkInImage
+    );
+    if (!faceMatch.matched) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Face_verification_failed",
         StatusCodes.BAD_REQUEST
       );
     }

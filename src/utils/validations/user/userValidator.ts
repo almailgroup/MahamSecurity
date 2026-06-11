@@ -24,7 +24,7 @@ const changeCredentialValidator = (req: Request) =>
         .string({ required_error: req.t("validation.token_required") })
         .min(1, req.t("validation.token_required")),
       mobile: z.string().optional(),
-      email: z.string().optional(),
+      email: z.string().trim().optional(),
       // email: z.string().email(req.t("validation.invalid_email")).optional(),
     })
     .superRefine(async (data, ctx: any) => {

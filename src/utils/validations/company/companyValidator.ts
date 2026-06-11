@@ -28,8 +28,10 @@ export const companyValidator = (req: Request) =>
 
     email: z
       .string({ required_error: req.t("validation.email_required") })
+      .trim()
       .email(req.t("validation.email_invalid"))
       .min(1, req.t("validation.email_required"))
+      .max(100, req.t("validation.email_max"))
       .superRefine(async (email, ctx: any) => {
         const existingEmail = await emailExistsForOtherUser(email)
         if (existingEmail) {
@@ -132,8 +134,10 @@ export const updatedcompanyValidator = (req: Request) =>
     ),
     email: z
       .string({ required_error: req.t("validation.email_required") })
+      .trim()
       .email(req.t("validation.email_invalid"))
-      .min(1, req.t("validation.email_required")),
+      .min(1, req.t("validation.email_required"))
+      .max(100, req.t("validation.email_max")),
     mobile: z.string({
       required_error: req.t("validation.phone_required"),
       invalid_type_error: req.t("validation.phone_string"),

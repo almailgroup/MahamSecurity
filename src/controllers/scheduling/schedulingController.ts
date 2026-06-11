@@ -30,6 +30,11 @@ import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import { Leave } from "../../models/leaveModel";
 import { determineAttendanceStatus } from "../../cronjobs/dailyAttendanceCronService";
 import { isGuardUserWeekoffOnDate } from "../../utils/helper/weekoffPlanHelper";
+import { User } from "../../models/userModel";
+import {
+  buildEmployeeAvailabilityRows,
+  filterEmployeeAvailabilityRows,
+} from "../../utils/helper/employeeAvailabilityHelper";
 
 const toUtcStartOfLocalDay = (dateValue: string | Date, timezone: string) =>
   moment.tz(dateValue, timezone).startOf("day").utc().toDate();
@@ -1198,6 +1203,125 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
 //   return false;
 // }
 
+// Get Employee Availability
+async function getEmployeeAvailability(req: Request, res: Response) {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
+    const search = (req.query.search as string)?.trim();
+    const daysLeftParam = (req.query.daysLeft as string)?.trim();
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+
+    const guards = await User.find({
+      companyId,
+      userType: UserType.GUARD,
+      isDeleted: 0,
+    })
+      .select("_id name")
+      .lean();
+
+    const guardUserIds = guards.map((guard) => guard._id);
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const [schedules, guardProfiles, approvedLeaves] = await Promise.all([
+      Scheduling.find({
+        companyId,
+        isDeleted: 0,
+        isCancel: 1,
+        toDate: { $gte: todayStart },
+      })
+        .select("guardId siteId fromDate toDate")
+        .lean(),
+      Guard.find({
+        user: { $in: guardUserIds },
+      })
+        .select("user weekOffDays")
+        .lean(),
+      Leave.find({
+        userId: { $in: guardUserIds },
+        status: LeaveStatus.APPROVED,
+        isDeleted: 0,
+      })
+        .select("userId status leaveDate")
+        .lean(),
+    ]);
+
+    const weekOffDaysByGuard = new Map<string, number[]>(
+      guardProfiles.map((profile) => [
+        profile.user.toString(),
+        Array.isArray(profile.weekOffDays)
+          ? profile.weekOffDays.filter(
+              (day) => Number.isInteger(day) && day >= 0 && day <= 6
+            )
+          : [],
+      ])
+    );
+
+    const leavesByGuard = new Map<string, typeof approvedLeaves>();
+    for (const leave of approvedLeaves) {
+      if (!Array.isArray(leave.leaveDate) || leave.leaveDate.length === 0) {
+        continue;
+      }
+
+      const guardId = leave.userId.toString();
+      const existing = leavesByGuard.get(guardId) ?? [];
+      existing.push(leave);
+      leavesByGuard.set(guardId, existing);
+    }
+
+    const siteIds = [
+      ...new Set(schedules.map((schedule) => schedule.siteId.toString())),
+    ].map((id) => new Types.ObjectId(id));
+
+    const sites =
+      siteIds.length > 0
+        ? await User.find({
+            _id: { $in: siteIds },
+            isDeleted: 0,
+          })
+            .select("_id name")
+            .lean()
+        : [];
+
+    const siteMap = new Map(sites.map((site) => [site._id.toString(), site.name]));
+
+    let rows = buildEmployeeAvailabilityRows(
+      guards,
+      schedules,
+      siteMap,
+      companyTimezone,
+      leavesByGuard,
+      weekOffDaysByGuard
+    );
+    rows = filterEmployeeAvailabilityRows(rows, search, daysLeftParam);
+    rows = rows.filter(
+      (g) =>
+        g.status === "free" ||
+        g.status === "gap" ||
+        (g.daysLeft !== null && g.daysLeft >= 1 && g.daysLeft <= 7)
+    );
+
+    const total = rows.length;
+    const hasPagination = !isNaN(page) && !isNaN(limit) && page > 0 && limit > 0;
+    const data = hasPagination ? rows.slice((page - 1) * limit, page * limit) : rows;
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
+      total,
+      page: hasPagination ? page : 1,
+      limit: hasPagination ? limit : total,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 export default {
   createScheduling,
   getAllScheduling,
@@ -1206,4 +1330,5 @@ export default {
   cancelScheduling,
   deleteScheduling,
   getRunningScheduleDetails,
+  getEmployeeAvailability,
 };

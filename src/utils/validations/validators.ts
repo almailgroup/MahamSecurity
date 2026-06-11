@@ -27,6 +27,7 @@ import supportTicketValidator from "./supportTicket/supportTicketValidator";
 import complainValidator from "./complain/complainValidator";
 import cmsValidator from "./cms/cmsValidator";
 import settingValidator from "./setting/settingValidator";
+import profileUpdateRequestValidator from "./profileUpdateRequest/profileUpdateRequestValidator";
 
 export default {
   // User auth validator
@@ -40,7 +41,7 @@ export default {
   resetPasswordValidator: authValidator.resetPasswordValidator,
   changePasswordValidator: authValidator.changePasswordValidator,
   pushtokenValidator: authValidator.pushtokenValidator,
-  changePasswordGuardSiteValidator: authValidator.changePasswordGuardSiteValidator,
+  resetUserPasswordValidator: authValidator.resetUserPasswordValidator,
 
   // user validator
   sendOtpToOldCredentialValidator: userValidator.sendOtpToOldCredentialValidator,
@@ -156,4 +157,8 @@ export default {
 
   // setting validator
   settingValidator: settingValidator.settingValidator,
+
+  // profile update request validator
+  createProfileUpdateRequestValidator: profileUpdateRequestValidator.createProfileUpdateRequestValidator,
+  actionProfileUpdateRequestValidator: profileUpdateRequestValidator.actionProfileUpdateRequestValidator,
 };

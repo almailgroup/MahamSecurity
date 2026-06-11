@@ -97,6 +97,7 @@ export const subAdminRoleValidator = (req: Request) =>
       }),
     email: z
       .string({ required_error: req.t("role.email_required") })
+      .trim()
       .email(req.t("role.email_invalid"))
       .superRefine(async (email, ctx) => {
         const id = req.body.id;
@@ -198,6 +199,7 @@ export const updatedsubAdminRoleValidator = (req: Request) =>
       }),
     email: z
       .string({ required_error: req.t("role.email_required") })
+      .trim()
       .email(req.t("role.email_invalid")),
     mobile: z
       .string({ required_error: req.t("role.mobile_required") })

@@ -1,17 +1,41 @@
 import { Request } from "express";
+import { Types } from "mongoose";
 import { z } from "zod";
 import moment from "moment-timezone";
-import { objectIdValidator, validateMinimumAge } from "../common/commonValidator";
+import {
+  objectIdValidator,
+  uploadRelativePathValidator,
+} from "../common/commonValidator";
 import {
   checkValidGuardType,
   emailExistsForOtherUser,
-  getCompanyAttendanceTimezone,
+  findActiveUserByCompany,
   getCompanyId,
+  getUserContactInfo,
   guardNumberExistsForOtherGuard,
+  guardNumberExistsInCompany,
   mobileExistsForOtherUser,
   someCheckTitleExists,
 } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
+import { UserType } from "../../enum";
+
+const validateSiteIdForCompany = async (
+  req: Request,
+  siteId: string | null | undefined,
+  ctx: z.RefinementCtx
+) => {
+  if (!siteId) return;
+  const companyId = await getCompanyId(req);
+  const site = await findActiveUserByCompany(siteId, String(companyId), UserType.SITES);
+  if (!site) {
+    ctx.addIssue({
+      path: ["siteId"],
+      code: z.ZodIssueCode.custom,
+      message: req.t("guard.Default_site_not_found"),
+    });
+  }
+};
 
 const ymdDateRegex = /^\d{4}-\d{2}-\d{2}$/;
 const isStrictYmdDate = (value: string): boolean => {
@@ -27,6 +51,92 @@ const toJoinYmdInZone = (value: string, zone: string): string | null => {
   if (isStrictYmdDate(value)) return value;
   if (!isIsoDateTime(value)) return null;
   return moment.tz(moment(value).valueOf(), zone).format("YYYY-MM-DD");
+};
+
+const HEIGHT_MAX_CM = 300;
+const WEIGHT_MAX_KG = 500;
+
+const heightStringValidator = (req: Request) =>
+  z
+    .string({
+      required_error: req.t("validation.height_required"),
+      invalid_type_error: req.t("validation.height_required"),
+    })
+    .trim()
+    .min(1, req.t("validation.height_required"))
+    .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.height_format"))
+    .refine((val) => parseFloat(val) <= HEIGHT_MAX_CM, req.t("validation.height_max"));
+
+const weightStringValidator = (req: Request) =>
+  z
+    .string({
+      required_error: req.t("validation.weight_required"),
+      invalid_type_error: req.t("validation.weight_required"),
+    })
+    .trim()
+    .min(1, req.t("validation.weight_required"))
+    .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format"))
+    .refine((val) => parseFloat(val) <= WEIGHT_MAX_KG, req.t("validation.weight_max"));
+
+const preprocessEmptyToUndefined = (val: unknown) => {
+  if (val === "" || val === undefined || val === null) return undefined;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    return trimmed === "" ? undefined : trimmed;
+  }
+  return val;
+};
+
+const notesValidator = (req: Request) =>
+  z.preprocess(
+    preprocessEmptyToUndefined,
+    z
+      .string({
+        required_error: req.t("validation.notes_required"),
+        invalid_type_error: req.t("validation.notes_string"),
+      })
+      .min(2, req.t("validation.notes_min"))
+      .max(255, req.t("validation.notes_max"))
+  );
+
+const civilIdValidator = (req: Request) =>
+  z.preprocess(
+    preprocessEmptyToUndefined,
+    z
+      .string()
+      .regex(/^\d{1,12}$/, req.t("validation.civil_id_digits_max"))
+      .optional()
+  );
+
+const civilIdExpiryDateValidator = (req: Request) =>
+  z.preprocess(
+    preprocessEmptyToUndefined,
+    z
+      .string()
+      .refine((val) => !isNaN(Date.parse(val)), {
+        message: req.t("validation.civil_id_expiry_invalid"),
+      })
+      .transform((val) => new Date(val))
+      .optional()
+  );
+
+const validateCivilIdExpiryWhenPresent = (
+  req: Request,
+  data: { civilId?: string; civilIdExpiryDate?: Date },
+  ctx: z.RefinementCtx
+) => {
+  const hasCivilId = Boolean(data.civilId?.trim());
+  const hasExpiryDate =
+    data.civilIdExpiryDate instanceof Date &&
+    !Number.isNaN(data.civilIdExpiryDate.getTime());
+
+  if (hasCivilId && !hasExpiryDate) {
+    ctx.addIssue({
+      path: ["civilIdExpiryDate"],
+      code: z.ZodIssueCode.custom,
+      message: req.t("validation.civil_id_expiry_required"),
+    });
+  }
 };
 
 // Validator for creating or updating GuardType
@@ -98,6 +208,15 @@ const yearWiseWeekoffDatesValidator = (req: Request) =>
       .default([]),
   });
 
+const weekOffDaysValidator = (req: Request) =>
+  z
+    .array(z.number().int().min(0).max(6))
+    .max(7)
+    .optional()
+    .refine((arr) => !arr || arr.length === new Set(arr).size, {
+      message: req.t("validation.weekoff_days_unique"),
+    });
+
 // Validator for creating or updating Guard
 const guardValidator = (req: Request) =>
   z.object({
@@ -112,8 +231,10 @@ const guardValidator = (req: Request) =>
 
     email: z
       .string({ required_error: req.t("validation.email_required") })
+      .trim()
       .email(req.t("validation.email_invalid"))
       .min(1, req.t("validation.email_required"))
+      .max(100, req.t("validation.email_max"))
       .superRefine(async (email, ctx: any) => {
         const existingEmail = await emailExistsForOtherUser(email);
         if (existingEmail) {
@@ -146,6 +267,36 @@ const guardValidator = (req: Request) =>
           });
         }
       }),
+
+    guardNumber: z.preprocess(
+      (val) => {
+        if (val === undefined || val === null || String(val).trim() === "") {
+          return undefined;
+        }
+        return String(val).trim();
+      },
+      z
+        .string({
+          invalid_type_error: req.t("validation.guardNumber_string"),
+        })
+        .min(1, req.t("validation.guardNumber_min"))
+        .max(30, req.t("validation.guardNumber_max"))
+        .regex(/^[A-Za-z0-9-]+$/, req.t("validation.guardNumber_format"))
+        .superRefine(async (guardNumber, ctx: any) => {
+          const companyIdFromUser = await getCompanyId(req);
+          const duplicateNumber = await guardNumberExistsInCompany(
+            companyIdFromUser,
+            guardNumber
+          );
+          if (duplicateNumber) {
+            ctx.addIssue({
+              path: ["guardNumber"],
+              message: req.t("guard.Guard_number_already_exists"),
+            });
+          }
+        })
+        .optional()
+    ),
 
     password: z
       .string({
@@ -185,23 +336,9 @@ const guardValidator = (req: Request) =>
       // })
       .transform((val) => new Date(val)),
 
-    height: z
-      .string({
-        required_error: req.t("validation.height_required"),
-        invalid_type_error: req.t("validation.height_required"),
-      })
-      .trim()
-      .min(1, req.t("validation.height_required"))
-      .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.height_format")),
+    height: heightStringValidator(req),
 
-    weight: z
-      .string({
-        required_error: req.t("validation.weight_required"),
-        invalid_type_error: req.t("validation.weight_required"),
-      })
-      .trim()
-      .min(1, req.t("validation.weight_required"))
-      .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format")),
+    weight: weightStringValidator(req),
     // guardDocument: z
     //   .array(
     //     z.object({
@@ -295,26 +432,113 @@ const guardValidator = (req: Request) =>
     //     message: req.t("validation.zipcode_format"),
     //   }),
 
-    notes: z
-      .string({
-        required_error: req.t("validation.notes_required"),
-        invalid_type_error: req.t("validation.notes_string"),
-      })
-      .min(2, req.t("validation.notes_min"))
-      .max(255, req.t("validation.notes_max")),
+    notes: notesValidator(req),
 
     weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
 
-    countryId: objectIdValidator(req, "countryId"),
-    stateId: objectIdValidator(req, "stateId", true).optional(),
-    cityId: objectIdValidator(req, "cityId", true).optional(),
+    weekOffDays: weekOffDaysValidator(req),
 
-    // coordinates: z
-    //   .array(z.number(), {
-    //     required_error: req.t("validation.coordinates_required"),
-    //     invalid_type_error: req.t("validation.coordinates_array_invalid"),
-    //   })
-    //   .length(2, req.t("validation.coordinates_length")),
+    profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required").optional().nullable(),
+
+    countryId: objectIdValidator(req, "countryId"),
+    stateId: objectIdValidator(req, "stateId", true),
+    cityId: objectIdValidator(req, "cityId", true),
+
+    // New fields
+    nationality: z
+      .string({
+        required_error: req.t("validation.nationality_required"),
+        invalid_type_error: req.t("validation.nationality_string"),
+      })
+      .min(2, req.t("validation.nationality_min"))
+      .max(100, req.t("validation.nationality_max")),
+
+    civilId: civilIdValidator(req),
+
+    civilIdExpiryDate: civilIdExpiryDateValidator(req),
+
+    passportNumber: z
+      .string({
+        required_error: req.t("validation.passport_number_required"),
+        invalid_type_error: req.t("validation.passport_number_string"),
+      })
+      .min(5, req.t("validation.passport_number_min", { count: 5 }))
+      .max(20, req.t("validation.passport_number_max", { count: 20 }))
+      .regex(/^[A-Za-z0-9]+$/, req.t("validation.passport_number_format")),
+
+    passportExpiryDate: z
+      .string({
+        required_error: req.t("validation.passport_expiry_required"),
+      })
+      .refine((val) => !isNaN(Date.parse(val)), { message: req.t("validation.passport_expiry_invalid") })
+      .transform((val) => new Date(val)),
+
+    drivingLicence: z
+      .string()
+      .trim()
+      .min(5, req.t("validation.driving_licence_min"))
+      .max(30, req.t("validation.driving_licence_max"))
+      .regex(/^[A-Za-z0-9-]+$/, req.t("validation.driving_licence_format"))
+      .optional()
+      .nullable(),
+
+    drivingLicenceExpiryDate: z
+      .string()
+      .refine((val) => !isNaN(Date.parse(val)), { message: req.t("validation.driving_licence_expiry_invalid") })
+      .transform((val) => new Date(val))
+      .optional()
+      .nullable(),
+
+    presentAddress: z
+      .object({
+        fullAddress: z.string().max(255).optional(),
+        country: z.string().max(100).optional(),
+        state: z.string().max(100).optional(),
+        city: z.string().max(100).optional(),
+        street: z.string().max(255).optional(),
+        zipCode: z.string().max(20).optional(),
+        zipcode: z.string().max(20).optional(),
+      })
+      .optional()
+      .nullable(),
+
+    presentAddressFull: z.string().max(255).optional().nullable(),
+
+    presentAddressCountryId: objectIdValidator(req, "presentAddressCountryId", true).optional().nullable(),
+    presentAddressStateId: objectIdValidator(req, "presentAddressStateId", true).optional().nullable(),
+    presentAddressCityId: objectIdValidator(req, "presentAddressCityId", true).optional().nullable(),
+
+    qualification: z
+      .string()
+      .trim()
+      .min(2, req.t("validation.qualification_min"))
+      .max(100, req.t("validation.qualification_max"))
+      .optional()
+      .nullable(),
+
+    experience: z
+      .number({
+        invalid_type_error: req.t("validation.experience_number"),
+      })
+      .min(0, req.t("validation.experience_min"))
+      .max(60, req.t("validation.experience_max"))
+      .refine(
+        (val) => val === undefined || val === null || /^\d+(\.\d{1,2})?$/.test(String(val)),
+        req.t("validation.experience_decimal")
+      )
+      .optional()
+      .nullable(),
+
+    siteId: objectIdValidator(req, "siteId", true).optional().nullable(),
+    selfieReminderInterval: z
+      .number()
+      .min(30, { message: req.t("setting.selfieReminderInterval_min") })
+      .max(720, { message: req.t("setting.selfieReminderInterval_max") })
+      .optional()
+      .nullable(),
+  }).superRefine(async (data, ctx) => {
+    validateCivilIdExpiryWhenPresent(req, data, ctx);
+    await validateSiteIdForCompany(req, data.siteId, ctx);
   });
 
 const guardupdateValidator = (req: Request) =>
@@ -330,88 +554,97 @@ const guardupdateValidator = (req: Request) =>
 
       name: z
         .string({
+          required_error: req.t("validation.name_required"),
           invalid_type_error: req.t("validation.name_string"),
         })
         .min(2, req.t("validation.name_min"))
         .max(50, req.t("validation.name_max"))
-        .regex(/^[A-Za-z\s]+$/, req.t("validation.name_only_letters"))
-        .optional(),
+        .regex(/^[A-Za-z\s]+$/, req.t("validation.name_only_letters")),
 
-      email: z.string().email(req.t("validation.invalid_email")).optional(),
+      email: z
+        .string({ required_error: req.t("validation.email_required") })
+        .trim()
+        .email(req.t("validation.email_invalid"))
+        .min(1, req.t("validation.email_required"))
+        .max(100, req.t("validation.email_max")),
 
       mobile: z
         .string({
+          required_error: req.t("validation.phone_required"),
           invalid_type_error: req.t("validation.phone_string"),
         })
         .min(8, req.t("validation.phone_min"))
         .max(20, req.t("validation.phone_max"))
-        .optional(),
+        .superRefine(async (mobile, ctx: any) => {
+          const phoneCheck = checkValidPhoneNumber(mobile);
+          if (!phoneCheck) {
+            ctx.addIssue({
+              message: req.t("validation.mobile_invalid"),
+            });
+          }
+        }),
 
-      gender: z
-        .enum(["male", "female", "other"], {
-          invalid_type_error: req.t("validation.gender_enum"),
-        })
-        .optional(),
+      gender: z.enum(["male", "female", "other"], {
+        required_error: req.t("validation.gender_required"),
+        invalid_type_error: req.t("validation.gender_enum"),
+      }),
 
       dateOfBirth: z
         .string({
+          required_error: req.t("validation.dateOfBirth_required"),
           invalid_type_error: req.t("validation.dateOfBirth_invalid_type"),
         })
+        .min(1, req.t("validation.dateOfBirth_required"))
         .refine((val) => !isNaN(Date.parse(val)), {
           message: req.t("validation.dateOfBirth_invalid"),
         })
-        .transform((val) => new Date(val))
-        .optional(),
-
-      height: z
-        .string({
-          required_error: req.t("validation.height_required"),
-          invalid_type_error: req.t("validation.height_required"),
+        .refine((val) => {
+          const dob = new Date(val);
+          const today = new Date();
+          return dob < today;
+        }, {
+          message: req.t("validation.dateOfBirth_must_be_past"),
         })
-        .trim()
-        .min(1, req.t("validation.height_required"))
-        .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.height_format")),
+        .transform((val) => new Date(val)),
 
-      weight: z
-        .string({
-          required_error: req.t("validation.weight_required"),
-          invalid_type_error: req.t("validation.weight_required"),
-        })
-        .trim()
-        .min(1, req.t("validation.weight_required"))
-        .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format")),
+      height: heightStringValidator(req),
 
-      guardType: objectIdValidator(req, "guardType", true).optional(),
+      weight: weightStringValidator(req),
+
+      guardType: objectIdValidator(req, "guardType").superRefine(
+        async (guardType, ctx: any) => {
+          const companyIdFromUser = await getCompanyId(req);
+          const guardTypeCheck = await checkValidGuardType(
+            guardType,
+            companyIdFromUser
+          );
+          if (!guardTypeCheck) {
+            ctx.addIssue({
+              message: req.t("guardType.GuardType_not_found"),
+            });
+          }
+        }
+      ),
 
       guardNumber: z
         .string({
+          required_error: req.t("validation.guardNumber_min"),
           invalid_type_error: req.t("validation.guardNumber_string"),
         })
         .trim()
         .min(1, req.t("validation.guardNumber_min"))
         .max(30, req.t("validation.guardNumber_max"))
-        .regex(/^[A-Za-z0-9-]+$/, req.t("validation.guardNumber_format"))
-        .optional(),
+        .regex(/^[A-Za-z0-9-]+$/, req.t("validation.guardNumber_format")),
 
-      // joinDate: z
-      //   .string()
-      //   .refine((val) => !isNaN(Date.parse(val)), {
-      //     message: req.t("validation.join_date_invalid"),
-      //   })
-      //   .refine((val) => {
-      //     const joinDate = new Date(val);
-      //     const today = new Date();
-      //     today.setHours(0, 0, 0, 0); // Set to start of day
-      //     return joinDate >= today;
-      //   }, {
-      //     message: req.t("validation.join_date_must_be_future"),
-      //   })
-      //   .transform((val) => new Date(val))
-      //   .optional(),
+      joinDate: z
+        .string({
+          required_error: req.t("validation.join_date_required"),
+        })
+        .refine((val) => isStrictYmdDate(val) || isIsoDateTime(val), {
+          message: req.t("validation.join_date_invalid"),
+        }),
 
       // street: z
-      //   .string({
-      //     invalid_type_error: req.t("validation.street_string"),
       //   })
       //   .min(2, req.t("validation.street_min"))
       //   .max(50, req.t("validation.street_max"))
@@ -454,21 +687,19 @@ const guardupdateValidator = (req: Request) =>
 
       address: z
         .string({
+          required_error: req.t("validation.address_required"),
           invalid_type_error: req.t("validation.address_string"),
         })
         .min(2, req.t("validation.address_min"))
-        .max(255, req.t("validation.address_max"))
-        .optional(),
+        .max(255, req.t("validation.address_max")),
 
-      notes: z
-        .string({
-          invalid_type_error: req.t("validation.notes_string"),
-        })
-        .min(2, req.t("validation.notes_min"))
-        .max(255, req.t("validation.notes_max"))
-        .optional(),
+      notes: notesValidator(req),
 
       weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
+
+      weekOffDays: weekOffDaysValidator(req),
+
+      profileImage: uploadRelativePathValidator(req, "guard.Profile_image_required").optional().nullable(),
 
       // guardDocument: z
       //   .array(
@@ -491,40 +722,147 @@ const guardupdateValidator = (req: Request) =>
       //   .max(50, req.t("validation.language_max"))
       //   .optional(),
 
-      countryId: objectIdValidator(req, "countryId", true).optional(),
-      stateId: objectIdValidator(req, "stateId", true).optional(),
-      cityId: objectIdValidator(req, "cityId", true).optional(),
+      countryId: objectIdValidator(req, "countryId"),
+      stateId: objectIdValidator(req, "stateId", true),
+      cityId: objectIdValidator(req, "cityId", true),
 
-      // coordinates: z
-      //   .array(z.number(), {
-      //     invalid_type_error: req.t("validation.coordinates_array_invalid"),
-      //   })
-      //   .length(2, req.t("validation.coordinates_length"))
-      //   .optional(),
+      // New fields for update
+      nationality: z
+        .string({
+          required_error: req.t("validation.nationality_required"),
+          invalid_type_error: req.t("validation.nationality_string"),
+        })
+        .min(2, req.t("validation.nationality_min"))
+        .max(100, req.t("validation.nationality_max")),
+
+      civilId: civilIdValidator(req),
+
+      civilIdExpiryDate: civilIdExpiryDateValidator(req),
+
+      passportNumber: z
+        .string({
+          required_error: req.t("validation.passport_number_required"),
+          invalid_type_error: req.t("validation.passport_number_string"),
+        })
+        .min(5, req.t("validation.passport_number_min", { count: 5 }))
+        .max(20, req.t("validation.passport_number_max", { count: 20 }))
+        .regex(/^[A-Za-z0-9]+$/, req.t("validation.passport_number_format")),
+
+      passportExpiryDate: z
+        .string({
+          required_error: req.t("validation.passport_expiry_required"),
+        })
+        .refine((val) => !isNaN(Date.parse(val)), { message: req.t("validation.passport_expiry_invalid") })
+        .transform((val) => new Date(val)),
+
+      drivingLicence: z
+        .string()
+        .trim()
+        .min(5, req.t("validation.driving_licence_min"))
+        .max(30, req.t("validation.driving_licence_max"))
+        .regex(/^[A-Za-z0-9-]+$/, req.t("validation.driving_licence_format"))
+        .optional()
+        .nullable(),
+
+      drivingLicenceExpiryDate: z
+        .string()
+        .refine((val) => !isNaN(Date.parse(val)), { message: req.t("validation.driving_licence_expiry_invalid") })
+        .transform((val) => new Date(val))
+        .optional()
+        .nullable(),
+
+      presentAddress: z
+        .object({
+          fullAddress: z.string().max(255).optional(),
+          country: z.string().max(100).optional(),
+          state: z.string().max(100).optional(),
+          city: z.string().max(100).optional(),
+          street: z.string().max(255).optional(),
+          zipCode: z.string().max(20).optional(),
+          zipcode: z.string().max(20).optional(),
+        })
+        .optional()
+        .nullable(),
+
+      presentAddressFull: z.string().max(255).optional().nullable(),
+
+      presentAddressCountryId: objectIdValidator(req, "presentAddressCountryId", true).optional().nullable(),
+      presentAddressStateId: objectIdValidator(req, "presentAddressStateId", true).optional().nullable(),
+      presentAddressCityId: objectIdValidator(req, "presentAddressCityId", true).optional().nullable(),
+
+      qualification: z
+        .string()
+        .trim()
+        .min(2, req.t("validation.qualification_min"))
+        .max(100, req.t("validation.qualification_max"))
+        .optional()
+        .nullable(),
+
+      experience: z
+        .number({
+          invalid_type_error: req.t("validation.experience_number"),
+        })
+        .min(0, req.t("validation.experience_min"))
+        .max(60, req.t("validation.experience_max"))
+        .refine(
+          (val) => val === undefined || val === null || /^\d+(\.\d{1,2})?$/.test(String(val)),
+          req.t("validation.experience_decimal")
+        )
+        .optional()
+        .nullable(),
+
+      siteId: objectIdValidator(req, "siteId", true).optional().nullable(),
+      selfieReminderInterval: z
+        .number()
+        .min(30, { message: req.t("setting.selfieReminderInterval_min") })
+        .max(720, { message: req.t("setting.selfieReminderInterval_max") })
+        .optional()
+        .nullable(),
     })
     .superRefine(async (data, ctx: any) => {
+      validateCivilIdExpiryWhenPresent(req, data, ctx);
+
+      const currentUser =
+        data.guardId && Types.ObjectId.isValid(data.guardId)
+          ? await getUserContactInfo(data.guardId)
+          : null;
+
       if (data.email && data.guardId) {
-        const existingEmail = await emailExistsForOtherUser(
-          data.email,
-          data.guardId
-        );
-        if (existingEmail) {
-          ctx.addIssue({
-            path: ["email"],
-            message: req.t("validation.email_already_exist"),
-          });
+        const emailUnchanged =
+          !!currentUser?.email &&
+          currentUser.email.trim().toLowerCase() === data.email.trim().toLowerCase();
+
+        if (!emailUnchanged) {
+          const existingEmail = await emailExistsForOtherUser(
+            data.email,
+            data.guardId
+          );
+          if (existingEmail) {
+            ctx.addIssue({
+              path: ["email"],
+              code: z.ZodIssueCode.custom,
+              message: req.t("validation.email_already_exist"),
+            });
+          }
         }
       }
       if (data.mobile && data.guardId) {
-        const existingMobile = await mobileExistsForOtherUser(
-          data.mobile,
-          data.guardId
-        );
-        if (existingMobile) {
-          ctx.addIssue({
-            path: ["mobile"],
-            message: req.t("validation.mobile_already_exist"),
-          });
+        const normalizeMobile = (value: string) => value.replace(/\s+/g, "");
+        const mobileUnchanged =
+          !!currentUser?.mobile &&
+          normalizeMobile(currentUser.mobile) === normalizeMobile(data.mobile);
+
+        if (!mobileUnchanged) {
+          const existingMobile = await mobileExistsForOtherUser(
+            data.mobile,
+            data.guardId
+          );
+          if (existingMobile) {
+            ctx.addIssue({
+              path: ["mobile"],
+              message: req.t("validation.mobile_already_exist"),
+            });
+          }
         }
 
         const phoneCheck = checkValidPhoneNumber(data.mobile);
@@ -537,9 +875,11 @@ const guardupdateValidator = (req: Request) =>
       }
 
       if (data.guardNumber?.trim() && data.guardId) {
+        const companyIdFromUser = await getCompanyId(req);
         const duplicateNumber = await guardNumberExistsForOtherGuard(
           data.guardNumber,
-          data.guardId
+          data.guardId,
+          companyIdFromUser
         );
         if (duplicateNumber) {
           ctx.addIssue({
@@ -584,6 +924,8 @@ const guardupdateValidator = (req: Request) =>
         //   });
         // }
       }
+
+      await validateSiteIdForCompany(req, data.siteId, ctx);
     });
 
 // const guardStatusValidator = (req: Request) =>

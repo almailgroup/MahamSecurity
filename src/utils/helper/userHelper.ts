@@ -10,6 +10,7 @@ import { Request } from "express";
 import { GuardType } from "../../models/guardTypeModel";
 import { Shifting } from "../../models/shiftingModel";
 import { Scheduling } from "../../models/schedulingModel";
+import { CompnaySetting } from "../../models/SettingModel";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { Instruction } from "../../models/instructionModel";
 import moment from "moment-timezone";
@@ -187,44 +188,89 @@ export async function getCompany(req: Request) {
   return companyId;
 }
 
+export async function getUserContactInfo(userId?: string) {
+  if (!userId || !Types.ObjectId.isValid(userId)) return null;
+  return User.findById(userId).select("email mobile").lean();
+}
+
 export async function emailExistsForOtherUser(email?: string, userId?: string) {
-  if (email) {
-    const existingUser = await User.findOne({
-      email,
-      isDeleted: 0,
-      _id: { $ne: userId },
-    });
-    return !!existingUser;
+  if (!email?.trim()) return false;
+
+  const filter: Record<string, unknown> = {
+    email: email.trim(),
+    isDeleted: 0,
+  };
+
+  if (userId && Types.ObjectId.isValid(userId)) {
+    filter._id = { $ne: new Types.ObjectId(userId) };
   }
-  return false;
+
+  const existingUser = await User.findOne(filter).select("_id").lean();
+  return !!existingUser;
 }
 
 export async function mobileExistsForOtherUser(mobile?: string, userId?: string) {
-  if (mobile) {
-    const existingUser = await User.findOne({
-      mobile,
-      isDeleted: 0,
-      _id: { $ne: userId },
-    });
-    return !!existingUser;
+  if (!mobile?.trim()) return false;
+
+  const filter: Record<string, unknown> = {
+    mobile: mobile.trim(),
+    isDeleted: 0,
+  };
+
+  if (userId && Types.ObjectId.isValid(userId)) {
+    filter._id = { $ne: new Types.ObjectId(userId) };
   }
-  return false;
+
+  const existingUser = await User.findOne(filter).select("_id").lean();
+  return !!existingUser;
 }
 
-/** True if another guard profile already uses this guardNumber (excludes the guard user being updated). */
-export async function guardNumberExistsForOtherGuard(
+/** True if another guard in the same company already uses this guardNumber. */
+export async function guardNumberExistsInCompany(
+  companyId: string | Types.ObjectId,
   guardNumber: string | undefined,
-  currentGuardUserId: string
+  excludeGuardUserId?: string
 ): Promise<boolean> {
-  if (!guardNumber?.trim() || !Types.ObjectId.isValid(currentGuardUserId)) return false;
+  if (!guardNumber?.trim() || !companyId) return false;
   const normalized = guardNumber.trim();
+  const userFilter: Record<string, unknown> = {
+    companyId,
+    userType: UserType.GUARD,
+    isDeleted: 0,
+  };
+  if (excludeGuardUserId && Types.ObjectId.isValid(excludeGuardUserId)) {
+    userFilter._id = { $ne: new Types.ObjectId(excludeGuardUserId) };
+  }
+  const companyGuardUsers = await User.find(userFilter).select("_id").lean();
+  const userIds = companyGuardUsers.map((user) => user._id);
+  if (userIds.length === 0) return false;
   const existing = await Guard.findOne({
     guardNumber: normalized,
-    user: { $ne: new Types.ObjectId(currentGuardUserId) },
+    user: { $in: userIds },
   })
     .select("_id")
     .lean();
   return !!existing;
+}
+
+/** True if another guard profile already uses this guardNumber within the same company (excludes the guard user being updated). */
+export async function guardNumberExistsForOtherGuard(
+  guardNumber: string | undefined,
+  currentGuardUserId: string,
+  companyId?: string | Types.ObjectId
+): Promise<boolean> {
+  if (!guardNumber?.trim() || !Types.ObjectId.isValid(currentGuardUserId)) return false;
+  if (!companyId) {
+    const normalized = guardNumber.trim();
+    const existing = await Guard.findOne({
+      guardNumber: normalized,
+      user: { $ne: new Types.ObjectId(currentGuardUserId) },
+    })
+      .select("_id")
+      .lean();
+    return !!existing;
+  }
+  return guardNumberExistsInCompany(companyId, guardNumber, currentGuardUserId);
 }
 
 export async function checkAvailable(data: string, type: number): Promise<{ status: boolean }> {
@@ -487,7 +533,174 @@ export const checkGuardActiveSchedules = async (guardId: string) => {
   return existingSchedule;
 };
 
+export const getCompanySelfieReminderInterval = async (
+  companyId: string | Types.ObjectId
+): Promise<number | undefined> => {
+  const setting = await CompnaySetting.findOne({
+    companyId: new Types.ObjectId(companyId),
+    isDeleted: 0,
+  })
+    .select("selfieReminderInterval")
+    .lean();
+
+  const interval = setting?.selfieReminderInterval;
+  return interval !== undefined && interval !== null ? Number(interval) : undefined;
+};
+
+/** Schedule flags for the guard edit page; details stay editable even when a schedule has started. */
+export const getGuardScheduleEditMetadata = async (guardId: string, timezone: string) => {
+  const today = moment.tz(timezone).startOf("day");
+  const todayUtc = today.utc().toDate();
+
+  const activeSchedules = await Scheduling.find({
+    guardId,
+    isDeleted: 0,
+    isCancel: 1,
+    toDate: { $gte: todayUtc },
+  })
+    .select("fromDate toDate")
+    .lean();
+
+  const isScheduleStarted = activeSchedules.some((schedule) => {
+    const from = moment.utc(schedule.fromDate).tz(timezone).startOf("day");
+    const to = moment.utc(schedule.toDate).tz(timezone).startOf("day");
+    return from.isSameOrBefore(today, "day") && to.isSameOrAfter(today, "day");
+  });
+
+  return {
+    hasActiveSchedule: activeSchedules.length > 0,
+    isScheduleStarted,
+    canEditGuardDetails: true,
+  };
+};
+
 // Inactive shifting while deleting site
 export const inactiveShifting = async (siteId: string) => {
   await Shifting.updateMany({ siteId: new mongoose.Types.ObjectId(siteId) }, { $set: { isActive: 2 } });
 };
+
+/**
+ * Get user type information for password reset operations
+ * Returns labels, activity labels, success keys, and name keys for different user types
+ */
+export function getUserTypeInfo(userType: UserType): {
+  label: string;
+  activityLabel: string;
+  successKey: string;
+  nameKey: string;
+} {
+  const userTypeMap: Record<
+    number,
+    { label: string; activityLabel: string; successKey: string; nameKey: string }
+  > = {
+    [UserType.GUARD]: {
+      label: "Guard",
+      activityLabel: "Guard",
+      successKey: "auth.guard_password_reset_success",
+      nameKey: "guardName",
+    },
+    [UserType.SITES]: {
+      label: "Site",
+      activityLabel: "Site",
+      successKey: "auth.site_password_reset_success",
+      nameKey: "siteName",
+    },
+    [UserType.SUPERVISOR]: {
+      label: "Supervisor",
+      activityLabel: "Supervisor",
+      successKey: "auth.supervisor_password_reset_success",
+      nameKey: "supervisorName",
+    },
+    [UserType.SUB_ADMIN]: {
+      label: "Sub-Admin",
+      activityLabel: "Sub-Admin",
+      successKey: "auth.guard_password_reset_success",
+      nameKey: "guardName",
+    },
+  };
+
+  return (
+    userTypeMap[userType] || {
+      label: "user",
+      activityLabel: "User",
+      successKey: "auth.guard_password_reset_success",
+      nameKey: "guardName",
+    }
+  );
+}
+
+/**
+ * Validate password reset authorization using positive inclusion logic
+ * Checks if the logged-in user has permission to reset the target user's password
+ * 
+ * Authorization rules:
+ * - ADMIN can reset: all user roles
+ * - SUB_ADMIN can reset: all user roles within its company scope
+ * - COMPANY can reset: GUARD, SITES, SUPERVISOR (same company)
+ * - SUPERVISOR can reset: GUARD, SITES, SUPERVISOR (same company)
+ * - SITES can reset: GUARD (only guards assigned to their site)
+ *
+ * Note: For SITES resetting GUARD passwords, additional validation is required
+ * to check if the guard is actually assigned to that site via Scheduling.
+ */
+export function validatePasswordResetAuthorization(
+  loggedInUserType: UserType,
+  loggedInUserId: string | Types.ObjectId | ObjectId,
+  loggedInCompanyId: string | Types.ObjectId | ObjectId | undefined,
+  targetCompanyId: string | Types.ObjectId | ObjectId | undefined
+): void {
+  // For COMPANY, SUPERVISOR, and SITES, verify they're in the same company
+  if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUserType)) {
+    const loggedInCompanyIdStr = loggedInUserType === UserType.COMPANY 
+      ? String(loggedInUserId) 
+      : String(loggedInCompanyId);
+    const targetCompanyIdStr = String(targetCompanyId);
+
+    if (loggedInCompanyIdStr !== targetCompanyIdStr) {
+      throwError("auth.user_not_in_company", StatusCodes.FORBIDDEN);
+    }
+  }
+}
+
+/**
+ * Returns a mapping of target user types to required permission strings.
+ * Only allowed target types are listed — any missing key returns undefined,
+ * which the caller treats as "explicitly forbidden".
+ */
+export function getPasswordResetPermissionMap(loggedInUserType: UserType): Partial<Record<UserType, string>> {
+  const subAdminPermissionMap: Partial<Record<UserType, string>> = {
+    [UserType.COMPANY]: "company_changes_password",
+    [UserType.SUB_ADMIN]: "subadmin_changes_password",
+  };
+
+  const supervisorPermissionMap: Partial<Record<UserType, string>> = {
+    [UserType.GUARD]: "supervisor_guard_changes_password",
+    [UserType.SITES]: "supervisor_site_changes_password",
+    [UserType.SUPERVISOR]: "supervisor_supervisor_changes_password",
+  };
+
+  if (loggedInUserType === UserType.SUB_ADMIN) {
+    return subAdminPermissionMap;
+  } else if (loggedInUserType === UserType.SUPERVISOR) {
+    return supervisorPermissionMap;
+  }
+
+  // Return empty map for other user types — all keys missing = all forbidden
+  return {};
+}
+
+/**
+ * Check if a user is attempting to change their own password
+ * Used to prevent SUB_ADMIN and SUPERVISOR from changing their own passwords via reset endpoint
+ */
+export function isChangingOwnPassword(
+  loggedInUserId: string | Types.ObjectId | ObjectId,
+  targetUserId: string | Types.ObjectId | ObjectId,
+  loggedInUserType: UserType,
+  targetUserType: UserType
+): boolean {
+  return (
+    loggedInUserType === targetUserType &&
+    String(loggedInUserId) === String(targetUserId)
+  );
+}
