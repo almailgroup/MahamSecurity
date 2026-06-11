@@ -114,7 +114,7 @@ export const GuardAddressLocationFields = memo(function GuardAddressLocationFiel
                 <label className="block text-md mb-2">
                     {t("guard_module.permanent_address")} <span className="text-red-600">*</span>
                 </label>
-                <div className="space-y-4">
+                <div className="space-y-4 rounded-lg border border-input bg-card p-4">
                     <div data-guard-field="countryId">
                         <label className="block text-md mb-2">
                             {t("site.country")} <span className="text-red-600">*</span>
@@ -257,7 +257,7 @@ export const GuardAddressLocationFields = memo(function GuardAddressLocationFiel
 
             <div>
                 <label className="block text-md mb-2">{t("guard_module.present_address")}</label>
-                <div className="space-y-4">
+                <div className="space-y-4 rounded-lg border border-input bg-card p-4">
                     <div data-guard-field="presentAddressCountryId">
                         <label className="block text-md mb-2">{t("site.country")}</label>
                         <Select

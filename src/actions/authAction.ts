@@ -2,6 +2,7 @@
 
 import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
 import type { YearWiseWeekoffPayload } from "@/lib/weekoffDates";
+import { MAX_WEEK_OFF_DAYS } from "@/lib/weekOffDays";
 import { createAxiosPrivate } from "@/security/useAxios";
 import { cookies } from "next/headers";
 import { deleteCookies } from "./common";
@@ -686,7 +687,24 @@ export interface AddGuardPayload {
     presentAddressCityId?: string | null;
 }
 
+const GUARD_WEEK_OFF_DAYS_ERROR_KEY = "guard_module.weekoff_max_days_exceeded";
+
+function rejectIfWeekOffDaysExceedLimit(weekOffDays?: number[]) {
+    if (Array.isArray(weekOffDays) && weekOffDays.length > MAX_WEEK_OFF_DAYS) {
+        return {
+            status: 2,
+            error: { weekOffDays: GUARD_WEEK_OFF_DAYS_ERROR_KEY },
+        };
+    }
+    return null;
+}
+
 export async function addGuardApi(payload: AddGuardPayload) {
+    const weekOffValidationError = rejectIfWeekOffDaysExceedLimit(payload.weekOffDays);
+    if (weekOffValidationError) {
+        return weekOffValidationError;
+    }
+
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.addGuard, payload);
         const responseDataObject: DataResponse = response.data;
@@ -754,6 +772,11 @@ export interface UpdateGuardPayload {
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {
+    const weekOffValidationError = rejectIfWeekOffDaysExceedLimit(payload.weekOffDays);
+    if (weekOffValidationError) {
+        return weekOffValidationError;
+    }
+
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editGuard, payload);
         const responseDataObject: DataResponse = response.data;

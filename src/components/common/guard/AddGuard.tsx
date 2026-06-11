@@ -319,7 +319,12 @@ import {
             validateOnMount: false,
             validateOnBlur: false,
             validateOnChange: submitAttempted,
-            validate: createGuardFormValidator(addGuardSchema, t),
+            validate: createGuardFormValidator(addGuardSchema, t, (values) => {
+                if (showSiteSelect && !String(values.siteId ?? "").trim()) {
+                    return { siteId: t("guard_module.site_required") };
+                }
+                return {};
+            }),
             onSubmit: async (values) => {
                 try {
                     setBtnLoading(true);
@@ -474,8 +479,10 @@ import {
                     setSubmitAttempted,
                     handleSubmit,
                     formRef,
+                    getExtraSubmitErrors: () =>
+                        profileImageError ? { profileImage: profileImageError } : {},
                 }),
-            [validateForm, setErrors, setFieldTouched, handleSubmit]
+            [validateForm, setErrors, setFieldTouched, handleSubmit, profileImageError]
         );
 
         const guardTextFieldHandlers = useMemo(
@@ -605,7 +612,8 @@ import {
                         } else if (typeof data?.error === "string") {
                             toast.error(t(data.error) || data.error);
                         } else {
-                            handleApiError(data?.error, setFieldError);
+                            handleApiError(data?.error, setFieldError, t);
+                            scrollToFirstGuardFormError(formRef.current, errors);
                         }
                         // Cleanup orphaned profile image if backend validation fails
                         if (variables.profileImage) {
@@ -836,7 +844,7 @@ import {
                                 onChange={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
                                 className="space-y-4 px-6 py-4"
                             >
-                                <div className="flex justify-center mb-6">
+                                <div className="flex justify-center mb-6" data-guard-field="profileImage">
                                     <div className="w-32 h-32 relative">
                                         <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-gray-200">
                                             {profileImagePreview ? (
@@ -886,7 +894,9 @@ import {
                                     </div>
                                 </div>
                                 {profileImageError ? (
-                                    <p className="mt-2 text-red-500 text-sm text-center">{profileImageError}</p>
+                                    <p className="mt-2 text-red-500 text-sm text-center" role="alert">
+                                        {profileImageError}
+                                    </p>
                                 ) : null}
                                 {/* Two fields per row */}
                                 <div className="grid grid-cols-2 gap-4">
@@ -1182,6 +1192,7 @@ import {
                                             <div className="w-full space-y-0" data-guard-field="siteId">
                                                 <label htmlFor="siteId" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
                                                     {t("guard_module.select_site")}
+                                                    <span className="text-red-600">*</span>
                                                 </label>
                                                 <Select
                                                     value={values.siteId || ""}
