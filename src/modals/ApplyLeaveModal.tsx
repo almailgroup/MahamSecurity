@@ -14,6 +14,7 @@ import { toast } from "react-toastify";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { getGuardList } from "@/actions/authAction";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { GuardSearchSelect, type GuardOption } from "@/components/common/guard/GuardSearchSelect";
 import { getLeaveSetting } from "@/actions/profileAction";
 import { Textarea } from "@/components/ui/textarea";
 import { format, eachDayOfInterval, isValid } from "date-fns";
@@ -510,31 +511,19 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               {t("scheduling.guard")}
                               <span className="text-red-600">*</span>
                            </label>
-                           <Select
-                              value={getFieldProps("guardId").value}
-                              onValueChange={(value) => {
+                           <GuardSearchSelect
+                              guards={Array.isArray(guardData) ? guardData.map((g: any) => ({ _id: g._id, name: g.name })) : []}
+                              value={getFieldProps("guardId").value || ""}
+                              onChange={(value) => {
                                  setFieldValue("guardId", value);
                                  setSelectedGuardId(value);
                               }}
+                              placeholder={t("scheduling.select_guard")}
+                              searchPlaceholder={t("guard_module.search_site_here") || "Search employee..."}
+                              noResultsText={t("general_module.no_guards_found") || "No employees found"}
+                              isLoading={guardFetching}
                               disabled={!!editData}
-                           >
-                              <SelectTrigger className="input-class h-10 text-sm">
-                                 <SelectValue placeholder={t("scheduling.select_guard")} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                 {guardData && guardData.length > 0 ? (
-                                    guardData.map((guard: any) => (
-                                       <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                          {guard.name}
-                                       </SelectItem>
-                                    ))
-                                 ) : (
-                                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                                       {t("general_module.no_guards_found")}
-                                    </div>
-                                 )}
-                              </SelectContent>
-                           </Select>
+                           />
                            <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
                         </div>
 

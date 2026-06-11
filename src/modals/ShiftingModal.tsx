@@ -15,6 +15,8 @@ import "react-time-picker/dist/TimePicker.css";
 import TimeInput from "@/components/ui/TimeInput";
 import { addShifting, editShifting } from "@/actions/shiftingAction";
 import { shiftingAddValidationSchema, shiftingEditValidationSchema } from "@/validation/validations";
+import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
+
 interface Site {
    _id: string;
    name: string;
@@ -240,27 +242,17 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
                               </label>
 
                               {!editData ? (
-                                 <Select
+                                 <GuardSiteSearchSelect
+                                    sites={siteData || []}
                                     value={getFieldProps("siteId").value}
-                                    onValueChange={(value) => setFieldValue("siteId", value)}
-                                 >
-                                    <SelectTrigger className="input-class h-10 text-sm">
-                                       <SelectValue placeholder={t("shifting.select_site")} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                       {siteData && siteData.length > 0 ? (
-                                          siteData.map((site: any) => (
-                                             <SelectItem key={site._id} value={site._id} className="text-sm">
-                                                {site.name}
-                                             </SelectItem>
-                                          ))
-                                       ) : (
-                                          <div className="px-3 py-2 text-sm text-muted-foreground">
-                                             {t("general_module.no_sites_found")}
-                                          </div>
-                                       )}
-                                    </SelectContent>
-                                 </Select>
+                                    onChange={(value) => setFieldValue("siteId", value)}
+                                    placeholder={t("shifting.select_site")}
+                                    searchPlaceholder={t("guard_module.search_site_here")}
+                                    noResultsText={t("general_module.no_sites_found")}
+                                    disabled={isFetching}
+                                    isLoading={isFetching}
+                                    triggerClassName="input-class h-10 text-sm"
+                                 />
                               ) : (
                                  // <Select
                                  //     value={getFieldProps("siteId").value}
@@ -274,7 +266,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
                                  //     <SelectTrigger className="input-class h-10 text-sm">
                                  //         <SelectValue placeholder={t("shifting.select_site")} />
                                  //     </SelectTrigger>
-                                 //     <SelectContent>
+                                 //     <SelectContent showSearch={true}>
                                  //         <div
                                  //             ref={listInnerRef}
                                  //             onScroll={onScroll}

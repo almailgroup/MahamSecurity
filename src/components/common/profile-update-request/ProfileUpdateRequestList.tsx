@@ -4,6 +4,7 @@ import { useMemo, useState, FC } from "react";
 import { useQuery } from "react-query";
 import { EyeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -11,6 +12,8 @@ import { DataTable } from "../tables/DataTable";
 import Loading from "../loader";
 import { handleApiError } from "@/lib/validation";
 import { getProfileUpdateRequestsApi, ProfileUpdateRequestPayload } from "@/actions/profileUpdateRequestAction";
+import { sitesList } from "@/actions/siteAction";
+import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import ProfileUpdateRequestModal from "@/modals/ProfileUpdateRequestModal";
 import moment from "moment";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -25,24 +28,57 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
-  const [filterStatus, setFilterStatus] = useState<string>("");
+  const [filterSiteStatus, setFilterSiteStatus] = useState<string>("");
+  const [filterCompanyStatus, setFilterCompanyStatus] = useState<string>("");
+  const [filterSiteId, setFilterSiteId] = useState<string>("");
+  const [searchText, setSearchText] = useState<string>("");
   const [openModal, setOpenModal] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<ProfileUpdateRequestPayload | null>(null);
 
   const useStore = useAuthStore();
   const { adminData } = useStore();
+  const userType = adminData?.userType;
+  const companyId = adminData?.companyId;
+
+  const showSiteFilter = userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+  const hasActiveFilters = filterSiteStatus !== "" || filterCompanyStatus !== "" || filterSiteId !== "" || searchText !== "";
+
+  // Load site options for site filter
+  const { data: siteOptions = [], isLoading: isSiteOptionsLoading } = useQuery(
+    useMemo(
+      () => ["sitesForProfileUpdateRequestFilter", companyId, userType],
+      [companyId, userType]
+    ),
+    async () => {
+      const params: any = { page: 1, limit: 500 };
+      const response = await sitesList(params);
+      if (response?.status === 2) {
+        handleApiError(response);
+        return [];
+      }
+      return (response.data as { _id: string; name: string }[]) ?? [];
+    },
+    {
+      enabled: !!showSiteFilter,
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+    }
+  );
 
   // Load profile requests
   const { data: listData, isFetching } = useQuery(
     useMemo(
-      () => ["profile-update-requests", currentPage, limit, filterStatus],
-      [currentPage, limit, filterStatus]
+      () => ["profile-update-requests", currentPage, limit, searchText, filterSiteStatus, filterCompanyStatus, filterSiteId],
+      [currentPage, limit, searchText, filterSiteStatus, filterCompanyStatus, filterSiteId]
     ),
     async () => {
       const response = await getProfileUpdateRequestsApi({
         page: currentPage,
         limit: limit,
-        status: filterStatus || undefined,
+        search: searchText || undefined,
+        siteStatus: filterSiteStatus || undefined,
+        companyStatus: filterCompanyStatus || undefined,
+        siteId: filterSiteId || undefined,
       });
 
       if (response?.status === 2) {
@@ -68,6 +104,11 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
 
   const handleLimitChange = (newLimit: number) => {
     setLimit(newLimit);
+    setCurrentPage(1);
+  };
+
+  const handleSearch = (value: string) => {
+    setSearchText(value);
     setCurrentPage(1);
   };
 
@@ -103,18 +144,18 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         header: t("profile_request.site_status"),
         cell: ({ row }) => {
           const status = row.original.siteStatus;
+          const variant = 
+            status === 0 ? "lightWarning" :
+            status === 1 ? "lightSuccess" :
+            status === 2 ? "lightDanger" :
+            "lightPrimary";
           return (
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-              status === 0 ? "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400" :
-              status === 1 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400" :
-              status === 2 ? "bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400" :
-              "bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-400"
-            }`}>
+            <Badge variant={variant}>
               {status === 0 ? t("profile_request.pending") :
                status === 1 ? t("profile_request.approved") :
                status === 2 ? t("profile_request.rejected") :
-               t("profile_request.auto_transferred")}
-            </span>
+               t("profile_request.escalated")}
+            </Badge>
           );
         },
       },
@@ -123,34 +164,16 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         header: t("profile_request.company_status"),
         cell: ({ row }) => {
           const status = row.original.companyStatus;
+          const variant = 
+            status === 0 ? "lightWarning" :
+            status === 1 ? "lightSuccess" :
+            "lightDanger";
           return (
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-              status === 0 ? "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400" :
-              status === 1 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400" :
-              "bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400"
-            }`}>
+            <Badge variant={variant}>
               {status === 0 ? t("profile_request.pending") :
                status === 1 ? t("profile_request.approved") :
                t("profile_request.rejected")}
-            </span>
-          );
-        },
-      },
-      {
-        accessorKey: "status",
-        header: t("general_module.status"),
-        cell: ({ row }) => {
-          const status = row.original.status;
-          return (
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-              status === 0 ? "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400" :
-              status === 1 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400" :
-              "bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400"
-            }`}>
-              {status === 0 ? t("profile_request.pending") :
-               status === 1 ? t("profile_request.approved") :
-               t("profile_request.rejected")}
-            </span>
+            </Badge>
           );
         },
       },
@@ -189,9 +212,9 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
       <DataTable
         columns={columns}
         data={tableData}
-        searchKey="guardId.name siteId.name"
-        searchPlaceholder={t("general_module.search")}
-        onSearch={() => {}} // Search handled via client side searchKey filtering inside DataTable
+        searchKey="guardId.name"
+        searchPlaceholder={t("general_module.search") || "Search..."}
+        onSearch={handleSearch}
         totalCount={total}
         currentPage={currentPage}
         limit={limit}
@@ -203,18 +226,43 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         isLoading={isFetching}
         loadingComponent={<Loading />}
         headerFilters={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Site Status filter */}
             <Select
-              value={filterStatus}
+              value={filterSiteStatus}
               onValueChange={(val) => {
-                setFilterStatus(val.trim());
+                setFilterSiteStatus(val.trim());
                 setCurrentPage(1);
               }}
             >
               <SelectTrigger className="input-class text-muted w-[180px]">
-                <SelectValue placeholder={t("profile_request.select_status")} />
+                <SelectValue placeholder={t("profile_request.site_status") || "Site Status"} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent showSearch={false}>
+                <SelectGroup>
+                  <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
+                  {!(userType === UserType.COMPANY || userType === UserType.SUPERVISOR) && (
+                    <SelectItem value="0">{t("profile_request.pending")}</SelectItem>
+                  )}
+                  <SelectItem value="1">{t("profile_request.approved")}</SelectItem>
+                  <SelectItem value="2">{t("profile_request.rejected")}</SelectItem>
+                  <SelectItem value="3">{t("profile_request.escalated")}</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            {/* Company Status filter */}
+            <Select
+              value={filterCompanyStatus}
+              onValueChange={(val) => {
+                setFilterCompanyStatus(val.trim());
+                setCurrentPage(1);
+              }}
+            >
+              <SelectTrigger className="input-class text-muted w-[180px]">
+                <SelectValue placeholder={t("profile_request.company_status") || "Company Status"} />
+              </SelectTrigger>
+              <SelectContent showSearch={false}>
                 <SelectGroup>
                   <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
                   <SelectItem value="0">{t("profile_request.pending")}</SelectItem>
@@ -223,6 +271,25 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
                 </SelectGroup>
               </SelectContent>
             </Select>
+
+            {/* Site filter (Company side only) */}
+            {showSiteFilter && (
+              <GuardSiteSearchSelect
+                sites={siteOptions}
+                value={filterSiteId}
+                onChange={(val) => {
+                  setFilterSiteId(val);
+                  setCurrentPage(1);
+                }}
+                placeholder={t("guard_module.select_site") || "Select Site"}
+                searchPlaceholder={t("guard_module.search_site_here") || "Search site here..."}
+                noResultsText={t("general_module.no_data_found") || "No data found"}
+                isLoading={isSiteOptionsLoading}
+                triggerClassName="input-class text-muted w-[220px] min-w-[220px]"
+              />
+            )}
+
+
           </div>
         }
       />

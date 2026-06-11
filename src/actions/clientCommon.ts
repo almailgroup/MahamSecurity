@@ -33,7 +33,7 @@ export enum NotificationType {
     PROFILE_UPDATE_REQUESTED = 19,
     PROFILE_UPDATE_APPROVED = 20,
     PROFILE_UPDATE_REJECTED = 21,
-    PROFILE_UPDATE_AUTO_TRANSFERRED = 22,
+    PROFILE_UPDATE_ESCALATED = 22,
 }
 
 export enum WebUserType {
@@ -101,5 +101,5 @@ export enum ProfileUpdateStatus {
     PENDING = 0,
     APPROVED = 1,
     REJECTED = 2,
-    AUTO_TRANSFERRED = 3,
+    ESCALATED = 3,
 }

@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import SchedulingModal from "@/modals/SchedulingModal";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
+import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import {
     cancelScheduling,
     deleteScheduling,
@@ -528,51 +530,37 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                         {adminData?.userType !== UserType.SITES && (
                             <>
                                 {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
-                                    <Select
-                                        value={siteId}
-                                        onValueChange={(value: string) => {
+                                    <GuardSiteSearchSelect
+                                        sites={siteData || []}
+                                        value={siteId || "all"}
+                                        onChange={(value: string) => {
                                             setSiteId(value === "all" ? "" : value);
                                             setCurrentPage(1);
                                         }}
-                                    >
-                                        <SelectTrigger className="input-class text-muted w-[150px]">
-                                            <SelectValue placeholder={t("shifting.select_site")} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
-                                                {siteData?.map((site: any) => (
-                                                    <SelectItem key={site._id} value={site._id} className="text-sm">
-                                                        {site.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
+                                        placeholder={t("shifting.select_site")}
+                                        searchPlaceholder={t("guard_module.search_site_here")}
+                                        noResultsText={t("general_module.no_sites_found")}
+                                        extraOption={{ _id: "all", name: t("common.all") }}
+                                        clearSentinelId="all"
+                                        triggerClassName="input-class text-muted w-[150px] h-10 text-sm"
+                                    />
                                 )}
 
                                 {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
-                                    <Select
-                                        value={guardId}
-                                        onValueChange={(value: string) => {
+                                    <GuardSearchSelect
+                                        guards={guardData || []}
+                                        value={guardId || "all"}
+                                        onChange={(value: string) => {
                                             setGuardId(value === "all" ? "" : value);
                                             setCurrentPage(1);
                                         }}
-                                    >
-                                        <SelectTrigger className="input-class text-muted w-[150px]">
-                                            <SelectValue placeholder={t("scheduling.select_guard")} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
-                                                {guardData?.map((guard: any) => (
-                                                    <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                                        {guard.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
+                                        placeholder={t("scheduling.select_guard")}
+                                        searchPlaceholder={t("guard_module.search_site_here")}
+                                        noResultsText={t("general_module.no_guards_found")}
+                                        extraOption={{ _id: "all", name: t("common.all") }}
+                                        clearSentinelId="all"
+                                        triggerClassName="input-class text-muted w-[150px] h-10 text-sm"
+                                    />
                                 )}
                             </>
                         )}

@@ -2,6 +2,7 @@
 
 import { FC, useState, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
@@ -36,6 +37,8 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
   const { adminData } = useStore();
   const [btnLoading, setBtnLoading] = useState(false);
   const [isRejectMode, setIsRejectMode] = useState(false);
+  const [currentImgError, setCurrentImgError] = useState(false);
+  const [requestedImgError, setRequestedImgError] = useState(false);
 
   // Fetch current guard details
   const { data: guardData, isLoading: isGuardLoading } = useQuery(
@@ -69,7 +72,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
         return false;
       }
       // Ensure site approval (or auto transfer) is done before company actions
-      const isSiteApproved = editData.siteStatus === ProfileUpdateStatus.APPROVED || editData.siteStatus === ProfileUpdateStatus.AUTO_TRANSFERRED;
+      const isSiteApproved = editData.siteStatus === ProfileUpdateStatus.APPROVED || editData.siteStatus === ProfileUpdateStatus.ESCALATED;
       return isSiteApproved && editData.companyStatus === ProfileUpdateStatus.PENDING;
     }
 
@@ -140,6 +143,8 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
     resetForm();
     setIsRejectMode(false);
     setBtnLoading(false);
+    setCurrentImgError(false);
+    setRequestedImgError(false);
   };
 
   useHeadlessDialogEscapeClose(open, handleClose);
@@ -220,7 +225,10 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose(); }}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl border border-border bg-background">
+      <DialogContent 
+        className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl border border-border bg-background"
+        onPointerDownOutside={(e) => e.preventDefault()}
+      >
         <DialogHeader className="border-b border-border pb-4">
           <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
             <Shield className="w-5 h-5 text-primary" />
@@ -234,9 +242,9 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
             <p className="text-sm text-muted-foreground">{t("general_module.na")}</p>
           </div>
         ) : (
-          <div className="dialog-body py-4 space-y-6">
+          <div className="dialog-body px-6 py-4 space-y-6">
             {/* Guard/Request Basic Info Card */}
-            <div className="bg-card/50 rounded-xl p-4 border border-border/80 grid grid-cols-1 md:grid-cols-3 gap-4 shadow-sm backdrop-blur-sm">
+            <div className="bg-card/50 rounded-xl p-4 border border-border/80 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 shadow-sm backdrop-blur-sm">
               <div>
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                   {t("general_module.guard")}
@@ -255,17 +263,41 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
               </div>
               <div>
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                  {t("general_module.status")}
+                  {t("profile_request.site_status")}
                 </span>
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium mt-1 ${
-                  editData?.status === 0 ? "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400" :
-                  editData?.status === 1 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400" :
-                  "bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400"
-                }`}>
-                  {editData?.status === 0 ? t("profile_request.pending") :
-                   editData?.status === 1 ? t("profile_request.approved") :
-                   t("profile_request.rejected")}
+                <div className="mt-1">
+                  <Badge
+                    variant={
+                      editData?.siteStatus === 0 ? "lightWarning" :
+                      editData?.siteStatus === 1 ? "lightSuccess" :
+                      editData?.siteStatus === 2 ? "lightDanger" :
+                      "lightPrimary"
+                    }
+                  >
+                    {editData?.siteStatus === 0 ? t("profile_request.pending") :
+                     editData?.siteStatus === 1 ? t("profile_request.approved") :
+                     editData?.siteStatus === 2 ? t("profile_request.rejected") :
+                     t("profile_request.escalated")}
+                  </Badge>
+                </div>
+              </div>
+              <div>
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                  {t("profile_request.company_status")}
                 </span>
+                <div className="mt-1">
+                  <Badge
+                    variant={
+                      editData?.companyStatus === 0 ? "lightWarning" :
+                      editData?.companyStatus === 1 ? "lightSuccess" :
+                      "lightDanger"
+                    }
+                  >
+                    {editData?.companyStatus === 0 ? t("profile_request.pending") :
+                     editData?.companyStatus === 1 ? t("profile_request.approved") :
+                     t("profile_request.rejected")}
+                  </Badge>
+                </div>
               </div>
             </div>
 
@@ -279,13 +311,14 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
                   <div className="flex flex-col items-center gap-2">
                     <span className="text-xs text-muted-foreground font-medium">{t("profile_request.current_value")}</span>
                     <div className="relative w-28 h-28 rounded-full overflow-hidden border-2 border-border shadow-md bg-muted flex items-center justify-center">
-                      {guardData?.profileImage ? (
+                      {guardData?.profileImage && !currentImgError ? (
                         <Image
                           src={`${BASE_URL}/${guardData.profileImage}`}
                           alt="Current Profile"
                           width={112}
                           height={112}
                           className="w-full h-full object-cover object-center"
+                          onError={() => setCurrentImgError(true)}
                         />
                       ) : (
                         <User className="w-12 h-12 text-muted-foreground" />
@@ -295,13 +328,14 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
                   <div className="flex flex-col items-center gap-2">
                     <span className="text-xs text-primary font-medium">{t("profile_request.requested_value")}</span>
                     <div className="relative w-28 h-28 rounded-full overflow-hidden border-2 border-primary/50 shadow-md bg-muted flex items-center justify-center">
-                      {editData?.profileImage ? (
+                      {editData?.profileImage && !requestedImgError ? (
                         <Image
                           src={`${BASE_URL}/${editData.profileImage}`}
                           alt="Requested Profile"
                           width={112}
                           height={112}
                           className="w-full h-full object-cover object-center"
+                          onError={() => setRequestedImgError(true)}
                         />
                       ) : (
                         <User className="w-12 h-12 text-muted-foreground" />
@@ -394,20 +428,24 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
                       className="pt-1 text-red-600 text-xs font-medium block"
                     />
                   </div>
-                  <div className="flex gap-3 justify-end">
+                  <div className="flex gap-2 justify-end w-full">
                     <Button
                       type="button"
                       variant="outline"
+                      size="sm"
                       onClick={() => setIsRejectMode(false)}
                       disabled={btnLoading}
+                      className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
                     >
                       {t("general_module.back")}
                     </Button>
                     <Button
                       type="submit"
                       variant="danger"
+                      size="sm"
                       disabled={btnLoading}
                       onClick={() => setFieldValue("action", 2)}
+                      className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
                     >
                       {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("general_module.rejected")}
                     </Button>
@@ -418,49 +456,63 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
           </div>
         )}
 
-        {/* Footer actions */}
         {!isRejectMode && (
-          <DialogFooter className="border-t border-border pt-4 gap-2">
-            <Button variant="outline" onClick={handleClose} disabled={btnLoading}>
-              {t("general_module.back")}
-            </Button>
-            {canAction && (
-              <>
-                <Button
-                  variant="danger"
-                  onClick={() => setIsRejectMode(true)}
-                  disabled={btnLoading}
-                >
-                  {t("general_module.rejected")}
-                </Button>
-                <Button
-                  variant="default"
-                  onClick={async () => {
-                    Swal.fire({
-                      title: t("profile_request.approve_confirm_title") || t("common.are_you_sure"),
-                      text: t("profile_request.approve_confirm_text"),
-                      icon: "warning",
-                      showCancelButton: true,
-                      confirmButtonColor: "#10b981",
-                      cancelButtonColor: "#6b7280",
-                      confirmButtonText: t("common.yes") || "Yes",
-                      cancelButtonText: t("common.cancel") || "Cancel",
-                    }).then((result) => {
-                      if (result.isConfirmed) {
-                        setFieldValue("action", 1);
-                        setFieldValue("rejectionReason", "");
-                        formik.submitForm();
-                      }
-                    });
-                  }}
-                  disabled={btnLoading}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                >
-                  {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("general_module.approved")}
-                </Button>
-              </>
-            )}
-          </DialogFooter>
+          <div className="px-6 pb-6 pt-0 mt-auto">
+            <div className="border-t border-border pt-4 flex flex-row justify-end gap-2 w-full">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleClose}
+                disabled={btnLoading}
+                className={
+                  canAction
+                    ? "flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                    : "w-auto px-4 text-xs sm:text-sm"
+                }
+              >
+                {canAction ? t("general_module.back") : t("common.close")}
+              </Button>
+              {canAction && (
+                <>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => setIsRejectMode(true)}
+                    disabled={btnLoading}
+                    className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                  >
+                    {t("general_module.rejected")}
+                  </Button>
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={async () => {
+                      Swal.fire({
+                        title: t("profile_request.approve_confirm_title") || t("common.are_you_sure"),
+                        text: t("profile_request.approve_confirm_text"),
+                        icon: "warning",
+                        showCancelButton: true,
+                        confirmButtonColor: "#10b981",
+                        cancelButtonColor: "#6b7280",
+                        confirmButtonText: t("common.yes") || "Yes",
+                        cancelButtonText: t("common.cancel") || "Cancel",
+                      }).then((result) => {
+                        if (result.isConfirmed) {
+                          setFieldValue("action", 1);
+                          setFieldValue("rejectionReason", "");
+                          formik.submitForm();
+                        }
+                      });
+                    }}
+                    disabled={btnLoading}
+                    className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  >
+                    {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("general_module.approved")}
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
         )}
       </DialogContent>
     </Dialog>

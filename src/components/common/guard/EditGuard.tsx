@@ -48,6 +48,7 @@ import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieR
 import { GUARD_FULL_WIDTH_ROW_CLASS, GUARD_PAIRED_ROW_CLASS } from "@/components/common/guard/guardFormFieldLayout";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
+import { GuardTypeSearchSelect } from "@/components/common/guard/GuardTypeSearchSelect";
 import {
     buildGuardExtendedApiFields,
     buildGuardPresentAddressPayload,
@@ -1266,62 +1267,24 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 {t("guard_module.select_guard_type")}
                                                 <span className="text-red-600">*</span>
                                             </label>
-                                            <Select
+                                            <GuardTypeSearchSelect
+                                                guardTypes={guardTypeData?.data ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1) : []}
                                                 value={values.guardType}
-                                                onValueChange={(value) => {
+                                                onChange={(value) => {
                                                     setFieldValue("guardType", value);
                                                     markGuardFieldTouched(setFieldTouched, "guardType");
                                                 }}
-                                            >
-                                                <SelectTrigger className="input-class text-muted">
-                                                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                                                </SelectTrigger>
-
-                                                <SelectContent>
-                                                    <SelectGroup>
-                                                        <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
-
-                                                        {isGuardTypeLoading && (
-                                                            <SelectItem value="loading">{t("common.loading")}</SelectItem>
-                                                        )}
-
-                                                        {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
-                                                            (() => {
-                                                                const activeGuardTypes = guardTypeData.data.filter(
-                                                                    (pkg: any) => pkg.isActive == 1
-                                                                );
-
-                                                                return (
-                                                                    <>
-                                                                        {activeGuardTypes.length > 0 ? (
-                                                                            activeGuardTypes.map((pkg: any) => (
-                                                                                <SelectItem key={pkg._id} value={pkg._id}>
-                                                                                    {pkg.title}
-                                                                                </SelectItem>
-                                                                            ))
-                                                                        ) : (
-                                                                            !guardData?.guardType && (
-                                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                                    {t("general_module.no_data_found")}
-                                                                                </div>
-                                                                            )
-                                                                        )}
-                                                                        {guardData?.guardType && !activeGuardTypes.find((g: any) => g._id === guardData.guardType._id) && (
-                                                                            <SelectItem key={guardData.guardType._id} value={guardData.guardType._id}>
-                                                                                {guardData.guardType.title}
-                                                                            </SelectItem>
-                                                                        )}
-                                                                    </>
-                                                                );
-                                                            })()
-                                                        ) : (
-                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                {t("general_module.no_data_found")}
-                                                            </div>
-                                                        )}
-                                                    </SelectGroup>
-                                                </SelectContent>
-                                            </Select>
+                                                placeholder={t("guard_module.select_guard_type")}
+                                                searchPlaceholder={t("guard_module.search_site_here")}
+                                                noResultsText={t("general_module.no_data_found")}
+                                                isLoading={isGuardTypeLoading}
+                                                triggerClassName="input-class text-muted h-10 text-sm"
+                                                extraOption={
+                                                    guardData?.guardType && !(guardTypeData?.data ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1) : []).find((g: any) => g._id === guardData.guardType._id)
+                                                        ? { _id: guardData.guardType._id, title: guardData.guardType.title }
+                                                        : null
+                                                }
+                                            />
                                         </div>
 
                                         <GuardJoinWeekoffRow

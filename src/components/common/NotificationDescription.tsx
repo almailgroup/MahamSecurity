@@ -187,7 +187,7 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
       case NotificationType.PROFILE_UPDATE_REQUESTED:
       case NotificationType.PROFILE_UPDATE_APPROVED:
       case NotificationType.PROFILE_UPDATE_REJECTED:
-      case NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED: {
+      case NotificationType.PROFILE_UPDATE_ESCALATED: {
         return notification?.message || "";
       }
 

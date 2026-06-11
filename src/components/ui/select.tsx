@@ -98,6 +98,7 @@ const SearchContext = React.createContext<{
    showSearch?: boolean;
 } | null>(null);
 
+
 interface SelectContentProps extends React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> {
    showSearch?: boolean;
    searchPlaceholder?: string;
@@ -108,7 +109,7 @@ interface SelectContentProps extends React.ComponentPropsWithoutRef<typeof Selec
 const SelectContent = React.forwardRef<
    React.ElementRef<typeof SelectPrimitive.Content>,
    SelectContentProps
->(({ className, children, position = "popper", showSearch, searchPlaceholder, searchValue: controlledSearchValue, onSearchChange: controlledSearchChange, ...props }, forwardedRef) => {
+>(({ className, children, position = "popper", showSearch = false, searchPlaceholder, searchValue: controlledSearchValue, onSearchChange: controlledSearchChange, ...props }, forwardedRef) => {
    const rootSearchContext = React.useContext(SelectSearchContext);
    const [localSearch, setLocalSearch] = React.useState("");
 
@@ -243,7 +244,7 @@ const SelectItem = React.forwardRef<
       </SelectPrimitive.Item>
    );
 });
-SelectItem.displayName = SelectPrimitive.Item.displayName;
+SelectItem.displayName = "SelectItem";
 
 const SelectSeparator = React.forwardRef<
    React.ElementRef<typeof SelectPrimitive.Separator>,

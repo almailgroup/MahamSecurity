@@ -28,6 +28,7 @@ import Image from "next/image";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 
+import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
 
@@ -378,32 +379,17 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                           </div>
                                        ) : (
                                           <>
-                                             <Select
+                                             <GuardSearchSelect
+                                                guards={guardData || []}
                                                 value={getFieldProps("guardId").value}
-                                                onValueChange={(value) => setFieldValue("guardId", value)}
+                                                onChange={(value) => setFieldValue("guardId", value)}
+                                                placeholder={t("task.select_guard")}
+                                                searchPlaceholder={t("guard_module.search_site_here")}
+                                                noResultsText={t("general_module.no_guards_found")}
                                                 disabled={isFieldDisabled("guardId")}
-                                             >
-                                                <SelectTrigger className="input-class h-10 text-sm">
-                                                   <SelectValue placeholder={t("task.select_guard")} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                   {guardData && guardData.length > 0 ? (
-                                                      guardData.map((guard: any) => (
-                                                         <SelectItem
-                                                            key={guard._id}
-                                                            value={guard._id}
-                                                            className="text-sm"
-                                                         >
-                                                            {guard.name}
-                                                         </SelectItem>
-                                                      ))
-                                                   ) : (
-                                                      <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                         {t("general_module.no_guards_found")}
-                                                      </div>
-                                                   )}
-                                                </SelectContent>
-                                             </Select>
+                                                isLoading={guardFetching}
+                                                triggerClassName="input-class h-10 text-sm"
+                                             />
                                              <ErrorMessage
                                                 name="guardId"
                                                 component="p"
