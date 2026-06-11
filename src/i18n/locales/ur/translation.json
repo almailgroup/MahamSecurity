@@ -626,7 +626,7 @@
     "profile_update_requested": "پروفائل اپ ڈیٹ کی درخواست کامیابی سے کی گئی۔",
     "profile_request_not_found": "پروفائل اپ ڈیٹ کی درخواست نہیں ملی۔",
     "profile_request_already_processed": "اس پروفائل اپ ڈیٹ کی درخواست پر پہلے ہی کارروائی ہو چکی ہے۔",
-    "profile_request_auto_transferred": "یہ درخواست خود کار طریقے سے کمپنی کو منتقل کر دی گئی ہے اور سائٹ اس پر کارروائی نہیں کر سکتی۔",
+    "profile_request_escalated": "یہ درخواست کمپنی کو ایسکلیٹ کر دی گئی ہے اور سائٹ اس پر کارروائی نہیں کر سکتی۔",
     "profile_request_pending_site_approval": "یہ درخواست سائٹ سپروائزر की منظوری کے لیے زیر التواء ہے۔",
     "profile_request_updated": "پروفائل درخواست کی کارروائی کامیابی سے مکمل ہو گئی۔"
   },

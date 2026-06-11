@@ -10,7 +10,7 @@ import moment from "moment-timezone";
 
 let isProfileUpdateRequestCronRunning = false;
 
-const processProfileUpdateRequestAutoTransfer = async () => {
+const processProfileUpdateRequestEscalation = async () => {
   if (isProfileUpdateRequestCronRunning) {
     console.log("Profile update request cron skipped: previous run still in progress");
     return;
@@ -68,9 +68,9 @@ const processProfileUpdateRequestAutoTransfer = async () => {
 
       // Check if threshold time has passed since createdAt
       if (createdAtTime + thresholdMinutes * 60 * 1000 <= now.getTime()) {
-        // Update statuses and set the autoTransferAt time
-        request.siteStatus = ProfileUpdateStatus.AUTO_TRANSFERRED;
-        request.autoTransferAt = now;
+        // Update statuses and set the escalatedAt time
+        request.siteStatus = ProfileUpdateStatus.ESCALATED;
+        request.escalatedAt = now;
         await request.save();
 
         // Get guard user name for notification message
@@ -81,17 +81,17 @@ const processProfileUpdateRequestAutoTransfer = async () => {
           await sendNotification({
             senderId: request.siteId.toString(),
             recipientId: request.companyId.toString(),
-            notificationType: NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED,
+            notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
             profileRequestId: request._id.toString(),
-            message: `A profile update request for guard ${guardUser?.name || "Guard"} has been automatically transferred to the company.`,
+            message: `A profile update request for guard ${guardUser?.name || "Guard"} has been escalated to the company.`,
           });
         } catch (notificationError) {
-          console.error(`Failed to send auto-transfer notification for profile request ${request._id}:`, notificationError);
+          console.error(`Failed to send escalation notification for profile request ${request._id}:`, notificationError);
         }
       }
     }
   } catch (error) {
-    console.error("Error in profile update request auto-transfer cron:", error);
+    console.error("Error in profile update request escalation cron:", error);
   } finally {
     isProfileUpdateRequestCronRunning = false;
   }
@@ -228,7 +228,7 @@ export const initializeProfileUpdateRequestCron = () => {
   cron.schedule(
     "*/30 * * * *", // Run every 30 minutes
     async () => {
-      await processProfileUpdateRequestAutoTransfer();
+      await processProfileUpdateRequestEscalation();
     },
     {
       scheduled: true,
@@ -246,5 +246,5 @@ export const initializeProfileUpdateRequestCron = () => {
     }
   );
 
-  console.log("Profile update request crons initialized (auto-transfer and schedule-based transfer)");
+  console.log("Profile update request crons initialized (escalation and schedule-based transfer)");
 };

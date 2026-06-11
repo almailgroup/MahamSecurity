@@ -626,7 +626,7 @@
     "profile_update_requested": "تم طلب تحديث الملف الشخصي بنجاح.",
     "profile_request_not_found": "طلب تحديث الملف الشخصي غير موجود.",
     "profile_request_already_processed": "تمت معالجة طلب تحديث الملف الشخصي هذا بالفعل.",
-    "profile_request_auto_transferred": "تم نقل هذا الطلب تلقائيًا إلى الشركة ولا يمكن معالجته بواسطة الموقع.",
+    "profile_request_escalated": "تم تصعيد هذا الطلب إلى الشركة ولا يمكن معالجته بواسطة الموقع.",
     "profile_request_pending_site_approval": "هذا الطلب في انتظار موافقة مشرف الموقع.",
     "profile_request_updated": "تم إكمال إجراء طلب الملف الشخصي بنجاح."
   },
