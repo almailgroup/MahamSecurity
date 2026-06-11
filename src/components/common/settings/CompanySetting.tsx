@@ -317,7 +317,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 <SelectTrigger className="input-class h-10 text-md">
                                                     <SelectValue placeholder={t("site.select_country")} />
                                                 </SelectTrigger>
-                                                <SelectContent>
+                                                <SelectContent showSearch={true} searchPlaceholder={t("site.search_country") || "Search country..."}>
                                                     {countriesData?.map((country: any) => (
                                                         <SelectItem key={country._id} value={country._id} className="text-md">
                                                             {country.name}
@@ -349,7 +349,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 <SelectTrigger className="input-class h-10 text-md">
                                                     <SelectValue placeholder={t("site.select_state")} />
                                                 </SelectTrigger>
-                                                <SelectContent>
+                                                <SelectContent showSearch={true} searchPlaceholder={t("site.search_state") || "Search state..."}>
                                                     {statesData?.length == 0 ? (
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
                                                             {t("site.this_country_has_not_state")}
@@ -386,7 +386,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 <SelectTrigger className="input-class h-10 text-md">
                                                     <SelectValue placeholder={t("site.select_city")} />
                                                 </SelectTrigger>
-                                                <SelectContent>
+                                                <SelectContent showSearch={true} searchPlaceholder={t("site.search_city") || "Search city..."}>
                                                     {stateFetching ? (
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
                                                             {t("common.loading")}

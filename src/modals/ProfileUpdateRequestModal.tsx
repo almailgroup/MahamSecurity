@@ -59,7 +59,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
   // Check if supervisor/company has access to action the request
   const canAction = useMemo(() => {
     if (!editData || editData.status !== ProfileUpdateStatus.PENDING) return false;
-    
+
     // Site supervisor validation
     if (adminData.userType === UserType.SITES) {
       return editData.siteStatus === ProfileUpdateStatus.PENDING;
@@ -203,7 +203,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
       const reqAddr = editData.presentAddress;
       const currAddr = guardData.guard?.presentAddress || {};
       const addressKeys = ["fullAddress", "country", "state", "city", "street", "zipCode"];
-      
+
       addressKeys.forEach((k) => {
         const requestedVal = (reqAddr as any)[k];
         if (requestedVal !== undefined && requestedVal !== null) {
@@ -225,7 +225,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose(); }}>
-      <DialogContent 
+      <DialogContent
         className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl border border-border bg-background"
         onPointerDownOutside={(e) => e.preventDefault()}
       >
@@ -269,15 +269,15 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
                   <Badge
                     variant={
                       editData?.siteStatus === 0 ? "lightWarning" :
-                      editData?.siteStatus === 1 ? "lightSuccess" :
-                      editData?.siteStatus === 2 ? "lightDanger" :
-                      "lightPrimary"
+                        editData?.siteStatus === 1 ? "lightSuccess" :
+                          editData?.siteStatus === 2 ? "lightDanger" :
+                            "lightPrimary"
                     }
                   >
                     {editData?.siteStatus === 0 ? t("profile_request.pending") :
-                     editData?.siteStatus === 1 ? t("profile_request.approved") :
-                     editData?.siteStatus === 2 ? t("profile_request.rejected") :
-                     t("profile_request.escalated")}
+                      editData?.siteStatus === 1 ? t("profile_request.approved") :
+                        editData?.siteStatus === 2 ? t("profile_request.rejected") :
+                          t("profile_request.escalated")}
                   </Badge>
                 </div>
               </div>
@@ -289,13 +289,13 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
                   <Badge
                     variant={
                       editData?.companyStatus === 0 ? "lightWarning" :
-                      editData?.companyStatus === 1 ? "lightSuccess" :
-                      "lightDanger"
+                        editData?.companyStatus === 1 ? "lightSuccess" :
+                          "lightDanger"
                     }
                   >
                     {editData?.companyStatus === 0 ? t("profile_request.pending") :
-                     editData?.companyStatus === 1 ? t("profile_request.approved") :
-                     t("profile_request.rejected")}
+                      editData?.companyStatus === 1 ? t("profile_request.approved") :
+                        t("profile_request.rejected")}
                   </Badge>
                 </div>
               </div>
@@ -378,11 +378,10 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
                         <td className="px-6 py-4 text-sm text-muted-foreground break-all">
                           {item.current}
                         </td>
-                        <td className={`px-6 py-4 text-sm font-medium break-all ${
-                          item.isChanged 
-                            ? "text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20" 
+                        <td className={`px-6 py-4 text-sm font-medium break-all ${item.isChanged
+                            ? "text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
                             : "text-foreground"
-                        }`}>
+                          }`}>
                           {item.requested}
                         </td>
                       </tr>

@@ -13,7 +13,6 @@ import Loading from "../loader";
 import { handleApiError } from "@/lib/validation";
 import { getProfileUpdateRequestsApi, ProfileUpdateRequestPayload } from "@/actions/profileUpdateRequestAction";
 import { sitesList } from "@/actions/siteAction";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import ProfileUpdateRequestModal from "@/modals/ProfileUpdateRequestModal";
 import moment from "moment";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -274,19 +273,28 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
 
             {/* Site filter (Company side only) */}
             {showSiteFilter && (
-              <GuardSiteSearchSelect
-                sites={siteOptions}
-                value={filterSiteId}
-                onChange={(val) => {
-                  setFilterSiteId(val);
+              <Select
+                value={filterSiteId || " "}
+                onValueChange={(val) => {
+                  setFilterSiteId(val === " " ? "" : val);
                   setCurrentPage(1);
                 }}
-                placeholder={t("guard_module.select_site") || "Select Site"}
-                searchPlaceholder={t("guard_module.search_site_here") || "Search site here..."}
-                noResultsText={t("general_module.no_data_found") || "No data found"}
-                isLoading={isSiteOptionsLoading}
-                triggerClassName="input-class text-muted w-[220px] min-w-[220px]"
-              />
+                disabled={isSiteOptionsLoading}
+              >
+                <SelectTrigger className="input-class text-muted w-[220px] min-w-[220px]">
+                  <SelectValue placeholder={t("guard_module.select_site") || "Select Site"} />
+                </SelectTrigger>
+                <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                  <SelectGroup>
+                    <SelectItem value=" ">{t("attendance.all_sites") || "All"}</SelectItem>
+                    {(siteOptions || []).map((site: any) => (
+                      <SelectItem key={site._id} value={site._id}>
+                        {site.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             )}
 
 

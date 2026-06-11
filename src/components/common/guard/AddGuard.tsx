@@ -39,7 +39,6 @@ import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffR
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
-import { GuardTypeSearchSelect } from "@/components/common/guard/GuardTypeSearchSelect";
 import {
     buildGuardExtendedApiFields,
     buildGuardPresentAddressPayload,
@@ -1124,7 +1123,7 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
                                             <SelectTrigger className="input-class text-muted">
                                                 <SelectValue placeholder={t("guard_module.select_guard_type")} />
                                             </SelectTrigger>
-                                            <SelectContent>
+                                            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
                                                 {/* <SelectGroup>
                                                     <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
                                                     {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
@@ -1227,7 +1226,7 @@ import { getAttandanceSettingV2 } from "@/actions/profileAction";
                                                             }
                                                         />
                                                     </SelectTrigger>
-                                                    <SelectContent>
+                                                    <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
                                                         {siteOptions
                                                             .filter((site) => site.isActive !== 0)
                                                             .map((site) => (

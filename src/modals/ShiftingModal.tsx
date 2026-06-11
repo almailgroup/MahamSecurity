@@ -15,7 +15,6 @@ import "react-time-picker/dist/TimePicker.css";
 import TimeInput from "@/components/ui/TimeInput";
 import { addShifting, editShifting } from "@/actions/shiftingAction";
 import { shiftingAddValidationSchema, shiftingEditValidationSchema } from "@/validation/validations";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 
 interface Site {
    _id: string;
@@ -242,17 +241,24 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
                               </label>
 
                               {!editData ? (
-                                 <GuardSiteSearchSelect
-                                    sites={siteData || []}
-                                    value={getFieldProps("siteId").value}
-                                    onChange={(value) => setFieldValue("siteId", value)}
-                                    placeholder={t("shifting.select_site")}
-                                    searchPlaceholder={t("guard_module.search_site_here")}
-                                    noResultsText={t("general_module.no_sites_found")}
+                                 <Select
+                                    value={getFieldProps("siteId").value || ""}
+                                    onValueChange={(value) => setFieldValue("siteId", value)}
                                     disabled={isFetching}
-                                    isLoading={isFetching}
-                                    triggerClassName="input-class h-10 text-sm"
-                                 />
+                                 >
+                                    <SelectTrigger className="input-class h-10 text-sm">
+                                       <SelectValue placeholder={t("shifting.select_site")} />
+                                    </SelectTrigger>
+                                    <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                                       <SelectGroup>
+                                          {(siteData || []).map((site: any) => (
+                                             <SelectItem key={site._id} value={site._id}>
+                                                {site.name}
+                                             </SelectItem>
+                                          ))}
+                                       </SelectGroup>
+                                    </SelectContent>
+                                 </Select>
                               ) : (
                                  // <Select
                                  //     value={getFieldProps("siteId").value}

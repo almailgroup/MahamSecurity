@@ -12,8 +12,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import ChangePasswordModal from "./ChangePasswordModal";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
-import { GuardTypeSearchSelect } from "@/components/common/guard/GuardTypeSearchSelect";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
@@ -593,9 +591,9 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 <SelectTrigger className="input-class text-muted h-10 w-[160px]">
                     <SelectValue placeholder={t("guard_module.select_guard_type")} />
                 </SelectTrigger>
-                <SelectContent className="z-50">
+                <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
                     <SelectGroup>
-                        <SelectItem value=" ">{t("common.all")}</SelectItem>
+                        <SelectItem value=" ">{t("attendance.all_guards") || "All"}</SelectItem>
                         {guardTypeOptions.map((gt) => (
                             <SelectItem key={gt._id} value={gt._id}>
                                 {gt.title}
@@ -604,22 +602,30 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     </SelectGroup>
                 </SelectContent>
             </Select>
-
+ 
             {showSiteFilter && (
-                <GuardSiteSearchSelect
-                    sites={siteOptions}
-                    value={siteFilter}
-                    onChange={(value) => {
-                        setSiteFilter(value);
+                <Select
+                    value={siteFilter || " "}
+                    onValueChange={(value) => {
+                        setSiteFilter(value === " " ? "" : value);
                         setCurrentPage(1);
                     }}
-                    placeholder={t("guard_module.select_site")}
-                    searchPlaceholder={t("guard_module.search_site_here")}
-                    noResultsText={t("general_module.no_data_found")}
-                    allOptionLabel={t("common.all")}
-                    isLoading={isSiteOptionsLoading}
-                    triggerClassName="input-class text-muted h-10 w-[160px]"
-                />
+                    disabled={isSiteOptionsLoading}
+                >
+                    <SelectTrigger className="input-class text-muted h-10 w-[160px]">
+                        <SelectValue placeholder={t("guard_module.select_site")} />
+                    </SelectTrigger>
+                    <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                        <SelectGroup>
+                            <SelectItem value=" ">{t("attendance.all_sites") || "All"}</SelectItem>
+                            {siteOptions.map((site) => (
+                                <SelectItem key={site._id} value={site._id}>
+                                    {site.name}
+                                </SelectItem>
+                            ))}
+                        </SelectGroup>
+                    </SelectContent>
+                </Select>
             )}
         </div>
     </div>

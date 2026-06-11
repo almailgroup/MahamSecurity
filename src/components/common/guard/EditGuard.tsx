@@ -51,8 +51,6 @@ import {
     GUARD_PAIRED_ROW_CLASS,
 } from "@/components/common/guard/guardFormFieldLayout";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
-import { GuardTypeSearchSelect } from "@/components/common/guard/GuardTypeSearchSelect";
 import {
     buildGuardExtendedApiFields,
     buildGuardPresentAddressPayload,
@@ -1322,24 +1320,40 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 {t("guard_module.select_guard_type")}
                                                 <span className="text-red-600">*</span>
                                             </label>
-                                            <GuardTypeSearchSelect
-                                                guardTypes={guardTypeData?.data ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1) : []}
-                                                value={values.guardType}
-                                                onChange={(value) => {
+                                            <Select
+                                                value={values.guardType || ""}
+                                                onValueChange={(value) => {
                                                     setFieldValue("guardType", value);
                                                     markGuardFieldTouched(setFieldTouched, "guardType");
                                                 }}
-                                                placeholder={t("guard_module.select_guard_type")}
-                                                searchPlaceholder={t("guard_module.search_site_here")}
-                                                noResultsText={t("general_module.no_data_found")}
-                                                isLoading={isGuardTypeLoading}
-                                                triggerClassName="input-class text-muted h-10 text-sm"
-                                                extraOption={
-                                                    guardData?.guardType && !(guardTypeData?.data ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1) : []).find((g: any) => g._id === guardData.guardType._id)
-                                                        ? { _id: guardData.guardType._id, title: guardData.guardType.title }
-                                                        : null
-                                                }
-                                            />
+                                                disabled={isGuardTypeLoading}
+                                            >
+                                                <SelectTrigger className="input-class text-muted h-10 text-sm w-full">
+                                                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                                                </SelectTrigger>
+                                                <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search guard type..."}>
+                                                    {(() => {
+                                                        const typeMap = new Map<string, { _id: string; title: string }>();
+                                                        const activeTypes = guardTypeData?.data ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1) : [];
+                                                        activeTypes.forEach((pkg: any) => {
+                                                            typeMap.set(pkg._id, { _id: pkg._id, title: pkg.title });
+                                                        });
+                                                        
+                                                        const extraOption = guardData?.guardType && !typeMap.has(guardData.guardType._id)
+                                                            ? { _id: guardData.guardType._id, title: guardData.guardType.title }
+                                                            : null;
+                                                        if (extraOption) {
+                                                            typeMap.set(extraOption._id, extraOption);
+                                                        }
+                                                        
+                                                        return Array.from(typeMap.values()).map((gt) => (
+                                                            <SelectItem key={gt._id} value={gt._id} className="text-md">
+                                                                {gt.title}
+                                                            </SelectItem>
+                                                        ));
+                                                    })()}
+                                                </SelectContent>
+                                            </Select>
                                         </div>
 
                                         <GuardJoinWeekoffRow
