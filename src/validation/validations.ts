@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
-import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { getGuardConditionalExpiryErrors } from "@/lib/guardExpiryValidation";
+import { getGuardPasswordValidationError } from "@/lib/guardPasswordValidation";
 
 const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
    if (!dateString) return undefined;
@@ -15,7 +17,7 @@ const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined =>
 
 const getTodayInTimezone = (timezone?: string): Date => {
    if (timezone) {
-      const ymd = formatDateInTimezone(getTimezoneCurrentDate(timezone), timezone, "YYYY-MM-DD");
+      const ymd = formatDateInTimezone(new Date(), timezone, "YYYY-MM-DD");
       const today = parseLocalYYYYMMDD(ymd);
       if (today) return today;
    }
@@ -330,6 +332,15 @@ export const guardTypeValidationSchema = (t: any, isEdit = false) =>
 
 export const addGuardValidationSchema = (t: any) =>
    z.object({
+      guardNumber: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const trimmed = String(val).trim();
+            return trimmed || undefined;
+         },
+         z.string().max(50, { message: t("guard_module.guard_number_max") }).optional()
+      ),
+
       name: z.preprocess(
          (val) => (val === "" ? undefined : val),
          z
@@ -351,6 +362,7 @@ export const addGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.email_required"),
             })
             .trim()
+            .max(100, { message: t("guard_module.email_max") })
             .email({ message: t("guard_module.email_invalid") })
       ),
 
@@ -365,26 +377,18 @@ export const addGuardValidationSchema = (t: any) =>
             .max(20, { message: t("guard_module.phone_max") })
       ),
 
-      password: z
-         .preprocess(
-            (val) => (val === "" ? undefined : val),
-            z
-               .string({
-                  required_error: t("guard_module.password_required"),
-               })
-               .trim()
-               .min(8, { message: t("guard_module.password_min") })
-               .max(20, { message: t("guard_module.password_max") })
-         )
-         .refine(
-            (val) => {
-               if (!val || val.length < 8) return true; // ✅ Skip refine if value is empty or too short to meet `.min()` → allow `.min()` error to show
-               return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/.test(val);
-            },
-            {
-               message: t("guard_module.password_format"),
+      password: z.preprocess(
+         (val) => (val === undefined || val === null ? "" : String(val).trim()),
+         z.string().superRefine((val, ctx) => {
+            const error = getGuardPasswordValidationError(val, t);
+            if (error) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: error,
+               });
             }
-         ),
+         })
+      ),
 
       gender: z.preprocess(
          (val) => (val === "" ? undefined : val),
@@ -428,22 +432,39 @@ export const addGuardValidationSchema = (t: any) =>
          (val) => (val === "" ? undefined : val),
          z
             .string({
-               required_error: t("guard_module.address_required"),
+               required_error: t("guard_module.permanent_address_required"),
             })
             .trim()
-            .min(2, { message: t("guard_module.address_min") })
-            .max(255, { message: t("guard_module.address_max") })
+            .min(2, { message: t("guard_module.permanent_address_min") })
+            .max(255, { message: t("guard_module.permanent_address_max") })
       ),
 
-      countryId: z.string().nonempty({ message: t("guard_module.country_required") }),
+      countryId: z.string().nonempty({ message: t("guard_module.permanent_address_country_required") }),
 
-      // stateId: z
-      //   .string()
-      //   .nonempty({ message: t("guard_module.state_required") }),
+      stateId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
-      // cityId: z
-      //   .string()
-      //   .nonempty({ message: t("guard_module.city_required") }),
+      cityId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
+
+      presentAddressCountryId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
+
+      presentAddressStateId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
+
+      presentAddressCityId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
       // street: z.preprocess(
       //   (val) => val === "" ? undefined : val,
@@ -509,14 +530,149 @@ export const addGuardValidationSchema = (t: any) =>
       ),
 
       notes: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
-            .string({
-               required_error: t("guard_module.notes_required"),
-            })
-            .trim()
+            .string({ required_error: t("guard_module.notes_required") })
             .min(2, { message: t("guard_module.notes_min") })
             .max(255, { message: t("guard_module.notes_max") })
+      ),
+
+      nationality: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({ required_error: t("guard_module.nationality_required") })
+            .trim()
+            .min(2, { message: t("guard_module.nationality_min") })
+            .max(100, { message: t("guard_module.nationality_max") })
+      ),
+
+      civilId: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z
+            .string()
+            .regex(/^\d{1,12}$/, { message: t("guard_module.civil_id_digits_max") })
+            .optional()
+      ),
+
+      civilIdExpiryDate: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            if (val instanceof Date) return val;
+            const parsed = Date.parse(val as string);
+            return isNaN(parsed) ? undefined : new Date(parsed);
+         },
+         z
+            .date({ invalid_type_error: t("guard_module.civil_id_expiry_invalid") })
+            .refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
+               message: t("guard_module.civil_id_expiry_future"),
+            })
+            .optional()
+      ),
+
+      passportNumber: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({ required_error: t("guard_module.passport_number_required") })
+            .trim()
+            .min(5, { message: t("guard_module.passport_number_min") })
+            .max(20, { message: t("guard_module.passport_number_max") })
+            .regex(/^[A-Za-z0-9]+$/, { message: t("guard_module.passport_number_format") })
+      ),
+
+      passportExpiryDate: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            if (val instanceof Date) return val;
+            const parsed = Date.parse(val as string);
+            return isNaN(parsed) ? undefined : new Date(parsed);
+         },
+         z.date({
+            required_error: t("guard_module.passport_expiry_required"),
+            invalid_type_error: t("guard_module.passport_expiry_invalid"),
+         }).refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
+            message: t("guard_module.passport_expiry_future"),
+         })
+      ),
+
+      drivingLicence: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z
+            .string()
+            .min(5, { message: t("guard_module.driving_licence_min") })
+            .max(30, { message: t("guard_module.driving_licence_max") })
+            .regex(/^[A-Za-z0-9]+$/, { message: t("guard_module.driving_licence_format") })
+            .optional()
+      ),
+
+      drivingLicenceExpiryDate: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            if (val instanceof Date) return val;
+            const parsed = Date.parse(val as string);
+            return isNaN(parsed) ? undefined : new Date(parsed);
+         },
+         z
+            .date({ invalid_type_error: t("guard_module.driving_licence_expiry_invalid") })
+            .refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
+               message: t("guard_module.driving_licence_expiry_future"),
+            })
+            .optional()
+      ),
+
+      presentAddressFull: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z
+            .string()
+            .min(2, { message: t("guard_module.present_address_min") })
+            .max(255, { message: t("guard_module.present_address_max") })
+            .optional()
+      ),
+
+      qualification: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z
+            .string()
+            .min(2, { message: t("guard_module.qualification_min") })
+            .max(100, { message: t("guard_module.qualification_max") })
+            .optional()
+      ),
+
+      experience: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const raw = String(val).trim();
+            if (!/^\d+(\.\d{1,2})?$/.test(raw)) return raw;
+            const num = Number(raw);
+            return Number.isNaN(num) ? raw : num;
+         },
+         z.union([
+            z.undefined(),
+            z
+               .number({ invalid_type_error: t("guard_module.experience_number") })
+               .min(0, { message: t("guard_module.experience_min") })
+               .max(60, { message: t("guard_module.experience_max") }),
+            z.string().refine(() => false, { message: t("guard_module.experience_decimal") }),
+         ])
+            .optional()
+      ),
+
+      siteId: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z.string().min(24, { message: t("guard_module.default_site_invalid") }).max(24).optional()
+      ),
+      selfieReminderInterval: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const num = Number(val);
+            return Number.isNaN(num) ? val : num;
+         },
+         z
+            .number({
+               invalid_type_error: t("common_setting.notificationInterval_required"),
+            })
+            .min(30, { message: t("common_setting.notificationInterval_min") })
+            .max(720, { message: t("common_setting.notificationInterval_max_720") })
+            .optional()
       ),
 
       // coordinates: z
@@ -535,6 +691,7 @@ export const addGuardValidationSchema = (t: any) =>
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.height_invalid") })
             .refine((val) => Number(val) > 0, { message: t("guard_module.height_invalid") })
+            .refine((val) => Number(val) <= 272, { message: t("guard_module.height_max") })
       ),
 
       weight: z.preprocess(
@@ -549,6 +706,7 @@ export const addGuardValidationSchema = (t: any) =>
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.weight_invalid") })
             .refine((val) => Number(val) > 0, { message: t("guard_module.weight_invalid") })
+            .refine((val) => Number(val) <= 500, { message: t("guard_module.weight_max") })
       ),
       guardDocument: z
          .array(
@@ -603,6 +761,15 @@ export const addGuardValidationSchema = (t: any) =>
       //   })
       // ).max(10, { message: t("guard_module.max_10_images") })
       //   .optional(),
+   }).superRefine((data, ctx) => {
+      const conditionalErrors = getGuardConditionalExpiryErrors(data, t, { checkPassport: true });
+      for (const [field, message] of Object.entries(conditionalErrors)) {
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [field],
+            message,
+         });
+      }
    });
 
 export const updateGuardValidationSchema = (t: any) =>
@@ -613,6 +780,7 @@ export const updateGuardValidationSchema = (t: any) =>
             .string({
                required_error: t("guard_module.name_required"),
             })
+            .trim()
             .min(2, { message: t("guard_module.name_min") })
             .max(50, { message: t("guard_module.name_max") })
             .regex(/^[a-zA-Z\s]+$/, {
@@ -627,6 +795,7 @@ export const updateGuardValidationSchema = (t: any) =>
                required_error: t("guard_module.email_required"),
             })
             .trim()
+            .max(100, { message: t("guard_module.email_max") })
             .email({ message: t("guard_module.email_invalid") })
       ),
 
@@ -641,10 +810,15 @@ export const updateGuardValidationSchema = (t: any) =>
             .max(20, { message: t("guard_module.phone_max") })
       ),
 
-      guardNumber: z.preprocess((val) => {
-         if (val === "" || val === undefined || val === null) return undefined;
-         return String(val).trim();
-      }, z.string().max(50, { message: t("guard_module.guard_number_max") }).optional()),
+      guardNumber: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z
+            .string({
+               required_error: t("guard_module.guard_number_required"),
+            })
+            .min(1, { message: t("guard_module.guard_number_required") })
+            .max(50, { message: t("guard_module.guard_number_max") })
+      ),
 
       gender: z.preprocess(
          (val) => (val === "" ? undefined : val),
@@ -688,14 +862,39 @@ export const updateGuardValidationSchema = (t: any) =>
          (val) => (val === "" ? undefined : val),
          z
             .string({
-               required_error: t("guard_module.address_required"),
+               required_error: t("guard_module.permanent_address_required"),
             })
             .trim()
-            .min(2, { message: t("guard_module.address_min") })
-            .max(255, { message: t("guard_module.address_max") })
+            .min(2, { message: t("guard_module.permanent_address_min") })
+            .max(255, { message: t("guard_module.permanent_address_max") })
       ),
 
-      countryId: z.string().nonempty({ message: t("guard_module.country_required") }),
+      countryId: z.string().nonempty({ message: t("guard_module.permanent_address_country_required") }),
+
+      stateId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
+
+      cityId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
+
+      presentAddressCountryId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
+
+      presentAddressStateId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
+
+      presentAddressCityId: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z.string().optional()
+      ),
 
       // stateId: z
       //   .string()
@@ -741,7 +940,7 @@ export const updateGuardValidationSchema = (t: any) =>
          (val) => (val === "" ? undefined : val),
          z.string({
             required_error: t("guard_module.GuardType_not_found"),
-         })
+         }).optional()
       ),
 
       joinDate: z.preprocess(
@@ -764,17 +963,153 @@ export const updateGuardValidationSchema = (t: any) =>
                {
                   message: t("guard_module.join_date_year_range"),
                }
-            )
+            ).optional()
       ),
 
       notes: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
-            .string({
-               required_error: t("guard_module.notes_required"),
-            })
+            .string({ required_error: t("guard_module.notes_required") })
             .min(2, { message: t("guard_module.notes_min") })
             .max(255, { message: t("guard_module.notes_max") })
+      ),
+
+      nationality: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({ required_error: t("guard_module.nationality_required") })
+            .trim()
+            .min(2, { message: t("guard_module.nationality_min") })
+            .max(100, { message: t("guard_module.nationality_max") })
+      ),
+
+      civilId: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z
+            .string()
+            .regex(/^\d{1,12}$/, { message: t("guard_module.civil_id_digits_max") })
+            .optional()
+      ),
+
+      civilIdExpiryDate: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            if (val instanceof Date) return val;
+            const parsed = Date.parse(val as string);
+            return isNaN(parsed) ? undefined : new Date(parsed);
+         },
+         z
+            .date({ invalid_type_error: t("guard_module.civil_id_expiry_invalid") })
+            .refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
+               message: t("guard_module.civil_id_expiry_future"),
+            })
+            .optional()
+      ),
+
+      passportNumber: z.preprocess(
+         (val) => (val === "" ? undefined : val),
+         z
+            .string({ required_error: t("guard_module.passport_number_required") })
+            .trim()
+            .min(5, { message: t("guard_module.passport_number_min") })
+            .max(20, { message: t("guard_module.passport_number_max") })
+            .regex(/^[A-Za-z0-9]+$/, { message: t("guard_module.passport_number_format") })
+      ),
+
+      passportExpiryDate: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            if (val instanceof Date) return val;
+            const parsed = Date.parse(val as string);
+            return isNaN(parsed) ? undefined : new Date(parsed);
+         },
+         z.date({
+            required_error: t("guard_module.passport_expiry_required"),
+            invalid_type_error: t("guard_module.passport_expiry_invalid"),
+         }).refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
+            message: t("guard_module.passport_expiry_future"),
+         })
+      ),
+
+      drivingLicence: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z
+            .string()
+            .min(5, { message: t("guard_module.driving_licence_min") })
+            .max(30, { message: t("guard_module.driving_licence_max") })
+            .regex(/^[A-Za-z0-9]+$/, { message: t("guard_module.driving_licence_format") })
+            .optional()
+      ),
+
+      drivingLicenceExpiryDate: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            if (val instanceof Date) return val;
+            const parsed = Date.parse(val as string);
+            return isNaN(parsed) ? undefined : new Date(parsed);
+         },
+         z
+            .date({ invalid_type_error: t("guard_module.driving_licence_expiry_invalid") })
+            .refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
+               message: t("guard_module.driving_licence_expiry_future"),
+            })
+            .optional()
+      ),
+
+      presentAddressFull: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z
+            .string()
+            .min(2, { message: t("guard_module.present_address_min") })
+            .max(255, { message: t("guard_module.present_address_max") })
+            .optional()
+      ),
+
+      qualification: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z
+            .string()
+            .min(2, { message: t("guard_module.qualification_min") })
+            .max(100, { message: t("guard_module.qualification_max") })
+            .optional()
+      ),
+
+      experience: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const raw = String(val).trim();
+            if (!/^\d+(\.\d{1,2})?$/.test(raw)) return raw;
+            const num = Number(raw);
+            return Number.isNaN(num) ? raw : num;
+         },
+         z.union([
+            z.undefined(),
+            z
+               .number({ invalid_type_error: t("guard_module.experience_number") })
+               .min(0, { message: t("guard_module.experience_min") })
+               .max(60, { message: t("guard_module.experience_max") }),
+            z.string().refine(() => false, { message: t("guard_module.experience_decimal") }),
+         ])
+            .optional()
+      ),
+
+      siteId: z.preprocess(
+         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
+         z.string().min(24, { message: t("guard_module.default_site_invalid") }).max(24).optional()
+      ),
+      selfieReminderInterval: z.preprocess(
+         (val) => {
+            if (val === "" || val === undefined || val === null) return undefined;
+            const num = Number(val);
+            return Number.isNaN(num) ? val : num;
+         },
+         z
+            .number({
+               invalid_type_error: t("common_setting.notificationInterval_required"),
+            })
+            .min(30, { message: t("common_setting.notificationInterval_min") })
+            .max(720, { message: t("common_setting.notificationInterval_max_720") })
+            .optional()
       ),
 
       // coordinates: z
@@ -793,6 +1128,7 @@ export const updateGuardValidationSchema = (t: any) =>
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.height_invalid") })
             .refine((val) => Number(val) > 0, { message: t("guard_module.height_invalid") })
+            .refine((val) => Number(val) <= 272, { message: t("guard_module.height_max") })
       ),
 
       weight: z.preprocess(
@@ -807,6 +1143,7 @@ export const updateGuardValidationSchema = (t: any) =>
             })
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.weight_invalid") })
             .refine((val) => Number(val) > 0, { message: t("guard_module.weight_invalid") })
+            .refine((val) => Number(val) <= 500, { message: t("guard_module.weight_max") })
       ),
 
       guardDocument: z
@@ -850,6 +1187,15 @@ export const updateGuardValidationSchema = (t: any) =>
          ),
 
       // guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
+   }).superRefine((data, ctx) => {
+      const conditionalErrors = getGuardConditionalExpiryErrors(data, t, { checkPassport: true });
+      for (const [field, message] of Object.entries(conditionalErrors)) {
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [field],
+            message,
+         });
+      }
    });
 
 export const changeEmailSettingValidationSchema = (t: any) => {
@@ -2273,4 +2619,28 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(0, { message: t("common_setting.days_min") })
          .max(27, { message: t("common_setting.days_max") }),
+      selfieReminderInterval: z
+         .number({
+            invalid_type_error: t("common_setting.notificationInterval_required"),
+         })
+         .min(30, { message: t("common_setting.notificationInterval_min") })
+         .max(720, { message: t("common_setting.notificationInterval_max") }),
+      lateCheckInTime: z
+         .number({
+            invalid_type_error: t("common_setting.lateCheckInTime_required"),
+         })
+         .min(5, { message: t("common_setting.time_min") })
+         .max(120, { message: t("common_setting.time_max") }),
+      earlyCheckOutTime: z
+         .number({
+            invalid_type_error: t("common_setting.earlyCheckOutTime_required"),
+         })
+         .min(5, { message: t("common_setting.time_min") })
+         .max(120, { message: t("common_setting.time_max") }),
+      profileUpdateThreshold: z
+         .number({
+            invalid_type_error: t("common_setting.profileUpdateThreshold_required"),
+         })
+         .min(30, { message: t("common_setting.profileUpdateThreshold_min") })
+         .max(10080, { message: t("common_setting.profileUpdateThreshold_max") }),
    });

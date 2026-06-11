@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { type FC, useState, useMemo, useEffect } from "react";
+import { type FC, useState, useMemo, useEffect, useRef } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
@@ -10,7 +10,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { sitesList } from "@/actions/siteAction";
-import "react-time-picker/dist/TimePicker.css";
 import { shiftingList } from "@/actions/shiftingAction";
 import { schedulingEditValidationSchema, schedulingValidationSchema } from "@/validation/validations";
 import {
@@ -20,13 +19,17 @@ import {
    type EditSchedulingPayload,
    type SchedulingPayload,
 } from "@/actions/schedulingAction";
-import { getGuardList } from "@/actions/authAction";
+import { getGuardByIdApi, getGuardList } from "@/actions/authAction";
 // import { getInstructionList } from "@/actions/instruction";
 // import { MultiSelect } from "@/components/ui/multi-select";
 import moment from "moment";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
+import { getCurrentDateInCompanyTimezone, isScheduleCurrentlyActive } from "@/lib/schedulingDateHelper";
+
+import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
+import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 
 // Helper function to convert Arabic numerals to Western numerals
 const convertArabicToEnglishNumbers = (str: string): string => {
@@ -54,6 +57,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    const [selectedSiteId, setSelectedSiteId] = useState<string>("");
    // Add state to track if form has been initialized
    const [formInitialized, setFormInitialized] = useState(false);
+   const siteManuallyChangedRef = useRef(false);
+   const lastAutoFilledGuardIdRef = useRef<string>("");
    const useStore = useAuthStore();
    const { adminData } = useStore();
    const companyTimezone = adminData?.attendanceTimezone;
@@ -87,14 +92,23 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       return isNaN(d.getTime()) ? new Date() : d;
    })();
 
-   const todayYmd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
+   const todayYmd = useMemo(
+      () => getCurrentDateInCompanyTimezone(companyTimezone),
+      [companyTimezone]
+   );
 
-   // Check if fields should be disabled (when editing and fromDate is before today in company timezone)
-   const shouldDisableFields = useMemo(() => {
+   const shouldDisableEditStartFields = useMemo(() => {
       if (!editData?.fromDate) return false;
       const fromDate = formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD");
       return fromDate < todayYmd;
    }, [editData?.fromDate, companyTimezone, todayYmd]);
+
+   const isScheduleCurrentlyRunning = useMemo(() => {
+      if (!editData) return false;
+      return isScheduleCurrentlyActive(editData, companyTimezone);
+   }, [editData, companyTimezone, todayYmd]);
+
+   const isSiteSelectDisabled = isScheduleCurrentlyRunning;
 
    const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t, companyTimezone);
 
@@ -264,10 +278,28 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       setListSiteData([]);
       setSelectedSiteId(""); // Reset selected site
       setFormInitialized(false); // Reset form initialization flag
+      siteManuallyChangedRef.current = false;
+      lastAutoFilledGuardIdRef.current = "";
+   };
+
+   const handleGuardChange = (guardId: string) => {
+      setFieldValue("guardId", guardId);
+      setFieldError("guardId", "");
+      setFieldTouched("guardId", false);
+      siteManuallyChangedRef.current = false;
+      lastAutoFilledGuardIdRef.current = "";
+      setFieldValue("siteId", "");
+      setSelectedSiteId("");
+      setFieldValue("shiftId", "");
+      setFieldValue("instructions", []);
+      setFieldError("siteId", "");
+      setFieldError("shiftId", "");
+      setFieldError("instructions", "");
    };
 
    // Handle site selection change
    const handleSiteChange = (siteId: string) => {
+      siteManuallyChangedRef.current = true;
       setFieldValue("siteId", siteId);
       setSelectedSiteId(siteId);
       // Clear the siteId error and reset touched state
@@ -307,11 +339,40 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
 
-   const toDateMin = useMemo(() => {
-      const from = parseLocalYYYYMMDD(values.fromDate);
-      if (from && from >= todayInCompanyTz) return from;
-      return todayInCompanyTz;
-   }, [values.fromDate, todayInCompanyTz]);
+   const { data: selectedGuardData } = useQuery(
+      useMemo(() => ["guard-site-prefill", values.guardId], [values.guardId]),
+      async () => {
+         const response = await getGuardByIdApi(values.guardId, true);
+         if (response?.status == 2) {
+            handleApiError(response);
+            return null;
+         }
+         return response?.data ?? null;
+      },
+      {
+         enabled: !editData && !!values.guardId,
+         refetchOnWindowFocus: false,
+      }
+   );
+
+   useEffect(() => {
+      if (editData || !values.guardId || selectedGuardData === undefined) return;
+      if (siteManuallyChangedRef.current) return;
+      if (lastAutoFilledGuardIdRef.current === values.guardId) return;
+
+      const siteId = selectedGuardData?.guard?.siteId ?? "";
+
+      if (siteId) {
+         setFieldValue("siteId", siteId);
+         setSelectedSiteId(siteId);
+         setFieldError("siteId", "");
+      } else {
+         setFieldValue("siteId", "");
+         setSelectedSiteId("");
+      }
+
+      lastAutoFilledGuardIdRef.current = values.guardId;
+   }, [editData, values.guardId, selectedGuardData, setFieldValue, setFieldError]);
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -330,121 +391,104 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
             }}>
 
 
-            
-               <DialogContent>
-                  <DialogHeader><DialogTitle>
-                        {editData ? t("scheduling.edit_scheduling") : t("scheduling.add_scheduling")}
-                     </DialogTitle></DialogHeader>
-                  <div className="dialog-body">
-                     <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
-                              <div className="space-y-4">
-                                 <div>
-                                    <label htmlFor="guardId" className="block text-sm font-medium mb-1">
-                                       {t("scheduling.guard")}
-                                       <span className="text-red-600">*</span>
-                                    </label>
-                                    <Select
-                                       value={getFieldProps("guardId").value}
-                                       onValueChange={(value) => setFieldValue("guardId", value)}
-                                       disabled={shouldDisableFields}
-                                    >
-                                       <SelectTrigger className="input-class h-10 text-sm">
-                                          <SelectValue placeholder={t("scheduling.select_guard")} />
-                                       </SelectTrigger>
-                                       <SelectContent>
-                                          {guardData && guardData.length > 0 ? (
-                                             guardData.map((guard: any) => (
-                                                <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                                   {guard.name}
-                                                </SelectItem>
-                                             ))
-                                          ) : (
-                                             <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                {t("general_module.no_guards_found")}
-                                             </div>
-                                          )}
-                                       </SelectContent>
-                                    </Select>
-                                    <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
-                                 </div>
 
-                                 <div>
-                                    <label htmlFor="siteId" className="block text-sm font-medium mb-1">
-                                       {t("shifting.site")}
-                                       <span className="text-red-600">*</span>
-                                    </label>
-                                    <Select
-                                       value={getFieldProps("siteId").value}
-                                       onValueChange={handleSiteChange}
-                                       disabled={shouldDisableFields}
-                                    >
-                                       <SelectTrigger className="input-class h-10 text-sm">
-                                          <SelectValue placeholder={t("shifting.select_site")} />
-                                       </SelectTrigger>
-                                       <SelectContent>
-                                          {siteData && siteData.length > 0 ? (
-                                             siteData.map((site: any) => (
-                                                <SelectItem key={site._id} value={site._id} className="text-sm">
-                                                   {site.name}
-                                                </SelectItem>
-                                             ))
-                                          ) : (
-                                             <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                {t("general_module.no_sites_found")}
-                                             </div>
-                                          )}
-                                       </SelectContent>
-                                    </Select>
-                                    <ErrorMessage name="siteId" component="p" className="text-red-600 text-sm mt-1" />
-                                 </div>
+            <DialogContent>
+               <DialogHeader><DialogTitle>
+                  {editData ? t("scheduling.edit_scheduling") : t("scheduling.add_scheduling")}
+               </DialogTitle></DialogHeader>
+               <div className="dialog-body">
+                  <FormikProvider value={formik}>
+                     <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                        <div className="space-y-4">
+                           <div>
+                              <label htmlFor="guardId" className="block text-sm font-medium mb-1">
+                                 {t("scheduling.guard")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <GuardSearchSelect
+                                 guards={guardData || []}
+                                 value={getFieldProps("guardId").value}
+                                 onChange={handleGuardChange}
+                                 placeholder={t("scheduling.select_guard")}
+                                 searchPlaceholder={t("guard_module.search_site_here")}
+                                 noResultsText={t("general_module.no_guards_found")}
+                                 disabled={shouldDisableEditStartFields}
+                                 isLoading={guardFetching}
+                                 triggerClassName="input-class h-10 text-sm"
+                              />
+                              <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
+                           </div>
 
-                                 <div>
-                                    <label htmlFor="shiftId" className="block text-sm font-medium mb-1">
-                                       {t("shifting.shifting")}
-                                       <span className="text-red-600">*</span>
-                                    </label>
-                                    <Select
-                                       value={getFieldProps("shiftId").value}
-                                       onValueChange={(value) => setFieldValue("shiftId", value)}
-                                       disabled={shouldDisableFields || !selectedSiteId || shiftIsFetching}
-                                    >
-                                       {shiftIsFetching ? (
-                                          <div className="flex items-center justify-center">
-                                             <Loader className="w-4 h-4 animate-spin" />
-                                          </div>
-                                       ) : (
-                                          <SelectTrigger className="input-class h-10 text-sm">
-                                             <SelectValue placeholder={t("scheduling.select_shift")} />
-                                          </SelectTrigger>
-                                       )}
-                                       <SelectContent>
-                                          {!selectedSiteId ? (
-                                             <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                {t("common.select_site_first")}
-                                             </div>
-                                          ) : shiftingData && shiftingData.length > 0 ? (
-                                             shiftingData.map((shift: any) => {
-                                                const start = moment(shift.startTime, "HH:mm").format("hh:mm A");
-                                                const end = moment(shift.endTime, "HH:mm").format("hh:mm A");
-                                                return (
-                                                   <SelectItem key={shift._id} value={shift._id}>
-                                                      {shift.shiftName} ({start} - {end})
-                                                   </SelectItem>
-                                                );
-                                             })
-                                          ) : (
-                                             <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                {t("general_module.no_shifts_found")}
-                                             </div>
-                                          )}
-                                       </SelectContent>
-                                    </Select>
-                                    <ErrorMessage name="shiftId" component="p" className="text-red-600 text-sm mt-1" />
-                                 </div>
+                           <div>
+                              <label htmlFor="siteId" className="block text-sm font-medium mb-1">
+                                 {t("shifting.site")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <GuardSiteSearchSelect
+                                 sites={siteData || []}
+                                 value={getFieldProps("siteId").value}
+                                 onChange={handleSiteChange}
+                                 placeholder={t("shifting.select_site")}
+                                 searchPlaceholder={t("guard_module.search_site_here")}
+                                 noResultsText={t("general_module.no_sites_found")}
+                                 disabled={isSiteSelectDisabled}
+                                 isLoading={isFetching}
+                                 triggerClassName="input-class h-10 text-sm"
+                              />
+                              <ErrorMessage name="siteId" component="p" className="text-red-600 text-sm mt-1" />
+                              {isSiteSelectDisabled && (
+                                 <p className="text-xs text-muted-foreground mt-1">
+                                    {t("scheduling.site_locked_active_schedule")}
+                                 </p>
+                              )}
+                           </div>
 
-                                 {/* Instructions field hidden (frontend only) */}
-                                 {/* <div>
+                           <div>
+                              <label htmlFor="shiftId" className="block text-sm font-medium mb-1">
+                                 {t("shifting.shifting")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <Select
+                                 value={getFieldProps("shiftId").value}
+                                 onValueChange={(value) => setFieldValue("shiftId", value)}
+                                 disabled={!selectedSiteId || shiftIsFetching}
+                              >
+                                 {shiftIsFetching ? (
+                                    <div className="flex items-center justify-center">
+                                       <Loader className="w-4 h-4 animate-spin" />
+                                    </div>
+                                 ) : (
+                                    <SelectTrigger className="input-class h-10 text-sm">
+                                       <SelectValue placeholder={t("scheduling.select_shift")} />
+                                    </SelectTrigger>
+                                 )}
+                                 <SelectContent>
+                                    {!selectedSiteId ? (
+                                       <div className="px-3 py-2 text-sm text-muted-foreground">
+                                          {t("common.select_site_first")}
+                                       </div>
+                                    ) : shiftingData && shiftingData.length > 0 ? (
+                                       shiftingData.map((shift: any) => {
+                                          const start = moment(shift.startTime, "HH:mm").format("hh:mm A");
+                                          const end = moment(shift.endTime, "HH:mm").format("hh:mm A");
+                                          return (
+                                             <SelectItem key={shift._id} value={shift._id}>
+                                                {shift.shiftName} ({start} - {end})
+                                             </SelectItem>
+                                          );
+                                       })
+                                    ) : (
+                                       <div className="px-3 py-2 text-sm text-muted-foreground">
+                                          {t("general_module.no_shifts_found")}
+                                       </div>
+                                    )}
+                                 </SelectContent>
+                              </Select>
+                              <ErrorMessage name="shiftId" component="p" className="text-red-600 text-sm mt-1" />
+                           </div>
+
+                           {/* Instructions field hidden (frontend only) */}
+                           {/* <div>
                                     <label htmlFor="instructions" className="block text-sm font-medium mb-1">
                                        {t("scheduling.instructions")}
                                        <span className="text-red-600">*</span>
@@ -461,53 +505,57 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                     />
                                  </div> */}
 
-                                 <div>
-                                    <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
-                                       {t("scheduling.from_date")}
-                                       <span className="text-red-600">*</span>
-                                    </label>
-                                    <SingleDatePicker
-                                       date={values.fromDate}
-                                       onDateChange={handleFromDateChange}
-                                       placeholder={t("date_time_picker.placeholder")}
-                                       disabled={shouldDisableFields}
-                                       minDate={todayInCompanyTz}
-                                       today={todayInCompanyTz}
-                                    />
-                                    <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
-                                 </div>
+                           <div>
+                              <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
+                                 {t("scheduling.from_date")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <SingleDatePicker
+                                 date={values.fromDate}
+                                 onDateChange={handleFromDateChange}
+                                 placeholder={t("date_time_picker.placeholder")}
+                                 disabled={shouldDisableEditStartFields}
+                                 today={todayInCompanyTz}
+                              />
+                              <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
+                           </div>
 
-                                 <div>
-                                    <label htmlFor="toDate" className="block text-sm font-medium mb-1">
-                                       {t("scheduling.to_date")}
-                                       <span className="text-red-600">*</span>
-                                    </label>
-                                    <SingleDatePicker
-                                       date={values.toDate}
-                                       onDateChange={handleToDateChange}
-                                       placeholder={t("date_time_picker.placeholder")}
-                                       minDate={toDateMin}
-                                       today={todayInCompanyTz}
-                                    />
-                                    <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
-                                 </div>
-                              </div>
+                           <div>
+                              <label htmlFor="toDate" className="block text-sm font-medium mb-1">
+                                 {t("scheduling.to_date")}
+                                 <span className="text-red-600">*</span>
+                              </label>
+                              <SingleDatePicker
+                                 date={values.toDate}
+                                 onDateChange={handleToDateChange}
+                                 placeholder={t("date_time_picker.placeholder")}
+                                 // disabled={shouldDisableFields}
+                                 minDate={
+                                    values.fromDate
+                                       ? parseLocalYYYYMMDD(values.fromDate)
+                                       : undefined
+                                 }
+                                 today={todayInCompanyTz}
+                              />
+                              <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
+                           </div>
+                        </div>
 
-                           </div><DialogFooter>
-                              <Button type="submit" disabled={btnLoading} className="w-full">
-                                 {btnLoading ? (
-                                    <Loader className="w-4 h-4 animate-spin" />
-                                 ) : editData ? (
-                                    t("common.update")
-                                 ) : (
-                                    t("common.submit")
-                                 )}
-                              </Button>
-                           </DialogFooter></form>
-                     </FormikProvider>
-                  </div>
-               </DialogContent>
-            </Dialog>
+                     </div><DialogFooter>
+                           <Button type="submit" disabled={btnLoading} className="w-full">
+                              {btnLoading ? (
+                                 <Loader className="w-4 h-4 animate-spin" />
+                              ) : editData ? (
+                                 t("common.update")
+                              ) : (
+                                 t("common.submit")
+                              )}
+                           </Button>
+                        </DialogFooter></form>
+                  </FormikProvider>
+               </div>
+            </DialogContent>
+         </Dialog>
       </>
    );
    // )

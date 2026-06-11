@@ -6,7 +6,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { twoFaValidationSchema } from "@/validation/validations";
 import { FormikProvider, useFormik } from "formik";
 import { Loader } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
@@ -74,7 +74,13 @@ export function GoogleAuthenticatorModal({
         },
     });
 
-    const { handleSubmit, values, setFieldError } = formik;
+    const { handleSubmit, setFieldError, resetForm } = formik;
+
+    useEffect(() => {
+        if (isOpen) {
+            resetForm();
+        }
+    }, [isOpen, messageStatus, resetForm]);
 
     useHeadlessDialogEscapeClose(isOpen, close);
 
@@ -99,6 +105,7 @@ export function GoogleAuthenticatorModal({
                         <form onSubmit={handleSubmit} className="flex flex-col">
                             <div className="px-6 pt-5 pb-4 space-y-4 flex flex-col items-center">
                                 <CustomInputOtp
+                                    key={`google-auth-otp-${isOpen ? "open" : "closed"}-${messageStatus}`}
                                     errorClassName="w-full flex items-center justify-center pt-4"
                                     className=""
                                     formik={formik}

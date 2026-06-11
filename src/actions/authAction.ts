@@ -620,27 +620,34 @@ export async function getGuardList(params: guardListPayload) {
     }
 }
 
+export interface GuardPresentAddressPayload {
+    fullAddress?: string;
+    country?: string;
+    state?: string;
+    city?: string;
+    street?: string;
+    zipCode?: string;
+}
+
 export interface AddGuardPayload {
     name: string;
     email: string;
+    guardNumber?: string;
     mobile: string;
     password: string;
     gender: string;
     dateOfBirth: Date | null;
     height: string;
     weight: string;
-    //   language: string;
     guard: string;
     guardType: string;
     joinDate: string | Date | null;
-    //   street: string;
     city: string;
     state: string;
     country: string;
-    //   zipcode: string;
     address: string;
     notes: string;
-    guardDocument: any[]; // you can replace `any` with a specific file/document type
+    guardDocument: any[];
     location: {
         type: "Point";
         coordinates: [number, number];
@@ -650,7 +657,33 @@ export interface AddGuardPayload {
     cityId: string;
     /** Year-wise ISO dates (YYYY-MM-DD); optional on create */
     weekoffDates?: YearWiseWeekoffPayload[];
+    /** Recurring week-off days: 0=Sunday … 6=Saturday */
+    weekOffDays?: number[];
     profileImage?: string | null;
+    // New fields
+    nationality: string;
+    civilId?: string | null;
+    civilIdExpiryDate?: string | Date | null;
+    passportNumber: string;
+    passportExpiryDate: string | Date | null;
+    drivingLicence?: string | null;
+    drivingLicenceExpiryDate?: string | Date | null;
+    presentAddress?: {
+        fullAddress?: string;
+        country?: string;
+        state?: string;
+        city?: string;
+        street?: string;
+        zipCode?: string;
+    } | null;
+    qualification?: string | null;
+    experience?: number | null;
+    siteId?: string | null;
+    selfieReminderInterval?: number | null;
+    // Present address location ObjectIds
+    presentAddressCountryId?: string | null;
+    presentAddressStateId?: string | null;
+    presentAddressCityId?: string | null;
 }
 
 export async function addGuardApi(payload: AddGuardPayload) {
@@ -687,7 +720,17 @@ export interface UpdateGuardPayload {
     state: string;
     country: string;
     address: string;
-    notes: string;
+    notes: string | null;
+    nationality?: string;
+    civilId?: string;
+    civilIdExpiryDate?: string | Date | null;
+    passportNumber?: string;
+    passportExpiryDate?: string | Date | null;
+    drivingLicence?: string;
+    drivingLicenceExpiryDate?: string | Date | null;
+    presentAddress?: GuardPresentAddressPayload;
+    qualification?: string;
+    experience?: number;
     guardDocument: any[];
     removeDocument?: string[];
     location: {
@@ -699,7 +742,15 @@ export interface UpdateGuardPayload {
     cityId: string;
     guardId?: string;
     weekoffDates?: YearWiseWeekoffPayload[];
+    /** Recurring week-off days: 0=Sunday … 6=Saturday */
+    weekOffDays?: number[];
     profileImage?: string | null;
+    siteId?: string | null;
+    selfieReminderInterval?: number | null;
+    // Present address location ObjectIds
+    presentAddressCountryId?: string | null;
+    presentAddressStateId?: string | null;
+    presentAddressCityId?: string | null;
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {
@@ -898,3 +949,26 @@ export const deleteAccount = async () => {
         );
     }
 };
+
+export interface CompanyNotesPayload {
+    page?: number;
+    limit?: number;
+    search?: string;
+    guardId?: string;
+}
+
+export async function getCompanyNotesList(params: CompanyNotesPayload) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.companyGetNotesList, { params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}

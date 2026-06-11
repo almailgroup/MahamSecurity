@@ -19,6 +19,7 @@ import Loading2 from "../../loader2";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
+import { SelfieReminderModal } from "@/modals/SelfieReminderModal";
 
 const CommonSetting = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
@@ -26,6 +27,9 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
     const { permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
     const queryClient = useQueryClient();
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [pendingValues, setPendingValues] = useState<CreateAttendanceSettingsPayload | null>(null);
+    const [applyTo, setApplyTo] = useState<0 | 1>(1);
 
     const { data: attendanceSettingData, isFetching } = useQuery(
         useMemo(() => ["getAttendanceSettingData"], []),
@@ -79,15 +83,26 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
         initialValues: {
             type: attendanceSettingData?.[0]?.type ?? 1,
             days: attendanceSettingData?.[0]?.days ?? "",
+            selfieReminderInterval: attendanceSettingData?.[0]?.selfieReminderInterval ?? "",
+            lateCheckInTime: attendanceSettingData?.[0]?.lateCheckInTime ?? "",
+            earlyCheckOutTime: attendanceSettingData?.[0]?.earlyCheckOutTime ?? "",
+            profileUpdateThreshold: attendanceSettingData?.[0]?.profileUpdateThreshold ?? "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
-            setBtnLoading(true);
-            try {
-                await createLeaveSettingsApi(values);
-            } catch (error) {
-                setBtnLoading(false);
+            const initialSelfieReminderInterval = attendanceSettingData?.[0]?.selfieReminderInterval ?? "";
+
+            if (values.selfieReminderInterval !== initialSelfieReminderInterval) {
+                setPendingValues(values);
+                setIsModalOpen(true);
+            } else {
+                setBtnLoading(true);
+                try {
+                    await createLeaveSettingsApi(values);
+                } catch (error) {
+                    setBtnLoading(false);
+                }
             }
         },
     });
@@ -114,6 +129,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 type="text"
                                                 inputMode="numeric"
                                                 pattern="\d*"
+                                                maxLength={2}
                                                 placeholder={t("common_setting.enter_days")}
                                                 {...getFieldProps("days")}
                                                 onChange={(e) => {
@@ -124,7 +140,96 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <ErrorMessage name="days" component="span" className="text-red-600 text-sim" />
+                                            <ErrorMessage name="days" component="span" className="text-red-600 text-sm" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="lateCheckInTime" className="block text-md font-medium mb-2">
+                                                {t("common_setting.late_checkin_time")}
+                                            </label>
+                                            <Input
+                                                id="lateCheckInTime"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={3}
+                                                placeholder={t("common_setting.enter_late_checkin_time")}
+                                                {...getFieldProps("lateCheckInTime")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("lateCheckInTime", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.late_checkin_note")}</p>
+                                            <ErrorMessage name="lateCheckInTime" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="earlyCheckOutTime" className="block text-md font-medium mb-2">
+                                                {t("common_setting.early_checkout_time")}
+                                            </label>
+                                            <Input
+                                                id="earlyCheckOutTime"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={3}
+                                                placeholder={t("common_setting.enter_early_checkout_time")}
+                                                {...getFieldProps("earlyCheckOutTime")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("earlyCheckOutTime", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.early_checkout_note")}</p>
+                                            <ErrorMessage name="earlyCheckOutTime" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="selfieReminderInterval" className="block text-md font-medium mb-2">
+                                                {t("common_setting.notification_interval")}
+                                            </label>
+                                            <Input
+                                                id="selfieReminderInterval"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={4}
+                                                placeholder={t("common_setting.enter_notification_interval")}
+                                                {...getFieldProps("selfieReminderInterval")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    // Only allow integers (no decimal points)
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("selfieReminderInterval", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.selfie_reminder_note")}</p>
+                                            <ErrorMessage name="selfieReminderInterval" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="profileUpdateThreshold" className="block text-md font-medium mb-2">
+                                                {t("common_setting.profile_update_threshold")}
+                                            </label>
+                                            <Input
+                                                id="profileUpdateThreshold"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_profile_update_threshold")}
+                                                {...getFieldProps("profileUpdateThreshold")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("profileUpdateThreshold", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.profile_update_threshold_note")}</p>
+                                            <ErrorMessage name="profileUpdateThreshold" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
                                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
@@ -140,6 +245,24 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                     </>
                 )}
             </Card>
+            <SelfieReminderModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                onConfirm={async (selectedApplyTo) => {
+                    setIsModalOpen(false);
+                    setBtnLoading(true);
+                    if (pendingValues) {
+                        try {
+                            await createLeaveSettingsApi({ ...pendingValues, applyTo: selectedApplyTo });
+                        } catch (error) {
+                            setBtnLoading(false);
+                        }
+                    }
+                }}
+                applyTo={applyTo}
+                setApplyTo={setApplyTo}
+                t={t}
+            />
         </div>
     );
 };

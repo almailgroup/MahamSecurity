@@ -203,8 +203,9 @@ export function DataTable<TData, TValue>({
                     {(searchKey || headerFilters || headerActions || headerDatePicker) && (
                         <div className="flex flex-col gap-4 w-full">
                             {/* Top row: Search and Actions */}
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
-                                <div className="flex flex-col sm:flex-row sm:items-center gap-1 w-full">
+                            {/* Top row: Search/DatePicker + Actions */}
+                            <div className="flex flex-wrap items-start justify-between gap-4 w-full">
+                                <div className="flex-shrink-0"> 
                                     {searchKey && (
                                         <div className="relative flex items-center w-full max-w-[200px]">
                                             <div className="relative w-full">
@@ -246,14 +247,17 @@ export function DataTable<TData, TValue>({
                                         </div>
                                     )}
                                     {headerDatePicker && (
-                                        <div className="flex items-center w-full sm:w-auto">
+                                        <div className="flex-shrink-0 w-fit">
                                             {headerDatePicker}
                                         </div>
                                     )}
                                 </div>
-
                                 {/* Right side: Action buttons */}
-                                {headerActions && <div className="flex items-center gap-2 shrink-0">{headerActions}</div>}
+                                {headerActions && (
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        {headerActions}
+                                    </div>
+                                )}
                             </div>
 
                             {/* Bottom row: Filters */}

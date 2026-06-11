@@ -16,6 +16,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { handleApiError } from "@/lib/validation";
 import permissionProvider from "@/context/PermissionProvider";
 import GuardTable from "@/components/common/dashboard/guardTable";
+import GuardAvailabilityTable from "@/components/common/dashboard/GuardAvailabilityTable";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 import DashboardSosAlerts from "@/components/common/dashboard/DashboardSosAlerts";
@@ -29,8 +30,9 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   const { permissions } = permissionProvider();
 
   const canViewSosAlerts =
-    [UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR,].includes(adminData.userType) && permissions.includes("sos_list"));
+    [UserType.ADMIN, UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_sos_list")) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("sos_list"));
 
   const { data: cardData } = useQuery(
     useMemo(() => ["dashboardCard"], []),
@@ -349,6 +351,21 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
           ) : null}
         </div>
       </div>
+
+      {[UserType.COMPANY].includes(userType) && (
+        <GuardAvailabilityTable
+          t={t}
+          lng={lng}
+          tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+        />
+      )}
+      {[UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_list") && (
+        <GuardAvailabilityTable
+          t={t}
+          lng={lng}
+          tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
+        />
+      )}
     </ContentLayout>
   );
 };

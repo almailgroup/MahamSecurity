@@ -6,7 +6,39 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-const Select = SelectPrimitive.Root;
+const SelectSearchContext = React.createContext<{
+   searchValue: string;
+   setSearchValue: (val: string) => void;
+   selectedValue?: string;
+} | null>(null);
+
+const Select = ({ children, onOpenChange, value, defaultValue, ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Root>) => {
+   const [searchValue, setSearchValue] = React.useState("");
+   const [localValue, setLocalValue] = React.useState(defaultValue || "");
+   const activeValue = value !== undefined ? value : localValue;
+
+   const handleOpenChange = (open: boolean) => {
+      if (!open) {
+         setSearchValue("");
+      }
+      onOpenChange?.(open);
+   };
+
+   const handleValueChange = (val: string) => {
+      if (value === undefined) {
+         setLocalValue(val);
+      }
+      props.onValueChange?.(val);
+   };
+
+   return (
+      <SelectSearchContext.Provider value={{ searchValue, setSearchValue, selectedValue: activeValue }}>
+         <SelectPrimitive.Root onOpenChange={handleOpenChange} value={value} defaultValue={defaultValue} {...props} onValueChange={handleValueChange}>
+            {children}
+         </SelectPrimitive.Root>
+      </SelectSearchContext.Provider>
+   );
+};
 
 const SelectGroup = SelectPrimitive.Group;
 
@@ -61,36 +93,132 @@ const SelectScrollDownButton = React.forwardRef<
 ));
 SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayName;
 
+const SearchContext = React.createContext<{
+   searchValue: string;
+   showSearch?: boolean;
+} | null>(null);
+
+type SelectSearchItem = {
+   value: string;
+   text: string;
+};
+
+const ItemsCollectorContext = React.createContext<((item: SelectSearchItem) => void) | null>(null);
+
+interface SelectContentProps extends React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> {
+   showSearch?: boolean;
+   searchPlaceholder?: string;
+   searchValue?: string;
+   onSearchChange?: (val: string) => void;
+   noResultsText?: string;
+}
+
 const SelectContent = React.forwardRef<
    React.ElementRef<typeof SelectPrimitive.Content>,
-   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", ...props }, ref) => (
-   <SelectPrimitive.Portal>
-      <SelectPrimitive.Content
-         ref={ref}
-         className={cn(
-            "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md bg-card border border-border outline-0 shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-            position === "popper" &&
-               "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
-            className
-         )}
-         position={position}
-         {...props}
-      >
-         <SelectScrollUpButton />
-         <SelectPrimitive.Viewport
+   SelectContentProps
+>(({ className, children, position = "popper", showSearch, searchPlaceholder, searchValue: controlledSearchValue, onSearchChange: controlledSearchChange, noResultsText, ...props }, forwardedRef) => {
+   const rootSearchContext = React.useContext(SelectSearchContext);
+   const [localSearch, setLocalSearch] = React.useState("");
+   const collectedItemsRef = React.useRef<SelectSearchItem[]>([]);
+   collectedItemsRef.current = [];
+   const collectItem = React.useCallback((item: SelectSearchItem) => {
+      collectedItemsRef.current.push(item);
+   }, []);
+
+   const isControlled = controlledSearchValue !== undefined;
+   const searchValue = isControlled
+      ? controlledSearchValue
+      : (rootSearchContext ? rootSearchContext.searchValue : localSearch);
+
+   const onSearchChange = (val: string) => {
+      if (isControlled) {
+         controlledSearchChange?.(val);
+      } else if (rootSearchContext) {
+         rootSearchContext.setSearchValue(val);
+      } else {
+         setLocalSearch(val);
+      }
+   };
+
+   const localRef = React.useRef<HTMLDivElement | null>(null);
+
+   const handleRef = React.useCallback((node: any) => {
+      localRef.current = node;
+      if (typeof forwardedRef === "function") {
+         forwardedRef(node);
+      } else if (forwardedRef) {
+         (forwardedRef as any).current = node;
+      }
+   }, [forwardedRef]);
+
+   return (
+      <SelectPrimitive.Portal>
+         <SelectPrimitive.Content
+            ref={handleRef}
             className={cn(
-               "p-1",
+               "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md bg-card border border-border outline-0 shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:-translate-y-1",
                position === "popper" &&
-                  "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
+                  "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
+               className
             )}
+            position={position}
+            {...props}
          >
-            {children}
-         </SelectPrimitive.Viewport>
-         <SelectScrollDownButton />
-      </SelectPrimitive.Content>
-   </SelectPrimitive.Portal>
-));
+            <SelectScrollUpButton />
+            {showSearch && (
+               <div className="p-2 border-b border-border sticky top-0 bg-card z-10">
+                  <input
+                     type="text"
+                     placeholder={searchPlaceholder || "Search..."}
+                     value={searchValue}
+                     onChange={(e) => onSearchChange(e.target.value)}
+                     className="w-full px-2 py-1 text-sm bg-transparent border border-input rounded outline-none focus:ring-1 focus:ring-primary"
+                     onKeyDown={(e) => {
+                        e.stopPropagation();
+                     }}
+                     onKeyDownCapture={(e) => {
+                        e.stopPropagation();
+                     }}
+                     onPointerDown={(e) => {
+                        e.stopPropagation();
+                     }}
+                  />
+               </div>
+            )}
+            <ItemsCollectorContext.Provider value={collectItem}>
+               <SearchContext.Provider value={{ searchValue, showSearch }}>
+                  <SelectPrimitive.Viewport
+                     className={cn(
+                        "p-1",
+                        position === "popper" &&
+                           "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
+                     )}
+                  >
+                     {children}
+                  </SelectPrimitive.Viewport>
+                  {showSearch &&
+                     searchValue.trim() &&
+                     !collectedItemsRef.current.some((item) => {
+                        const isSelected =
+                           rootSearchContext &&
+                           item.value !== undefined &&
+                           rootSearchContext.selectedValue === item.value;
+                        return (
+                           isSelected ||
+                           item.text.toLowerCase().includes(searchValue.trim().toLowerCase())
+                        );
+                     }) && (
+                        <div className="px-3 py-2 text-sm text-muted-foreground text-center">
+                           {noResultsText || "No results found"}
+                        </div>
+                     )}
+               </SearchContext.Provider>
+            </ItemsCollectorContext.Provider>
+            <SelectScrollDownButton />
+         </SelectPrimitive.Content>
+      </SelectPrimitive.Portal>
+   );
+});
 SelectContent.displayName = SelectPrimitive.Content.displayName;
 
 const SelectLabel = React.forwardRef<
@@ -108,21 +236,58 @@ SelectLabel.displayName = SelectPrimitive.Label.displayName;
 const SelectItem = React.forwardRef<
    React.ElementRef<typeof SelectPrimitive.Item>,
    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, ...props }, ref) => (
-   <SelectPrimitive.Item
-      ref={ref}
-      className={cn(
-         "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-3 pr-2 text-sm outline-0 focus:bg-primary/20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-         className,
-         "rtl:flex-row-reverse"
-      )}
-      {...props}
-   >
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-   </SelectPrimitive.Item>
-));
+>(({ className, children, value, ...props }, ref) => {
+   const context = React.useContext(SearchContext);
+   const rootSearchContext = React.useContext(SelectSearchContext);
+   const collectItem = React.useContext(ItemsCollectorContext);
 
-SelectItem.displayName = SelectPrimitive.Item.displayName;
+   const itemText =
+      typeof children === "string"
+         ? children
+         : React.Children.toArray(children)
+              .map((child) => {
+                 if (typeof child === "string" || typeof child === "number") {
+                    return String(child);
+                 }
+                 return "";
+              })
+              .join(" ");
+
+   collectItem?.({
+      value: String(value),
+      text: itemText,
+   });
+
+   let isHidden = false;
+   if (context?.showSearch && context.searchValue) {
+      const isSelected = rootSearchContext && value !== undefined && rootSearchContext.selectedValue === value;
+      const search = context.searchValue.toLowerCase();
+      if (!itemText.toLowerCase().includes(search)) {
+         if (isSelected) {
+            isHidden = true;
+         } else {
+            return null;
+         }
+      }
+   }
+
+   return (
+      <SelectPrimitive.Item
+         ref={ref}
+         value={value}
+         className={cn(
+            "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-3 pr-2 text-sm outline-0 focus:bg-primary/20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+            className,
+            "rtl:flex-row-reverse"
+         )}
+         style={isHidden ? { display: "none" } : undefined}
+         {...props}
+      >
+         <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      </SelectPrimitive.Item>
+   );
+});
+SelectItem.displayName = "SelectItem";
 
 const SelectSeparator = React.forwardRef<
    React.ElementRef<typeof SelectPrimitive.Separator>,

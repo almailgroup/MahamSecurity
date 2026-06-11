@@ -47,6 +47,7 @@
         "country_required": "Länderauswahl ist erforderlich",
         "state_required": "Bundesland-/Staatsauswahl ist erforderlich",
         "city_required": "Stadtauswahl ist erforderlich",
+        "site_must_include_letter": "Standort muss mindestens einen Buchstaben enthalten.",
         "sites": "Standorte",
         "site_details": "Standortdetails",
         "basic_information": "Grundinformationen",
@@ -114,6 +115,7 @@
         "company_name_required": "Firmenname ist erforderlich.",
         "company_name_min_length": "Firmenname muss mindestens 2 Zeichen haben.",
         "company_name_max_length": "Firmenname muss weniger als 100 Zeichen haben.",
+        "attendance_timezone_required": "Die Anwesenheitszeitzone ist erforderlich.",
         "zipcode_required": "Postleitzahl ist erforderlich.",
         "zipcode_min": "Postleitzahl muss mindestens 4 Ziffern haben.",
         "zipcode_max": "Postleitzahl darf 10 Ziffern nicht überschreiten."
@@ -147,7 +149,9 @@
         "rejectionReason_max": "Grund darf höchstens 500 Zeichen haben",
         "leave_type_required": "Urlaubsart ist erforderlich",
         "from_date_within_three_months": "Das Startdatum darf nicht nach dem letzten Tag des dritten Monats ab dem aktuellen Monat liegen.",
-        "date_required": "Datum ist erforderlich"
+        "date_required": "Datum ist erforderlich",
+        "leaves_must_be_array": "Der Urlaub muss in einem Array stehen.",
+        "rejectionReason_maxs": "Der Grund darf maximal 100 Zeichen lang sein."
     },
     "attendance": {
         "attendanceId_required": "Anwesenheits-ID ist erforderlich",
@@ -195,6 +199,27 @@
         "reply_min": "Die Antwort muss mindestens 5 Zeichen lang sein.",
         "reply_max": "Die Antwort darf maximal 500 Zeichen lang sein.",
         "reply_required": "Antwort ist erforderlich."
+    },
+    "bank_details": {
+        "accountHolderName_min": "Der Name des Kontoinhabers muss mindestens 2 Zeichen haben.",
+        "accountHolderName_max": "Der Name des Kontoinhabers darf maximal 55 Zeichen haben.",
+        "accountHolderName_required": "Der Name des Kontoinhabers ist erforderlich.",
+        "accountNumber_min": "Die Kontonummer muss mindestens 16 Zeichen haben.",
+        "accountNumber_max": "Die Kontonummer darf maximal 30 Zeichen haben.",
+        "accountNumber_required": "Die Kontonummer ist erforderlich.",
+        "bankName_min": "Der Name der Bank muss mindestens 2 Zeichen haben.",
+        "bankName_max": "Der Name der Bank darf maximal 55 Zeichen haben.",
+        "bankName_required": "Der Name der Bank ist erforderlich.",
+        "swiftCode_min": "Der SWIFT-Code muss mindestens 8 Zeichen haben.",
+        "swiftCode_max": "Der SWIFT-Code darf maximal 16 Zeichen haben.",
+        "swiftCode_required": "Der SWIFT-Code ist erforderlich.",
+        "guards_must_be_array": "Es muss mindestens ein Wachmann mit gültigen Bankdaten angegeben werden."
+    },
+    "common_setting": {
+        "days_required": "Tage sind erforderlich",
+        "days_min": "Die Anzahl der Tage muss mindestens 0 betragen",
+        "days_max": "Die Anzahl der Tage darf maximal 27 betragen",
+        "days_number_required": "Tage müssen eine Zahl sein"
     },
     "cms": {
         "description_required": "Beschreibung ist erforderlich."

@@ -30,6 +30,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
     const [countryId, setCountryId] = useState<any>();
     const [stateId, setStateId] = useState<any>();
+
+
     const schema = siteValidationSchema(t);
 
     // country list
@@ -74,6 +76,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
             refetchOnWindowFocus: false,
         }
     );
+
+
 
     const formik = useFormik({
         initialValues: {
@@ -494,7 +498,10 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         <SelectTrigger className="input-class h-10 text-md">
                                             <SelectValue placeholder={t("site.select_country")} />
                                         </SelectTrigger>
-                                        <SelectContent>
+                                        <SelectContent
+                                            showSearch={true}
+                                            searchPlaceholder={t("site.search_country") || "Search country..."}
+                                        >
                                             {countriesData?.map((country: any) => (
                                                 <SelectItem key={country._id} value={country._id} className="text-md">
                                                     {country.name}
@@ -523,7 +530,10 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         <SelectTrigger className="input-class h-10 text-md">
                                             <SelectValue placeholder={t("site.select_state")} />
                                         </SelectTrigger>
-                                        <SelectContent>
+                                        <SelectContent
+                                            showSearch={true}
+                                            searchPlaceholder={t("site.search_state") || "Search state..."}
+                                        >
                                             {statesData?.length == 0 ? (
                                                 <div className="px-3 py-2 text-sm text-muted-foreground">
                                                     {t("site.this_country_has_not_state")}
@@ -561,7 +571,10 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         <SelectTrigger className="input-class h-10 text-md">
                                             <SelectValue placeholder={t("site.select_city")} />
                                         </SelectTrigger>
-                                        <SelectContent>
+                                        <SelectContent
+                                            showSearch={true}
+                                            searchPlaceholder={t("site.search_city") || "Search city..."}
+                                        >
                                             {stateFetching ? (
                                                 <div className="px-3 py-2 text-sm text-muted-foreground">{t("common.loading")}</div>
                                             ) : statesData?.length == 0 ? (
@@ -599,28 +612,6 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                                     {t("site.this_state_has_not_city")}
                                                 </div>
                                             )}
-
-                                            {/* 
-                                            {statesData?.length == 0 && citiesData?.length == 0 ? (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                    This state has no cities
-                                                </div>
-                                            ) :
-                                                (!stateId ? (
-                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                        {t("site.select_state_first") || "Please select a state first"}
-                                                    </div>
-                                                ) : cityFetching ? (
-                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                        {t("common.loading_cities")}
-                                                    </div>
-                                                ) : citiesData && citiesData.length > 0 ? (
-                                                    citiesData?.map((city: any) => (
-                                                        <SelectItem key={city._id} value={city._id} className="text-md">
-                                                            {city.name}
-                                                        </SelectItem>
-                                                    ))
-                                                ) : (""))} */}
                                         </SelectContent>
                                     </Select>
                                     <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
