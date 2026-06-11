@@ -40,8 +40,7 @@ export const handleApiError = (error: any, setFieldError?: SetFieldErrorFn) => {
             setFieldError(key, dataError[key]);
          });
       } else {
-         const formatted = formatApiErrorMessage(error);
-         toast.error(formatted || "Something went wrong! Please try again.");
+         toast.error("Something went wrong! Please try again.");
       }
    } catch (err) {
       console.log(err);
