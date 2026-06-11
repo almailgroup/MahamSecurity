@@ -406,8 +406,10 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                     <Button
                       size="sm"
                       className={clsx(
-                        "text-primary hover:text-white shadow-none",
-                        filterMode === "30days" ? "bg-blue-500 text-white" : "bg-[#e3e4f5] text-primary"
+                        "shadow-none transition-colors",
+                        filterMode === "30days" 
+                          ? "bg-primary text-white hover:bg-primary/90 border border-primary" 
+                          : "bg-transparent border border-gray-200 dark:border-border text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5"
                       )}
                       onClick={handle30DaysClick}
                     >
@@ -420,10 +422,10 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                       size="sm"
                       key={month.id}
                       className={clsx(
-                        "text-primary hover:text-white shadow-none",
+                        "shadow-none transition-colors",
                         selectedMonth === month.id && filterMode === "monthly"
-                          ? "bg-blue-500 text-white"
-                          : "bg-[#e3e4f5] text-primary"
+                          ? "bg-primary text-white hover:bg-primary/90 border border-primary"
+                          : "bg-transparent border border-gray-200 dark:border-border text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5"
                       )}
                       onClick={() => handleMonthClick(month.id)}
                     >
@@ -475,7 +477,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             <div className="h-full max-w-full overflow-x-auto">
               <div className="h-full flex flex-col min-w-[960px] overflow-x-auto max-w-full">
                 {/* Table Header */}
-                <div className="header w-full flex bg-gray-50 dark:bg-gray-800 rounded-md text-gray-700 dark:text-gray-100 font-semibold text-sm py-3 border-b">
+                <div className="header w-full flex bg-gray-50 dark:bg-card rounded-md text-gray-700 dark:text-gray-200 font-semibold text-sm py-3 border border-gray-200 dark:border-border">
                   <div className="w-[24%] px-3.5">{t("attendance.date")}</div>
                   <div className="w-[18%] px-3.5">{t("attendance.guard_name")}</div>
                   <div className="w-[15%] px-3.5">{t("attendance.site_name")}</div>

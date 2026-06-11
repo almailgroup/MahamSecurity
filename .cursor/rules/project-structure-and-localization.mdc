@@ -22,3 +22,12 @@ alwaysApply: true
 ## Default behavior
 - Apply these rules automatically for every task.
 - Do not wait for prompt reminders for localization or component extraction.
+
+IMPORTANT NOTES:
+
+Do NOT make unnecessary changes.
+Do NOT modify unrelated files/components.
+Only update the minimum required files for this task.
+Do NOT refactor unrelated logic.
+Preserve existing UI and functionality.
+Keep the current coding structure and styling intact.

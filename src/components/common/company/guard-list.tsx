@@ -1,13 +1,14 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, EyeIcon } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { ArrowLeft, EyeIcon, KeyRound } from "lucide-react";
+import { useMemo, useState, useCallback } from "react";
+import { useQuery, useQueryClient } from "react-query";
 import { getGuardDetailsList } from "@/actions/authAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
+import ChangePasswordModal from "../guard/ChangePasswordModal";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
@@ -15,6 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import moment from "moment";
 import { useRouter, useSearchParams } from "next/navigation";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType } from "@/actions/clientCommon";
 
 type Guard = {
     _id: string;
@@ -38,9 +41,14 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string 
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [changePasswordModal, setChangePasswordModal] = useState(false);
+    const [selectedGuard, setSelectedGuard] = useState<{ id: string; name: string } | null>(null);
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const companyId: any = searchParams.get("id");
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const queryClient = useQueryClient();
 
     const { data: guardDetailsData, isFetching } = useQuery(
         useMemo(
@@ -88,6 +96,20 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string 
     const handleImageModalClose = () => {
         setImagePreviewLink("");
         setImagePreviewModal(false);
+    };
+
+    const handleChangePassword = (guard: Guard) => {
+        setSelectedGuard({ id: guard._id, name: guard.name });
+        setChangePasswordModal(true);
+    };
+
+    const handleRefreshUserData = useCallback(() => {
+        // Refetch guard list if needed
+    }, [queryClient]);
+
+    const handleChangePasswordModalClose = () => {
+        setSelectedGuard(null);
+        setChangePasswordModal(false);
     };
 
     const columns: ColumnDef<Guard>[] = [
@@ -149,6 +171,19 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string 
                                     <p>{t("guard_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
+
+                            {[UserType.SUB_ADMIN].includes(adminData.userType) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleChangePassword(row.original)}>
+                                            <KeyRound size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("guard_module.change_password")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
                         </div>
                     </TooltipProvider>
                 );
@@ -197,6 +232,19 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string 
                     modalOpen={imagePreviewModal}
                     modelClose={handleImageModalClose}
                     imagePreview={imagePreviewLink}
+                />
+            )}
+
+            {changePasswordModal && selectedGuard && (
+                <ChangePasswordModal
+                    isOpen={changePasswordModal}
+                    onClose={handleChangePasswordModalClose}
+                    userId={selectedGuard.id}
+                    userName={selectedGuard.name}
+                    userType="guard"
+                    userGoogle2faStatus={adminData?.google2faStatus || 2}
+                    onRefreshUserData={handleRefreshUserData}
+                    t={t}
                 />
             )}
         </>

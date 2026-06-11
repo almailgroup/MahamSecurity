@@ -3,7 +3,7 @@ import { companyHolidaySettings, getCompanyHolidaySettings, HolidaySettingsPaylo
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
-import HolidayModal from "@/models/HolidayModal";
+import HolidayModal from "@/modals/HolidayModal";
 import { CalendarIcon, ChevronLeft, ChevronRight, Loader, Trash2, X } from "lucide-react";
 import moment from "moment-timezone";
 import { useEffect, useState } from "react";
@@ -203,10 +203,10 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                     onClick={() => handleDateClick(day)}
                     disabled={!updatePermission}
                     className={`aspect-square p-1 rounded-lg transition-all duration-200 relative group border-2 ${selected
-                            ? "bg-primary text-white border-gray-200 shadow-custom-shadow"
-                            : todayClass
-                                ? "bg-teal-500 text-white border-teal-500 shadow-md"
-                                : "bg-white dark:bg-sidebar text-gray-700 dark:text-gray-400 border-gray-200 dark:border-gray-400 hover:border-primary/30 hover:bg-primary/50 dark:hover:text-white"
+                        ? "bg-primary text-white border-gray-200 shadow-custom-shadow"
+                        : todayClass
+                            ? "bg-teal-500 text-white border-teal-500 shadow-md"
+                            : "bg-white dark:bg-sidebar text-gray-700 dark:text-gray-400 border-gray-200 dark:border-gray-400 hover:border-primary/30 hover:bg-primary/50 dark:hover:text-white"
                         }`}
                 >
                     <div className="flex flex-col items-center justify-center h-full">
@@ -401,39 +401,37 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
 
                                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
                                     <div className="lg:col-span-3">
-                                        <div className="bg-white dark:bg-opacity-10 rounded-2xl shadow-sm border border-gray-200 overflow-hidden max-w-lg">
-                                            <div className="bg-gray-900 dark:bg-primary/30 text-white p-4">
+                                        <div className="bg-white dark:bg-card rounded-2xl shadow-sm border border-input overflow-hidden max-w-lg">
+                                            <div className="p-4 border-b border-input">
                                                 <div className="flex items-center justify-between">
-                                                    <div className="flex gap-6">
-                                                        <div>
-                                                            <H4 className="text-white">
+                                                    <div className="flex gap-6 w-full">
+                                                        <div className="flex-1">
+                                                            <H4 className="text-foreground">
                                                                 {months[currentMonth - 1]} {currentYear}
                                                             </H4>
-                                                            <p className="text-gray-300 mt-1">{t("holiday.marks_holidays")}</p>
+                                                            <p className="text-muted-foreground mt-1 text-sm">{t("holiday.marks_holidays")}</p>
                                                         </div>
-                                                        <div className="flex flex-col items-end gap-2">
+                                                        <div className="flex flex-col items-end gap-3">
                                                             <div className="flex items-center gap-2">
                                                                 <div className="relative">
                                                                     <Select
                                                                         value={currentMonth.toString()}
                                                                         onValueChange={handleMonthChange}
                                                                     >
-                                                                        <SelectTrigger className="w-32 h-10 bg-white/10 backdrop-blur-sm border-white/20 text-white text-sm hover:bg-white/20 transition-all duration-200 rounded-xl shadow-lg">
+                                                                        <SelectTrigger className="w-32 h-9 bg-background border border-input text-foreground text-sm hover:bg-gray-100 dark:hover:bg-white/10 transition-all duration-200 rounded-md shadow-sm">
                                                                             <div className="flex items-center gap-2 rtl:flex-row-reverse">
-                                                                                <CalendarIcon className="h-4 w-4 text-orange-400" />
+                                                                                <CalendarIcon className="h-4 w-4 text-primary" />
                                                                                 <SelectValue />
                                                                             </div>
                                                                         </SelectTrigger>
-                                                                        <SelectContent className="backdrop-blur-md rounded-xl shadow-xl">
+                                                                        <SelectContent className="rounded-md shadow-md">
                                                                             {months.map((month, index) => (
                                                                                 <SelectItem
                                                                                     key={month}
                                                                                     value={(index + 1).toString()}
-                                                                                    className="rounded-lg mx-1 my-0.5"
+                                                                                    className="rounded-sm"
                                                                                 >
-                                                                                    <div className="flex items-center space-x-2">
-                                                                                        <span className="font-medium">{month}</span>
-                                                                                    </div>
+                                                                                    <span className="font-medium">{month}</span>
                                                                                 </SelectItem>
                                                                             ))}
                                                                         </SelectContent>
@@ -444,17 +442,17 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                                                                         value={currentYear.toString()}
                                                                         onValueChange={handleYearChange}
                                                                     >
-                                                                        <SelectTrigger className="w-24 h-10 bg-white/10 backdrop-blur-sm border-white/20 text-white text-sm hover:bg-white/20 transition-all duration-200 rounded-xl shadow-lg">
+                                                                        <SelectTrigger className="w-24 h-9 bg-background border border-input text-foreground text-sm hover:bg-gray-100 dark:hover:bg-white/10 transition-all duration-200 rounded-md shadow-sm">
                                                                             <div className="flex items-center justify-center">
                                                                                 <SelectValue />
                                                                             </div>
                                                                         </SelectTrigger>
-                                                                        <SelectContent className="backdrop-blur-md rounded-xl shadow-xl">
+                                                                        <SelectContent className="rounded-md shadow-md">
                                                                             {generateYearOptions(lng).map((year) => (
                                                                                 <SelectItem
                                                                                     key={year.value}
                                                                                     value={year.value.toString()}
-                                                                                    className="rounded-lg mx-1 my-0.5"
+                                                                                    className="rounded-sm"
                                                                                 >
                                                                                     <span className="font-medium">{year.label}</span>
                                                                                 </SelectItem>
@@ -463,22 +461,22 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                                                                     </Select>
                                                                 </div>
                                                             </div>
-                                                            <div className="flex items-center gap-2">
+                                                            <div className="flex items-center gap-1">
                                                                 <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    size="icon-sm"
                                                                     onClick={() => navigateMonth("prev")}
-                                                                    className="size-8 p-0 text-white hover:bg-gray-800 rounded-lg"
+                                                                    className="h-8 w-8 rounded-md"
                                                                 >
-                                                                    <ChevronLeft className="h-5 w-5" />
+                                                                    <ChevronLeft className="h-4 w-4" />
                                                                 </Button>
                                                                 <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    size="icon-sm"
                                                                     onClick={() => navigateMonth("next")}
-                                                                    className="size-8 p-0 text-white hover:bg-gray-800 rounded-lg"
+                                                                    className="h-8 w-8 rounded-md"
                                                                 >
-                                                                    <ChevronRight className="h-5 w-5" />
+                                                                    <ChevronRight className="h-4 w-4" />
                                                                 </Button>
                                                             </div>
                                                         </div>
@@ -498,7 +496,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                                                     ))}
                                                 </div>
                                                 <div className="grid grid-cols-7 gap-2">{renderCalendar()}</div>
-                                                <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-gray-200">
+                                                <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-input">
                                                     <div className="flex items-center gap-2">
                                                         <div className="w-4 h-4 bg-teal-500 rounded"></div>
                                                         <span className="text-sm text-gray-600 dark:text-gray-300">
@@ -523,10 +521,10 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                                     </div>
 
                                     <div className="lg:col-span-2 space-y-6">
-                                        <div className="bg-white dark:bg-white/5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-500">
-                                            <div className="p-4 border-b border-gray-200">
+                                        <div className="bg-white dark:bg-card rounded-2xl shadow-sm border border-input">
+                                            <div className="p-4 border-b border-input">
                                                 <div className="flex items-center justify-between">
-                                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white/80">
+                                                    <h3 className="text-lg font-semibold text-foreground">
                                                         {t("holiday.selected_dates")}
                                                     </h3>
                                                     <span className="bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-1 rounded-full">
@@ -547,13 +545,13 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                                                         {selectedDates.map((selectedDate) => (
                                                             <div
                                                                 key={selectedDate.date}
-                                                                className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors"
+                                                                className="flex items-center justify-between p-3 bg-card rounded-lg border border-input hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
                                                             >
                                                                 <div className="flex-1 min-w-0">
-                                                                    <div className="font-medium text-gray-900 text-sm">
+                                                                    <div className="font-medium text-foreground text-sm">
                                                                         {formatSelectedDate(selectedDate)}
                                                                     </div>
-                                                                    <div className="text-gray-600 text-xs mt-1 truncate">
+                                                                    <div className="text-muted-foreground text-xs mt-1 truncate">
                                                                         {selectedDate.title}
                                                                     </div>
                                                                 </div>

@@ -46,7 +46,7 @@ export const routeArray = [
          { admin: ["company_list", "company_guard_view", "company_guard_list"] },
          { company: ["guard_list", "guard_view"] },
       ],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/site/list",
@@ -285,4 +285,9 @@ export const routeArray = [
       permissionName: [{ company: ["common_setting_view"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
+   {
+      routeName: "/sos",
+      permissionName: [{ company: ["sos_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   }
 ];

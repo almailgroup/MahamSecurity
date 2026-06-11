@@ -69,8 +69,8 @@ export function CollapseMenuButton({
         <Button
           variant={active ? "white" : "ghost"}
           className={cn(
-            "w-full justify-start h-10 text-white/80 hover:text-white bg-opacity-30 hover:bg-primary/30",
-            active ? "text-white bg-primary" : ""
+            "w-full justify-start h-10",
+            active ? "text-white bg-primary hover:bg-primary" : "text-gray-600 dark:text-white/80 hover:text-gray-900 bg-transparent hover:bg-gray-100 dark:bg-opacity-30 dark:hover:text-white dark:hover:bg-primary/30"
           )}
         >
           <div className={cn("w-full items-center flex justify-between", isRtlLanguage(lang) ? "flex-row-reverse" : "")}>
@@ -103,8 +103,8 @@ export function CollapseMenuButton({
               <Button
                 variant={active ? "white" : "ghost"}
                 className={cn(
-                  "w-full justify-start h-10 mb-1 text-white/80 hover:text-white bg-opacity-30 hover:bg-primary/30",
-                  active ? "text-white" : "",
+                  "w-full justify-start h-10 mb-1",
+                  active ? "text-white bg-primary hover:bg-primary" : "text-gray-600 dark:text-white/80 hover:text-gray-900 hover:bg-gray-100 dark:bg-opacity-30 dark:hover:text-white dark:hover:bg-primary/30",
                   isRtlLanguage(lang) ? "flex-row-reverse" : ""
                 )}
                 asChild
@@ -149,8 +149,8 @@ export function CollapseMenuButton({
               <Button
                 variant={active ? "white" : "ghost"}
                 className={cn(
-                  "w-full justify-start h-10 mb-1 text-white hover:text-white bg-opacity-20 hover:bg-white/20",
-                  active ? "dark:bg-primary" : ""
+                  "w-full justify-start h-10 mb-1",
+                  active ? "text-white bg-primary hover:bg-primary dark:bg-primary" : "text-gray-600 dark:text-white hover:text-gray-900 hover:bg-gray-100 dark:bg-opacity-20 dark:hover:text-white dark:hover:bg-white/20"
                 )}
               >
                 <div className="w-full items-center flex justify-between">

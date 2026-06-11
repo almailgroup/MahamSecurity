@@ -192,7 +192,7 @@ const OtpVerify = () => {
         <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card rtl:flex-row-reverse">
             <div className="lg:col-span-3 xl:col-span-2 right-part">
                 <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
-                    <Image src={"/assets/images/auth/auth.svg"} className="" alt="" height={680} width={680} />
+                    <Image src={"/assets/images/auth/auth01.svg"} className="" alt="" height={680} width={680} />
                     {/* <H2 className={"text-white !leading-normal mt-auto"}>
                         {t("auth.login_description")} <br />
                         {t("auth.login_description1")}
@@ -205,11 +205,11 @@ const OtpVerify = () => {
                 <LanguageDropdown currentLang={currentLang} onLanguageChange={handleLanguageChange} />
 
                 <div className="flex flex-col max-w-md mx-auto h-full">
-                    <Link href={`/${lng}/${webUser}`} className="hidden lg:block">
-                        <MainLogo className="h-10 text-primary dark:text-white" />
+                    <Link href={`/${lng}/${webUser}`} className="hidden lg:block mt-10 lg:mt-16">
+                        <MainLogo className="h-16 text-primary dark:text-white mx-auto" />
                     </Link>
 
-                    <div className="lg:pt-16 xl:pt-20">
+                    <div className="lg:pt-12 xl:pt-16 text-center">
                         <H1 variant="h2" className="mb-5 text-primary">
                             {t("auth.verification")}
                         </H1>
@@ -232,7 +232,7 @@ const OtpVerify = () => {
                                             <p className="text-sm text-gray-400">
                                                 {t("auth.didnot_get_code")}&nbsp;
                                                 <span
-                                                    className="text-primary hover:underline cursor-pointer"
+                                                    className="text-primary dark:text-gray-300 hover:underline cursor-pointer"
                                                     onClick={handleResendOtp}
                                                 >
                                                     {t("auth.send_again")}
@@ -240,7 +240,7 @@ const OtpVerify = () => {
                                             </p>
                                         ) : (
                                             <p className="text-sm text-gray-400">
-                                                {t("auth.resend_otp_in")} <span className="text-primary">{resendTimer}</span>
+                                                {t("auth.resend_otp_in")} <span className="text-primary dark:text-gray-300">{resendTimer}</span>
                                             </p>
                                         )}
                                     </div>

@@ -68,8 +68,8 @@ const FileUploader: FC<FileUploaderProps> = ({
          {...getRootProps()}
          className={`
                 flex items-center justify-center h-[120px] 
-                bg-background border-border border border-dashed rounded-lg 
-                transition-colors
+                bg-transparent border-input border rounded-lg 
+                focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input transition-colors
                 ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
                 ${className}
             `}

@@ -1,13 +1,14 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound } from "lucide-react";
+import { useMemo, useState, useCallback } from "react";
+import { useQuery, useQueryClient } from "react-query";
 import { sitesList, updateSiteStatus, deleteSite } from "@/actions/siteAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
+import ChangePasswordModal from "../guard/ChangePasswordModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ type Sites = {
 
 const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const { navigateTo } = useAppNavigation();
+    const queryClient = useQueryClient();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const [searchText, setSearchText] = useState("");
@@ -37,6 +39,8 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const [total, setTotal] = useState(0);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
+    const [changePasswordModal, setChangePasswordModal] = useState(false);
+    const [selectedSite, setSelectedSite] = useState<{ id: string; name: string } | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
     const [viewData, setViewData] = useState<Sites | null>(null);
@@ -110,6 +114,21 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const handleImageModalClose = () => {
         setImagePreviewLink("");
         setImagePreviewModal(false);
+    };
+
+    // Handle change password modal
+    const handleChangePassword = (site: Sites) => {
+        setSelectedSite({ id: site._id, name: site.name });
+        setChangePasswordModal(true);
+    };
+
+    const handleRefreshUserData = useCallback(() => {
+        queryClient.invalidateQueries(["adminProfile"]);
+    }, [queryClient]);
+
+    const handleChangePasswordModalClose = () => {
+        setSelectedSite(null);
+        setChangePasswordModal(false);
     };
 
     const handleChangeStatus = async (data: any) => {
@@ -266,15 +285,16 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         },
     ];
     const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+    const isSubAdmin = [UserType.SUB_ADMIN].includes(adminData.userType);
     const isSubAdminWithPermissions =
-        [UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_site_view");
+        isSubAdmin && permissions.includes("company_site_view");
 
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
         [UserType.SUPERVISOR].includes(adminData.userType) &&
         (permissions.includes("site_view") || permissions.includes("site_update") || permissions.includes("site_delete"));
     {
-        (isAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions) &&
+        (isAdmin || isSubAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions) &&
             columns.push({
                 id: "actions",
                 header: t("company_module.actions"),
@@ -303,6 +323,27 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
+                                
+                                {/* Change Password button - show for COMPANY and SUPERVISOR with permission */}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("supervisor_site_changes_password"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightWarning"
+                                                    onClick={() => handleChangePassword(row.original)}
+                                                >
+                                                    <KeyRound size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("site.change_password")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+
                                 {!companyId && (
                                     <>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
@@ -414,6 +455,18 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                     imagePreview={imagePreviewLink}
                 />
             )} */}
+            {changePasswordModal && selectedSite && (
+                <ChangePasswordModal
+                    isOpen={changePasswordModal}
+                    onClose={handleChangePasswordModalClose}
+                    userId={selectedSite.id}
+                    userName={selectedSite.name}
+                    userType="site"
+                    userGoogle2faStatus={adminData?.google2faStatus || 2}
+                    onRefreshUserData={handleRefreshUserData}
+                    t={t}
+                />
+            )}
         </>
     );
 };

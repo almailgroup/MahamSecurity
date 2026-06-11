@@ -139,33 +139,33 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                         <div className="mb-8">
                             <div className="grid xl:grid-cols-3 sm:grid-cols-2 grid-cols-1 gap-2.5">
                                 <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm">
-                                    <p className="text-primary font-medium whitespace-nowrap">{t("site.site_name")} :</p>
+                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("site.site_name")} :</p>
                                     <p className="">{complainData?.user?.name ?? "-"}</p>
                                 </div>
                                 <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm">
-                                    <p className="text-primary font-medium whitespace-nowrap">{t("ticket.subject")} :</p>
+                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("ticket.subject")} :</p>
                                     <p className="">{complainData?.subject ?? "-"}</p>
                                 </div>
                                 <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm">
-                                    <p className="text-primary font-medium whitespace-nowrap">{t("general_module.status")} :</p>
+                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("general_module.status")} :</p>
                                     <Badge variant={statusMap[complainData.status]?.variant}>
                                         {statusMap[complainData.status]?.label ?? "-"}
                                     </Badge>
                                 </div>
 
                                 <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm col-span-full">
-                                    <p className="text-primary font-medium whitespace-nowrap">{t("shifting.description")} :</p>
+                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("shifting.description")} :</p>
                                     <p className="">{complainData?.description ?? "-"}</p>
                                 </div>
 
                                 <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm col-span-full">
-                                    <p className="text-primary font-medium whitespace-nowrap">{t("complain.reply")} :</p>
+                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("complain.reply")} :</p>
                                     <p className="">{complainData?.reply ?? "-"}</p>
                                 </div>
 
                                 {complainData?.documents?.length > 0 && (
                                     <div className="col-span-full flex flex-col xl:flex-row items-center border border-border p-4 rounded-sm gap-4">
-                                        <p className="text-primary font-medium whitespace-nowrap">{t("complain.document")} :</p>
+                                        <p className="text-muted-foreground font-medium whitespace-nowrap">{t("complain.document")} :</p>
                                         <div className="grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 xxl:grid-cols-6 gap-2">
                                             {complainData?.documents.map((attachment: any, idx: number) => {
                                                 const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -220,7 +220,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
 
                                 {complainData?.replyDocuments?.length > 0 && (
                                     <div className="flex flex-col xl:flex-row items-center gap-4 border border-border p-4 rounded-sm col-span-full">
-                                        <p className="text-primary font-medium whitespace-nowrap">
+                                        <p className="text-muted-foreground font-medium whitespace-nowrap">
                                             {t("complain.reply_document")} :
                                         </p>
                                         <div className="grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 xxl:grid-cols-6 gap-2">

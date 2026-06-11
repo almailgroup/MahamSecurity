@@ -6,14 +6,14 @@ import { useMutation, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 import { Loader, Play, X } from "lucide-react";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
 import { Textarea } from "@/components/ui/textarea";
 import { ComplainReplyValidationSchema } from "@/validation/validations";
 import { replyComplainStatus } from "@/actions/complainAction";
 import { ComplainPayload, ReplyComplainPayload } from "@/actions/complainTypes";
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useParams, usePathname, useRouter } from "next/navigation";
@@ -126,7 +126,7 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
             // 2. Upload new files (if any)
             if (filesToUpload.length > 0) {
                try {
-                  const uploadedFiles = await uploadMultipleFiles(filesToUpload, "document");
+                  const uploadedFiles = await uploadS3File(filesToUpload, "document");
 
                   const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
                      name: filesToUpload[index].name,
@@ -137,11 +137,11 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                   }));
 
                   uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
-               } catch (uploadError: any) {
-                  toast.error(uploadError.message || "Failed to upload files.");
-                  setBtnLoading(false);
-                  return;
-               }
+                } catch (uploadError: any) {
+                   toast.error(uploadError.message || t("common.failed_to_upload"));
+                   setBtnLoading(false);
+                   return;
+                }
             }
 
             const payload: any = {
@@ -278,177 +278,161 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
    useHeadlessDialogEscapeClose(open, handleClose);
 
    return (
-      <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
-         <DialogBackdrop className="fixed inset-0 bg-black/60" />
-         <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-            <div className="fixed inset-0 flex justify-center items-start mt-10">
-               <DialogPanel
-                  transition
-                  className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
-               >
-                  <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                     <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight rtl:text-right">
-                        {t("complain.reply_complain")}
-                     </DialogTitle>
+      <Dialog
+         open={open}
+         onOpenChange={v => {
+            if (!v) {
+               close();
+            }
+         }}>
+         <DialogContent>
+            <DialogHeader><DialogTitle>
+                  {t("complain.reply_complain")}
+               </DialogTitle></DialogHeader>
+            <div className="dialog-body">
+               <FormikProvider value={formik}>
+                  <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                        <div>
+                           <label htmlFor="name" className="block text-sm font-medium mb-1">
+                              {t("general_module.status")}
+                              <span className="text-red-600">*</span>
+                           </label>
 
-                     <Button
-                        onClick={close}
-                        variant={"outline"}
-                        className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                     >
-                        <X className="h-3 w-3" />
-                     </Button>
-                  </div>
-                  <div className="dialog-body">
-                     <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                           <div>
-                              <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                 {t("general_module.status")}
-                                 <span className="text-red-600">*</span>
-                              </label>
+                           <Select
+                              value={getFieldProps("status").value}
+                              onValueChange={(value) => {
+                                 setFieldValue("status", value);
+                              }}
+                              disabled={editData?.status === 3}
+                           >
+                              <SelectTrigger className="input-class h-10 text-sm">
+                                 <SelectValue placeholder={t("common.select_status")} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                 <SelectGroup>
+                                    <SelectItem value="1">{t("complain.pending")}</SelectItem>
+                                    <SelectItem value="2">{t("complain.in_progress")}</SelectItem>
+                                    <SelectItem value="3">{t("complain.resolved")}</SelectItem>
+                                 </SelectGroup>
+                              </SelectContent>
+                           </Select>
+                           <ErrorMessage name="status" component="span" className="pt-1 text-red-600 text-sm" />
+                        </div>
+                        <div>
+                           <label htmlFor="reply" className="block text-sm font-medium mb-1">
+                              {t("complain.reply")}
+                           </label>
+                           <Textarea
+                              id="reply"
+                              placeholder={t("complain.enter_reply")}
+                              rows={4}
+                              {...getFieldProps("reply")}
+                           />
+                           <ErrorMessage name="reply" component="span" className="pt-1 text-red-600 text-sm" />
+                        </div>
+                        {/* File Upload - Using FileUploader component */}
+                        <div className="mt-4">
+                           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                              {t("leave.upload_file")}
+                           </label>
 
-                              <Select
-                                 value={getFieldProps("status").value}
-                                 onValueChange={(value) => {
-                                    setFieldValue("status", value);
-                                 }}
-                                 disabled={editData?.status === 3}
-                              >
-                                 <SelectTrigger className="input-class h-10 text-sm">
-                                    <SelectValue placeholder={t("common.select_status")} />
-                                 </SelectTrigger>
-                                 <SelectContent>
-                                    <SelectGroup>
-                                       <SelectItem value="1">{t("complain.pending")}</SelectItem>
-                                       <SelectItem value="2">{t("complain.in_progress")}</SelectItem>
-                                       <SelectItem value="3">{t("complain.resolved")}</SelectItem>
-                                    </SelectGroup>
-                                 </SelectContent>
-                              </Select>
-                              <ErrorMessage name="status" component="span" className="pt-1 text-red-600 text-sm" />
-                           </div>
+                           <FileUploader
+                              onChange={handleFileUpload}
+                              multiple
+                              maxFiles={5}
+                              accept="image/*,video/*"
+                              disabled={uploadingFiles}
+                              className="my-custom-class"
+                              selectedFiles={values.replyDocument
+                                 .filter((file: any) => file?.file instanceof File)
+                                 .map((doc: any) => doc.file)} // Extract the File objects
+                              selectFileText={t("common.select_image")}
+                              selectedFilesText={t("common.image_selected")}
+                              fileTypeText={t("common.support_img_video_file_types")}
+                           />
 
-                           <div>
-                              <label htmlFor="description" className="block text-sm font-medium">
-                                 {t("complain.reply")}
-                              </label>
-                              <Textarea
-                                 id="reply"
-                                 placeholder={t("complain.enter_reply")}
-                                 rows={4}
-                                 {...getFieldProps("reply")}
-                                 className="w-full p-2 border border-border rounded-md"
-                              />
-                              <ErrorMessage name="reply" component="span" className="pt-1 text-red-600 text-sm" />
-                           </div>
+                           {/* Show loading message when processing files */}
+                           {uploadingFiles && (
+                              <div className="flex items-center gap-2 mt-2 text-sm text-blue-600 dark:text-blue-400">
+                                 <Loader className="w-4 h-4 animate-spin" />
+                                 <span>Processing video files...</span>
+                              </div>
+                           )}
 
-                           {/* File Upload - Using FileUploader component */}
-                           <div className="mt-4">
-                              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                 {t("leave.upload_file")}
-                              </label>
+                           <div className="flex flex-wrap gap-2 mt-3">
+                              {formik.values.replyDocument.map((file: any, index: number) => (
+                                 <div
+                                    key={index}
+                                    className="relative w-24 h-24 border rounded-lg bg-gray-50 dark:bg-gray-800 overflow-hidden"
+                                 >
+                                    {/* Image Preview */}
+                                    {isImage(file.name) ? (
+                                       <Image
+                                          src={file.path || "/placeholder.svg"}
+                                          alt={`preview-${index}`}
+                                          className="object-cover w-full h-full"
+                                          fill
+                                          sizes="96px"
+                                       />
+                                    ) : isVideo(file.name) ? (
+                                       <div className="relative w-full h-full">
+                                          {file.thumbnail ? (
+                                             <Image
+                                                src={file.thumbnail}
+                                                alt={`video-thumbnail-${index}`}
+                                                className="object-cover w-full h-full"
+                                                fill
+                                                sizes="96px"
+                                             />
+                                          ) : (
+                                             <div className="flex items-center justify-center w-full h-full bg-gray-200 dark:bg-gray-700">
+                                                <Play className="w-8 h-8 text-gray-500" />
+                                             </div>
+                                          )}
 
-                              <FileUploader
-                                 onChange={handleFileUpload}
-                                 multiple
-                                 maxFiles={5}
-                                 accept="image/*,video/*"
-                                 disabled={uploadingFiles}
-                                 className="my-custom-class"
-                                 selectedFiles={values.replyDocument
-                                    .filter((file: any) => file?.file instanceof File)
-                                    .map((doc: any) => doc.file)} // Extract the File objects
-                                 selectFileText={t("common.select_image")}
-                                 selectedFilesText={t("common.image_selected")}
-                                 fileTypeText={t("common.support_img_video_file_types")}
-                              />
-
-                              {/* Show loading message when processing files */}
-                              {uploadingFiles && (
-                                 <div className="flex items-center gap-2 mt-2 text-sm text-blue-600 dark:text-blue-400">
-                                    <Loader className="w-4 h-4 animate-spin" />
-                                    <span>Processing video files...</span>
-                                 </div>
-                              )}
-
-                              <div className="flex flex-wrap gap-2 mt-3">
-                                 {formik.values.replyDocument.map((file: any, index: number) => (
-                                    <div
-                                       key={index}
-                                       className="relative w-24 h-24 border rounded-lg bg-gray-50 dark:bg-gray-800 overflow-hidden"
-                                    >
-                                       {/* Image Preview */}
-                                       {isImage(file.name) ? (
-                                          <Image
-                                             src={file.path || "/placeholder.svg"}
-                                             alt={`preview-${index}`}
-                                             className="object-cover w-full h-full"
-                                             fill
-                                             sizes="96px"
-                                          />
-                                       ) : isVideo(file.name) ? (
-                                          <div className="relative w-full h-full">
-                                             {file.thumbnail ? (
-                                                <Image
-                                                   src={file.thumbnail}
-                                                   alt={`video-thumbnail-${index}`}
-                                                   className="object-cover w-full h-full"
-                                                   fill
-                                                   sizes="96px"
-                                                />
-                                             ) : (
-                                                <div className="flex items-center justify-center w-full h-full bg-gray-200 dark:bg-gray-700">
-                                                   <Play className="w-8 h-8 text-gray-500" />
-                                                </div>
-                                             )}
-
-                                             {/* Centered Video Play Icon Overlay */}
-                                             <div className="absolute inset-0 flex items-center justify-center">
-                                                <div className="bg-black bg-opacity-60 rounded-full p-2 hover:bg-opacity-80 transition-all duration-200">
-                                                   <Play className="w-6 h-6 text-white fill-white" />
-                                                </div>
+                                          {/* Centered Video Play Icon Overlay */}
+                                          <div className="absolute inset-0 flex items-center justify-center">
+                                             <div className="bg-black bg-opacity-60 rounded-full p-2 hover:bg-opacity-80 transition-all duration-200">
+                                                <Play className="w-6 h-6 text-white fill-white" />
                                              </div>
                                           </div>
-                                       ) : null}
+                                       </div>
+                                    ) : null}
 
-                                       {/* Remove Button */}
-                                       <button
-                                          type="button"
-                                          onClick={() => handleRemoveImage(index)}
-                                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors z-10"
-                                       >
-                                          <X className="w-3 h-3" />
-                                       </button>
-                                    </div>
-                                 ))}
-                              </div>
+                                    {/* Remove Button */}
+                                    <button
+                                       type="button"
+                                       onClick={() => handleRemoveImage(index)}
+                                       className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors z-10"
+                                    >
+                                       <X className="w-3 h-3" />
+                                    </button>
+                                 </div>
+                              ))}
                            </div>
+                        </div>
 
-                           <div className="border-t border-border pt-4">
-                              <Button type="submit" disabled={btnLoading || uploadingFiles} className="w-full">
-                                 {btnLoading ? (
-                                    <>
-                                       <Loader className="w-4 h-4 animate-spin mr-2" />{" "}
-                                       {editData ? t("common.update") : t("common.submit")}
-                                    </>
-                                 ) : uploadingFiles ? (
-                                    <>
-                                       <Loader className="w-4 h-4 animate-spin mr-2" /> Processing...
-                                    </>
-                                 ) : editData ? (
-                                    t("common.update")
-                                 ) : (
-                                    t("common.submit")
-                                 )}
-                              </Button>
-                           </div>
-                        </form>
-                     </FormikProvider>
-                  </div>
-               </DialogPanel>
+                     </div><DialogFooter>
+                        <Button type="submit" disabled={btnLoading || uploadingFiles} className="w-full">
+                           {btnLoading ? (
+                              <>
+                                 <Loader className="w-4 h-4 animate-spin mr-2" />{" "}
+                                 {editData ? t("common.update") : t("common.submit")}
+                              </>
+                           ) : uploadingFiles ? (
+                              <>
+                                 <Loader className="w-4 h-4 animate-spin mr-2" /> Processing...
+                              </>
+                           ) : editData ? (
+                              t("common.update")
+                           ) : (
+                              t("common.submit")
+                           )}
+                        </Button>
+                     </DialogFooter></form>
+               </FormikProvider>
             </div>
-         </div>
+         </DialogContent>
       </Dialog>
    );
 };

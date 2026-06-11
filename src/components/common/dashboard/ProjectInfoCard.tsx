@@ -44,13 +44,13 @@ export default function ProjectInfoCard({
                                 {count}
                             </H2>
                             {hasBadgeCount || hasText ? (
-                                <div className="flex flex-wrap items-center gap-2 mt-2">
+                                <div className="flex flex-col items-start gap-1.5 mt-2">
                                     {hasBadgeCount ? (
                                         <Badge variant={badgeVariant} className="flex-shrink-0">
                                             {badgeCount}
                                         </Badge>
                                     ) : null}
-                                    {hasText ? <p className="text-sm text-muted truncate flex-grow">{text}</p> : null}
+                                    {hasText ? <p className="text-sm text-muted w-full break-words">{text}</p> : null}
                                 </div>
                             ) : null}
                         </div>

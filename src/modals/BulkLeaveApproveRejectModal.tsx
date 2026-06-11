@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
@@ -396,345 +396,342 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
    useHeadlessDialogEscapeClose(isOpen, handleClose);
 
    return (
-      <Dialog open={isOpen} onClose={() => { }} as="div" className="relative z-20 focus:outline-none">
-         <DialogBackdrop className="fixed inset-0 bg-black/60" />
-         <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-            <div className="flex items-center justify-center">
-               <DialogPanel className="h-screen w-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl overflow-hidden">
-                  <Card className="mb-6 h-full border-0">
-                     <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                        <CardTitle>
-                           {t("leave_type.leave_details_modal")} -{" "}
-                           {moment()
-                              .month(selectedMonth - 1)
-                              .format("MMMM")}
-                           , {formatYear(selectedYear)}
-                        </CardTitle>
-                        <Button
-                           onClick={handleClose}
-                           variant="outline"
-                           className="absolute end-4 top-4 w-8 h-8 p-0 rounded-lg"
-                        >
-                           <X className="h-4 w-4" />
-                        </Button>
-                     </CardHeader>
+      <Dialog
+         open={isOpen}
+         onOpenChange={v => { if (!v) { handleClose(); } }}>
+            <DialogContent className="max-w-[100vw] w-full h-[100vh] !rounded-none border-0 p-0 overflow-hidden flex flex-col">
+               <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
+                  <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+                     <CardTitle>
+                        {t("leave_type.leave_details_modal")} -{" "}
+                        {moment()
+                           .month(selectedMonth - 1)
+                           .format("MMMM")}
+                        , {formatYear(selectedYear)}
+                     </CardTitle>
+                     <Button
+                        onClick={handleClose}
+                        variant="outline"
+                        className="absolute end-4 top-4 w-8 h-8 p-0 rounded-lg"
+                     >
+                        <X className="h-4 w-4" />
+                     </Button>
+                  </CardHeader>
 
-                     <div className="p-4 xl:p-6">
-                        <Card className="">
-                           <div className="flex gap-2 p-4 xl:px-6 justify-between items-center">
-                              <div className="flex items-center gap-2 py-2">
-                                 <FormikProvider value={formik}>
-                                    {selected?.length > 0 && (
-                                       <>
-                                          <Button
-                                             size="sm"
-                                             // disabled={selected.length === 0 || btnLoading}
-                                             disabled={btnLoading}
-                                             onClick={handleApprove}
-                                             type="button"
-                                             variant="lightSuccess"
-                                          >
-                                             {btnLoading && actionType === "approve" ? (
-                                                <Loader className="w-4 h-4 animate-spin mr-2" />
-                                             ) : null}
-                                             {t("general_module.approved")}
-                                          </Button>
-                                          <Button
-                                             size="sm"
-                                             // disabled={selected.length === 0 || btnLoading}
-                                             disabled={btnLoading}
-                                             onClick={handleReject}
-                                             type="button"
-                                             variant="lightDanger"
-                                          >
-                                             {btnLoading && actionType === "reject" ? (
-                                                <Loader className="w-4 h-4 animate-spin mr-2" />
-                                             ) : null}
-                                             {t("general_module.rejected")}
-                                          </Button>
-                                       </>
-                                    )}
-                                 </FormikProvider>
-                              </div>
-                              <div className="flex items-center gap-2 py-2">
-                                 <Select
-                                    value={filterOption}
-                                    onValueChange={(value) => {
-                                       setFilterOption(value.trim());
-                                       setCurrentPage(1);
-                                    }}
-                                 >
-                                    <SelectTrigger className="input-class text-muted w-[160px]">
-                                       <SelectValue placeholder={t("common.select_status")} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                       <SelectGroup>
-                                          <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                          <SelectItem value="1">{t("leave.pending")}</SelectItem>
-                                          <SelectItem value="2">{t("leave.approved")}</SelectItem>
-                                          <SelectItem value="3">{t("leave.rejected")}</SelectItem>
-                                          <SelectItem value="4">{t("leave.cancelled")}</SelectItem>
-                                       </SelectGroup>
-                                    </SelectContent>
-                                 </Select>
-
-                                 <SearchInput
-                                    placeholder={t("common.search")}
-                                    value={searchText}
-                                    onChange={setSearchText}
-                                    onSearch={handleSearchTransaction}
-                                    className="w-60"
-                                    onClear={() => {
-                                       setSearchText("");
-                                       setCurrentPage(1);
-                                       setTimeout(() => {
-                                          refetch();
-                                       }, 0);
-                                    }}
-                                 />
-                              </div>
+                  <div className="p-4 xl:p-6">
+                     <Card className="">
+                        <div className="flex gap-2 p-4 xl:px-6 justify-between items-center">
+                           <div className="flex items-center gap-2 py-2">
+                              <FormikProvider value={formik}>
+                                 {selected?.length > 0 && (
+                                    <>
+                                       <Button
+                                          size="sm"
+                                          // disabled={selected.length === 0 || btnLoading}
+                                          disabled={btnLoading}
+                                          onClick={handleApprove}
+                                          type="button"
+                                          variant="lightSuccess"
+                                       >
+                                          {btnLoading && actionType === "approve" ? (
+                                             <Loader className="w-4 h-4 animate-spin mr-2" />
+                                          ) : null}
+                                          {t("general_module.approved")}
+                                       </Button>
+                                       <Button
+                                          size="sm"
+                                          // disabled={selected.length === 0 || btnLoading}
+                                          disabled={btnLoading}
+                                          onClick={handleReject}
+                                          type="button"
+                                          variant="lightDanger"
+                                       >
+                                          {btnLoading && actionType === "reject" ? (
+                                             <Loader className="w-4 h-4 animate-spin mr-2" />
+                                          ) : null}
+                                          {t("general_module.rejected")}
+                                       </Button>
+                                    </>
+                                 )}
+                              </FormikProvider>
                            </div>
+                           <div className="flex items-center gap-2 py-2">
+                              <Select
+                                 value={filterOption}
+                                 onValueChange={(value) => {
+                                    setFilterOption(value.trim());
+                                    setCurrentPage(1);
+                                 }}
+                              >
+                                 <SelectTrigger className="input-class text-muted w-[160px]">
+                                    <SelectValue placeholder={t("common.select_status")} />
+                                 </SelectTrigger>
+                                 <SelectContent>
+                                    <SelectGroup>
+                                       <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                       <SelectItem value="1">{t("leave.pending")}</SelectItem>
+                                       <SelectItem value="2">{t("leave.approved")}</SelectItem>
+                                       <SelectItem value="3">{t("leave.rejected")}</SelectItem>
+                                       <SelectItem value="4">{t("leave.cancelled")}</SelectItem>
+                                    </SelectGroup>
+                                 </SelectContent>
+                              </Select>
 
-                           <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
-                              <div className="w-full">
-                                 <div className="mb-4">
-                                    {isFetching ? (
-                                       <Loading2 />
-                                    ) : (
-                                       <FormikProvider value={formik}>
-                                          <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
-                                             <Table className="whitespace-nowrap">
-                                                <THead>
-                                                   <TR>
-                                                      {guardData && guardData.length > 0 && pendingLeave.length > 0 && (
-                                                         <TH>
-                                                            <Checkbox
-                                                               checked={selectAll}
-                                                               onCheckedChange={handleSelectAll}
-                                                               className="ml-1.5"
-                                                            />
-                                                         </TH>
-                                                      )}
-                                                      <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
-                                                      <TH>{t("guard_module.guard_email") || "Email"}</TH>
-                                                      <TH>{t("leave.leave_type")}</TH>
-                                                      <TH>{t("leave.total_days")}</TH>
-                                                      <TH>{t("leave.start_date")}</TH>
-                                                      <TH>{t("leave.end_date")}</TH>
-                                                      <TH>{t("general_module.status")}</TH>
-                                                      <TH>{t("leave.rejection_reason")}</TH>
-                                                      <TH>{t("general_module.action")}</TH>
-                                                   </TR>
-                                                </THead>
-                                                <TBody className="">
-                                                   {guardData && guardData.length > 0 ? (
-                                                      guardData.map((guard: any) => {
-                                                         const isSelected = selected.includes(guard._id);
-                                                         const guardValues = values[guard._id] || {};
+                              <SearchInput
+                                 placeholder={t("common.search")}
+                                 value={searchText}
+                                 onChange={setSearchText}
+                                 onSearch={handleSearchTransaction}
+                                 className="w-60"
+                                 onClear={() => {
+                                    setSearchText("");
+                                    setCurrentPage(1);
+                                    setTimeout(() => {
+                                       refetch();
+                                    }, 0);
+                                 }}
+                              />
+                           </div>
+                        </div>
 
-                                                         return (
-                                                            <TR key={guard._id}>
-                                                               {guardData &&
-                                                                  guardData.length > 0 &&
-                                                                  pendingLeave.length > 0 && (
-                                                                     <TD>
-                                                                        {guard.status === 1 ? (
-                                                                           <Checkbox
-                                                                              checked={isSelected}
-                                                                              onCheckedChange={(checked) =>
-                                                                                 handleSelectOne(guard._id, !!checked)
-                                                                              }
-                                                                           />
-                                                                        ) : null}
-                                                                     </TD>
-                                                                  )}
-                                                               <TD>{guard?.userId?.name ?? "-"}</TD>
-                                                               <TD>{guard?.userId?.email ?? "-"}</TD>
+                        <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
+                           <div className="w-full">
+                              <div className="mb-4">
+                                 {isFetching ? (
+                                    <Loading2 />
+                                 ) : (
+                                    <FormikProvider value={formik}>
+                                       <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
+                                          <Table className="whitespace-nowrap">
+                                             <THead>
+                                                <TR>
+                                                   {guardData && guardData.length > 0 && pendingLeave.length > 0 && (
+                                                      <TH>
+                                                         <Checkbox
+                                                            checked={selectAll}
+                                                            onCheckedChange={handleSelectAll}
+                                                            className="ml-1.5"
+                                                         />
+                                                      </TH>
+                                                   )}
+                                                   <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
+                                                   <TH>{t("guard_module.guard_email") || "Email"}</TH>
+                                                   <TH>{t("leave.leave_type")}</TH>
+                                                   <TH>{t("leave.total_days")}</TH>
+                                                   <TH>{t("leave.start_date")}</TH>
+                                                   <TH>{t("leave.end_date")}</TH>
+                                                   <TH>{t("general_module.status")}</TH>
+                                                   <TH>{t("leave.rejection_reason")}</TH>
+                                                   <TH>{t("general_module.action")}</TH>
+                                                </TR>
+                                             </THead>
+                                             <TBody className="">
+                                                {guardData && guardData.length > 0 ? (
+                                                   guardData.map((guard: any) => {
+                                                      const isSelected = selected.includes(guard._id);
+                                                      const guardValues = values[guard._id] || {};
 
-                                                               <TD>
-                                                                  {/* Leave Type */}
-                                                                  {guard.leaveType
-                                                                     ? t(`leave.types.${String(guard.leaveType)}`) ||
-                                                                     "-"
-                                                                     : "-"}
-                                                               </TD>
+                                                      return (
+                                                         <TR key={guard._id}>
+                                                            {guardData &&
+                                                               guardData.length > 0 &&
+                                                               pendingLeave.length > 0 && (
+                                                                  <TD>
+                                                                     {guard.status === 1 ? (
+                                                                        <Checkbox
+                                                                           checked={isSelected}
+                                                                           onCheckedChange={(checked) =>
+                                                                              handleSelectOne(guard._id, !!checked)
+                                                                           }
+                                                                        />
+                                                                     ) : null}
+                                                                  </TD>
+                                                               )}
+                                                            <TD>{guard?.userId?.name ?? "-"}</TD>
+                                                            <TD>{guard?.userId?.email ?? "-"}</TD>
 
-                                                               <TD>
-                                                                  {/* Total Days */}
-                                                                  {guard.totalDays ?? "-"}
-                                                               </TD>
+                                                            <TD>
+                                                               {/* Leave Type */}
+                                                               {guard.leaveType
+                                                                  ? t(`leave.types.${String(guard.leaveType)}`) ||
+                                                                  "-"
+                                                                  : "-"}
+                                                            </TD>
 
-                                                               <TD>
-                                                                  {/* Start Date */}
-                                                                  {formatDateInTimezone(guard.leaveDate?.[0]?.date, companyTimezone)}
-                                                               </TD>
+                                                            <TD>
+                                                               {/* Total Days */}
+                                                               {guard.totalDays ?? "-"}
+                                                            </TD>
 
-                                                               <TD>
-                                                                  {/* End Date */}
-                                                                  {formatDateInTimezone(guard.leaveDate?.[guard.leaveDate.length - 1]?.date, companyTimezone)}
-                                                               </TD>
+                                                            <TD>
+                                                               {/* Start Date */}
+                                                               {formatDateInTimezone(guard.leaveDate?.[0]?.date, companyTimezone)}
+                                                            </TD>
 
-                                                               <TD>
-                                                                  <Badge
-                                                                     variant={
-                                                                        guard?.status === 1
-                                                                           ? "lightWarning"
-                                                                           : guard?.status === 2
-                                                                              ? "lightSuccess"
-                                                                              : guard?.status === 3
-                                                                                 ? "lightDanger"
-                                                                                 : guard?.status === 4
-                                                                                    ? "lightDanger"
-                                                                                    : "lightPrimary"
-                                                                     }
-                                                                  >
-                                                                     {guard?.status === 1
-                                                                        ? t("leave.pending")
+                                                            <TD>
+                                                               {/* End Date */}
+                                                               {formatDateInTimezone(guard.leaveDate?.[guard.leaveDate.length - 1]?.date, companyTimezone)}
+                                                            </TD>
+
+                                                            <TD>
+                                                               <Badge
+                                                                  variant={
+                                                                     guard?.status === 1
+                                                                        ? "lightWarning"
                                                                         : guard?.status === 2
-                                                                           ? t("leave.approved")
+                                                                           ? "lightSuccess"
                                                                            : guard?.status === 3
-                                                                              ? t("leave.rejected")
+                                                                              ? "lightDanger"
                                                                               : guard?.status === 4
-                                                                                 ? t("leave.cancelled")
-                                                                                 : "-"}
-                                                                  </Badge>
-                                                               </TD>
+                                                                                 ? "lightDanger"
+                                                                                 : "lightPrimary"
+                                                                  }
+                                                               >
+                                                                  {guard?.status === 1
+                                                                     ? t("leave.pending")
+                                                                     : guard?.status === 2
+                                                                        ? t("leave.approved")
+                                                                        : guard?.status === 3
+                                                                           ? t("leave.rejected")
+                                                                           : guard?.status === 4
+                                                                              ? t("leave.cancelled")
+                                                                              : "-"}
+                                                               </Badge>
+                                                            </TD>
 
+                                                            <TD>
+                                                               <div>
+                                                                  <Input
+                                                                     value={guardValues.rejectionReason || ""}
+                                                                     onChange={(e) =>
+                                                                        handleFieldChange(
+                                                                           guard._id,
+                                                                           "rejectionReason",
+                                                                           e.target.value
+                                                                        )
+                                                                     }
+                                                                     placeholder={t("leave.enter_reason")}
+                                                                     disabled={!isSelected}
+                                                                     className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "rejectionReason") ? "border-red-500" : ""}`}
+                                                                  />
+                                                                  {getFieldError(guard._id, "rejectionReason") && (
+                                                                     <span className="pt-1 text-red-600 text-sm block">
+                                                                        {getFieldError(guard._id, "rejectionReason")}
+                                                                     </span>
+                                                                  )}
+                                                               </div>
+                                                            </TD>
+
+                                                            <TD>
+                                                               {/* Action Buttons */}
                                                                <TD>
-                                                                  <div>
-                                                                     <Input
-                                                                        value={guardValues.rejectionReason || ""}
-                                                                        onChange={(e) =>
-                                                                           handleFieldChange(
-                                                                              guard._id,
-                                                                              "rejectionReason",
-                                                                              e.target.value
-                                                                           )
-                                                                        }
-                                                                        placeholder={t("leave.enter_reason")}
-                                                                        disabled={!isSelected}
-                                                                        className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "rejectionReason") ? "border-red-500" : ""}`}
-                                                                     />
-                                                                     {getFieldError(guard._id, "rejectionReason") && (
-                                                                        <span className="pt-1 text-red-600 text-sm block">
-                                                                           {getFieldError(guard._id, "rejectionReason")}
+                                                                  <TooltipProvider>
+                                                                     {String(guard.status) === "1" &&
+                                                                        adminData?.userType !== UserType.SITES ? (
+                                                                        <div className="flex items-center gap-2">
+                                                                           <Tooltip>
+                                                                              <TooltipTrigger asChild>
+                                                                                 <Button
+                                                                                    size="icon-sm"
+                                                                                    variant="lightSuccess"
+                                                                                    onClick={() =>
+                                                                                       handleLeaveApprovedData(guard)
+                                                                                    }
+                                                                                    disabled={isSelected}
+                                                                                 >
+                                                                                    <Check size={20} />
+                                                                                 </Button>
+                                                                              </TooltipTrigger>
+                                                                              <TooltipContent>
+                                                                                 <p>
+                                                                                    {t("general_module.approved")}
+                                                                                 </p>
+                                                                              </TooltipContent>
+                                                                           </Tooltip>
+
+                                                                           <Tooltip>
+                                                                              <TooltipTrigger asChild>
+                                                                                 <Button
+                                                                                    size="icon-sm"
+                                                                                    variant="lightDanger"
+                                                                                    onClick={() =>
+                                                                                       handleRejectData(guard)
+                                                                                    }
+                                                                                    disabled={isSelected}
+                                                                                 >
+                                                                                    <X size={20} />
+                                                                                 </Button>
+                                                                              </TooltipTrigger>
+                                                                              <TooltipContent>
+                                                                                 <p>
+                                                                                    {t("general_module.rejected")}
+                                                                                 </p>
+                                                                              </TooltipContent>
+                                                                           </Tooltip>
+                                                                        </div>
+                                                                     ) : (
+                                                                        <span className="text-gray-400 text-sm">
+                                                                           -
                                                                         </span>
                                                                      )}
-                                                                  </div>
+                                                                  </TooltipProvider>
                                                                </TD>
-
-                                                               <TD>
-                                                                  {/* Action Buttons */}
-                                                                  <TD>
-                                                                     <TooltipProvider>
-                                                                        {String(guard.status) === "1" &&
-                                                                           adminData?.userType !== UserType.SITES ? (
-                                                                           <div className="flex items-center gap-2">
-                                                                              <Tooltip>
-                                                                                 <TooltipTrigger asChild>
-                                                                                    <Button
-                                                                                       size="icon-sm"
-                                                                                       variant="lightSuccess"
-                                                                                       onClick={() =>
-                                                                                          handleLeaveApprovedData(guard)
-                                                                                       }
-                                                                                       disabled={isSelected}
-                                                                                    >
-                                                                                       <Check size={20} />
-                                                                                    </Button>
-                                                                                 </TooltipTrigger>
-                                                                                 <TooltipContent>
-                                                                                    <p>
-                                                                                       {t("general_module.approved")}
-                                                                                    </p>
-                                                                                 </TooltipContent>
-                                                                              </Tooltip>
-
-                                                                              <Tooltip>
-                                                                                 <TooltipTrigger asChild>
-                                                                                    <Button
-                                                                                       size="icon-sm"
-                                                                                       variant="lightDanger"
-                                                                                       onClick={() =>
-                                                                                          handleRejectData(guard)
-                                                                                       }
-                                                                                       disabled={isSelected}
-                                                                                    >
-                                                                                       <X size={20} />
-                                                                                    </Button>
-                                                                                 </TooltipTrigger>
-                                                                                 <TooltipContent>
-                                                                                    <p>
-                                                                                       {t("general_module.rejected")}
-                                                                                    </p>
-                                                                                 </TooltipContent>
-                                                                              </Tooltip>
-                                                                           </div>
-                                                                        ) : (
-                                                                           <span className="text-gray-400 text-sm">
-                                                                              -
-                                                                           </span>
-                                                                        )}
-                                                                     </TooltipProvider>
-                                                                  </TD>
-                                                               </TD>
-                                                            </TR>
-                                                         );
-                                                      })
-                                                   ) : (
-                                                      <TR>
-                                                         <TD colSpan={12} className="h-24 text-center">
-                                                            {t("common.data_not_found") || "Data not found"}
-                                                         </TD>
-                                                      </TR>
-                                                   )}
-                                                </TBody>
-                                             </Table>
-                                          </div>
-                                       </FormikProvider>
-                                    )}
-                                 </div>
-
-                                 {guardData && guardData.length > 0 && (
-                                    <div className="flex items-center justify-between px-4 py-2 border-t">
-                                       <div className="flex items-center gap-2">
-                                          <span className="text-sm text-gray-600">
-                                             {t("common.rows_per_page") || "Rows per page"}
-                                          </span>
-                                          <Select
-                                             onValueChange={(value) => handleLimitChange(Number(value))}
-                                             defaultValue={String(limit)}
-                                          >
-                                             <SelectTrigger className="w-[100px]">
-                                                <SelectValue placeholder={String(limit)} />
-                                             </SelectTrigger>
-                                             <SelectContent>
-                                                <SelectItem value="10">10</SelectItem>
-                                                <SelectItem value="20">20</SelectItem>
-                                                <SelectItem value="30">30</SelectItem>
-                                                <SelectItem value="40">40</SelectItem>
-                                                <SelectItem value="50">50</SelectItem>
-                                             </SelectContent>
-                                          </Select>
+                                                            </TD>
+                                                         </TR>
+                                                      );
+                                                   })
+                                                ) : (
+                                                   <TR>
+                                                      <TD colSpan={12} className="h-24 text-center">
+                                                         {t("common.data_not_found") || "Data not found"}
+                                                      </TD>
+                                                   </TR>
+                                                )}
+                                             </TBody>
+                                          </Table>
                                        </div>
-                                       <div>
-                                          <PaginationCard
-                                             totalCount={total}
-                                             currentPage={currentPage}
-                                             totalPages={totalPages}
-                                             onPageChange={handlePageChange}
-                                          />
-                                       </div>
-                                    </div>
+                                    </FormikProvider>
                                  )}
                               </div>
-                           </CardContent>
-                        </Card>
-                     </div>
-                  </Card>
-               </DialogPanel>
-            </div>
-         </div>
+
+                              {guardData && guardData.length > 0 && (
+                                 <div className="flex items-center justify-between px-4 py-2 border-t">
+                                    <div className="flex items-center gap-2">
+                                       <span className="text-sm text-gray-600">
+                                          {t("common.rows_per_page") || "Rows per page"}
+                                       </span>
+                                       <Select
+                                          onValueChange={(value) => handleLimitChange(Number(value))}
+                                          defaultValue={String(limit)}
+                                       >
+                                          <SelectTrigger className="w-[100px]">
+                                             <SelectValue placeholder={String(limit)} />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                             <SelectItem value="10">10</SelectItem>
+                                             <SelectItem value="20">20</SelectItem>
+                                             <SelectItem value="30">30</SelectItem>
+                                             <SelectItem value="40">40</SelectItem>
+                                             <SelectItem value="50">50</SelectItem>
+                                          </SelectContent>
+                                       </Select>
+                                    </div>
+                                    <div>
+                                       <PaginationCard
+                                          totalCount={total}
+                                          currentPage={currentPage}
+                                          totalPages={totalPages}
+                                          onPageChange={handlePageChange}
+                                       />
+                                    </div>
+                                 </div>
+                              )}
+                           </div>
+                        </CardContent>
+                     </Card>
+                  </div>
+               </Card>
+            </DialogContent>
          <LeaveRejectedModal open={openModal} close={handleModalClose} editData={editData} t={t} />
       </Dialog>
    );

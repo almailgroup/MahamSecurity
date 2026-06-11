@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import PhoneInput from "@/components/ui/phone-input";
-import { uploadFile } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
 import permissionProvider from "@/context/PermissionProvider";
 import { getAccountSchema, getSiteAccountSchema } from "@/validation/validations";
 import NewMobileModal from "@/modals/NewMobileModal";
@@ -111,7 +111,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             onSuccess: (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    if (typeof data?.error === "string") {
+                        toast.error(t(data.error) || data.error);
+                    } else {
+                        handleApiError(data?.error, setFieldError);
+                    }
                 } else {
                     toast.success(data?.message);
                     queryClient.invalidateQueries(["adminProfile"]);
@@ -128,7 +132,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
     const { mutateAsync: uploadProfile } = useMutation(
         async (data: any) => {
-            const response = await uploadFile(data, "profile");
+            const response = await uploadS3File(data, "profile");
             return response;
         },
         {
@@ -145,7 +149,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                 await updateProfileApi(payload);
             },
             onError: (error: any) => {
-                const errorMessage = error || "Something went wrong! Please try again.";
+                const errorMessage = error || t("cms.something_went_wrong");
                 toast.error(errorMessage);
             },
             onSettled: () => setBtnLoading(false),
@@ -247,6 +251,12 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
         if (file) {
             const allowedExtensions = /(\.jpeg|\.jpg|\.webp|\.png)$/i;
             const fileName = file?.name;
+
+            if (file.size > 5 * 1024 * 1024) {
+                toast.error("File size should not exceed 5 MB");
+                return;
+            }
+
             if (!allowedExtensions.exec(fileName)) {
                 toast.error("Please select only jpeg, jpg, png, webp file");
             } else {

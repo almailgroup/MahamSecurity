@@ -8,9 +8,6 @@ import { isRtlLanguage } from "@/i18n/settings";
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, CalendarDays, X } from "lucide-react";
@@ -136,7 +133,7 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
         type="button"
         variant="outline"
         className={cn(
-          "w-full justify-start gap-2 h-auto min-h-10 py-2 px-3 text-left font-normal",
+          "w-full justify-start gap-2 h-auto min-h-10 py-2 px-3 text-left font-normal border-input focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input",
           "hover:bg-background hover:text-foreground dark:hover:bg-card/60"
         )}
         onClick={() => {
@@ -155,9 +152,9 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
       {sortedList.length > 0 && (
         <ul
           className={cn(
-            "flex flex-wrap gap-2.5 rounded-xl border border-border/80 p-3 text-sm",
-            "bg-card shadow-sm ring-1 ring-black/[0.04]",
-            "dark:border-border dark:bg-muted/30 dark:shadow-none dark:ring-white/[0.06]"
+            "flex flex-wrap gap-2.5 rounded-md border border-input p-3 text-sm",
+            "bg-transparent",
+            "dark:border-input dark:bg-transparent"
           )}
         >
           {sortedList.map((iso) => (
@@ -201,8 +198,8 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
           dir={isRtlLanguage(lng) ? "rtl" : "ltr"}
           className="max-w-[min(96vw,1100px)] max-h-[90vh] overflow-y-auto gap-0 p-0"
         >
-          <DialogHeader className="p-6 pb-2 space-y-4 border-b border-border">
-            <div className="flex items-center justify-center gap-4">
+          <div className="p-4 sm:p-6 pb-4 border-b border-border">
+            <div className="flex items-center justify-between relative">
               <Button
                 type="button"
                 variant="outline"
@@ -216,12 +213,12 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <DialogTitle
-                className="text-2xl font-semibold tracking-tight text-center flex-1"
+              <div
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[22px] font-bold tracking-tight text-center"
                 dir="ltr"
               >
                 {lng === "ar" ? convertToArabicNumerals(String(displayYear), "ar") : displayYear}
-              </DialogTitle>
+              </div>
               <Button
                 type="button"
                 variant="outline"
@@ -236,7 +233,7 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
-          </DialogHeader>
+          </div>
 
           <div className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8">
             {monthLabels.map((monthName, monthIndex) => {
@@ -288,14 +285,19 @@ export function WeekoffDatesField({ value, onChange, t, attendanceTimezone }: We
             })}
           </div>
 
-          <DialogFooter className="flex-row justify-between sm:justify-between gap-2 p-4 border-t border-border bg-muted/20">
-            <Button type="button" variant="ghost" onClick={clearAll}>
+          <div className="flex flex-row items-center justify-between p-4 sm:p-5 border-t border-border">
+            <Button
+              type="button"
+              variant="outline"
+              className="font-semibold rounded-lg px-6 py-2"
+              onClick={clearAll}
+            >
               {t("guard_module.weekoff_clear_all")}
             </Button>
-            <Button type="button" onClick={() => setOpen(false)}>
+            <Button type="button" onClick={() => setOpen(false)} className="font-semibold">
               {t("guard_module.weekoff_done")}
             </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

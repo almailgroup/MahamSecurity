@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { FC, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
@@ -133,112 +133,104 @@ const PackageModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
    useHeadlessDialogEscapeClose(open, handleClose);
 
    return (
-      <Dialog open={open} as="div" className="!top-10" onClose={() => {}}>
-         <DialogBackdrop className="fixed z-20 inset-0 bg-black/60 h-full w-full" />
-         <div className="fixed inset-0 z-30 w-screen overflow-y-auto">
-            <div className="fixed inset-0 flex justify-center items-start mt-10">
-               <DialogPanel className="w-full max-w-xl max-h-[90vh] rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-card backdrop-blur-2xl flex flex-col">
-                  <div className="flex justify-between items-center px-6 py-4 border-b border-border">
-                     <DialogTitle as="h3" className="text-lg font-semibold tracking-tight">
-                        {editDeviceData ? t("package.edit_package") : t("package.add_package")}
-                     </DialogTitle>
-                     <Button onClick={close} variant="outline" className="w-5 h-5 p-0 rounded-lg">
-                        <X className="h-3 w-3" />
-                     </Button>
-                  </div>
-                  <div className="px-6 py-4 overflow-y-auto" style={{ maxHeight: "calc(90vh - 80px)" }}>
-                     <div className="dialog-body">
-                        <FormikProvider value={formik}>
-                           <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                              <label htmlFor="title" className="block text-sm font-medium">
-                                 {t("package.title")}
-                                 <span className="text-red-600">*</span>
-                              </label>
-                              <div>
-                                 <Input
-                                    id="title"
-                                    type="text"
-                                    placeholder={t("package.enter_title")}
-                                    {...getFieldProps("title")}
-                                    onKeyDown={handleKeyDown}
-                                 />
-                                 <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
-                              </div>
+      <Dialog
+         open={open}
+         onOpenChange={v => {
+            if (!v) {
+               close();
+            }
+         }}>
+         <DialogContent>
+            <DialogHeader><DialogTitle>
+                  {editDeviceData ? t("package.edit_package") : t("package.add_package")}
+               </DialogTitle></DialogHeader>
+            <div className="px-6 py-4 overflow-y-auto" style={{ maxHeight: "calc(90vh - 80px)" }}>
+               <div className="dialog-body">
+                  <FormikProvider value={formik}>
+                     <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                           <label htmlFor="title" className="block text-sm font-medium">
+                              {t("package.title")}
+                              <span className="text-red-600">*</span>
+                           </label>
+                           <div>
+                              <Input
+                                 id="title"
+                                 type="text"
+                                 placeholder={t("package.enter_title")}
+                                 {...getFieldProps("title")}
+                                 onKeyDown={handleKeyDown}
+                              />
+                              <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
+                           <label htmlFor="amount" className="block text-sm font-medium">
+                              {t("package.amount")}
+                              <span className="text-red-600">*</span>
+                           </label>
+                           <div>
+                              <Input
+                                 id="amount"
+                                 type="text"
+                                 placeholder={t("package.enter_amount")}
+                                 {...getFieldProps("amount")}
+                                 onChange={(e) => {
+                                    const value = e.target.value;
+                                    const regex = /^\d{0,5}(\.\d{0,2})?$/;
+                                    if (regex.test(value)) {
+                                       setFieldValue("amount", value);
+                                    }
+                                 }}
+                                 onKeyDown={preventPlusMinus}
+                              />
+                              <ErrorMessage name="amount" component="span" className="pt-1 text-red-600 text-sm" />
+                           </div>
+                           <label htmlFor="guardLimit" className="block text-sm font-medium">
+                              {t("package.guardLimit")}
+                              <span className="text-red-600">*</span>
+                           </label>
+                           <div>
+                              <Input
+                                 id="guardLimit"
+                                 type="text"
+                                 placeholder={t("package.enter_guard_limit")}
+                                 {...getFieldProps("guardLimit")}
+                                 onChange={handleIntegerChange("guardLimit")}
+                                 onKeyDown={preventPlusMinus}
+                              />
+                              <ErrorMessage
+                                 name="guardLimit"
+                                 component="span"
+                                 className="pt-1 text-red-600 text-sm"
+                              />
+                           </div>
+                           <label htmlFor="siteLimit" className="block text-sm font-medium">
+                              {t("package.siteLimit")}
+                              <span className="text-red-600">*</span>
+                           </label>
+                           <div>
+                              <Input
+                                 id="siteLimit"
+                                 type="text"
+                                 placeholder={t("package.enter_site_limit")}
+                                 {...getFieldProps("siteLimit")}
+                                 onChange={handleIntegerChange("siteLimit")}
+                                 onKeyDown={preventPlusMinus}
+                              />
+                              <ErrorMessage
+                                 name="siteLimit"
+                                 component="span"
+                                 className="pt-1 text-red-600 text-sm"
+                              />
+                           </div>
 
-                              <label htmlFor="amount" className="block text-sm font-medium">
-                                 {t("package.amount")}
-                                 <span className="text-red-600">*</span>
-                              </label>
-                              <div>
-                                 <Input
-                                    id="amount"
-                                    type="text"
-                                    placeholder={t("package.enter_amount")}
-                                    {...getFieldProps("amount")}
-                                    onChange={(e) => {
-                                       const value = e.target.value;
-                                       const regex = /^\d{0,5}(\.\d{0,2})?$/;
-                                       if (regex.test(value)) {
-                                          setFieldValue("amount", value);
-                                       }
-                                    }}
-                                    onKeyDown={preventPlusMinus}
-                                 />
-                                 <ErrorMessage name="amount" component="span" className="pt-1 text-red-600 text-sm" />
-                              </div>
-
-                              <label htmlFor="guardLimit" className="block text-sm font-medium">
-                                 {t("package.guardLimit")}
-                                 <span className="text-red-600">*</span>
-                              </label>
-                              <div>
-                                 <Input
-                                    id="guardLimit"
-                                    type="text"
-                                    placeholder={t("package.enter_guard_limit")}
-                                    {...getFieldProps("guardLimit")}
-                                    onChange={handleIntegerChange("guardLimit")}
-                                    onKeyDown={preventPlusMinus}
-                                 />
-                                 <ErrorMessage
-                                    name="guardLimit"
-                                    component="span"
-                                    className="pt-1 text-red-600 text-sm"
-                                 />
-                              </div>
-
-                              <label htmlFor="siteLimit" className="block text-sm font-medium">
-                                 {t("package.siteLimit")}
-                                 <span className="text-red-600">*</span>
-                              </label>
-                              <div>
-                                 <Input
-                                    id="siteLimit"
-                                    type="text"
-                                    placeholder={t("package.enter_site_limit")}
-                                    {...getFieldProps("siteLimit")}
-                                    onChange={handleIntegerChange("siteLimit")}
-                                    onKeyDown={preventPlusMinus}
-                                 />
-                                 <ErrorMessage
-                                    name="siteLimit"
-                                    component="span"
-                                    className="pt-1 text-red-600 text-sm"
-                                 />
-                              </div>
-
-                              <div className="border-t border-border pt-4">
-                                 <Button type="submit" disabled={btnLoading} className="w-full">
-                                    {btnLoading ? <Loader /> : editDeviceData ? t("common.update") : t("common.submit")}
-                                 </Button>
-                              </div>
-                           </form>
-                        </FormikProvider>
-                     </div>
-                  </div>
-               </DialogPanel>
+                        </div><DialogFooter>
+                           <Button type="submit" disabled={btnLoading} className="w-full">
+                              {btnLoading ? <Loader /> : editDeviceData ? t("common.update") : t("common.submit")}
+                           </Button>
+                        </DialogFooter></form>
+                  </FormikProvider>
+               </div>
             </div>
-         </div>
+         </DialogContent>
       </Dialog>
    );
 };

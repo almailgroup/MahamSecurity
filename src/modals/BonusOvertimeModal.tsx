@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
@@ -297,243 +297,240 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
    useHeadlessDialogEscapeClose(isOpen, handleClose);
 
    return (
-      <Dialog open={isOpen} onClose={() => { }} as="div" className="relative z-20 focus:outline-none">
-         <DialogBackdrop className="fixed inset-0 bg-black/60" />
-         <div className="fixed inset-0 z-10">
-            <div className="flex items-center justify-center">
-               <DialogPanel className="h-screen w-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl overflow-hidden">
-                  <Card className="mb-6 h-full border-0">
-                     <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                        <CardTitle>
-                           {t("bank_details.bonus_and_overtime_modal")} -{" "}
-                           {moment()
-                              .month(selectedMonth - 1)
-                              .format("MMMM")}
-                           , {formatYear(selectedYear)}
-                        </CardTitle>
-                        <Button
-                           onClick={handleClose}
-                           variant="outline"
-                           className="absolute end-4 top-4 w-8 h-8 p-0 rounded-lg"
-                        >
-                           <X className="h-4 w-4" />
-                        </Button>
-                     </CardHeader>
+      <Dialog
+         open={isOpen}
+         onOpenChange={v => { if (!v) { handleClose(); } }}>
+            <DialogContent className="max-w-[100vw] w-full h-[100vh] !rounded-none border-0 p-0 overflow-hidden flex flex-col">
+               <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
+                  <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+                     <CardTitle>
+                        {t("bank_details.bonus_and_overtime_modal")} -{" "}
+                        {moment()
+                           .month(selectedMonth - 1)
+                           .format("MMMM")}
+                        , {formatYear(selectedYear)}
+                     </CardTitle>
+                     <Button
+                        onClick={handleClose}
+                        variant="outline"
+                        className="absolute end-4 top-4 w-8 h-8 p-0 rounded-lg"
+                     >
+                        <X className="h-4 w-4" />
+                     </Button>
+                  </CardHeader>
 
-                     <div className="p-4 xl:p-6">
-                        <Card className="">
-                           <div className="flex gap-2 p-4 xl:px-6 justify-between items-center">
-                              <div className="flex items-center gap-2">
-                                 {selected?.length > 0 && (
-                                    <FormikProvider value={formik}>
-                                       <Button
-                                          size="sm"
-                                          // disabled={selected.length === 0 || btnLoading}
-                                          disabled={btnLoading}
-                                          onClick={() => handleSubmit()}
-                                          type="button"
-                                       >
-                                          {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
-                                          {t("auth.save") || "Save"}
-                                       </Button>
-                                    </FormikProvider>
-                                 )}
-                              </div>
-                              <div className="flex items-center gap-2 py-2">
-                                 <SearchInput
-                                    placeholder={t("common.search")}
-                                    value={searchText}
-                                    onChange={setSearchText}
-                                    onSearch={handleSearchTransaction}
-                                    className="w-60"
-                                    onClear={() => {
-                                       setSearchText("");
-                                       setCurrentPage(1);
-                                       setTimeout(() => {
-                                          refetch();
-                                       }, 0);
-                                    }}
-                                 />
-                              </div>
+                  <div className="p-4 xl:p-6">
+                     <Card className="">
+                        <div className="flex gap-2 p-4 xl:px-6 justify-between items-center">
+                           <div className="flex items-center gap-2">
+                              {selected?.length > 0 && (
+                                 <FormikProvider value={formik}>
+                                    <Button
+                                       size="sm"
+                                       // disabled={selected.length === 0 || btnLoading}
+                                       disabled={btnLoading}
+                                       onClick={() => handleSubmit()}
+                                       type="button"
+                                    >
+                                       {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                       {t("auth.save") || "Save"}
+                                    </Button>
+                                 </FormikProvider>
+                              )}
                            </div>
+                           <div className="flex items-center gap-2 py-2">
+                              <SearchInput
+                                 placeholder={t("common.search")}
+                                 value={searchText}
+                                 onChange={setSearchText}
+                                 onSearch={handleSearchTransaction}
+                                 className="w-60"
+                                 onClear={() => {
+                                    setSearchText("");
+                                    setCurrentPage(1);
+                                    setTimeout(() => {
+                                       refetch();
+                                    }, 0);
+                                 }}
+                              />
+                           </div>
+                        </div>
 
-                           <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0 overflow-auto">
-                              <div className="w-full">
-                                 <div className="mb-4">
-                                    {isFetching ? (
-                                       <Loading2 />
-                                    ) : (
-                                       <FormikProvider value={formik}>
-                                          <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
-                                             <Table>
-                                                <THead>
-                                                   <TR>
-                                                      {guardData &&
-                                                         guardData.length > 0 &&
-                                                         isEnablePayslip.length > 0 && (
-                                                            <TH>
-                                                               <Checkbox
-                                                                  checked={selectAll}
-                                                                  onCheckedChange={handleSelectAll}
-                                                                  className="ml-1.5"
-                                                               />
-                                                            </TH>
-                                                         )}
-                                                      <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
-                                                      <TH>{t("guard_module.guard_email") || "Email"}</TH>
-                                                      <TH>{t("payroll.bonus")}</TH>
-                                                      <TH>{t("bank_details.overtime")}</TH>
-                                                   </TR>
-                                                </THead>
-                                                <TBody>
-                                                   {guardData && guardData.length > 0 ? (
-                                                      guardData.map((guard: any) => {
-                                                         const isSelected = selected.includes(guard._id);
-                                                         const guardValues = values[guard._id] || {};
-                                                         const payslipReleased = guard.payslipReleased || false; // Get from API data
-                                                         const isDisabled = isFieldDisabled(guard._id);
-                                                         const overtimeMinutes = Number(guardValues.overTime) || 0;
-                                                         const timeFormat =
-                                                            formatMinutesToHoursAndMinutes(overtimeMinutes);
+                        <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0 overflow-auto">
+                           <div className="w-full">
+                              <div className="mb-4">
+                                 {isFetching ? (
+                                    <Loading2 />
+                                 ) : (
+                                    <FormikProvider value={formik}>
+                                       <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
+                                          <Table>
+                                             <THead>
+                                                <TR>
+                                                   {guardData &&
+                                                      guardData.length > 0 &&
+                                                      isEnablePayslip.length > 0 && (
+                                                         <TH>
+                                                            <Checkbox
+                                                               checked={selectAll}
+                                                               onCheckedChange={handleSelectAll}
+                                                               className="ml-1.5"
+                                                            />
+                                                         </TH>
+                                                      )}
+                                                   <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
+                                                   <TH>{t("guard_module.guard_email") || "Email"}</TH>
+                                                   <TH>{t("payroll.bonus")}</TH>
+                                                   <TH>{t("bank_details.overtime")}</TH>
+                                                </TR>
+                                             </THead>
+                                             <TBody>
+                                                {guardData && guardData.length > 0 ? (
+                                                   guardData.map((guard: any) => {
+                                                      const isSelected = selected.includes(guard._id);
+                                                      const guardValues = values[guard._id] || {};
+                                                      const payslipReleased = guard.payslipReleased || false; // Get from API data
+                                                      const isDisabled = isFieldDisabled(guard._id);
+                                                      const overtimeMinutes = Number(guardValues.overTime) || 0;
+                                                      const timeFormat =
+                                                         formatMinutesToHoursAndMinutes(overtimeMinutes);
 
-                                                         return (
-                                                            <TR
-                                                               key={guard._id}
-                                                               className={
-                                                                  payslipReleased
-                                                                     ? "bg-gray-50 dark:bg-gray-800/50"
-                                                                     : ""
-                                                               }
-                                                            >
-                                                               {guardData &&
-                                                                  guardData.length > 0 &&
-                                                                  isEnablePayslip.length > 0 && (
-                                                                     <TD>
-                                                                        {guard.payslipReleased == false ? (
-                                                                           <Checkbox
-                                                                              checked={isSelected}
-                                                                              onCheckedChange={(checked) =>
-                                                                                 handleSelectOne(guard._id, !!checked)
-                                                                              }
-                                                                              disabled={payslipReleased}
-                                                                              className={
-                                                                                 payslipReleased ? "opacity-50" : ""
-                                                                              }
-                                                                           />
-                                                                        ) : null}
-                                                                     </TD>
-                                                                  )}
+                                                      return (
+                                                         <TR
+                                                            key={guard._id}
+                                                            className={
+                                                               payslipReleased
+                                                                  ? "bg-gray-50 dark:bg-gray-800/50"
+                                                                  : ""
+                                                            }
+                                                         >
+                                                            {guardData &&
+                                                               guardData.length > 0 &&
+                                                               isEnablePayslip.length > 0 && (
+                                                                  <TD>
+                                                                     {guard.payslipReleased == false ? (
+                                                                        <Checkbox
+                                                                           checked={isSelected}
+                                                                           onCheckedChange={(checked) =>
+                                                                              handleSelectOne(guard._id, !!checked)
+                                                                           }
+                                                                           disabled={payslipReleased}
+                                                                           className={
+                                                                              payslipReleased ? "opacity-50" : ""
+                                                                           }
+                                                                        />
+                                                                     ) : null}
+                                                                  </TD>
+                                                               )}
 
-                                                               <TD className={payslipReleased ? "text-gray-500" : ""}>
-                                                                  {guard?.name ?? "-"}
-                                                               </TD>
-                                                               <TD className={payslipReleased ? "text-gray-500" : ""}>
-                                                                  {guard?.email ?? "-"}
-                                                               </TD>
+                                                            <TD className={payslipReleased ? "text-gray-500" : ""}>
+                                                               {guard?.name ?? "-"}
+                                                            </TD>
+                                                            <TD className={payslipReleased ? "text-gray-500" : ""}>
+                                                               {guard?.email ?? "-"}
+                                                            </TD>
 
-                                                               <TD>
-                                                                  <div>
-                                                                     <Input
-                                                                        type="text"
-                                                                        value={guardValues.bonus || ""}
-                                                                        onChange={(e) =>
-                                                                           handleFieldChange(
-                                                                              guard._id,
-                                                                              "bonus",
-                                                                              e.target.value
-                                                                           )
-                                                                        }
-                                                                        placeholder={t("bank_details.enter_bonus")}
-                                                                        disabled={isDisabled}
-                                                                        className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                     />
-                                                                  </div>
-                                                               </TD>
-
-                                                               <div className="flex items-center gap-2 mt-2.5">
+                                                            <TD>
+                                                               <div>
                                                                   <Input
                                                                      type="text"
-                                                                     value={guardValues.overTime || ""}
+                                                                     value={guardValues.bonus || ""}
                                                                      onChange={(e) =>
                                                                         handleFieldChange(
                                                                            guard._id,
-                                                                           "overTime",
+                                                                           "bonus",
                                                                            e.target.value
                                                                         )
                                                                      }
-                                                                     placeholder={t("salary.overtime_minutes")}
-                                                                     min={0}
+                                                                     placeholder={t("bank_details.enter_bonus")}
                                                                      disabled={isDisabled}
                                                                      className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                     onInput={(e) => {
-                                                                        const value = e.currentTarget.value;
-                                                                        if (value.length > 5) {
-                                                                           e.currentTarget.value = value.slice(0, 5);
-                                                                        }
-                                                                     }}
                                                                   />
-
-                                                                  <span className="text-sm text-gray-500">
-                                                                     {timeFormat}
-                                                                  </span>
                                                                </div>
-                                                            </TR>
-                                                         );
-                                                      })
-                                                   ) : (
-                                                      <TR>
-                                                         <TD colSpan={6} className="h-24 text-center">
-                                                            {t("common.data_not_found") || "Data not found"}
-                                                         </TD>
-                                                      </TR>
-                                                   )}
-                                                </TBody>
-                                             </Table>
-                                          </div>
-                                       </FormikProvider>
-                                    )}
-                                 </div>
+                                                            </TD>
 
-                                 {guardData && guardData.length > 0 && (
-                                    <div className="flex items-center justify-between px-4 py-2 border-t">
-                                       <div className="flex items-center gap-2">
-                                          <span className="text-sm text-gray-600">
-                                             {t("common.rows_per_page") || "Rows per page"}
-                                          </span>
-                                          <Select
-                                             onValueChange={(value) => handleLimitChange(Number(value))}
-                                             defaultValue={String(limit)}
-                                          >
-                                             <SelectTrigger className="w-[100px]">
-                                                <SelectValue placeholder={String(limit)} />
-                                             </SelectTrigger>
-                                             <SelectContent>
-                                                <SelectItem value="10">10</SelectItem>
-                                                <SelectItem value="20">20</SelectItem>
-                                                <SelectItem value="30">30</SelectItem>
-                                                <SelectItem value="40">40</SelectItem>
-                                                <SelectItem value="50">50</SelectItem>
-                                             </SelectContent>
-                                          </Select>
+                                                            <div className="flex items-center gap-2 mt-2.5">
+                                                               <Input
+                                                                  type="text"
+                                                                  value={guardValues.overTime || ""}
+                                                                  onChange={(e) =>
+                                                                     handleFieldChange(
+                                                                        guard._id,
+                                                                        "overTime",
+                                                                        e.target.value
+                                                                     )
+                                                                  }
+                                                                  placeholder={t("salary.overtime_minutes")}
+                                                                  min={0}
+                                                                  disabled={isDisabled}
+                                                                  className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                  onInput={(e) => {
+                                                                     const value = e.currentTarget.value;
+                                                                     if (value.length > 5) {
+                                                                        e.currentTarget.value = value.slice(0, 5);
+                                                                     }
+                                                                  }}
+                                                               />
+
+                                                               <span className="text-sm text-gray-500">
+                                                                  {timeFormat}
+                                                               </span>
+                                                            </div>
+                                                         </TR>
+                                                      );
+                                                   })
+                                                ) : (
+                                                   <TR>
+                                                      <TD colSpan={6} className="h-24 text-center">
+                                                         {t("common.data_not_found") || "Data not found"}
+                                                      </TD>
+                                                   </TR>
+                                                )}
+                                             </TBody>
+                                          </Table>
                                        </div>
-                                       <div>
-                                          <PaginationCard
-                                             totalCount={total}
-                                             currentPage={currentPage}
-                                             totalPages={totalPages}
-                                             onPageChange={handlePageChange}
-                                          />
-                                       </div>
-                                    </div>
+                                    </FormikProvider>
                                  )}
                               </div>
-                           </CardContent>
-                        </Card>
-                     </div>
-                  </Card>
-               </DialogPanel>
-            </div>
-         </div>
+
+                              {guardData && guardData.length > 0 && (
+                                 <div className="flex items-center justify-between px-4 py-2 border-t">
+                                    <div className="flex items-center gap-2">
+                                       <span className="text-sm text-gray-600">
+                                          {t("common.rows_per_page") || "Rows per page"}
+                                       </span>
+                                       <Select
+                                          onValueChange={(value) => handleLimitChange(Number(value))}
+                                          defaultValue={String(limit)}
+                                       >
+                                          <SelectTrigger className="w-[100px]">
+                                             <SelectValue placeholder={String(limit)} />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                             <SelectItem value="10">10</SelectItem>
+                                             <SelectItem value="20">20</SelectItem>
+                                             <SelectItem value="30">30</SelectItem>
+                                             <SelectItem value="40">40</SelectItem>
+                                             <SelectItem value="50">50</SelectItem>
+                                          </SelectContent>
+                                       </Select>
+                                    </div>
+                                    <div>
+                                       <PaginationCard
+                                          totalCount={total}
+                                          currentPage={currentPage}
+                                          totalPages={totalPages}
+                                          onPageChange={handlePageChange}
+                                       />
+                                    </div>
+                                 </div>
+                              )}
+                           </div>
+                        </CardContent>
+                     </Card>
+                  </div>
+               </Card>
+            </DialogContent>
       </Dialog>
    );
 };

@@ -32,7 +32,8 @@
     "save": "حفظ",
     "resend_otp_in": "إعادة إرسال رمز التحقق خلال",
     "user_not_login_web": "هذا المستخدم لم يسجل الدخول عبر الويب",
-    "invalid_user": "مستخدم غير صالح"
+    "invalid_user": "مستخدم غير صالح",
+    "invalid_g2a_otp": "رمز OTP غير صالح"
   },
   "general_module": {
     "dashboard": "لوحة التحكم",
@@ -383,7 +384,21 @@
     "guard_number": "معرّف الموظف",
     "guard_number_placeholder": "أدخل معرّف الموظف",
     "guard_number_max": "يجب ألا يتجاوز معرّف الموظف 50 حرفًا",
-    "invalid_file_type": "يسمح فقط بملفات PNG, JPG, JPEG, WEBP, PDF!"
+    "invalid_file_type": "يسمح فقط بملفات PNG, JPG, JPEG, WEBP, PDF!",
+    "change_password": "تغيير كلمة المرور",
+    "change_password_for": "تغيير كلمة المرور لـ",
+    "new_password": "كلمة المرور الجديدة",
+    "confirm_password": "تأكيد كلمة المرور",
+    "enter_new_password": "أدخل كلمة المرور الجديدة",
+    "confirm_new_password": "أكد كلمة المرور الجديدة",
+    "reset_password": "إعادة تعيين كلمة المرور",
+    "password_reset_success": "تم إعادة تعيين كلمة المرور بنجاح",
+    "2fa_required": "المصادقة الثنائية مطلوبة",
+    "verify_2fa": "التحقق من المصادقة الثنائية",
+    "2fa_required_message": "يجب تفعيل المصادقة الثنائية لإعادة تعيين كلمات مرور الموظفين. هذا يضيف طبقة أمان إضافية.",
+    "2fa_required_description": "لحماية حسابك وموظفيك، يجب تفعيل المصادقة الثنائية قبل إعادة تعيين كلمات المرور.",
+    "enable_2fa": "تفعيل المصادقة الثنائية",
+    "enter_2fa_code": "أدخل الرمز المكون من 6 أرقام من تطبيق المصادقة للمتابعة"
   },
   "site": {
     "sites": "المواقع",
@@ -433,6 +448,8 @@
     "this_country_has_not_city": "هذه الدولة لا تحتوي على مدن",
     "this_state_has_not_city": "هذه الولاية لا تحتوي على مدن",
     "select_state_first": "اختر الولاية أولاً",
+    "change_password": "تغيير كلمة المرور",
+    "password_reset_success": "تم إعادة تعيين كلمة مرور الموقع بنجاح",
     "latitude": "خط العرض",
     "longitude": "خط الطول",
     "enter_latitude": "أدخل خط العرض",
@@ -456,7 +473,8 @@
     "enter_allowed_radius": "أدخل الكيلومترات",
     "allowed_radius_hint": "المسافة من مركز الموقع بالكيلومترات (مطلوب). النطاق الصالح: من 0.001 كم إلى 100 كم.",
     "allowed_radius_required": "نصف القطر المسموح مطلوب",
-    "allowed_radius_invalid": "أدخل نصف قطرًا صالحًا بين 0.001 كم و 100 كم"
+    "allowed_radius_invalid": "أدخل نصف قطرًا صالحًا بين 0.001 كم و 100 كم",
+    "qr_code": "رمز الاستجابة السريعة"
   },
   "shifting": {
     "shift_list": "قائمة الورديات",
@@ -1098,6 +1116,7 @@
     "enter_name": "أدخل الاسم",
     "enter_email": "أدخل الإيميل",
     "enter_password": "أدخل كلمة المرور",
+    "change_password": "تغيير كلمة المرور",
     "statusConfirmTitle": "هل أنت متأكد؟",
     "statusConfirmText": "تبي {{action}} هالمدير الفرعي؟",
     "statusSuccess": "تم {{status}} المدير الفرعي بنجاح",
@@ -1111,7 +1130,21 @@
     "statusSuccess": "تم {{status}} المشرف بنجاح",
     "deleteConfirmTitle": "هل أنت متأكد؟",
     "deleteConfirmText": "تبي تحذف هالمشرف؟",
-    "deleteSuccess": "تم حذف المشرف بنجاح"
+    "deleteSuccess": "تم حذف المشرف بنجاح",
+    "change_password": "تغيير كلمة المرور",
+    "change_password_for": "تغيير كلمة المرور لـ",
+    "new_password": "كلمة المرور الجديدة",
+    "confirm_password": "تأكيد كلمة المرور",
+    "enter_new_password": "أدخل كلمة المرور الجديدة",
+    "confirm_new_password": "أكد كلمة المرور الجديدة",
+    "reset_password": "إعادة تعيين كلمة المرور",
+    "password_reset_success": "تم إعادة تعيين كلمة مرور المشرف بنجاح",
+    "2fa_required": "المصادقة الثنائية مطلوبة",
+    "verify_2fa": "التحقق من المصادقة الثنائية",
+    "2fa_required_message": "يجب تفعيل المصادقة الثنائية لإعادة تعيين كلمات مرور المشرفين. هذا يضيف طبقة أمان إضافية.",
+    "2fa_required_description": "لحماية حسابك ومشرفيك، يجب تفعيل المصادقة الثنائية قبل إعادة تعيين كلمات المرور.",
+    "enable_2fa": "تفعيل المصادقة الثنائية",
+    "enter_2fa_code": "أدخل الرمز المكون من 6 أرقام من تطبيق المصادقة للمتابعة"
   },
   "ticket": {
     "subject": "الموضوع",
@@ -1251,6 +1284,7 @@
   },
   "common": {
     "failedToUpdate": "فشل تحديث الحالة",
+    "failed_to_upload": "فشل في تحميل الملفات.",
     "failedToDelete": "فشل الحذف",
     "yes": "نعم",
     "no": "لا",
@@ -1304,7 +1338,17 @@
     "save": "حفظ",
     "switch_language": "تغيير اللغة",
     "switch_theme": "تغيير الوضع",
-    "created": "مخلوق"
+    "created": "مخلوق",
+    "updating": "جاري التحديث...",
+    "verify": "تحقق"
+  },
+  "validation": {
+    "password_min": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
+    "password_max": "لا يمكن أن تتجاوز كلمة المرور 20 حرفًا",
+    "password_complexity": "يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل، وحرف صغير واحد، ورقم واحد، ورمز خاص واحد",
+    "password_requirements": "يجب أن تكون كلمة المرور من 8-20 حرفًا وتحتوي على أحرف كبيرة وصغيرة ورقم ورمز خاص",
+    "confirm_password_required": "تأكيد كلمة المرور مطلوب",
+    "confirm_password_mismatch": "كلمات المرور غير متطابقة"
   },
   "notification": {
     "sos_details": "تفاصيل تنبيه الطوارئ",
@@ -1621,6 +1665,27 @@
     },
     "type_response": "اكتب ردًا...",
     "response_added": "تمت إضافة الرد بنجاح",
-    "you": "أنت"
+    "you": "أنت",
+    "alert_details": "تفاصيل التنبيه",
+    "reply": "رد",
+    "emergency_alert": "تنبيه طوارئ",
+    "emergency_sos_triggered": "تم تشغيل إنذار الطوارئ!",
+    "address": "العنوان",
+    "location_coordinates": "إحداثيات الموقع",
+    "open_in_google_maps": "فتح في خرائط جوجل",
+    "alert_initiator": "مطلق التنبيه",
+    "responses": "الردود",
+    "no_responses_yet": "لا توجد ردود بعد.",
+    "failed_to_add_response": "فشل في إضافة الرد"
+  },
+  "roles": {
+    "admin": "مسؤول",
+    "sub_admin": "مسؤول فرعي",
+    "company": "شركة",
+    "supervisor": "مشرف",
+    "guard": "موظف",
+    "patrolling": "دوريات",
+    "maintenance": "صيانة",
+    "site": "موقع"
   }
 }

@@ -13,7 +13,7 @@ import {
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import GuardTypeModal from "@/models/GuardTypeModal";
+import GuardTypeModal from "@/modals/GuardTypeModal";
 import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";

@@ -119,7 +119,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
     <>
       <DropdownMenu open={isDropdownOpen} onOpenChange={setIsDropdownOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="relative flex-shrink-0 size-8 border-border rounded-full p-0">
+          <Button variant="lightSecondary" className="relative flex-shrink-0 size-8 border-border rounded-full p-0">
             <Bell className="size-[18px]" />
             {connected && notificationCount > 0 && (
               <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] size-4 font-bold rounded-full flex items-center justify-center px-0.5">
@@ -130,7 +130,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
             )}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-[320px]" align={isRtlLanguage(lng) ? "start" : "end"}>
+        <DropdownMenuContent className="w-[320px] dark:border dark:border-gray-500 dark:shadow-lg dark:shadow-black/50" align={isRtlLanguage(lng) ? "start" : "end"}>
           <DropdownMenuLabel>{t("notification.title")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {isNotificationsLoading ? (
@@ -150,7 +150,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
                         >
                           <div
                             className={`flex items-start gap-2 rtl:flex-row-reverse ${!notification.isRead ? "bg-black/5 dark:bg-white/5" : ""
-                              } p-2 rounded-lg border border-border dark:border-background/50 overflow-hidden hover:bg-muted/50 dark:hover:bg-muted/20 transition-colors`}
+                              } p-2 rounded-lg border overflow-hidden hover:bg-muted/50 dark:hover:bg-muted/20 transition-colors`}
                           >
                             <Avatar className="w-8 h-8">
                               <AvatarImage
@@ -190,7 +190,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
                 <Button
                   size="sm"
                   variant="link"
-                  className="flex mx-auto mt-1 mb-2 text-xs"
+                  className="flex mx-auto mt-1 mb-2 text-xs dark:text-white/80"
                   onClick={handleViewAll}
                 >
                   {t("notification.view_all")}

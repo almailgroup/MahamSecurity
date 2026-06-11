@@ -240,7 +240,7 @@ export function SingleDatePicker({
    // Dynamic classes for calendar positioning
    const getCalendarClasses = () => {
       const baseClasses =
-         "absolute z-50 bg-white rounded-lg shadow-lg border border-gray-200 w-auto dark:bg-background dark:border-gray-700 max-sm:-ms-5";
+         "absolute z-50 bg-popover rounded-lg shadow-lg border border-border w-auto max-sm:-ms-5";
       const rtlClasses = isRTL ? "rtl" : "ltr";
 
       if (calendarPosition === "top") {
@@ -318,9 +318,8 @@ export function SingleDatePicker({
                ref={inputRef}
                placeholder={placeholder}
                disabled={disabled}
-               className={`w-full rounded-md px-2 py-2 ${
-                  isRTL ? "ps-10" : "pe-10"
-               } focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed`}
+               className={`w-full ${isRTL ? "ps-10" : "pe-10"
+                  }`}
                onClick={(e) => {
                   if (!isEditingInput && !disabled) {
                      toggleCalendar();
@@ -331,9 +330,8 @@ export function SingleDatePicker({
             <button
                onClick={toggleCalendar}
                disabled={disabled}
-               className={`absolute ${
-                  isRTL ? "start-3" : "end-3"
-               } top-1/2 transform -translate-y-1/2 text-teal-600 hover:text-teal-700 disabled:opacity-50 disabled:cursor-not-allowed`}
+               className={`absolute ${isRTL ? "start-3" : "end-3"
+                  } top-1/2 transform -translate-y-1/2 text-teal-600 hover:text-teal-700 disabled:opacity-50 disabled:cursor-not-allowed`}
                type="button"
             >
                <Calendar size={20} />
@@ -400,17 +398,17 @@ export function SingleDatePicker({
                         />
                      </div>
 
-                     <div className="border-l border-gray-200 min-w-[120px] sm:min-w-[150px] dark:border-gray-600 p-4 bg-gray-50 dark:bg-gray-700">
+                     <div className="border-l border-border min-w-[120px] sm:min-w-[150px] p-4 bg-muted/30">
                         <div className="space-y-4">
                            <div>
-                              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                              <label className="block text-sm font-medium text-foreground mb-2">
                                  {t("date_time_picker.month")}
                               </label>
                               <div className="relative">
                                  <select
                                     value={calendarMonth?.getMonth() || 0}
                                     onChange={(e) => handleMonthChange(Number.parseInt(e.target.value))}
-                                    className="w-full appearance-none bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-gray-900 dark:text-gray-100"
+                                    className="w-full appearance-none bg-background border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-foreground"
                                  >
                                     {getMonthOptions().map((month) => (
                                        <option key={month.value} value={month.value}>
@@ -418,19 +416,19 @@ export function SingleDatePicker({
                                        </option>
                                     ))}
                                  </select>
-                                 <ChevronDown className="absolute end-2 top-2.5 h-4 w-4 text-gray-400 pointer-events-none" />
+                                 <ChevronDown className="absolute end-2 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
                               </div>
                            </div>
 
                            <div>
-                              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                              <label className="block text-sm font-medium text-foreground mb-2">
                                  {t("date_time_picker.year")}
                               </label>
                               <div className="relative">
                                  <select
                                     value={calendarMonth?.getFullYear() || new Date().getFullYear()}
                                     onChange={(e) => handleYearChange(Number.parseInt(e.target.value))}
-                                    className="w-full appearance-none bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-gray-900 dark:text-gray-100"
+                                    className="w-full appearance-none bg-background border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-foreground"
                                  >
                                     {getYearOptions().map((year) => (
                                        <option key={year.value} value={year.value}>
@@ -438,7 +436,7 @@ export function SingleDatePicker({
                                        </option>
                                     ))}
                                  </select>
-                                 <ChevronDown className="absolute end-2 top-2.5 h-4 w-4 text-gray-400 pointer-events-none" />
+                                 <ChevronDown className="absolute end-2 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
                               </div>
                            </div>
                         </div>

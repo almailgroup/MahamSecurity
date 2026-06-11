@@ -18,6 +18,8 @@ import permissionProvider from "@/context/PermissionProvider";
 import GuardTable from "@/components/common/dashboard/guardTable";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
+import DashboardSosAlerts from "@/components/common/dashboard/DashboardSosAlerts";
+
 const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
   const [loading, setLoading] = useState(false);
   const [packageRevenueYear, setPackageRevenueYear] = useState(moment().year().toString());
@@ -25,6 +27,10 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   const { adminData } = useStore();
   const userType = adminData?.userType;
   const { permissions } = permissionProvider();
+
+  const canViewSosAlerts =
+    [UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR,].includes(adminData.userType) && permissions.includes("sos_list"));
 
   const { data: cardData } = useQuery(
     useMemo(() => ["dashboardCard"], []),
@@ -83,7 +89,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Building2 size={28} />}
               title={t("dashboard.total_companies")}
               count={convertToArabicNumerals(String(cardData?.company?.totalCompanies ?? 0), lng)}
@@ -96,7 +102,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<MapPin size={28} />}
               title={t("dashboard.total_sites")}
               count={convertToArabicNumerals(String(cardData?.sites?.totalSites ?? 0), lng)}
@@ -109,7 +115,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
               count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
@@ -128,7 +134,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<MapPin size={28} />}
               title={t("dashboard.total_sites")}
               count={convertToArabicNumerals(String(cardData?.sites?.totalSites ?? 0), lng)}
@@ -141,7 +147,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
               count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
@@ -200,7 +206,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
               count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
@@ -213,7 +219,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<UserRound size={28} />}
               title={t("dashboard.total_visitors")}
               count={convertToArabicNumerals(String(cardData?.visitor?.totalVisitors ?? 0), lng)}
@@ -226,7 +232,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary"}
+              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<ClipboardList size={28} />}
               title={t("dashboard.total_tasks")}
               count={convertToArabicNumerals(String(cardData?.task?.totalTasks ?? 0), lng)}
@@ -286,9 +292,14 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
   return (
     <ContentLayout title={t("general_module.dashboard")}>
+      {/* Real-Time SOS Alerts on Dashboard */}
+      {canViewSosAlerts && <DashboardSosAlerts />}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xxl:grid-cols-4 gap-4 2xl:gap-6 mb-6">
         {renderDashboardCards()}
       </div>
+
+
       <div
         className={cn(
           "",

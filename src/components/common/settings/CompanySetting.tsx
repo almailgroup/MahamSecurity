@@ -22,7 +22,7 @@ import { toast } from "react-toastify";
 import Loading2 from "../loader2";
 import { citiesList, countriesList, stateList } from "@/actions/authAction";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { uploadFile } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
 import { InputIcon } from "@/components/ui/input-icon";
@@ -155,7 +155,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
     });
     const { mutateAsync: uploadProfile } = useMutation(
         async (data: any) => {
-            const response = await uploadFile(data, "document");
+            const response = await uploadS3File(data, "profile");
             return response;
         },
         {
@@ -163,7 +163,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                 await createCompanySettingsApi({ ...values, logo: res });
             },
             onError: (error: any) => {
-                const errorMessage = error || "Something went wrong! Please try again.";
+                const errorMessage = error || t("cms.something_went_wrong");
                 toast.error(errorMessage);
             },
         }

@@ -6,7 +6,7 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { approveRejectLeave, approveRejectLeavePayload, LeavePayload } from "@/actions/leaveAction";
@@ -79,30 +79,23 @@ const LeaveRejectedModal: FC<Props> = ({ open, close, editData, t }) => {
 
    return (
       <>
-         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
-            <DialogBackdrop className="fixed inset-0 bg-black/60" />
-            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-               <div className="fixed inset-0 flex justify-center items-start mt-10">
-                  <DialogPanel
-                     transition
-                     className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
-                  >
-                     <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                        <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
-                           {t("leave.reject_reason")}
-                        </DialogTitle>
+         <Dialog
+            open={open}
+            onOpenChange={v => {
+               if (!v) {
+                  close();
+               }
+            }}>
 
-                        <Button
-                           onClick={close}
-                           variant={"outline"}
-                           className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                        >
-                           <X className="h-3 w-3" />
-                        </Button>
-                     </div>
-                     <div className="dialog-body">
-                        <FormikProvider value={formik}>
-                           <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+
+            
+               <DialogContent>
+                  <DialogHeader><DialogTitle>
+                        {t("leave.reject_reason")}
+                     </DialogTitle></DialogHeader>
+                  <div className="dialog-body">
+                     <FormikProvider value={formik}>
+                        <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
                               <div>
                                  <Input
                                     id="rejectionReason"
@@ -117,18 +110,15 @@ const LeaveRejectedModal: FC<Props> = ({ open, close, editData, t }) => {
                                  />
                               </div>
 
-                              <div className="border-t border-border pt-4">
-                                 <Button type="submit" disabled={btnLoading} className="w-full">
-                                    {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
-                                 </Button>
-                              </div>
-                           </form>
-                        </FormikProvider>
-                     </div>
-                  </DialogPanel>
-               </div>
-            </div>
-         </Dialog>
+                           </div><DialogFooter>
+                              <Button type="submit" disabled={btnLoading} className="w-full">
+                                 {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
+                              </Button>
+                           </DialogFooter></form>
+                     </FormikProvider>
+                  </div>
+               </DialogContent>
+            </Dialog>
       </>
    );
 };

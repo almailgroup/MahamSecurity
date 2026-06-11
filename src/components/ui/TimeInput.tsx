@@ -240,43 +240,39 @@ const TimeInput: FC<{
                dir={isRTL ? "rtl" : "ltr"}
             />
             <div
-               className={`absolute ${
-                  isRTL ? "start-3" : "end-3"
-               } top-1/2 transform -translate-y-1/2 flex items-center gap-1`}
+               className={`absolute ${isRTL ? "start-3" : "end-3"
+                  } top-1/2 transform -translate-y-1/2 flex items-center gap-1`}
             >
                {value && (
                   <X
                      className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-red-500 transition-colors"
                      onClick={handleClearTime}
-                     // title="Clear time"
+                  // title="Clear time"
                   />
                )}
                <Clock
                   className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
                   onClick={handleClockClick}
-                  // title="Select time"
+               // title="Select time"
                />
             </div>
 
             {showTimePicker && (
                <div
                   ref={timePickerRef}
-                  className={`absolute left-0 z-50 bg-gray-200 dark:bg-gray-800 rounded-lg shadow-custom-shadow overflow-hidden w-full ${
-                     openAbove ? "bottom-full mb-1" : "top-full mt-1"
-                  }`}
+                  className={`absolute left-0 z-50 bg-popover text-popover-foreground border border-border rounded-lg shadow-custom-shadow overflow-hidden w-full ${openAbove ? "bottom-full mb-1" : "top-full mt-1"
+                     }`}
                >
                   {/* Header */}
-                  <div className="px-4 py-3 border-b border-gray-700">
-                     {/* <h3 className="text-sm font-medium text-gray-300">Basic time picker</h3> */}
-                     <div className="text-lg font-mono mt-1">
-                        {/* {selectedHour.toString().padStart(2, '0')}:{selectedMinute.toString().padStart(2, '0')} {selectedPeriod} */}
+                  <div className="px-4 py-3 border-b border-border bg-muted/30">
+                     <div className="text-lg font-mono mt-1 text-foreground font-semibold">
                         {formatLocalizedTime(`${selectedHour}:${selectedMinute}`)}
                      </div>
                   </div>
 
                   {/* Time Picker Columns */}
                   <div
-                     className={`flex dark:bg-gray-700 bg-gray-400 ${isRTL ? "flex-row-reverse" : ""}`}
+                     className={`flex bg-popover ${isRTL ? "flex-row-reverse" : ""}`}
                      style={{ height: "200px" }}
                   >
                      {/* Hours Column */}
@@ -284,11 +280,10 @@ const TimeInput: FC<{
                         {hours.map((hour) => (
                            <div
                               key={hour.value}
-                              className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${
-                                 selectedHour === hour.value
-                                    ? "bg-primary/80 text-white"
-                                    : "hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300"
-                              }`}
+                              className={`px-3 py-2 text-center cursor-pointer border-b border-border text-sm ${selectedHour === hour.value
+                                    ? "bg-primary text-white font-medium"
+                                    : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                                 }`}
                               onClick={() => setSelectedHour(hour.value)}
                            >
                               {hour.display}
@@ -297,15 +292,14 @@ const TimeInput: FC<{
                      </div>
 
                      {/* Minutes Column */}
-                     <div className="flex-1 overflow-y-auto theme-scrollbar border-gray-600">
+                     <div className="flex-1 overflow-y-auto theme-scrollbar border-l border-border">
                         {minutes.map((minute) => (
                            <div
                               key={minute.value}
-                              className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${
-                                 selectedMinute === minute.value
-                                    ? "bg-primary/80 text-white"
-                                    : "hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300"
-                              }`}
+                              className={`px-3 py-2 text-center cursor-pointer border-b border-border text-sm ${selectedMinute === minute.value
+                                    ? "bg-primary text-white font-medium"
+                                    : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                                 }`}
                               onClick={() => setSelectedMinute(minute.value)}
                            >
                               {minute.display}
@@ -314,15 +308,14 @@ const TimeInput: FC<{
                      </div>
 
                      {/* AM/PM Column */}
-                     <div className="flex-1 overflow-y-auto theme-scrollbar border-gray-600">
+                     <div className="flex-1 overflow-y-auto theme-scrollbar border-l border-border">
                         {periods.map((period) => (
                            <div
                               key={period.value}
-                              className={`px-3 py-2 text-center cursor-pointer border-b text-sm ${
-                                 selectedPeriod === period.value
-                                    ? "bg-primary/80 text-white"
-                                    : "hover:bg-gray-500 bg-gray-400 text-gray-100 dark:hover:bg-gray-700 dark:bg-gray-600 dark:text-gray-300"
-                              }`}
+                              className={`px-3 py-2 text-center cursor-pointer border-b border-border text-sm ${selectedPeriod === period.value
+                                    ? "bg-primary text-white font-medium"
+                                    : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                                 }`}
                               onClick={() => setSelectedPeriod(period.value)}
                            >
                               {period.display}
@@ -333,26 +326,25 @@ const TimeInput: FC<{
 
                   {/* Footer Buttons */}
                   <div
-                     className={`flex ${
-                        isRTL ? "flex-row-reverse" : ""
-                     } justify-between p-3 bg-gray-300 dark:bg-gray-800 border-t border-gray-700`}
+                     className={`flex ${isRTL ? "flex-row-reverse" : ""
+                        } justify-between p-3 bg-muted/30 border-t border-border`}
                   >
                      <button
                         onClick={handleClearTime}
-                        className="px-4 py-1 text-sm text-red-400 hover:text-red-300 transition-colors"
+                        className="px-4 py-1.5 text-sm font-medium text-destructive hover:bg-destructive/10 rounded-md transition-colors"
                      >
                         {t("date_time_picker.clear") || "CLEAR"}
                      </button>
                      <div className={`flex gap-2 ${isRTL ? "flex-row-reverse" : ""}`}>
                         <button
                            onClick={handleCancel}
-                           className="px-4 py-1 text-sm text-blue-400 hover:text-blue-300 transition-colors"
+                           className="px-4 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground rounded-md transition-colors"
                         >
                            {t("date_time_picker.cancel") || "CANCEL"}
                         </button>
                         <button
                            onClick={handleOK}
-                           className="px-4 py-1 text-sm text-blue-400 hover:text-blue-300 transition-colors"
+                           className="px-4 py-1.5 text-sm font-medium text-primary dark:text-white hover:bg-primary/10 dark:hover:bg-white/10 rounded-md transition-colors"
                         >
                            {t("date_time_picker.ok") || "OK"}
                         </button>

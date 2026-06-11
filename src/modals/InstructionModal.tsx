@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { sitesList } from "@/actions/siteAction";
@@ -211,30 +211,23 @@ const InstructionModal: FC<Props> = ({ open, close, editData, t }) => {
 
    return (
       <>
-         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
-            <DialogBackdrop className="fixed inset-0 bg-black/60" />
-            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-               <div className="fixed inset-0 flex justify-center items-start mt-10">
-                  <DialogPanel
-                     transition
-                     className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
-                  >
-                     <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative rtl:text-right">
-                        <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
-                           {editData ? t("instruction.edit_instruction") : t("instruction.add_instruction")}
-                        </DialogTitle>
+         <Dialog
+            open={open}
+            onOpenChange={v => {
+               if (!v) {
+                  close();
+               }
+            }}>
 
-                        <Button
-                           onClick={close}
-                           variant={"outline"}
-                           className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                        >
-                           <X className="h-3 w-3" />
-                        </Button>
-                     </div>
-                     <div className="dialog-body">
-                        <FormikProvider value={formik}>
-                           <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+
+            
+               <DialogContent>
+                  <DialogHeader><DialogTitle>
+                        {editData ? t("instruction.edit_instruction") : t("instruction.add_instruction")}
+                     </DialogTitle></DialogHeader>
+                  <div className="dialog-body">
+                     <FormikProvider value={formik}>
+                        <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
                               <div>
                                  <label htmlFor="siteId" className="block text-sm font-medium mb-1">
                                     {t("instruction.site")}
@@ -265,7 +258,6 @@ const InstructionModal: FC<Props> = ({ open, close, editData, t }) => {
                                  </Select>
                                  <ErrorMessage name="site" component="p" className="text-red-600 text-sm mt-1" />
                               </div>
-
                               <div>
                                  <label className="block text-sm font-medium mb-1">
                                     {t("instruction.title")}
@@ -280,12 +272,11 @@ const InstructionModal: FC<Props> = ({ open, close, editData, t }) => {
                                  />
                                  <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
-
                               <label htmlFor="description" className="block text-sm font-medium">
                                  {t("instruction.description")}
                                  <span className="text-red-600">*</span>
                               </label>
-                              <div>
+                              <div className="rounded-md border border-input focus-within:outline-none focus-within:ring-1 focus-within:ring-input bg-transparent overflow-hidden [&_.ql-toolbar]:border-none [&_.ql-toolbar]:border-b [&_.ql-toolbar]:border-input [&_.ql-toolbar]:bg-transparent [&_.ql-container]:border-none [&_.ql-container]:bg-transparent">
                                  <ReactQuill
                                     id="description"
                                     theme="snow"
@@ -294,13 +285,12 @@ const InstructionModal: FC<Props> = ({ open, close, editData, t }) => {
                                     placeholder={t("instruction.enter_instruction")}
                                     className="[&_.ql-editor]:h-[200px]"
                                  />
+                              </div>
                                  <ErrorMessage
                                     name="description"
                                     component="span"
                                     className="pt-10 text-red-600 text-sm"
                                  />
-                              </div>
-
                               <div className="border-border pt-9">
                                  <Button type="submit" disabled={btnLoading} className="w-full">
                                     {btnLoading ? (
@@ -312,13 +302,11 @@ const InstructionModal: FC<Props> = ({ open, close, editData, t }) => {
                                     )}
                                  </Button>
                               </div>
-                           </form>
-                        </FormikProvider>
-                     </div>
-                  </DialogPanel>
-               </div>
-            </div>
-         </Dialog>
+                           </div></form>
+                     </FormikProvider>
+                  </div>
+               </DialogContent>
+            </Dialog>
       </>
    );
 };

@@ -201,11 +201,14 @@ const RoleList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
+                                {/* Edit button - hide if SUPERVISOR or SUB_ADMIN is trying to edit their own role */}
                                 {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
-                                        permissions.includes("admin_role_update")) ||
+                                        permissions.includes("admin_role_update") &&
+                                        row.original._id !== adminData.roleId) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("supervisor_role_update"))) && (
+                                        permissions.includes("supervisor_role_update") &&
+                                        row.original._id !== adminData.roleId)) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -221,11 +224,14 @@ const RoleList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
+                                {/* Delete button - hide if SUPERVISOR or SUB_ADMIN is trying to delete their own role */}
                                 {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
                                     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
-                                        permissions.includes("admin_role_delete")) ||
+                                        permissions.includes("admin_role_delete") &&
+                                        row.original._id !== adminData.roleId) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("supervisor_role_delete"))) && (
+                                        permissions.includes("supervisor_role_delete") &&
+                                        row.original._id !== adminData.roleId)) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button

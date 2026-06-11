@@ -5,7 +5,7 @@ import { useState, useMemo } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader, X, ArrowLeft } from "lucide-react";
+import { Loader, X, ArrowLeft, Camera } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { InputPassWord } from "@/components/ui/input-password";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -32,7 +32,8 @@ import { addGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { buildWeekoffPayload } from "@/lib/weekoffDates";
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
@@ -137,6 +138,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
+    const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
+    const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
+
     const formik = useFormik<AddGuardPayload & { weekoffDateKeys: string[] }>({
         enableReinitialize: true,
 
@@ -187,7 +191,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 const filesToUpload = values.guardDocument.map((item: any) => item.file); // Use actual File objects
                 if (filesToUpload.length > 0) {
                     try {
-                        const uploadedFiles = await uploadMultipleFiles(filesToUpload, "document");
+                        const uploadedFiles = await uploadS3File(filesToUpload, "document");
                         uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
                             name: filesToUpload[index].name,
                             size: filesToUpload[index].size,
@@ -196,7 +200,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                             thumbnail: null, // or generate if needed
                         }));
                     } catch (uploadError: any) {
-                        toast.error(uploadError.message || "Failed to upload files.");
+                        toast.error(uploadError.message || t("common.failed_to_upload"));
                         setBtnLoading(false);
                         return;
                     }
@@ -208,6 +212,17 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     undefined,
                     adminData?.attendanceTimezone
                 );
+                let uploadedProfileImageUrl = null;
+                if (profileImageFile) {
+                    try {
+                        uploadedProfileImageUrl = await uploadS3File(profileImageFile, "profile");
+                    } catch (uploadError: any) {
+                        toast.error(uploadError.message || t("common.failed_to_upload"));
+                        setBtnLoading(false);
+                        return;
+                    }
+                }
+
                 const payload: AddGuardPayload = {
                     ...rest,
                     joinDate:
@@ -215,6 +230,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                             ? formatDateAsYmd(values.joinDate)
                             : values.joinDate || null,
                     guardDocument: uploadedFileObjects,
+                    profileImage: uploadedProfileImageUrl,
                     ...(weekoffDates.length > 0 ? { weekoffDates } : {}),
                 };
 
@@ -230,10 +246,22 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             return await addGuardApi(data);
         },
         {
-            onSuccess: async (data: any) => {
+            onSuccess: async (data: any, variables: AddGuardPayload) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    if (typeof data?.error === "string") {
+                        toast.error(t(data.error) || data.error);
+                    } else {
+                        handleApiError(data?.error, setFieldError);
+                    }
+                    // Cleanup orphaned profile image if backend validation fails
+                    if (variables.profileImage) {
+                        try {
+                            await deleteImageS3Bucket({ fileKey: variables.profileImage });
+                        } catch (e) {
+                            console.error("Failed to delete orphaned profile image from S3:", e);
+                        }
+                    }
                 } else {
                     toast.success(data.message||"Guard added successfully.");
                     router.push(`list`);
@@ -241,21 +269,28 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 }
                 setBtnLoading(false);
             },
-            onError: (error) => {
+            onError: async (error, variables) => {
                 setBtnLoading(false);
+                if (variables.profileImage) {
+                    try {
+                        await deleteImageS3Bucket({ fileKey: variables.profileImage });
+                    } catch (e) {
+                        console.error("Failed to delete orphaned profile image from S3:", e);
+                    }
+                }
             },
         }
     );
 
     const { mutateAsync: uploadProfile } = useMutation(
         async (data: any) => {
-            const response = await uploadMultipleFiles(data, "document");
+            const response = await uploadS3File(data, "document");
             return response;
         },
         {
             onSuccess: async (res) => { },
             onError: (error: any) => {
-                const errorMessage = error || "Something went wrong! Please try again.";
+                const errorMessage = error || t("cms.something_went_wrong");
                 toast.error(errorMessage);
             },
             onSettled: () => setBtnLoading(false),
@@ -330,101 +365,23 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldError("joinDate", ""); // Clear error when date is selected or cleared
     };
 
-    // const handleClickLocationData = (data: any) => {
-    //     if (data) {
-    //         setAllLocationData(data)
-
-    //         // Update form fields with the location data
-    //         const locationDetails = data.locationDetails;
-    //         const formattedAddress = data.formattedAdd;
-
-    //         // Set the main address field
-    //         setFieldValue("address", formattedAddress || "");
-
-    //         // Set individual address components
-    //         if (locationDetails) {
-    //             setFieldValue("street", locationDetails.address1 || locationDetails.street || "");
-    //             setFieldValue("city", locationDetails.city || locationDetails.locality || "");
-    //             setFieldValue("state", locationDetails.state || "");
-    //             setFieldValue("country", locationDetails.country || "");
-    //             setFieldValue("zipcode", locationDetails.zipCode || "");
-
-    //             // Auto-select corresponding country, state, and city from dropdowns
-    //             autoSelectLocationDropdowns(locationDetails);
-    //         }
-    //         // Set coordinates
-    //         if (data.markerPosition) {
-    //             setFieldValue("coordinates", [data.markerPosition.lng, data.markerPosition.lat]);
-    //         }
-    //         setLocationFiledDisable(false)
-    //     }
-    // }
-
-    // Auto select country, state, and city when selecting location
-    // const autoSelectLocationDropdowns = async (locationDetails: any) => {
-    //     try {
-    //         // 1. Find and select country
-    //         if (locationDetails.country && countriesData) {
-    //             const matchedCountry = countriesData.find((country: any) =>
-    //                 country.name.toLowerCase() === locationDetails.country.toLowerCase()
-    //             );
-
-    //             if (matchedCountry) {
-    //                 setFieldValue("countryId", matchedCountry._id);
-    //                 setCountryId(matchedCountry._id);
-
-    //                 // Wait a bit for state data to load
-    //                 setTimeout(async () => {
-    //                     // 2. Find and select state
-    //                     if (locationDetails.state) {
-    //                         const stateResponse = await stateList(matchedCountry._id);
-    //                         const statesData = stateResponse?.data;
-
-    //                         if (statesData) {
-    //                             const matchedState = statesData.find((state: any) =>
-    //                                 state.name.toLowerCase() === locationDetails.state.toLowerCase()
-    //                             );
-
-    //                             if (matchedState) {
-    //                                 setFieldValue("stateId", matchedState._id);
-    //                                 setStateId(matchedState._id);
-
-    //                                 // Wait a bit for city data to load
-    //                                 setTimeout(async () => {
-    //                                     // 3. Find and select city
-    //                                     if (locationDetails.city || locationDetails.locality) {
-    //                                         const cityResponse = await citiesList(matchedState._id);
-    //                                         const citiesData = cityResponse?.data;
-
-    //                                         if (citiesData) {
-    //                                             const cityName = locationDetails.city || locationDetails.locality;
-    //                                             const matchedCity = citiesData.find((city: any) =>
-    //                                                 city.name.toLowerCase() === cityName.toLowerCase()
-    //                                             );
-
-    //                                             if (matchedCity) {
-    //                                                 setFieldValue("cityId", matchedCity._id);
-    //                                             }
-    //                                         }
-    //                                     }
-    //                                 }, 500);
-    //                             }
-    //                         }
-    //                     }
-    //                 }, 500);
-    //             }
-    //         }
-    //     } catch (error) {
-    //         console.error("Error auto-selecting location dropdowns:", error);
-    //     }
-    // }
+    const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+            if (!allowedTypes.includes(file.type)) {
+                toast.error(t("Invalid file type. Only images are allowed."));
+                return;
+            }
+            setProfileImageFile(file);
+            setProfileImagePreview(URL.createObjectURL(file));
+        }
+    };
 
     const handleFindLocation = () => {
         setIsModalOpen(true);
     };
 
-    // const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    //     const files = Array.from(e.target.files || []);
     const handleFileChange = async (files: File[]) => {
         if (files.length === 0) return;
 
@@ -509,11 +466,59 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 <div className="dialog-body">
                     <FormikProvider value={formik}>
                         <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                            <div className="flex justify-center mb-6">
+                                <div className="w-32 h-32 relative">
+                                    <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-gray-200">
+                                        {profileImagePreview ? (
+                                            <Image
+                                                src={profileImagePreview}
+                                                alt="Profile Preview"
+                                                width={240}
+                                                height={240}
+                                                className="w-full h-full object-cover object-center"
+                                            />
+                                        ) : (
+                                            <div className="flex items-center justify-center bg-gray-100 text-gray-400 w-full h-full">
+                                                <Camera className="w-8 h-8" />
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div>
+                                        <label
+                                            htmlFor="profile-upload"
+                                            className="absolute cursor-pointer -bottom-0 end-1.5 w-8 h-8 rounded-full border-border bg-primary flex items-center justify-center border shadow-sm"
+                                        >
+                                            <Camera className="text-white w-4" />
+                                        </label>
+                                        <input
+                                            className="hidden"
+                                            type="file"
+                                            id="profile-upload"
+                                            accept="image/*"
+                                            onChange={handleProfileImageChange}
+                                        />
+                                        {profileImagePreview && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setProfileImageFile(null);
+                                                    setProfileImagePreview(null);
+                                                    const fileInput = document.getElementById('profile-upload') as HTMLInputElement;
+                                                    if (fileInput) fileInput.value = '';
+                                                }}
+                                                className="absolute -top-0 -start-0 w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center hover:bg-red-600 shadow-sm border border-white"
+                                            >
+                                                <X className="w-4 h-4" />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
                             {/* Two fields per row */}
                             <div className="grid grid-cols-2 gap-4">
                                 {/* Name */}
                                 <div>
-                                    <label htmlFor="name" className="block text-md">
+                                    <label htmlFor="name" className="block text-md mb-1.5">
                                         {t("guard_module.name")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -528,7 +533,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Email */}
                                 <div>
-                                    <label htmlFor="email" className="block text-md">
+                                    <label htmlFor="email" className="block text-md mb-1.5">
                                         {t("guard_module.email")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -545,13 +550,13 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Mobile */}
                                 {/* <div>
-                                    <label htmlFor="mobile" className="block text-sm">{t("guard_module.mobile")}</label>
+                                    <label htmlFor="mobile" className="block text-sm mb-1.5">{t("guard_module.mobile")}</label>
                                     <Input id="mobile" type="text" placeholder={t("guard_module.enter_mobile")} {...getFieldProps("mobile")} />
                                     <ErrorMessage name="mobile" component="span" className="pt-1 text-red-500 text-md" />
                                 </div> */}
 
                                 <div>
-                                    <label htmlFor="number" className="block text-md">
+                                    <label htmlFor="number" className="block text-md mb-1.5">
                                         {t("guard_module.mobile")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -568,7 +573,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Password */}
                                 <div>
-                                    <label htmlFor="password" className="block text-md">
+                                    <label htmlFor="password" className="block text-md mb-1.5">
                                         {t("guard_module.password")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -583,7 +588,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 <div>
-                                    <label htmlFor="gender" className="block text-md">
+                                    <label htmlFor="gender" className="block text-md mb-1.5">
                                         {t("guard_module.gender")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -645,7 +650,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Height */}
                                 <div>
-                                    <label htmlFor="height" className="block text-md">
+                                    <label htmlFor="height" className="block text-md mb-1.5">
                                         {t("guard_module.height")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -662,7 +667,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Weight */}
                                 <div>
-                                    <label htmlFor="weight" className="block text-md">
+                                    <label htmlFor="weight" className="block text-md mb-1.5">
                                         {t("guard_module.weight")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -679,13 +684,13 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Language */}
                                 {/* <div>
-                                    <label htmlFor="language" className="block text-sm">{t("guard_module.language")}</label>
+                                    <label htmlFor="language" className="block text-sm mb-1.5">{t("guard_module.language")}</label>
                                     <Input id="language" type="text" placeholder={t("guard_module.enter_language")} {...getFieldProps("language")} />
                                     <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div> */}
 
                                 <div>
-                                    <label htmlFor="package" className="block text-md">
+                                    <label htmlFor="package" className="block text-md mb-1.5">
                                         {t("guard_module.select_guard_type")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -764,7 +769,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         placeholder="Enter the date"
                                         className="w-full"
                                     /> */}
-                                    <label htmlFor="package" className="block text-md">
+                                    <label htmlFor="package" className="block text-md mb-1.5">
                                         {t("guard_module.join_date")}
                                         <span className="text-red-600">*</span>
                                     </label>
@@ -946,24 +951,21 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Zipcode */}
                                 {/* <div>
-                                    <label htmlFor="zipcode" className="block text-sm">{t("guard_module.zipcode")}</label>
+                                    <label htmlFor="zipcode" className="block text-sm mb-1.5">{t("guard_module.zipcode")}</label>
                                     <Input id="zipcode" type="text" placeholder={t("guard_module.enter_zipcode")} {...getFieldProps("zipcode")} />
                                     <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-500 text-md" />
                                 </div> */}
 
                                 {/* Notes */}
                                 <div>
-                                    <label htmlFor="notes" className="block text-sm">
+                                    <label htmlFor="notes" className="block text-sm mb-1.5">
                                         {t("guard_module.notes")}
                                         <span className="text-red-600">*</span>
                                     </label>
                                     <Textarea
                                         id="notes"
                                         placeholder={t("guard_module.enter_notes")}
-                                        className={cn(
-                                            "h-full max-h-[calc(100%-34px)]",
-                                            formik.values.guardDocument.length > 0 && "max-h-[calc(100%-22px)]"
-                                        )}
+                                        className="h-[120px] resize-none"
                                         {...getFieldProps("notes")}
                                     />
                                     <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
@@ -971,7 +973,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* File Upload */}
                                 <div className={cn("mt-0")}>
-                                    <label className="block text-md">{t("guard_module.guard_image")}</label>
+                                    <label className="block text-md mb-1.5">{t("guard_module.guard_image")}</label>
                                     {/* <input type="file" accept="image/*" multiple onChange={handleFileChange} /> */}
                                     <div className={cn("", formik.values.guardDocument.length > 0 && "border rounded-md")}>
                                         <FileUploader
@@ -995,7 +997,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <div className="flex flex-wrap p-2 gap-2">
                                             {formik.values.guardDocument.map((file, idx) => (
-                                                <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
+                                                <div key={idx} className="relative w-24 h-24 border border-input rounded overflow-hidden">
                                                     {isPDF(file) ? (
                                                         <IconPdf />
                                                     ) : (

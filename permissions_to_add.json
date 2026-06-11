@@ -1,0 +1,90 @@
+[
+  {
+    "permissionName": "company_changes_password",
+    "en": {
+      "showName": "Change Company Password",
+      "moduleName": "Company"
+    },
+    "ar": {
+      "showName": "تغيير كلمة مرور الشركة",
+      "moduleName": "الشركة"
+    },
+    "hi": {
+      "showName": "कंपनी पासवर्ड बदलें",
+      "moduleName": "कंपनी"
+    },
+    "ur": {
+      "showName": "کمپنی پاس ورڈ تبدیل کریں",
+      "moduleName": "کمپنی"
+    },
+    "type": 2,
+    "status": 1,
+    "isDeleted": 0
+  },
+  {
+    "permissionName": "guard_changes_password",
+    "en": {
+      "showName": "Change Employee Password",
+      "moduleName": "Guard"
+    },
+    "ar": {
+      "showName": "تغيير كلمة مرور الموظف",
+      "moduleName": "الحارس"
+    },
+    "hi": {
+      "showName": "कर्मचारी पासवर्ड बदलें",
+      "moduleName": "गार्ड"
+    },
+    "ur": {
+      "showName": "ملازم پاس ورڈ تبدیل کریں",
+      "moduleName": "گارڈ"
+    },
+    "type": 2,
+    "status": 1,
+    "isDeleted": 0
+  },
+  {
+    "permissionName": "site_changes_password",
+    "en": {
+      "showName": "Change Site Password",
+      "moduleName": "Site"
+    },
+    "ar": {
+      "showName": "تغيير كلمة مرور الموقع",
+      "moduleName": "الموقع"
+    },
+    "hi": {
+      "showName": "साइट पासवर्ड बदलें",
+      "moduleName": "साइट"
+    },
+    "ur": {
+      "showName": "سائٹ پاس ورڈ تبدیل کریں",
+      "moduleName": "سائٹ"
+    },
+    "type": 2,
+    "status": 1,
+    "isDeleted": 0
+  },
+  {
+    "permissionName": "supervisor_changes_password",
+    "en": {
+      "showName": "Change Supervisor Password",
+      "moduleName": "Supervisor"
+    },
+    "ar": {
+      "showName": "تغيير كلمة مرور المشرف",
+      "moduleName": "المشرف"
+    },
+    "hi": {
+      "showName": "पर्यवेक्षक पासवर्ड बदलें",
+      "moduleName": "पर्यवेक्षक"
+    },
+    "ur": {
+      "showName": "نگران پاس ورڈ تبدیل کریں",
+      "moduleName": "نگران"
+    },
+    "type": 2,
+    "status": 1,
+    "isDeleted": 0
+  }
+]

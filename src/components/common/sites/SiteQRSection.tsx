@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { useQueryClient } from "react-query";
@@ -90,13 +90,11 @@ const SiteQRSection = ({
     return (
         <>
             {/* Header */}
-            <div className="flex items-center justify-between flex-wrap gap-4 pb-6">
-                <CardTitle className="flex items-center gap-3 text-2xl">
-                    <div className="p-2 bg-gradient-to-r from-violet-500 to-purple-600 rounded-lg">
-                        <QrCode className="w-6 h-6 text-white" />
-                    </div>
-                    {t("site.site_qr_code") || "Site QR Code"}
-                </CardTitle>
+            <div className="bg-muted/30 border-b border-border px-6 py-4 flex justify-between items-center flex-wrap gap-4">
+                <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                    <QrCode className="w-5 h-5" />
+                    {t("site.qr_code") || "QR Code"}
+                </h2>
                 {canManageQR && (displayKey ? (
                     <Button
                         size="sm"
@@ -104,7 +102,7 @@ const SiteQRSection = ({
                         type="button"
                         onClick={handleQRAction}
                         disabled={isLoading}
-                        className="flex items-center gap-2 border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-600 dark:text-violet-400 dark:hover:bg-violet-900/20"
+                        className="flex items-center gap-2"
                     >
                         <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
                         {isLoading
@@ -117,7 +115,7 @@ const SiteQRSection = ({
                         type="button"
                         onClick={handleQRAction}
                         disabled={isLoading}
-                        className="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white"
+                        className="flex items-center gap-2"
                     >
                         <QrCode className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
                         {isLoading
@@ -128,10 +126,11 @@ const SiteQRSection = ({
             </div>
 
             {/* Body */}
-            {displayKey ? (
+            <div className="p-6">
+                {displayKey ? (
                 <div className="flex flex-col md:flex-row items-center gap-8">
                     {/* QR Image */}
-                    <div className="flex-shrink-0 p-6 bg-white rounded-2xl shadow-inner border border-slate-200/50 dark:border-slate-600/50">
+                    <div className="flex-shrink-0 p-6 bg-white rounded-2xl shadow-sm border border-border">
                         <QRCode
                             value={displayKey}
                             size={180}
@@ -141,23 +140,24 @@ const SiteQRSection = ({
                     </div>
 
                     {/* Info */}
-                    <div className="flex-1 space-y-3">
+                    <div className="flex-1 space-y-4">
                         {displayAt && (
-                            <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-700/50">
-                                <Calendar className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                            <div className="flex items-center gap-3 p-4 rounded-xl border border-border">
+                                <Calendar className="w-5 h-5 text-muted-foreground flex-shrink-0" />
                                 <div>
-                                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide block">
+                                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-0.5">
                                         {t("site.qr_generated_at") || "Generated At"}
                                     </span>
-                                    <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                                    <span className="text-sm font-medium text-foreground">
                                         {formatDateInTimezone(displayAt ?? undefined, timezone, "DD MMM YYYY, hh:mm A")}
                                     </span>
                                 </div>
                             </div>
                         )}
-                        <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200/50 dark:border-amber-700/50">
-                            <p className="text-xs text-amber-700 dark:text-amber-400 font-medium">
-                                ⚠️ {t("site.qr_regenerate_warning") || "Regenerating will immediately invalidate the current code. Employees will need to scan the new code."}
+                        <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 flex gap-3">
+                            <span className="text-destructive flex-shrink-0">⚠️</span>
+                            <p className="text-sm text-destructive font-medium">
+                                {t("site.qr_regenerate_warning") || "Regenerating the QR code will immediately invalidate the current code. Guards will need to scan the new code."}
                             </p>
                         </div>
                     </div>
@@ -165,19 +165,20 @@ const SiteQRSection = ({
             ) : (
                 /* No QR yet */
                 <div className="flex flex-col items-center justify-center py-10 gap-4 text-center">
-                    <div className="p-5 bg-slate-100 dark:bg-slate-700/50 rounded-2xl">
-                        <QrCode className="w-14 h-14 text-slate-400" />
+                    <div className="p-5 bg-muted/50 rounded-2xl">
+                        <QrCode className="w-14 h-14 text-muted-foreground" />
                     </div>
                     <div>
-                        <p className="font-semibold text-slate-700 dark:text-slate-200 text-lg">
+                        <p className="font-semibold text-foreground text-lg">
                             {t("site.no_qr_yet") || "No QR Code Generated"}
                         </p>
-                        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                        <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
                             {t("site.no_qr_description") || "This site was created before the QR attendance feature. Click the button above to generate a QR code."}
                         </p>
                     </div>
                 </div>
             )}
+            </div>
         </>
     );
 };

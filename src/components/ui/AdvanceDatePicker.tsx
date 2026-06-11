@@ -15,6 +15,8 @@ import { isRtlLanguage } from "@/i18n/settings";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { toValidDateOrNull } from "@/helpers/timezoneHelper";
+import moment from "moment";
 
 type SingleDatePickerProps = {
    date: Date | string | undefined;
@@ -58,6 +60,17 @@ export function AdvanceDatePicker({
    const calendarRef = useRef<any>(null);
    const inputRef = useRef<any>(null);
    const containerRef = useRef<HTMLDivElement>(null);
+
+   const dateObject = useMemo(() => {
+      if (!date) return undefined;
+      if (date instanceof Date) return toValidDateOrNull(date) ?? undefined;
+      const strictDdMmYyyy = moment(date, "DD-MM-YYYY", true);
+      if (strictDdMmYyyy.isValid()) return strictDdMmYyyy.toDate();
+      const strictYyyyMmDd = moment(date, "YYYY-MM-DD", true);
+      if (strictYyyyMmDd.isValid()) return strictYyyyMmDd.toDate();
+      const fallback = moment(date);
+      return fallback.isValid() ? fallback.toDate() : undefined;
+   }, [date]);
 
    // Strict date validation
    const isValidDateString = useCallback(
@@ -191,12 +204,13 @@ export function AdvanceDatePicker({
          } else {
             // Invalid - restore last valid value
             const valueToRestore =
-               lastValidValue || (date ? convertToArabicNumerals(format(date, "dd/MM/yyyy", { locale }), lng) : "");
+               lastValidValue ||
+               (dateObject ? convertToArabicNumerals(format(dateObject, "dd/MM/yyyy", { locale }), lng) : "");
             inputElement.value = valueToRestore;
             setInputValue(valueToRestore);
          }
       }
-   }, [inputValue, lastValidValue, isValidDateString, date, onDateChange, lng, locale]);
+   }, [inputValue, lastValidValue, isValidDateString, dateObject, onDateChange, lng, locale]);
 
    // Multiple monitoring approaches
    useEffect(() => {
@@ -293,20 +307,17 @@ export function AdvanceDatePicker({
          return;
       }
 
-      try {
-         const formattedDate = format(date, "dd/MM/yyyy", { locale });
+      if (dateObject && isValid(dateObject)) {
+         const formattedDate = format(dateObject, "dd/MM/yyyy", { locale });
          const localizedDate = convertToArabicNumerals(formattedDate, lng);
          setInputValue(localizedDate);
          setLastValidValue(localizedDate);
 
-         // Keep DOM in sync
          if (inputRef.current && inputRef.current.value !== localizedDate) {
             inputRef.current.value = localizedDate;
          }
-      } catch (err) {
-         console.error("Date formatting error:", err);
       }
-   }, [date, locale, lng]);
+   }, [date, dateObject, locale, lng]);
 
    // Set default calendar month
    useEffect(() => {
@@ -321,12 +332,12 @@ export function AdvanceDatePicker({
          setCalendarMonth(maxDate);
       } else if (minDate) {
          setCalendarMonth(minDate);
-      } else if (date) {
-         setCalendarMonth(typeof date === "string" ? new Date(date) : date);
+      } else if (dateObject && isValid(dateObject)) {
+         setCalendarMonth(dateObject);
       } else {
          setCalendarMonth(new Date());
       }
-   }, [minDate, maxDate, date]);
+   }, [minDate, maxDate, dateObject]);
 
    const openCalendar = () => {
       if (!disabled) {
@@ -442,7 +453,7 @@ export function AdvanceDatePicker({
    // Dynamic calendar classes based on position with better overflow handling
    const getCalendarClasses = () => {
       let classes =
-         "absolute z-[9999] bg-white rounded-lg shadow-xl border border-gray-200 dark:bg-gray-800 dark:border-gray-700";
+         "absolute z-[9999] bg-popover rounded-lg shadow-xl border border-border";
 
       // Vertical positioning
       if (calendarPosition === "top") {
@@ -509,9 +520,9 @@ export function AdvanceDatePicker({
                maxLength={10}
                inputMode="numeric"
                title={t("date_format_tooltip")}
-               className={`w-full rounded-md px-2 py-2 ${
+               className={`${
                   isRTL ? "ps-10" : "pe-10"
-               } focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer`}
+               } cursor-pointer`}
                onClick={(e) => {
                   e.preventDefault();
                   openCalendar();
@@ -536,10 +547,10 @@ export function AdvanceDatePicker({
                         isRTL ? "sm:flex-row-reverse" : ""
                      }`}
                   >
-                     <div className="p-4 flex-shrink-0 overflow-y-auto max-h-[310px]">
+                     <div className="p-4 flex-shrink-0 overflow-y-auto max-h-[310px] custome-datepicker-calendar">
                         <DayPicker
                            mode="single"
-                           selected={typeof date === "string" ? new Date(date) : date}
+                           selected={dateObject}
                            today={today}
                            onSelect={(newDate) => {
                               if (newDate) {
@@ -564,17 +575,24 @@ export function AdvanceDatePicker({
                            styles={{
                               root: { width: "100%" },
                            }}
+                           modifiersClassNames={{
+                              selected: "!bg-primary rounded-full text-white hover:!bg-primary/80",
+                              today: "rounded-full font-bold",
+                           }}
+                           modifiersStyles={{
+                              today: { color: "var(--color-primary, #216ba5)", backgroundColor: "rgba(33,107,165,0.15)" },
+                           }}
                            classNames={classNames}
                            weekStartsOn={isRTL ? 6 : 1}
                            dir={isRTL ? "rtl" : "ltr"}
                            footer={
-                              <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200 dark:border-gray-600">
+                              <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
                                  <Button
                                     type="button"
                                     variant="outline"
                                     size="sm"
                                     onClick={handleClearDate}
-                                    className="text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
+                                    className="text-primary border-gray-300 hover:border-gray-400"
                                  >
                                     {t("date_time_picker.clear")}
                                  </Button>
@@ -586,18 +604,18 @@ export function AdvanceDatePicker({
                      <div
                         className={`border-t sm:border-t-0 ${
                            isRTL ? "sm:border-r" : "sm:border-l"
-                        } border-gray-200 min-w-[150px] dark:border-gray-600 p-4 bg-gray-50 dark:bg-gray-700 overflow-y-auto max-h-[300px]`}
+                        } border-border min-w-[120px] sm:min-w-[150px] p-4 bg-muted/30 overflow-y-auto max-h-[300px]`}
                      >
                         <div className="space-y-4">
                            <div>
-                              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                              <label className="block text-sm font-medium text-foreground mb-2">
                                  {t("date_time_picker.month")}
                               </label>
                               <div className="relative">
                                  <select
                                     value={calendarMonth?.getMonth() || 0}
                                     onChange={(e) => handleMonthChange(Number.parseInt(e.target.value))}
-                                    className="w-full appearance-none bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-gray-900 dark:text-gray-100"
+                                    className="w-full appearance-none bg-background border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-foreground"
                                  >
                                     {getMonthOptions().map((month) => (
                                        <option key={month.value} value={month.value}>
@@ -608,20 +626,20 @@ export function AdvanceDatePicker({
                                  <ChevronDown
                                     className={`absolute ${
                                        isRTL ? "start-2" : "end-2"
-                                    } top-2.5 h-4 w-4 text-gray-400 pointer-events-none`}
+                                    } top-2.5 h-4 w-4 text-muted-foreground pointer-events-none`}
                                  />
                               </div>
                            </div>
 
                            <div>
-                              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                              <label className="block text-sm font-medium text-foreground mb-2">
                                  {t("date_time_picker.year")}
                               </label>
                               <div className="relative">
                                  <select
                                     value={calendarMonth?.getFullYear() || new Date().getFullYear()}
                                     onChange={(e) => handleYearChange(Number.parseInt(e.target.value))}
-                                    className="w-full appearance-none bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-gray-900 dark:text-gray-100"
+                                    className="w-full appearance-none bg-background border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-foreground"
                                  >
                                     {getYearOptions().map((year) => (
                                        <option key={year.value} value={year.value}>
@@ -632,7 +650,7 @@ export function AdvanceDatePicker({
                                  <ChevronDown
                                     className={`absolute ${
                                        isRTL ? "start-2" : "end-2"
-                                    } top-2.5 h-4 w-4 text-gray-400 pointer-events-none`}
+                                    } top-2.5 h-4 w-4 text-muted-foreground pointer-events-none`}
                                  />
                               </div>
                            </div>

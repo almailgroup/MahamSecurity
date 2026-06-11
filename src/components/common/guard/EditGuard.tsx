@@ -1,11 +1,12 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useState, useMemo, useEffect } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader, X, ArrowLeft } from "lucide-react";
+import { Loader, X, ArrowLeft, Camera } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -38,7 +39,8 @@ import {
     type WeekoffDatesApiInput,
 } from "@/lib/weekoffDates";
 import { WeekoffDatesField } from "@/components/common/guard/WeekoffDatesField";
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { deleteImageS3Bucket } from "@/aws/fileUpload";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 import React, { useRef } from "react";
 import Loading from "../loader";
@@ -98,6 +100,29 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const guardId: any = searchParams.get("id");
     const updateGuardSchema = updateGuardValidationSchema(t);
     const [isDataLoaded, setIsDataLoaded] = useState(false);
+
+    const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
+    const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
+    const [isProfileImageRemoved, setIsProfileImageRemoved] = useState<boolean>(false);
+
+    // Defer S3 deletions until successful save
+    const pendingDeletionsRef = useRef<string[]>([]);
+    // Track newly uploaded images to clean them up if backend fails
+    const newlyUploadedProfileImageRef = useRef<string | null>(null);
+
+    const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+            if (!allowedTypes.includes(file.type)) {
+                toast.error("Invalid file type. Only images are allowed.");
+                return;
+            }
+            setProfileImageFile(file);
+            setProfileImagePreview(URL.createObjectURL(file));
+            setIsProfileImageRemoved(false);
+        }
+    };
 
     // country list
     const listCountriesQueryKey: [string] = useMemo(() => ["list-countries"], []);
@@ -174,6 +199,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 if (address.fullAddress) {
                     setLocationFiledDisable(false);
                 }
+
+                if (response?.data?.profileImage) {
+                    setProfileImagePreview(`${BASE_URL}/${response.data.profileImage}`);
+                }
+
                 setIsDataLoaded(true);
             }
             return response?.data;
@@ -256,7 +286,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 if (filesToUpload.length > 0) {
                     try {
-                        const uploadedFiles = await uploadMultipleFiles(filesToUpload, "document");
+                        const uploadedFiles = await uploadS3File(filesToUpload, "document");
 
                         const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
                             name: filesToUpload[index].name,
@@ -268,7 +298,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                         uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
                     } catch (uploadError: any) {
-                        toast.error(uploadError.message || "Failed to upload files.");
+                        toast.error(uploadError.message || t("common.failed_to_upload"));
                         setBtnLoading(false);
                         return;
                     }
@@ -279,6 +309,30 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 const countryName = getCountryName(values.countryId);
                 const stateName = getStateName(values.stateId);
                 const cityName = getCityName(values.cityId);
+
+                let uploadedProfileImageUrl = guardData?.profileImage || null;
+                // Clear any previous pending deletions before calculating new ones
+                pendingDeletionsRef.current = [];
+
+                if (isProfileImageRemoved) {
+                    uploadedProfileImageUrl = null;
+                    if (guardData?.profileImage) {
+                        pendingDeletionsRef.current.push(guardData.profileImage);
+                    }
+                } else if (profileImageFile) {
+                    try {
+                        uploadedProfileImageUrl = await uploadS3File(profileImageFile, "profile");
+                        newlyUploadedProfileImageRef.current = uploadedProfileImageUrl;
+                        // Automatically queue old profile image for deletion if it exists
+                        if (guardData?.profileImage && guardData.profileImage !== uploadedProfileImageUrl) {
+                            pendingDeletionsRef.current.push(guardData.profileImage);
+                        }
+                    } catch (uploadError: any) {
+                        toast.error(uploadError.message || t("common.failed_to_upload"));
+                        setBtnLoading(false);
+                        return;
+                    }
+                }
 
                 const payload: UpdateGuardPayload = {
                     ...restValues,
@@ -301,7 +355,22 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                         ),
                         companyTimezone
                     ),
+                    profileImage: uploadedProfileImageUrl,
                 };
+
+                if (values.removeDocument && values.removeDocument.length > 0) {
+                    const docsToRemove = guardData?.guardDocuments?.filter((doc: any) =>
+                        values.removeDocument?.includes(doc._id)
+                    );
+                    if (docsToRemove && docsToRemove.length > 0) {
+                        docsToRemove.forEach((doc: any) => {
+                            if (doc.fileUrl) {
+                                pendingDeletionsRef.current.push(doc.fileUrl);
+                            }
+                        });
+                    }
+                }
+
                 await editGuard(payload);
             } catch (error) {
                 setBtnLoading(false);
@@ -314,22 +383,59 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const { mutateAsync: editGuard } = useMutation(
         async (data: UpdateGuardPayload) => {
+            console.log("check data for edit:", data);
             return await editGuardApi(data);
         },
         {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    if (typeof data?.error === "string") {
+                        toast.error(t(data.error) || data.error);
+                    } else {
+                        handleApiError(data?.error, setFieldError);
+                    }
+                    // Cleanup orphaned profile image if backend validation fails
+                    if (newlyUploadedProfileImageRef.current) {
+                        try {
+                            await deleteImageS3Bucket({ fileKey: newlyUploadedProfileImageRef.current });
+                        } catch (e) {
+                            console.error("Failed to delete orphaned profile image from S3:", e);
+                        }
+                        newlyUploadedProfileImageRef.current = null;
+                    }
                 } else {
-                    toast.success(data.message ||"Guard updated successfully.");
+                    // Execute queued S3 deletions if the API call succeeds
+                    if (pendingDeletionsRef.current.length > 0) {
+                        await Promise.all(
+                            pendingDeletionsRef.current.map(async (fileKey) => {
+                                try {
+                                    await deleteImageS3Bucket({ fileKey });
+                                } catch (e) {
+                                    console.error("Failed to delete from S3:", e);
+                                }
+                            })
+                        );
+                        pendingDeletionsRef.current = [];
+                    }
+
+                    toast.success(data.message || "Guard updated successfully.");
                     router.push(`list`);
                     queryClient.invalidateQueries(["GuardList"]);
+                    newlyUploadedProfileImageRef.current = null;
                 }
                 setBtnLoading(false);
             },
-            onError: (error) => {
+            onError: async (error) => {
                 setBtnLoading(false);
+                if (newlyUploadedProfileImageRef.current) {
+                    try {
+                        await deleteImageS3Bucket({ fileKey: newlyUploadedProfileImageRef.current });
+                    } catch (e) {
+                        console.error("Failed to delete orphaned profile image from S3:", e);
+                    }
+                    newlyUploadedProfileImageRef.current = null;
+                }
             },
         }
     );
@@ -346,13 +452,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             if (response?.status == 2) {
                 handleApiError(response);
             }
-            return response.data;
+            return response;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
         }
     );
+    console.log(guardTypeData);
 
     useEffect(() => {
         if (!values.guardType) {
@@ -562,11 +669,60 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                         <div className="dialog-body">
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                                    <div className="flex justify-center mb-6">
+                                        <div className="w-32 h-32 relative">
+                                            <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-gray-200">
+                                                {profileImagePreview ? (
+                                                    <Image
+                                                        src={profileImagePreview}
+                                                        alt="Profile Preview"
+                                                        width={240}
+                                                        height={240}
+                                                        className="w-full h-full object-cover object-center"
+                                                    />
+                                                ) : (
+                                                    <div className="flex items-center justify-center bg-gray-100 text-gray-400 w-full h-full">
+                                                        <Camera className="w-8 h-8" />
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div>
+                                                <label
+                                                    htmlFor="profile-upload"
+                                                    className="absolute cursor-pointer -bottom-0 end-1.5 w-8 h-8 rounded-full border-border bg-primary flex items-center justify-center border shadow-sm"
+                                                >
+                                                    <Camera className="text-white w-4" />
+                                                </label>
+                                                <input
+                                                    className="hidden"
+                                                    type="file"
+                                                    id="profile-upload"
+                                                    accept="image/*"
+                                                    onChange={handleProfileImageChange}
+                                                />
+                                                {profileImagePreview && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setProfileImageFile(null);
+                                                            setProfileImagePreview(null);
+                                                            setIsProfileImageRemoved(true);
+                                                            const fileInput = document.getElementById('profile-upload') as HTMLInputElement;
+                                                            if (fileInput) fileInput.value = '';
+                                                        }}
+                                                        className="absolute -top-0 -start-0 w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center hover:bg-red-600 shadow-sm border border-white"
+                                                    >
+                                                        <X className="w-4 h-4" />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
                                     {/* Two fields per row */}
                                     <div className="grid grid-cols-2 gap-4">
                                         {/* Name */}
                                         <div>
-                                            <label htmlFor="name" className="block text-sm">
+                                            <label htmlFor="name" className="block text-sm mb-1.5">
                                                 {t("guard_module.name")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -581,7 +737,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Email */}
                                         <div>
-                                            <label htmlFor="email" className="block text-sm">
+                                            <label htmlFor="email" className="block text-sm mb-1.5">
                                                 {t("guard_module.email")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -595,7 +751,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div className="col-span-2">
-                                            <label htmlFor="guardNumber" className="block text-sm font-medium">
+                                            <label htmlFor="guardNumber" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.guard_number")}
                                             </label>
                                             <Input
@@ -613,7 +769,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Mobile */}
                                         <div>
-                                            <label htmlFor="number" className="block text-sm font-medium">
+                                            <label htmlFor="number" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.mobile")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -629,7 +785,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="gender" className="block text-sm font-medium">
+                                            <label htmlFor="gender" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.gender")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -678,7 +834,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Height */}
                                         <div>
-                                            <label htmlFor="height" className="block text-sm">
+                                            <label htmlFor="height" className="block text-sm mb-1.5">
                                                 {t("guard_module.height")}
                                             </label>
                                             <Input
@@ -693,7 +849,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Weight */}
                                         <div>
-                                            <label htmlFor="weight" className="block text-sm">
+                                            <label htmlFor="weight" className="block text-sm mb-1.5">
                                                 {t("guard_module.weight")}
                                             </label>
                                             <Input
@@ -707,7 +863,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="guardType" className="block text-sm font-medium">
+                                            <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.select_guard_type")}
                                                 <span className="text-red-600">*</span>
                                             </label>
@@ -716,8 +872,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 onValueChange={(value) => setFieldValue("guardType", value)}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
-                                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                                            </SelectTrigger>
+                                                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                                                </SelectTrigger>
 
                                                 <SelectContent>
                                                     <SelectGroup>
@@ -727,26 +883,47 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                             <SelectItem value="loading">{t("common.loading")}</SelectItem>
                                                         )}
 
-                                                        {Array.isArray(guardTypeData?.data) &&
-                                                            guardTypeData.data.map((pkg: any) => (
-                                                                <SelectItem key={pkg._id} value={pkg._id}>
-                                                                    {pkg.title}
-                                                                </SelectItem>
-                                                            ))}
+                                                        {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
+                                                            (() => {
+                                                                const activeGuardTypes = guardTypeData.data.filter(
+                                                                    (pkg: any) => pkg.isActive == 1
+                                                                );
 
-                                                        {guardData?.guardType &&
-                                                            !guardTypeData?.data?.find((g: any) => g._id === guardData.guardType._id) && (
-                                                                <SelectItem key={guardData.guardType._id} value={guardData.guardType._id}>
-                                                                    {guardData.guardType.title}
-                                                                </SelectItem>
-                                                            )}
+                                                                return (
+                                                                    <>
+                                                                        {activeGuardTypes.length > 0 ? (
+                                                                            activeGuardTypes.map((pkg: any) => (
+                                                                                <SelectItem key={pkg._id} value={pkg._id}>
+                                                                                    {pkg.title}
+                                                                                </SelectItem>
+                                                                            ))
+                                                                        ) : (
+                                                                            !guardData?.guardType && (
+                                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                                    {t("general_module.no_data_found")}
+                                                                                </div>
+                                                                            )
+                                                                        )}
+                                                                        {guardData?.guardType && !activeGuardTypes.find((g: any) => g._id === guardData.guardType._id) && (
+                                                                            <SelectItem key={guardData.guardType._id} value={guardData.guardType._id}>
+                                                                                {guardData.guardType.title}
+                                                                            </SelectItem>
+                                                                        )}
+                                                                    </>
+                                                                );
+                                                            })()
+                                                        ) : (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("general_module.no_data_found")}
+                                                            </div>
+                                                        )}
                                                     </SelectGroup>
                                                 </SelectContent>
                                             </Select>
                                         </div>
 
                                         <div>
-                                            <label htmlFor="package" className="block text-md">
+                                            <label htmlFor="package" className="block text-md mb-1.5">
                                                 {t("guard_module.join_date")}
                                             </label>
                                             <AdvanceDatePicker
@@ -778,7 +955,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <div className="relative">
-                                                <InputIcon
+                                                <Input
                                                     id="address"
                                                     type="text"
                                                     placeholder={t("guard_module.enterAddress")}
@@ -932,14 +1109,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Notes */}
                                         <div>
-                                            <label htmlFor="notes" className="block text-sm">
+                                            <label htmlFor="notes" className="block text-sm mb-1.5">
                                                 {t("guard_module.notes")}
                                                 <span className="text-red-600">*</span>
                                             </label>
-                                            <Input
+                                            <Textarea
                                                 id="notes"
-                                                type="text"
                                                 placeholder={t("guard_module.enter_notes")}
+                                                className="h-[120px] resize-none"
                                                 {...getFieldProps("notes")}
                                             />
                                             <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-md" />
@@ -947,7 +1124,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* File Upload */}
                                         <div className="mt-1">
-                                            <label className="block text-sm">{t("guard_module.guard_image")}</label>
+                                            <label className="block text-sm mb-1.5">{t("guard_module.guard_image")}</label>
                                             {/* <input type="file" accept="image/*" multiple onChange={handleFileChange} /> */}
                                             <FileUploader
                                                 onChange={handleFileChange}
@@ -971,7 +1148,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                             <div className="flex flex-wrap mt-2 gap-2">
                                                 {formik.values.guardDocument.map((file: any, idx: any) => (
-                                                    <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
+                                                    <div key={idx} className="relative w-24 h-24 border border-input rounded overflow-hidden">
                                                         {isPDF(file) ? (
                                                             <IconPdf />
                                                         ) : (

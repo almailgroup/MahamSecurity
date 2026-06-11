@@ -1,8 +1,8 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { Edit, Plus, Trash2, KeyRound } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SubadminModal from "@/modals/SubadminModal";
+import ChangePasswordModal from "../guard/ChangePasswordModal";
 import { deleteSubadmin, subadminList, SubadminPayload, updateSubadminStatus } from "@/actions/subadminAction";
 import permissionProvider from "@/context/PermissionProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -20,12 +21,15 @@ import { UserType } from "@/actions/clientCommon";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 
 const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
+    const queryClient = useQueryClient();
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [openModal, setOpenModal] = useState(false);
     const [editData, setEditData] = useState<SubadminPayload | null>(null);
+    const [changePasswordModal, setChangePasswordModal] = useState(false);
+    const [selectedSupervisor, setSelectedSupervisor] = useState<{ id: string; name: string } | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -85,6 +89,20 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const handleModalClose = () => {
         setOpenModal(false);
         setEditData(null);
+    };
+
+    const handleChangePassword = (supervisor: SubadminPayload) => {
+        setSelectedSupervisor({ id: supervisor._id, name: supervisor.name });
+        setChangePasswordModal(true);
+    };
+
+    const handleRefreshUserData = useCallback(() => {
+        queryClient.invalidateQueries(["adminProfile"]);
+    }, [queryClient]);
+
+    const handleChangePasswordModalClose = () => {
+        setSelectedSupervisor(null);
+        setChangePasswordModal(false);
     };
 
     // update status
@@ -202,13 +220,15 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             },
         },
     ];
+    const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+    const isSubAdmin = [UserType.SUB_ADMIN].includes(adminData.userType);
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
         [UserType.SUPERVISOR].includes(adminData.userType) &&
-        (permissions.includes("supervisor_update") || permissions.includes("supervisor_delete"));
+        (permissions.includes("supervisor_update") || permissions.includes("supervisor_delete") || permissions.includes("supervisor_changes_password"));
 
     {
-        (isCompany || isSupervisorWithPermissions) &&
+        (isAdmin || isSubAdmin || isCompany || isSupervisorWithPermissions) &&
             columns.push({
                 id: "actions",
                 header: t("general_module.action"),
@@ -216,8 +236,10 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                {([UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("supervisor_update")) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("supervisor_update"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -234,8 +256,30 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
+                                {/* Change Password button - show for COMPANY and SUPERVISOR with permission, but not for own account */}
                                 {([UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        row.original._id !== adminData._id &&
+                                        permissions.includes("supervisor_supervisor_changes_password"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightWarning"
+                                                    onClick={() => handleChangePassword(row.original)}
+                                                >
+                                                    <KeyRound size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("supervisor.change_password")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {([UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("supervisor_delete")) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                         permissions.includes("supervisor_delete"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -312,6 +356,18 @@ const SupervisorList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             />
 
             {openModal && <SubadminModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
+            {changePasswordModal && selectedSupervisor && (
+                <ChangePasswordModal
+                    isOpen={changePasswordModal}
+                    onClose={handleChangePasswordModalClose}
+                    userId={selectedSupervisor.id}
+                    userName={selectedSupervisor.name}
+                    userType="supervisor"
+                    userGoogle2faStatus={adminData?.google2faStatus || 2}
+                    onRefreshUserData={handleRefreshUserData}
+                    t={t}
+                />
+            )}
         </>
     );
 };

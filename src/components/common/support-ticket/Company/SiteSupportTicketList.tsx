@@ -79,7 +79,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
     };
 
     const handleMessageData = (data: TicketDetailsPayload) => {
-        router.push(`chat?id=${data?.ticketId}`);
+        router.push(`chat?id=${data?.ticketId}&type=site`);
     };
 
     // Define table columns

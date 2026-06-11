@@ -76,6 +76,28 @@ export async function changePassword(payload: ChangePasswordPayload) {
     }
 }
 
+export interface ChangePasswordGuardSitePayload {
+    userId: string;
+    newPassword: string;
+    confirmPassword: string;
+}
+
+export async function changePasswordGuardSite(payload: ChangePasswordGuardSitePayload) {
+    try {
+        const response = await createAxiosPrivate().post(AUTH_API_URL.resetUserPassword, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
 interface UpdateProfilePayload {
     email: string;
     mobile: number;
@@ -170,6 +192,26 @@ interface google2faCheckPayload {
 export async function google2faCheck(payload: google2faCheckPayload) {
     try {
         const response = await createAxiosPrivate().put(AUTH_API_URL.google2faCheck, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+interface google2faVerifyPayload {
+    otp: string;
+}
+
+export async function google2faVerify(payload: google2faVerifyPayload) {
+    try {
+        const response = await createAxiosPrivate().post(AUTH_API_URL.google2faVerify, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
@@ -608,6 +650,7 @@ export interface AddGuardPayload {
     cityId: string;
     /** Year-wise ISO dates (YYYY-MM-DD); optional on create */
     weekoffDates?: YearWiseWeekoffPayload[];
+    profileImage?: string | null;
 }
 
 export async function addGuardApi(payload: AddGuardPayload) {
@@ -656,6 +699,7 @@ export interface UpdateGuardPayload {
     cityId: string;
     guardId?: string;
     weekoffDates?: YearWiseWeekoffPayload[];
+    profileImage?: string | null;
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {

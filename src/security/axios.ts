@@ -10,8 +10,10 @@ const AUTH_API_URL = {
    refreshToken: path(BASE_URL, "/user/auth/refresh-token"),
    generateGoogle2faLogin: path(BASE_URL, "/user/auth/generate-google-2fa"),
    google2faCheck: path(BASE_URL, "/user/auth/google-2fa-check"),
+   google2faVerify: path(BASE_URL, "/user/auth/google-2fa-verify"),
    google2faCheckLoginTime: path(BASE_URL, "/user/auth/google2fa-login"),
    changePassword: path(BASE_URL, "/user/auth/change-password"),
+   resetUserPassword: path(BASE_URL, "/user/auth/reset-user-password"),
    profile: path(BASE_URL, "/user/get-profile"),
    updateProfile: path(BASE_URL, "/user/update-personal-profile"),
    forgotPassword: path(BASE_URL, "/user/auth/forgot-password"),
@@ -25,6 +27,8 @@ const AUTH_API_URL = {
 
 const ADMIN_API_URL = {
    // uploadFile: path(BASE_URL, "/upload-file"),
+   getUploadSignedUrl: path(BASE_URL, "/upload/get-upload-signed-url"),
+   deleteS3File: path(BASE_URL, "/upload/delete-s3-file"),
    dashboardCards: path(BASE_URL, "/dashboard/get-dashboard"),
    attendanceCounts: path(BASE_URL, "/dashboard/attendance-counts"),
    packageRevenue: path(BASE_URL, "/package/package-revenue-graph"),
@@ -213,6 +217,7 @@ const ADMIN_API_URL = {
    // sos
    sosHistoryList: path(BASE_URL, "/sos/history"),
    sosResponse: path(BASE_URL, "/sos/response"),
+   sosDetails: path(BASE_URL, "/sos/details"),
 
    // CMS Module
    listCms: path(BASE_URL, "/cms/get-cms"),

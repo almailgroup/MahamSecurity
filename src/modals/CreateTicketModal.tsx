@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,7 +16,7 @@ import { CreateTicketValidationSchema } from "@/validation/validations";
 import { createSupportTicket, type CreateTicketPayload } from "@/actions/supportTicketAction";
 import Image from "next/image";
 import IconPdf from "@/components/icons/IconPdf";
-import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
 import FileUploader from "@/components/ui/FileUploader";
 
 interface Props {
@@ -55,10 +55,10 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
             if (values.mediaMessage && values.mediaMessage.length > 0) {
                const filesToUpload = values.mediaMessage.map((item: any) => item.file);
                try {
-                  const uploadedFiles = await uploadMultipleFiles(filesToUpload, "support");
+                  const uploadedFiles = await uploadS3File(filesToUpload, "support");
                   uploadedFilePaths = uploadedFiles.map((uploaded: any) => uploaded.path);
                } catch (uploadError: any) {
-                  toast.error(uploadError.message || "Failed to upload files.");
+                  toast.error(uploadError.message || t("common.failed_to_upload"));
                   setBtnLoading(false);
                   return;
                }
@@ -175,35 +175,25 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
 
    return (
       <>
-         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={() => {}}>
-            <DialogBackdrop className="fixed inset-0 bg-black/60" />
-            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-               <div className="fixed inset-0 flex justify-center items-start mt-10">
-                  <DialogPanel
-                     transition
-                     className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
-                  >
-                     <div className="flex space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                        <DialogTitle
-                           as="h3"
-                           className="text-lg font-semibold leading-none tracking-tight rtl:text-right"
-                        >
-                           {t("ticket.ticket_create")}
-                        </DialogTitle>
+         <Dialog
+            open={open}
+            onOpenChange={v => {
+               if (!v) {
+                  close();
+               }
+            }}>
 
-                        <Button
-                           onClick={close}
-                           variant={"outline"}
-                           className="absolute end-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-                        >
-                           <X className="h-3 w-3" />
-                        </Button>
-                     </div>
-                     <div className="dialog-body">
-                        <FormikProvider value={formik}>
-                           <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+
+            
+               <DialogContent>
+                  <DialogHeader><DialogTitle>
+                        {t("ticket.ticket_create")}
+                     </DialogTitle></DialogHeader>
+                  <div className="dialog-body">
+                     <FormikProvider value={formik}>
+                        <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
                               <div>
-                                 <label htmlFor="subject" className="block text-sm font-medium">
+                                 <label htmlFor="subject" className="block text-sm font-medium mb-2">
                                     {t("ticket.subject")}
                                     <span className="text-red-600">*</span>
                                  </label>
@@ -226,7 +216,6 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                                  />
                                  <ErrorMessage name="subject" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
-
                               <div>
                                  <label htmlFor="message" className="block text-sm font-medium mb-2">
                                     {t("ticket.write_msg")}
@@ -237,13 +226,12 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                                     placeholder={t("ticket.enter_msg")}
                                     rows={4}
                                     {...getFieldProps("message")}
-                                    className="w-full p-2 border border-border rounded-md"
+                                    className="resize-none"
                                  />
                                  <ErrorMessage name="message" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
-
                               <div className="mt-4">
-                                 <label className="block text-sm">{t("leave.upload_file")}</label>
+                                 <label className="block text-sm font-medium mb-2">{t("leave.upload_file")}</label>
                                  {/* <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} /> */}
 
                                  <FileUploader
@@ -292,18 +280,15 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                                  </div>
                               </div>
 
-                              <div className="border-t border-border pt-4">
-                                 <Button type="submit" disabled={btnLoading} className="w-full">
-                                    {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
-                                 </Button>
-                              </div>
-                           </form>
-                        </FormikProvider>
-                     </div>
-                  </DialogPanel>
-               </div>
-            </div>
-         </Dialog>
+                           </div><DialogFooter>
+                              <Button type="submit" disabled={btnLoading} className="w-full">
+                                 {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
+                              </Button>
+                           </DialogFooter></form>
+                     </FormikProvider>
+                  </div>
+               </DialogContent>
+            </Dialog>
       </>
    );
 };

@@ -32,7 +32,8 @@
     "save": "محفوظ کریں۔",
     "resend_otp_in": "OTP دوبارہ بھیجیں۔",
     "user_not_login_web": "اس صارف نے ویب کے ذریعے لاگ ان نہیں کیا ہے۔",
-    "invalid_user": "غلط صارف"
+    "invalid_user": "غلط صارف",
+    "invalid_g2a_otp": "غلط OTP"
   },
   "general_module": {
     "dashboard": "ڈیش بورڈ",
@@ -384,7 +385,21 @@
     "guard_number": "ملازم آئی ڈی",
     "guard_number_placeholder": "ملازم آئی ڈی درج کریں",
     "guard_number_max": "ملازم آئی ڈی زیادہ سے زیادہ 50 حروف کی ہونی چاہیے",
-    "invalid_file_type": "صرف PNG، JPG، JPEG، WEBP، PDF فائلوں کی اجازت ہے!"
+    "invalid_file_type": "صرف PNG، JPG، JPEG، WEBP، PDF فائلوں کی اجازت ہے!",
+    "change_password": "پاس ورڈ تبدیل کریں",
+    "change_password_for": "کے لیے پاس ورڈ تبدیل کریں",
+    "new_password": "نیا پاس ورڈ",
+    "confirm_password": "پاس ورڈ کی تصدیق",
+    "enter_new_password": "نیا پاس ورڈ درج کریں",
+    "confirm_new_password": "نئے پاس ورڈ کی تصدیق کریں",
+    "reset_password": "پاس ورڈ ری سیٹ کریں",
+    "password_reset_success": "پاس ورڈ کامیابی سے ری سیٹ ہو گیا",
+    "2fa_required": "دو عنصری تصدیق درکار ہے",
+    "verify_2fa": "دو عنصری تصدیق کی تصدیق کریں",
+    "2fa_required_message": "ملازمین کے پاس ورڈ ری سیٹ کرنے کے لیے دو عنصری تصدیق فعال ہونی چاہیے۔ یہ سیکیورٹی کی ایک اضافی پرت شامل کرتا ہے۔",
+    "2fa_required_description": "اپنے اکاؤنٹ اور ملازمین کی حفاظت کے لیے، پاس ورڈ ری سیٹ کرنے سے پہلے آپ کو دو عنصری تصدیق فعال کرنی ہوگی۔",
+    "enable_2fa": "2FA فعال کریں",
+    "enter_2fa_code": "جاری رکھنے کے لیے اپنے تصدیقی ایپ سے 6 ہندسوں کا کوڈ درج کریں"
   },
   "site": {
     "sites": "سائٹس",
@@ -434,6 +449,8 @@
     "this_country_has_not_city": "اس ملک میں کوئی شہر نہیں ہے۔",
     "this_state_has_not_city": "اس ریاست کا کوئی شہر نہیں ہے۔",
     "select_state_first": "پہلے ریاست کا انتخاب کریں۔",
+    "change_password": "پاس ورڈ تبدیل کریں",
+    "password_reset_success": "سائٹ کا پاس ورڈ کامیابی سے ری سیٹ ہو گیا",
     "latitude": "عرض البلد",
     "longitude": "طول البلد",
     "enter_latitude": "عرض البلد درج کریں",
@@ -457,7 +474,8 @@
     "enter_allowed_radius": "کلومیٹر درج کریں",
     "allowed_radius_hint": "سائٹ مرکز سے فاصلہ کلومیٹر میں (ضروری)۔ درست حد: 0.001 کلومیٹر سے 100 کلومیٹر تک۔",
     "allowed_radius_required": "اجازت شدہ رداس ضروری ہے",
-    "allowed_radius_invalid": "0.001 سے 100 کلومیٹر کے درمیان درست رداس درج کریں"
+    "allowed_radius_invalid": "0.001 سے 100 کلومیٹر کے درمیان درست رداس درج کریں",
+    "qr_code": "کیو آر کوڈ"
   },
   "shifting": {
     "shift_list": "فہرست کو تبدیل کرنا",
@@ -1099,6 +1117,7 @@
     "enter_name": "نام درج کریں۔",
     "enter_email": "ای میل درج کریں۔",
     "enter_password": "پاس ورڈ درج کریں۔",
+    "change_password": "پاس ورڈ تبدیل کریں",
     "statusConfirmTitle": "کیا آپ کو یقین ہے؟",
     "statusConfirmText": "آپ اس ذیلی منتظم کو {{action}} کرنا چاہتے ہیں؟",
     "statusSuccess": "یہ سب ایڈمن کامیابی سے {{status}} ہو گیا ہے۔",
@@ -1112,7 +1131,21 @@
     "statusSuccess": "یہ سپروائزر {{status}} کامیابی سے رہا ہے۔",
     "deleteConfirmTitle": "کیا آپ کو یقین ہے؟",
     "deleteConfirmText": "آپ اس سپروائزر کو حذف کرنا چاہتے ہیں؟",
-    "deleteSuccess": "اس سپروائزر کو کامیابی کے ساتھ حذف کر دیا گیا ہے۔"
+    "deleteSuccess": "اس سپروائزر کو کامیابی کے ساتھ حذف کر دیا گیا ہے۔",
+    "change_password": "پاس ورڈ تبدیل کریں",
+    "change_password_for": "کے لیے پاس ورڈ تبدیل کریں",
+    "new_password": "نیا پاس ورڈ",
+    "confirm_password": "پاس ورڈ کی تصدیق",
+    "enter_new_password": "نیا پاس ورڈ درج کریں",
+    "confirm_new_password": "نئے پاس ورڈ کی تصدیق کریں",
+    "reset_password": "پاس ورڈ ری سیٹ کریں",
+    "password_reset_success": "سپروائزر کا پاس ورڈ کامیابی سے ری سیٹ ہو گیا",
+    "2fa_required": "دو عنصری تصدیق درکار ہے",
+    "verify_2fa": "دو عنصری تصدیق کی تصدیق کریں",
+    "2fa_required_message": "سپروائزر کے پاس ورڈ ری سیٹ کرنے کے لیے دو عنصری تصدیق فعال ہونی چاہیے۔ یہ سیکیورٹی کی ایک اضافی پرت شامل کرتا ہے۔",
+    "2fa_required_description": "اپنے اکاؤنٹ اور سپروائزرز کی حفاظت کے لیے، پاس ورڈ ری سیٹ کرنے سے پہلے آپ کو دو عنصری تصدیق فعال کرنی ہوگی۔",
+    "enable_2fa": "2FA فعال کریں",
+    "enter_2fa_code": "جاری رکھنے کے لیے اپنے تصدیقی ایپ سے 6 ہندسوں کا کوڈ درج کریں"
   },
   "ticket": {
     "subject": "موضوع",
@@ -1252,6 +1285,7 @@
   },
   "common": {
     "failedToUpdate": "اسٹیٹس کو اپ ڈیٹ کرنے میں ناکام",
+    "failed_to_upload": "فائلیں اپ لوڈ کرنے میں ناکام۔",
     "failedToDelete": "حذف کرنے میں ناکام",
     "yes": "جی ہاں",
     "no": "نہیں",
@@ -1305,7 +1339,17 @@
     "save": "محفوظ کریں۔",
     "switch_language": "زبان سوئچ کریں۔",
     "switch_theme": "تھیم سوئچ کریں۔",
-    "created": "بنایا"
+    "created": "بنایا",
+    "updating": "اپ ڈیٹ ہو رہا ہے...",
+    "verify": "تصدیق کریں"
+  },
+  "validation": {
+    "password_min": "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے",
+    "password_max": "پاس ورڈ 20 حروف سے زیادہ نہیں ہو سکتا",
+    "password_complexity": "پاس ورڈ میں کم از کم ایک بڑا حرف، ایک چھوٹا حرف، ایک عدد اور ایک خاص حرف ہونا چاہیے",
+    "password_requirements": "پاس ورڈ 8-20 حروف کا ہونا چاہیے جس میں بڑے اور چھوٹے حروف، عدد اور خاص حرف شامل ہوں",
+    "confirm_password_required": "تصدیق پاس ورڈ درکار ہے",
+    "confirm_password_mismatch": "پاس ورڈ مماثل نہیں ہیں"
   },
   "notification": {
     "sos_details": "SOS الرٹ کی تفصیلات",
@@ -1622,6 +1666,27 @@
     },
     "type_response": "ایک جواب ٹائپ کریں...",
     "response_added": "جواب کامیابی کے ساتھ شامل کر دیا گیا",
-    "you": "آپ"
+    "you": "آپ",
+    "alert_details": "الرٹ کی تفصیلات",
+    "reply": "جواب",
+    "emergency_alert": "ہنگامی الرٹ",
+    "emergency_sos_triggered": "ہنگامی SOS متحرک ہو گیا!",
+    "address": "پتہ",
+    "location_coordinates": "مقام کے نقاط",
+    "open_in_google_maps": "گوگل میپس میں کھولیں",
+    "alert_initiator": "الرٹ شروع کرنے والا",
+    "responses": "جوابات",
+    "no_responses_yet": "ابھی تک کوئی جواب نہیں.",
+    "failed_to_add_response": "جواب شامل کرنے میں ناکام"
+  },
+  "roles": {
+    "admin": "ایڈمن",
+    "sub_admin": "سب ایڈمن",
+    "company": "کمپنی",
+    "supervisor": "سپروائزر",
+    "guard": "ملازم",
+    "patrolling": "گشت",
+    "maintenance": "دیکھ بھال",
+    "site": "سائٹ"
   }
 }

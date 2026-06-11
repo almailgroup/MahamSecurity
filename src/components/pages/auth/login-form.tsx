@@ -20,8 +20,7 @@ import MainLogo from "@/components/icons/mainLogo";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import Image from "next/image";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
-import Security from "@/security/security";
-import axios from "axios";
+import { login } from "@/actions/authAction";
 import { cookieKeyName, UserType } from "@/actions/clientCommon";
 import { assignPermissionList } from "@/actions/roleAction";
 import permissionProvider from "@/context/PermissionProvider";
@@ -34,6 +33,7 @@ const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
   const [google2fa, setGoogle2fa] = useState(false);
   const [loginMethod, setLoginMethod] = useState("email"); // "email" or "mobile"
+  const [authPayload, setAuthPayload] = useState<any>({});
   const { setPermissions } = permissionProvider();
   const router = useRouter();
   const useStore = useAuthStore();
@@ -75,6 +75,7 @@ const LoginForm = () => {
         ...(loginMethod === "email" ? { email: values.email } : { mobile: values.mobile }),
         loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 : webUser == "site" ? 8 : 0,
       };
+      setAuthPayload(payload);
       await loginApi(payload);
     },
   });
@@ -82,66 +83,62 @@ const LoginForm = () => {
   const { handleSubmit, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values } = formik;
 
   // React Query login mutation
-  const { mutateAsync: loginApi } = useMutation(async (data: any) => {
-    const encryptedData = new Security().encrypt(data);
-    let config = {
-      method: "post",
-      maxBodyLength: Infinity,
-      url: `${process.env.NEXT_PUBLIC_API_BASE_URL}/user/auth/login`,
-      headers: {
-        lang: currentLang,
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      data: encryptedData,
-    };
-    await axios
-      .request(config)
-      .then(async (response) => {
-        console.log("Login response", response);
-        setBtnLoading(false);
-        const decryptedData = new Security().decrypt(response.data);
-        const message = decryptedData?.message;
-        if (message === "2fa_enable") {
-          setGoogle2fa(true);
+  const { mutateAsync: loginApi } = useMutation(
+    async (data: any) => {
+      const response = await login(data);
+      return response;
+    },
+    {
+      onSuccess: async (data: any) => {
+        const errorStatus = data?.status;
+        if (errorStatus == 2) {
+          setBtnLoading(false);
+          handleApiError(data?.error, setFieldError);
         } else {
-          if ([UserType.GUARD].includes(decryptedData?.data?.user?.userType)) {
-            toast.error(t("auth.user_not_login_web"));
-          } else {
-            const cookieName = cookieKeyName(webUser);
-            Cookies.set(
-              cookieName,
-              JSON.stringify({
-                accessToken: decryptedData?.data?.accessToken,
-                refreshToken: decryptedData?.data?.refreshToken,
-              }),
-              {
-                secure: true,
-                sameSite: "strict",
-                path: "/",
-                expires: new Date(
-                  Date.now() + Number(process.env.NEXT_PUBLIC_COOKIE_EXPIRE_TIME_HR) * 60 * 60 * 1000
-                ),
-              }
-            );
-            setAdminData(decryptedData?.data);
-            if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(decryptedData?.data?.user?.userType)) {
-              const response = await assignPermissionList();
-              if (response?.data && response?.data?.length != 0) {
-                setPermissions(response?.data);
-              }
-            }
-            toast.success(message);
+          const message = data?.message;
+          if (message === "2fa_enable") {
             setBtnLoading(false);
-            router.push(`/${currentLang}/${webUser}/dashboard`);
+            setGoogle2fa(true);
+          } else {
+            if ([UserType.GUARD].includes(data?.data?.user?.userType)) {
+              toast.error(t("auth.user_not_login_web"));
+              setBtnLoading(false);
+            } else {
+              const cookieName = cookieKeyName(webUser);
+              Cookies.set(
+                cookieName,
+                JSON.stringify({
+                  accessToken: data?.data?.accessToken,
+                  refreshToken: data?.data?.refreshToken,
+                }),
+                {
+                  secure: true,
+                  sameSite: "strict",
+                  path: "/",
+                  expires: new Date(
+                    Date.now() + Number(process.env.NEXT_PUBLIC_COOKIE_EXPIRE_TIME_HR) * 60 * 60 * 1000
+                  ),
+                }
+              );
+              setAdminData(data?.data);
+              if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(data?.data?.user?.userType)) {
+                const response = await assignPermissionList();
+                if (response?.data && response?.data?.length != 0) {
+                  setPermissions(response?.data);
+                }
+              }
+              toast.success(message);
+              setBtnLoading(false);
+              router.push(`/${currentLang}/${webUser}/dashboard`);
+            }
           }
         }
-      })
-      .catch((error) => {
+      },
+      onError: (error: any) => {
         setBtnLoading(false);
-        handleApiError(error?.response?.data, setFieldError);
-      });
-  });
+      },
+    }
+  );
 
   const toggleLoginMethod = () => {
     formik.resetForm();
@@ -163,13 +160,13 @@ const LoginForm = () => {
   return (
     <>
       {google2fa ? (
-        <Google2fa values={values} />
+        <Google2fa authPayload={authPayload} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card rtl:flex-row-reverse">
           {/* Left Panel */}
           <div className="lg:col-span-3 xl:col-span-2 right-part">
             <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
-              <Image src={"/assets/images/auth/auth.svg"} className="" alt="" height={680} width={680} />
+              <Image src={"/assets/images/auth/auth01.svg"} className="" alt="" height={680} width={680} />
               {/* <H2 className={"text-white !leading-normal mt-auto"}>
                 {t("auth.login_description")} <br />
                 {t("auth.login_description1")}
@@ -255,7 +252,7 @@ const LoginForm = () => {
                         />
                         <Link
                           href={`/${currentLang}/${webUser}/auth/forgot-password`}
-                          className="absolute right-1 text-xs text-primary hover:underline mb-5 mt-2"
+                          className="absolute right-1 text-xs text-primary dark:text-gray-300 hover:underline mb-5 mt-2"
                         >
                           {t("auth.forgot_password")}
                         </Link>
@@ -274,7 +271,7 @@ const LoginForm = () => {
                         <button
                           type="button"
                           onClick={toggleLoginMethod}
-                          className="text-primary hover:underline text-sm"
+                          className="text-primary dark:text-gray-300 hover:underline text-sm"
                         >
                           {loginMethod === "email"
                             ? t("auth.login_with_mobile")

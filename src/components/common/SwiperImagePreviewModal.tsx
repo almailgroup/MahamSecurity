@@ -56,10 +56,7 @@ const MediaPreviewModal: React.FC<CommonModalTypeProps> = ({
 
   return (
     <Dialog open={modalOpen} onOpenChange={handleClose}>
-      <DialogContent
-        closeButton={false}
-        className="flex flex-col items-center justify-center max-h-[80vh] transition-all duration-300 ease-in-out p-0 bg-transparent border-0 shadow-none max-w-full"
-      >
+      <DialogContent closeButton={false}>
         <div className="size-full">
           <Swiper
             modules={[Navigation, Pagination]}

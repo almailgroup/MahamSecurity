@@ -32,7 +32,8 @@
     "save": "Save",
     "resend_otp_in": "Resend OTP in",
     "user_not_login_web": "This user has not logged in through the web",
-    "invalid_user": "Invalid user"
+    "invalid_user": "Invalid user",
+    "invalid_g2a_otp": "Invalid OTP"
   },
   "general_module": {
     "dashboard": "Dashboard",
@@ -384,7 +385,21 @@
     "guard_number": "Employee Id",
     "guard_number_placeholder": "Enter employee id",
     "guard_number_max": "Employee Id must be at most 50 characters",
-    "invalid_file_type": "Only PNG, JPG, JPEG, WEBP, PDF files are allowed!"
+    "invalid_file_type": "Only PNG, JPG, JPEG, WEBP, PDF files are allowed!",
+    "change_password": "Change Password",
+    "change_password_for": "Change password for",
+    "new_password": "New Password",
+    "confirm_password": "Confirm Password",
+    "enter_new_password": "Enter new password",
+    "confirm_new_password": "Confirm new password",
+    "reset_password": "Reset Password",
+    "password_reset_success": "Password has been reset successfully",
+    "2fa_required": "Two-Factor Authentication Required",
+    "verify_2fa": "Verify Two-Factor Authentication",
+    "2fa_required_message": "Two-factor authentication must be enabled to reset employee passwords. This adds an extra layer of security.",
+    "2fa_required_description": "To protect your account and your employees, you must enable two-factor authentication before you can reset passwords.",
+    "enable_2fa": "Enable 2FA",
+    "enter_2fa_code": "Enter the 6-digit code from your authenticator app to continue"
   },
   "site": {
     "sites": "Sites",
@@ -434,6 +449,8 @@
     "this_country_has_not_city": "This country has no cities",
     "this_state_has_not_city": "This state has no cities",
     "select_state_first": "Select state first",
+    "change_password": "Change Password",
+    "password_reset_success": "Site password has been reset successfully",
     "latitude": "Latitude",
     "longitude": "Longitude",
     "enter_latitude": "Enter latitude",
@@ -457,7 +474,8 @@
     "enter_allowed_radius": "Enter kilometers",
     "allowed_radius_hint": "Distance from the site center in kilometers (required). Valid range: 0.001 km to 100 km.",
     "allowed_radius_required": "Allowed radius is required",
-    "allowed_radius_invalid": "Enter a valid radius between 0.001 km and 100 km"
+    "allowed_radius_invalid": "Enter a valid radius between 0.001 km and 100 km",
+    "qr_code": "QR Code"
   },
   "shifting": {
     "shift_list": "Shifting List",
@@ -1099,6 +1117,7 @@
     "enter_name": "Enter name",
     "enter_email": "Enter email",
     "enter_password": "Enter password",
+    "change_password": "Change Password",
     "statusConfirmTitle": "Are you sure?",
     "statusConfirmText": "You want to {{action}} this subadmin?",
     "statusSuccess": "This subadmin has been {{status}} successfully",
@@ -1112,7 +1131,21 @@
     "statusSuccess": "This supervisor has been {{status}} successfully",
     "deleteConfirmTitle": "Are you sure?",
     "deleteConfirmText": "You want to delete this supervisor?",
-    "deleteSuccess": "This supervisor has been deleted successfully"
+    "deleteSuccess": "This supervisor has been deleted successfully",
+    "change_password": "Change Password",
+    "change_password_for": "Change password for",
+    "new_password": "New Password",
+    "confirm_password": "Confirm Password",
+    "enter_new_password": "Enter new password",
+    "confirm_new_password": "Confirm new password",
+    "reset_password": "Reset Password",
+    "password_reset_success": "Supervisor password has been reset successfully",
+    "2fa_required": "Two-Factor Authentication Required",
+    "verify_2fa": "Verify Two-Factor Authentication",
+    "2fa_required_message": "Two-factor authentication must be enabled to reset supervisor passwords. This adds an extra layer of security.",
+    "2fa_required_description": "To protect your account and your supervisors, you must enable two-factor authentication before you can reset passwords.",
+    "enable_2fa": "Enable 2FA",
+    "enter_2fa_code": "Enter the 6-digit code from your authenticator app to continue"
   },
   "ticket": {
     "subject": "Subject",
@@ -1252,6 +1285,7 @@
   },
   "common": {
     "failedToUpdate": "Failed to update status",
+    "failed_to_upload": "Failed to upload files.",
     "failedToDelete": "Failed to delete",
     "yes": "Yes",
     "no": "No",
@@ -1305,7 +1339,17 @@
     "save": "Save",
     "switch_language": "Switch Language",
     "switch_theme": "Switch Theme",
-    "created": "Created"
+    "created": "Created",
+    "updating": "Updating...",
+    "verify": "Verify"
+  },
+  "validation": {
+    "password_min": "Password must be at least 8 characters",
+    "password_max": "Password cannot exceed 20 characters",
+    "password_complexity": "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character",
+    "password_requirements": "Password must be 8-20 characters with uppercase, lowercase, number, and special character",
+    "confirm_password_required": "Confirm password is required",
+    "confirm_password_mismatch": "Passwords do not match"
   },
   "notification": {
     "sos_details": "SOS Alert Details",
@@ -1622,6 +1666,27 @@
     },
     "type_response": "Type a response...",
     "response_added": "Response added successfully",
-    "you": "You"
+    "you": "You",
+    "alert_details": "Alert details",
+    "reply": "Reply",
+    "emergency_alert": "Emergency Alert",
+    "emergency_sos_triggered": "Emergency SOS triggered!",
+    "address": "Address",
+    "location_coordinates": "Location Coordinates",
+    "open_in_google_maps": "Open in Google Maps",
+    "alert_initiator": "ALERT INITIATOR",
+    "responses": "RESPONSES",
+    "no_responses_yet": "No responses yet.",
+    "failed_to_add_response": "Failed to add response"
+  },
+  "roles": {
+    "admin": "Admin",
+    "sub_admin": "Sub Admin",
+    "company": "Company",
+    "supervisor": "Supervisor",
+    "guard": "Employee",
+    "patrolling": "Patrolling",
+    "maintenance": "Maintenance",
+    "site": "Site"
   }
 }

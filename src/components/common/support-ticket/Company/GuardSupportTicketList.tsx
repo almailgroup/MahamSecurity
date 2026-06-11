@@ -79,7 +79,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     };
 
     const handleMessageData = (data: TicketDetailsPayload) => {
-        router.push(`chat?id=${data?.ticketId}`);
+        router.push(`chat?id=${data?.ticketId}&type=guard`);
     };
 
     // Define table columns
