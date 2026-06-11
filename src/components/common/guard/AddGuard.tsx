@@ -925,6 +925,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         maxLength={50}
                                         {...getGuardTextFieldProps("guardNumber")}
                                         onChange={(e) => {
+                                            clearGuardFieldError(setFieldError, "guardNumber");
+                                            setErrors?.({ ...(errors as Record<string, string>), guardNumber: "" });
+
                                             handleGuardFieldValueChange({
                                                 field: "guardNumber",
                                                 value: e.target.value,

@@ -70,6 +70,8 @@ export const handleApiError = (error: any, setFieldError?: SetFieldErrorFn) => {
       }
 
       const dataError = error?.error;
+
+
       const dataNewError = error?.error?.error;
 
       if (typeof dataError === "string") {
