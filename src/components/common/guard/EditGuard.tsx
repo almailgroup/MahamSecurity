@@ -68,6 +68,7 @@ import {
     handleGuardFormFieldInteraction,
     applyGuardNumberDuplicateFieldError,
     clearGuardFieldError,
+    extractGuardNumberDuplicateMessage,
     handleGuardFieldValueChange,
     isGuardNumberDuplicateApiError,
     markGuardFieldTouched,
@@ -757,7 +758,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                             setFieldError,
                             setFieldTouched,
                             setSubmitAttempted,
-                            message: t("guard_module.employee_id_already_exists"),
+                            setErrors,
+                            errors,
+                            message: extractGuardNumberDuplicateMessage(
+                                data,
+                                t("guard_module.employee_id_already_exists")
+                            ),
                         });
                     } else if (typeof data?.error === "string") {
                         toast.error(t(data.error) || data.error);
@@ -1172,8 +1178,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 maxLength={50}
                                                 {...getGuardTextFieldProps("guardNumber")}
                                                 onChange={(e) => {
-                                                    setFieldValue("guardNumber", e.target.value);
-                                                    clearGuardFieldError(setFieldError, "guardNumber");
+                                                    handleGuardFieldValueChange({
+                                                        field: "guardNumber",
+                                                        value: e.target.value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                    });
                                                 }}
                                             />
                                             <ErrorMessage

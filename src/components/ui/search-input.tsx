@@ -54,16 +54,16 @@ export function SearchInput({
                value={searchValue}
                onChange={(e) => setSearchValue(e.target.value)}
                onKeyDown={handleKeyDown}
-               className={cn("h-10", searchValue ? "pe-[4.25rem]" : "pe-10")}
+               className={cn("h-10", searchValue ? "pe-[3.5rem]" : "pe-10")}
             />
             <div className="absolute end-0 top-0 flex h-full items-center">
-               <div className="flex h-full items-center">
+               <div className="flex h-full items-center gap-0">
                   {searchValue ? (
                      <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-full shrink-0 rounded-none px-2 hover:bg-transparent"
+                        className="h-full shrink-0 rounded-none px-1.5 hover:bg-transparent"
                         onClick={handleClear}
                      >
                         <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
@@ -74,7 +74,7 @@ export function SearchInput({
                      type="button"
                      variant="ghost"
                      size="sm"
-                     className="h-full shrink-0 rounded-none px-2 hover:bg-transparent"
+                     className="h-full shrink-0 rounded-none px-1.5 hover:bg-transparent"
                      onClick={handleSearch}
                   >
                      <Search className="h-4 w-4 text-muted-foreground hover:text-foreground" />

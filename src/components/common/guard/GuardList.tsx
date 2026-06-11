@@ -550,15 +550,16 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex flex-nowrap items-center justify-start gap-2 overflow-visible">
+                    <div className="flex min-w-0 w-full max-w-full flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain">
                             <SearchInput
                                 placeholder={t("common.search")}
                                 value={searchInputValue}
                                 onChange={setSearchInputValue}
                                 onSearch={submitSearch}
                                 onClear={handleClearSearch}
-                                className="w-[200px] min-w-[200px] shrink-0"
+                                className="min-w-0 flex-[1_1_0%] basis-0 max-w-[200px]"
                             />
+                            <div className="min-w-0 flex-[1_1_0%] basis-0 max-w-[200px]">
                             <Select
                                 value={statusFilter || " "}
                                 onValueChange={(value) => {
@@ -566,7 +567,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     setCurrentPage(1);
                                 }}
                             >
-                                <SelectTrigger className="input-class text-muted w-[200px] min-w-[200px]">
+                                <SelectTrigger className="input-class text-muted h-10 w-full min-w-0">
                                     <SelectValue placeholder={t("common.select_status")} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -577,6 +578,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
+                            </div>
+                            <div className="min-w-0 flex-[1_1_0%] basis-0 max-w-[220px]">
                             <Select
                                 value={guardTypeFilter || " "}
                                 onValueChange={(value) => {
@@ -584,7 +587,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     setCurrentPage(1);
                                 }}
                             >
-                                <SelectTrigger className="input-class text-muted w-[220px] min-w-[220px]">
+                                <SelectTrigger className="input-class text-muted h-10 w-full min-w-0">
                                     <SelectValue placeholder={t("guard_module.select_guard_type")} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -598,7 +601,9 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
+                            </div>
                             {showSiteFilter && (
+                                <div className="min-w-0 flex-[1_1_0%] basis-0 max-w-[220px]">
                                 <GuardSiteSearchSelect
                                     sites={siteOptions}
                                     value={siteFilter}
@@ -611,8 +616,9 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     noResultsText={t("general_module.no_data_found")}
                                     allOptionLabel={t("common.all")}
                                     isLoading={isSiteOptionsLoading}
-                                    triggerClassName="input-class text-muted w-[220px] min-w-[220px]"
+                                    triggerClassName="input-class text-muted h-10 w-full min-w-0"
                                 />
+                                </div>
                             )}
                     </div>
                 }
@@ -632,11 +638,11 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                             aria-label={t("guard_module.add_guard")}
                                             className="shrink-0"
                                         >
-                                            <Plus className="h-4 w-4 md:mr-2" />
-                                            <span className="hidden md:inline">{t("guard_module.add_guard")}</span>
+                                            <Plus className="h-4 w-4 sm:mr-2" />
+                                            <span className="hidden sm:inline">{t("guard_module.add_guard")}</span>
                                         </Button>
                                     </TooltipTrigger>
-                                    <TooltipContent className="md:hidden">
+                                    <TooltipContent className="sm:hidden">
                                         <p>{t("guard_module.add_guard")}</p>
                                     </TooltipContent>
                                 </Tooltip>

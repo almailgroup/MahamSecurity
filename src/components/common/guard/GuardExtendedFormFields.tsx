@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { ErrorMessage } from "formik";
 import { Input } from "@/components/ui/input";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
@@ -28,7 +29,7 @@ type GuardExtendedFormFieldsProps = {
     getFieldErrorClass?: (fieldName: string) => string;
 };
 
-export const GuardExtendedFormFields = ({
+export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
     t,
     values,
     setFieldValue,
@@ -230,4 +231,4 @@ export const GuardExtendedFormFields = ({
             </div>
         </>
     );
-};
+});

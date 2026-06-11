@@ -71,6 +71,7 @@ import {
     clearGuardFieldError,
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
+    extractGuardNumberDuplicateMessage,
     handleGuardFieldValueChange,
     handleGuardFormFieldInteraction,
     isGuardNumberDuplicateApiError,
@@ -427,6 +428,43 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
     const formRef = useRef<HTMLFormElement>(null);
 
+    const extendedFormValues = useMemo(
+        () => ({
+            civilId: values.civilId || "",
+            civilIdExpiryDate: values.civilIdExpiryDate ?? null,
+            passportNumber: values.passportNumber || "",
+            passportExpiryDate: values.passportExpiryDate ?? null,
+            drivingLicence: values.drivingLicence || "",
+            drivingLicenceExpiryDate: values.drivingLicenceExpiryDate ?? null,
+            qualification: values.qualification || "",
+            experience: values.experience ?? "",
+        }),
+        [
+            values.civilId,
+            values.civilIdExpiryDate,
+            values.passportNumber,
+            values.passportExpiryDate,
+            values.drivingLicence,
+            values.drivingLicenceExpiryDate,
+            values.qualification,
+            values.experience,
+        ]
+    );
+
+    const handleNationalityChange = useCallback(
+        (value: string) => {
+            handleGuardFieldValueChange({
+                field: "nationality",
+                value,
+                setFieldValue,
+                setFieldError,
+                setErrors,
+                errors,
+            });
+        },
+        [setFieldValue, setFieldError, setErrors, errors]
+    );
+
     const onGuardFormSubmit = useMemo(
         () =>
             createGuardFormSubmitHandler({
@@ -555,7 +593,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                             setFieldError,
                             setFieldTouched,
                             setSubmitAttempted,
-                            message: t("guard_module.employee_id_already_exists"),
+                            setErrors,
+                            errors,
+                            message: extractGuardNumberDuplicateMessage(
+                                data,
+                                t("guard_module.employee_id_already_exists")
+                            ),
                         });
                     } else if (typeof data?.error === "string") {
                         toast.error(t(data.error) || data.error);
@@ -882,8 +925,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         maxLength={50}
                                         {...getGuardTextFieldProps("guardNumber")}
                                         onChange={(e) => {
-                                            setFieldValue("guardNumber", e.target.value);
-                                            clearGuardFieldError(setFieldError, "guardNumber");
+                                            handleGuardFieldValueChange({
+                                                field: "guardNumber",
+                                                value: e.target.value,
+                                                setFieldValue,
+                                                setFieldError,
+                                                setErrors,
+                                                errors,
+                                            });
                                         }}
                                     />
                                     <ErrorMessage
@@ -1192,30 +1241,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <GuardNationalityField
                                     t={t}
                                     value={values.nationality}
-                                    onChange={(value) => {
-                                        handleGuardFieldValueChange({
-                                            field: "nationality",
-                                            value,
-                                            setFieldValue,
-                                            setFieldError,
-                                            setErrors,
-                                            errors,
-                                        });
-                                    }}
+                                    onChange={handleNationalityChange}
                                 />
 
                                 <GuardExtendedFormFields
                                     t={t}
-                                    values={{
-                                        civilId: values.civilId || "",
-                                        civilIdExpiryDate: values.civilIdExpiryDate ?? null,
-                                        passportNumber: values.passportNumber || "",
-                                        passportExpiryDate: values.passportExpiryDate ?? null,
-                                        drivingLicence: values.drivingLicence || "",
-                                        drivingLicenceExpiryDate: values.drivingLicenceExpiryDate ?? null,
-                                        qualification: values.qualification || "",
-                                        experience: values.experience ?? "",
-                                    }}
+                                    values={extendedFormValues}
                                     setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}
                                     setFieldError={setFieldError}

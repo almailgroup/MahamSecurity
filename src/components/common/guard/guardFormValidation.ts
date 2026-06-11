@@ -1,4 +1,5 @@
 import type { FocusEventHandler, FormEvent, KeyboardEvent, RefObject } from "react";
+import { normalizeFieldErrorMessage } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
 export type GuardTextFieldOptions = {
@@ -134,15 +135,41 @@ export const isGuardNumberDuplicateApiError = (data: {
     return Boolean(fieldErrors && typeof fieldErrors === "object" && "guardNumber" in fieldErrors);
 };
 
+export const extractGuardNumberDuplicateMessage = (
+    data: { error?: string | Record<string, unknown> | { error?: Record<string, unknown> } },
+    fallback: string
+): string => {
+    const apiError = data?.error;
+    if (typeof apiError === "string") {
+        return apiError;
+    }
+    const fieldErrors =
+        apiError && typeof apiError === "object" && "error" in apiError
+            ? (apiError as { error?: Record<string, unknown> }).error
+            : apiError;
+    if (fieldErrors && typeof fieldErrors === "object" && "guardNumber" in fieldErrors) {
+        const message = normalizeFieldErrorMessage(fieldErrors.guardNumber);
+        if (message) return message;
+    }
+    return fallback;
+};
+
 export const applyGuardNumberDuplicateFieldError = (options: {
     setFieldError: (field: string, message?: string | undefined) => void;
     setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     setSubmitAttempted: (value: boolean) => void;
+    setErrors?: (errors: Record<string, string>) => void;
+    errors?: Record<string, unknown>;
     message: string;
 }) => {
     options.setSubmitAttempted(true);
     options.setFieldTouched("guardNumber", true, false);
     options.setFieldError("guardNumber", options.message);
+    if (options.setErrors) {
+        const nextErrors = { ...(options.errors as Record<string, string> | undefined) };
+        nextErrors.guardNumber = options.message;
+        options.setErrors(nextErrors);
+    }
 };
 
 export const handleGuardFormFieldInteraction = (
@@ -251,7 +278,13 @@ export const createGuardFormSubmitHandler = (options: {
 
         if (Object.keys(validationErrors).length > 0) {
             options.setSubmitAttempted(true);
-            options.setErrors(validationErrors as Record<string, string>);
+            const normalizedErrors = Object.fromEntries(
+                Object.entries(validationErrors).map(([field, message]) => [
+                    field,
+                    normalizeFieldErrorMessage(message),
+                ])
+            );
+            options.setErrors(normalizedErrors);
             touchAllGuardFormErrorFields(validationErrors, options.setFieldTouched);
             scrollToFirstGuardFormError(options.formRef.current, validationErrors);
             return;

@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { ErrorMessage } from "formik";
 import {
     Select,
@@ -52,7 +53,7 @@ type GuardAddressLocationFieldsProps = {
     getFieldErrorClass?: (fieldName: string) => string;
 };
 
-export const GuardAddressLocationFields = ({
+export const GuardAddressLocationFields = memo(function GuardAddressLocationFields({
     t,
     getFieldProps,
     setFieldValue,
@@ -403,4 +404,4 @@ export const GuardAddressLocationFields = ({
             </div>
         </div>
     );
-};
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { useQuery } from "react-query";
 import { ErrorMessage } from "formik";
 import {
@@ -33,7 +33,7 @@ const fetchCountryNationalities = async (): Promise<CountryNationalityRecord[]> 
     return (response?.data as CountryNationalityRecord[]) ?? [];
 };
 
-export const GuardNationalityField = ({
+export const GuardNationalityField = memo(function GuardNationalityField({
     t,
     required = true,
     value,
@@ -101,4 +101,4 @@ export const GuardNationalityField = ({
             <ErrorMessage name="nationality" component="span" className="pt-1 text-red-500 text-sm" />
         </div>
     );
-};
+});
