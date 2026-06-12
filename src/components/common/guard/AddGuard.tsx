@@ -286,7 +286,6 @@ import {
                 height: "",
                 weight: "",
                 // language: "",
-                guard: "",
                 guardType: "",
                 joinDate: null,
                 // street: "",
@@ -317,7 +316,7 @@ import {
             },
 
             validateOnMount: false,
-            validateOnBlur: false,
+            validateOnBlur: true,
             validateOnChange: submitAttempted,
             validate: createGuardFormValidator(addGuardSchema, t),
             onSubmit: async (values) => {
@@ -378,11 +377,14 @@ import {
                         presentAddressCountryId: values.presentAddressCountryId || null,
                         presentAddressStateId: values.presentAddressStateId || null,
                         presentAddressCityId: values.presentAddressCityId || null,
-                        nationality: values.nationality || "",
+                        nationality: values.nationality.trim(),
+                        passportNumber: values.passportNumber.trim(),
                         civilId: values.civilId?.trim() || null,
-                        passportNumber: values.passportNumber || "",
                         passportExpiryDate: values.passportExpiryDate ?? null,
-                        siteId: values.siteId?.trim() ? values.siteId.trim() : null,
+                        siteId: values.siteId?.trim() || null,
+                        height: values.height?.trim() || undefined,
+                        weight: values.weight?.trim() || undefined,
+                        notes: values.notes?.trim() || undefined,
                         ...(values.guardNumber?.trim() ? { guardNumber: values.guardNumber.trim() } : {}),
                         joinDate:
                             values.joinDate instanceof Date
@@ -834,6 +836,7 @@ import {
                                 ref={formRef}
                                 onSubmit={onGuardFormSubmit}
                                 onChange={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
+                                onBlur={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
                                 className="space-y-4 px-6 py-4"
                             >
                                 <div className="flex justify-center mb-6">
@@ -1120,7 +1123,6 @@ import {
                                     <div data-guard-field="height">
                                         <label htmlFor="height" className="block text-md mb-1.5">
                                             {t("guard_module.height")}
-                                            <span className="text-red-600">*</span>
                                         </label>
                                         <Input
                                             id="height"
@@ -1137,7 +1139,6 @@ import {
                                     <div data-guard-field="weight">
                                         <label htmlFor="weight" className="block text-md mb-1.5">
                                             {t("guard_module.weight")}
-                                            <span className="text-red-600">*</span>
                                         </label>
                                         <Input
                                             id="weight"
@@ -1182,6 +1183,7 @@ import {
                                             <div className="w-full space-y-0" data-guard-field="siteId">
                                                 <label htmlFor="siteId" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
                                                     {t("guard_module.select_site")}
+                                                    <span className="text-red-600">*</span>
                                                 </label>
                                                 <Select
                                                     value={values.siteId || ""}
@@ -1291,7 +1293,6 @@ import {
                                     <div data-guard-field="notes">
                                         <label htmlFor="notes" className="block text-sm mb-1.5">
                                             {t("guard_module.notes")}
-                                            <span className="text-red-600">*</span>
                                         </label>
                                         <Textarea
                                             id="notes"

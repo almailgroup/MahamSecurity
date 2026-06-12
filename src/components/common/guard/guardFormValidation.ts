@@ -1,5 +1,5 @@
 import type { FocusEventHandler, FormEvent, KeyboardEvent, RefObject } from "react";
-import { normalizeFieldErrorMessage } from "@/lib/validation";
+import { handleApiError } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
 export type GuardTextFieldOptions = {
@@ -29,8 +29,7 @@ export const createGuardFieldBlurHandler = (options: {
             setFieldValue(fieldName, trimmed);
         }
 
-        setFieldTouched(fieldName, true, false);
-        void validateField?.(fieldName);
+        setFieldTouched(fieldName, true);
     };
 };
 
@@ -140,17 +139,26 @@ export const extractGuardNumberDuplicateMessage = (
     fallback: string
 ): string => {
     const apiError = data?.error;
-    if (typeof apiError === "string") {
-        return apiError;
-    }
+    if (typeof apiError === "string") return apiError;
+
     const fieldErrors =
         apiError && typeof apiError === "object" && "error" in apiError
             ? (apiError as { error?: Record<string, unknown> }).error
             : apiError;
-    if (fieldErrors && typeof fieldErrors === "object" && "guardNumber" in fieldErrors) {
-        const message = normalizeFieldErrorMessage(fieldErrors.guardNumber);
-        if (message) return message;
+
+    if (fieldErrors && typeof fieldErrors === "object" && "error" in fieldErrors) {
+        const nestedError = (fieldErrors as { error?: unknown }).error;
+        if (typeof nestedError === "string") return nestedError;
     }
+
+    if (fieldErrors && typeof fieldErrors === "object" && "guardNumber" in fieldErrors) {
+        let message = fallback;
+        handleApiError({ error: fieldErrors }, (field, fieldMessage) => {
+            if (field === "guardNumber") message = fieldMessage;
+        });
+        return message;
+    }
+
     return fallback;
 };
 
@@ -177,10 +185,9 @@ export const handleGuardFormFieldInteraction = (
     event: FormEvent<HTMLFormElement>
 ) => {
     const target = event.target as HTMLElement & { name?: string };
-    const fieldName = target.name;
-    if (fieldName) {
-        markGuardFieldTouched(setFieldTouched, fieldName);
-    }
+    let fieldName = target.name;
+    if (!fieldName) return;
+    setFieldTouched(fieldName, true);
 };
 
 export const guardFieldHasError = (
@@ -284,13 +291,7 @@ export const createGuardFormSubmitHandler = (options: {
 
         if (Object.keys(validationErrors).length > 0) {
             options.setSubmitAttempted(true);
-            const normalizedErrors = Object.fromEntries(
-                Object.entries(validationErrors).map(([field, message]) => [
-                    field,
-                    normalizeFieldErrorMessage(message),
-                ])
-            );
-            options.setErrors(normalizedErrors);
+            options.setErrors(validationErrors as Record<string, string>);
             touchAllGuardFormErrorFields(validationErrors, options.setFieldTouched);
             scrollToFirstGuardFormError(options.formRef.current, validationErrors);
             return;

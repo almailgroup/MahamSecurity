@@ -14,6 +14,8 @@ import { countriesList } from "@/actions/authAction";
 import { cn } from "@/lib/utils";
 
 type CountryNationalityRecord = {
+    _id: string;
+    name?: string;
     nationality?: string;
 };
 
@@ -39,7 +41,7 @@ export const GuardNationalityField = memo(function GuardNationalityField({
     value,
     onChange,
     fieldErrorClassName = "",
-}: GuardNationalityFieldProps)  {
+}: GuardNationalityFieldProps) {
     const { data: countries = [], isLoading, isError } = useQuery(
         ["country-nationalities"],
         fetchCountryNationalities,
@@ -49,23 +51,15 @@ export const GuardNationalityField = memo(function GuardNationalityField({
         }
     );
 
-    const nationalityOptions = useMemo(() => {
-        const unique = new Set<string>();
-        countries.forEach((country) => {
-            const nationality = country.nationality?.trim();
-            if (nationality) {
-                unique.add(nationality);
-            }
-        });
-        const trimmed = value?.trim();
-        if (trimmed) {
-            unique.add(trimmed);
-        }
-        return Array.from(unique).sort((a, b) => a.localeCompare(b));
-    }, [countries, value]);
-
-    const selectedValue = value?.trim() || "";
-    const optionsReady = !isLoading && !isError && nationalityOptions.length > 0;
+    const nationalityOptions = useMemo(
+        () =>
+            countries
+                .filter((country) => country._id)
+                .sort((a, b) =>
+                    (a.nationality || a.name || "").localeCompare(b.nationality || b.name || "")
+                ),
+        [countries]
+    );
 
     return (
         <div data-guard-field="nationality" className={cn(fieldErrorClassName)}>
@@ -74,8 +68,7 @@ export const GuardNationalityField = memo(function GuardNationalityField({
                 {required && <span className="text-red-600">*</span>}
             </label>
             <Select
-                key={optionsReady ? `ready-${selectedValue}` : "loading"}
-                value={optionsReady && selectedValue ? selectedValue : undefined}
+                value={value || ""}
                 onValueChange={onChange}
                 disabled={isLoading || isError}
             >
@@ -91,9 +84,9 @@ export const GuardNationalityField = memo(function GuardNationalityField({
                     />
                 </SelectTrigger>
                 <SelectContent>
-                    {nationalityOptions.map((nationality) => (
-                        <SelectItem key={nationality} value={nationality} className="text-md">
-                            {nationality}
+                    {nationalityOptions.map((country) => (
+                        <SelectItem key={country._id} value={country._id} className="text-md">
+                            {country.nationality|| country.name}
                         </SelectItem>
                     ))}
                 </SelectContent>

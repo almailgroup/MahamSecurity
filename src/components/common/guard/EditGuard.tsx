@@ -407,7 +407,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             dateOfBirth: guardData?.guard?.dateOfBirth ? new Date(guardData.guard.dateOfBirth) : null,
             height: guardData?.guard?.height ?? "",
             weight: guardData?.guard?.weight ?? "",
-            guard: guardData?.guard ?? "",
             guardType: guardData?.guardType?._id ?? "",
             joinDate: guardData?.guard?.joinDate ? new Date(guardData.guard.joinDate) : null,
             city: guardData?.address?.city ?? "",
@@ -453,7 +452,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             selfieReminderInterval: guardData?.guard?.selfieReminderInterval ?? 30,
         },
         validateOnMount: false,
-        validateOnBlur: submitAttempted,
+        validateOnBlur: true,
         validateOnChange: submitAttempted,
         validate: createGuardFormValidator(updateGuardSchema, t),
         onSubmit: async (values) => {
@@ -486,7 +485,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { guard, weekOffDays, ...restValues } = omitPresentAddressFormFields(values as unknown as Record<string, unknown>) as { guard: unknown; weekOffDays: number[] } & Record<string, unknown>;
+                const { weekOffDays, ...restValues } = omitPresentAddressFormFields(values as unknown as Record<string, unknown>) as { weekOffDays: number[] } & Record<string, unknown>;
 
                 const countryName = getCountryName(values.countryId);
                 const stateName = getStateName(values.stateId);
@@ -527,11 +526,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     presentAddressCountryId: values.presentAddressCountryId || null,
                     presentAddressStateId: values.presentAddressStateId || null,
                     presentAddressCityId: values.presentAddressCityId || null,
-                    nationality: values.nationality || "",
+                    nationality: values.nationality?.trim() || undefined,
+                    passportNumber: values.passportNumber?.trim() || undefined,
                     civilId: values.civilId?.trim() || undefined,
-                    passportNumber: values.passportNumber || "",
                     passportExpiryDate: values.passportExpiryDate ?? null,
-                    siteId: values.siteId?.trim() ? values.siteId.trim() : null,
+                    siteId: values.siteId?.trim() || null,
+                    height: values.height?.trim() || undefined,
+                    weight: values.weight?.trim() || undefined,
                     guardNumber:
                         typeof values.guardNumber === "string" && values.guardNumber.trim().length > 0
                             ? values.guardNumber.trim()
@@ -553,7 +554,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     //     companyTimezone
                     // ),
                     profileImage: uploadedProfileImageUrl,
-                    notes: typeof values.notes === "string" ? values.notes.trim() : "",
+                    notes: typeof values.notes === "string" && values.notes.trim() ? values.notes.trim() : null,
                 };
 
                 if (values.removeDocument && values.removeDocument.length > 0) {
@@ -1332,7 +1333,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div data-guard-field="height">
                                             <label htmlFor="height" className="block text-sm mb-1.5">
                                                 {t("guard_module.height")}
-                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 id="height"
@@ -1347,7 +1347,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div data-guard-field="weight">
                                             <label htmlFor="weight" className="block text-sm mb-1.5">
                                                 {t("guard_module.weight")}
-                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 id="weight"
@@ -1384,6 +1383,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="w-full space-y-0" data-guard-field="siteId">
                                                     <label htmlFor="siteId" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
                                                         {t("guard_module.select_site")}
+                                                        <span className="text-red-600">*</span>
                                                     </label>
                                                     <Select
                                                         value={values.siteId || ""}
@@ -1532,7 +1532,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div data-guard-field="notes">
                                             <label htmlFor="notes" className="block text-sm mb-1.5">
                                                 {t("guard_module.notes")}
-                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Textarea
                                                 id="notes"

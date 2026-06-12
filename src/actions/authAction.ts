@@ -637,16 +637,15 @@ export interface AddGuardPayload {
     password: string;
     gender: string;
     dateOfBirth: Date | null;
-    height: string;
-    weight: string;
-    guard: string;
+    height?: string;
+    weight?: string;
     guardType: string;
     joinDate: string | Date | null;
     city: string;
     state: string;
     country: string;
     address: string;
-    notes: string;
+    notes?: string;
     guardDocument: any[];
     location: {
         type: "Point";
@@ -710,10 +709,8 @@ export interface UpdateGuardPayload {
     guardNumber?: string;
     gender: string;
     dateOfBirth: Date | null;
-    height: string;
-    weight: string;
-    /** Legacy form field; not required by API */
-    guard?: unknown;
+    height?: string;
+    weight?: string;
     guardType: string;
     joinDate: string | Date | null;
     city: string;
