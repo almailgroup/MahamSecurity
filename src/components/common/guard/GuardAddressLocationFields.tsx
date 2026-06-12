@@ -14,6 +14,7 @@ import {
     GuardPresentAddressTextField,
 } from "@/components/common/guard/GuardAddressPairFields";
 import { clearGuardFieldErrorState, markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
+import { GUARD_ADDRESS_SECTION_CLASS } from "@/components/common/guard/guardFormFieldLayout";
 import { cn } from "@/lib/utils";
 
 type GuardAddressLocationFieldsProps = {
@@ -109,12 +110,14 @@ export const GuardAddressLocationFields = memo(function GuardAddressLocationFiel
     };
 
     return (
-        <div className="col-span-2 grid grid-cols-2 gap-4">
-            <div>
-                <label className="block text-md mb-2">
-                    {t("guard_module.permanent_address")} <span className="text-red-600">*</span>
-                </label>
-                <div className="space-y-4">
+        <div className={cn("col-span-2", GUARD_ADDRESS_SECTION_CLASS)}>
+            <div className="grid grid-cols-2 gap-6">
+                {/* Permanent address column */}
+                <div className="flex flex-col gap-4">
+                    <label className="block text-md font-medium">
+                        {t("guard_module.permanent_address")} <span className="text-red-600">*</span>
+                    </label>
+
                     <div data-guard-field="countryId">
                         <label className="block text-md mb-2">
                             {t("site.country")} <span className="text-red-600">*</span>
@@ -253,11 +256,13 @@ export const GuardAddressLocationFields = memo(function GuardAddressLocationFiel
                         fieldErrorClassName={fieldErrorClass("address")}
                     />
                 </div>
-            </div>
 
-            <div>
-                <label className="block text-md mb-2">{t("guard_module.present_address")}</label>
-                <div className="space-y-4">
+                {/* Present address column */}
+                <div className="flex flex-col gap-4">
+                    <label className="block text-md font-medium">
+                        {t("guard_module.present_address")}
+                    </label>
+
                     <div data-guard-field="presentAddressCountryId">
                         <label className="block text-md mb-2">{t("site.country")}</label>
                         <Select
@@ -276,9 +281,7 @@ export const GuardAddressLocationFields = memo(function GuardAddressLocationFiel
                             }}
                             disabled={sameAsCurrent}
                         >
-                            <SelectTrigger
-                                className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressCountryId"))}
-                            >
+                            <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressCountryId"))}>
                                 <SelectValue placeholder={t("site.select_country")} />
                             </SelectTrigger>
                             <SelectContent>
@@ -307,9 +310,7 @@ export const GuardAddressLocationFields = memo(function GuardAddressLocationFiel
                             }}
                             disabled={sameAsCurrent || !presentCountryId}
                         >
-                            <SelectTrigger
-                                className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressStateId"))}
-                            >
+                            <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressStateId"))}>
                                 <SelectValue placeholder={t("site.select_state")} />
                             </SelectTrigger>
                             <SelectContent>
@@ -345,9 +346,7 @@ export const GuardAddressLocationFields = memo(function GuardAddressLocationFiel
                             }}
                             disabled={sameAsCurrent || !presentStateId}
                         >
-                            <SelectTrigger
-                                className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressCityId"))}
-                            >
+                            <SelectTrigger className={cn("input-class h-10 text-md", fieldErrorClass("presentAddressCityId"))}>
                                 <SelectValue placeholder={t("site.select_city")} />
                             </SelectTrigger>
                             <SelectContent>

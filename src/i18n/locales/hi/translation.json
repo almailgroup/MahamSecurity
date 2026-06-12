@@ -401,7 +401,7 @@
     "guard_number": "कर्मचारी आईडी",
     "guard_number_placeholder": "कर्मचारी आईडी दर्ज करें",
     "profile_image_invalid_type": "अमान्य फ़ाइल प्रकार। केवल JPG, PNG और WEBP छवियाँ अनुमत हैं।",
-    "weekoff_max_days_exceeded": "अधिकतम 4 साप्ताहिक अवकाश दिन चुने जा सकते हैं",
+    "weekoff_max_days_exceeded": "आप अधिकतम 5 दिन ही चुन सकते हैं।",
     "guard_number_max": "कर्मचारी आईडी अधिकतम 50 अक्षरों की होनी चाहिए",
     "employee_id_already_exists": "यह कर्मचारी आईडी पहले से उपयोग में है। कृपया कोई दूसरी आईडी चुनें।",
     "invalid_file_type": "केवल पीएनजी, जेपीजी, जेपीईजी, वेबपी, पीडीएफ फाइलों की अनुमति है!",

@@ -70,16 +70,15 @@ import {
 } from "@/components/common/guard/guardFormFieldLayout";
 import {
     blockSpaceKeyDown,
-    createGuardFieldBlurHandler,
-    applyGuardNumberDuplicateFieldError,
     clearGuardFieldError,
+    createGuardFieldBlurHandler,
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
-    extractGuardNumberDuplicateMessage,
+    getGuardFieldErrorClass,
     handleGuardFieldValueChange,
+    handleGuardFormApiError,
     handleGuardFormFieldInteraction,
-    isGuardNumberDuplicateApiError,
-    scrollToFirstGuardFormError,
+    markGuardFieldTouched,
 } from "@/components/common/guard/guardFormValidation";
 
     export interface FileDetail {
@@ -495,6 +494,11 @@ import {
             [getFieldProps, guardTextFieldHandlers]
         );
 
+        const getFieldErrorClass = useCallback(
+            (fieldName: string) => getGuardFieldErrorClass(errors, fieldName, submitAttempted),
+            [errors, submitAttempted]
+        );
+
         const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
             const value = e.target.value;
             setFieldValue("email", value, submitAttempted);
@@ -590,25 +594,17 @@ import {
                 onSuccess: async (data: any, variables: AddGuardPayload) => {
                     const errorStatus = data?.status;
                     if (errorStatus == 2) {
-                        if (isGuardNumberDuplicateApiError(data)) {
-                            const duplicateMessage = extractGuardNumberDuplicateMessage(
-                                data,
-                                t("guard_module.employee_id_already_exists")
-                            );
-                            applyGuardNumberDuplicateFieldError({
-                                setFieldError,
-                                setFieldTouched,
-                                setSubmitAttempted,
-                                setErrors,
-                                errors,
-                                message: duplicateMessage,
-                            });
-                            scrollToFirstGuardFormError(formRef.current, { guardNumber: duplicateMessage });
-                        } else if (typeof data?.error === "string") {
-                            toast.error(t(data.error) || data.error);
-                        } else {
-                            handleApiError(data?.error, setFieldError);
-                        }
+                        handleGuardFormApiError({
+                            data,
+                            t,
+                            setFieldError,
+                            setFieldTouched,
+                            setSubmitAttempted,
+                            setErrors,
+                            errors,
+                            formRef,
+                            duplicateFallbackMessage: t("guard_module.employee_id_already_exists"),
+                        });
                         // Cleanup orphaned profile image if backend validation fails
                         if (variables.profileImage) {
                             try {
@@ -1196,10 +1192,16 @@ import {
                                                             setErrors,
                                                             errors,
                                                         });
+                                                        markGuardFieldTouched(setFieldTouched, "siteId");
                                                     }}
                                                     disabled={isSiteLoading}
                                                 >
-                                                    <SelectTrigger className="input-class h-10 text-md w-full">
+                                                    <SelectTrigger
+                                                        className={cn(
+                                                            "input-class h-10 text-md w-full",
+                                                            getFieldErrorClass("siteId")
+                                                        )}
+                                                    >
                                                         <SelectValue
                                                             placeholder={
                                                                 isSiteLoading
@@ -1240,6 +1242,7 @@ import {
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
+                                            fieldErrorClassName={getFieldErrorClass("selfieReminderInterval")}
                                         />
                                     </div>
 
@@ -1251,6 +1254,7 @@ import {
                                         setFieldError={setFieldError}
                                         getFieldProps={getGuardTextFieldProps}
                                         today={todayInCompanyTz}
+                                        getFieldErrorClass={getFieldErrorClass}
                                     />
 
                                     <GuardAddressLocationFields
@@ -1287,6 +1291,7 @@ import {
                                         getCityName={getCityName}
                                         getPresentStateName={getPresentStateName}
                                         getPresentCityName={getPresentCityName}
+                                        getFieldErrorClass={getFieldErrorClass}
                                     />
 
                                     {/* Notes */}

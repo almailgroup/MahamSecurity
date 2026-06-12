@@ -208,6 +208,7 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                             (getFieldProps("passportNumber").onChange as React.ChangeEventHandler<HTMLInputElement>)(e);
                             touchField("passportNumber");
                             touchField("passportExpiryDate");
+                            setFieldError("passportNumber", undefined);
                         }}
                         className={cn(getFieldProps("passportNumber").className, fieldErrorClass("passportNumber"))}
                     />

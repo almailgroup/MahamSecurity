@@ -1,4 +1,5 @@
 import type { FocusEventHandler, FormEvent, KeyboardEvent, RefObject } from "react";
+import { toast } from "react-toastify";
 import { handleApiError } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
@@ -66,9 +67,8 @@ export const createGuardTextFieldProps = <T extends Record<string, unknown>>(
     };
 };
 
-export const GUARD_FIELD_ERROR_CLASS = "!border-2 !border-red-500";
-export const GUARD_FIELD_WRAPPER_ERROR_CLASS =
-    "[&_input]:!border-2 [&_input]:!border-red-500 [&_button]:!border-2 [&_button]:!border-red-500";
+export const GUARD_FIELD_ERROR_CLASS = "";
+export const GUARD_FIELD_WRAPPER_ERROR_CLASS = "";
 
 export const markGuardFieldTouched = (
     setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void,
@@ -115,51 +115,147 @@ export const handleGuardFieldValueChange = (options: {
     });
 };
 
+export const normalizeGuardApiErrorPayload = (data: { error?: unknown }): unknown => {
+    let payload = data?.error;
+    if (payload && typeof payload === "object" && payload !== null && "error" in payload) {
+        const nested = (payload as { error?: unknown }).error;
+        if (nested !== undefined) {
+            payload = nested;
+        }
+    }
+    return payload;
+};
+
+export const coerceGuardFieldErrorMessage = (value: unknown): string => {
+    if (typeof value === "string") {
+        return value;
+    }
+    if (value && typeof value === "object") {
+        const record = value as Record<string, unknown>;
+        if (typeof record.guardNumber === "string") {
+            return record.guardNumber;
+        }
+        if (typeof record.message === "string") {
+            return record.message;
+        }
+        if (typeof record.error === "string") {
+            return record.error;
+        }
+    }
+    return "";
+};
+
 export const isGuardNumberDuplicateApiError = (data: {
     error?: string | Record<string, unknown> | { error?: Record<string, unknown> };
 }): boolean => {
-    const apiError = data?.error;
-    if (typeof apiError === "string") {
-        const normalized = apiError.toLowerCase();
+    const payload = normalizeGuardApiErrorPayload(data);
+    if (typeof payload === "string") {
+        const normalized = payload.toLowerCase();
         return (
             normalized.includes("employee id already exists") ||
             normalized.includes("guard_number_already_exists") ||
-            apiError.includes("Guard_number_already_exists")
+            payload.includes("Guard_number_already_exists")
         );
     }
-    const fieldErrors =
-        apiError && typeof apiError === "object" && "error" in apiError
-            ? (apiError as { error?: Record<string, unknown> }).error
-            : apiError;
-    return Boolean(fieldErrors && typeof fieldErrors === "object" && "guardNumber" in fieldErrors);
+    if (payload && typeof payload === "object") {
+        // Handles both "guardNumber" and Zod dot-path "guardNumber.guardNumber"
+        return Object.keys(payload as Record<string, unknown>).some(
+            (key) => key === "guardNumber" || key.endsWith(".guardNumber")
+        );
+    }
+    return false;
 };
 
 export const extractGuardNumberDuplicateMessage = (
     data: { error?: string | Record<string, unknown> | { error?: Record<string, unknown> } },
     fallback: string
 ): string => {
-    const apiError = data?.error;
-    if (typeof apiError === "string") return apiError;
-
-    const fieldErrors =
-        apiError && typeof apiError === "object" && "error" in apiError
-            ? (apiError as { error?: Record<string, unknown> }).error
-            : apiError;
-
-    if (fieldErrors && typeof fieldErrors === "object" && "error" in fieldErrors) {
-        const nestedError = (fieldErrors as { error?: unknown }).error;
-        if (typeof nestedError === "string") return nestedError;
+    const payload = normalizeGuardApiErrorPayload(data);
+    if (typeof payload === "string") {
+        return payload;
     }
 
-    if (fieldErrors && typeof fieldErrors === "object" && "guardNumber" in fieldErrors) {
-        let message = fallback;
-        handleApiError({ error: fieldErrors }, (field, fieldMessage) => {
-            if (field === "guardNumber") message = fieldMessage;
-        });
-        return message;
+    if (payload && typeof payload === "object") {
+        // Handles "guardNumber" and Zod dot-path "guardNumber.guardNumber"
+        const record = payload as Record<string, unknown>;
+        const matchingKey = Object.keys(record).find(
+            (key) => key === "guardNumber" || key.endsWith(".guardNumber")
+        );
+        if (matchingKey) {
+            const message = coerceGuardFieldErrorMessage(record[matchingKey]);
+            if (message) {
+                return message;
+            }
+        }
     }
 
     return fallback;
+};
+
+export const handleGuardFormApiError = (options: {
+    data: { error?: unknown; status?: number };
+    t: (key: string) => string;
+    setFieldError: (field: string, message?: string) => void;
+    setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
+    setSubmitAttempted: (value: boolean) => void;
+    setErrors?: (errors: Record<string, string>) => void;
+    errors?: Record<string, unknown>;
+    formRef: RefObject<HTMLFormElement | null>;
+    duplicateFallbackMessage: string;
+}): boolean => {
+    if (isGuardNumberDuplicateApiError(options.data as { error?: string | Record<string, unknown> | { error?: Record<string, unknown> } })) {
+        const duplicateMessage = extractGuardNumberDuplicateMessage(
+            options.data as { error?: string | Record<string, unknown> | { error?: Record<string, unknown> } },
+            options.duplicateFallbackMessage
+        );
+        applyGuardNumberDuplicateFieldError({
+            setFieldError: options.setFieldError,
+            setFieldTouched: options.setFieldTouched,
+            setSubmitAttempted: options.setSubmitAttempted,
+            setErrors: options.setErrors,
+            errors: options.errors,
+            message: duplicateMessage,
+        });
+        scrollToFirstGuardFormError(options.formRef.current, { guardNumber: duplicateMessage });
+        return true;
+    }
+
+    const payload = normalizeGuardApiErrorPayload(options.data);
+
+    if (typeof payload === "string") {
+        toast.error(options.t(payload) || payload);
+        return true;
+    }
+
+    if (payload && typeof payload === "object") {
+        const normalizedErrors: Record<string, string> = {};
+
+        Object.keys(payload as Record<string, unknown>).forEach((key) => {
+            const message = coerceGuardFieldErrorMessage((payload as Record<string, unknown>)[key]);
+            if (message) {
+                // Zod dot-path keys like "guardNumber.guardNumber" → use the last segment as formik field name
+                const segments = key.split(".");
+                const fieldKey = segments[segments.length - 1];
+                normalizedErrors[fieldKey] = message;
+                options.setFieldError(fieldKey, message);
+            }
+        });
+
+        if (Object.keys(normalizedErrors).length > 0) {
+            options.setSubmitAttempted(true);
+            options.setErrors?.(normalizedErrors);
+            scrollToFirstGuardFormError(options.formRef.current, normalizedErrors);
+            return true;
+        }
+    }
+
+    handleApiError({ error: payload }, (field, message) => {
+        const normalizedMessage = coerceGuardFieldErrorMessage(message);
+        if (normalizedMessage) {
+            options.setFieldError(field, normalizedMessage);
+        }
+    });
+    return true;
 };
 
 export const applyGuardNumberDuplicateFieldError = (options: {
@@ -185,7 +281,15 @@ export const handleGuardFormFieldInteraction = (
     event: FormEvent<HTMLFormElement>
 ) => {
     const target = event.target as HTMLElement & { name?: string };
+     console.log(target);
+    console.log(target.name);
     let fieldName = target.name;
+
+    if (!fieldName) {
+        const fieldContainer = target.closest("[data-guard-field]");
+        fieldName = fieldContainer?.getAttribute("data-guard-field") ?? "";
+    }
+
     if (!fieldName) return;
     setFieldTouched(fieldName, true);
 };

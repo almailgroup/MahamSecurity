@@ -65,17 +65,15 @@ import {
 } from "@/lib/guardFormPayload";
 import {
     blockSpaceKeyDown,
+    clearGuardFieldError,
     createGuardFieldBlurHandler,
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
-    handleGuardFormFieldInteraction,
-    applyGuardNumberDuplicateFieldError,
-    clearGuardFieldError,
-    extractGuardNumberDuplicateMessage,
+    getGuardFieldErrorClass,
     handleGuardFieldValueChange,
-    isGuardNumberDuplicateApiError,
+    handleGuardFormApiError,
+    handleGuardFormFieldInteraction,
     markGuardFieldTouched,
-    scrollToFirstGuardFormError,
 } from "@/components/common/guard/guardFormValidation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
@@ -621,6 +619,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         [getFieldProps, guardTextFieldHandlers]
     );
 
+    const getFieldErrorClass = useCallback(
+        (fieldName: string) => getGuardFieldErrorClass(errors, fieldName, submitAttempted),
+        [errors, submitAttempted]
+    );
+
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setFieldValue("email", value, submitAttempted);
@@ -761,25 +764,17 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    if (isGuardNumberDuplicateApiError(data)) {
-                        const duplicateMessage = extractGuardNumberDuplicateMessage(
-                            data,
-                            t("guard_module.employee_id_already_exists")
-                        );
-                        applyGuardNumberDuplicateFieldError({
-                            setFieldError,
-                            setFieldTouched,
-                            setSubmitAttempted,
-                            setErrors,
-                            errors,
-                            message: duplicateMessage,
-                        });
-                        scrollToFirstGuardFormError(formRef.current, { guardNumber: duplicateMessage });
-                    } else if (typeof data?.error === "string") {
-                        toast.error(t(data.error) || data.error);
-                    } else {
-                        handleApiError(data?.error, setFieldError);
-                    }
+                    handleGuardFormApiError({
+                        data,
+                        t,
+                        setFieldError,
+                        setFieldTouched,
+                        setSubmitAttempted,
+                        setErrors,
+                        errors,
+                        formRef,
+                        duplicateFallbackMessage: t("guard_module.employee_id_already_exists"),
+                    });
                     // Cleanup orphaned profile image if backend validation fails
                     if (newlyUploadedProfileImageRef.current) {
                         try {
@@ -1396,10 +1391,16 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                                 setErrors,
                                                                 errors,
                                                             });
+                                                            markGuardFieldTouched(setFieldTouched, "siteId");
                                                         }}
                                                         disabled={isSiteLoading}
                                                     >
-                                                        <SelectTrigger className="input-class h-10 text-md w-full">
+                                                        <SelectTrigger
+                                                            className={cn(
+                                                                "input-class h-10 text-md w-full",
+                                                                getFieldErrorClass("siteId")
+                                                            )}
+                                                        >
                                                             <SelectValue
                                                                 placeholder={
                                                                     isSiteLoading
@@ -1464,6 +1465,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 setFieldValue={setFieldValue}
                                                 setFieldTouched={setFieldTouched}
                                                 getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
+                                                fieldErrorClassName={getFieldErrorClass("selfieReminderInterval")}
                                             />
                                         </div>
 
@@ -1490,6 +1492,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldError={setFieldError}
                                             getFieldProps={getGuardTextFieldProps}
                                             today={todayInCompanyTz}
+                                            getFieldErrorClass={getFieldErrorClass}
                                         />
 
                                         <GuardAddressLocationFields
@@ -1526,6 +1529,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             getCityName={getCityName}
                                             getPresentStateName={getPresentStateName}
                                             getPresentCityName={getPresentCityName}
+                                            getFieldErrorClass={getFieldErrorClass}
                                         />
 
                                         {/* Notes */}
