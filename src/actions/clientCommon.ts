@@ -49,6 +49,12 @@ export enum AttendanceApprovalStatus {
     REJECTED = 3,
 }
 
+export enum AttendanceRejectionActionType {
+    FULL_DAY_ABSENT = 1,
+    HALF_DAY_LEAVE = 2,
+    PENALTY_DEDUCTION = 3,
+}
+
 export enum WebUserType {
     ADMIN_USER = "admin",
     COMPANY_USER = "company",

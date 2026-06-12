@@ -4,12 +4,10 @@ import { getOptions, languages } from "./settings";
 import i18next from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import resourcesToBackend from "i18next-resources-to-backend";
-import moment from "moment";
+import { syncMomentLocale } from "@/helpers/timezoneHelper";
 import { useEffect, useState } from "react";
 import { useCookies } from "react-cookie";
 import { initReactI18next, UseTranslationOptions, useTranslation as useTranslationOrg } from "react-i18next";
-// @ts-ignore
-import "moment/locale/ar";
 
 // client-i18n.tsx
 const runsOnServerSide = typeof window === "undefined";
@@ -49,7 +47,6 @@ export function useTranslation(
 
    // Ensure lng is always a string
    const resolvedLng = Array.isArray(lng) ? lng[0] : lng;
-   moment.locale(resolvedLng);
 
    if (runsOnServerSide && resolvedLng && i18n.resolvedLanguage !== resolvedLng) {
       i18n.changeLanguage(resolvedLng).catch((e) => console.error(e));
@@ -75,6 +72,16 @@ export function useTranslation(
             setCookie(cookieName, resolvedLng, { path: "/" });
          }
       }, [resolvedLng, cookies[cookieName], setCookie]);
+
+      // Keep moment-timezone locale in sync with URL / i18n
+      // eslint-disable-next-line react-hooks/rules-of-hooks
+      useEffect(() => {
+         const targetLng = resolvedLng || i18n.resolvedLanguage;
+         if (!targetLng) return;
+         syncMomentLocale(targetLng);
+      }, [resolvedLng, i18n.resolvedLanguage]);
    }
    return ret;
 }
+
+export { syncMomentLocale } from "@/helpers/timezoneHelper";

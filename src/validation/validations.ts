@@ -1786,16 +1786,45 @@ export const leaveRejectValidationSchema = (t: any) => {
 };
 
 export const attendanceApprovalRejectValidationSchema = (t: any) => {
-   return z.object({
-      rejectionReason: z
-         .string()
-         .trim()
-         .min(2, { message: t("attendance.approval_rejection_reason_min") })
-         .max(500, { message: t("attendance.approval_rejection_reason_max") })
-         .refine((val) => val !== "", {
-            message: t("attendance.approval_rejection_reason_required"),
-         }),
-   });
+   return z
+      .object({
+         rejectionReason: z
+            .string()
+            .trim()
+            .min(2, { message: t("attendance.approval_rejection_reason_min") })
+            .max(500, { message: t("attendance.approval_rejection_reason_max") })
+            .refine((val) => val !== "", {
+               message: t("attendance.approval_rejection_reason_required"),
+            }),
+         rejectionActionType: z.coerce
+            .number({
+               required_error: t("attendance.approval_rejection_action_required"),
+               invalid_type_error: t("attendance.approval_rejection_action_invalid"),
+            })
+            .refine((val) => [1, 2, 3].includes(val), {
+               message: t("attendance.approval_rejection_action_invalid"),
+            }),
+         penaltyAmount: z.coerce.number().optional(),
+      })
+      .superRefine((data, ctx) => {
+         if (data.rejectionActionType === 3) {
+            if (data.penaltyAmount === undefined || Number.isNaN(data.penaltyAmount)) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("attendance.approval_penalty_amount_required"),
+                  path: ["penaltyAmount"],
+               });
+               return;
+            }
+            if (data.penaltyAmount <= 0) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("attendance.approval_penalty_amount_positive"),
+                  path: ["penaltyAmount"],
+               });
+            }
+         }
+      });
 };
 
 export const manualClockInUpdateValidationSchema = (t: any) => {
@@ -2611,12 +2640,36 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(5, { message: t("common_setting.time_min") })
          .max(120, { message: t("common_setting.time_max") }),
+      // Hidden in UI for now — optional so save still works without editing these fields
+      earlyCheckInTime: z
+         .union([
+            z.literal(""),
+            z
+               .number({
+                  invalid_type_error: t("common_setting.earlyCheckInTime_required"),
+               })
+               .min(5, { message: t("common_setting.time_min") })
+               .max(120, { message: t("common_setting.time_max") }),
+         ])
+         .optional(),
       earlyCheckOutTime: z
          .number({
             invalid_type_error: t("common_setting.earlyCheckOutTime_required"),
          })
          .min(5, { message: t("common_setting.time_min") })
          .max(120, { message: t("common_setting.time_max") }),
+      // Hidden in UI for now — optional so save still works without editing these fields
+      autoCheckoutAfterShiftMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({
+                  invalid_type_error: t("common_setting.autoCheckoutAfterShift_required"),
+               })
+               .min(5, { message: t("common_setting.time_min") })
+               .max(480, { message: t("common_setting.auto_checkout_time_max") }),
+         ])
+         .optional(),
       profileUpdateThreshold: z
          .number({
             invalid_type_error: t("common_setting.profileUpdateThreshold_required"),

@@ -1,0 +1,157 @@
+import {
+    getAttendanceApprovalDetail,
+    ShiftActionContextPayload,
+    ShiftActionHistoryItem,
+} from "@/actions/attendanceApprovalAction";
+import {
+    AttendanceApprovalStatus,
+    AttendanceApprovalType,
+    AttendanceRejectionActionType,
+} from "@/actions/clientCommon";
+
+type TranslationFn = (key: string, options?: Record<string, unknown>) => string;
+
+export type ApprovalActionLabelInput = {
+    status?: number;
+    type?: number;
+    rejectionActionType?: number | null;
+    penaltyAmount?: number | null;
+    siteApprovedAt?: string | Date | null;
+    companyApprovedAt?: string | Date | null;
+    actionLabel?: string;
+};
+
+export function formatApprovalRequestLabel(t: TranslationFn, requestNumber: number) {
+    return t("attendance.approval_request_number", { number: requestNumber });
+}
+
+export function formatRejectionActionLabel(
+    t: TranslationFn,
+    actionType?: number | null,
+    penaltyAmount?: number | null
+): string {
+    if (!actionType) return t("leave.pending");
+    switch (Number(actionType)) {
+        case AttendanceRejectionActionType.FULL_DAY_ABSENT:
+            return t("attendance.approval_reject_full_day_absent");
+        case AttendanceRejectionActionType.HALF_DAY_LEAVE:
+            return t("attendance.approval_reject_half_day_leave");
+        case AttendanceRejectionActionType.PENALTY_DEDUCTION:
+            if (penaltyAmount) {
+                return t("attendance.approval_action_rejected_penalty_amount", { amount: penaltyAmount });
+            }
+            return t("attendance.approval_action_rejected_penalty");
+        case 4:
+            return t("leave.rejected");
+        default:
+            return t("attendance.approval_action_unknown");
+    }
+}
+
+export function formatApprovalActionLabel(t: TranslationFn, approval: ApprovalActionLabelInput): string {
+    if (approval.status === AttendanceApprovalStatus.APPROVED) {
+        return t("leave.approved");
+    }
+    if (approval.status === AttendanceApprovalStatus.REJECTED) {
+        if (approval.rejectionActionType != null) {
+            return formatRejectionActionLabel(
+                t,
+                approval.rejectionActionType,
+                approval.penaltyAmount
+            );
+        }
+        if (approval.actionLabel) {
+            return translateLegacyApprovalActionLabel(t, approval.actionLabel);
+        }
+        return t("leave.rejected");
+    }
+    if (approval.siteApprovedAt || approval.companyApprovedAt) {
+        return t("attendance.approval_action_partially_approved");
+    }
+    if (approval.type === AttendanceApprovalType.EARLY_CHECK_OUT) {
+        return t("attendance.approval_action_pending_early_checkout");
+    }
+    return t("attendance.approval_action_pending_late_checkin");
+}
+
+/** Localize API action label; uses structured fields when present, else English fallback map. */
+export function formatDisplayApprovalActionLabel(t: TranslationFn, input: ApprovalActionLabelInput): string {
+    if (
+        input.rejectionActionType != null ||
+        input.status === AttendanceApprovalStatus.APPROVED ||
+        input.siteApprovedAt ||
+        input.companyApprovedAt ||
+        input.type != null
+    ) {
+        return formatApprovalActionLabel(t, input);
+    }
+    if (input.actionLabel) {
+        return translateLegacyApprovalActionLabel(t, input.actionLabel);
+    }
+    return "-";
+}
+
+function translateLegacyApprovalActionLabel(t: TranslationFn, actionLabel?: string): string {
+    if (!actionLabel) return "-";
+    const penaltyMatch = actionLabel.match(/^Rejected \+ Penalty ₹(.+)$/);
+    if (penaltyMatch) {
+        return t("attendance.approval_action_rejected_penalty_amount", { amount: penaltyMatch[1] });
+    }
+    const legacyMap: Record<string, string> = {
+        Absent: "attendance.approval_reject_full_day_absent",
+        "Half Day": "attendance.approval_reject_half_day_leave",
+        Rejected: "leave.rejected",
+        Approved: "leave.approved",
+        Pending: "leave.pending",
+        "Rejected + Penalty": "attendance.approval_action_rejected_penalty",
+        "Partially Approved": "attendance.approval_action_partially_approved",
+        "Pending Early Check-out": "attendance.approval_action_pending_early_checkout",
+        "Pending Late Check-in": "attendance.approval_action_pending_late_checkin",
+        Unknown: "attendance.approval_action_unknown",
+        "—": "—",
+    };
+    const key = legacyMap[actionLabel];
+    return key ? (key === "—" ? "—" : t(key)) : actionLabel;
+}
+
+export function formatHistoryActionDisplayLabel(
+    t: TranslationFn,
+    entry: ShiftActionHistoryItem,
+    which: "previous" | "new"
+): string {
+    if (which === "previous") {
+        if (entry.previousStatus === AttendanceApprovalStatus.APPROVED) return t("leave.approved");
+        if (entry.previousRejectionActionType) {
+            return formatRejectionActionLabel(
+                t,
+                entry.previousRejectionActionType,
+                entry.previousPenaltyAmount
+            );
+        }
+        if (entry.previousStatus === AttendanceApprovalStatus.PENDING) return t("leave.pending");
+        if (entry.previousActionLabel) return translateLegacyApprovalActionLabel(t, entry.previousActionLabel);
+        return "—";
+    }
+    if (entry.newStatus === AttendanceApprovalStatus.APPROVED) return t("leave.approved");
+    if (entry.newRejectionActionType) {
+        return formatRejectionActionLabel(t, entry.newRejectionActionType, entry.newPenaltyAmount);
+    }
+    if (entry.newStatus === AttendanceApprovalStatus.REJECTED) return t("leave.rejected");
+    if (entry.newActionLabel) return translateLegacyApprovalActionLabel(t, entry.newActionLabel);
+    return "—";
+}
+
+export function formatHistoryActionTakenLabel(t: TranslationFn, entry: ShiftActionHistoryItem): string {
+    const previous = formatHistoryActionDisplayLabel(t, entry, "previous");
+    const next = formatHistoryActionDisplayLabel(t, entry, "new");
+    if (previous && previous !== "—" && previous !== next) {
+        return `${previous} → ${next}`;
+    }
+    return next || "-";
+}
+
+export async function loadApprovalShiftContext(approvalRequestId: string) {
+    const response = await getAttendanceApprovalDetail(approvalRequestId);
+    if (response?.status === 2) return null;
+    return (response?.data?.shiftContext as ShiftActionContextPayload | null) ?? null;
+}

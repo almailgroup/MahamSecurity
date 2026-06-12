@@ -7,20 +7,33 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import Error404Container from "@/components/Other/Error/Error404";
 import {
-    approveAttendanceApproval,
     getAttendanceApprovalDetail,
     AttendanceApprovalPayload,
+    ShiftActionHistoryItem,
 } from "@/actions/attendanceApprovalAction";
 import { ArrowLeft, Clock, User } from "lucide-react";
 import Loading2 from "../loader2";
-import Swal from "sweetalert2";
+import AttendanceApprovalExistingActionsPanel from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsPanel";
+import AttendanceApprovalShiftHistoryAccordion, {
+    AttendanceApprovalHistoryTimeline,
+} from "@/components/common/attendance-approval/AttendanceApprovalShiftHistoryAccordion";
+import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveModal";
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
 import { AttendanceApprovalStatus, AttendanceApprovalType, UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-import moment from "moment-timezone";
-
+import {
+    formatApprovalRequestLabel,
+    formatHistoryActionTakenLabel,
+} from "@/helpers/attendanceApprovalActionUiHelper";
+import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
+import {
+    canUserActOnApproval,
+    getActorStatusLabel,
+    getActorStatusVariant,
+    getApprovalActorStatus,
+    getEffectiveApprovalStatus,
+} from "@/helpers/attendanceApprovalStatusHelper";
 const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const { navigateTo } = useAppNavigation();
     const router = useRouter();
@@ -28,6 +41,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const approvalId = searchParams.get("id");
     const [showError404, setShowError404] = useState(false);
     const [openModal, setOpenModal] = useState(false);
+    const [openApproveModal, setOpenApproveModal] = useState(false);
     const [editData, setEditData] = useState<AttendanceApprovalPayload | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -58,10 +72,10 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
         }
     );
 
-    const formatDateTime = (value?: string) => {
-        if (!value) return "-";
-        return `${formatDateInTimezone(value, companyTimezone)} ${moment.tz(value, companyTimezone).format("HH:mm")}`;
-    };
+    const formatDateTime = (value?: string) => formatAttendanceCheckInOutDateTime(value, companyTimezone);
+
+    const formatHistoryActionTaken = (entry: ShiftActionHistoryItem) =>
+        formatHistoryActionTakenLabel(t, entry);
 
     const getTypeLabel = (type?: number) => {
         if (type === AttendanceApprovalType.EARLY_CHECK_OUT) return t("attendance.approval_type_early_checkout");
@@ -77,39 +91,13 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
         return status ? labels[status] || "-" : "-";
     };
 
-    const canApprove =
-        approvalData?.status === AttendanceApprovalStatus.PENDING &&
-        ((adminData?.userType === UserType.COMPANY && !approvalData?.companyApprovedBy) ||
-            (adminData?.userType === UserType.SITES && !approvalData?.siteApprovedBy));
+    const effectiveStatus = approvalData ? getEffectiveApprovalStatus(approvalData) : AttendanceApprovalStatus.PENDING;
+    const actorStatuses = approvalData ? getApprovalActorStatus(approvalData) : null;
 
-    const handleApprove = async () => {
-        if (!approvalData) return;
+    const canApprove = !!approvalData && canUserActOnApproval(approvalData, adminData?.userType);
 
-        const confirmed = await Swal.fire({
-            title: t("attendance.approval_confirm_title"),
-            text: t("attendance.approval_confirm_text"),
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: t("common.yes"),
-            cancelButtonText: t("common.cancel"),
-            showLoaderOnConfirm: true,
-            preConfirm: async () => {
-                const response = await approveAttendanceApproval({ approvalRequestId: approvalData._id });
-                if (response.status == 2) {
-                    Swal.fire(t("common.error"), response.error?.error || t("attendance.approval_failed"), "error");
-                    return false;
-                }
-                Swal.fire(t("common.success"), response.message || t("attendance.approval_success"), "success");
-                return true;
-            },
-            allowOutsideClick: () => !Swal.isLoading(),
-        });
-
-        if (confirmed.isConfirmed) {
-            refetch();
-        }
+    const handleApprove = () => {
+        setOpenApproveModal(true);
     };
 
     if (showError404) return <Error404Container />;
@@ -117,6 +105,9 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     if (isFetching || !approvalData) {
         return <Loading2 />;
     }
+
+    const requestActionHistory = approvalData.requestActionHistory ?? [];
+    const shiftActionHistoryByRequest = approvalData.shiftActionHistoryByRequest ?? [];
 
     return (
         <>
@@ -133,7 +124,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                 {t("general_module.approved")}
                             </Button>
                             <Button
-                                variant="destructive"
+                                variant="danger"
                                 onClick={() => {
                                     setEditData(approvalData);
                                     setOpenModal(true);
@@ -145,19 +136,21 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                     )}
                 </div>
 
+                {approvalData.shiftContext && (
+                    <AttendanceApprovalExistingActionsPanel
+                        shiftContext={approvalData.shiftContext}
+                        companyTimezone={companyTimezone}
+                        guardNameFallback={approvalData.guard?.name}
+                        actualTimeFallback={approvalData.actualTime}
+                        t={t}
+                    />
+                )}
+
                 <div className="rounded-xl border bg-card p-6 space-y-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <h2 className="text-xl font-semibold">{t("attendance.approval_details")}</h2>
-                        <Badge
-                            variant={
-                                approvalData.status === AttendanceApprovalStatus.APPROVED
-                                    ? "lightSuccess"
-                                    : approvalData.status === AttendanceApprovalStatus.REJECTED
-                                      ? "lightDanger"
-                                      : "lightWarning"
-                            }
-                        >
-                            {getStatusLabel(approvalData.status)}
+                        <Badge variant={getActorStatusVariant(effectiveStatus) as any}>
+                            {getActorStatusLabel(effectiveStatus, t)}
                         </Badge>
                     </div>
 
@@ -174,7 +167,19 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                             <Clock className="size-5 text-muted-foreground mt-0.5" />
                             <div>
                                 <p className="text-sm text-muted-foreground">{t("attendance.approval_type")}</p>
-                                <p className="font-medium">{getTypeLabel(approvalData.type)}</p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <p className="font-medium">{getTypeLabel(approvalData.type)}</p>
+                                    {approvalData.isRepeatCheckIn && (
+                                        <Badge variant="lightWarning">
+                                            {t("attendance.approval_again_checkin")}
+                                        </Badge>
+                                    )}
+                                    {approvalData.isRepeatCheckOut && (
+                                        <Badge variant="lightWarning">
+                                            {t("attendance.approval_again_checkout")}
+                                        </Badge>
+                                    )}
+                                </div>
                             </div>
                         </div>
 
@@ -195,24 +200,65 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
 
                         <div>
                             <p className="text-sm text-muted-foreground">{t("attendance.approval_deviation")}</p>
-                            <p className="font-medium">
-                                {approvalData.minutesDeviation ?? 0} {t("attendance.approval_minutes")}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <p className="font-medium">
+                                    {approvalData.minutesDeviation ?? 0} {t("attendance.approval_minutes")}
+                                </p>
+                                {approvalData.isRepeatCheckIn && (
+                                    <Badge variant="lightWarning">
+                                        {t("attendance.approval_again_checkin")}
+                                    </Badge>
+                                )}
+                                {approvalData.isRepeatCheckOut && (
+                                    <Badge variant="lightWarning">
+                                        {t("attendance.approval_again_checkout")}
+                                    </Badge>
+                                )}
+                            </div>
                         </div>
 
                         <div>
                             <p className="text-sm text-muted-foreground">{t("attendance.approval_site_status")}</p>
-                            <p className="font-medium">
-                                {approvalData.siteApprovedBy ? t("leave.approved") : t("leave.pending")}
-                            </p>
+                            <Badge variant={getActorStatusVariant(actorStatuses?.siteStatus ?? AttendanceApprovalStatus.PENDING) as any}>
+                                {getActorStatusLabel(actorStatuses?.siteStatus ?? AttendanceApprovalStatus.PENDING, t)}
+                            </Badge>
                         </div>
 
                         <div>
                             <p className="text-sm text-muted-foreground">{t("attendance.approval_company_status")}</p>
-                            <p className="font-medium">
-                                {approvalData.companyApprovedBy ? t("leave.approved") : t("leave.pending")}
-                            </p>
+                            <Badge variant={getActorStatusVariant(actorStatuses?.companyStatus ?? AttendanceApprovalStatus.PENDING) as any}>
+                                {getActorStatusLabel(actorStatuses?.companyStatus ?? AttendanceApprovalStatus.PENDING, t)}
+                            </Badge>
                         </div>
+
+                        <div>
+                            <p className="text-sm text-muted-foreground">{t("attendance.approval_final_status")}</p>
+                            <Badge variant={getActorStatusVariant(effectiveStatus) as any}>
+                                {getActorStatusLabel(effectiveStatus, t)}
+                            </Badge>
+                        </div>
+
+                        {approvalData.rejectionActionType && (
+                            <div>
+                                <p className="text-sm text-muted-foreground">{t("attendance.approval_rejection_action")}</p>
+                                <p className="font-medium">
+                                    {approvalData.rejectionActionType === 1
+                                        ? t("attendance.approval_reject_full_day_absent")
+                                        : approvalData.rejectionActionType === 2
+                                          ? t("attendance.approval_reject_half_day_leave")
+                                          : approvalData.rejectionActionType === 3
+                                            ? t("attendance.approval_reject_penalty_deduction")
+                                            : t("attendance.approval_reject_plain")}
+                                </p>
+                            </div>
+                        )}
+
+                        {approvalData.penaltyAmount != null && approvalData.penaltyAmount > 0 && (
+                            <div>
+                                <p className="text-sm text-muted-foreground">{t("attendance.approval_penalty_amount")}</p>
+                                <p className="font-medium">{approvalData.penaltyAmount}</p>
+                            </div>
+                        )}
 
                         {approvalData.rejectionReason && (
                             <div className="md:col-span-2">
@@ -222,8 +268,63 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                         )}
                     </div>
                 </div>
+
+                {(requestActionHistory.length > 0 || shiftActionHistoryByRequest.length > 0) && (
+                    <div className="rounded-xl border bg-card p-6 space-y-4">
+                        <h3 className="text-lg font-semibold">
+                            {t("attendance.approval_shift_action_history_title")}
+                        </h3>
+
+                        {requestActionHistory.length > 0 && (
+                            <div className="space-y-2">
+                                <p className="text-sm font-medium text-muted-foreground">
+                                    {t("attendance.approval_shift_action_history_request")}
+                                </p>
+                                <div className="rounded-md border px-4 py-4 bg-muted/10">
+                                    <AttendanceApprovalHistoryTimeline
+                                        entries={requestActionHistory}
+                                        formatDateTime={formatDateTime}
+                                        formatActionTaken={formatHistoryActionTaken}
+                                        t={t}
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        {shiftActionHistoryByRequest.length > 0 && (
+                            <div className="space-y-2">
+                                <p className="text-sm font-medium text-muted-foreground">
+                                    {t("attendance.approval_shift_action_history_shift")}
+                                </p>
+                                <AttendanceApprovalShiftHistoryAccordion
+                                    groups={shiftActionHistoryByRequest}
+                                    formatDateTime={formatDateTime}
+                                    formatActionTaken={formatHistoryActionTaken}
+                                    formatRequestLabel={(requestNumber) =>
+                                        formatApprovalRequestLabel(t, requestNumber)
+                                    }
+                                    getTypeLabel={getTypeLabel}
+                                    currentRequestId={approvalData._id}
+                                    t={t}
+                                />
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
 
+            {openApproveModal && approvalData && (
+                <AttendanceApprovalApproveModal
+                    open={openApproveModal}
+                    close={() => {
+                        setOpenApproveModal(false);
+                        refetch();
+                    }}
+                    editData={approvalData}
+                    companyTimezone={companyTimezone}
+                    t={t}
+                />
+            )}
             {openModal && (
                 <AttendanceApprovalRejectModal
                     open={openModal}
@@ -233,6 +334,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                         refetch();
                     }}
                     editData={editData}
+                    companyTimezone={companyTimezone}
                     t={t}
                 />
             )}

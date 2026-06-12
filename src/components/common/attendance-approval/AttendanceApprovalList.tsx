@@ -5,32 +5,40 @@ import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
-import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-    approveAttendanceApproval,
-    attendanceApprovalList,
-    AttendanceApprovalPayload,
-} from "@/actions/attendanceApprovalAction";
+import { attendanceApprovalList, AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
+import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveModal";
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
-import { AttendanceApprovalStatus, AttendanceApprovalType, UserType } from "@/actions/clientCommon";
+import {
+    AttendanceApprovalStatus,
+    AttendanceApprovalType,
+    AttendanceRejectionActionType,
+    UserType,
+} from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-import moment from "moment-timezone";
-
+import { ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT, formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
+import {
+    canUserActOnApproval,
+    getActorStatusLabel,
+    getActorStatusVariant,
+    getApprovalActorStatus,
+    getEffectiveApprovalStatus,
+} from "@/helpers/attendanceApprovalStatusHelper";
 const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [openModal, setOpenModal] = useState(false);
+    const [openApproveModal, setOpenApproveModal] = useState(false);
     const [editData, setEditData] = useState<AttendanceApprovalPayload | null>(null);
+    const [approveData, setApproveData] = useState<AttendanceApprovalPayload | null>(null);
     const [filterOption, setFilterOption] = useState("1");
     const router = useRouter();
     const useStore = useAuthStore();
@@ -92,44 +100,18 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
         setEditData(null);
     };
 
-    const canApprove = (row: AttendanceApprovalPayload) => {
-        if (row.status !== AttendanceApprovalStatus.PENDING) return false;
-        if (adminData?.userType === UserType.COMPANY) return !row.companyApprovedBy;
-        if (adminData?.userType === UserType.SITES) return !row.siteApprovedBy;
-        return false;
+    const canApprove = (row: AttendanceApprovalPayload) =>
+        canUserActOnApproval(row, adminData?.userType);
+
+    const handleApprove = (data: AttendanceApprovalPayload) => {
+        setApproveData(data);
+        setOpenApproveModal(true);
     };
 
-    const handleApprove = async (data: AttendanceApprovalPayload) => {
-        const confirmed = await Swal.fire({
-            title: t("attendance.approval_confirm_title"),
-            text: t("attendance.approval_confirm_text"),
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: t("common.yes"),
-            cancelButtonText: t("common.cancel"),
-            showLoaderOnConfirm: true,
-            preConfirm: async () => {
-                try {
-                    const response = await approveAttendanceApproval({ approvalRequestId: data._id });
-                    if (response.status == 2) {
-                        Swal.fire(t("common.error"), response.error?.error || t("attendance.approval_failed"), "error");
-                        return false;
-                    }
-                    Swal.fire(t("common.success"), response.message || t("attendance.approval_success"), "success");
-                    return true;
-                } catch (error: any) {
-                    Swal.fire(t("common.error"), error.message || t("attendance.approval_failed"), "error");
-                    return false;
-                }
-            },
-            allowOutsideClick: () => !Swal.isLoading(),
-        });
-
-        if (confirmed.isConfirmed) {
-            refetch();
-        }
+    const handleApproveModalClose = () => {
+        setOpenApproveModal(false);
+        setApproveData(null);
+        refetch();
     };
 
     const getTypeLabel = (type: number) => {
@@ -137,13 +119,25 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
         return t("attendance.approval_type_late_checkin");
     };
 
-    const getStatusLabel = (status: number) => {
-        const labels: Record<number, string> = {
-            [AttendanceApprovalStatus.PENDING]: t("leave.pending"),
-            [AttendanceApprovalStatus.APPROVED]: t("leave.approved"),
-            [AttendanceApprovalStatus.REJECTED]: t("leave.rejected"),
-        };
-        return labels[status] || "-";
+    const getStatusLabel = (row: AttendanceApprovalPayload) => {
+        const effectiveStatus = getEffectiveApprovalStatus(row);
+        if (effectiveStatus === AttendanceApprovalStatus.APPROVED) return t("leave.approved");
+        if (effectiveStatus === AttendanceApprovalStatus.PENDING) return t("leave.pending");
+        if (effectiveStatus === AttendanceApprovalStatus.REJECTED) {
+            if (row.rejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
+                return t("attendance.approval_reject_full_day_absent");
+            }
+            if (row.rejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
+                return t("attendance.approval_reject_half_day_leave");
+            }
+            if (row.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+                return row.penaltyAmount
+                    ? `${t("attendance.approval_reject_penalty_deduction")} (₹${row.penaltyAmount})`
+                    : t("attendance.approval_reject_penalty_deduction");
+            }
+            return t("attendance.approval_reject_plain");
+        }
+        return "-";
     };
 
     const getStatusVariant = (status: number) => {
@@ -155,10 +149,7 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
         return variants[status] || "lightWarning";
     };
 
-    const formatDateTime = (value?: string) => {
-        if (!value) return "-";
-        return `${formatDateInTimezone(value, companyTimezone)} ${moment.tz(value, companyTimezone).format("HH:mm")}`;
-    };
+    const formatDateTime = (value?: string) => formatAttendanceCheckInOutDateTime(value, companyTimezone);
 
     const columns: ColumnDef<AttendanceApprovalPayload>[] = [
         {
@@ -176,7 +167,21 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
         {
             accessorKey: "type",
             header: t("attendance.approval_type"),
-            cell: ({ getValue }) => getTypeLabel(Number(getValue())),
+            cell: ({ row }) => (
+                <div className="space-y-1">
+                    <div>{getTypeLabel(row.original.type)}</div>
+                    {row.original.isRepeatCheckIn && (
+                        <Badge variant="lightWarning" className="text-xs">
+                            {t("attendance.approval_again_checkin")}
+                        </Badge>
+                    )}
+                    {row.original.isRepeatCheckOut && (
+                        <Badge variant="lightWarning" className="text-xs">
+                            {t("attendance.approval_again_checkout")}
+                        </Badge>
+                    )}
+                </div>
+            ),
         },
         {
             accessorKey: "scheduledTime",
@@ -191,34 +196,57 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
         {
             accessorKey: "minutesDeviation",
             header: t("attendance.approval_deviation"),
-            cell: ({ getValue }) => `${getValue() ?? 0} ${t("attendance.approval_minutes")}`,
+            cell: ({ row, getValue }) => (
+                <div className="space-y-1">
+                    <div>{`${getValue() ?? 0} ${t("attendance.approval_minutes")}`}</div>
+                    {row.original.isRepeatCheckIn && (
+                        <Badge variant="lightWarning" className="text-xs">
+                            {t("attendance.approval_again_checkin")}
+                        </Badge>
+                    )}
+                    {row.original.isRepeatCheckOut && (
+                        <Badge variant="lightWarning" className="text-xs">
+                            {t("attendance.approval_again_checkout")}
+                        </Badge>
+                    )}
+                </div>
+            ),
         },
         {
-            accessorKey: "siteApprovedBy",
+            accessorKey: "siteStatus",
             header: t("attendance.approval_site_status"),
-            cell: ({ getValue }) => (
-                <Badge variant={getValue() ? "lightSuccess" : "lightWarning"}>
-                    {getValue() ? t("leave.approved") : t("leave.pending")}
-                </Badge>
-            ),
+            cell: ({ row }) => {
+                const { siteStatus } = getApprovalActorStatus(row.original);
+                return (
+                    <Badge variant={getActorStatusVariant(siteStatus) as any}>
+                        {getActorStatusLabel(siteStatus, t)}
+                    </Badge>
+                );
+            },
         },
         {
-            accessorKey: "companyApprovedBy",
+            accessorKey: "companyStatus",
             header: t("attendance.approval_company_status"),
-            cell: ({ getValue }) => (
-                <Badge variant={getValue() ? "lightSuccess" : "lightWarning"}>
-                    {getValue() ? t("leave.approved") : t("leave.pending")}
-                </Badge>
-            ),
+            cell: ({ row }) => {
+                const { companyStatus } = getApprovalActorStatus(row.original);
+                return (
+                    <Badge variant={getActorStatusVariant(companyStatus) as any}>
+                        {getActorStatusLabel(companyStatus, t)}
+                    </Badge>
+                );
+            },
         },
         {
-            accessorKey: "status",
-            header: t("general_module.status"),
-            cell: ({ row }) => (
-                <Badge variant={getStatusVariant(row.original.status) as any}>
-                    {getStatusLabel(row.original.status)}
-                </Badge>
-            ),
+            accessorKey: "effectiveStatus",
+            header: t("attendance.approval_final_status"),
+            cell: ({ row }) => {
+                const effectiveStatus = getEffectiveApprovalStatus(row.original);
+                return (
+                    <Badge variant={getStatusVariant(effectiveStatus) as any}>
+                        {getStatusLabel(row.original)}
+                    </Badge>
+                );
+            },
         },
     ];
 
@@ -321,8 +349,23 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                     </Select>
                 }
             />
+            {openApproveModal && (
+                <AttendanceApprovalApproveModal
+                    open={openApproveModal}
+                    close={handleApproveModalClose}
+                    editData={approveData}
+                    companyTimezone={companyTimezone}
+                    t={t}
+                />
+            )}
             {openModal && (
-                <AttendanceApprovalRejectModal open={openModal} close={handleModalClose} editData={editData} t={t} />
+                <AttendanceApprovalRejectModal
+                    open={openModal}
+                    close={handleModalClose}
+                    editData={editData}
+                    companyTimezone={companyTimezone}
+                    t={t}
+                />
             )}
         </>
     );

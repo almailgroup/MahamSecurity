@@ -6,13 +6,19 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import moment from "moment-timezone";
+import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
+import { formatMinutesAsHoursAndMinutes, localizeFormattedDateDigits } from "@/utils/numeralUtils";
 import MapViewModal from "@/modals/LeaveMapViewModal";
 import AttendanceUpdateModal from "@/modals/AttendanceUpdateModal";
 import AttendanceCreateModal from "@/modals/AttendanceCreateModal";
 import Swal from "sweetalert2";
 import { deleteAttendance } from "@/actions/attendanceAction";
 import { useQueryClient } from "react-query";
-import { UserType } from "@/actions/clientCommon";
+import {
+  AttendanceApprovalStatus,
+  AttendanceRejectionActionType,
+  UserType,
+} from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import SelfiePreviewModal from "./SelfiePreviewModal";
@@ -78,6 +84,18 @@ export interface AttendanceData {
       longitude: number;
       capturedAt: string;
     };
+    checkOutSelfieVerifications?: {
+      imageUrl: string;
+      latitude: number;
+      longitude: number;
+      capturedAt: string;
+    };
+    checkInApprovalStatus?: number | null;
+    checkOutApprovalStatus?: number | null;
+    checkInRejectionActionType?: number | null;
+    checkOutRejectionActionType?: number | null;
+    checkInPenaltyAmount?: number | null;
+    checkOutPenaltyAmount?: number | null;
   }>;
   schedule: {
     _id: string;
@@ -127,6 +145,204 @@ const resolveImageUrl = (url?: string) => {
   return `${BASE_IMAGE_URL.replace(/\/$/, "")}/${url.replace(/^\//, "")}`;
 };
 
+const SelfieImageButton: React.FC<{
+  imageUrl?: string;
+  title: string;
+  onView: (imageUrl: string) => void;
+}> = ({ imageUrl, title, onView }) => {
+  if (!imageUrl) return null;
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="lightWarning"
+      className="size-8 px-2"
+      title={title}
+      onClick={() => onView(resolveImageUrl(imageUrl))}
+    >
+      <ImageIcon size={16} />
+    </Button>
+  );
+};
+
+type RecordApprovalBadgeKey =
+  | { kind: "pending" }
+  | { kind: "penalty"; amount?: number | null }
+  | { kind: "halfDay" }
+  | { kind: "absent" };
+
+const collectRecordApprovalBadges = (
+  attendances: AttendanceData["attendances"] | undefined
+): RecordApprovalBadgeKey[] => {
+  if (!attendances?.length) return [];
+
+  const seen = new Set<string>();
+  const badges: RecordApprovalBadgeKey[] = [];
+
+  const add = (badge: RecordApprovalBadgeKey) => {
+    const key = badge.kind === "penalty" ? `penalty:${badge.amount ?? 0}` : badge.kind;
+    if (seen.has(key)) return;
+    seen.add(key);
+    badges.push(badge);
+  };
+
+  for (const attendance of attendances) {
+    const sides = [
+      {
+        status: attendance.checkInApprovalStatus,
+        rejectionActionType: attendance.checkInRejectionActionType,
+        penaltyAmount: attendance.checkInPenaltyAmount,
+      },
+      {
+        status: attendance.checkOutApprovalStatus,
+        rejectionActionType: attendance.checkOutRejectionActionType,
+        penaltyAmount: attendance.checkOutPenaltyAmount,
+      },
+    ];
+
+    for (const side of sides) {
+      if (side.status === AttendanceApprovalStatus.PENDING) {
+        add({ kind: "pending" });
+        continue;
+      }
+
+      if (side.status !== AttendanceApprovalStatus.REJECTED) continue;
+
+      if (side.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+        add({ kind: "penalty", amount: side.penaltyAmount });
+      } else if (side.rejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
+        add({ kind: "halfDay" });
+      } else if (side.rejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
+        add({ kind: "absent" });
+      }
+    }
+  }
+
+  const order: Record<RecordApprovalBadgeKey["kind"], number> = {
+    pending: 0,
+    penalty: 1,
+    halfDay: 2,
+    absent: 3,
+  };
+
+  return badges.sort((a, b) => order[a.kind] - order[b.kind]);
+};
+
+const AttendanceApprovalBadge = ({
+  approvalStatus,
+  rejectionActionType,
+  penaltyAmount,
+  t,
+}: {
+  approvalStatus?: number | null;
+  rejectionActionType?: number | null;
+  penaltyAmount?: number | null;
+  t: (key: string) => string;
+}) => {
+  if (approvalStatus === AttendanceApprovalStatus.PENDING) {
+    return (
+      <span className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-500/40">
+        {t("leave.pending")}
+      </span>
+    );
+  }
+
+  if (approvalStatus !== AttendanceApprovalStatus.REJECTED) {
+    return null;
+  }
+
+  if (rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+    return (
+      <span className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/40 dark:text-red-200 dark:border-red-500/40">
+        {penaltyAmount
+          ? `${t("attendance.approval_reject_penalty_deduction")} (₹${penaltyAmount})`
+          : t("attendance.approval_reject_penalty_deduction")}
+      </span>
+    );
+  }
+
+  if (rejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
+    return (
+      <span className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-200 dark:bg-orange-900/40 dark:text-orange-200 dark:border-orange-500/40">
+        {t("attendance.approval_reject_half_day_leave")}
+      </span>
+    );
+  }
+
+  if (rejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
+    return (
+      <span className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-200 dark:bg-rose-900/40 dark:text-rose-200 dark:border-rose-500/40">
+        {t("attendance.approval_reject_full_day_absent")}
+      </span>
+    );
+  }
+
+  return null;
+};
+
+const AttendanceRecordApprovalBadges = ({
+  attendances,
+  t,
+}: {
+  attendances?: AttendanceData["attendances"];
+  t: (key: string) => string;
+}) => {
+  const badges = collectRecordApprovalBadges(attendances);
+  if (!badges.length) return null;
+
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-1 mt-1">
+      {badges.map((badge, index) => {
+        if (badge.kind === "pending") {
+          return (
+            <AttendanceApprovalBadge
+              key={`pending-${index}`}
+              approvalStatus={AttendanceApprovalStatus.PENDING}
+              t={t}
+            />
+          );
+        }
+
+        if (badge.kind === "penalty") {
+          return (
+            <AttendanceApprovalBadge
+              key={`penalty-${badge.amount ?? 0}-${index}`}
+              approvalStatus={AttendanceApprovalStatus.REJECTED}
+              rejectionActionType={AttendanceRejectionActionType.PENALTY_DEDUCTION}
+              penaltyAmount={badge.amount}
+              t={t}
+            />
+          );
+        }
+
+        if (badge.kind === "halfDay") {
+          return (
+            <AttendanceApprovalBadge
+              key={`half-day-${index}`}
+              approvalStatus={AttendanceApprovalStatus.REJECTED}
+              rejectionActionType={AttendanceRejectionActionType.HALF_DAY_LEAVE}
+              t={t}
+            />
+          );
+        }
+
+        if (badge.kind === "absent") {
+          return (
+            <AttendanceApprovalBadge
+              key={`absent-${index}`}
+              approvalStatus={AttendanceApprovalStatus.REJECTED}
+              rejectionActionType={AttendanceRejectionActionType.FULL_DAY_ABSENT}
+              t={t}
+            />
+          );
+        }
+
+        return null;
+      })}
+    </div>
+  );
+};
+
 const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
   attendanceData,
   t,
@@ -139,11 +355,6 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
   attendanceTimezone,
   onViewSelfie,
 }) => {
-  const formatInTimezone = (dateStr: string) => {
-    const tz = attendanceTimezone || moment.tz.guess();
-    return moment.tz(dateStr, tz).format("DD/MM/YYYY hh:mm A");
-  };
-
   return (
     <div className="w-auto bg-white dark:bg-background p-0 rounded-lg">
       <div className="bg-gray-100 dark:bg-card p-2 rounded-t-lg flex justify-between items-center gap-2">
@@ -174,7 +385,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                 <span className="flex items-center gap-1 w-full">
                   <ArrowDownLeft className="text-green-400 h-4 w-4" />
                   <span className="text-sm flex-grow">
-                    {formatInTimezone(attendance.checkIn)}
+                    {formatAttendanceCheckInOutDateTime(attendance.checkIn, attendanceTimezone)}
                   </span>
                   {([UserType.COMPANY].includes(adminData.userType) ||
                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
@@ -188,6 +399,11 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                         <Edit size={16} />
                       </Button>
                     )}
+                  <SelfieImageButton
+                    imageUrl={attendance.selfieVerifications?.imageUrl}
+                    title={t("attendance.check_in")}
+                    onView={onViewSelfie}
+                  />
                 </span>
                 <span className="flex items-center gap-1 w-full">
                   <ArrowUpRight className="text-red-400 h-4 w-4" />
@@ -199,7 +415,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                     <>
                       <span className="text-sm flex-grow whitespace-nowrap">
                         {attendance.checkOut
-                          ? formatInTimezone(attendance.checkOut)
+                          ? formatAttendanceCheckInOutDateTime(attendance.checkOut, attendanceTimezone)
                           : "--"}
                       </span>
                     </>
@@ -216,21 +432,16 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                         <Edit size={16} />
                       </Button>
                     )}
+                  {!attendance.autoCheckedOut && (
+                    <SelfieImageButton
+                      imageUrl={attendance.checkOutSelfieVerifications?.imageUrl}
+                      title={t("attendance.check_out")}
+                      onView={onViewSelfie}
+                    />
+                  )}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                {attendance.selfieVerifications?.imageUrl ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="lightWarning"
-                    className="size-8 px-2"
-                    title={t("common.view")}
-                    onClick={() => onViewSelfie(resolveImageUrl(attendance.selfieVerifications?.imageUrl))}
-                  >
-                    <ImageIcon size={16} />
-                  </Button>
-                ) : null}
                 {([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.SUPERVISOR].includes(adminData.userType) &&
                     permissions.includes("attendance_delete"))) && (
@@ -269,27 +480,6 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const { adminData } = useStore();
   const { permissions } = permissionProvider();
 
-  // Convert minutes to hours format
-  const convertMinutesToHours = (minutes: number, locale: "en" | "ar" = "en"): string => {
-    if (!minutes || minutes === 0) return "-";
-
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-
-    // Format numbers based on locale
-    const formatter = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
-    const formattedHours = formatter.format(hours);
-    const formattedMinutes = formatter.format(mins);
-
-    // Unit labels
-    const units = {
-      en: { h: "h", m: "m" },
-      ar: { h: "س", m: "د" },
-    };
-
-    return `${formattedHours}${units[locale].h} ${formattedMinutes}${units[locale].m}`;
-  };
-
   // Get status label and color
   const getStatusInfo = (status: number) => {
     const statusMap = {
@@ -309,9 +499,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   };
 
   const statusInfo = getStatusInfo(attendanceData.autoAttendanceStatus);
-  const effectiveHours = convertMinutesToHours(attendanceData.effectiveMinutes, (lng as "en" | "ar") || "en");
-  const grossHours = convertMinutesToHours(attendanceData.grossMinutes, (lng as "en" | "ar") || "en");
-
+  const effectiveHours = formatMinutesAsHoursAndMinutes(attendanceData.effectiveMinutes, lng);
+  const grossHours = formatMinutesAsHoursAndMinutes(attendanceData.grossMinutes, lng);
   const handleCheckInEditData = (data: any, attendanceData: AttendanceData) => {
     setEditData({ ...data, type: 1, date: attendanceData.date });
     setOpenModal(true);
@@ -387,7 +576,15 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         {/* Date */}
         <div className="max-w-[24%] min-w-[20%] px-4 py-3 flex items-center justify-start">
           <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium">{moment.tz(attendanceData.date, adminData?.attendanceTimezone || moment.tz.guess()).format("MMM DD, ddd")}</span>
+            <span className="text-[13px] font-medium">
+              {localizeFormattedDateDigits(
+                moment
+                  .tz(attendanceData.date, adminData?.attendanceTimezone || moment.tz.guess())
+                  .locale(moment.locale())
+                  .format("MMM DD, ddd"),
+                moment.locale()
+              )}
+            </span>
             {[2, 3, 4, 5].includes(attendanceData?.autoAttendanceStatus) && (
               <span className={`px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
                 {statusInfo.label}
@@ -428,8 +625,9 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               </div>
 
               {/* Effective Hours */}
-              <div className="w-[18%] px-3.5 py-3 flex items-center justify-center">
+              <div className="w-[18%] px-3.5 py-3 flex flex-col items-center justify-center">
                 <span className="text-[13px] font-medium">{effectiveHours}</span>
+                <AttendanceRecordApprovalBadges attendances={attendanceData.attendances} t={t} />
               </div>
 
               {/* Gross Hours */}
@@ -515,8 +713,9 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             </div>
 
             {/* Effective Hours */}
-            <div className="w-[18%] px-3.5 py-3 flex items-center justify-center">
+            <div className="w-[18%] px-3.5 py-3 flex flex-col items-center justify-center">
               <span className="text-[13px] font-medium">{effectiveHours}</span>
+              <AttendanceRecordApprovalBadges attendances={attendanceData.attendances} t={t} />
             </div>
 
             {/* Gross Hours */}

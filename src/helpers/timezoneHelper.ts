@@ -1,4 +1,14 @@
 import moment from "moment-timezone";
+// @ts-ignore — register locales on the same moment instance used for date formatting
+import "moment/locale/ar";
+// @ts-ignore
+import "moment/locale/hi";
+// @ts-ignore
+import "moment/locale/de";
+// @ts-ignore
+import "moment/locale/ur";
+
+import { localizeFormattedDateDigits } from "@/utils/numeralUtils";
 
 export interface TimezoneOption {
   name: string;
@@ -162,6 +172,15 @@ export const getTimezoneInfo = (timezone: string) => {
   };
 };
 
+/** Check-in / check-out display: `11/06/2026 04:23 PM` */
+export const ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT = "DD/MM/YYYY hh:mm A";
+
+/** Keep moment global locale in sync with UI language (moment-timezone instance). */
+export const syncMomentLocale = (lng: string | undefined | null): string => {
+  if (!lng) return moment.locale();
+  return moment.locale(lng);
+};
+
 /**
  * Format a date string in a specific timezone.
  * @param dateString - ISO date string or any valid date string
@@ -184,11 +203,18 @@ export const formatDateInTimezone = (
       return "-";
     }
     const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
-    return momentDate.tz(tz).format(format);
+    const locale = moment.locale();
+    const formatted = momentDate.tz(tz).locale(locale).format(format);
+    return localizeFormattedDateDigits(formatted, locale);
   } catch {
     return "-";
   }
 };
+
+export const formatAttendanceCheckInOutDateTime = (
+  dateString: string | Date | undefined,
+  timezone?: string
+): string => formatDateInTimezone(dateString, timezone, ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT);
 
 export const getTimezoneCurrentDate = (
   timezone?: string | null
