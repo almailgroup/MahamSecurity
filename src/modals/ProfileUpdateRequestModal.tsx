@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader, X, Check, AlertTriangle, User, Shield } from "lucide-react";
+import { Loader, X, Check, AlertTriangle, User, Shield, MapPin } from "lucide-react";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { getGuardByIdApi } from "@/actions/authAction";
@@ -158,9 +158,9 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
     return String(val);
   };
 
-  // Setup the list of fields to compare
-  const comparisonList = useMemo(() => {
-    if (!editData || !guardData) return [];
+  // Setup the list of fields to compare split by category/block
+  const { generalList, presentAddressList, permanentAddressList } = useMemo(() => {
+    if (!editData || !guardData) return { generalList: [], presentAddressList: [], permanentAddressList: [] };
 
     const FIELDS_CONFIG = [
       { key: "name", labelKey: "name", isUserField: true },
@@ -170,7 +170,6 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
       { key: "dateOfBirth", labelKey: "dateOfBirth", isDate: true },
       { key: "height", labelKey: "height" },
       { key: "weight", labelKey: "weight" },
-      { key: "notes", labelKey: "notes" },
       { key: "nationality", labelKey: "nationality" },
       { key: "civilId", labelKey: "civilId" },
       { key: "civilIdExpiryDate", labelKey: "civilIdExpiryDate", isDate: true },
@@ -182,14 +181,13 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
       { key: "experience", labelKey: "experience" },
     ];
 
-    const list: any[] = [];
-
+    const genList: any[] = [];
     FIELDS_CONFIG.forEach((cfg) => {
       const requestedVal = (editData as any)[cfg.key];
       // Only include fields that are in the request payload
       if (requestedVal !== undefined && requestedVal !== null) {
         const currentVal = cfg.isUserField ? guardData[cfg.key] : guardData.guard?.[cfg.key];
-        list.push({
+        genList.push({
           label: t(`profile_request.${cfg.labelKey}`),
           current: formatVal(cfg.key, currentVal, cfg.isDate),
           requested: formatVal(cfg.key, requestedVal, cfg.isDate),
@@ -198,7 +196,8 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
       }
     });
 
-    // Handle address specifically
+    const presAddrList: any[] = [];
+    // Handle presentAddress specifically
     if (editData.presentAddress) {
       const reqAddr = editData.presentAddress;
       const currAddr = guardData.guard?.presentAddress || {};
@@ -208,8 +207,8 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
         const requestedVal = (reqAddr as any)[k];
         if (requestedVal !== undefined && requestedVal !== null) {
           const currentVal = (currAddr as any)[k];
-          list.push({
-            label: `${t("profile_request.fullAddress")} (${t(`profile_request.${k}`) || k})`,
+          presAddrList.push({
+            label: t(`profile_request.${k}`) || k,
             current: formatVal(k, currentVal),
             requested: formatVal(k, requestedVal),
             isChanged: String(currentVal) !== String(requestedVal),
@@ -218,7 +217,32 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
       });
     }
 
-    return list;
+    const permAddrList: any[] = [];
+    // Handle permanentAddress specifically
+    if (editData.permanentAddress) {
+      const reqAddr = editData.permanentAddress;
+      const currAddr = guardData.address || {};
+      const addressKeys = ["fullAddress", "displayAddress", "country", "state", "city", "street", "zipCode"];
+
+      addressKeys.forEach((k) => {
+        const requestedVal = (reqAddr as any)[k];
+        if (requestedVal !== undefined && requestedVal !== null) {
+          const currentVal = (currAddr as any)[k];
+          permAddrList.push({
+            label: t(`profile_request.${k}`) || k,
+            current: formatVal(k, currentVal),
+            requested: formatVal(k, requestedVal),
+            isChanged: String(currentVal) !== String(requestedVal),
+          });
+        }
+      });
+    }
+
+    return {
+      generalList: genList,
+      presentAddressList: presAddrList,
+      permanentAddressList: permAddrList,
+    };
   }, [editData, guardData, t]);
 
   const showProfileImageRow = editData?.profileImage !== undefined && editData?.profileImage !== null;
@@ -346,50 +370,157 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
               </div>
             )}
 
-            {/* Side-by-Side Values Comparison Table */}
-            <div className="border border-border rounded-xl overflow-hidden shadow-sm">
-              <table className="min-w-full divide-y divide-border">
-                <thead className="bg-muted/50">
-                  <tr>
-                    <th scope="col" className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[30%]">
-                      {t("profile_request.field")}
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
-                      {t("profile_request.current_value")}
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
-                      {t("profile_request.requested_value")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-card divide-y divide-border/60">
-                  {comparisonList.length === 0 ? (
-                    <tr>
-                      <td colSpan={3} className="px-6 py-8 text-center text-sm text-muted-foreground italic">
-                        {t("general_module.no_data_found")}
-                      </td>
-                    </tr>
-                  ) : (
-                    comparisonList.map((item, idx) => (
-                      <tr key={idx} className="hover:bg-muted/10 transition-colors">
-                        <td className="px-6 py-4 text-sm font-semibold text-foreground">
-                          {item.label}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-muted-foreground break-all">
-                          {item.current}
-                        </td>
-                        <td className={`px-6 py-4 text-sm font-medium break-all ${item.isChanged
-                            ? "text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
-                            : "text-foreground"
-                          }`}>
-                          {item.requested}
-                        </td>
-                      </tr>
-                    ))
+            {/* Split Comparison Sections by Category */}
+            {(() => {
+              const hasAnyChanges = generalList.length > 0 || presentAddressList.length > 0 || permanentAddressList.length > 0;
+              
+              if (!hasAnyChanges) {
+                return (
+                  <div className="border border-border rounded-xl p-8 text-center text-sm text-muted-foreground italic bg-card shadow-sm">
+                    {t("general_module.no_data_found")}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="space-y-6">
+                  {/* General Profile Details Block */}
+                  {generalList.length > 0 && (
+                    <div className="bg-card rounded-xl border border-border overflow-hidden shadow-sm">
+                      <div className="bg-muted/40 border-b border-border px-6 py-3 flex items-center gap-2">
+                        <User className="w-4 h-4 text-primary" />
+                        <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">
+                          {t("profile_request.general_information") || "General Information"}
+                        </h3>
+                      </div>
+                      <table className="min-w-full divide-y divide-border">
+                        <thead className="bg-muted/20">
+                          <tr>
+                            <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[30%]">
+                              {t("profile_request.field")}
+                            </th>
+                            <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                              {t("profile_request.current_value")}
+                            </th>
+                            <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                              {t("profile_request.requested_value")}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="bg-card divide-y divide-border/60">
+                          {generalList.map((item, idx) => (
+                            <tr key={idx} className="hover:bg-muted/10 transition-colors">
+                              <td className="px-6 py-3.5 text-sm font-semibold text-foreground">
+                                {item.label}
+                              </td>
+                              <td className="px-6 py-3.5 text-sm text-muted-foreground break-all">
+                                {item.current}
+                              </td>
+                              <td className={`px-6 py-3.5 text-sm font-medium break-all ${item.isChanged
+                                  ? "text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
+                                  : "text-foreground"
+                                }`}>
+                                {item.requested}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
-                </tbody>
-              </table>
-            </div>
+
+                  {/* Present Address Block */}
+                  {presentAddressList.length > 0 && (
+                    <div className="bg-card rounded-xl border border-border overflow-hidden shadow-sm">
+                      <div className="bg-muted/40 border-b border-border px-6 py-3 flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-primary" />
+                        <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">
+                          {t("guard_module.present_address") || "Present Address"}
+                        </h3>
+                      </div>
+                      <table className="min-w-full divide-y divide-border">
+                        <thead className="bg-muted/20">
+                          <tr>
+                            <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[30%]">
+                              {t("profile_request.field")}
+                            </th>
+                            <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                              {t("profile_request.current_value")}
+                            </th>
+                            <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                              {t("profile_request.requested_value")}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="bg-card divide-y divide-border/60">
+                          {presentAddressList.map((item, idx) => (
+                            <tr key={idx} className="hover:bg-muted/10 transition-colors">
+                              <td className="px-6 py-3.5 text-sm font-semibold text-foreground">
+                                {item.label}
+                              </td>
+                              <td className="px-6 py-3.5 text-sm text-muted-foreground break-all">
+                                {item.current}
+                              </td>
+                              <td className={`px-6 py-3.5 text-sm font-medium break-all ${item.isChanged
+                                  ? "text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
+                                  : "text-foreground"
+                                }`}>
+                                {item.requested}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Permanent Address Block */}
+                  {permanentAddressList.length > 0 && (
+                    <div className="bg-card rounded-xl border border-border overflow-hidden shadow-sm">
+                      <div className="bg-muted/40 border-b border-border px-6 py-3 flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-primary" />
+                        <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">
+                          {t("guard_module.permanent_address") || "Permanent Address"}
+                        </h3>
+                      </div>
+                      <table className="min-w-full divide-y divide-border">
+                        <thead className="bg-muted/20">
+                          <tr>
+                            <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[30%]">
+                              {t("profile_request.field")}
+                            </th>
+                            <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                              {t("profile_request.current_value")}
+                            </th>
+                            <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                              {t("profile_request.requested_value")}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="bg-card divide-y divide-border/60">
+                          {permanentAddressList.map((item, idx) => (
+                            <tr key={idx} className="hover:bg-muted/10 transition-colors">
+                              <td className="px-6 py-3.5 text-sm font-semibold text-foreground">
+                                {item.label}
+                              </td>
+                              <td className="px-6 py-3.5 text-sm text-muted-foreground break-all">
+                                {item.current}
+                              </td>
+                              <td className={`px-6 py-3.5 text-sm font-medium break-all ${item.isChanged
+                                  ? "text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
+                                  : "text-foreground"
+                                }`}>
+                                {item.requested}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Show Rejection Reason if already rejected */}
             {editData?.status === ProfileUpdateStatus.REJECTED && editData?.rejectionReason && (

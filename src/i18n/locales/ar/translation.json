@@ -1824,6 +1824,7 @@
   "profile_request": {
     "profile_update_requests": "طلبات تحديث الملف الشخصي",
     "request_details": "تفاصيل طلب تحديث الملف الشخصي",
+    "general_information": "معلومات عامة",
     "current_value": "القيمة الحالية",
     "requested_value": "القيمة المطلوبة",
     "rejection_reason": "سبب الرفض",

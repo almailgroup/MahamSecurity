@@ -1823,6 +1823,7 @@
   "profile_request": {
     "profile_update_requests": "پروفائل اپ ڈیٹ کی درخواستیں",
     "request_details": "پروفائل اپ ڈیٹ کی درخواست کی تفصیلات",
+    "general_information": "عام معلومات",
     "current_value": "موجودہ قدر",
     "requested_value": "درخواست کردہ قدر",
     "rejection_reason": "مسترد کرنے کی وجہ",

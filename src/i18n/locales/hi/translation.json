@@ -1825,6 +1825,7 @@
   "profile_request": {
     "profile_update_requests": "प्रोफ़ाइल अपडेट अनुरोध",
     "request_details": "प्रोफ़ाइल अपडेट अनुरोध विवरण",
+    "general_information": "सामान्य जानकारी",
     "current_value": "वर्तमान मान",
     "requested_value": "अनुरोधित मान",
     "rejection_reason": "अस्वीकृति का कारण",

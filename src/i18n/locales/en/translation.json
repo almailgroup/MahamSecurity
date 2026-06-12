@@ -1829,6 +1829,7 @@
   "profile_request": {
     "profile_update_requests": "Profile Update Requests",
     "request_details": "Profile Update Request Details",
+    "general_information": "General Information",
     "current_value": "Current Value",
     "requested_value": "Requested Value",
     "rejection_reason": "Rejection Reason",

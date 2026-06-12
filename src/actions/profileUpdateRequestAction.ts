@@ -46,6 +46,21 @@ export interface ProfileUpdateRequestPayload {
         street?: string;
         zipCode?: string;
     };
+    presentAddressCountryId?: string;
+    presentAddressStateId?: string;
+    presentAddressCityId?: string;
+    permanentAddress?: {
+        fullAddress?: string;
+        displayAddress?: string;
+        country?: string;
+        state?: string;
+        city?: string;
+        street?: string;
+        zipCode?: string;
+    };
+    permanentAddressCountryId?: string;
+    permanentAddressStateId?: string;
+    permanentAddressCityId?: string;
     qualification?: string;
     experience?: number;
     siteStatus: number;

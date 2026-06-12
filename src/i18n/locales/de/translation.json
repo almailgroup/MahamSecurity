@@ -1773,6 +1773,7 @@
   "profile_request": {
     "profile_update_requests": "Profilaktualisierungsanfragen",
     "request_details": "Details zur Profilaktualisierungsanfrage",
+    "general_information": "Allgemeine Informationen",
     "current_value": "Aktueller Wert",
     "requested_value": "Angeforderter Wert",
     "rejection_reason": "Ablehnungsgrund",
