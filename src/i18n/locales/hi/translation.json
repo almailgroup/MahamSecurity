@@ -660,7 +660,7 @@
     "profile_update_requested": "प्रोफ़ाइल अपडेट का अनुरोध सफलतापूर्वक किया गया।",
     "profile_request_not_found": "प्रोफ़ाइल अपडेट अनुरोध नहीं मिला।",
     "profile_request_already_processed": "यह प्रोफ़ाइल अपडेट अनुरोध पहले ही संसाधित किया जा चुका है।",
-    "profile_request_auto_transferred": "यह अनुरोध स्वचालित रूप से कंपनी को स्थानांतरित कर दिया गया है और साइट द्वारा इस पर कार्रवाई नहीं की जा सकती है।",
+    "profile_request_escalated": "यह अनुरोध कंपनी को एस्केलेट किया गया है और साइट द्वारा इस पर कार्रवाई नहीं की जा सकती है।",
     "profile_request_pending_site_approval": "यह अनुरोध साइट पर्यवेक्षक के अनुमोदन के लिए लंबित है।",
     "profile_request_updated": "प्रोफ़ाइल अनुरोध कार्रवाई सफलतापूर्वक पूरी हुई।",
     "No_guards_found": "No employees found.",

@@ -613,7 +613,7 @@
     "profile_update_requested": "Profilaktualisierung erfolgreich beantragt.",
     "profile_request_not_found": "Profilaktualisierungsanfrage nicht gefunden.",
     "profile_request_already_processed": "Diese Profilaktualisierungsanfrage wurde bereits bearbeitet.",
-    "profile_request_auto_transferred": "Diese Anfrage wurde automatisch an das Unternehmen übertragen und kann nicht von der Site bearbeitet werden.",
+    "profile_request_escalated": "Diese Anfrage wurde an das Unternehmen eskaliert und kann nicht von der Site bearbeitet werden.",
     "profile_request_pending_site_approval": "Diese Anfrage steht noch zur Genehmigung durch den Site Supervisor aus.",
     "profile_request_updated": "Profilanfrageaktion erfolgreich abgeschlossen."
   },

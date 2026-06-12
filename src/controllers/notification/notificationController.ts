@@ -565,16 +565,16 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
-    case NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED: {
-      title = "Profile Request Auto-Transferred";
-      body = message || "A profile update request has been automatically transferred to the company.";
+    case NotificationType.PROFILE_UPDATE_ESCALATED: {
+      title = "Profile Request Escalated";
+      body = message || "A profile update request has been escalated to the company.";
       notification = await createNotification({
         userId: recipientId,
         senderId,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
         message: body,
-        notificationType: NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED,
+        notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
         profileRequestId,
       });
       break;

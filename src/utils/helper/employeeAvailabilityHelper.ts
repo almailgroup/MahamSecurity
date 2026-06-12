@@ -730,8 +730,10 @@ export const filterEmployeeAvailabilityRows = (
       if (!isNaN(days)) {
         filtered = filtered.filter(
           (row) =>
-            (row.status === "expiring" && row.daysLeft === days) ||
-            (row.status === "gap" && row.daysLeft === days)
+            (row.status === "expiring" &&
+              row.daysLeft !== null &&
+              row.daysLeft <= days) ||
+            (row.status === "gap" && row.daysLeft !== null && row.daysLeft <= days)
         );
       }
     }

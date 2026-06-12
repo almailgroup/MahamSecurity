@@ -5,6 +5,7 @@ export interface countryModelDoc {
   _id?: mongoose.ObjectId;
   code: string;
   name: string;
+  nationality?: string;
   phoneCode: number;
   isActive: number;
 }
@@ -13,6 +14,7 @@ const countryModelSchema = new Schema<countryModelDoc>(
   {
     code: { type: String, required: false },
     name: { type: String, required: false },
+    nationality: { type: String, required: false },
     phoneCode: { type: Number, required: false },
     isActive: {
       type: Number,

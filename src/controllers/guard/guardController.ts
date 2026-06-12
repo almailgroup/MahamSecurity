@@ -16,7 +16,11 @@ import {
   checkGuardActiveSchedules,
   checkPackageLimits,
   getCompanyAttendanceTimezone,
+  getCompanySelfieReminderInterval,
+  getGuardScheduleEditMetadata,
+  guardNumberExistsInCompany,
 } from "../../utils/helper/userHelper";
+import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 import {
   normalizeJoinDateToStoredInstant,
   companyLocalDateKey,
@@ -29,7 +33,6 @@ import {
   updateDailyAttendanceForGuardStatus,
 } from "../../utils/helper/dailyAttendanceHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
-import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 import { Scheduling } from "../../models/schedulingModel";
 import { GuardType } from "../../models/guardTypeModel";
 import { UserPayload } from "../../utils/interface/user";
@@ -44,6 +47,7 @@ import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper
 import { normalizeWeekOffDays } from "../../utils/helper/weekOffDaysHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
+import { Mongoose } from "mongoose";
 
 const hasValidCivilIdExpiryDate = (value: unknown): boolean => {
   if (value === undefined || value === null || value === "") return false;
@@ -73,14 +77,13 @@ async function createGuard(req: Request, res: Response) {
     );
   }
   try {
-    // get gaurd number
-    const guardNumber = await generateUniqueNumber();
     console.log("req.body :", req.body);
     const {
       name,
       email,
       mobile,
       password,
+      guardNumber: guardNumberInput,
       // language,
       address,
       city,
@@ -119,6 +122,26 @@ async function createGuard(req: Request, res: Response) {
       presentAddressStateId,
       presentAddressCityId,
     } = req.body;
+
+    const trimmedGuardNumber =
+      guardNumberInput !== undefined && guardNumberInput !== null
+        ? String(guardNumberInput).trim()
+        : "";
+    let guardNumber: string;
+    if (!trimmedGuardNumber) {
+      guardNumber = await generateUniqueNumber();
+    } else {
+      if (await guardNumberExistsInCompany(companyIdFromUser as any, trimmedGuardNumber)) {
+        return await prepareErrorResponse(
+          req,
+          res,
+          "guard.Guard_number_already_exists",
+          StatusCodes.BAD_REQUEST,
+          { guardNumber: req.t("guard.Guard_number_already_exists") }
+        );
+      }
+      guardNumber = trimmedGuardNumber;
+    }
 
     if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
       return await prepareErrorResponse(
@@ -191,6 +214,16 @@ async function createGuard(req: Request, res: Response) {
 
     const resolvedPresentAddress = resolvePresentAddress(req.body);
 
+    let resolvedSelfieReminderInterval =
+      selfieReminderInterval !== undefined &&
+      selfieReminderInterval !== null &&
+      selfieReminderInterval !== ""
+        ? Number(selfieReminderInterval)
+        : undefined;
+    if (resolvedSelfieReminderInterval === undefined) {
+      resolvedSelfieReminderInterval = await getCompanySelfieReminderInterval(companyIdFromUser as any);
+    }
+
     // Guard creation payload
     const guardPayload = {
       user: user._id,
@@ -219,7 +252,7 @@ async function createGuard(req: Request, res: Response) {
       qualification: qualification?.trim() || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
       siteId: siteId || null,
-      selfieReminderInterval: selfieReminderInterval !== undefined && selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : undefined,
+      selfieReminderInterval: resolvedSelfieReminderInterval,
       weekOffDays: normalizeWeekOffDays(weekOffDays),
     };
 
@@ -785,6 +818,7 @@ async function getGuardById(req: Request, res: Response) {
           isDeleted: 1,
           deletedAt: 1,
           // Guard-specific fields
+          nationality: "$guard.nationality",
           guard: {
             gender: "$guard.gender",
             dateOfBirth: "$guard.dateOfBirth",
@@ -845,7 +879,13 @@ async function getGuardById(req: Request, res: Response) {
       return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
     }
 
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_fetched", guard);
+    const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
+    const scheduleEditMetadata = await getGuardScheduleEditMetadata(guardId, attendanceTz);
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_fetched", {
+      ...guard,
+      ...scheduleEditMetadata,
+    });
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -1138,7 +1178,8 @@ async function updateGuard(req: Request, res: Response) {
         req,
         res,
         "guard.Guard_number_already_exists",
-        StatusCodes.BAD_REQUEST
+        StatusCodes.BAD_REQUEST,
+        { guardNumber: req.t("guard.Guard_number_already_exists") }
       );
     }
     return await prepareErrorResponse(

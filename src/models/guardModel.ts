@@ -74,7 +74,6 @@ const guardModelSchema = new Schema<guardModelDoc>(
         notes: { type: String },
         guardNumber: {
             type: String,
-            unique: true,
             required: true,
             trim: true,
         },
