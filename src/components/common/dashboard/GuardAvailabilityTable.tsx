@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
 import Loading from "@/components/common/loader";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useGuardAvailabilityQuery } from "@/hooks/useGuardAvailabilityQuery";
 import {
@@ -16,8 +15,7 @@ import {
 import { useAuthStore } from "@/hooks/useAuthStore";
 import GuardAvailabilitySectionTable from "@/components/common/dashboard/GuardAvailabilitySectionTable";
 
-const SECTION_ROW_LIMIT = 5;
-const DASHBOARD_TOTAL_LIMIT = 10;
+const SECTION_ROW_LIMIT = 10;
 
 type GuardAvailabilityTableProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
@@ -32,7 +30,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
 
-    const { rawRows, total, isFetching, isError } = useGuardAvailabilityQuery();
+    const { rawRows, isFetching, isError } = useGuardAvailabilityQuery();
 
     const labeledRows = useMemo(() => labelGuardAvailabilityRows(rawRows, t), [rawRows, t]);
 
@@ -53,15 +51,29 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
         [labeledRows]
     );
 
-    const showViewAll = total > DASHBOARD_TOTAL_LIMIT;
-
-    const columns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
+    const expiringColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
         () =>
             buildGuardAvailabilityColumns({
                 t,
                 lng,
                 companyTimezone,
                 idOffset: 0,
+                scheduleFromHeader: t("leave.from"),
+                scheduleToHeader: t("leave.to"),
+            }),
+        [t, lng, companyTimezone]
+    );
+
+    const freeColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
+        () =>
+            buildGuardAvailabilityColumns({
+                t,
+                lng,
+                companyTimezone,
+                idOffset: 0,
+                scheduleFromHeader: t("leave.from"),
+                scheduleToHeader: t("leave.to"),
+                timeLeftHeader: t("general_module.status"),
             }),
         [t, lng, companyTimezone]
     );
@@ -87,12 +99,13 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
         <Card className="mb-6">
             <CardHeader className="flex flex-row items-center justify-between gap-4">
                 <CardTitle>{t("dashboard.guard_availability_list")}</CardTitle>
-                {showViewAll ? (
-                    <Button variant="link" className="h-auto p-0 font-semibold" asChild>
-                        <Link href={`/${lng}/${webUser}/scheduling/employee-availability`}>
-                            {t("notification.view_all")}
-                        </Link>
-                    </Button>
+                {labeledRows.length > 0 ? (
+                    <Link
+                        href={`/${lng}/${webUser}/scheduling/employee-availability`}
+                        className="shrink-0 text-sm font-semibold text-secondary hover:underline dark:text-white/80"
+                    >
+                        {t("notification.view_all")}
+                    </Link>
                 ) : null}
             </CardHeader>
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
@@ -105,7 +118,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                         </CardHeader>
                         <CardContent className="p-4 xl:p-6">
                             <GuardAvailabilitySectionTable
-                                columns={columns}
+                                columns={expiringColumns}
                                 data={expiringRows}
                                 emptyMessage={emptyMessage}
                                 tableClass={tableClass}
@@ -120,7 +133,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                         </CardHeader>
                         <CardContent className="p-4 xl:p-6">
                             <GuardAvailabilitySectionTable
-                                columns={columns}
+                                columns={freeColumns}
                                 data={freeRows}
                                 emptyMessage={emptyMessage}
                                 tableClass={tableClass}

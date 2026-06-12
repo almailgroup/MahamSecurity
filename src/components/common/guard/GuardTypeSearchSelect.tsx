@@ -47,17 +47,23 @@ export const GuardTypeSearchSelect = ({
 
     const allOptions = useMemo(() => {
         const map = new Map<string, GuardTypeOption>();
-        guardTypes.forEach((gt) => map.set(gt._id, gt));
-        if (extraOption && !map.has(extraOption._id)) {
+        guardTypes.forEach((gt) => {
+            if (gt?._id) {
+                map.set(gt._id, gt);
+            }
+        });
+        if (extraOption?._id && !map.has(extraOption._id)) {
             map.set(extraOption._id, extraOption);
         }
         return Array.from(map.values());
     }, [guardTypes, extraOption]);
 
+    const getOptionTitle = (option: GuardTypeOption) => option.title?.trim() ?? "";
+
     const selected = allOptions.find((gt) => gt._id === value);
 
     const filteredOptions = allOptions.filter((gt) =>
-        gt.title.toLowerCase().includes(searchTerm.trim().toLowerCase())
+        getOptionTitle(gt).toLowerCase().includes(searchTerm.trim().toLowerCase())
     );
 
     const updatePosition = () => {
@@ -126,7 +132,7 @@ export const GuardTypeSearchSelect = ({
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => handleSelect(gt._id)}
                         >
-                            {gt.title}
+                            {getOptionTitle(gt) || "—"}
                         </button>
                     ))}
                 </div>
@@ -158,7 +164,7 @@ export const GuardTypeSearchSelect = ({
                 }}
             >
                 {selected && !isOpen ? (
-                    <span className="flex-1 truncate text-md">{selected.title}</span>
+                    <span className="flex-1 truncate text-md">{getOptionTitle(selected) || "—"}</span>
                 ) : (
                     <input
                         ref={inputRef}
@@ -172,7 +178,7 @@ export const GuardTypeSearchSelect = ({
                             setIsOpen(true);
                             updatePosition();
                         }}
-                        placeholder={selected ? selected.title : isLoading ? "..." : searchPlaceholder}
+                        placeholder={selected ? getOptionTitle(selected) || searchPlaceholder : isLoading ? "..." : searchPlaceholder}
                         className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
                         disabled={disabled || isLoading}
                     />

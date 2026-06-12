@@ -1252,6 +1252,8 @@ import {
                                         setFieldValue={setFieldValue}
                                         setFieldTouched={setFieldTouched}
                                         setFieldError={setFieldError}
+                                        setErrors={setErrors}
+                                        errors={errors}
                                         getFieldProps={getGuardTextFieldProps}
                                         today={todayInCompanyTz}
                                         getFieldErrorClass={getFieldErrorClass}

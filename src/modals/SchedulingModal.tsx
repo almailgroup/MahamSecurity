@@ -242,6 +242,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
             : [],
       },
       validateOnBlur: false,
+      validateOnChange: false,
       validate: createZodValidator(schema),
       onSubmit: async (values) => {
          console.log("Form values:", values);
@@ -410,15 +411,22 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                  <span className="text-red-600">*</span>
                               </label>
                               <GuardSearchSelect
-                                 guards={guardData || []}
-                                 value={getFieldProps("guardId").value}
+                                 guards={
+                                    Array.isArray(guardData)
+                                       ? guardData.map((g: { _id: string; name: string }) => ({
+                                            _id: g._id,
+                                            name: g.name,
+                                         }))
+                                       : []
+                                 }
+                                 value={getFieldProps("guardId").value || ""}
                                  onChange={handleGuardChange}
                                  placeholder={t("scheduling.select_guard")}
                                  searchPlaceholder={t("guard_module.search_site_here")}
                                  noResultsText={t("general_module.no_guards_found")}
                                  disabled={shouldDisableEditStartFields}
                                  isLoading={guardFetching}
-                                 triggerClassName="input-class h-10 text-sm"
+                                 triggerClassName="input-class h-10 text-sm cursor-pointer"
                               />
                               <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
                            </div>

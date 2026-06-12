@@ -69,6 +69,7 @@ export const GuardSearchSelect = ({
             left: rect.left,
             width: rect.width,
             zIndex: 9999,
+            pointerEvents: "auto",
         });
     };
 
@@ -123,8 +124,11 @@ export const GuardSearchSelect = ({
                                 "w-full text-left px-3 py-2 text-sm rounded-sm hover:bg-primary/20",
                                 value === guard._id && "bg-primary/10 font-medium"
                             )}
-                            onMouseDown={(e) => e.preventDefault()} // keep focus in trigger
-                            onClick={() => handleSelect(guard._id)}
+                            onMouseDown={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleSelect(guard._id);
+                            }}
                         >
                             {guard.name}
                         </button>

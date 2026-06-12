@@ -293,52 +293,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             if (response?.status == 2) {
                 handleApiError(response);
             }
-            if (response?.data) {
-                const address = response?.data.address || {};
-                setFieldValue("address", address.fullAddress || "");
-                setFieldValue("city", address.city || "");
-                setFieldValue("state", address.state || "");
-                setFieldValue("country", address.country || "");
-                setFieldValue("gender", response?.data.guard.gender || "");
-                if (response?.data.countryId) {
-                    setFieldValue("countryId", response?.data.countryId);
-                    setCountryId(response?.data.countryId);
-                }
-                if (response?.data.stateId) {
-                    setFieldValue("stateId", response?.data.stateId);
-                    setStateId(response?.data.stateId);
-                }
-                if (response?.data.cityId) {
-                    setFieldValue("cityId", response?.data.cityId);
-                }
-                if (address.fullAddress) {
-                    setLocationFiledDisable(false);
-                }
-
-                // Set present address location IDs
-                if (response?.data.presentAddressCountryId) {
-                    setFieldValue("presentAddressCountryId", response.data.presentAddressCountryId);
-                    setPresentCountryId(response.data.presentAddressCountryId);
-                }
-                if (response?.data.presentAddressStateId) {
-                    setFieldValue("presentAddressStateId", response.data.presentAddressStateId);
-                    setPresentStateId(response.data.presentAddressStateId);
-                }
-                if (response?.data.presentAddressCityId) {
-                    setFieldValue("presentAddressCityId", response.data.presentAddressCityId);
-                }
-
-                if (response?.data?.profileImage && BASE_URL) {
-                    setProfileImagePreview(`${BASE_URL}/${response.data.profileImage}`);
-                }
-
-                setIsDataLoaded(true);
-            }
             return response?.data;
         },
         {
             enabled: !!guardId,
+            refetchOnMount: "always",
             refetchOnWindowFocus: false,
+            staleTime: 0,
+            cacheTime: 0,
         }
     );
 
@@ -371,6 +333,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     };
 
     const [submitAttempted, setSubmitAttempted] = useState(false);
+
+    useEffect(() => {
+        if (!guardId) return;
+        setIsDataLoaded(false);
+        setSubmitAttempted(false);
+    }, [guardId]);
 
     const formik = useFormik<
         Omit<UpdateGuardPayload, "experience" | "civilId" | "civilIdExpiryDate" | "passportExpiryDate" | "drivingLicenceExpiryDate" | "selfieReminderInterval"> &
@@ -720,40 +688,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     }, [guardData]);
 
-    useEffect(() => {
-        const guard = guardData?.guard;
-        if (!guard || typeof guard !== "object") return;
-
-        setFieldValue(
-            "nationality",
-            guard.nationality ?? (guardData as { nationality?: string })?.nationality ?? ""
-        );
-        setFieldValue("civilId", guard.civilId ?? "");
-        setFieldValue("passportNumber", guard.passportNumber ?? "");
-        setFieldValue("drivingLicence", guard.drivingLicence ?? "");
-        setFieldValue("qualification", guard.qualification?.trim() ?? "");
-        setFieldValue(
-            "experience",
-            guard.experience === 0 || guard.experience ? String(guard.experience) : ""
-        );
-        setFieldValue("presentAddressFull", presentAddressLine(guard.presentAddress));
-        setFieldValue("presentAddressCountry", guard.presentAddress?.country ?? "");
-        setFieldValue("presentAddressState", guard.presentAddress?.state ?? "");
-        setFieldValue("presentAddressCity", guard.presentAddress?.city ?? "");
-        setFieldValue("presentAddressStreet", guard.presentAddress?.street ?? "");
-        setFieldValue("presentAddressZipCode", guard.presentAddress?.zipCode ?? "");
-        setFieldValue("siteId", guard.siteId ?? "");
-        setFieldValue("selfieReminderInterval", guard.selfieReminderInterval ?? 30);
-        if (guard.civilIdExpiryDate) {
-            setFieldValue("civilIdExpiryDate", parseGuardDate(guard.civilIdExpiryDate));
-        }
-        if (guard.passportExpiryDate) {
-            setFieldValue("passportExpiryDate", parseGuardDate(guard.passportExpiryDate));
-        }
-        if (guard.drivingLicenceExpiryDate) {
-            setFieldValue("drivingLicenceExpiryDate", parseGuardDate(guard.drivingLicenceExpiryDate));
-        }
-    }, [guardData, setFieldValue]);
 
     const { mutateAsync: editGuard } = useMutation(
         async (data: UpdateGuardPayload) => {
@@ -933,38 +867,101 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     }, [citiesData, formik.values.cityId, sameAsCurrent, values.presentAddressCityId]);
 
     useEffect(() => {
-        if (guardData) {
-            const site = guardData;
+        if (!guardData) return;
 
-            setFieldValue("name", site.name || "");
-            setFieldValue("email", site.email || "");
-            setFieldValue("mobile", site.mobile || "");
+        const site = guardData;
+        const guard = site.guard;
+        const address = site.address || {};
 
-            const address = site.address || {};
-            setFieldValue("address", address.fullAddress || "");
-            setFieldValue("city", address.city || "");
-            setFieldValue("state", address.state || "");
-            setFieldValue("country", address.country || "");
+        setFieldValue("guardId", site._id ?? "");
+        setFieldValue("name", site.name || "");
+        setFieldValue("email", site.email || "");
+        setFieldValue("mobile", site.mobile || "");
+        setFieldValue("guardNumber", guard?.guardNumber ?? "");
+        setFieldValue("gender", guard?.gender ?? "");
+        setFieldValue("dateOfBirth", guard?.dateOfBirth ? new Date(guard.dateOfBirth) : null);
+        setFieldValue("height", guard?.height ?? "");
+        setFieldValue("weight", guard?.weight ?? "");
+        setFieldValue("guardType", site.guardType?._id ?? "");
+        setFieldValue("joinDate", guard?.joinDate ? new Date(guard.joinDate) : null);
+        setFieldValue("address", address.fullAddress || "");
+        setFieldValue("city", address.city || "");
+        setFieldValue("state", address.state || "");
+        setFieldValue("country", address.country || "");
+        setFieldValue("notes", guard?.notes ?? "");
+        setFieldValue("removeDocument", site.removeDocument || []);
+        setFieldValue("location", site.location ?? { type: "Point", coordinates: [0, 0] });
+        setFieldValue(
+            "weekOffDays",
+            sanitizeWeekOffDays((guard as { weekOffDays?: number[] } | undefined)?.weekOffDays ?? [])
+        );
+        setFieldValue(
+            "nationality",
+            guard?.nationality ?? (site as { nationality?: string }).nationality ?? ""
+        );
+        setFieldValue("civilId", guard?.civilId ?? "");
+        setFieldValue("passportNumber", guard?.passportNumber ?? "");
+        setFieldValue("drivingLicence", guard?.drivingLicence ?? "");
+        setFieldValue("qualification", guard?.qualification?.trim() ?? "");
+        setFieldValue(
+            "experience",
+            guard?.experience === 0 || guard?.experience ? String(guard.experience) : ""
+        );
+        setFieldValue("presentAddressFull", presentAddressLine(guard?.presentAddress));
+        setFieldValue("presentAddressCountry", guard?.presentAddress?.country ?? "");
+        setFieldValue("presentAddressState", guard?.presentAddress?.state ?? "");
+        setFieldValue("presentAddressCity", guard?.presentAddress?.city ?? "");
+        setFieldValue("presentAddressStreet", guard?.presentAddress?.street ?? "");
+        setFieldValue("presentAddressZipCode", guard?.presentAddress?.zipCode ?? "");
+        setFieldValue("siteId", guard?.siteId ?? "");
+        setFieldValue("selfieReminderInterval", guard?.selfieReminderInterval ?? 30);
+        setFieldValue("civilIdExpiryDate", parseGuardDate(guard?.civilIdExpiryDate));
+        setFieldValue("passportExpiryDate", parseGuardDate(guard?.passportExpiryDate));
+        setFieldValue("drivingLicenceExpiryDate", parseGuardDate(guard?.drivingLicenceExpiryDate));
 
-            if (site.countryId) {
-                setFieldValue("countryId", site.countryId);
-                setCountryId(site.countryId);
-            }
-            if (guardData.stateId) {
-                setFieldValue("stateId", guardData.stateId);
-                setStateId(guardData.stateId);
-            }
-            if (guardData.cityId) {
-                setFieldValue("cityId", guardData.cityId);
-            }
-
-            if (address.fullAddress) {
-                setLocationFiledDisable(false);
-            }
-
-            setIsDataLoaded(true);
+        if (site.countryId) {
+            setFieldValue("countryId", site.countryId);
+            setCountryId(site.countryId);
         }
-    }, [guardData]);
+        if (site.stateId) {
+            setFieldValue("stateId", site.stateId);
+            setStateId(site.stateId);
+        }
+        if (site.cityId) {
+            setFieldValue("cityId", site.cityId);
+        }
+
+        if (site.presentAddressCountryId) {
+            setFieldValue("presentAddressCountryId", site.presentAddressCountryId);
+            setPresentCountryId(site.presentAddressCountryId);
+        }
+        if (site.presentAddressStateId) {
+            setFieldValue("presentAddressStateId", site.presentAddressStateId);
+            setPresentStateId(site.presentAddressStateId);
+        }
+        if (site.presentAddressCityId) {
+            setFieldValue("presentAddressCityId", site.presentAddressCityId);
+        }
+
+        if (address.fullAddress) {
+            setLocationFiledDisable(false);
+        }
+
+        if (site.profileImage && BASE_URL) {
+            setProfileImagePreview(`${BASE_URL}/${site.profileImage}`);
+        } else {
+            setProfileImagePreview(null);
+        }
+
+        setErrors({});
+        setSubmitAttempted(false);
+        clearGuardFieldError(setFieldError, "nationality");
+        clearGuardFieldError(setFieldError, "siteId");
+        setFieldTouched("nationality", false, false);
+        setFieldTouched("siteId", false, false);
+
+        setIsDataLoaded(true);
+    }, [guardData, guardId, setFieldValue, setFieldError, setFieldTouched, setErrors]);
 
     useEffect(() => {
         if (!submitAttempted || !values.email) return;
@@ -1064,7 +1061,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <>
-            {countryFetching || isGuardDetailLoading ? (
+            {countryFetching || isGuardDetailLoading || !isDataLoaded ? (
                 <Loading />
             ) : (
                 <Card className="mb-6">
@@ -1447,6 +1444,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <GuardNationalityField
                                                 t={t}
                                                 value={values.nationality || ""}
+                                                fieldErrorClassName={getFieldErrorClass("nationality")}
                                                 onChange={(value) => {
                                                     handleGuardFieldValueChange({
                                                         field: "nationality",
@@ -1456,6 +1454,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         setErrors,
                                                         errors,
                                                     });
+                                                    markGuardFieldTouched(setFieldTouched, "nationality");
                                                 }}
                                             />
                                             <GuardSelfieReminderField
@@ -1490,6 +1489,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             setFieldError={setFieldError}
+                                            setErrors={setErrors}
+                                            errors={errors}
                                             getFieldProps={getGuardTextFieldProps}
                                             today={todayInCompanyTz}
                                             getFieldErrorClass={getFieldErrorClass}

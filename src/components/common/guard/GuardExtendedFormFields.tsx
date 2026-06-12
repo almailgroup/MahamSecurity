@@ -4,7 +4,10 @@ import { memo } from "react";
 import { ErrorMessage } from "formik";
 import { Input } from "@/components/ui/input";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
-import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
+import {
+    clearGuardFieldErrorState,
+    markGuardFieldTouched,
+} from "@/components/common/guard/guardFormValidation";
 import { GUARD_FULL_WIDTH_ROW_CLASS } from "@/components/common/guard/guardFormFieldLayout";
 import { cn } from "@/lib/utils";
 
@@ -20,9 +23,11 @@ type GuardExtendedFormFieldsProps = {
         qualification: string;
         experience: number | string;
     };
-    setFieldValue: (field: string, value: unknown) => void;
+    setFieldValue: (field: string, value: unknown, shouldValidate?: boolean) => void;
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     setFieldError: (field: string, message: string | undefined) => void;
+    setErrors?: (errors: Record<string, string>) => void;
+    errors?: Record<string, unknown>;
     getFieldProps: (name: string) => any;
     today: Date;
     requiredPassport?: boolean;
@@ -35,6 +40,8 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
     setFieldValue,
     setFieldTouched,
     setFieldError,
+    setErrors,
+    errors,
     getFieldProps,
     today,
     requiredPassport = true,
@@ -203,13 +210,23 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                         id="passportNumber"
                         type="text"
                         placeholder={t("guard_module.enter_passport_number")}
-                        {...getFieldProps("passportNumber")}
+                        name="passportNumber"
+                        value={values.passportNumber || ""}
                         onChange={(e) => {
-                            (getFieldProps("passportNumber").onChange as React.ChangeEventHandler<HTMLInputElement>)(e);
+                            e.stopPropagation();
+                            const sanitized = e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 20);
+                            const meetsMinLength = sanitized.trim().length >= 5;
+                            setFieldValue("passportNumber", sanitized, meetsMinLength);
+                            clearGuardFieldErrorState({
+                                field: "passportNumber",
+                                setFieldError,
+                                setErrors,
+                                errors,
+                            });
                             touchField("passportNumber");
                             touchField("passportExpiryDate");
-                            setFieldError("passportNumber", undefined);
                         }}
+                        onBlur={getFieldProps("passportNumber").onBlur as React.FocusEventHandler<HTMLInputElement>}
                         className={cn(getFieldProps("passportNumber").className, fieldErrorClass("passportNumber"))}
                     />
                     <ErrorMessage name="passportNumber" component="span" className="pt-1 text-red-500 text-sm" />

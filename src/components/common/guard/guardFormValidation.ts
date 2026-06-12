@@ -145,23 +145,39 @@ export const coerceGuardFieldErrorMessage = (value: unknown): string => {
     return "";
 };
 
+const isGuardNumberDuplicateErrorString = (value: string): boolean => {
+    const normalized = value.toLowerCase();
+    return (
+        normalized.includes("employee id already exists") ||
+        normalized.includes("guard_number_already_exists") ||
+        value.includes("Guard_number_already_exists") ||
+        (normalized.includes("e11000") &&
+            normalized.includes("guardnumber") &&
+            (normalized.includes("dup key") || normalized.includes("duplicate key")))
+    );
+};
+
 export const isGuardNumberDuplicateApiError = (data: {
     error?: string | Record<string, unknown> | { error?: Record<string, unknown> };
 }): boolean => {
     const payload = normalizeGuardApiErrorPayload(data);
     if (typeof payload === "string") {
-        const normalized = payload.toLowerCase();
-        return (
-            normalized.includes("employee id already exists") ||
-            normalized.includes("guard_number_already_exists") ||
-            payload.includes("Guard_number_already_exists")
-        );
+        return isGuardNumberDuplicateErrorString(payload);
     }
     if (payload && typeof payload === "object") {
+        const record = payload as Record<string, unknown>;
         // Handles both "guardNumber" and Zod dot-path "guardNumber.guardNumber"
-        return Object.keys(payload as Record<string, unknown>).some(
-            (key) => key === "guardNumber" || key.endsWith(".guardNumber")
-        );
+        if (
+            Object.keys(record).some(
+                (key) => key === "guardNumber" || key.endsWith(".guardNumber")
+            )
+        ) {
+            return true;
+        }
+        const nestedMessage = coerceGuardFieldErrorMessage(record.message ?? record.error);
+        if (typeof nestedMessage === "string" && isGuardNumberDuplicateErrorString(nestedMessage)) {
+            return true;
+        }
     }
     return false;
 };
@@ -172,6 +188,9 @@ export const extractGuardNumberDuplicateMessage = (
 ): string => {
     const payload = normalizeGuardApiErrorPayload(data);
     if (typeof payload === "string") {
+        if (isGuardNumberDuplicateErrorString(payload)) {
+            return fallback;
+        }
         return payload;
     }
 
@@ -186,6 +205,10 @@ export const extractGuardNumberDuplicateMessage = (
             if (message) {
                 return message;
             }
+        }
+        const nestedMessage = coerceGuardFieldErrorMessage(record.message ?? record.error);
+        if (typeof nestedMessage === "string" && isGuardNumberDuplicateErrorString(nestedMessage)) {
+            return fallback;
         }
     }
 
@@ -291,7 +314,7 @@ export const handleGuardFormFieldInteraction = (
     }
 
     if (!fieldName) return;
-    setFieldTouched(fieldName, true);
+    markGuardFieldTouched(setFieldTouched, fieldName);
 };
 
 export const guardFieldHasError = (

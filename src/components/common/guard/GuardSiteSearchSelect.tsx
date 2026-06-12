@@ -72,6 +72,7 @@ export const GuardSiteSearchSelect = ({
             left: rect.left,
             width: rect.width,
             zIndex: 9999,
+            pointerEvents: "auto",
         });
     };
 
@@ -126,8 +127,11 @@ export const GuardSiteSearchSelect = ({
                                 "w-full text-left px-3 py-2 text-sm rounded-sm hover:bg-primary/20",
                                 value === site._id && "bg-primary/10 font-medium"
                             )}
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => handleSelect(site._id)}
+                            onMouseDown={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleSelect(site._id);
+                            }}
                         >
                             {site.name}
                         </button>
