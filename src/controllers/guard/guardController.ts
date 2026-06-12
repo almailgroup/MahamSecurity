@@ -1,7 +1,9 @@
 import { Request, Response } from "express";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
-import { UserDocumentType } from "../../models/documentModel";
+import { Document, UserDocumentType } from "../../models/documentModel";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
+import { WeekoffPlan } from "../../models/weekoffPlanModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -62,11 +64,35 @@ const requiresCivilIdExpiryDate = (civilId: unknown, civilIdExpiryDate: unknown)
 
 const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
+async function rollbackIncompleteGuardCreation(userId: Types.ObjectId) {
+  try {
+    const guardProfile = await Guard.findOne({ user: userId }).select("_id").lean();
+    const guardProfileId = guardProfile?._id;
+
+    const cleanupTasks: Promise<unknown>[] = [
+      Document.deleteMany({ user: userId }),
+      PayrollSetting.deleteMany({ guard: userId }),
+      DailyAttendance.deleteMany({ guardId: userId }),
+    ];
+
+    if (guardProfileId) {
+      cleanupTasks.push(WeekoffPlan.deleteMany({ guard: guardProfileId }));
+      cleanupTasks.push(Guard.deleteOne({ _id: guardProfileId }));
+    }
+
+    cleanupTasks.push(User.deleteOne({ _id: userId }));
+    await Promise.allSettled(cleanupTasks);
+  } catch (rollbackError) {
+    console.error("Failed to rollback incomplete guard creation", rollbackError);
+  }
+}
+
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   const { _id: addedByUserId } = req.user as UserPayload;
   const companyIdFromUser = await getCompanyId(req);
-  const lockKey = `lock:createGuard:${companyIdFromUser}`;
+  const emailForLock = String(req.body?.email ?? "").trim().toLowerCase();
+  const lockKey = `lock:createGuard:${emailForLock}`;
   const lock = await acquireLock(lockKey);
   if (!lock) {
     return await prepareErrorResponse(
@@ -76,6 +102,8 @@ async function createGuard(req: Request, res: Response) {
       StatusCodes.CONFLICT
     );
   }
+  let createdUserId: Types.ObjectId | null = null;
+  let guardCreationCompleted = false;
   try {
     console.log("req.body :", req.body);
     const {
@@ -129,7 +157,7 @@ async function createGuard(req: Request, res: Response) {
         : "";
     let guardNumber: string;
     if (!trimmedGuardNumber) {
-      guardNumber = await generateUniqueNumber();
+      guardNumber = await generateUniqueNumber(companyIdFromUser as Types.ObjectId);
     } else {
       if (await guardNumberExistsInCompany(companyIdFromUser as any, trimmedGuardNumber)) {
         return await prepareErrorResponse(
@@ -168,14 +196,14 @@ async function createGuard(req: Request, res: Response) {
     }
     if (presentAddressStateId) {
       await countriesController.getStateById(
-        presentAddressCountryId || countryId,
+        presentAddressCountryId,
         presentAddressStateId
       );
     }
     if (presentAddressCityId) {
       await countriesController.getCityById(
-        presentAddressCountryId || countryId,
-        presentAddressStateId || stateId,
+        presentAddressCountryId,
+        presentAddressStateId,
         presentAddressCityId
       );
     }
@@ -205,6 +233,7 @@ async function createGuard(req: Request, res: Response) {
 
     // Create user
     const user = await User.create(userPayload);
+    createdUserId = user._id as Types.ObjectId;
 
     // Create documents if guardDocument array exists
     const documentIds =
@@ -296,6 +325,7 @@ async function createGuard(req: Request, res: Response) {
         joinDayReferenceInstant
       );
     }
+    guardCreationCompleted = true;
     const findCmp: any = await Company.findOne({
       company: companyIdFromUser,
       isDeleted: 0,
@@ -308,16 +338,33 @@ async function createGuard(req: Request, res: Response) {
       findCmp?.company?.email,
       UserType.GUARD
     );
-    await releaseLock(lock);
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_created");
   } catch (error: any) {
-    await releaseLock(lock);
+    if (createdUserId && !guardCreationCompleted) {
+      await rollbackIncompleteGuardCreation(createdUserId);
+    }
+    if (
+      error?.code === 11000 &&
+      (error?.keyPattern?.guardNumber !== undefined ||
+        error?.keyValue?.guardNumber !== undefined)
+    ) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "guard.Guard_number_already_exists",
+        StatusCodes.BAD_REQUEST
+      );
+    }
     return await prepareErrorResponse(
       req,
       res,
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    if (lock) {
+      await releaseLock(lock);
+    }
   }
 }
 
@@ -1015,14 +1062,14 @@ async function updateGuard(req: Request, res: Response) {
     }
     if (presentAddressStateId) {
       await countriesController.getStateById(
-        presentAddressCountryId || countryId || guard.countryId,
+        presentAddressCountryId,
         presentAddressStateId
       );
     }
     if (presentAddressCityId) {
       await countriesController.getCityById(
-        presentAddressCountryId || countryId || guard.countryId,
-        presentAddressStateId || stateId || guard.stateId,
+        presentAddressCountryId,
+        presentAddressStateId,
         presentAddressCityId
       );
     }
@@ -1104,7 +1151,22 @@ async function updateGuard(req: Request, res: Response) {
       guardNumber !== null &&
       String(guardNumber).trim() !== ""
     ) {
-      guardUpdateData.guardNumber = String(guardNumber).trim();
+      const trimmedGuardNumber = String(guardNumber).trim();
+      if (
+        await guardNumberExistsInCompany(
+          companyIdFromUser as Types.ObjectId,
+          trimmedGuardNumber,
+          guardId
+        )
+      ) {
+        return await prepareErrorResponse(
+          req,
+          res,
+          "guard.Guard_number_already_exists",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+      guardUpdateData.guardNumber = trimmedGuardNumber;
     }
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
