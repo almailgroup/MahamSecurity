@@ -554,7 +554,38 @@
     "no_fields_to_update": "يجب تقديم حقل ملف شخصي واحد على الأقل لطلب التحديث.",
     "rejection_reason_required": "يرجى تقديم سبب الرفض.",
     "action_required": "الإجراء مطلوب.",
-    "invalid_action": "إجراء غير صالح."
+    "invalid_action": "إجراء غير صالح.",
+    "rejectionActionType_required": "إجراء الرفض مطلوب.",
+    "rejectionActionType_invalid": "إجراء الرفض المحدد غير صالح.",
+    "penaltyAmount_required": "مبلغ الغرامة مطلوب.",
+    "penaltyAmount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من صفر.",
+    "weekoff_days_unique": "يجب أن تكون أيام الإجازة الأسبوعية قيمًا فريدة بين 0 و 6.",
+    "nationality_required": "الجنسية مطلوبة",
+    "nationality_string": "يجب أن تكون الجنسية نصًا.",
+    "nationality_min": "يجب ألا تقل الجنسية عن حرفين",
+    "nationality_max": "يجب ألا تتجاوز الجنسية 100 حرف",
+    "civil_id_expiry_invalid": "يجب أن يكون تاريخ انتهاء الهوية المدنية تاريخًا صالحًا",
+    "passport_number_required": "رقم جواز السفر مطلوب",
+    "passport_number_string": "يجب أن يكون رقم جواز السفر نصًا.",
+    "passport_expiry_required": "تاريخ انتهاء جواز السفر مطلوب",
+    "passport_expiry_invalid": "يجب أن يكون تاريخ انتهاء جواز السفر تاريخًا صالحًا",
+    "driving_licence_min": "يجب ألا تقل رخصة القيادة عن 5 أحرف",
+    "driving_licence_max": "يجب ألا تتجاوز رخصة القيادة 30 حرفًا",
+    "driving_licence_expiry_invalid": "يجب أن يكون تاريخ انتهاء رخصة القيادة تاريخًا صالحًا",
+    "qualification_min": "يجب ألا يقل المؤهل عن حرفين",
+    "qualification_max": "يجب ألا يتجاوز المؤهل 100 حرف",
+    "experience_number": "يجب أن تكون الخبرة رقمًا",
+    "experience_min": "لا يمكن أن تكون الخبرة سالبة",
+    "experience_max": "لا يمكن أن تتجاوز الخبرة 60 سنة",
+    "experience_decimal": "يمكن أن تحتوي الخبرة على رقمين عشريين كحد أقصى",
+    "present_address_full_required": "العنوان الحالي مطلوب.",
+    "present_address_country_required": "دولة العنوان الحالي مطلوبة",
+    "presentAddressCountryId_required": "معرّف دولة العنوان الحالي مطلوب.",
+    "presentAddressCountryId_string": "يجب أن يكون معرّف دولة العنوان الحالي نصًا.",
+    "presentAddressCountryId_invalid": "معرّف دولة العنوان الحالي غير صالح.",
+    "defaultSite_required": "الموقع الافتراضي مطلوب.",
+    "defaultSite_string": "يجب أن يكون الموقع الافتراضي نصًا.",
+    "defaultSite_invalid": "الموقع الافتراضي غير صالح."
   },
   "guardType": {
     "GuardType_created": "تم إنشاء نوع الموظف بنجاح",
@@ -631,7 +662,9 @@
     "profile_request_already_processed": "تمت معالجة طلب تحديث الملف الشخصي هذا بالفعل.",
     "profile_request_auto_transferred": "تم نقل هذا الطلب تلقائيًا إلى الشركة ولا يمكن معالجته بواسطة الموقع.",
     "profile_request_pending_site_approval": "هذا الطلب في انتظار موافقة مشرف الموقع.",
-    "profile_request_updated": "تم إكمال إجراء طلب الملف الشخصي بنجاح."
+    "profile_request_updated": "تم إكمال إجراء طلب الملف الشخصي بنجاح.",
+    "No_guards_found": "No employees found.",
+    "All_guards_permanently_deleted": "All employees permanently deleted."
   },
   "company": {
     "Company_email_already_exists": "هذا البريد الإلكتروني موجود مسبقاً",
@@ -901,7 +934,18 @@
     "Face_verification_failed": "فشل التحقق من الوجه. صورة تسجيل الدخول لا تطابق الملف المسجل.",
     "Site_location_or_allowed_radius_not_configured": "موقع الموقع أو نصف القطر المسموح غير مُعد.",
     "Not_in_site_location": "أنت لست ضمن موقع الموقع.",
-    "Multiple_faces_detected_in_check_in_image": "تم اكتشاف وجوه متعددة في صورة تسجيل الدخول. حاول مرة أخرى بصورة واضحة للوجه من الأمام."
+    "Multiple_faces_detected_in_check_in_image": "تم اكتشاف وجوه متعددة في صورة تسجيل الدخول. حاول مرة أخرى بصورة واضحة للوجه من الأمام.",
+    "Shift_times_not_configured": "وقت بداية ونهاية الوردية غير مُعدّ لهذا الجدول.",
+    "Check_in_before_early_allowance": "ما تقدر تسجل دخول قبل وقت السماح للتسجيل المبكر.",
+    "Check_in_after_shift_end": "ما تقدر تسجل دخول بعد انتهاء الوردية.",
+    "Check_out_before_shift_start": "ما تقدر تسجل خروج قبل بدء الوردية.",
+    "Check_out_after_shift_end": "ما تقدر تسجل خروج بعد انتهاء الوردية.",
+    "Invalid_rejection_action_type": "إجراء الرفض المحدد غير صالح.",
+    "Cannot_apply_penalty_salary_released": "لا يمكن تطبيق الغرامة لأن الراتب قد صُرف بالفعل لهذا الشهر.",
+    "Site_approval_locked": "لا يمكن للموقع تغيير هذا الطلب بعد أن اتخذت الشركة إجراءًا.",
+    "Shift_action_warning_single": "تم بالفعل اتخاذ إجراء لهذا الحارس والوردية والتاريخ. يرجى مراجعة الإجراءات الموجودة قبل المتابعة.",
+    "Shift_action_warning_multiple": "لقد اتخذت بالفعل إجراءات على وردية هذا الحارس. يرجى مراجعة الإجراءات الموجودة قبل اتخاذ إجراء جديد.",
+    "Daily_attendance_not_found": "تعذر تحديث سجل الحضور اليومي."
   },
   "holidaySetting": {
     "Duplicate_in_request": "عطلات مكررة بالطلب",
@@ -1198,7 +1242,8 @@
     "fetched_successfully": "تم جلب الإعدادات بنجاح",
     "Invalid_setting_id": "معرّف الإعداد غير صالح",
     "already_deleted": "الإعداد محذوف مسبقاً",
-    "deleted_successfully": "تم حذف الإعداد بنجاح"
+    "deleted_successfully": "تم حذف الإعداد بنجاح",
+    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes."
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"

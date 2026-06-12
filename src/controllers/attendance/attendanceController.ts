@@ -34,11 +34,12 @@ import { verifyAttendanceSiteLocation } from "../../utils/helper/attendanceSiteL
 import { verifyAttendanceProfileFace } from "../../utils/helper/attendanceProfileFaceHelper";
 import {
   getCompanyGraceSettings,
+  getCheckInWindowViolation,
   getScheduledShiftWindow,
   isEarlyCheckOut,
   isLateCheckIn,
-  minutesAfterGrace,
-  minutesBeforeGrace,
+  minutesEarlyFromShiftEnd,
+  minutesLateFromShiftStart,
 } from "../../utils/helper/attendanceGraceHelper";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { sendAttendanceApprovalRequestNotifications } from "../../utils/helper/notificationHelper";
@@ -55,7 +56,9 @@ import QRCodeService from "../../services/qrCodeService";
  * 2. Active scheduling for guard on current UTC day
  * 3. Site geofence — guard coordinates within site allowedRadius
  * 4. Profile face — guard profile image exists; checkInImage matches profile (Rekognition)
- * 5. No duplicate open check-in for same scheduling today (company timezone)
+ * 5. Check-in window — from (shift start − early allowance) through shift end
+ * 6. Late check-in or mid-shift re-check-in → approval required
+ * 7. No duplicate open check-in for same scheduling today (company timezone)
  *
  * Persists: attendance with checkIn, checkInLocation, selfieVerifications
  */
@@ -127,6 +130,50 @@ const checkIn = async (req: Request, res: Response) => {
 
     const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
     const siteId = scheduling.siteId ? String(scheduling.siteId) : undefined;
+    const zone = resolveAttendanceZone(companyTz);
+    const startOfDay = moment.tz(nowUtc.valueOf(), zone).startOf("day").toDate();
+    const endOfDay = moment.tz(nowUtc.valueOf(), zone).endOf("day").toDate();
+
+    const shiftWindow = await getScheduledShiftWindow(String(scheduling.shiftId), companyTz, nowUtc);
+    if (!shiftWindow) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Shift_times_not_configured",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
+    const checkInTime = nowUtc.toDate();
+    const checkInWindowViolation = getCheckInWindowViolation(
+      checkInTime,
+      shiftWindow,
+      graceSettings.earlyCheckInTime
+    );
+    if (checkInWindowViolation === "before_early_allowance") {
+      return prepareErrorResponse(req, res, "attendance.Check_in_before_early_allowance", StatusCodes.BAD_REQUEST);
+    }
+    if (checkInWindowViolation === "after_end") {
+      return prepareErrorResponse(req, res, "attendance.Check_in_after_shift_end", StatusCodes.BAD_REQUEST);
+    }
+
+    // ── Block duplicate open check-in for same scheduling today ─────────────
+    const existingOpenAttendance = await Attendance.findOne({
+      schedulingId,
+      userId,
+      checkOut: null,
+      autoCheckedOut: false,
+      isDeleted: 0,
+    }).sort({ checkIn: -1 });
+
+    const isOpenAttendanceForToday =
+      !!existingOpenAttendance &&
+      moment.tz(existingOpenAttendance.checkIn, zone).isSame(moment.tz(nowUtc.valueOf(), zone), "day");
+
+    if (isOpenAttendanceForToday) {
+      return prepareErrorResponse(req, res, "attendance.Already_checked_in", StatusCodes.BAD_REQUEST);
+    }
 
     // ── Site geofence (before face API) ─────────────────────────────────────
     const locationVerification = await verifyAttendanceSiteLocation(latitude, longitude, siteId);
@@ -147,26 +194,6 @@ const checkIn = async (req: Request, res: Response) => {
     }
     const { selfie: verifiedSelfie } = profileVerification;
 
-    const zone = resolveAttendanceZone(companyTz);
-    const startOfDay = moment.tz(nowUtc.valueOf(), zone).startOf("day").toDate();
-    const endOfDay = moment.tz(nowUtc.valueOf(), zone).endOf("day").toDate();
-
-    // ── Block duplicate check-in same day ───────────────────────────────────
-    const existingAttendance = await Attendance.findOne({
-      schedulingId: schedulingId,
-      userId: userId,
-      checkOut: null,
-      autoCheckedOut: false,
-      isDeleted: 0,
-    }).sort({ checkIn: -1 });
-
-    const isExistingAttendanceForToday =
-      !!existingAttendance &&
-      moment.tz(existingAttendance.checkIn, zone).isSame(moment.tz(nowUtc.valueOf(), zone), "day");
-
-    if (isExistingAttendanceForToday) {
-      return prepareErrorResponse(req, res, "attendance.Already_checked_in", StatusCodes.BAD_REQUEST);
-    }
     const findCountry = await Country.findOne({
       name: { $regex: new RegExp(`^${country}$`, "i") },
     });
@@ -179,13 +206,18 @@ const checkIn = async (req: Request, res: Response) => {
       name: { $regex: new RegExp(`^${city}$`, "i") },
     });
 
-    const checkInTime = moment().utc().toDate();
-    const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
-    const shiftWindow = await getScheduledShiftWindow(String(scheduling.shiftId), companyTz, nowUtc);
-    // Late check-in approval applies only when the schedule has active shift start/end times.
-    const isLate = shiftWindow
-      ? isLateCheckIn(checkInTime, shiftWindow.shiftStart, graceSettings.lateCheckInTime)
-      : false;
+    const isLate = isLateCheckIn(checkInTime, shiftWindow.shiftStart, graceSettings.lateCheckInTime);
+
+    const hasCompletedSessionToday = await Attendance.exists({
+      schedulingId,
+      userId,
+      isDeleted: 0,
+      checkOut: { $ne: null },
+      checkIn: { $gte: startOfDay, $lte: endOfDay },
+    });
+
+    const isMidShiftReCheckIn = !!hasCompletedSessionToday;
+    const requiresCheckInApproval = isLate || isMidShiftReCheckIn;
 
     const attendance = new Attendance({
       userId: userId,
@@ -194,8 +226,7 @@ const checkIn = async (req: Request, res: Response) => {
       ipAddress,
       deviceInfo,
       selfieVerifications: verifiedSelfie,
-      checkInApprovalStatus: isLate ? AttendanceApprovalStatus.PENDING : null,
-      isAttendanceCounted: !isLate,
+      checkInApprovalStatus: requiresCheckInApproval ? AttendanceApprovalStatus.PENDING : null,
       ...(qrSiteId && {
         checkInMethod: "qr",
         siteId: qrSiteId,
@@ -224,7 +255,16 @@ const checkIn = async (req: Request, res: Response) => {
 
     await attendance.save();
 
-    if (isLate) {
+    await updateDailyAttendanceForCheckIn(
+      userId,
+      schedulingId,
+      String(scheduling.companyId),
+      attendance._id,
+      startOfDay,
+      endOfDay
+    );
+
+    if (requiresCheckInApproval) {
       await AttendanceApproval.create({
         attendanceId: attendance._id,
         guardId: userId,
@@ -236,11 +276,7 @@ const checkIn = async (req: Request, res: Response) => {
         scheduledTime: shiftWindow.shiftStart,
         actualTime: checkInTime,
         graceMinutes: graceSettings.lateCheckInTime,
-        minutesDeviation: minutesAfterGrace(
-          checkInTime,
-          shiftWindow.shiftStart,
-          graceSettings.lateCheckInTime
-        ),
+        minutesDeviation: minutesLateFromShiftStart(checkInTime, shiftWindow.shiftStart),
       });
 
       await sendAttendanceApprovalRequestNotifications({
@@ -261,15 +297,6 @@ const checkIn = async (req: Request, res: Response) => {
         attendance
       );
     }
-
-    await updateDailyAttendanceForCheckIn(
-      userId,
-      schedulingId,
-      scheduling.companyId,
-      attendance._id,
-      startOfDay,
-      endOfDay
-    );
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -299,8 +326,9 @@ const checkIn = async (req: Request, res: Response) => {
  * 1. QR key — decode, verify in DB, match scheduling site (when qrKey sent)
  * 2. Open attendance for guard (no checkOut, not auto-checked-out)
  * 3. Scheduling linked to attendance
- * 4. Site geofence — guard coordinates within site allowedRadius
- * 5. Profile face — profile image exists; checkOutImage matches profile (Rekognition)
+ * 4. Shift window — check-out not before shift start; after shift end is allowed
+ * 5. Site geofence — guard coordinates within site allowedRadius
+ * 6. Profile face — profile image exists; checkOutImage matches profile (Rekognition)
  *
  * Persists: checkOut time, checkOutLocation, checkOutSelfieVerifications; updates daily attendance + payroll
  */
@@ -362,24 +390,6 @@ const checkOut = async (req: Request, res: Response) => {
       );
     }
 
-    if (attendance.checkInApprovalStatus === AttendanceApprovalStatus.PENDING) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Cannot_check_out_pending_check_in",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    if (attendance.checkInApprovalStatus === AttendanceApprovalStatus.REJECTED) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Check_in_rejected_cannot_check_out",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
     const scheduling = await Scheduling.findOne({ _id: attendance.schedulingId, isDeleted: 0 });
     if (!scheduling) {
       return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
@@ -395,6 +405,40 @@ const checkOut = async (req: Request, res: Response) => {
 
     const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
     const siteId = scheduling.siteId ? String(scheduling.siteId) : undefined;
+    const nowUtc = moment.utc();
+    const zone = resolveAttendanceZone(companyTz);
+    const checkInMoment = moment.utc(attendance.checkIn);
+    const startOfDay = moment.tz(checkInMoment.valueOf(), zone).startOf("day").toDate();
+    const endOfDay = moment.tz(checkInMoment.valueOf(), zone).endOf("day").toDate();
+
+    await updateDailyAttendanceForCheckIn(
+      userId,
+      attendance.schedulingId.toString(),
+      String(scheduling.companyId),
+      attendance._id,
+      startOfDay,
+      endOfDay
+    );
+
+    let checkOutTime = nowUtc.toDate();
+    if (checkOutTime < attendance.checkIn) {
+      checkOutTime = moment(checkOutTime).add(1, "day").toDate();
+    }
+    const shiftWindow = await getScheduledShiftWindow(
+      String(scheduling.shiftId),
+      companyTz,
+      checkInMoment
+    );
+    if (!shiftWindow) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Shift_times_not_configured",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    // Allow check-out once checked in (including before shift start); early check-out approval handled below.
 
     // ── Site geofence (before face API) ─────────────────────────────────────
     const locationVerification = await verifyAttendanceSiteLocation(latitude, longitude, siteId);
@@ -416,20 +460,7 @@ const checkOut = async (req: Request, res: Response) => {
     }
     const { selfie: verifiedCheckOutSelfie } = profileVerification;
 
-    const zone = resolveAttendanceZone(companyTz);
-
-    const nowUtc = moment.utc();
-    const startOfDay = moment.tz(nowUtc.valueOf(), zone).startOf("day").toDate();
-    const endOfDay   = moment.tz(nowUtc.valueOf(), zone).endOf("day").toDate();
-
-    const checkOutTime = nowUtc.toDate();
-
-    if (checkOutTime < attendance.checkIn) {
-      checkOutTime.setDate(checkOutTime.getDate() + 1);
-    }
-
     const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
-    const shiftWindow = await getScheduledShiftWindow(String(scheduling.shiftId), companyTz, nowUtc);
     // Early check-out approval applies only when the schedule has active shift start/end times.
     const isEarly = shiftWindow
       ? isEarlyCheckOut(checkOutTime, shiftWindow.shiftEnd, graceSettings.earlyCheckOutTime)
@@ -473,8 +504,9 @@ const checkOut = async (req: Request, res: Response) => {
 
     if (isEarly) {
       attendance.checkOutApprovalStatus = AttendanceApprovalStatus.PENDING;
-      attendance.isAttendanceCounted = false;
       await attendance.save();
+
+      await updateDailyAttendanceForCheckOut(attendanceId, startOfDay, endOfDay);
 
       await AttendanceApproval.create({
         attendanceId: attendance._id,
@@ -487,11 +519,7 @@ const checkOut = async (req: Request, res: Response) => {
         scheduledTime: shiftWindow.shiftEnd,
         actualTime: checkOutTime,
         graceMinutes: graceSettings.earlyCheckOutTime,
-        minutesDeviation: minutesBeforeGrace(
-          checkOutTime,
-          shiftWindow.shiftEnd,
-          graceSettings.earlyCheckOutTime
-        ),
+        minutesDeviation: minutesEarlyFromShiftEnd(checkOutTime, shiftWindow.shiftEnd),
       });
 
       await sendAttendanceApprovalRequestNotifications({

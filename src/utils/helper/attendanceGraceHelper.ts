@@ -5,11 +5,16 @@ import { Shifting } from "../../models/shiftingModel";
 import { SettingType } from "../enum";
 import { resolveAttendanceZone } from "./attendanceDateHelper";
 
-const DEFAULT_GRACE_MINUTES = 15;
+const DEFAULT_LATE_GRACE_MINUTES = 15;
+const DEFAULT_EARLY_CHECK_IN_MINUTES = 30;
+const DEFAULT_EARLY_CHECK_OUT_MINUTES = 15;
+const DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES = 120;
 
 export type CompanyGraceSettings = {
   lateCheckInTime: number;
+  earlyCheckInTime: number;
   earlyCheckOutTime: number;
+  autoCheckoutAfterShiftMinutes: number;
 };
 
 export type ShiftWindow = {
@@ -25,12 +30,15 @@ export async function getCompanyGraceSettings(
     type: SettingType.ADTTENDANCEDAY,
     isDeleted: 0,
   })
-    .select("lateCheckInTime earlyCheckOutTime")
+    .select("lateCheckInTime earlyCheckInTime earlyCheckOutTime autoCheckoutAfterShiftMinutes")
     .lean();
 
   return {
-    lateCheckInTime: settings?.lateCheckInTime ?? DEFAULT_GRACE_MINUTES,
-    earlyCheckOutTime: settings?.earlyCheckOutTime ?? DEFAULT_GRACE_MINUTES,
+    lateCheckInTime: settings?.lateCheckInTime ?? DEFAULT_LATE_GRACE_MINUTES,
+    earlyCheckInTime: settings?.earlyCheckInTime ?? DEFAULT_EARLY_CHECK_IN_MINUTES,
+    earlyCheckOutTime: settings?.earlyCheckOutTime ?? DEFAULT_EARLY_CHECK_OUT_MINUTES,
+    autoCheckoutAfterShiftMinutes:
+      settings?.autoCheckoutAfterShiftMinutes ?? DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES,
   };
 }
 
@@ -85,19 +93,75 @@ export async function getScheduledShiftWindow(
   };
 }
 
+export type ShiftWindowViolation = "before_start" | "after_end";
+
+/** Earliest allowed check-in instant (shift start minus early check-in allowance). */
+export function getAllowedCheckInStart(shiftStart: Date, earlyCheckInMinutes: number): Date {
+  return moment(shiftStart).subtract(earlyCheckInMinutes, "minutes").toDate();
+}
+
+export type CheckInWindowViolation = "before_early_allowance" | "after_end";
+
+/** Check-in window: from (shiftStart - early allowance) through shiftEnd. */
+export function getCheckInWindowViolation(
+  checkInUtc: Date,
+  shiftWindow: ShiftWindow,
+  earlyCheckInMinutes: number
+): CheckInWindowViolation | null {
+  const allowedStart = getAllowedCheckInStart(shiftWindow.shiftStart, earlyCheckInMinutes);
+  const action = moment(checkInUtc);
+
+  if (action.isBefore(moment(allowedStart))) {
+    return "before_early_allowance";
+  }
+  if (action.isAfter(moment(shiftWindow.shiftEnd))) {
+    return "after_end";
+  }
+  return null;
+}
+
+/** Returns how the action time falls outside the scheduled shift window, or null if inside. */
+export function getShiftWindowViolation(
+  actionUtc: Date,
+  shiftWindow: ShiftWindow
+): ShiftWindowViolation | null {
+  const action = moment(actionUtc);
+  if (action.isBefore(moment(shiftWindow.shiftStart))) {
+    return "before_start";
+  }
+  if (action.isAfter(moment(shiftWindow.shiftEnd))) {
+    return "after_end";
+  }
+  return null;
+}
+
 export function isLateCheckIn(checkInUtc: Date, shiftStart: Date, graceMinutes: number): boolean {
   const graceEnd = moment(shiftStart).add(graceMinutes, "minutes");
   return moment(checkInUtc).isAfter(graceEnd);
 }
 
+/**
+ * Early check-out approval when leaving more than `graceMinutes` before scheduled shift end.
+ * (Checkout at/after shift end is not early — e.g. shift ends 5 PM, checkout 5:15 PM is not early.)
+ */
 export function isEarlyCheckOut(checkOutUtc: Date, shiftEnd: Date, graceMinutes: number): boolean {
-  const graceStart = moment(shiftEnd).subtract(graceMinutes, "minutes");
-  return moment(checkOutUtc).isBefore(graceStart);
+  const minutesBeforeShiftEnd = moment(shiftEnd).diff(moment(checkOutUtc), "minutes");
+  return minutesBeforeShiftEnd > graceMinutes;
+}
+
+/** Minutes before scheduled shift end (matches scheduled vs actual in approval UI). */
+export function minutesEarlyFromShiftEnd(checkOutUtc: Date, shiftEnd: Date): number {
+  return Math.max(0, moment(shiftEnd).diff(moment(checkOutUtc), "minutes"));
 }
 
 export function minutesAfterGrace(checkInUtc: Date, shiftStart: Date, graceMinutes: number): number {
   const graceEnd = moment(shiftStart).add(graceMinutes, "minutes");
   return Math.max(0, moment(checkInUtc).diff(graceEnd, "minutes"));
+}
+
+/** Minutes late compared to scheduled shift start (matches scheduled vs actual in approval UI). */
+export function minutesLateFromShiftStart(checkInUtc: Date, shiftStart: Date): number {
+  return Math.max(0, moment(checkInUtc).diff(moment(shiftStart), "minutes"));
 }
 
 export function minutesBeforeGrace(checkOutUtc: Date, shiftEnd: Date, graceMinutes: number): number {

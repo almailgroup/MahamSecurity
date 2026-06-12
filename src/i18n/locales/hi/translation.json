@@ -554,7 +554,38 @@
     "no_fields_to_update": "अपडेट का अनुरोध करने के लिए कम से कम एक प्रोफ़ाइल फ़ील्ड प्रदान किया जाना चाहिए।",
     "rejection_reason_required": "कृपया अस्वीकृति का कारण प्रदान करें।",
     "action_required": "कार्रवाई आवश्यक है।",
-    "invalid_action": "अमान्य कार्रवाई।"
+    "invalid_action": "अमान्य कार्रवाई।",
+    "rejectionActionType_required": "अस्वीकृति कार्रवाई आवश्यक है।",
+    "rejectionActionType_invalid": "अमान्य अस्वीकृति कार्रवाई चुनी गई।",
+    "penaltyAmount_required": "जुर्माना राशि आवश्यक है।",
+    "penaltyAmount_must_be_positive": "जुर्माना राशि शून्य से अधिक होनी चाहिए।",
+    "weekoff_days_unique": "साप्ताहिक अवकाश दिन 0 और 6 के बीच अद्वितीय मान होना चाहिए।",
+    "nationality_required": "राष्ट्रीयता आवश्यक है",
+    "nationality_string": "राष्ट्रीयता एक स्ट्रिंग होनी चाहिए।",
+    "nationality_min": "राष्ट्रीयता कम से कम 2 अक्षर की होनी चाहिए",
+    "nationality_max": "राष्ट्रीयता अधिकतम 100 अक्षर की हो सकती है",
+    "civil_id_expiry_invalid": "सिविल आईडी की समाप्ति वैध तिथि होनी चाहिए",
+    "passport_number_required": "पासपोर्ट नंबर आवश्यक है",
+    "passport_number_string": "पासपोर्ट नंबर एक स्ट्रिंग होना चाहिए।",
+    "passport_expiry_required": "पासपोर्ट समाप्ति तिथि आवश्यक है",
+    "passport_expiry_invalid": "पासपोर्ट समाप्ति वैध तिथि होनी चाहिए",
+    "driving_licence_min": "ड्राइविंग लाइसेंस कम से कम 5 अक्षर का होना चाहिए",
+    "driving_licence_max": "ड्राइविंग लाइसेंस अधिकतम 30 अक्षर का हो सकता है",
+    "driving_licence_expiry_invalid": "ड्राइविंग लाइसेंस समाप्ति वैध तिथि होनी चाहिए",
+    "qualification_min": "योग्यता कम से कम 2 अक्षर की होनी चाहिए",
+    "qualification_max": "योग्यता अधिकतम 100 अक्षर की हो सकती है",
+    "experience_number": "अनुभव एक संख्या होनी चाहिए",
+    "experience_min": "अनुभव ऋणात्मक नहीं हो सकता",
+    "experience_max": "अनुभव 60 वर्ष से अधिक नहीं हो सकता",
+    "experience_decimal": "अनुभव में अधिकतम 2 दशमलव स्थान हो सकते हैं",
+    "present_address_full_required": "वर्तमान पता आवश्यक है।",
+    "present_address_country_required": "वर्तमान पते का देश आवश्यक है",
+    "presentAddressCountryId_required": "वर्तमान पते का देश ID आवश्यक है।",
+    "presentAddressCountryId_string": "वर्तमान पते का देश ID एक स्ट्रिंग होना चाहिए।",
+    "presentAddressCountryId_invalid": "वर्तमान पते का देश ID अमान्य है।",
+    "defaultSite_required": "डिफ़ॉल्ट साइट आवश्यक है।",
+    "defaultSite_string": "डिफ़ॉल्ट साइट एक स्ट्रिंग होनी चाहिए।",
+    "defaultSite_invalid": "डिफ़ॉल्ट साइट अमान्य है।"
   },
   "guardType": {
     "GuardType_created": "कर्मचारी प्रकार सफलतापूर्वक बनाया गया.",
@@ -631,7 +662,9 @@
     "profile_request_already_processed": "यह प्रोफ़ाइल अपडेट अनुरोध पहले ही संसाधित किया जा चुका है।",
     "profile_request_auto_transferred": "यह अनुरोध स्वचालित रूप से कंपनी को स्थानांतरित कर दिया गया है और साइट द्वारा इस पर कार्रवाई नहीं की जा सकती है।",
     "profile_request_pending_site_approval": "यह अनुरोध साइट पर्यवेक्षक के अनुमोदन के लिए लंबित है।",
-    "profile_request_updated": "प्रोफ़ाइल अनुरोध कार्रवाई सफलतापूर्वक पूरी हुई।"
+    "profile_request_updated": "प्रोफ़ाइल अनुरोध कार्रवाई सफलतापूर्वक पूरी हुई।",
+    "No_guards_found": "No employees found.",
+    "All_guards_permanently_deleted": "All employees permanently deleted."
   },
   "company": {
     "Company_email_already_exists": "यह ईमेल पहले से मौजूद है।",
@@ -901,7 +934,18 @@
     "Face_verification_failed": "चेहरा सत्यापन विफल। चेक-इन छवि पंजीकृत प्रोफाइल से मेल नहीं खाती।",
     "Site_location_or_allowed_radius_not_configured": "साइट लोकेशन या अनुमति रेडियस कॉन्फ़िगर नहीं है।",
     "Not_in_site_location": "आप साइट लोकेशन में नहीं हैं।",
-    "Multiple_faces_detected_in_check_in_image": "चेक-इन छवि में एक से अधिक चेहरे पाए गए। स्पष्ट सामने की ओर का फ़ोटो अपलोड करें।"
+    "Multiple_faces_detected_in_check_in_image": "चेक-इन छवि में एक से अधिक चेहरे पाए गए। स्पष्ट सामने की ओर का फ़ोटो अपलोड करें।",
+    "Shift_times_not_configured": "इस शेड्यूल के लिए शिफ्ट शुरू और समाप्त समय कॉन्फ़िगर नहीं हैं।",
+    "Check_in_before_early_allowance": "आप प्रारंभिक चेक-इन अनुमति समय से पहले चेक इन नहीं कर सकते।",
+    "Check_in_after_shift_end": "शिफ्ट समाप्त होने के बाद आप चेक इन नहीं कर सकते।",
+    "Check_out_before_shift_start": "शिफ्ट शुरू होने से पहले आप चेक आउट नहीं कर सकते।",
+    "Check_out_after_shift_end": "शिफ्ट समाप्त होने के बाद आप चेक आउट नहीं कर सकते।",
+    "Invalid_rejection_action_type": "अमान्य अस्वीकृति कार्रवाई चुनी गई।",
+    "Cannot_apply_penalty_salary_released": "जुर्माना लागू नहीं किया जा सकता क्योंकि इस महीने की वेतन पहले ही जारी हो चुकी है।",
+    "Site_approval_locked": "कंपनी कार्रवाई करने के बाद साइट इस अनुरोध को नहीं बदल सकती।",
+    "Shift_action_warning_single": "इस गार्ड, शिफ्ट और तारीख पर पहले से कार्रवाई की गई है। आगे बढ़ने से पहले मौजूदा कार्रवाइयों की समीक्षा करें।",
+    "Shift_action_warning_multiple": "आपने इस गार्ड की शिफ्ट पर पहले से कार्रवाइयाँ की हैं। नई कार्रवाई करने से पहले मौजूदा कार्रवाइयों की समीक्षा करें।",
+    "Daily_attendance_not_found": "दैनिक उपस्थिति रिकॉर्ड अपडेट नहीं किया जा सका।"
   },
   "holidaySetting": {
     "Duplicate_in_request": "अनुरोध में डुप्लिकेट छुट्टियाँ.",
@@ -1198,7 +1242,8 @@
     "fetched_successfully": "सेटिंग्स सफलतापूर्वक लाई गईं",
     "Invalid_setting_id": "अमान्य सेटिंग आईडी.",
     "already_deleted": "सेटिंग पहले ही हटा दी गई है.",
-    "deleted_successfully": "सेटिंग सफलतापूर्वक हटा दी गई."
+    "deleted_successfully": "सेटिंग सफलतापूर्वक हटा दी गई.",
+    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes."
   },
   "rate_limit": {
     "too_many_requests": "बहुत अधिक OTP अनुरोध. कृपया कुछ समय बाद पुनः प्रयास करें."

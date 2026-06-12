@@ -581,7 +581,11 @@
     "presentAddressCityId_invalid": "Present address city ID is invalid.",
     "defaultSite_required": "Default site is required.",
     "defaultSite_string": "Default site must be a string.",
-    "defaultSite_invalid": "Default site is invalid."
+    "defaultSite_invalid": "Default site is invalid.",
+    "rejectionActionType_required": "Rejection action is required.",
+    "rejectionActionType_invalid": "Invalid rejection action selected.",
+    "penaltyAmount_required": "Penalty amount is required.",
+    "penaltyAmount_must_be_positive": "Penalty amount must be greater than zero."
   },
   "guardType": {
     "GuardType_created": "Employee type created successfully.",
@@ -930,7 +934,18 @@
     "Multiple_faces_detected_in_check_in_image": "Multiple faces detected in check-in image. Try again with a clear front-facing photo.",
     "Face_verification_failed": "Face verification failed. Check-in image does not match the registered profile.",
     "Site_location_or_allowed_radius_not_configured": "Site location or allowed radius is not configured.",
-    "Not_in_site_location": "You are not in site location."
+    "Not_in_site_location": "You are not in site location.",
+    "Shift_times_not_configured": "Shift start and end times are not configured for this schedule.",
+    "Check_in_before_early_allowance": "You cannot check in before the early check-in allowance time.",
+    "Check_in_after_shift_end": "You cannot check in after your shift has ended.",
+    "Check_out_before_shift_start": "You cannot check out before your shift has started.",
+    "Check_out_after_shift_end": "You cannot check out after your shift has ended.",
+    "Site_approval_locked": "Site cannot change this request after the company has taken action.",
+    "Shift_action_warning_single": "An action has already been taken for this Guard, Shift and Date. Please review the existing actions before proceeding.",
+    "Shift_action_warning_multiple": "You have already taken actions on this Guard's shift. Please review the existing actions before taking a new action.",
+    "Invalid_rejection_action_type": "Invalid rejection action selected.",
+    "Cannot_apply_penalty_salary_released": "Cannot apply penalty because salary is already released for this month.",
+    "Daily_attendance_not_found": "Daily attendance record could not be updated."
   },
   "holidaySetting": {
     "Duplicate_in_request": "Duplicate holidays in request.",
@@ -1227,7 +1242,8 @@
     "fetched_successfully": "Settings fetched successfully",
     "Invalid_setting_id": "Invalid setting id.",
     "already_deleted": "Setting already deleted.",
-    "deleted_successfully": "Setting deleted successfully."
+    "deleted_successfully": "Setting deleted successfully.",
+    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes."
   },
   "rate_limit": {
     "too_many_requests": "Too many OTP requests. Please try again after some time."

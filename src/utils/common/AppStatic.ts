@@ -30,6 +30,8 @@ const modelConstants = {
   LeavePolicyModal: "LeavePolicy",
   AttendanceModel: "Attendance",
   AttendanceApprovalModel: "AttendanceApproval",
+  AttendanceShiftRejectionModel: "AttendanceShiftRejection",
+  AttendanceShiftActionHistoryModel: "AttendanceShiftActionHistory",
   LeaveModel: "Leave",
   DailyAttendance: "DailyAttendance",
   WeekoffPlanModel: "WeekoffPlan",

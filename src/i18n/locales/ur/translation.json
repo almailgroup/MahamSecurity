@@ -63,7 +63,7 @@
     "subadmin_cannot_reset_guard_site_password": "ذیلی منتظمین سائٹ یا ملازم صارفین کے لیے پاس ورڈ ری سیٹ نہیں کر سکتے۔",
     "2fa_not_enabled": "ٹو-فیکٹر تصدیق فعال نہیں ہے۔",
     "otp_required": "پاس ورڈ ری سیٹ کے لیے OTP درکار ہے۔"
-    },
+  },
   "user": {
     "created_successfully": "صارف کامیابی کے ساتھ بنایا گیا۔",
     "invalid_user_id": "غلط یوزر آئی ڈی۔",
@@ -554,7 +554,38 @@
     "no_fields_to_update": "اپ ڈیٹ کی درخواست کرنے کے لیے کم از کم ایک پروفائل فیلڈ فراہم کی جانی چاہیے۔",
     "rejection_reason_required": "براہ کرم مسترد کرنے کی وجہ فراہم کریں۔",
     "action_required": "کارروائی درکار ہے۔",
-    "invalid_action": "غلط اقدام۔"
+    "invalid_action": "غلط اقدام۔",
+    "rejectionActionType_required": "مسترد کرنے کی کارروائی ضروری ہے۔",
+    "rejectionActionType_invalid": "غلط مسترد کرنے کی کارروائی منتخب کی گئی۔",
+    "penaltyAmount_required": "جرمانے کی رقم ضروری ہے۔",
+    "penaltyAmount_must_be_positive": "جرمانے کی رقم صفر سے زیادہ ہونی چاہیے۔",
+    "weekoff_days_unique": "ہفتہ وار تعطیل کے دن 0 اور 6 کے درمیان منفرد اقدار ہونی چاہئیں۔",
+    "nationality_required": "قومیت ضروری ہے",
+    "nationality_string": "قومیت ایک سٹرنگ ہونی چاہیے۔",
+    "nationality_min": "قومیت کم از کم 2 حروف ہونی چاہیے",
+    "nationality_max": "قومیت زیادہ سے زیادہ 100 حروف ہوسکتی ہے",
+    "civil_id_expiry_invalid": "سول آئی ڈی کی میعاد درست تاریخ ہونی چاہیے",
+    "passport_number_required": "پاسپورٹ نمبر ضروری ہے",
+    "passport_number_string": "پاسپورٹ نمبر ایک سٹرنگ ہونا چاہیے۔",
+    "passport_expiry_required": "پاسپورٹ کی میعاد ضروری ہے",
+    "passport_expiry_invalid": "پاسپورٹ کی میعاد درست تاریخ ہونی چاہیے",
+    "driving_licence_min": "ڈرائیونگ لائسنس کم از کم 5 حروف کا ہونا چاہیے",
+    "driving_licence_max": "ڈرائیونگ لائسنس زیادہ سے زیادہ 30 حروف کا ہوسکتا ہے",
+    "driving_licence_expiry_invalid": "ڈرائیونگ لائسنس کی میعاد درست تاریخ ہونی چاہیے",
+    "qualification_min": "قابلیت کم از کم 2 حروف ہونی چاہیے",
+    "qualification_max": "قابلیت زیادہ سے زیادہ 100 حروف ہوسکتی ہے",
+    "experience_number": "تجربہ عدد ہونا چاہیے",
+    "experience_min": "تجربہ منفی نہیں ہو سکتا",
+    "experience_max": "تجربہ 60 سال سے زیادہ نہیں ہو سکتا",
+    "experience_decimal": "تجربے میں زیادہ سے زیادہ 2 اعشاریہ ہندسے ہو سکتے ہیں",
+    "present_address_full_required": "موجودہ پتہ ضروری ہے۔",
+    "present_address_country_required": "موجودہ پتے کا ملک ضروری ہے",
+    "presentAddressCountryId_required": "موجودہ پتے کی ملک ID ضروری ہے۔",
+    "presentAddressCountryId_string": "موجودہ پتے کی ملک ID ایک سٹرنگ ہونی چاہیے۔",
+    "presentAddressCountryId_invalid": "موجودہ پتے کی ملک ID غلط ہے۔",
+    "defaultSite_required": "ڈیفالٹ سائٹ ضروری ہے۔",
+    "defaultSite_string": "ڈیفالٹ سائٹ ایک سٹرنگ ہونی چاہیے۔",
+    "defaultSite_invalid": "ڈیفالٹ سائٹ غلط ہے۔"
   },
   "guardType": {
     "GuardType_created": "ملازم کی قسم کامیابی کے ساتھ بنائی گئی۔",
@@ -631,7 +662,9 @@
     "profile_request_already_processed": "اس پروفائل اپ ڈیٹ کی درخواست پر پہلے ہی کارروائی ہو چکی ہے۔",
     "profile_request_auto_transferred": "یہ درخواست خود کار طریقے سے کمپنی کو منتقل کر دی گئی ہے اور سائٹ اس پر کارروائی نہیں کر سکتی۔",
     "profile_request_pending_site_approval": "یہ درخواست سائٹ سپروائزر की منظوری کے لیے زیر التواء ہے۔",
-    "profile_request_updated": "پروفائل درخواست کی کارروائی کامیابی سے مکمل ہو گئی۔"
+    "profile_request_updated": "پروفائل درخواست کی کارروائی کامیابی سے مکمل ہو گئی۔",
+    "No_guards_found": "No employees found.",
+    "All_guards_permanently_deleted": "All employees permanently deleted."
   },
   "company": {
     "Company_email_already_exists": "یہ ای میل پہلے سے موجود ہے۔",
@@ -901,7 +934,18 @@
     "Face_verification_failed": "چہرے کی تصدیق ناکام۔ چیک اِن تصویر رجسٹرڈ پروفائل سے میل نہیں کھاتی۔",
     "Site_location_or_allowed_radius_not_configured": "سائٹ لوکیشن یا اجازت شدہ ریڈیئس کنفیگر نہیں ہے۔",
     "Not_in_site_location": "آپ سائٹ لوکیشن میں نہیں ہیں۔",
-    "Multiple_faces_detected_in_check_in_image": "چیک ان کی تصویر میں ایک سے زیادہ چہرے پائے گئے۔ سامنے سے لی گئی واضح تصویر کے ساتھ دوبارہ کوشش کریں۔"
+    "Multiple_faces_detected_in_check_in_image": "چیک ان کی تصویر میں ایک سے زیادہ چہرے پائے گئے۔ سامنے سے لی گئی واضح تصویر کے ساتھ دوبارہ کوشش کریں۔",
+    "Shift_times_not_configured": "اس شیڈول کے لیے شفٹ شروع اور اختتام کا وقت ترتیب نہیں دیا گیا۔",
+    "Check_in_before_early_allowance": "آپ ابتدائی چیک ان کی اجازت کے وقت سے پہلے چیک ان نہیں کر سکتے۔",
+    "Check_in_after_shift_end": "شفٹ ختم ہونے کے بعد آپ چیک ان نہیں کر سکتے۔",
+    "Check_out_before_shift_start": "شفٹ شروع ہونے سے پہلے آپ چیک آؤٹ نہیں کر سکتے۔",
+    "Check_out_after_shift_end": "شفٹ ختم ہونے کے بعد آپ چیک آؤٹ نہیں کر سکتے۔",
+    "Invalid_rejection_action_type": "غلط مسترد کرنے کی کارروائی منتخب کی گئی۔",
+    "Cannot_apply_penalty_salary_released": "جرمانہ لاگو نہیں کیا جا سکتا کیونکہ اس ماہ کی تنخواہ پہلے ہی جاری ہو چکی ہے۔",
+    "Site_approval_locked": "کمپنی کارروائی کے بعد سائٹ اس درخواست کو تبدیل نہیں کر سکتی۔",
+    "Shift_action_warning_single": "اس گارڈ، شفٹ اور تاریخ پر پہلے سے کارروائی کی گئی ہے۔ آگے بڑھنے سے پہلے موجودہ کارروائیوں کا جائزہ لیں۔",
+    "Shift_action_warning_multiple": "آپ نے اس گارڈ کی شفٹ پر پہلے سے کارروائیاں کی ہیں۔ نئی کارروائی کرنے سے پہلے موجودہ کارروائیوں کا جائزہ لیں۔",
+    "Daily_attendance_not_found": "روزانہ حاضری کا ریکارڈ اپ ڈیٹ نہیں ہو سکا۔"
   },
   "holidaySetting": {
     "Duplicate_in_request": "درخواست میں چھٹیوں کی نقل۔",
@@ -1198,7 +1242,8 @@
     "fetched_successfully": "ترتیبات کامیابی کے ساتھ حاصل کی گئیں۔",
     "Invalid_setting_id": "غلط ترتیب آئی ڈی۔",
     "already_deleted": "ترتیب پہلے ہی حذف کر دی گئی ہے۔",
-    "deleted_successfully": "ترتیب کامیابی کے ساتھ حذف ہو گئی۔"
+    "deleted_successfully": "ترتیب کامیابی کے ساتھ حذف ہو گئی۔",
+    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes."
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"

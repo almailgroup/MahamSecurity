@@ -111,6 +111,20 @@ export enum AttendanceApprovalStatus {
   REJECTED = 3,
 }
 
+/** Action taken when a late check-in or early check-out approval is rejected. */
+export enum AttendanceRejectionActionType {
+  FULL_DAY_ABSENT = 1,
+  HALF_DAY_LEAVE = 2,
+  PENALTY_DEDUCTION = 3,
+}
+
+/** Audit event types for shift / approval action history. */
+export enum AttendanceShiftHistoryEventType {
+  APPROVED = 1,
+  SHIFT_REJECTED = 2,
+  SHIFT_ACTION_UPDATED = 3,
+}
+
 export enum TaskType {
   DAILY = 1,
   WEEKLY = 2,

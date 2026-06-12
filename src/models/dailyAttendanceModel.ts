@@ -9,17 +9,17 @@ interface IDailyAttendanceDocument extends Document {
 }
 
 export interface IDailyAttendance extends IDailyAttendanceDocument {
-  guardId: mongoose.ObjectId;
-  companyId: mongoose.ObjectId;
+  guardId: mongoose.Types.ObjectId;
+  companyId: mongoose.Types.ObjectId;
   date: Date;
   status: DailyAttendanceStatus;
   autoAttendanceStatus: DailyAttendanceStatus;
   type: DailyAttendanceType;
-  attendanceIds: mongoose.ObjectId[]; // Array of attendance IDs for the day
-  leaveId?: mongoose.ObjectId;
-  holidayId?: mongoose.ObjectId;
-  scheduleId?: mongoose.ObjectId;
-  availabilityId?: mongoose.ObjectId;
+  attendanceIds: mongoose.Types.ObjectId[]; // Array of attendance IDs for the day
+  leaveId?: mongoose.Types.ObjectId;
+  holidayId?: mongoose.Types.ObjectId;
+  scheduleId?: mongoose.Types.ObjectId;
+  availabilityId?: mongoose.Types.ObjectId;
   notes?: string;
   grossMinutes: number;
   effectiveMinutes: number;

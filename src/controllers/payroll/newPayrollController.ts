@@ -34,6 +34,7 @@ import {
   updateSalaryRecord,
 } from "../../utils/helper/payrollHelper";
 import { sendPayslip } from "../../email";
+import { isAttendanceSessionCountable } from "../../utils/helper/attendanceApprovalStatusHelper";
 
 // Get Dashboard summury data
 const getPayrollDashboardSummary = async (req: Request, res: Response) => {
@@ -1796,7 +1797,7 @@ const updateSalaryForLeave = async (leave: any) => {
 // Update salary for Attendance
 const updateSalaryForAttendance = async (attendance: any) => {
   try {
-    if (attendance?.isAttendanceCounted === false) {
+    if (!isAttendanceSessionCountable(attendance)) {
       return;
     }
 

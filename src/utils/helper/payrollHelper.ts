@@ -977,7 +977,12 @@ export const getMonthlyAttendanceSummaryData = async (
                                                 { $ifNull: ["$salary.bonus", 0] },
                                             ],
                                         },
-                                        { $ifNull: ["$payrollSummary.unpaidLeaveCut", 0] },
+                                        {
+                                            $add: [
+                                                { $ifNull: ["$payrollSummary.unpaidLeaveCut", 0] },
+                                                { $ifNull: ["$salary.penaltyDeductions", 0] },
+                                            ],
+                                        },
                                     ],
                                 },
                                 0,
@@ -1042,7 +1047,14 @@ export const createSalaryRecord = async (
     // Final Salary Calculation
     const presentDaysWage = payrollSummary.presentDaysWage || 0;
     const unpaidLeaveCut = payrollSummary.unpaidLeaveCut || 0;
-    const finalSalary = presentDaysWage + calculatedOvertimeAmount - taxAmount - unpaidLeaveCut + existingSalary?.bonus;
+    const penaltyDeductions = existingSalary?.penaltyDeductions ?? 0;
+    const finalSalary =
+      presentDaysWage +
+      calculatedOvertimeAmount -
+      taxAmount -
+      unpaidLeaveCut +
+      (existingSalary?.bonus ?? 0) -
+      penaltyDeductions;
 
     let salary;
     if (existingSalary) {
@@ -1063,6 +1075,7 @@ export const createSalaryRecord = async (
             overtimeMinutes: effectiveOvertimeMinutes,
             overtimeAmount: calculatedOvertimeAmount,
             leaveDeductions: unpaidLeaveCut,
+            penaltyDeductions,
             leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
             bankDetails: payrollSetting?.bankDetails || {},
             bonus: existingSalary?.bonus,
@@ -1092,6 +1105,7 @@ export const createSalaryRecord = async (
             overtimeMinutes: effectiveOvertimeMinutes,
             overtimeAmount: calculatedOvertimeAmount,
             leaveDeductions: unpaidLeaveCut,
+            penaltyDeductions: 0,
             leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
             bankDetails: payrollSetting?.bankDetails || {},
             bonus: 0,
@@ -1127,7 +1141,13 @@ export const updateSalaryRecord = async (attendanceData: any, payrollSetting: an
     // Final Salary Calculation
     const presentDaysWage = payrollSummary.presentDaysWage || 0;
     const unpaidLeaveCut = payrollSummary.unpaidLeaveCut || 0;
-    const finalSalary = presentDaysWage + calculatedOvertimeAmount + existingSalary?.bonus - (unpaidLeaveCut - taxAmount);
+    const penaltyDeductions = existingSalary?.penaltyDeductions ?? 0;
+    const finalSalary =
+      presentDaysWage +
+      calculatedOvertimeAmount +
+      (existingSalary?.bonus ?? 0) -
+      (unpaidLeaveCut - taxAmount) -
+      penaltyDeductions;
 
     const salary = {
         basicWage: setting.basicWage || 0,
@@ -1145,6 +1165,7 @@ export const updateSalaryRecord = async (attendanceData: any, payrollSetting: an
         overtimeMinutes: effectiveOvertimeMinutes,
         overtimeAmount: calculatedOvertimeAmount,
         leaveDeductions: unpaidLeaveCut,
+        penaltyDeductions,
         leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
         bankDetails: attendanceData?.payrollSetting?.bankDetails || payrollSetting?.bankDetails || {},
         bonus: existingSalary?.bonus,

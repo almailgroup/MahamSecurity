@@ -8,6 +8,7 @@ import {
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
+import { attendanceRecordsLookupPipeline } from "../../utils/helper/attendanceListLookupHelper";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import moment from "moment-timezone";
 
@@ -198,33 +199,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
         $lookup: {
           from: "attendances",
           let: { attendanceIds: "$attendanceIds" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $isArray: "$$attendanceIds" },
-                    { $in: ["$_id", "$$attendanceIds"] },
-                    { $eq: ["$isDeleted", 0] },
-                  ],
-                },
-              },
-            },
-            {
-              $project: {
-                _id: 1,
-                checkIn: 1,
-                checkOut: 1,
-                checkInLocation: 1,
-                checkOutLocation: 1,
-                manualCheckIn: 1,
-                manualCheckOut: 1,
-                autoCheckedOut: 1,
-                selfieVerifications: 1,
-                checkOutSelfieVerifications: 1
-              },
-            },
-          ],
+          pipeline: attendanceRecordsLookupPipeline as any,
           as: "attendances",
         },
       },
@@ -530,31 +505,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
         $lookup: {
           from: "attendances",
           let: { attendanceIds: "$attendanceIds" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $isArray: "$$attendanceIds" },
-                    { $in: ["$_id", "$$attendanceIds"] },
-                    { $eq: ["$isDeleted", 0] },
-                  ],
-                },
-              },
-            },
-            {
-              $project: {
-                _id: 1,
-                checkIn: 1,
-                checkOut: 1,
-                checkInLocation: 1,
-                checkOutLocation: 1,
-                manualCheckIn: 1,
-                manualCheckOut: 1,
-                autoCheckedOut: 1,
-              },
-            },
-          ],
+          pipeline: attendanceRecordsLookupPipeline as any,
           as: "attendances",
         },
       },
@@ -812,31 +763,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
         $lookup: {
           from: "attendances",
           let: { attendanceIds: "$attendanceIds" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $isArray: "$$attendanceIds" },
-                    { $in: ["$_id", "$$attendanceIds"] },
-                    { $eq: ["$isDeleted", 0] },
-                  ],
-                },
-              },
-            },
-            {
-              $project: {
-                _id: 1,
-                checkIn: 1,
-                checkOut: 1,
-                checkInLocation: 1,
-                checkOutLocation: 1,
-                manualCheckIn: 1,
-                manualCheckOut: 1,
-                autoCheckedOut: 1,
-              },
-            },
-          ],
+          pipeline: attendanceRecordsLookupPipeline as any,
           as: "attendances",
         },
       },

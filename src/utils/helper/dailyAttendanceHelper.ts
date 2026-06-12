@@ -25,8 +25,8 @@ import { User } from "../../models/userModel";
 
 /** `guardId` is the guard User id (same as `Guard.user`). */
 async function isDailyDateAllowedForJoin(
-    guardUserId: string | mongoose.ObjectId,
-    companyId: string | mongoose.ObjectId,
+    guardUserId: string | mongoose.Types.ObjectId,
+    companyId: string | mongoose.Types.ObjectId,
     dateUtcStart: Date
 ): Promise<boolean> {
     const guardRow = await Guard.findOne({ user: guardUserId }).select("joinDate").lean<{ joinDate?: Date }>();
@@ -40,8 +40,8 @@ async function isDailyDateAllowedForJoin(
 }
 
 export const getAutoAttendanceStatus = async (
-    guardId: mongoose.ObjectId | string,
-    companyId: mongoose.ObjectId | string,
+    guardId: mongoose.Types.ObjectId | string,
+    companyId: mongoose.Types.ObjectId | string,
     date: Date
 ) => {
     const tz = await getCompanyAttendanceTimezone(companyId);
@@ -140,7 +140,7 @@ export async function createDailyAttendanceRecord(
 
 interface CreateDailyAttendanceOptions {
     guardId: string;
-    companyId: string | mongoose.ObjectId;
+    companyId: string | mongoose.Types.ObjectId;
     date: Date;
     status: DailyAttendanceStatus;
     scheduleId?: string | null;
@@ -373,8 +373,8 @@ export const updateDailyAttendanceForGuardStatus = async (guardId: string, isAct
 export const updateDailyAttendanceForCheckIn = async (
     guardId: string,
     schedulingId: string,
-    companyId: string | mongoose.ObjectId,
-    attendanceId: string | mongoose.ObjectId | any,
+    companyId: string | mongoose.Types.ObjectId,
+    attendanceId: string | mongoose.Types.ObjectId | any,
     startOfDay: Date,
     endOfDay: Date
 ) => {
@@ -420,8 +420,8 @@ export const updateDailyAttendanceForCheckIn = async (
 
 /** Mark guard absent for the day when a late/early approval request is rejected. */
 export const markDailyAttendanceAbsentForDate = async (
-    guardId: string | mongoose.ObjectId,
-    companyId: string | mongoose.ObjectId,
+    guardId: string | mongoose.Types.ObjectId,
+    companyId: string | mongoose.Types.ObjectId,
     startOfDay: Date,
     endOfDay: Date,
     schedulingId?: string | mongoose.Types.ObjectId | null
@@ -449,7 +449,7 @@ export const markDailyAttendanceAbsentForDate = async (
 };
 
 export const updateDailyAttendanceForCheckOut = async (
-    attendanceId: string | mongoose.ObjectId | any,
+    attendanceId: string | mongoose.Types.ObjectId | any,
     startOfDay: Date,
     endOfDay: Date
 ) => {

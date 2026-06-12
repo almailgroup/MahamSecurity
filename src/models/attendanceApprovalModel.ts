@@ -1,6 +1,10 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { AttendanceApprovalStatus, AttendanceApprovalType } from "../utils/enum";
+import {
+  AttendanceApprovalStatus,
+  AttendanceApprovalType,
+  AttendanceRejectionActionType,
+} from "../utils/enum";
 
 export interface attendanceApprovalModelDoc {
   attendanceId: mongoose.Types.ObjectId;
@@ -10,6 +14,8 @@ export interface attendanceApprovalModelDoc {
   schedulingId: mongoose.Types.ObjectId;
   type: AttendanceApprovalType;
   status: AttendanceApprovalStatus;
+  siteStatus?: AttendanceApprovalStatus;
+  companyStatus?: AttendanceApprovalStatus;
   scheduledTime: Date;
   actualTime: Date;
   graceMinutes: number;
@@ -20,6 +26,9 @@ export interface attendanceApprovalModelDoc {
   companyApprovedAt?: Date | null;
   rejectedBy?: mongoose.Types.ObjectId | null;
   rejectionReason?: string | null;
+  rejectionActionType?: AttendanceRejectionActionType | null;
+  penaltyAmount?: number | null;
+  shiftRejectionId?: mongoose.Types.ObjectId | null;
   rejectedAt?: Date | null;
   isDeleted: number;
 }
@@ -61,6 +70,16 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
       enum: AttendanceApprovalStatus,
       default: AttendanceApprovalStatus.PENDING,
     },
+    siteStatus: {
+      type: Number,
+      enum: AttendanceApprovalStatus,
+      default: AttendanceApprovalStatus.PENDING,
+    },
+    companyStatus: {
+      type: Number,
+      enum: AttendanceApprovalStatus,
+      default: AttendanceApprovalStatus.PENDING,
+    },
     scheduledTime: { type: Date, required: true },
     actualTime: { type: Date, required: true },
     graceMinutes: { type: Number, required: true },
@@ -83,6 +102,17 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
       default: null,
     },
     rejectionReason: { type: String, default: null },
+    rejectionActionType: {
+      type: Number,
+      enum: AttendanceRejectionActionType,
+      default: null,
+    },
+    penaltyAmount: { type: Number, default: null },
+    shiftRejectionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.AttendanceShiftRejectionModel,
+      default: null,
+    },
     rejectedAt: { type: Date, default: null },
     isDeleted: { type: Number, default: 0 },
   },
@@ -92,6 +122,7 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
 attendanceApprovalSchema.index({ companyId: 1, status: 1, isDeleted: 1 });
 attendanceApprovalSchema.index({ siteId: 1, status: 1, isDeleted: 1 });
 attendanceApprovalSchema.index({ attendanceId: 1 });
+attendanceApprovalSchema.index({ shiftRejectionId: 1 });
 
 export const AttendanceApproval = model<attendanceApprovalModelDoc>(
   AppStatic.modelConstants.AttendanceApprovalModel,
