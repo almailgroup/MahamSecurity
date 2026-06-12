@@ -78,7 +78,7 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         const updateFields: any = {};
         const allowedFields = [
             "name", "email", "mobile", "profileImage",
-            "gender", "dateOfBirth", "height", "weight", "nationality", "nationalityId",
+            "gender", "dateOfBirth", "height", "weight", "nationalityId",
             "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate",
             "drivingLicence", "drivingLicenceExpiryDate", "presentAddress", "qualification", "experience",
             "presentAddressCountryId", "presentAddressStateId", "presentAddressCityId",
@@ -633,7 +633,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 const guardUpdate: any = {};
                 const guardKeys = [
                     "gender", "dateOfBirth", "height", "weight", "language", "joinDate",
-                    "nationality", "nationalityId", "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate",
+                    "nationalityId", "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate",
                     "drivingLicence", "drivingLicenceExpiryDate", "qualification", "experience",
                     "presentAddressCountryId", "presentAddressStateId", "presentAddressCityId"
                 ];
