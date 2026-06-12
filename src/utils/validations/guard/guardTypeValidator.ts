@@ -206,7 +206,7 @@ const yearWiseWeekoffDatesValidator = (req: Request) =>
 const weekOffDaysValidator = (req: Request) =>
   z
     .array(z.number().int().min(0).max(6))
-    .max(4, { message: req.t("validation.weekoff_days_max") })
+    .max(5, { message: req.t("validation.weekoff_days_max") })
     .optional()
     .refine((arr) => !arr || arr.length === new Set(arr).size, {
       message: req.t("validation.weekoff_days_unique"),

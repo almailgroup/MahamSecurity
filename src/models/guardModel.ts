@@ -12,8 +12,8 @@ export interface guardModelDoc {
     guardType: mongoose.ObjectId;
     joinDate: Date;
     notes: string;
-    guardNumber: string;
-    nationality: string;
+    guardNumber: string;    
+    nationality: mongoose.ObjectId;
     civilId?: string;
     civilIdExpiryDate?: Date;
     passportNumber: string;
@@ -78,7 +78,8 @@ const guardModelSchema = new Schema<guardModelDoc>(
             trim: true,
         },
         nationality: {
-            type: String,
+            type: mongoose.Types.ObjectId,
+            ref : AppStatic.modelConstants.CountriesModel,
             required: true,
         },
         civilId: { type: String },
