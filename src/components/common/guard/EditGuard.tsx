@@ -45,20 +45,36 @@ import { GuardNationalityField } from "@/components/common/guard/GuardNationalit
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
-import { GUARD_FULL_WIDTH_ROW_CLASS, GUARD_PAIRED_ROW_CLASS } from "@/components/common/guard/guardFormFieldLayout";
+import {
+    GUARD_FULL_WIDTH_ROW_CLASS,
+    GUARD_PAIRED_FIELD_LABEL_CLASS,
+    GUARD_PAIRED_ROW_CLASS,
+} from "@/components/common/guard/guardFormFieldLayout";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
+import { GuardTypeSearchSelect } from "@/components/common/guard/GuardTypeSearchSelect";
 import {
     buildGuardExtendedApiFields,
     buildGuardPresentAddressPayload,
     omitPresentAddressFormFields,
     parseGuardDate,
     presentAddressLine,
+    resolveAttendanceSettingRecord,
+    resolveDefaultSelfieReminderInterval,
 } from "@/lib/guardFormPayload";
 import {
+    blockSpaceKeyDown,
+    createGuardFieldBlurHandler,
     createGuardFormSubmitHandler,
+    createGuardTextFieldProps,
     handleGuardFormFieldInteraction,
+    applyGuardNumberDuplicateFieldError,
+    clearGuardFieldError,
+    extractGuardNumberDuplicateMessage,
+    handleGuardFieldValueChange,
+    isGuardNumberDuplicateApiError,
     markGuardFieldTouched,
+    scrollToFirstGuardFormError,
 } from "@/components/common/guard/guardFormValidation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
@@ -70,12 +86,11 @@ import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { sitesList } from "@/actions/siteAction";
-import { schedulingListApi } from "@/actions/schedulingAction";
 import { UserType } from "@/actions/clientCommon";
-import { hasActiveRunningSchedule } from "@/lib/schedulingDateHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
+import { getAttandanceSettingV2 } from "@/actions/profileAction";
 
 const todayDate = new Date().toISOString().split("T")[0];
 
@@ -124,6 +139,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const [presentCountryId, setPresentCountryId] = useState<any>();
     const [presentStateId, setPresentStateId] = useState<any>();
     const [sameAsCurrent, setSameAsCurrent] = useState(false);
+    const presentAddressSnapshot = useRef<Record<string, string> | null>(null);
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
@@ -131,6 +147,27 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const [isDataLoaded, setIsDataLoaded] = useState(false);
     const userType = Number(adminData?.userType);
     const showSiteSelect = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+
+    const { data: attendanceSetting } = useQuery(
+        useMemo(() => ["getAttendanceSettingV2ForEditGuard"], []),
+        async () => {
+            const response = await getAttandanceSettingV2();
+            if (response?.status == 2) {
+                handleApiError(response);
+                return null;
+            }
+            return resolveAttendanceSettingRecord(response?.data);
+        },
+        {
+            refetchOnWindowFocus: false,
+            staleTime: 60_000,
+        }
+    );
+
+    const defaultSelfieReminderInterval = useMemo(
+        () => resolveDefaultSelfieReminderInterval(attendanceSetting),
+        [attendanceSetting]
+    );
 
     const { data: siteOptions = [], isLoading: isSiteLoading } = useQuery(
         useMemo(() => ["sitesForEditGuard", userType], [userType]),
@@ -244,32 +281,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             enabled: !!presentStateId,
             refetchOnWindowFocus: false,
         }
-    );
-
-    const { data: guardSchedules = [], isLoading: isGuardSchedulesLoading } = useQuery(
-        useMemo(() => ["guard-active-schedules", guardId], [guardId]),
-        async () => {
-            const response = await schedulingListApi({
-                guardId,
-                isCancel: "1",
-                page: 1,
-                limit: 500,
-            });
-            if (response?.status == 2) {
-                handleApiError(response);
-                return [];
-            }
-            return response?.data ?? [];
-        },
-        {
-            enabled: !!guardId,
-            refetchOnWindowFocus: false,
-        }
-    );
-
-    const isEditBlockedByActiveSchedule = useMemo(
-        () => hasActiveRunningSchedule(guardSchedules, companyTimezone),
-        [guardSchedules, companyTimezone]
     );
 
     const { data: guardData, isLoading: isGuardDetailLoading } = useQuery(
@@ -413,7 +424,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             //     (guardData as { weekoffDates?: WeekoffDatesApiInput } | undefined)?.weekoffDates,
             //     companyTimezone
             // ),
-            nationality: guardData?.guard?.nationality ?? "",
+            nationality: guardData?.nationality ?? guardData?.guard?.nationality ?? "",
             civilId: guardData?.guard?.civilId ?? "",
             civilIdExpiryDate: parseGuardDate(guardData?.guard?.civilIdExpiryDate),
             passportNumber: guardData?.guard?.passportNumber ?? "",
@@ -504,7 +515,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 const payload: UpdateGuardPayload = {
                     ...(restValues as unknown as UpdateGuardPayload),
                     guardId: values.guardId || guardId || guardData?._id || "",
-                    ...buildGuardExtendedApiFields(values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0]),
+                    ...buildGuardExtendedApiFields(
+                        values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0],
+                        defaultSelfieReminderInterval
+                    ),
                     presentAddress: buildGuardPresentAddressPayload(values) ?? undefined,
                     presentAddressCountryId: values.presentAddressCountryId || null,
                     presentAddressStateId: values.presentAddressStateId || null,
@@ -563,6 +577,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         resetForm,
         getFieldProps,
         setFieldError,
+        setErrors,
         setFieldValue,
         setFieldTouched,
         validateField,
@@ -577,12 +592,28 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         () =>
             createGuardFormSubmitHandler({
                 validateForm,
+                setErrors,
                 setFieldTouched,
                 setSubmitAttempted,
                 handleSubmit,
                 formRef,
             }),
-        [validateForm, setFieldTouched, handleSubmit]
+        [validateForm, setErrors, setFieldTouched, handleSubmit]
+    );
+
+    const guardTextFieldHandlers = useMemo(
+        () => ({
+            setFieldValue,
+            setFieldTouched,
+            validateField,
+        }),
+        [setFieldValue, setFieldTouched, validateField]
+    );
+
+    const getGuardTextFieldProps = useCallback(
+        (fieldName: string, options?: { blockSpaces?: boolean }) =>
+            createGuardTextFieldProps(fieldName, getFieldProps as any, guardTextFieldHandlers, options),
+        [getFieldProps, guardTextFieldHandlers]
     );
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -591,107 +622,104 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldTouched("email", true, false);
     };
 
-    const handleExtendedFormSetFieldValue = useCallback(
-        (field: string, value: unknown) => {
-            if (field === "qualification" && typeof value === "string") {
-                setFieldValue(field, value.replace(/^\s+/, ""), submitAttempted);
-                return;
-            }
-            setFieldValue(field, value, submitAttempted);
-        },
-        [setFieldValue, submitAttempted]
+    const handleEmailBlur = useMemo(
+        () =>
+            createGuardFieldBlurHandler({
+                fieldName: "email",
+                ...guardTextFieldHandlers,
+            }),
+        [guardTextFieldHandlers]
     );
 
-    const getExtendedFormFieldProps = useCallback(
-        (name: string) => {
-            const props = getFieldProps(name);
-            if (name !== "qualification") return props;
-            return {
-                ...props,
-                onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
-                    (props.onBlur as React.FocusEventHandler<HTMLInputElement> | undefined)?.(e);
-                    const trimmed = e.target.value.trim();
-                    if (trimmed !== e.target.value) {
-                        setFieldValue("qualification", trimmed);
-                    }
-                },
-            };
-        },
-        [getFieldProps, setFieldValue]
-    );
-
-    useEffect(() => {
-        if (sameAsCurrent) {
-            setFieldValue("address", values.presentAddressFull || "");
-            setFieldValue("countryId", values.presentAddressCountryId || "");
-            setFieldValue("stateId", values.presentAddressStateId || "");
-            setFieldValue("cityId", values.presentAddressCityId || "");
-            setFieldValue("country", values.presentAddressCountry || "");
-            setFieldValue("state", values.presentAddressState || "");
-            setFieldValue("city", values.presentAddressCity || "");
-            setCountryId(values.presentAddressCountryId || undefined);
-            setStateId(values.presentAddressStateId || undefined);
-            setFieldError("address", "");
-            setFieldError("countryId", "");
-            setFieldError("stateId", "");
-            setFieldError("cityId", "");
-        }
+    const copyPermanentToPresent = useCallback(() => {
+        setFieldValue("presentAddressFull", values.address || "");
+        setFieldValue("presentAddressCountryId", values.countryId || "");
+        setFieldValue("presentAddressStateId", values.stateId || "");
+        setFieldValue("presentAddressCityId", values.cityId || "");
+        setFieldValue("presentAddressCountry", values.country || "");
+        setFieldValue("presentAddressState", values.state || "");
+        setFieldValue("presentAddressCity", values.city || "");
+        setPresentCountryId(values.countryId || undefined);
+        setPresentStateId(values.stateId || undefined);
+        clearGuardFieldError(setFieldError, "presentAddressFull");
+        clearGuardFieldError(setFieldError, "presentAddressCountryId");
+        clearGuardFieldError(setFieldError, "presentAddressStateId");
+        clearGuardFieldError(setFieldError, "presentAddressCityId");
     }, [
-        sameAsCurrent,
-        values.presentAddressFull,
-        values.presentAddressCountryId,
-        values.presentAddressStateId,
-        values.presentAddressCityId,
-        values.presentAddressCountry,
-        values.presentAddressState,
-        values.presentAddressCity,
+        values.address,
+        values.countryId,
+        values.stateId,
+        values.cityId,
+        values.country,
+        values.state,
+        values.city,
         setFieldValue,
         setFieldError,
     ]);
 
-    // Re-set cityId after cities data is loaded to ensure it persists
     useEffect(() => {
-        if (sameAsCurrent && values.presentAddressCityId && citiesData && citiesData.length > 0) {
-            const cityExists = citiesData.find((city: any) => city._id === values.presentAddressCityId);
-            if (cityExists && values.cityId !== values.presentAddressCityId) {
-                setFieldValue("cityId", values.presentAddressCityId);
-                setFieldError("cityId", "");
+        if (sameAsCurrent) {
+            copyPermanentToPresent();
+        }
+    }, [sameAsCurrent, copyPermanentToPresent]);
+
+    useEffect(() => {
+        if (sameAsCurrent && values.cityId && presentCitiesData && presentCitiesData.length > 0) {
+            const cityExists = presentCitiesData.find((city: any) => city._id === values.cityId);
+            if (cityExists && values.presentAddressCityId !== values.cityId) {
+                setFieldValue("presentAddressCityId", values.cityId);
+                clearGuardFieldError(setFieldError, "presentAddressCityId");
             }
         }
-    }, [sameAsCurrent, values.presentAddressCityId, citiesData, values.cityId, setFieldValue, setFieldError]);
+    }, [sameAsCurrent, values.cityId, presentCitiesData, values.presentAddressCityId, setFieldValue, setFieldError]);
 
     const handleSameAsCurrentChange = (checked: boolean) => {
-        setSameAsCurrent(checked);
         if (checked) {
-            setFieldValue("address", values.presentAddressFull || "");
-            setFieldValue("countryId", values.presentAddressCountryId || "");
-            setFieldValue("stateId", values.presentAddressStateId || "");
-            setFieldValue("cityId", values.presentAddressCityId || "");
-            setFieldValue("country", values.presentAddressCountry || "");
-            setFieldValue("state", values.presentAddressState || "");
-            setFieldValue("city", values.presentAddressCity || "");
-            setCountryId(values.presentAddressCountryId || undefined);
-            setStateId(values.presentAddressStateId || undefined);
-            setFieldTouched("address", true);
-            setFieldTouched("countryId", true);
-            setFieldTouched("stateId", true);
-            setFieldTouched("cityId", true);
-            setFieldTouched("presentAddressFull", true);
-            setFieldTouched("presentAddressCountryId", true);
-            setFieldTouched("presentAddressStateId", true);
-            setFieldTouched("presentAddressCityId", true);
-            setFieldError("address", "");
-            setFieldError("countryId", "");
-            setFieldError("stateId", "");
-            setFieldError("cityId", "");
+            presentAddressSnapshot.current = {
+                presentAddressFull: values.presentAddressFull || "",
+                presentAddressCountryId: values.presentAddressCountryId || "",
+                presentAddressStateId: values.presentAddressStateId || "",
+                presentAddressCityId: values.presentAddressCityId || "",
+                presentAddressCountry: values.presentAddressCountry || "",
+                presentAddressState: values.presentAddressState || "",
+                presentAddressCity: values.presentAddressCity || "",
+            };
+            copyPermanentToPresent();
+        } else {
+            const snapshot = presentAddressSnapshot.current;
+            if (snapshot) {
+                setFieldValue("presentAddressFull", snapshot.presentAddressFull);
+                setFieldValue("presentAddressCountryId", snapshot.presentAddressCountryId);
+                setFieldValue("presentAddressStateId", snapshot.presentAddressStateId);
+                setFieldValue("presentAddressCityId", snapshot.presentAddressCityId);
+                setFieldValue("presentAddressCountry", snapshot.presentAddressCountry);
+                setFieldValue("presentAddressState", snapshot.presentAddressState);
+                setFieldValue("presentAddressCity", snapshot.presentAddressCity);
+                setPresentCountryId(snapshot.presentAddressCountryId || undefined);
+                setPresentStateId(snapshot.presentAddressStateId || undefined);
+            }
+            presentAddressSnapshot.current = null;
         }
+        setSameAsCurrent(checked);
     };
+
+    useEffect(() => {
+        if (!guardData) return;
+        const present = (presentAddressLine(guardData?.guard?.presentAddress) || "").trim();
+        const permanent = (guardData?.address?.fullAddress ?? "").trim();
+        if (present && permanent && present === permanent) {
+            setSameAsCurrent(true);
+        }
+    }, [guardData]);
 
     useEffect(() => {
         const guard = guardData?.guard;
         if (!guard || typeof guard !== "object") return;
 
-        setFieldValue("nationality", guard.nationality ?? "");
+        setFieldValue(
+            "nationality",
+            guard.nationality ?? (guardData as { nationality?: string })?.nationality ?? ""
+        );
         setFieldValue("civilId", guard.civilId ?? "");
         setFieldValue("passportNumber", guard.passportNumber ?? "");
         setFieldValue("drivingLicence", guard.drivingLicence ?? "");
@@ -728,7 +756,21 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    if (typeof data?.error === "string") {
+                    if (isGuardNumberDuplicateApiError(data)) {
+                        const duplicateMessage = extractGuardNumberDuplicateMessage(
+                            data,
+                            t("guard_module.employee_id_already_exists")
+                        );
+                        applyGuardNumberDuplicateFieldError({
+                            setFieldError,
+                            setFieldTouched,
+                            setSubmitAttempted,
+                            setErrors,
+                            errors,
+                            message: duplicateMessage,
+                        });
+                        scrollToFirstGuardFormError(formRef.current, { guardNumber: duplicateMessage });
+                    } else if (typeof data?.error === "string") {
                         toast.error(t(data.error) || data.error);
                     } else {
                         handleApiError(data?.error, setFieldError);
@@ -876,11 +918,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     }, [statesData, formik.values.stateId]);
 
     useEffect(() => {
-        // Don't clear cityId if "Same as present address" is checked and we're waiting for cities to load
-        if (sameAsCurrent && values.presentAddressCityId === formik.values.cityId) {
+        if (sameAsCurrent) {
             return;
         }
-        
+
         if (citiesData && formik.values.cityId) {
             const cityExists = citiesData.find((city: any) => city._id === formik.values.cityId);
             if (!cityExists) {
@@ -1023,7 +1064,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <>
-            {countryFetching || isGuardDetailLoading || isGuardSchedulesLoading ? (
+            {countryFetching || isGuardDetailLoading ? (
                 <Loading />
             ) : (
                 <Card className="mb-6">
@@ -1038,20 +1079,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                         <div className="dialog-body">
                             <FormikProvider value={formik}>
-                                {isEditBlockedByActiveSchedule && (
-                                    <div className="mx-6 mt-4 rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-                                        {t("guard_module.active_schedule_edit_blocked")}
-                                    </div>
-                                )}
                                 <form
                                     ref={formRef}
                                     onSubmit={onGuardFormSubmit}
                                     onChange={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
                                     onBlur={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
-                                    className={cn(
-                                        "space-y-4 px-6 py-4",
-                                        isEditBlockedByActiveSchedule && "pointer-events-none opacity-60"
-                                    )}
+                                    className="space-y-4 px-6 py-4"
                                 >
                                     <div className="flex justify-center mb-6">
                                         <div className="w-32 h-32 relative">
@@ -1114,7 +1147,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 id="name"
                                                 type="text"
                                                 placeholder={t("guard_module.enter_name")}
-                                                {...getFieldProps("name")}
+                                                {...getGuardTextFieldProps("name")}
                                             />
                                             <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
@@ -1132,7 +1165,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 placeholder={t("guard_module.enter_email")}
                                                 value={values.email || ""}
                                                 onChange={handleEmailChange}
-                                                onBlur={() => setFieldTouched("email", true, false)}
+                                                onKeyDown={blockSpaceKeyDown}
+                                                onBlur={handleEmailBlur}
                                             />
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
@@ -1147,7 +1181,20 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 type="text"
                                                 placeholder={t("guard_module.guard_number_placeholder")}
                                                 maxLength={50}
-                                                {...getFieldProps("guardNumber")}
+                                                {...getGuardTextFieldProps("guardNumber")}
+                                                onChange={(e) => {
+                                                    clearGuardFieldError(setFieldError, "guardNumber");
+                                                    setErrors?.({ ...(errors as Record<string, string>), guardNumber: "" });
+
+                                                    handleGuardFieldValueChange({
+                                                        field: "guardNumber",
+                                                        value: e.target.value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                    });
+                                                }}
                                             />
                                             <ErrorMessage
                                                 name="guardNumber"
@@ -1181,8 +1228,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <Select
                                                 value={values.gender || guardData?.guard?.gender || ""}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("gender", value);
-                                                    markGuardFieldTouched(setFieldTouched, "gender");
+                                                    handleGuardFieldValueChange({
+                                                        field: "gender",
+                                                        value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                    });
                                                 }}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
@@ -1226,12 +1279,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div data-guard-field="height">
                                             <label htmlFor="height" className="block text-sm mb-1.5">
                                                 {t("guard_module.height")}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 id="height"
                                                 type="number"
                                                 placeholder={t("guard_module.enter_height")}
-                                                {...getFieldProps("height")}
+                                                {...getGuardTextFieldProps("height")}
                                                 onChange={(e) => setFieldValue("height", e.target.value)}
                                             />
                                             <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-md" />
@@ -1241,12 +1295,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <div data-guard-field="weight">
                                                 <label htmlFor="weight" className="block text-sm mb-1.5">
                                                     {t("guard_module.weight")}
+                                                    <span className="text-red-600">*</span>
                                                 </label>
                                                 <Input
                                                     id="weight"
                                                     type="number"
                                                     placeholder={t("guard_module.enter_weight")}
-                                                    {...getFieldProps("weight")}
+                                                    {...getGuardTextFieldProps("weight")}
                                                     onChange={(e) => setFieldValue("weight", e.target.value)}
                                                 />
                                                 <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
@@ -1254,7 +1309,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                             <GuardSelfieReminderField
                                                 t={t}
-                                                value={values.selfieReminderInterval ?? 30}
+                                                value={values.selfieReminderInterval ?? ""}
+                                                defaultInterval={defaultSelfieReminderInterval}
                                                 setFieldValue={setFieldValue}
                                                 setFieldTouched={setFieldTouched}
                                                 getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
@@ -1266,62 +1322,24 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 {t("guard_module.select_guard_type")}
                                                 <span className="text-red-600">*</span>
                                             </label>
-                                            <Select
+                                            <GuardTypeSearchSelect
+                                                guardTypes={guardTypeData?.data ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1) : []}
                                                 value={values.guardType}
-                                                onValueChange={(value) => {
+                                                onChange={(value) => {
                                                     setFieldValue("guardType", value);
                                                     markGuardFieldTouched(setFieldTouched, "guardType");
                                                 }}
-                                            >
-                                                <SelectTrigger className="input-class text-muted">
-                                                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                                                </SelectTrigger>
-
-                                                <SelectContent>
-                                                    <SelectGroup>
-                                                        <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
-
-                                                        {isGuardTypeLoading && (
-                                                            <SelectItem value="loading">{t("common.loading")}</SelectItem>
-                                                        )}
-
-                                                        {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
-                                                            (() => {
-                                                                const activeGuardTypes = guardTypeData.data.filter(
-                                                                    (pkg: any) => pkg.isActive == 1
-                                                                );
-
-                                                                return (
-                                                                    <>
-                                                                        {activeGuardTypes.length > 0 ? (
-                                                                            activeGuardTypes.map((pkg: any) => (
-                                                                                <SelectItem key={pkg._id} value={pkg._id}>
-                                                                                    {pkg.title}
-                                                                                </SelectItem>
-                                                                            ))
-                                                                        ) : (
-                                                                            !guardData?.guardType && (
-                                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                                    {t("general_module.no_data_found")}
-                                                                                </div>
-                                                                            )
-                                                                        )}
-                                                                        {guardData?.guardType && !activeGuardTypes.find((g: any) => g._id === guardData.guardType._id) && (
-                                                                            <SelectItem key={guardData.guardType._id} value={guardData.guardType._id}>
-                                                                                {guardData.guardType.title}
-                                                                            </SelectItem>
-                                                                        )}
-                                                                    </>
-                                                                );
-                                                            })()
-                                                        ) : (
-                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                {t("general_module.no_data_found")}
-                                                            </div>
-                                                        )}
-                                                    </SelectGroup>
-                                                </SelectContent>
-                                            </Select>
+                                                placeholder={t("guard_module.select_guard_type")}
+                                                searchPlaceholder={t("guard_module.search_site_here")}
+                                                noResultsText={t("general_module.no_data_found")}
+                                                isLoading={isGuardTypeLoading}
+                                                triggerClassName="input-class text-muted h-10 text-sm"
+                                                extraOption={
+                                                    guardData?.guardType && !(guardTypeData?.data ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1) : []).find((g: any) => g._id === guardData.guardType._id)
+                                                        ? { _id: guardData.guardType._id, title: guardData.guardType.title }
+                                                        : null
+                                                }
+                                            />
                                         </div>
 
                                         <GuardJoinWeekoffRow
@@ -1346,32 +1364,58 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 disabled
                                             />
                                             {showSiteSelect && (
-                                                <div data-guard-field="siteId">
-                                                    <label htmlFor="siteId" className="block text-sm font-medium mb-1.5">
+                                                <div className="w-full space-y-0" data-guard-field="siteId">
+                                                    <label htmlFor="siteId" className={GUARD_PAIRED_FIELD_LABEL_CLASS}>
                                                         {t("guard_module.select_site")}
                                                     </label>
-                                                    <GuardSiteSearchSelect
-                                                        sites={siteOptions
-                                                            .filter((site) => site.isActive !== 0)
-                                                            .map((site) => ({ _id: site._id, name: site.name }))}
+                                                    <Select
                                                         value={values.siteId || ""}
-                                                        onChange={(value) => {
-                                                            setFieldValue("siteId", value);
-                                                            markGuardFieldTouched(setFieldTouched, "siteId");
+                                                        onValueChange={(value) => {
+                                                            handleGuardFieldValueChange({
+                                                                field: "siteId",
+                                                                value,
+                                                                setFieldValue,
+                                                                setFieldError,
+                                                                setErrors,
+                                                                errors,
+                                                            });
                                                         }}
-                                                        placeholder={t("general_module.no_data_found")}
-                                                        searchPlaceholder={t("guard_module.search_site_here")}
-                                                        noResultsText={t("general_module.no_data_found")}
-                                                        isLoading={isSiteLoading}
-                                                        extraOption={
-                                                            guardData?.siteDetails
-                                                                ? {
-                                                                      _id: guardData.siteDetails._id,
-                                                                      name: guardData.siteDetails.name,
-                                                                  }
-                                                                : null
-                                                        }
-                                                    />
+                                                        disabled={isSiteLoading}
+                                                    >
+                                                        <SelectTrigger className="input-class h-10 text-md w-full">
+                                                            <SelectValue
+                                                                placeholder={
+                                                                    isSiteLoading
+                                                                        ? t("common.loading")
+                                                                        : t("guard_module.select_site")
+                                                                }
+                                                            />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {(() => {
+                                                                const siteMap = new Map<string, { _id: string; name: string }>();
+                                                                siteOptions
+                                                                    .filter((site) => site.isActive !== 0)
+                                                                    .forEach((site) => {
+                                                                        siteMap.set(site._id, { _id: site._id, name: site.name });
+                                                                    });
+                                                                if (
+                                                                    guardData?.siteDetails &&
+                                                                    !siteMap.has(guardData.siteDetails._id)
+                                                                ) {
+                                                                    siteMap.set(guardData.siteDetails._id, {
+                                                                        _id: guardData.siteDetails._id,
+                                                                        name: guardData.siteDetails.name,
+                                                                    });
+                                                                }
+                                                                return Array.from(siteMap.values()).map((site) => (
+                                                                    <SelectItem key={site._id} value={site._id} className="text-md">
+                                                                        {site.name}
+                                                                    </SelectItem>
+                                                                ));
+                                                            })()}
+                                                        </SelectContent>
+                                                    </Select>
                                                     <ErrorMessage
                                                         name="siteId"
                                                         component="span"
@@ -1385,8 +1429,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             t={t}
                                             value={values.nationality || ""}
                                             onChange={(value) => {
-                                                setFieldValue("nationality", value);
-                                                markGuardFieldTouched(setFieldTouched, "nationality");
+                                                handleGuardFieldValueChange({
+                                                    field: "nationality",
+                                                    value,
+                                                    setFieldValue,
+                                                    setFieldError,
+                                                    setErrors,
+                                                    errors,
+                                                });
                                             }}
                                         />
 
@@ -1408,28 +1458,25 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 qualification: values.qualification || "",
                                                 experience: values.experience ?? "",
                                             }}
-                                            setFieldValue={handleExtendedFormSetFieldValue}
+                                            setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             setFieldError={setFieldError}
-                                            getFieldProps={getExtendedFormFieldProps}
+                                            getFieldProps={getGuardTextFieldProps}
                                             today={todayInCompanyTz}
                                         />
 
                                         <GuardAddressLocationFields
                                             t={t}
-                                            getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
+                                            getFieldProps={getGuardTextFieldProps as unknown as (name: string) => Record<string, unknown>}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
+                                            setFieldError={setFieldError}
+                                            setErrors={setErrors}
+                                            errors={errors}
                                             address={values.address}
                                             presentAddressFull={values.presentAddressFull}
                                             sameAsCurrent={sameAsCurrent}
                                             onSameAsCurrentChange={handleSameAsCurrentChange}
-                                            initialSameAsCurrent={
-                                                !!guardData &&
-                                                (presentAddressLine(guardData?.guard?.presentAddress) || "").trim() ===
-                                                    (guardData?.address?.fullAddress ?? "").trim() &&
-                                                !!(guardData?.address?.fullAddress ?? "").trim()
-                                            }
                                             countryId={countryId}
                                             stateId={stateId}
                                             presentCountryId={presentCountryId}
@@ -1464,7 +1511,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 id="notes"
                                                 placeholder={t("guard_module.enter_notes")}
                                                 className="h-[120px] resize-none"
-                                                {...getFieldProps("notes")}
+                                                {...getGuardTextFieldProps("notes")}
                                             />
                                             <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
@@ -1479,9 +1526,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     maxFiles={5}
                                                     accept="image/*,.pdf"
                                                     className={cn("my-custom", formik.values.guardDocument.length > 0 && "border-none")}
-                                                    selectedFiles={values.guardDocument
-                                                        .filter((file: any) => file?.file instanceof File)
-                                                        .map((doc: any) => doc.file)}
+                                                    selectedFiles={values.guardDocument}
                                                     selectFileText={t("common.select_image")}
                                                     selectedFilesText={t("common.image_selected")}
                                                     fileTypeText={t("common.supported_guard_file_types")}
@@ -1524,7 +1569,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                     <div className="p-0 xl:p-0 flex items-center justify-end">
                                         <Button
                                             type="submit"
-                                            disabled={btnLoading || isEditBlockedByActiveSchedule}
+                                            disabled={btnLoading}
                                             className="min-w-28"
                                         >
                                             {btnLoading ? <Loader /> : t("common.update")}

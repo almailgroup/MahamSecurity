@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 type GuardSelfieReminderFieldProps = {
     t: (key: string) => string;
     value: number | string;
+    defaultInterval?: number;
     setFieldValue: (field: string, value: unknown) => void;
     setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     getFieldProps: (name: string) => Record<string, unknown>;
@@ -16,6 +17,7 @@ type GuardSelfieReminderFieldProps = {
 export const GuardSelfieReminderField = ({
     t,
     value,
+    defaultInterval = 30,
     setFieldValue,
     setFieldTouched,
     getFieldProps,
@@ -39,6 +41,7 @@ export const GuardSelfieReminderField = ({
                 min={30}
                 max={720}
                 step={1}
+                placeholder={String(defaultInterval)}
                 name={getFieldProps("selfieReminderInterval").name as string}
                 value={value === 0 || value ? String(value) : ""}
                 onChange={(e) => {
@@ -51,17 +54,16 @@ export const GuardSelfieReminderField = ({
                 onBlur={(e) => {
                     const raw = e.target.value;
                     if (raw === "") {
-                        setFieldValue("selfieReminderInterval", 30);
-                        touchField();
-                        (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
-                        return;
+                        setFieldValue("selfieReminderInterval", defaultInterval);
+                    } else {
+                        const val = Number(raw);
+                        if (Number.isNaN(val) || val < 30) {
+                            setFieldValue("selfieReminderInterval", 30);
+                        } else if (val > 720) {
+                            setFieldValue("selfieReminderInterval", 720);
+                        }
                     }
-                    const val = Number(raw);
-                    if (isNaN(val) || val < 30) {
-                        setFieldValue("selfieReminderInterval", 30);
-                    } else if (val > 720) {
-                        setFieldValue("selfieReminderInterval", 720);
-                    }
+                    touchField();
                     (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
                 }}
                 className={cn(
@@ -69,6 +71,7 @@ export const GuardSelfieReminderField = ({
                     fieldErrorClassName
                 )}
             />
+            <p className="pt-1 text-xs text-muted-foreground">{t("common_setting.selfie_reminder_help_text")}</p>
             <ErrorMessage name="selfieReminderInterval" component="span" className="pt-1 text-red-500 text-sm" />
         </div>
     );

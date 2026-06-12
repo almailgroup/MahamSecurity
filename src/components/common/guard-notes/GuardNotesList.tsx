@@ -1,12 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { getGuardList, getCompanyNotesList } from "@/actions/authAction";
 import Loading from "../loader";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
@@ -14,6 +13,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { EyeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 
 type GuardInfo = {
   _id: string;
@@ -33,6 +33,7 @@ type NoteItem = {
 
 export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) => string; lng: string; webUser: string }) {
   const [searchText, setSearchText] = useState("");
+  const [inputSearch, setInputSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
@@ -92,9 +93,17 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
     }
   );
 
+  // Debounce inputSearch → searchText (400ms)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchText(inputSearch);
+      setCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [inputSearch]);
+
   const handleSearch = (value: string) => {
-    setSearchText(value);
-    setCurrentPage(1);
+    setInputSearch(value);
   };
 
   const handlePageChange = (page: number) => {
@@ -186,30 +195,20 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
         isLoading={isLoading}
         loadingComponent={<Loading />}
         headerFilters={
-          <Select
-            value={guardFilter || " "}
-            onValueChange={(value) => {
-              setGuardFilter(value.trim());
+          <GuardSearchSelect
+            guards={guardOptions.map((g) => ({ _id: g._id, name: g.name }))}
+            value={guardFilter || "all"}
+            onChange={(value) => {
+              setGuardFilter(value === "all" ? "" : value);
               setCurrentPage(1);
             }}
-          >
-            <SelectTrigger className="input-class text-muted w-[250px] min-w-[250px] h-10">
-              <SelectValue placeholder={t("notes.select_employee") || "Select Employee"} />
-            </SelectTrigger>
-            <SelectContent
-              showSearch={true}
-              searchPlaceholder={t("notes.select_employee") || "Select Employee"}
-            >
-              <SelectGroup>
-                <SelectItem value=" ">{t("notes.select_employee") || "Select Employee"}</SelectItem>
-                {guardOptions.map((guard) => (
-                  <SelectItem key={guard._id} value={guard._id}>
-                    {guard.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            placeholder={t("notes.select_employee") || "Select Employee"}
+            searchPlaceholder={t("guard_module.search_site_here") || "Search employee..."}
+            noResultsText={t("general_module.no_guards_found") || "No employees found"}
+            extraOption={{ _id: "all", name: t("notes.select_employee") || "Select Employee" }}
+            clearSentinelId="all"
+            triggerClassName="input-class text-muted w-[250px] min-w-[250px] h-10"
+          />
         }
       />
 

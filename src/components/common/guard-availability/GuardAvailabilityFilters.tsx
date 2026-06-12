@@ -1,24 +1,26 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import {
     Select,
     SelectContent,
+    SelectGroup,
     SelectItem,
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { cn } from "@/lib/utils";
 
 type GuardAvailabilityFiltersProps = {
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, string | number>) => string;
     lng: string;
-    searchName: string;
+    searchInputValue: string;
     daysFilter: string;
-    onSearchNameChange: (value: string) => void;
+    onSearchInputChange: (value: string) => void;
+    onSearchSubmit: () => void;
+    onSearchClear: () => void;
     onDaysFilterChange: (value: string) => void;
-    onClear: () => void;
     daysOrder?: Array<number | "free">;
 };
 
@@ -27,47 +29,73 @@ const DEFAULT_DAYS_ORDER: Array<number | "free"> = ["free", 1, 2, 3, 4, 5, 6, 7]
 const GuardAvailabilityFilters = ({
     t,
     lng,
-    searchName,
+    searchInputValue,
     daysFilter,
-    onSearchNameChange,
+    onSearchInputChange,
+    onSearchSubmit,
+    onSearchClear,
     onDaysFilterChange,
-    onClear,
     daysOrder = DEFAULT_DAYS_ORDER,
 }: GuardAvailabilityFiltersProps) => (
-    <div className="flex flex-col gap-3 w-full sm:flex-row sm:flex-wrap sm:items-end">
-        <div className="flex-1 min-w-[200px]">
-            <label className="block text-sm font-medium mb-1.5">{t("dashboard.search_guard_name")}</label>
-            <Input
-                value={searchName}
-                onChange={(e) => onSearchNameChange(e.target.value)}
+    <div className="flex w-full flex-col gap-2">
+        <div className="w-full">
+            <SearchInput
                 placeholder={t("dashboard.search_guard_name_placeholder")}
-                className="h-10"
+                value={searchInputValue}
+                onChange={onSearchInputChange}
+                onSearch={onSearchSubmit}
+                onClear={onSearchClear}
+                className="w-full"
             />
         </div>
-        <div className="w-full sm:w-[180px]">
-            <label className="block text-sm font-medium mb-1.5">{t("dashboard.filter_days")}</label>
-            <Select value={daysFilter || undefined} onValueChange={onDaysFilterChange}>
-                <SelectTrigger className="input-class h-10 text-sm">
-                    <SelectValue placeholder={t("dashboard.filter_days_placeholder")} />
-                </SelectTrigger>
-                <SelectContent>
-                    {daysOrder.map((day) =>
-                        day === "free" ? (
-                            <SelectItem key="free" value="free">
-                                {t("dashboard.free_guard")}
-                            </SelectItem>
-                        ) : (
-                            <SelectItem key={day} value={String(day)}>
-                                {convertToArabicNumerals(String(day), lng)}
-                            </SelectItem>
-                        )
-                    )}
-                </SelectContent>
-            </Select>
+        <div className="flex flex-nowrap items-center justify-start gap-2 overflow-visible">
+            <div className="relative w-[150px] min-w-[150px]">
+                <Select
+                    value={daysFilter || " "}
+                    onValueChange={(value) => onDaysFilterChange(value.trim())}
+                >
+                    <SelectTrigger
+                        className="input-class text-muted w-full"
+                    >
+                        <SelectValue placeholder={t("dashboard.filter_days_placeholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectGroup>
+                            <SelectItem value=" ">{t("common.all")}</SelectItem>
+                            {daysOrder.map((day) =>
+                                day === "free" ? (
+                                    <SelectItem key="free" value="free">
+                                        {t("dashboard.free_guard")}
+                                    </SelectItem>
+                                ) : (
+                                    <SelectItem key={day} value={String(day)} className="text-sm">
+                                        {convertToArabicNumerals(
+                                            day === 1
+                                                ? t("dashboard.filter_days_option_one")
+                                                : t("dashboard.filter_days_option_other", { count: day }),
+                                            lng
+                                        )}
+                                    </SelectItem>
+                                )
+                            )}
+                        </SelectGroup>
+                    </SelectContent>
+                </Select>
+                {daysFilter && (
+                    <button
+                        type="button"
+                        className="absolute end-8 top-1/2 z-10 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onDaysFilterChange("");
+                        }}
+                    >
+                        <span className="sr-only">Clear filter</span>
+                    </button>
+                )}
+            </div>
         </div>
-        <Button type="button" variant="outline" className="h-10" onClick={onClear}>
-            {t("dashboard.clear_filters")}
-        </Button>
     </div>
 );
 

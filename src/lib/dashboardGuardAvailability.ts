@@ -35,3 +35,23 @@ export const mapEmployeeAvailabilityToRow = (
 export const mapEmployeeAvailabilityList = (
     items: EmployeeAvailabilityItem[]
 ): GuardAvailabilityRow[] => items.map(mapEmployeeAvailabilityToRow);
+
+export const filterEmployeeAvailabilityByDaysLeft = (
+    rows: GuardAvailabilityRow[],
+    daysLeft: string
+): GuardAvailabilityRow[] => {
+    if (!daysLeft) {
+        return rows;
+    }
+
+    if (daysLeft === "free") {
+        return rows.filter((row) => row.status === "free" || row.isFreeGuard);
+    }
+
+    const exactDays = Number(daysLeft);
+    if (!Number.isFinite(exactDays)) {
+        return rows;
+    }
+
+    return rows.filter((row) => row.daysRemaining === exactDays);
+};

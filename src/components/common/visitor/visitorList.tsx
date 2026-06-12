@@ -16,6 +16,8 @@ import { getGuardList } from "@/actions/authAction";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { deleteVisitor, listvisitor, visitor } from "@/actions/visitorAction";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
+import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import VisitorModel from "@/modals/visitorModel";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -285,50 +287,36 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
           <>
             {adminData?.userType !== UserType.SITES &&
               (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
-                <Select
-                  value={siteId}
-                  onValueChange={(value: string) => {
+                <GuardSiteSearchSelect
+                  sites={siteData || []}
+                  value={siteId || "all"}
+                  onChange={(value: string) => {
                     setSiteId(value === "all" ? "" : value);
                     setCurrentPage(1);
                   }}
-                >
-                  <SelectTrigger className="input-class text-muted w-[160px]">
-                    <SelectValue placeholder={t("shifting.select_site") || "Select Site"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="all">{t("common.all")}</SelectItem>
-                      {siteData?.map((site: any) => (
-                        <SelectItem key={site._id} value={site._id} className="text-sm">
-                          {site.name}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                  placeholder={t("shifting.select_site") || "Select Site"}
+                  searchPlaceholder={t("guard_module.search_site_here")}
+                  noResultsText={t("general_module.no_sites_found")}
+                  extraOption={{ _id: "all", name: t("common.all") }}
+                  clearSentinelId="all"
+                  triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
+                />
               )}
             {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
-              <Select
-                value={guardId}
-                onValueChange={(value: string) => {
+              <GuardSearchSelect
+                guards={guardData || []}
+                value={guardId || "all"}
+                onChange={(value: string) => {
                   setGuardId(value === "all" ? "" : value);
                   setCurrentPage(1);
                 }}
-              >
-                <SelectTrigger className="input-class text-muted w-[160px]">
-                  <SelectValue placeholder={t("scheduling.select_guard") || "Select Guard"} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="all">{t("common.all")}</SelectItem>
-                    {guardData?.map((guard: any) => (
-                      <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                        {guard.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+                placeholder={t("scheduling.select_guard") || "Select Guard"}
+                searchPlaceholder={t("guard_module.search_site_here")}
+                noResultsText={t("general_module.no_guards_found")}
+                extraOption={{ _id: "all", name: t("common.all") }}
+                clearSentinelId="all"
+                triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
+              />
             )}
             <div>
               <DatePickerRange

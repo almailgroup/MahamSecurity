@@ -1,5 +1,71 @@
-import type { FormEvent, RefObject } from "react";
+import type { FocusEventHandler, FormEvent, KeyboardEvent, RefObject } from "react";
+import { normalizeFieldErrorMessage } from "@/lib/validation";
 import { cn } from "@/lib/utils";
+
+export type GuardTextFieldOptions = {
+    blockSpaces?: boolean;
+};
+
+export const blockSpaceKeyDown = (event: KeyboardEvent) => {
+    if (event.key === " " || event.key === "Spacebar") {
+        event.preventDefault();
+    }
+};
+
+export const createGuardFieldBlurHandler = (options: {
+    fieldName: string;
+    setFieldValue: (field: string, value: unknown) => void;
+    setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
+    validateField?: (field: string) => Promise<unknown> | void;
+    originalOnBlur?: FocusEventHandler<HTMLInputElement | HTMLTextAreaElement>;
+}) => {
+    const { fieldName, setFieldValue, setFieldTouched, validateField, originalOnBlur } = options;
+
+    return (event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        originalOnBlur?.(event);
+
+        const trimmed = event.target.value.trim();
+        if (trimmed !== event.target.value) {
+            setFieldValue(fieldName, trimmed);
+        }
+
+        setFieldTouched(fieldName, true, false);
+        void validateField?.(fieldName);
+    };
+};
+
+export const createGuardTextFieldProps = <T extends Record<string, unknown>>(
+    fieldName: string,
+    getFieldProps: (name: string) => T,
+    handlers: {
+        setFieldValue: (field: string, value: unknown) => void;
+        setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
+        validateField?: (field: string) => Promise<unknown> | void;
+    },
+    options?: GuardTextFieldOptions
+) => {
+    const props = getFieldProps(fieldName);
+    const blurHandler = createGuardFieldBlurHandler({
+        fieldName,
+        ...handlers,
+        originalOnBlur: props.onBlur as FocusEventHandler<HTMLInputElement | HTMLTextAreaElement> | undefined,
+    });
+
+    if (!options?.blockSpaces) {
+        return { ...props, onBlur: blurHandler };
+    }
+
+    return {
+        ...props,
+        onBlur: blurHandler,
+        onKeyDown: (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            blockSpaceKeyDown(event);
+            (props.onKeyDown as ((event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void) | undefined)?.(
+                event
+            );
+        },
+    };
+};
 
 export const GUARD_FIELD_ERROR_CLASS = "!border-2 !border-red-500";
 export const GUARD_FIELD_WRAPPER_ERROR_CLASS =
@@ -10,6 +76,100 @@ export const markGuardFieldTouched = (
     field: string
 ) => {
     setFieldTouched(field, true, false);
+};
+
+export const clearGuardFieldError = (
+    setFieldError: (field: string, message?: string | undefined) => void,
+    field: string
+) => {
+    setFieldError(field, undefined);
+};
+
+export const clearGuardFieldErrorState = (options: {
+    field: string;
+    setFieldError: (field: string, message?: string | undefined) => void;
+    setErrors?: (errors: Record<string, string>) => void;
+    errors?: Record<string, unknown>;
+}) => {
+    clearGuardFieldError(options.setFieldError, options.field);
+    if (options.setErrors && options.errors) {
+        const nextErrors = { ...(options.errors as Record<string, string>) };
+        delete nextErrors[options.field];
+        options.setErrors(nextErrors);
+    }
+};
+
+export const handleGuardFieldValueChange = (options: {
+    field: string;
+    value: unknown;
+    setFieldValue: (field: string, value: unknown, shouldValidate?: boolean) => void;
+    setFieldError: (field: string, message?: string | undefined) => void;
+    setErrors?: (errors: Record<string, string>) => void;
+    errors?: Record<string, unknown>;
+}) => {
+    options.setFieldValue(options.field, options.value, false);
+    clearGuardFieldErrorState({
+        field: options.field,
+        setFieldError: options.setFieldError,
+        setErrors: options.setErrors,
+        errors: options.errors,
+    });
+};
+
+export const isGuardNumberDuplicateApiError = (data: {
+    error?: string | Record<string, unknown> | { error?: Record<string, unknown> };
+}): boolean => {
+    const apiError = data?.error;
+    if (typeof apiError === "string") {
+        const normalized = apiError.toLowerCase();
+        return (
+            normalized.includes("employee id already exists") ||
+            normalized.includes("guard_number_already_exists") ||
+            apiError.includes("Guard_number_already_exists")
+        );
+    }
+    const fieldErrors =
+        apiError && typeof apiError === "object" && "error" in apiError
+            ? (apiError as { error?: Record<string, unknown> }).error
+            : apiError;
+    return Boolean(fieldErrors && typeof fieldErrors === "object" && "guardNumber" in fieldErrors);
+};
+
+export const extractGuardNumberDuplicateMessage = (
+    data: { error?: string | Record<string, unknown> | { error?: Record<string, unknown> } },
+    fallback: string
+): string => {
+    const apiError = data?.error;
+    if (typeof apiError === "string") {
+        return apiError;
+    }
+    const fieldErrors =
+        apiError && typeof apiError === "object" && "error" in apiError
+            ? (apiError as { error?: Record<string, unknown> }).error
+            : apiError;
+    if (fieldErrors && typeof fieldErrors === "object" && "guardNumber" in fieldErrors) {
+        const message = normalizeFieldErrorMessage(fieldErrors.guardNumber);
+        if (message) return message;
+    }
+    return fallback;
+};
+
+export const applyGuardNumberDuplicateFieldError = (options: {
+    setFieldError: (field: string, message?: string | undefined) => void;
+    setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
+    setSubmitAttempted: (value: boolean) => void;
+    setErrors?: (errors: Record<string, string>) => void;
+    errors?: Record<string, unknown>;
+    message: string;
+}) => {
+    options.setSubmitAttempted(true);
+    options.setFieldTouched("guardNumber", true, false);
+    options.setFieldError("guardNumber", options.message);
+    if (options.setErrors) {
+        const nextErrors = { ...(options.errors as Record<string, string> | undefined) };
+        nextErrors.guardNumber = options.message;
+        options.setErrors(nextErrors);
+    }
 };
 
 export const handleGuardFormFieldInteraction = (
@@ -83,29 +243,36 @@ export const scrollToFirstGuardFormError = (
 ) => {
     if (!form || Object.keys(validationErrors).length === 0) return;
 
-    const errorFields = new Set(Object.keys(validationErrors));
-    const candidates = form.querySelectorAll<HTMLElement>("[data-guard-field], [name], [id]");
+    const scrollToFirstError = () => {
+        const errorFields = new Set(Object.keys(validationErrors));
+        const candidates = form.querySelectorAll<HTMLElement>("[data-guard-field], [name], [id]");
 
-    for (const element of Array.from(candidates)) {
-        const key =
-            element.getAttribute("data-guard-field") ||
-            element.getAttribute("name") ||
-            element.getAttribute("id");
-        if (!key || !errorFields.has(key)) continue;
+        for (const element of Array.from(candidates)) {
+            const key =
+                element.getAttribute("data-guard-field") ||
+                element.getAttribute("name") ||
+                element.getAttribute("id");
+            if (!key || !errorFields.has(key)) continue;
 
-        const scrollTarget = element.closest<HTMLElement>("[data-guard-field]") ?? element;
-        scrollTarget.scrollIntoView({ behavior: "smooth", block: "center" });
+            const scrollTarget = element.closest<HTMLElement>("[data-guard-field]") ?? element;
+            scrollTarget.scrollIntoView({ behavior: "smooth", block: "center" });
 
-        const focusable = scrollTarget.querySelector<HTMLElement>(
-            "input:not([type='hidden']), textarea, select, button:not([type='submit'])"
-        );
-        focusable?.focus({ preventScroll: true });
-        return;
-    }
+            const focusable = scrollTarget.querySelector<HTMLElement>(
+                'input:not([type="hidden"]), textarea, select, button:not([type="submit"]), [role="combobox"]'
+            );
+            focusable?.focus({ preventScroll: true });
+            return;
+        }
+    };
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(scrollToFirstError);
+    });
 };
 
 export const createGuardFormSubmitHandler = (options: {
     validateForm: () => Promise<Record<string, unknown>>;
+    setErrors: (errors: Record<string, string>) => void;
     setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     setSubmitAttempted: (value: boolean) => void;
     handleSubmit: (event?: FormEvent<HTMLFormElement>) => void;
@@ -117,12 +284,20 @@ export const createGuardFormSubmitHandler = (options: {
 
         if (Object.keys(validationErrors).length > 0) {
             options.setSubmitAttempted(true);
+            const normalizedErrors = Object.fromEntries(
+                Object.entries(validationErrors).map(([field, message]) => [
+                    field,
+                    normalizeFieldErrorMessage(message),
+                ])
+            );
+            options.setErrors(normalizedErrors);
             touchAllGuardFormErrorFields(validationErrors, options.setFieldTouched);
             scrollToFirstGuardFormError(options.formRef.current, validationErrors);
             return;
         }
 
         options.setSubmitAttempted(false);
+        options.setErrors({});
         options.handleSubmit(event);
     };
 };

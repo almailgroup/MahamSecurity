@@ -226,6 +226,24 @@ export async function getAttandanceSetting() {
     }
 }
 
+export async function getAttandanceSettingV2() {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getAttandanceSettingV2);
+        return {
+            status: 1,
+            data: response.data,
+        };
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
 export interface CreateAttendanceSettingsPayload {
     type: number;
     days: number;

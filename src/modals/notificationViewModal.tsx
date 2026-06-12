@@ -521,8 +521,8 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.profile_update_approved_details");
          case NotificationType.PROFILE_UPDATE_REJECTED:
             return t("notification.profile_update_rejected_details");
-         case NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED:
-            return t("notification.profile_update_auto_transferred_details");
+         case NotificationType.PROFILE_UPDATE_ESCALATED:
+            return t("notification.profile_update_escalated_details");
          default:
             return t("notification.details");
       }
@@ -559,7 +559,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.PROFILE_UPDATE_REQUESTED:
          case NotificationType.PROFILE_UPDATE_APPROVED:
          case NotificationType.PROFILE_UPDATE_REJECTED:
-         case NotificationType.PROFILE_UPDATE_AUTO_TRANSFERRED:
+         case NotificationType.PROFILE_UPDATE_ESCALATED:
             return renderProfileUpdateContent();
 
          default:

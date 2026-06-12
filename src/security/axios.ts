@@ -237,6 +237,7 @@ const ADMIN_API_URL = {
    // Admin setting Module
    addUpdateAttandanceSetting: path(BASE_URL, "/setting/add-update-setting"),
    getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
+   getAttandanceSettingV2: path(BASE_URL, "/setting/v2/get-setting"),
 
    // Notes Module
    companyGetNotesList: path(BASE_URL, "/note/company-get-notes"),

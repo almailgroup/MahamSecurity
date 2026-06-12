@@ -1,7 +1,10 @@
 import { useMemo } from "react";
 import { useQuery } from "react-query";
 import { employeeAvailabilityApi } from "@/actions/employeeAvailabilityAction";
-import { mapEmployeeAvailabilityList } from "@/lib/dashboardGuardAvailability";
+import {
+    filterEmployeeAvailabilityByDaysLeft,
+    mapEmployeeAvailabilityList,
+} from "@/lib/dashboardGuardAvailability";
 import { handleApiError } from "@/lib/validation";
 
 type UseGuardAvailabilityQueryOptions = {
@@ -21,12 +24,22 @@ export const useGuardAvailabilityQuery = (options: UseGuardAvailabilityQueryOpti
             [search, daysLeft, page, limit]
         ),
         async () => {
-            const response = await employeeAvailabilityApi({
+            const apiParams: Parameters<typeof employeeAvailabilityApi>[0] = {
                 search: search || undefined,
-                daysLeft: daysLeft || undefined,
                 page,
                 limit,
-            });
+            };
+
+            if (daysLeft === "free") {
+                apiParams.daysLeft = "free";
+            } else if (daysLeft) {
+                const exactDays = Number(daysLeft);
+                if (Number.isFinite(exactDays)) {
+                    apiParams.exactDaysLeft = exactDays;
+                }
+            }
+
+            const response = await employeeAvailabilityApi(apiParams);
 
             if (response?.status === 2) {
                 handleApiError(response);
@@ -34,10 +47,11 @@ export const useGuardAvailabilityQuery = (options: UseGuardAvailabilityQueryOpti
             }
 
             const items = Array.isArray(response?.data) ? response.data : [];
+            const rows = filterEmployeeAvailabilityByDaysLeft(mapEmployeeAvailabilityList(items), daysLeft);
 
             return {
-                rows: mapEmployeeAvailabilityList(items),
-                total: response?.meta?.total ?? items.length,
+                rows,
+                total: daysLeft ? rows.length : response?.meta?.total ?? items.length,
             };
         },
         {

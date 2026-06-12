@@ -96,33 +96,37 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                 ) : null}
             </CardHeader>
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-stretch">
-                    <div className="flex min-h-full flex-col pt-6">
-                        <h3 className="mb-4 mt-4 text-sm font-semibold">
-                            {t("dashboard.expiring_soon_section")}
-                        </h3>
-                        <div className="flex-1">
+                <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 md:items-stretch xl:mt-6">
+                    <Card className="flex min-h-full flex-col gap-0">
+                        <CardHeader className="border-b border-border px-4 py-3 xl:px-6">
+                            <h3 className="text-sm font-semibold">
+                                {t("dashboard.expiring_soon_section")}
+                            </h3>
+                        </CardHeader>
+                        <CardContent className="p-4 xl:p-6">
                             <GuardAvailabilitySectionTable
                                 columns={columns}
                                 data={expiringRows}
                                 emptyMessage={emptyMessage}
                                 tableClass={tableClass}
                             />
-                        </div>
-                    </div>
-                    <div className="flex min-h-full flex-col pt-6">
-                        <h3 className="mb-4 mt-4 text-sm font-semibold">
-                            {t("dashboard.free_guards_section")}
-                        </h3>
-                        <div className="flex-1">
+                        </CardContent>
+                    </Card>
+                    <Card className="flex min-h-full flex-col gap-0">
+                        <CardHeader className="border-b border-border px-4 py-3 xl:px-6">
+                            <h3 className="text-sm font-semibold">
+                                {t("dashboard.free_guards_section")}
+                            </h3>
+                        </CardHeader>
+                        <CardContent className="p-4 xl:p-6">
                             <GuardAvailabilitySectionTable
                                 columns={columns}
                                 data={freeRows}
                                 emptyMessage={emptyMessage}
                                 tableClass={tableClass}
                             />
-                        </div>
-                    </div>
+                        </CardContent>
+                    </Card>
                 </div>
             </CardContent>
         </Card>

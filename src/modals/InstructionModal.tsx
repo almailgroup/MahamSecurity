@@ -18,6 +18,8 @@ import { instructionAddValidationSchema, instructionEditValidationSchema } from 
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 
+import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
+
 interface Site {
    _id: string;
    name: string;
@@ -234,28 +236,17 @@ const InstructionModal: FC<Props> = ({ open, close, editData, t }) => {
                                     <span className="text-red-600">*</span>
                                  </label>
 
-                                 <Select
+                                 <GuardSiteSearchSelect
+                                    sites={siteData || []}
                                     value={getFieldProps("site").value}
-                                    onValueChange={(value) => setFieldValue("site", value)}
-                                    disabled={!!editData}
-                                 >
-                                    <SelectTrigger className="input-class h-10 text-md">
-                                       <SelectValue placeholder={t("instruction.select_site")} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                       {siteData && siteData.length > 0 ? (
-                                          siteData?.map((site: any) => (
-                                             <SelectItem key={site._id} value={site._id} className="text-md">
-                                                {site.name}
-                                             </SelectItem>
-                                          ))
-                                       ) : (
-                                          <div className="px-3 py-2 text-sm text-muted-foreground">
-                                             {t("general_module.no_sites_found")}
-                                          </div>
-                                       )}
-                                    </SelectContent>
-                                 </Select>
+                                    onChange={(value) => setFieldValue("site", value)}
+                                    placeholder={t("instruction.select_site")}
+                                    searchPlaceholder={t("guard_module.search_site_here")}
+                                    noResultsText={t("general_module.no_sites_found")}
+                                    disabled={!!editData || isFetching}
+                                    isLoading={isFetching}
+                                    triggerClassName="input-class h-10 text-md"
+                                 />
                                  <ErrorMessage name="site" component="p" className="text-red-600 text-sm mt-1" />
                               </div>
                               <div>

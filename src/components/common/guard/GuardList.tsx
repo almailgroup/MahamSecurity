@@ -1,5 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/search-input";
 import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
@@ -12,6 +13,7 @@ import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import ChangePasswordModal from "./ChangePasswordModal";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
+import { GuardTypeSearchSelect } from "@/components/common/guard/GuardTypeSearchSelect";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +46,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient();
     const [searchText, setSearchText] = useState("");
+    const [searchInputValue, setSearchInputValue] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
@@ -180,19 +183,24 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         }
     );
 
-    const hasActiveFilters = Boolean(statusFilter.trim() || guardTypeFilter.trim() || siteFilter.trim());
-
-    const handleClearFilters = () => {
-        setStatusFilter("");
-        setGuardTypeFilter("");
-        setSiteFilter("");
-        setCurrentPage(1);
-    };
+    const showAddEmployeeButton =
+        [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ||
+        [UserType.COMPANY].includes(userType) ||
+        ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_add"));
 
     // Handle search input
     const handleSearch = (value: string) => {
         setSearchText(value);
         setCurrentPage(1); // Reset to first page when searching
+    };
+
+    const submitSearch = () => {
+        handleSearch(searchInputValue);
+    };
+
+    const handleClearSearch = () => {
+        setSearchInputValue("");
+        handleSearch("");
     };
 
     // Handle page change
@@ -532,9 +540,6 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 // title={t("guard_module.guard_list")}
                 columns={columns}
                 data={guardData || []}
-                searchKey="name"
-                searchPlaceholder={t("common.search")}
-                onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}
                 limit={limit}
@@ -545,83 +550,107 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 showPagination={true}
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
-                headerFilters={
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Select
-                            value={statusFilter || " "}
-                            onValueChange={(value) => {
-                                setStatusFilter(value.trim());
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted w-[200px] min-w-[200px]">
-                                <SelectValue placeholder={t("common.select_status")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    <SelectItem value="1">{t("common.actived")}</SelectItem>
-                                    <SelectItem value="2">{t("common.inactived")}</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                        <Select
-                            value={guardTypeFilter || " "}
-                            onValueChange={(value) => {
-                                setGuardTypeFilter(value.trim());
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted w-[220px] min-w-[220px]">
-                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    {guardTypeOptions.map((gt) => (
-                                        <SelectItem key={gt._id} value={gt._id}>
-                                            {gt.title}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                        {showSiteFilter && (
-                            <GuardSiteSearchSelect
-                                sites={siteOptions}
-                                value={siteFilter}
-                                onChange={(value) => {
-                                    setSiteFilter(value);
-                                    setCurrentPage(1);
-                                }}
-                                placeholder={t("guard_module.select_site")}
-                                searchPlaceholder={t("guard_module.search_site_here")}
-                                noResultsText={t("general_module.no_data_found")}
-                                isLoading={isSiteOptionsLoading}
-                                triggerClassName="input-class text-muted w-[220px] min-w-[220px]"
-                            />
-                        )}
-                        {hasActiveFilters && (
-                            <Button type="button" variant="outline" size="sm" onClick={handleClearFilters}>
-                                {t("common.clear")}
-                            </Button>
-                        )}
-                    </div>
-                }
+                headerDatePicker={
+    <div className="flex flex-col gap-2 w-fit">
+        {/* Row 1: Search */}
+        <SearchInput
+    placeholder={t("common.search")}
+    value={searchInputValue}
+    onChange={setSearchInputValue}
+    onSearch={submitSearch}
+    onClear={handleClearSearch}
+    className="w-[260px]"
+/>  
+
+        {/* Row 2: Filters */}
+        <div className="flex flex-wrap items-center gap-2">
+            <Select
+                value={statusFilter || " "}
+                onValueChange={(value) => {
+                    setStatusFilter(value.trim());
+                    setCurrentPage(1);
+                }}
+            >
+                <SelectTrigger className="input-class text-muted h-10 w-[160px]">
+                    <SelectValue placeholder={t("common.select_status")} />
+                </SelectTrigger>
+                <SelectContent className="z-50">
+                    <SelectGroup>
+                        <SelectItem value=" ">{t("common.all")}</SelectItem>
+                        <SelectItem value="1">{t("common.actived")}</SelectItem>
+                        <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                    </SelectGroup>
+                </SelectContent>
+            </Select>
+
+            <Select
+                value={guardTypeFilter || " "}
+                onValueChange={(value) => {
+                    setGuardTypeFilter(value.trim());
+                    setCurrentPage(1);
+                }}
+            >
+                <SelectTrigger className="input-class text-muted h-10 w-[160px]">
+                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                </SelectTrigger>
+                <SelectContent className="z-50">
+                    <SelectGroup>
+                        <SelectItem value=" ">{t("common.all")}</SelectItem>
+                        {guardTypeOptions.map((gt) => (
+                            <SelectItem key={gt._id} value={gt._id}>
+                                {gt.title}
+                            </SelectItem>
+                        ))}
+                    </SelectGroup>
+                </SelectContent>
+            </Select>
+
+            {showSiteFilter && (
+                <GuardSiteSearchSelect
+                    sites={siteOptions}
+                    value={siteFilter}
+                    onChange={(value) => {
+                        setSiteFilter(value);
+                        setCurrentPage(1);
+                    }}
+                    placeholder={t("guard_module.select_site")}
+                    searchPlaceholder={t("guard_module.search_site_here")}
+                    noResultsText={t("general_module.no_data_found")}
+                    allOptionLabel={t("common.all")}
+                    isLoading={isSiteOptionsLoading}
+                    triggerClassName="input-class text-muted h-10 w-[160px]"
+                />
+            )}
+        </div>
+    </div>
+}
                 headerActions={
-                    [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ? (
-                        <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("company")}>
-                            <ArrowLeft className="me-1" /> {t("general_module.back")}
-                        </Button>
-                    ) : (
-                        ([UserType.COMPANY].includes(userType) ||
-                            ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_add"))) && (
-                            <Button type="button" onClick={() => router.push("add")}>
-                                <Plus className="mr-2 h-4 w-4" />
-                                {t("guard_module.add_guard")}
-                            </Button>
-                        )
-                    )
+                    showAddEmployeeButton ? (
+                        <TooltipProvider>
+                            {[UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ? (
+                                <Button className="ps-2" size="sm" onClick={() => navigateTo("company")}>
+                                    <ArrowLeft className="me-1" /> {t("general_module.back")}
+                                </Button>
+                            ) : (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            onClick={() => router.push("add")}
+                                            aria-label={t("guard_module.add_guard")}
+                                            className="shrink-0"
+                                        >
+                                            <Plus className="h-4 w-4 sm:mr-2" />
+                                            <span className="hidden sm:inline">{t("guard_module.add_guard")}</span>
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent className="sm:hidden">
+                                        <p>{t("guard_module.add_guard")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        </TooltipProvider>
+                    ) : null
                 }
             />
             {imagePreviewModal && (
