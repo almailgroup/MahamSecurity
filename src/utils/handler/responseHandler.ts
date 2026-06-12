@@ -55,13 +55,9 @@ async function prepareErrorResponse(
     req: Request,
     res: Response,
     messageKey: any,
-    statusCode: any,
-    fieldErrors?: Record<string, string>
+    statusCode: any
 ) {
     const localizedMessage = req.t(messageKey);
-    if (fieldErrors && Object.keys(fieldErrors).length > 0) {
-        return res.status(statusCode).send({ error: fieldErrors });
-    }
     return res.status(statusCode).send({ error: localizedMessage });
 }
 
