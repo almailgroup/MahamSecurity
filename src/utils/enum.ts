@@ -170,3 +170,9 @@ export enum IsSiteTransfer {
   NO = 0,
   YES = 1,
 }
+
+export enum IncidentReportAction {
+  OPEN = 1,
+  UNDER_INVESTIGATION = 2,
+  CLOSE = 3,
+}
