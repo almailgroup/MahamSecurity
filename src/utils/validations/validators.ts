@@ -28,7 +28,6 @@ import complainValidator from "./complain/complainValidator";
 import cmsValidator from "./cms/cmsValidator";
 import settingValidator from "./setting/settingValidator";
 import profileUpdateRequestValidator from "./profileUpdateRequest/profileUpdateRequestValidator";
-import incidentReportValidator from "./incidentReport/incidentReportValidator";
 
 export default {
   // User auth validator
@@ -162,12 +161,4 @@ export default {
   // profile update request validator
   createProfileUpdateRequestValidator: profileUpdateRequestValidator.createProfileUpdateRequestValidator,
   actionProfileUpdateRequestValidator: profileUpdateRequestValidator.actionProfileUpdateRequestValidator,
-
-  // incident report validator
-  incidentReportValidator: incidentReportValidator.incidentReportValidator,
-  updateIncidentReportValidator: incidentReportValidator.updateIncidentReportValidator,
-  updateIncidentReportSiteResponseValidator:
-    incidentReportValidator.updateIncidentReportSiteResponseValidator,
-  updateIncidentReportCompanyResponseValidator:
-    incidentReportValidator.updateIncidentReportCompanyResponseValidator,
 };
