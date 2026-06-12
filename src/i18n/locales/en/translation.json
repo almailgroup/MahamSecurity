@@ -108,7 +108,7 @@
     "expiry_date_must_be_future": "Expiry date must be in the future.",
     "Face_recognition_not_configured": "Face verification is not configured. Contact support.",
     "S3_storage_not_configured": "File storage (S3) is not configured. Contact support.",
-    "Failed_to_process_image_for_face_detection": "Failed to process image for face detection. Please upload a clear PNG or JPEG image containing a single face."
+    "Failed_to_process_image_for_face_detection": "Please upload a clear PNG or JPEG image containing a single face."
   },
   "validation": {
     "token_required": "Token is required.",
@@ -545,6 +545,7 @@
     "nationality_string": "Nationality must be a string.",
     "nationality_min": "Nationality must be at least 2 characters.",
     "nationality_max": "Nationality cannot exceed 100 characters.",
+    "nationalityId_required": "Nationality is required.",
     "civil_id_expiry_invalid": "Civil ID expiry date must be a valid date.",
     "civil_id_expiry_required": "Civil ID expiry date is required when Civil ID is provided.",
     "passport_number_required": "Passport number is required.",
@@ -576,6 +577,9 @@
     "presentAddressCityId_required": "Present address city ID is required.",
     "presentAddressCityId_string": "Present address city ID must be a string.",
     "presentAddressCityId_invalid": "Present address city ID is invalid.",
+    "permanentAddressCountryId_required": "Permanent address country ID is required.",
+    "permanentAddressStateId_required": "Permanent address state ID is required.",
+    "permanentAddressCityId_required": "Permanent address city ID is required.",
     "defaultSite_required": "Default site is required.",
     "defaultSite_string": "Default site must be a string.",
     "defaultSite_invalid": "Default site is invalid."
@@ -629,6 +633,7 @@
     "Guard_not_found": "Employee not found.",
     "Guard_fetched": "Employee fetched successfully.",
     "Guard_updated": "Employee updated successfully.",
+    "profile_update_no_changes": "No changes detected. Profile is already up to date.",
     "Guard_already_deleted": "Employee already deleted.",
     "Guard_deleted": "Employee deleted successfully.",
     "Invalid_guard_id": "Invalid employee ID.",

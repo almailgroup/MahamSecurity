@@ -16,6 +16,8 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 import { sendNotification } from "../notification/notificationController";
 import mongoose, { Types } from "mongoose";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
+import faceRecognitionService from "../../services/faceRecognitionService";
+import countriesController from "../common/countriesController";
 
 const isPrimitiveEqual = (v1: any, v2: any) => {
     const val1 = v1 === null || v1 === undefined ? "" : String(v1).trim();
@@ -52,6 +54,14 @@ const isAddressEqual = (addr1: any, addr2: any) => {
     return true;
 };
 
+const getRawAddress = (addr: any) => {
+    if (!addr) return {};
+    if (typeof addr.toObject === "function") {
+        return addr.toObject();
+    }
+    return addr;
+};
+
 export const createProfileUpdateRequest = async (req: Request, res: Response) => {
     const { _id: userId, userType } = req.user as UserPayload;
     if (userType !== UserType.GUARD) {
@@ -68,9 +78,11 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         const updateFields: any = {};
         const allowedFields = [
             "name", "email", "mobile", "profileImage",
-            "gender", "dateOfBirth", "height", "weight", "notes", "nationality",
+            "gender", "dateOfBirth", "height", "weight", "nationality", "nationalityId",
             "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate",
-            "drivingLicence", "drivingLicenceExpiryDate", "presentAddress", "qualification", "experience"
+            "drivingLicence", "drivingLicenceExpiryDate", "presentAddress", "qualification", "experience",
+            "presentAddressCountryId", "presentAddressStateId", "presentAddressCityId",
+            "permanentAddress", "permanentAddressCountryId", "permanentAddressStateId", "permanentAddressCityId"
         ];
         for (const field of allowedFields) {
             if (req.body[field] !== undefined) {
@@ -78,19 +90,16 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             }
         }
 
+        if (updateFields.nationalityId) {
+            const country = await countriesController.getCountryById(updateFields.nationalityId);
+            updateFields.nationality = country.nationality;
+        }
+
         // Check if there is already a pending request
         const existingRequest = await ProfileUpdateRequest.findOne({
             guardId: userId,
             status: ProfileUpdateStatus.PENDING,
         });
-
-        const getRawAddress = (addr: any) => {
-            if (!addr) return {};
-            if (typeof addr.toObject === "function") {
-                return addr.toObject();
-            }
-            return addr;
-        };
 
         const isUpdating = !!existingRequest;
 
@@ -109,6 +118,11 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             return throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
         }
         const companyId = guardUser.companyId;
+
+        // Validate face image if new one is provided
+        if (updateFields.profileImage && updateFields.profileImage !== guardUser.profileImage) {
+            await faceRecognitionService.validateReferenceFaceImage(updateFields.profileImage);
+        }
 
         const guardProfile = await Guard.findOne({ user: userId });
         if (!guardProfile) {
@@ -159,12 +173,19 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
                         ...(isUpdating ? getRawAddress(existingRequest.presentAddress) : {}),
                         ...updateFields.presentAddress
                     };
+                } else if (field === "permanentAddress") {
+                    finalFields.permanentAddress = {
+                        ...(isUpdating ? getRawAddress(existingRequest.permanentAddress) : {}),
+                        ...updateFields.permanentAddress
+                    };
                 } else {
                     finalFields[field] = updateFields[field];
                 }
             } else if (isUpdating && (existingRequest as any)[field] !== undefined) {
                 if (field === "presentAddress") {
                     finalFields.presentAddress = getRawAddress(existingRequest.presentAddress);
+                } else if (field === "permanentAddress") {
+                    finalFields.permanentAddress = getRawAddress(existingRequest.permanentAddress);
                 } else {
                     finalFields[field] = (existingRequest as any)[field];
                 }
@@ -193,41 +214,53 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             }
         }
 
-        // Check if there are any actual changes compared to the active profile
+        // Check if the incoming fields differ from the current active profile (or the existing pending request if updating)
         let hasChanges = false;
-        for (const key of Object.keys(finalFields)) {
-            const incomingVal = finalFields[key];
-            if (["name", "email", "mobile", "profileImage"].includes(key)) {
-                const currentVal = (guardUser as any)[key];
-                if (!isPrimitiveEqual(incomingVal, currentVal)) {
-                    hasChanges = true;
-                    break;
-                }
-            } else if (["dateOfBirth", "civilIdExpiryDate", "passportExpiryDate", "drivingLicenceExpiryDate"].includes(key)) {
-                const currentVal = (guardProfile as any)[key];
-                if (!isDateEqual(incomingVal, currentVal)) {
-                    hasChanges = true;
-                    break;
-                }
-            } else if (key === "presentAddress") {
-                const currentVal = guardProfile.presentAddress;
-                if (!isAddressEqual(incomingVal, currentVal)) {
-                    hasChanges = true;
-                    break;
-                }
+        for (const key of Object.keys(updateFields)) {
+            const incomingVal = updateFields[key];
+            let currentVal: any;
+            let equal = true;
+
+            if (isUpdating && existingRequest) {
+                // Compare directly against the existing pending request
+                currentVal = (existingRequest as any)[key];
             } else {
-                const currentVal = (guardProfile as any)[key];
-                if (!isPrimitiveEqual(incomingVal, currentVal)) {
-                    hasChanges = true;
-                    break;
+                // Compare against the active database profile
+                if (["name", "email", "mobile", "profileImage"].includes(key)) {
+                    currentVal = (guardUser as any)[key];
+                } else if (key === "permanentAddress") {
+                    currentVal = guardUser.address;
+                } else if (["permanentAddressCountryId", "permanentAddressStateId", "permanentAddressCityId"].includes(key)) {
+                    const mapKeys: Record<string, string> = {
+                        permanentAddressCountryId: "countryId",
+                        permanentAddressStateId: "stateId",
+                        permanentAddressCityId: "cityId",
+                    };
+                    currentVal = (guardUser as any)[mapKeys[key]];
+                } else if (key === "presentAddress") {
+                    currentVal = guardProfile.presentAddress;
+                } else {
+                    currentVal = (guardProfile as any)[key];
                 }
+            }
+
+            // Perform equivalence checks based on type
+            if (["dateOfBirth", "civilIdExpiryDate", "passportExpiryDate", "drivingLicenceExpiryDate"].includes(key)) {
+                equal = isDateEqual(incomingVal, currentVal);
+            } else if (["presentAddress", "permanentAddress"].includes(key)) {
+                equal = isAddressEqual(incomingVal, currentVal);
+            } else {
+                equal = isPrimitiveEqual(incomingVal, currentVal);
+            }
+
+            if (!equal) {
+                hasChanges = true;
+                break;
             }
         }
 
         if (!hasChanges) {
-            return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_updated", {
-                message: "No changes detected. Profile is already up to date.",
-            });
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.profile_update_no_changes");
         }
 
         if (isUpdating && existingRequest) {
@@ -238,6 +271,11 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
                         existingRequest.presentAddress = {
                             ...getRawAddress(existingRequest.presentAddress),
                             ...updateFields.presentAddress
+                        };
+                    } else if (key === "permanentAddress") {
+                        existingRequest.permanentAddress = {
+                            ...getRawAddress(existingRequest.permanentAddress),
+                            ...updateFields.permanentAddress
                         };
                     } else {
                         (existingRequest as any)[key] = updateFields[key];
@@ -565,15 +603,39 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 if (request.mobile !== null && request.mobile !== undefined) userUpdate.mobile = request.mobile;
                 if (request.profileImage !== null && request.profileImage !== undefined) userUpdate.profileImage = request.profileImage;
 
+                if (request.permanentAddress) {
+                    const addressVal = getRawAddress(request.permanentAddress);
+                    userUpdate.address = {
+                        ...getRawAddress(guardUser.address),
+                        ...Object.keys(addressVal).reduce((acc: any, key) => {
+                            const val = (addressVal as any)[key];
+                            if (val !== null && val !== undefined) {
+                                acc[key] = val;
+                            }
+                            return acc;
+                        }, {}),
+                    };
+                }
+                if (request.permanentAddressCountryId !== undefined && request.permanentAddressCountryId !== null) {
+                    userUpdate.countryId = request.permanentAddressCountryId;
+                }
+                if (request.permanentAddressStateId !== undefined) {
+                    userUpdate.stateId = request.permanentAddressStateId;
+                }
+                if (request.permanentAddressCityId !== undefined) {
+                    userUpdate.cityId = request.permanentAddressCityId;
+                }
+
                 if (Object.keys(userUpdate).length > 0) {
                     await User.updateOne({ _id: request.guardId }, { $set: userUpdate });
                 }
 
                 const guardUpdate: any = {};
                 const guardKeys = [
-                    "gender", "dateOfBirth", "height", "weight", "language", "joinDate", "notes",
-                    "nationality", "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate",
-                    "drivingLicence", "drivingLicenceExpiryDate", "qualification", "experience"
+                    "gender", "dateOfBirth", "height", "weight", "language", "joinDate",
+                    "nationality", "nationalityId", "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate",
+                    "drivingLicence", "drivingLicenceExpiryDate", "qualification", "experience",
+                    "presentAddressCountryId", "presentAddressStateId", "presentAddressCityId"
                 ];
                 for (const key of guardKeys) {
                     const val = (request as any)[key];
@@ -585,9 +647,9 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 if (request.presentAddress) {
                     const guardProfile = await Guard.findOne({ user: request.guardId });
                     if (guardProfile) {
-                        const addressVal = request.presentAddress;
+                        const addressVal = getRawAddress(request.presentAddress);
                         guardUpdate.presentAddress = {
-                            ...guardProfile.presentAddress,
+                            ...getRawAddress(guardProfile.presentAddress),
                             ...Object.keys(addressVal).reduce((acc: any, key) => {
                                 const val = (addressVal as any)[key];
                                 if (val !== null && val !== undefined) {

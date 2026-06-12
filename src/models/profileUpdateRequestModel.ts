@@ -17,14 +17,15 @@ export interface ProfileUpdateRequestDoc {
     height?: string;
     weight?: string;
     language?: string;
-    notes?: string;
     nationality?: string;
+    nationalityId?: mongoose.ObjectId;
     civilId?: string;
     civilIdExpiryDate?: Date;
     passportNumber?: string;
     passportExpiryDate?: Date;
     drivingLicence?: string;
     drivingLicenceExpiryDate?: Date;
+    //present address
     presentAddress?: {
         fullAddress?: string;
         country?: string;
@@ -33,6 +34,24 @@ export interface ProfileUpdateRequestDoc {
         street?: string;
         zipCode?: string;
     };
+    presentAddressCountryId?: mongoose.ObjectId;
+    presentAddressStateId?: mongoose.ObjectId;
+    presentAddressCityId?: mongoose.ObjectId;
+
+    //permanent address
+    permanentAddress: {
+        fullAddress: string;
+        displayAddress: string;
+        country: string;
+        state: string;
+        city: string;
+        street: string;
+        zipCode: string;
+    };
+    permanentAddressCountryId?: mongoose.ObjectId;
+    permanentAddressStateId?: mongoose.ObjectId;
+    permanentAddressCityId?: mongoose.ObjectId;
+
     qualification?: string;
     experience?: number;
     //requestStatusModal Fields
@@ -80,8 +99,11 @@ const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
         height: { type: String },
         weight: { type: String },
         language: { type: String },
-        notes: { type: String },
         nationality: { type: String },
+        nationalityId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.CountriesModel,
+        },
         civilId: { type: String },
         civilIdExpiryDate: { type: Date },
         passportNumber: { type: String },
@@ -96,6 +118,39 @@ const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
             city: { type: String },
             street: { type: String },
             zipCode: { type: String },
+        },
+        presentAddressCountryId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.CountriesModel,
+        },
+        presentAddressStateId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.StateModel,
+        },
+        presentAddressCityId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.CityModel,
+        },
+
+        permanentAddress: {
+            fullAddress: { type: String },
+            country: { type: String },
+            state: { type: String },
+            city: { type: String },
+            street: { type: String },
+            zipCode: { type: String },
+        },
+        permanentAddressCountryId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.CountriesModel,
+        },
+        permanentAddressStateId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.StateModel,
+        },
+        permanentAddressCityId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.CityModel,
         },
 
         qualification: { type: String },

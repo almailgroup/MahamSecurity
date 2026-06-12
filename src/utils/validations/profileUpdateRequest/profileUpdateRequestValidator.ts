@@ -20,8 +20,7 @@ export const createProfileUpdateRequestValidator = (req: Request) =>
             if (typeof arg === "string" || arg instanceof Date) return new Date(arg);
             return arg;
         }, z.date()).optional(),
-        notes: z.string().optional(),
-        nationality: z.string().optional(),
+        nationalityId: z.string().optional().nullable(),
         civilId: z.string().optional(),
         civilIdExpiryDate: z.preprocess((arg: any) => {
             if (typeof arg === "string" || arg instanceof Date) return new Date(arg);
@@ -47,6 +46,23 @@ export const createProfileUpdateRequestValidator = (req: Request) =>
                 zipCode: z.string().optional(),
             })
             .optional(),
+        presentAddressCountryId: z.string().optional().nullable(),
+        presentAddressStateId: z.string().optional().nullable(),
+        presentAddressCityId: z.string().optional().nullable(),
+        permanentAddress: z
+            .object({
+                fullAddress: z.string().optional(),
+                displayAddress: z.string().optional(),
+                country: z.string().optional(),
+                state: z.string().optional(),
+                city: z.string().optional(),
+                street: z.string().optional(),
+                zipCode: z.string().optional(),
+            })
+            .optional(),
+        permanentAddressCountryId: z.string().optional().nullable(),
+        permanentAddressStateId: z.string().optional().nullable(),
+        permanentAddressCityId: z.string().optional().nullable(),
         qualification: z.string().optional(),
         experience: z.number().optional(),
     }).refine((data) => {
@@ -55,6 +71,50 @@ export const createProfileUpdateRequestValidator = (req: Request) =>
     }, {
         message: req.t("validation.no_fields_to_update"),
         path: [],
+    }).superRefine((data, ctx) => {
+        if (data.presentAddress?.country && !data.presentAddressCountryId) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: req.t("validation.presentAddressCountryId_required"),
+                path: ["presentAddressCountryId"],
+            });
+        }
+        if (data.presentAddress?.state && !data.presentAddressStateId) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: req.t("validation.presentAddressStateId_required"),
+                path: ["presentAddressStateId"],
+            });
+        }
+        if (data.presentAddress?.city && !data.presentAddressCityId) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: req.t("validation.presentAddressCityId_required"),
+                path: ["presentAddressCityId"],
+            });
+        }
+
+        if (data.permanentAddress?.country && !data.permanentAddressCountryId) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: req.t("validation.permanentAddressCountryId_required"),
+                path: ["permanentAddressCountryId"],
+            });
+        }
+        if (data.permanentAddress?.state && !data.permanentAddressStateId) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: req.t("validation.permanentAddressStateId_required"),
+                path: ["permanentAddressStateId"],
+            });
+        }
+        if (data.permanentAddress?.city && !data.permanentAddressCityId) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: req.t("validation.permanentAddressCityId_required"),
+                path: ["permanentAddressCityId"],
+            });
+        }
     });
 
 export const actionProfileUpdateRequestValidator = (req: Request) =>
