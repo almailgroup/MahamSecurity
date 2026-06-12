@@ -136,8 +136,7 @@ async function createGuard(req: Request, res: Response) {
           req,
           res,
           "guard.Guard_number_already_exists",
-          StatusCodes.BAD_REQUEST,
-          { guardNumber: req.t("guard.Guard_number_already_exists") }
+          StatusCodes.BAD_REQUEST
         );
       }
       guardNumber = trimmedGuardNumber;
@@ -162,6 +161,7 @@ async function createGuard(req: Request, res: Response) {
     if (countryId) await countriesController.getCountryById(countryId);
     if (stateId) await countriesController.getStateById(countryId, stateId);
     if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
+    if (nationality) await countriesController.getCountryById(nationality);
 
     if (presentAddressCountryId) {
       await countriesController.getCountryById(presentAddressCountryId);
@@ -1008,6 +1008,7 @@ async function updateGuard(req: Request, res: Response) {
         stateId || guard.stateId,
         cityId
       );
+    if (nationality) await countriesController.getCountryById(nationality);
 
     if (presentAddressCountryId) {
       await countriesController.getCountryById(presentAddressCountryId);
@@ -1178,8 +1179,7 @@ async function updateGuard(req: Request, res: Response) {
         req,
         res,
         "guard.Guard_number_already_exists",
-        StatusCodes.BAD_REQUEST,
-        { guardNumber: req.t("guard.Guard_number_already_exists") }
+        StatusCodes.BAD_REQUEST
       );
     }
     return await prepareErrorResponse(

@@ -25,7 +25,6 @@ const validateSiteIdForCompany = async (
   siteId: string | null | undefined,
   ctx: z.RefinementCtx
 ) => {
-  if (!siteId) return;
   const companyId = await getCompanyId(req);
   const site = await findActiveUserByCompany(siteId, String(companyId), UserType.SITES);
   if (!site) {
@@ -57,26 +56,24 @@ const HEIGHT_MAX_CM = 300;
 const WEIGHT_MAX_KG = 500;
 
 const heightStringValidator = (req: Request) =>
-  z
-    .string({
-      required_error: req.t("validation.height_required"),
-      invalid_type_error: req.t("validation.height_required"),
-    })
-    .trim()
-    .min(1, req.t("validation.height_required"))
-    .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.height_format"))
-    .refine((val) => parseFloat(val) <= HEIGHT_MAX_CM, req.t("validation.height_max"));
+  z.preprocess(
+    preprocessEmptyToUndefined,
+    z
+      .string()
+      .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.height_format"))
+      .refine((val) => parseFloat(val) <= HEIGHT_MAX_CM, req.t("validation.height_max"))
+      .optional()
+  );
 
 const weightStringValidator = (req: Request) =>
-  z
-    .string({
-      required_error: req.t("validation.weight_required"),
-      invalid_type_error: req.t("validation.weight_required"),
-    })
-    .trim()
-    .min(1, req.t("validation.weight_required"))
-    .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format"))
-    .refine((val) => parseFloat(val) <= WEIGHT_MAX_KG, req.t("validation.weight_max"));
+  z.preprocess(
+    preprocessEmptyToUndefined,
+    z
+      .string()
+      .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format"))
+      .refine((val) => parseFloat(val) <= WEIGHT_MAX_KG, req.t("validation.weight_max"))
+      .optional()
+  );
 
 const preprocessEmptyToUndefined = (val: unknown) => {
   if (val === "" || val === undefined || val === null) return undefined;
@@ -91,12 +88,10 @@ const notesValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyToUndefined,
     z
-      .string({
-        required_error: req.t("validation.notes_required"),
-        invalid_type_error: req.t("validation.notes_string"),
-      })
+      .string()
       .min(2, req.t("validation.notes_min"))
       .max(255, req.t("validation.notes_max"))
+      .optional()
   );
 
 const civilIdValidator = (req: Request) =>
@@ -285,7 +280,7 @@ const guardValidator = (req: Request) =>
         .superRefine(async (guardNumber, ctx: any) => {
           const companyIdFromUser = await getCompanyId(req);
           const duplicateNumber = await guardNumberExistsInCompany(
-            companyIdFromUser,
+            companyIdFromUser as string|Types.ObjectId,
             guardNumber
           );
           if (duplicateNumber) {
@@ -445,13 +440,7 @@ const guardValidator = (req: Request) =>
     cityId: objectIdValidator(req, "cityId", true),
 
     // New fields
-    nationality: z
-      .string({
-        required_error: req.t("validation.nationality_required"),
-        invalid_type_error: req.t("validation.nationality_string"),
-      })
-      .min(2, req.t("validation.nationality_min"))
-      .max(100, req.t("validation.nationality_max")),
+    nationality: objectIdValidator(req, "nationality"),
 
     civilId: civilIdValidator(req),
 
@@ -529,7 +518,7 @@ const guardValidator = (req: Request) =>
       .optional()
       .nullable(),
 
-    siteId: objectIdValidator(req, "siteId", true).optional().nullable(),
+    siteId: objectIdValidator(req, "siteId"),
     selfieReminderInterval: z
       .number()
       .min(30, { message: req.t("setting.selfieReminderInterval_min") })
@@ -727,13 +716,7 @@ const guardupdateValidator = (req: Request) =>
       cityId: objectIdValidator(req, "cityId", true),
 
       // New fields for update
-      nationality: z
-        .string({
-          required_error: req.t("validation.nationality_required"),
-          invalid_type_error: req.t("validation.nationality_string"),
-        })
-        .min(2, req.t("validation.nationality_min"))
-        .max(100, req.t("validation.nationality_max")),
+      nationality: objectIdValidator(req, "nationality"),
 
       civilId: civilIdValidator(req),
 
@@ -811,7 +794,7 @@ const guardupdateValidator = (req: Request) =>
         .optional()
         .nullable(),
 
-      siteId: objectIdValidator(req, "siteId", true).optional().nullable(),
+      siteId: objectIdValidator(req, "siteId"),
       selfieReminderInterval: z
         .number()
         .min(30, { message: req.t("setting.selfieReminderInterval_min") })
@@ -879,7 +862,7 @@ const guardupdateValidator = (req: Request) =>
         const duplicateNumber = await guardNumberExistsForOtherGuard(
           data.guardNumber,
           data.guardId,
-          companyIdFromUser
+          companyIdFromUser as Types.ObjectId | string
         );
         if (duplicateNumber) {
           ctx.addIssue({
