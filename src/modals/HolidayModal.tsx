@@ -9,6 +9,7 @@ import { useTranslation } from "@/i18n/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import moment from "moment";
+import { localizeFormattedDateDigits } from "@/utils/numeralUtils";
 
 interface HolidayModalProps {
    open: boolean;
@@ -16,6 +17,7 @@ interface HolidayModalProps {
    selectedDay: number | null;
    currentMonth: number;
    currentYear: number;
+   lng: string;
    handleSubmitLeave: (title: string) => void;
 }
 
@@ -25,11 +27,13 @@ const HolidayModal: FC<HolidayModalProps> = ({
    selectedDay,
    currentMonth,
    currentYear,
+   lng,
    handleSubmitLeave,
 }) => {
    const params = useParams() as { lng: string };
-   const { lng } = params;
-   const { t } = useTranslation(lng, "validations");
+   const { lng: routeLng } = params;
+   const activeLng = lng || routeLng;
+   const { t } = useTranslation(activeLng, "validations");
    const [leaveTitle, setLeaveTitle] = useState("");
    const handleClose = () => {
       close();
@@ -54,7 +58,10 @@ const HolidayModal: FC<HolidayModalProps> = ({
    };
 
    const formattedDate = selectedDay
-      ? moment(`${currentYear}-${currentMonth}-${selectedDay}`, "YYYY-M-D").format("DD MMMM, YYYY")
+      ? localizeFormattedDateDigits(
+           moment(`${currentYear}-${currentMonth}-${selectedDay}`, "YYYY-M-D").locale(activeLng).format("DD MMMM, YYYY"),
+           activeLng
+        )
       : "";
 
    return (

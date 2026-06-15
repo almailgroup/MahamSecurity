@@ -24,7 +24,7 @@ import { handleApiError } from "@/lib/validation";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
@@ -323,7 +323,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             accessorKey: "id",
             header: t("guard_module.id"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
         {

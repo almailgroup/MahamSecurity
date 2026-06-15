@@ -1,5 +1,5 @@
 import moment from "moment-timezone";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { localizeDigitString } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 /** Matches backend `YearWiseWeekoffInput` / `normalizeYearWiseWeekoffPlans`. */
@@ -216,7 +216,7 @@ export function formatIsoDateDisplay(iso: string, lng?: string, timezone?: strin
   const formatted = formatDateInTimezone(iso, timezone, "DD MMM YYYY");
   if (!formatted || formatted === "-") return iso;
   if (lng === "ar") {
-    return convertToArabicNumerals(formatted, "ar");
+    return localizeDigitString(formatted, "ar");
   }
   return formatted;
 }

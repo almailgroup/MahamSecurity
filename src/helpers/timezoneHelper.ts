@@ -4,10 +4,9 @@ import "moment/locale/ar";
 // @ts-ignore
 import "moment/locale/hi";
 // @ts-ignore
-import "moment/locale/de";
-// @ts-ignore
 import "moment/locale/ur";
 
+import { normalizeAppLanguage } from "@/i18n/settings";
 import { localizeFormattedDateDigits } from "@/utils/numeralUtils";
 
 export interface TimezoneOption {
@@ -178,7 +177,7 @@ export const ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT = "DD/MM/YYYY hh:mm A";
 /** Keep moment global locale in sync with UI language (moment-timezone instance). */
 export const syncMomentLocale = (lng: string | undefined | null): string => {
   if (!lng) return moment.locale();
-  return moment.locale(lng);
+  return moment.locale(normalizeAppLanguage(lng));
 };
 
 /**

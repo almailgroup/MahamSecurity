@@ -4,7 +4,7 @@ import { Clock, X } from "lucide-react";
 import moment from "moment";
 import { FC, useState, useRef, useEffect, useMemo, useCallback } from "react";
 import {
-   convertToArabicNumerals,
+   localizeDigitString,
    convertToEnglishNumerals,
    getLocalizedPeriods,
    localizePeriod,
@@ -58,7 +58,7 @@ const TimeInput: FC<{
          const timeString = `${hour12.toString().padStart(2, "0")}:${minutes
             .toString()
             .padStart(2, "0")} ${localizedPeriod}`;
-         return convertToArabicNumerals(timeString, lng);
+         return localizeDigitString(timeString, lng);
       },
       [lng]
    );
@@ -70,7 +70,7 @@ const TimeInput: FC<{
 
          const [hours, minutes] = time24.split(":").map(Number);
          const formatted = moment({ hour: hours, minute: minutes }).format("hh:mm A");
-         return convertToArabicNumerals(formatted, lng);
+         return localizeDigitString(formatted, lng);
       },
       [lng]
    );
@@ -196,7 +196,7 @@ const TimeInput: FC<{
       () =>
          Array.from({ length: 12 }, (_, i) => ({
             value: i + 1,
-            display: convertToArabicNumerals((i + 1).toString().padStart(2, "0"), lng),
+            display: localizeDigitString((i + 1).toString().padStart(2, "0"), lng),
          })),
       [lng]
    );
@@ -205,7 +205,7 @@ const TimeInput: FC<{
       () =>
          Array.from({ length: 60 }, (_, i) => ({
             value: i,
-            display: convertToArabicNumerals(i.toString().padStart(2, "0"), lng),
+            display: localizeDigitString(i.toString().padStart(2, "0"), lng),
          })),
       [lng]
    );

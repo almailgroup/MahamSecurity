@@ -7,7 +7,7 @@ import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { arSA, enUS } from "date-fns/locale";
 import { useEffect, useMemo } from "react";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { localizeDigitString } from "@/utils/numeralUtils";
 import { getTimezoneTodayLocalDate, toValidDateOrNull } from "@/helpers/timezoneHelper";
 
 interface DatePickerProps {
@@ -59,10 +59,10 @@ const DatePickerRage = ({
       if (lng === "ar") {
          const interval = setInterval(() => {
             document.querySelectorAll(".react-datepicker__day").forEach((el) => {
-               if (el.textContent) el.textContent = convertToArabicNumerals(el.textContent, lng);
+               if (el.textContent) el.textContent = localizeDigitString(el.textContent, lng);
             });
             document.querySelectorAll(".react-datepicker__current-month, .react-datepicker__day-name").forEach((el) => {
-               if (el.textContent) el.textContent = convertToArabicNumerals(el.textContent, lng);
+               if (el.textContent) el.textContent = localizeDigitString(el.textContent, lng);
             });
          }, 50);
          return () => clearInterval(interval);

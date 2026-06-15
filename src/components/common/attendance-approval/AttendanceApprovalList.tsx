@@ -21,7 +21,7 @@ import {
     UserType,
 } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT, formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
 import {
     canUserActOnApproval,
@@ -156,7 +156,7 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
             accessorKey: "id",
             header: t("general_module.id"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
         {

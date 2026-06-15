@@ -1,17 +1,46 @@
 import moment from "moment";
 
 /**
- * Utility functions for converting between Arabic and English numerals
- * Used across date pickers, time inputs, and other components
+ * Locale-aware digit shaping for en, ar, hi, ur.
+ * Use `formatLocalizedNumber` for numeric values; `localizeDigitString` for mixed strings (dates).
  */
 
 const EASTERN_ARABIC_NUMERAL_LANGUAGES = new Set(["ar", "ur"]);
 
+export const resolveIntlLocale = (lng?: string | null): string => {
+   switch (lng) {
+      case "ar":
+         return "ar";
+      case "hi":
+         return "hi";
+      case "ur":
+         return "ur-PK";
+      default:
+         return "en";
+   }
+};
+
+/** Intl numbering system per UI language (Arabic-Indic, Devanagari, or Latin). */
+export const resolveIntlNumberingSystem = (lng?: string | null): Intl.NumberFormatOptions["numberingSystem"] => {
+   if (lng === "hi") return "deva";
+   if (EASTERN_ARABIC_NUMERAL_LANGUAGES.has(lng ?? "")) return "arab";
+   return "latn";
+};
+
+const buildIntlNumberFormatOptions = (
+   lng?: string | null,
+   options?: Intl.NumberFormatOptions
+): Intl.NumberFormatOptions => {
+   const numberingSystem = resolveIntlNumberingSystem(lng);
+   return {
+      ...options,
+      numberingSystem: options?.numberingSystem ?? numberingSystem,
+      useGrouping: options?.useGrouping ?? false,
+   };
+};
+
 /**
- * Convert Western numerals (0-9) to Arabic numerals (٠-٩)
- * @param str - String containing Western numerals
- * @param lng - Current language code
- * @returns String with Arabic numerals if language is Arabic or Urdu, otherwise original string
+ * Convert Western numerals (0-9) to Eastern Arabic numerals (٠-٩) for ar/ur strings.
  */
 export const convertToArabicNumerals = (str: string, lng: string): string => {
    if (!EASTERN_ARABIC_NUMERAL_LANGUAGES.has(lng)) return str;
@@ -46,6 +75,50 @@ export const convertToEnglishNumerals = (str: string, lng: string): string => {
    }
    return converted;
 };
+
+/**
+ * Localize digits inside any string (dates, times). en keeps Western digits; ar/ur → Eastern Arabic; hi → Devanagari.
+ */
+export const localizeDigitString = (str: string, lng?: string | null): string => {
+   if (!lng || !str) return str;
+   if (EASTERN_ARABIC_NUMERAL_LANGUAGES.has(lng)) {
+      return convertToArabicNumerals(str, lng);
+   }
+   if (lng === "hi") {
+      return str.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
+   }
+   return str;
+};
+
+/**
+ * Format a number for display in the active locale (en, ar, hi, ur).
+ */
+export const formatLocalizedNumber = (
+   value: number | string,
+   lng?: string | null,
+   options?: Intl.NumberFormatOptions
+): string => {
+   const num = typeof value === "number" ? value : Number(value);
+   if (Number.isFinite(num)) {
+      const formatted = new Intl.NumberFormat(
+         resolveIntlLocale(lng),
+         buildIntlNumberFormatOptions(lng, options)
+      ).format(num);
+      if (EASTERN_ARABIC_NUMERAL_LANGUAGES.has(lng ?? "")) {
+         return convertToArabicNumerals(formatted, lng!);
+      }
+      return formatted;
+   }
+   return localizeDigitString(String(value), lng);
+};
+
+/** Table row # column: 1-based index with pagination offset. */
+export const formatTableRowIndex = (
+   rowIndex: number,
+   limit: number,
+   currentPage: number,
+   lng?: string | null
+): string => formatLocalizedNumber(rowIndex + 1 + limit * (currentPage - 1), lng);
 
 /**
  * Get localized AM/PM text based on language
@@ -85,38 +158,18 @@ export const formatYear = (year: number) => {
  * Arabic/Hindi rely on moment postformat when locale is set; Urdu needs explicit conversion.
  */
 export const localizeFormattedDateDigits = (formatted: string, lng: string | undefined | null): string => {
-   if (!lng) return formatted;
-   if (EASTERN_ARABIC_NUMERAL_LANGUAGES.has(lng)) {
-      return convertToArabicNumerals(formatted, lng);
-   }
-   return formatted;
+   return localizeDigitString(formatted, lng);
 };
 
 const DURATION_UNIT_ABBREVS: Record<string, { hour: string; minute: string }> = {
    en: { hour: "h", minute: "m" },
-   de: { hour: "h", minute: "m" },
    ar: { hour: "س", minute: "د" },
    hi: { hour: "घं", minute: "मि" },
    ur: { hour: "گھ", minute: "م" },
 };
 
-const resolveIntlLocale = (lng?: string | null): string => {
-   switch (lng) {
-      case "ar":
-         return "ar";
-      case "de":
-         return "de";
-      case "hi":
-         return "hi";
-      case "ur":
-         return "ur-PK";
-      default:
-         return "en";
-   }
-};
-
 /**
- * Format minutes as localized hours + minutes (e.g. `02h 05m`, Arabic/Hindi/Urdu numerals when applicable).
+ * Format minutes as localized hours + minutes (e.g. `02h 05m`).
  */
 export const formatMinutesAsHoursAndMinutes = (
    minutes?: number | null,
@@ -128,11 +181,7 @@ export const formatMinutesAsHoursAndMinutes = (
    const hours = Math.floor(minutes / 60);
    const mins = minutes % 60;
    const units = DURATION_UNIT_ABBREVS[lng ?? "en"] ?? DURATION_UNIT_ABBREVS.en;
-   const formatter = new Intl.NumberFormat(resolveIntlLocale(lng), { minimumIntegerDigits: 2 });
-   const formatted = `${formatter.format(hours)}${units.hour} ${formatter.format(mins)}${units.minute}`;
+   const formatted = `${formatLocalizedNumber(hours, lng, { minimumIntegerDigits: 2 })}${units.hour} ${formatLocalizedNumber(mins, lng, { minimumIntegerDigits: 2 })}${units.minute}`;
 
-   if (lng === "ur") {
-      return convertToArabicNumerals(formatted, lng);
-   }
    return formatted;
 };

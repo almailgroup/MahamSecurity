@@ -1,7 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { GuardAvailabilityRow } from "@/lib/dashboardGuardAvailability";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatLocalizedNumber } from "@/utils/numeralUtils";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 export type LabeledGuardAvailabilityRow = GuardAvailabilityRow & {
@@ -55,7 +55,7 @@ export const buildGuardAvailabilityColumns = ({
         accessorKey: "id",
         header: t("general_module.id"),
         cell: ({ row }) => (
-            <div>{convertToArabicNumerals(String(row.index + 1 + idOffset), lng)}</div>
+            <div>{formatLocalizedNumber(row.index + 1 + idOffset, lng)}</div>
         ),
     },
     {

@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { localizeDigitString } from "@/utils/numeralUtils";
 
 type SingleDatePickerProps = {
    date: string | undefined; // Changed from Date | undefined to string | undefined
@@ -300,7 +300,7 @@ export function SingleDatePicker({
          },
          formatCaption: (date: Date) => {
             const formatted = format(date, "LLLL yyyy", { locale });
-            return convertToArabicNumerals(formatted, lng);
+            return localizeDigitString(formatted, lng);
          },
       }),
       [lng, locale]
