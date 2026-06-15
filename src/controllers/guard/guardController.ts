@@ -126,6 +126,7 @@ async function createGuard(req: Request, res: Response) {
       presentAddressCountryId,
       presentAddressStateId,
       presentAddressCityId,
+      isPresentSameAsPermanent,
     } = req.body;
 
     const trimmedGuardNumber =
@@ -254,6 +255,7 @@ async function createGuard(req: Request, res: Response) {
       presentAddressCountryId: presentAddressCountryId || null,
       presentAddressStateId: presentAddressStateId || null,
       presentAddressCityId: presentAddressCityId || null,
+      isPresentSameAsPermanent: Boolean(isPresentSameAsPermanent),
       qualification: qualification?.trim() || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
       siteId: siteId || null,
@@ -886,6 +888,7 @@ async function getGuardById(req: Request, res: Response) {
             drivingLicence: "$guard.drivingLicence",
             drivingLicenceExpiryDate: "$guard.drivingLicenceExpiryDate",
             presentAddress: "$guard.presentAddress",
+            isPresentSameAsPermanent: "$guard.isPresentSameAsPermanent",
             qualification: "$guard.qualification",
             experience: "$guard.experience",
             siteId: "$guard.siteId",
@@ -1000,6 +1003,7 @@ async function updateGuard(req: Request, res: Response) {
       presentAddressCountryId,
       presentAddressStateId,
       presentAddressCityId,
+      isPresentSameAsPermanent,
     } = req.body;
 
     if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
@@ -1134,6 +1138,10 @@ async function updateGuard(req: Request, res: Response) {
     }
     if (presentAddressCityId !== undefined) {
       guardUpdateData.presentAddressCityId = presentAddressCityId || null;
+    }
+
+    if (isPresentSameAsPermanent !== undefined) {
+      guardUpdateData.isPresentSameAsPermanent = Boolean(isPresentSameAsPermanent);
     }
 
     if (experience !== undefined && experience !== null && experience !== "") {

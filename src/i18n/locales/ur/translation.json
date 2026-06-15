@@ -549,6 +549,7 @@
     "presentAddressCityId_required": "موجودہ پتے کی شہر کی شناخت درکار ہے۔",
     "presentAddressCityId_string": "موجودہ پتے کی شہر کی شناخت ایک تار ہونی چاہیے۔",
     "presentAddressCityId_invalid": "موجودہ پتے کی شہر کی شناخت غلط ہے۔",
+    "isPresentSameAsPermanent_invalid_type": "مستقل پتے جیسا ہونا ایک boolean ویلیو ہونی چاہیے۔",
     "no_fields_to_update": "اپ ڈیٹ کی درخواست کرنے کے لیے کم از کم ایک پروفائل فیلڈ فراہم کی جانی چاہیے۔",
     "rejection_reason_required": "براہ کرم مسترد کرنے کی وجہ فراہم کریں۔",
     "action_required": "کارروائی درکار ہے۔",

@@ -549,6 +549,7 @@
     "presentAddressCityId_required": "معرّف مدينة العنوان الحالي مطلوب.",
     "presentAddressCityId_string": "معرّف مدينة العنوان الحالي يجب أن يكون نصاً.",
     "presentAddressCityId_invalid": "معرّف مدينة العنوان الحالي غير صالح.",
+    "isPresentSameAsPermanent_invalid_type": "يجب أن تكون قيمة نفس العنوان الدائم منطقية (صح/خطأ).",
     "no_fields_to_update": "يجب تقديم حقل ملف شخصي واحد على الأقل لطلب التحديث.",
     "rejection_reason_required": "يرجى تقديم سبب الرفض.",
     "action_required": "الإجراء مطلوب.",

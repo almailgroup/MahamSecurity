@@ -31,6 +31,7 @@ export interface guardModelDoc {
     presentAddressCountryId?: mongoose.ObjectId;
     presentAddressStateId?: mongoose.ObjectId;
     presentAddressCityId?: mongoose.ObjectId;
+    isPresentSameAsPermanent?: boolean;
     qualification?: string;
     experience?: number;
     /** Optional default/home site assignment at time of guard creation */
@@ -119,6 +120,10 @@ const guardModelSchema = new Schema<guardModelDoc>(
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.CityModel,
             default: null,
+        },
+        isPresentSameAsPermanent: {
+            type: Boolean,
+            default: false,
         },
         qualification: { type: String },
         experience: { type: Number },

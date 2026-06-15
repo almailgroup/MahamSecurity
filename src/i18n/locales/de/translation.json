@@ -532,7 +532,8 @@
     "presentAddressStateId_invalid": "Bundesland-ID der gegenwärtigen Adresse ist ungültig.",
     "presentAddressCityId_required": "Stadt-ID der gegenwärtigen Adresse ist erforderlich.",
     "presentAddressCityId_string": "Stadt-ID der gegenwärtigen Adresse muss eine Zeichenkette sein.",
-    "presentAddressCityId_invalid": "Stadt-ID der gegenwärtigen Adresse ist ungültig."
+    "presentAddressCityId_invalid": "Stadt-ID der gegenwärtigen Adresse ist ungültig.",
+    "isPresentSameAsPermanent_invalid_type": "Gleich wie permanente Adresse muss ein boolescher Wert sein."
   },
   "guardType": {
     "GuardType_created": "Mitarbeitertyp erfolgreich erstellt.",

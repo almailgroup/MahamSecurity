@@ -549,6 +549,7 @@
     "presentAddressCityId_required": "वर्तमान पते की शहर आईडी आवश्यक है।",
     "presentAddressCityId_string": "वर्तमान पते की शहर आईडी एक स्ट्रिंग होनी चाहिए।",
     "presentAddressCityId_invalid": "वर्तमान पते की शहर आईडी अमान्य है।",
+    "isPresentSameAsPermanent_invalid_type": "स्थायी पते के समान मान बoolean होना चाहिए।",
     "no_fields_to_update": "अपडेट का अनुरोध करने के लिए कम से कम एक प्रोफ़ाइल फ़ील्ड प्रदान किया जाना चाहिए।",
     "rejection_reason_required": "कृपया अस्वीकृति का कारण प्रदान करें।",
     "action_required": "कार्रवाई आवश्यक है।",

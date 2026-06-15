@@ -578,6 +578,7 @@
     "presentAddressCityId_required": "Present address city ID is required.",
     "presentAddressCityId_string": "Present address city ID must be a string.",
     "presentAddressCityId_invalid": "Present address city ID is invalid.",
+    "isPresentSameAsPermanent_invalid_type": "Same as permanent address must be a boolean value.",
     "defaultSite_required": "Default site is required.",
     "defaultSite_string": "Default site must be a string.",
     "defaultSite_invalid": "Default site is invalid."
