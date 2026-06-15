@@ -1863,7 +1863,7 @@
     "pending": "زیر التواء",
     "approved": "منظور شدہ",
     "rejected": "مسترد شدہ",
-    "auto_transferred": "خود بخود منتقل ہو گیا",
+    "escalated": "خود بخود منتقل ہو گیا",
     "site_status": "سائٹ کی حیثیت",
     "company_status": "کمپنی کی حیثیت",
     "action": "کارروائی",

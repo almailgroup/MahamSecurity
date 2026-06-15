@@ -46,12 +46,11 @@ import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffR
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import {
+    GUARD_FULL_WIDTH_ROW_CLASS,
     GUARD_PAIRED_FIELD_LABEL_CLASS,
     GUARD_PAIRED_ROW_CLASS,
 } from "@/components/common/guard/guardFormFieldLayout";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
-import { GuardTypeSearchSelect } from "@/components/common/guard/GuardTypeSearchSelect";
 import { validateGuardProfileImageFile } from "@/components/common/guard/guardProfileImageValidation";
 import {
     buildGuardExtendedApiFields,
@@ -1235,43 +1234,46 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     className="pt-1 text-red-500 text-md"
                                                 />
                                             </div>
-                                            <div data-guard-field="guardType">
-                                                <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
-                                                    {t("guard_module.select_guard_type")}
-                                                    <span className="text-red-600">*</span>
-                                                </label>
-                                                <GuardTypeSearchSelect
-                                                    guardTypes={
-                                                        guardTypeData?.data
-                                                            ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1)
-                                                            : []
-                                                    }
-                                                    value={values.guardType}
-                                                    onChange={(value) => {
-                                                        setFieldValue("guardType", value);
-                                                        markGuardFieldTouched(setFieldTouched, "guardType");
-                                                    }}
-                                                    placeholder={t("guard_module.select_guard_type")}
-                                                    searchPlaceholder={t("guard_module.search_site_here")}
-                                                    noResultsText={t("general_module.no_data_found")}
-                                                    isLoading={isGuardTypeLoading}
-                                                    triggerClassName="input-class text-muted h-10 text-sm"
-                                                    extraOption={
-                                                        guardData?.guardType &&
-                                                            !(
-                                                                guardTypeData?.data
-                                                                    ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1)
-                                                                    : []
-                                                            ).find((g: any) => g._id === guardData.guardType._id)
-                                                            ? {
-                                                                _id: guardData.guardType._id,
-                                                                title: guardData.guardType.title,
-                                                            }
-                                                            : null
-                                                    }
-                                                />
-                                                <ErrorMessage name="guardType" component="span" className="text-red-600 text-sm" />
-                                            </div>
+                                           <div className={GUARD_FULL_WIDTH_ROW_CLASS} data-guard-field="guardType">
+                                            <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
+                                                {t("guard_module.select_guard_type")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <Select
+                                                value={values.guardType || ""}
+                                                onValueChange={(value) => {
+                                                    setFieldValue("guardType", value);
+                                                    markGuardFieldTouched(setFieldTouched, "guardType");
+                                                }}
+                                                disabled={isGuardTypeLoading}
+                                            >
+                                                <SelectTrigger className="input-class text-muted h-10 text-sm w-full">
+                                                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                                                </SelectTrigger>
+                                                <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search guard type..."}>
+                                                    {(() => {
+                                                        const typeMap = new Map<string, { _id: string; title: string }>();
+                                                        const activeTypes = guardTypeData?.data ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1) : [];
+                                                        activeTypes.forEach((pkg: any) => {
+                                                            typeMap.set(pkg._id, { _id: pkg._id, title: pkg.title });
+                                                        });
+                                                        
+                                                        const extraOption = guardData?.guardType && !typeMap.has(guardData.guardType._id)
+                                                            ? { _id: guardData.guardType._id, title: guardData.guardType.title }
+                                                            : null;
+                                                        if (extraOption) {
+                                                            typeMap.set(extraOption._id, extraOption);
+                                                        }
+                                                        
+                                                        return Array.from(typeMap.values()).map((gt) => (
+                                                            <SelectItem key={gt._id} value={gt._id} className="text-md">
+                                                                {gt.title}
+                                                            </SelectItem>
+                                                        ));
+                                                    })()}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
                                         </div>
 
                                         {/* Mobile */}

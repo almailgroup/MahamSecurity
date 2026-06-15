@@ -39,7 +39,6 @@ import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffR
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
-import { GuardTypeSearchSelect } from "@/components/common/guard/GuardTypeSearchSelect";
 import { validateGuardProfileImageFile } from "@/components/common/guard/guardProfileImageValidation";
 import {
     buildGuardExtendedApiFields,

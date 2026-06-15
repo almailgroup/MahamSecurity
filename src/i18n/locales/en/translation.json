@@ -1869,7 +1869,7 @@
     "pending": "Pending",
     "approved": "Approved",
     "rejected": "Rejected",
-    "auto_transferred": "Auto Transferred",
+    "escalated": "Escalated",
     "site_status": "Site Status",
     "company_status": "Company Status",
     "action": "Action",

@@ -1865,7 +1865,7 @@
     "pending": "लंबित",
     "approved": "स्वीकृत",
     "rejected": "अस्वीकृत",
-    "auto_transferred": "स्वचालित रूप से स्थानांतरित",
+    "escalated": "एस्केलेटेड",
     "site_status": "साइट स्थिति",
     "company_status": "कंपनी स्थिति",
     "action": "कार्रवाई",
