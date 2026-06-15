@@ -4,6 +4,7 @@ import { ShiftActionContextPayload } from "@/actions/attendanceApprovalAction";
 import {
     formatApprovalRequestLabel,
     formatDisplayApprovalActionLabel,
+    sortDisplayableActionsByRequestOrder,
 } from "@/helpers/attendanceApprovalActionUiHelper";
 import { formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
 
@@ -12,7 +13,7 @@ type Props = {
     companyTimezone: string;
     guardNameFallback?: string;
     actualTimeFallback?: string;
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, unknown>) => string;
     className?: string;
 };
 
@@ -24,7 +25,9 @@ export default function AttendanceApprovalExistingActionsPanel({
     t,
     className = "",
 }: Props) {
-    const displayableExistingActions = shiftContext.displayableExistingActions ?? [];
+    const displayableExistingActions = sortDisplayableActionsByRequestOrder(
+        shiftContext.displayableExistingActions ?? []
+    );
     if (displayableExistingActions.length === 0) return null;
 
     const formatDateTime = (value?: string) => formatAttendanceCheckInOutDateTime(value, companyTimezone);

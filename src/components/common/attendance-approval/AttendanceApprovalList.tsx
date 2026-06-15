@@ -1,7 +1,9 @@
 "use client";
 import { Button } from "@/components/ui/button";
+import DatePickerRange from "@/components/ui/DatePicker";
 import { Check, EyeIcon, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import momentTz from "moment-timezone";
 import { useQuery } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
@@ -39,22 +41,61 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
     const [openApproveModal, setOpenApproveModal] = useState(false);
     const [editData, setEditData] = useState<AttendanceApprovalPayload | null>(null);
     const [approveData, setApproveData] = useState<AttendanceApprovalPayload | null>(null);
-    const [filterOption, setFilterOption] = useState("1");
+    const [filterOption, setFilterOption] = useState("all");
+    const [siteFilterOption, setSiteFilterOption] = useState("all");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
+    const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
+
+    const toTzDate = (date: Date | null): Date | null => {
+        if (!date) return null;
+        const tz = companyTimezone || momentTz.tz.guess();
+        const ymd = momentTz(date).tz(tz).format("YYYY-MM-DD");
+        return momentTz.tz(ymd, "YYYY-MM-DD", tz).toDate();
+    };
+
+    const handleSetStartDate = (date: Date | null) => {
+        setStartDate(toTzDate(date));
+        setCurrentPage(1);
+    };
+
+    const handleSetEndDate = (date: Date | null) => {
+        setEndDate(toTzDate(date));
+        setCurrentPage(1);
+    };
 
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(
-            () => ["attendance-approval-list", currentPage, limit, searchText, filterOption],
-            [currentPage, limit, searchText, filterOption]
+            () => [
+                "attendance-approval-list",
+                currentPage,
+                limit,
+                searchText,
+                filterOption,
+                siteFilterOption,
+                startDate,
+                endDate,
+            ],
+            [currentPage, limit, searchText, filterOption, siteFilterOption, startDate, endDate]
         ),
         async () => {
             const response = await attendanceApprovalList({
                 page: currentPage,
                 limit,
-                status: filterOption.trim() || undefined,
+                status: filterOption === "all" ? undefined : filterOption,
+                siteStatus:
+                    isCompanyView && siteFilterOption !== "all" ? siteFilterOption : undefined,
+                search: searchText.trim() || undefined,
+                fromDate: startDate
+                    ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
+                toDate: endDate
+                    ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
             });
 
             if (response?.status == 2) {
@@ -150,6 +191,32 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
     };
 
     const formatDateTime = (value?: string) => formatAttendanceCheckInOutDateTime(value, companyTimezone);
+
+    const renderStatusFilterSelect = (
+        value: string,
+        onChange: (next: string) => void,
+        placeholderKey: string
+    ) => (
+        <Select
+            value={value === "all" ? "" : value}
+            onValueChange={(next) => {
+                onChange(next || "all");
+                setCurrentPage(1);
+            }}
+        >
+            <SelectTrigger className="input-class text-muted h-10 w-[160px] shrink-0">
+                <SelectValue placeholder={t(placeholderKey)} />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectGroup>
+                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                    <SelectItem value="1">{t("leave.pending")}</SelectItem>
+                    <SelectItem value="2">{t("leave.approved")}</SelectItem>
+                    <SelectItem value="3">{t("leave.rejected")}</SelectItem>
+                </SelectGroup>
+            </SelectContent>
+        </Select>
+    );
 
     const columns: ColumnDef<AttendanceApprovalPayload>[] = [
         {
@@ -248,6 +315,11 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                 );
             },
         },
+        {
+            accessorKey: "createdAt",
+            header: t("attendance.approval_created_at"),
+            cell: ({ getValue }) => formatDateTime(getValue() as string),
+        },
     ];
 
     const canViewList = [UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR].includes(adminData?.userType);
@@ -317,6 +389,7 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                 searchKey="guard.name"
                 searchPlaceholder={t("general_module.search")}
                 onSearch={handleSearch}
+                inlineHeaderFilters
                 totalCount={total}
                 currentPage={currentPage}
                 limit={limit}
@@ -327,26 +400,38 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerDatePicker={
+                    <DatePickerRange
+                        className="!px-0 w-full"
+                        noMaxDate={true}
+                        startDate={startDate}
+                        endDate={endDate}
+                        setStartDate={handleSetStartDate}
+                        setEndDate={handleSetEndDate}
+                        timezone={companyTimezone}
+                    />
+                }
                 headerFilters={
-                    <Select
-                        value={filterOption}
-                        onValueChange={(value) => {
-                            setFilterOption(value.trim());
-                            setCurrentPage(1);
-                        }}
-                    >
-                        <SelectTrigger className="input-class text-muted w-[160px]">
-                            <SelectValue placeholder={t("common.select_status")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                <SelectItem value="1">{t("leave.pending")}</SelectItem>
-                                <SelectItem value="2">{t("leave.approved")}</SelectItem>
-                                <SelectItem value="3">{t("leave.rejected")}</SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
+                    isCompanyView ? (
+                        <>
+                            {renderStatusFilterSelect(
+                                siteFilterOption,
+                                setSiteFilterOption,
+                                "attendance.approval_filter_site_status"
+                            )}
+                            {renderStatusFilterSelect(
+                                filterOption,
+                                setFilterOption,
+                                "attendance.approval_filter_company_status"
+                            )}
+                        </>
+                    ) : (
+                        renderStatusFilterSelect(
+                            filterOption,
+                            setFilterOption,
+                            "attendance.approval_filter_site_status"
+                        )
+                    )
                 }
             />
             {openApproveModal && (

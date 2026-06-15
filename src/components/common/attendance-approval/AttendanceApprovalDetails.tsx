@@ -113,27 +113,29 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
         <>
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                    <Button variant="outline" onClick={() => navigateTo("attendance-approval")}>
-                        <ArrowLeft className="size-4 me-2" />
-                        {t("attendance.approval_back_to_list")}
+                    <div className="flex gap-2">
+                        {canApprove && (
+                            <>
+                                <Button size="sm" variant="lightSuccess" onClick={handleApprove}>
+                                    {t("general_module.approved")}
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="lightDanger"
+                                    onClick={() => {
+                                        setEditData(approvalData);
+                                        setOpenModal(true);
+                                    }}
+                                >
+                                    {t("general_module.rejected")}
+                                </Button>
+                            </>
+                        )}
+                    </div>
+                    <Button className="ps-2" size="sm" onClick={() => navigateTo("attendance-approval")}>
+                        <ArrowLeft className="me-1" />
+                        {t("general_module.back")}
                     </Button>
-
-                    {canApprove && (
-                        <div className="flex gap-2">
-                            <Button variant="default" onClick={handleApprove}>
-                                {t("general_module.approved")}
-                            </Button>
-                            <Button
-                                variant="danger"
-                                onClick={() => {
-                                    setEditData(approvalData);
-                                    setOpenModal(true);
-                                }}
-                            >
-                                {t("general_module.rejected")}
-                            </Button>
-                        </div>
-                    )}
                 </div>
 
                 {approvalData.shiftContext && (

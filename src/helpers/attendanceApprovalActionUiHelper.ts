@@ -1,5 +1,6 @@
 import {
     getAttendanceApprovalDetail,
+    ShiftActionConflictItem,
     ShiftActionContextPayload,
     ShiftActionHistoryItem,
 } from "@/actions/attendanceApprovalAction";
@@ -74,7 +75,13 @@ export function formatApprovalActionLabel(t: TranslationFn, approval: ApprovalAc
     return t("attendance.approval_action_pending_late_checkin");
 }
 
-/** Localize API action label; uses structured fields when present, else English fallback map. */
+/** Sort existing actions by request number (Request 1, 2, 3…). */
+export function sortDisplayableActionsByRequestOrder(
+    actions: ShiftActionConflictItem[]
+): ShiftActionConflictItem[] {
+    return [...actions].sort((a, b) => (a.requestNumber ?? 0) - (b.requestNumber ?? 0));
+}
+
 export function formatDisplayApprovalActionLabel(t: TranslationFn, input: ApprovalActionLabelInput): string {
     if (
         input.rejectionActionType != null ||

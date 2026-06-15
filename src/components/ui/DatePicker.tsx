@@ -9,6 +9,7 @@ import { arSA, enUS } from "date-fns/locale";
 import { useEffect, useMemo } from "react";
 import { localizeDigitString } from "@/utils/numeralUtils";
 import { getTimezoneTodayLocalDate, toValidDateOrNull } from "@/helpers/timezoneHelper";
+import { cn } from "@/lib/utils";
 
 interface DatePickerProps {
    className?: string;
@@ -70,11 +71,11 @@ const DatePickerRage = ({
    }, [lng, safeStartDate, safeEndDate]);
 
    return (
-      <Col className={`w-1/3 ${className}`}>
+      <Col className={cn("w-full", className)}>
          <ReactDatePicker
             locale={lng === "ar" ? arSA : enUS}
             monthsShown={monthShow ?? 1}
-            className="w-90 bg-transparent text-[#A1A1A1] placeholder-[#A1A1A1] outline-none caret-white text-sm"
+            className="w-full bg-transparent text-[#A1A1A1] placeholder-[#A1A1A1] outline-none caret-white text-sm"
             selected={safeStartDate}
             onChange={onChange}
             startDate={safeStartDate}
@@ -83,7 +84,7 @@ const DatePickerRage = ({
             isClearable={isClearable !== 1}
             dateFormat="yyyy-MM-dd"
             placeholderText={t("common.select_date_range")}
-            customInput={<Input />}
+            customInput={<Input className="h-10 w-full text-sm px-4" />}
             maxDate={noMaxDate ? undefined : currentDate}
             highlightDates={highlightDates}
          />

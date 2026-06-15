@@ -108,6 +108,10 @@ export interface AttendanceApprovalListParams {
     page?: number;
     limit?: number;
     status?: string;
+    siteStatus?: string;
+    search?: string;
+    fromDate?: string;
+    toDate?: string;
 }
 
 export async function attendanceApprovalList(params: AttendanceApprovalListParams) {
