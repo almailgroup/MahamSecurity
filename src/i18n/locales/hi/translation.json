@@ -1905,6 +1905,7 @@
     "missing_context": "घटना रिपोर्ट लोड नहीं हो सकी। कंपनी या साइट संदर्भ गायब है।",
     "search_placeholder": "घटना रिपोर्ट खोजें...",
     "status_open": "खुला",
+    "status_pending": "लंबित",
     "status_in_progress": "प्रगति पर",
     "status_resolved": "हल किया गया",
     "status_rejected": "अस्वीकृत",

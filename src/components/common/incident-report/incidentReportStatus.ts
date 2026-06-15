@@ -19,11 +19,11 @@ export const getIncidentReportStatusInfo = (
 };
 
 export const getIncidentReportActionLabel = (
-    action: string | number | undefined,
+    action: string | number | undefined | null,
     t: (key: string) => string
 ): string => {
     if (action === undefined || action === null || action === "") {
-        return "-";
+        return t("incident_report.status_pending");
     }
 
     const actionKey = String(action).toLowerCase();

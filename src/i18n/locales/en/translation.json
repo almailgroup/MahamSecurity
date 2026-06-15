@@ -1909,6 +1909,7 @@
     "missing_context": "Unable to load incident reports. Company or site context is missing.",
     "search_placeholder": "Search incident reports...",
     "status_open": "Open",
+    "status_pending": "Pending",
     "status_in_progress": "In Progress",
     "status_resolved": "Resolved",
     "status_rejected": "Rejected",

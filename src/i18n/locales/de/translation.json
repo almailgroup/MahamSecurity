@@ -1833,6 +1833,7 @@
     "missing_context": "Vorfallberichte konnten nicht geladen werden. Unternehmens- oder Standortkontext fehlt.",
     "search_placeholder": "Vorfallberichte suchen...",
     "status_open": "Offen",
+    "status_pending": "Ausstehend",
     "status_in_progress": "In Bearbeitung",
     "status_resolved": "Gelöst",
     "status_rejected": "Abgelehnt",

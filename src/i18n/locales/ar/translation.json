@@ -1904,6 +1904,7 @@
     "missing_context": "تعذر تحميل تقارير الحوادث. سياق الشركة أو الموقع مفقود.",
     "search_placeholder": "البحث في تقارير الحوادث...",
     "status_open": "مفتوح",
+    "status_pending": "قيد الانتظار",
     "status_in_progress": "قيد التنفيذ",
     "status_resolved": "تم الحل",
     "status_rejected": "مرفوض",
