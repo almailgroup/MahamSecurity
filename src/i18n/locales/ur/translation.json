@@ -1884,5 +1884,32 @@
     "title": "عنوان",
     "description": "تفصیل",
     "notes_list": "نوٹس کی فہرست"
+  },
+  "incident_report": {
+    "incident_reports": "واقعات کی رپورٹس",
+    "incident_report_list": "واقعات کی رپورٹس",
+    "title": "عنوان",
+    "response": "جواب",
+    "action": "عمل",
+    "documents_attachments": "دستاویزات/منسلکات",
+    "site_response": "سائٹ کا جواب",
+    "company_response": "کمپنی کا جواب",
+    "response_details": "جواب کی تفصیلات",
+    "view_response": "جواب کی تفصیلات دیکھیں",
+    "no_response_data": "کوئی جواب کا ڈیٹا دستیاب نہیں ہے۔",
+    "no_documents": "کوئی دستاویزات منسلک نہیں ہیں۔",
+    "no_reports_found": "کوئی واقعات کی رپورٹ نہیں ملی۔",
+    "load_failed": "واقعات کی رپورٹس لوڈ کرنے میں ناکام۔ براہ کرم دوبارہ کوشش کریں۔",
+    "missing_context": "واقعات کی رپورٹس لوڈ نہیں ہو سکیں۔ کمپنی یا سائٹ کا سیاق و سباق غائب ہے۔",
+    "search_placeholder": "واقعات کی رپورٹس تلاش کریں...",
+    "status_pending": "زیر التواء",
+    "status_in_progress": "جاری",
+    "status_resolved": "حل شدہ",
+    "status_rejected": "مسترد",
+    "status_unknown": "نامعلوم",
+    "action_pending": "زیر التواء",
+    "action_in_progress": "جاری",
+    "action_resolved": "حل شدہ",
+    "action_rejected": "مسترد"
   }
 }

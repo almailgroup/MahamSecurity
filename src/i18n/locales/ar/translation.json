@@ -1885,5 +1885,32 @@
     "title": "العنوان",
     "description": "الوصف",
     "notes_list": "قائمة الملاحظات"
+  },
+  "incident_report": {
+    "incident_reports": "تقارير الحوادث",
+    "incident_report_list": "تقارير الحوادث",
+    "title": "العنوان",
+    "response": "الرد",
+    "action": "الإجراء",
+    "documents_attachments": "المستندات/المرفقات",
+    "site_response": "رد الموقع",
+    "company_response": "رد الشركة",
+    "response_details": "تفاصيل الرد",
+    "view_response": "عرض تفاصيل الرد",
+    "no_response_data": "لا توجد بيانات رد متاحة.",
+    "no_documents": "لا توجد مستندات مرفقة.",
+    "no_reports_found": "لم يتم العثور على تقارير حوادث.",
+    "load_failed": "فشل تحميل تقارير الحوادث. يرجى المحاولة مرة أخرى.",
+    "missing_context": "تعذر تحميل تقارير الحوادث. سياق الشركة أو الموقع مفقود.",
+    "search_placeholder": "البحث في تقارير الحوادث...",
+    "status_pending": "قيد الانتظار",
+    "status_in_progress": "قيد التنفيذ",
+    "status_resolved": "تم الحل",
+    "status_rejected": "مرفوض",
+    "status_unknown": "غير معروف",
+    "action_pending": "قيد الانتظار",
+    "action_in_progress": "قيد التنفيذ",
+    "action_resolved": "تم الحل",
+    "action_rejected": "مرفوض"
   }
 }

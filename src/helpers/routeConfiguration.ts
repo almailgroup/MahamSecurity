@@ -304,5 +304,10 @@ export const routeArray = [
       routeName: "/profile-update-requests",
       permissionName: [{ company: ["view_request_profile_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/incident-reports",
+      permissionName: [{ company: ["incident_report_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    }
 ];

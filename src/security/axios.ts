@@ -236,6 +236,9 @@ const ADMIN_API_URL = {
 
    // Notes Module
    companyGetNotesList: path(BASE_URL, "/note/company-get-notes"),
+
+   // Incident Report Module
+   listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

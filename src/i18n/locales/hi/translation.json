@@ -1886,5 +1886,32 @@
     "title": "शीर्षक",
     "description": "विवरण",
     "notes_list": "नोट्स सूची"
+  },
+  "incident_report": {
+    "incident_reports": "घटना रिपोर्ट",
+    "incident_report_list": "घटना रिपोर्ट",
+    "title": "शीर्षक",
+    "response": "प्रतिक्रिया",
+    "action": "कार्रवाई",
+    "documents_attachments": "दस्तावेज़/संलग्नक",
+    "site_response": "साइट प्रतिक्रिया",
+    "company_response": "कंपनी प्रतिक्रिया",
+    "response_details": "प्रतिक्रिया विवरण",
+    "view_response": "प्रतिक्रिया विवरण देखें",
+    "no_response_data": "कोई प्रतिक्रिया डेटा उपलब्ध नहीं है।",
+    "no_documents": "कोई दस्तावेज़ संलग्न नहीं है।",
+    "no_reports_found": "कोई घटना रिपोर्ट नहीं मिली।",
+    "load_failed": "घटना रिपोर्ट लोड करने में विफल। कृपया पुनः प्रयास करें।",
+    "missing_context": "घटना रिपोर्ट लोड नहीं हो सकी। कंपनी या साइट संदर्भ गायब है।",
+    "search_placeholder": "घटना रिपोर्ट खोजें...",
+    "status_pending": "लंबित",
+    "status_in_progress": "प्रगति पर",
+    "status_resolved": "हल किया गया",
+    "status_rejected": "अस्वीकृत",
+    "status_unknown": "अज्ञात",
+    "action_pending": "लंबित",
+    "action_in_progress": "प्रगति पर",
+    "action_resolved": "हल किया गया",
+    "action_rejected": "अस्वीकृत"
   }
 }

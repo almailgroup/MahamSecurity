@@ -1890,5 +1890,32 @@
     "title": "Title",
     "description": "Description",
     "notes_list": "Notes List"
+  },
+  "incident_report": {
+    "incident_reports": "Incident Reports",
+    "incident_report_list": "Incident Reports",
+    "title": "Title",
+    "response": "Response",
+    "action": "Action",
+    "documents_attachments": "Documents/Attachments",
+    "site_response": "Site Response",
+    "company_response": "Company Response",
+    "response_details": "Response Details",
+    "view_response": "View response details",
+    "no_response_data": "No response data available.",
+    "no_documents": "No documents attached.",
+    "no_reports_found": "No incident reports found.",
+    "load_failed": "Failed to load incident reports. Please try again.",
+    "missing_context": "Unable to load incident reports. Company or site context is missing.",
+    "search_placeholder": "Search incident reports...",
+    "status_pending": "Pending",
+    "status_in_progress": "In Progress",
+    "status_resolved": "Resolved",
+    "status_rejected": "Rejected",
+    "status_unknown": "Unknown",
+    "action_pending": "Pending",
+    "action_in_progress": "In Progress",
+    "action_resolved": "Resolved",
+    "action_rejected": "Rejected"
   }
 }
