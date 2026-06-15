@@ -16,53 +16,42 @@ export interface UserRef {
     name: string;
 }
 
+export interface FieldChange<T = unknown> {
+    currentValue?: T | null;
+    requestedValue?: T | null;
+}
+
+export interface AddressFields {
+    fullAddress?: string;
+    country?: string;
+    state?: string;
+    city?: string;
+}
+
 export interface ProfileUpdateRequestPayload {
     _id: string;
     guardId: UserRef;
     companyId: UserRef;
     siteId: UserRef;
-    name?: string;
-    email?: string;
-    mobile?: string;
-    profileImage?: string;
-    gender?: string;
-    dateOfBirth?: string;
-    height?: string;
-    weight?: string;
-    language?: string;
-    notes?: string;
-    nationality?: string;
-    civilId?: string;
-    civilIdExpiryDate?: string;
-    passportNumber?: string;
-    passportExpiryDate?: string;
-    drivingLicence?: string;
-    drivingLicenceExpiryDate?: string;
-    presentAddress?: {
-        fullAddress?: string;
-        country?: string;
-        state?: string;
-        city?: string;
-        street?: string;
-        zipCode?: string;
-    };
-    presentAddressCountryId?: string;
-    presentAddressStateId?: string;
-    presentAddressCityId?: string;
-    permanentAddress?: {
-        fullAddress?: string;
-        displayAddress?: string;
-        country?: string;
-        state?: string;
-        city?: string;
-        street?: string;
-        zipCode?: string;
-    };
-    permanentAddressCountryId?: string;
-    permanentAddressStateId?: string;
-    permanentAddressCityId?: string;
-    qualification?: string;
-    experience?: number;
+    name?: FieldChange<string>;
+    email?: FieldChange<string>;
+    mobile?: FieldChange<string>;
+    profileImage?: FieldChange<string>;
+    gender?: FieldChange<string>;
+    dateOfBirth?: FieldChange<string>;
+    height?: FieldChange<string>;
+    weight?: FieldChange<string>;
+    nationality?: FieldChange<string>;
+    civilId?: FieldChange<string>;
+    civilIdExpiryDate?: FieldChange<string>;
+    passportNumber?: FieldChange<string>;
+    passportExpiryDate?: FieldChange<string>;
+    drivingLicence?: FieldChange<string>;
+    drivingLicenceExpiryDate?: FieldChange<string>;
+    presentAddress?: FieldChange<AddressFields>;
+    permanentAddress?: FieldChange<AddressFields>;
+    qualification?: FieldChange<string>;
+    experience?: FieldChange<number>;
     siteStatus: number;
     siteActionedAt?: string;
     companyStatus: number;

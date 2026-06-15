@@ -134,11 +134,6 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         cell: ({ row }) => row.original.siteId?.name || t("general_module.na"),
       },
       {
-        accessorKey: "createdAt",
-        header: t("general_module.joining_date"), // or a custom date label
-        cell: ({ row }) => moment(row.original.createdAt).format("DD/MM/YYYY hh:mm A"),
-      },
-      {
         accessorKey: "siteStatus",
         header: t("profile_request.site_status"),
         cell: ({ row }) => {
@@ -244,7 +239,9 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
                     <SelectItem value="0">{t("profile_request.pending")}</SelectItem>
                   )}
                   <SelectItem value="1">{t("profile_request.approved")}</SelectItem>
-                  <SelectItem value="2">{t("profile_request.rejected")}</SelectItem>
+                  {!(userType === UserType.COMPANY || userType === UserType.SUPERVISOR) && (
+                    <SelectItem value="2">{t("profile_request.rejected")}</SelectItem>
+                  )}
                   <SelectItem value="3">{t("profile_request.escalated")}</SelectItem>
                 </SelectGroup>
               </SelectContent>
