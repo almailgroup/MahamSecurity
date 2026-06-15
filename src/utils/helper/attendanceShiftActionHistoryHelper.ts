@@ -183,14 +183,61 @@ export async function buildShiftActionContext(
     endOfDay
   );
 
+  const historyRows = await AttendanceShiftActionHistory.find({
+    guardId: triggerApproval.guardId,
+    schedulingId: triggerApproval.schedulingId,
+    shiftDate: startOfDay,
+    isDeleted: 0,
+  })
+    .sort({ performedAt: 1 })
+    .lean();
+
+  const firstHistoryByRequestId = new Map<string, (typeof historyRows)[number]>();
+  for (const row of historyRows) {
+    if (!row.approvalRequestId) continue;
+    const requestId = String(row.approvalRequestId);
+    if (!firstHistoryByRequestId.has(requestId)) {
+      firstHistoryByRequestId.set(requestId, row);
+    }
+  }
+
   const performerIds: mongoose.Types.ObjectId[] = [];
   for (const approval of approvals) {
     if (approval.rejectedBy) performerIds.push(approval.rejectedBy);
     if (approval.companyApprovedBy) performerIds.push(approval.companyApprovedBy);
     if (approval.siteApprovedBy) performerIds.push(approval.siteApprovedBy);
   }
+  for (const row of firstHistoryByRequestId.values()) {
+    performerIds.push(row.performedBy);
+  }
 
   const performerMap = await resolvePerformerNames(performerIds);
+
+  const enrichWithFirstRecordedAction = (item: ShiftActionConflict): ShiftActionConflict => {
+    const firstHistory = firstHistoryByRequestId.get(item.approvalRequestId);
+    if (!firstHistory) return item;
+
+    const performedByName =
+      performerMap.get(String(firstHistory.performedBy)) ?? item.performedByName;
+
+    return {
+      ...item,
+      actionLabel: formatHistoryActionLabel(firstHistory, "new"),
+      performedAt: firstHistory.performedAt,
+      performedByName,
+      status: firstHistory.newStatus ?? item.status,
+      rejectionActionType: firstHistory.newRejectionActionType ?? null,
+      penaltyAmount: firstHistory.newPenaltyAmount ?? null,
+      siteApprovedAt:
+        firstHistory.newStatus === AttendanceApprovalStatus.APPROVED
+          ? firstHistory.performedAt
+          : null,
+      companyApprovedAt:
+        firstHistory.newStatus === AttendanceApprovalStatus.APPROVED
+          ? firstHistory.performedAt
+          : null,
+    };
+  };
 
   const existingRequestActions: ShiftActionConflict[] = approvals.map((approval, index) => {
     const performedAt =
@@ -216,16 +263,19 @@ export async function buildShiftActionContext(
     };
   });
 
-  const displayableExistingActions = existingRequestActions.filter((item, index) => {
-    if (item.approvalRequestId === String(triggerApproval._id)) return false;
-    const approval = approvals[index];
-    return (
-      item.status === AttendanceApprovalStatus.APPROVED ||
-      item.status === AttendanceApprovalStatus.REJECTED ||
-      approval.siteApprovedAt ||
-      approval.companyApprovedAt
-    );
-  });
+  const displayableExistingActions = existingRequestActions
+    .filter((item, index) => {
+      if (item.approvalRequestId === String(triggerApproval._id)) return false;
+      const approval = approvals[index];
+      return (
+        item.status === AttendanceApprovalStatus.APPROVED ||
+        item.status === AttendanceApprovalStatus.REJECTED ||
+        approval.siteApprovedAt ||
+        approval.companyApprovedAt ||
+        firstHistoryByRequestId.has(item.approvalRequestId)
+      );
+    })
+    .map(enrichWithFirstRecordedAction);
 
   const scheduling = await Scheduling.findOne({
     _id: triggerApproval.schedulingId,

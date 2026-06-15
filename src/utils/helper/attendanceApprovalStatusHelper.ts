@@ -114,9 +114,10 @@ export type ApprovalListStatusFilterBy = "effective" | "site" | "company";
 
 export function buildEffectiveStatusAggregationStages(
   statusFilter?: number,
-  filterBy: ApprovalListStatusFilterBy = "effective"
-) {
-  const stages: Record<string, unknown>[] = [
+  filterBy: ApprovalListStatusFilterBy = "effective",
+  extraFilters?: { siteStatus?: number; companyStatus?: number }
+): mongoose.PipelineStage[] {
+  const stages: mongoose.PipelineStage[] = [
     {
       $addFields: {
         _siteStatus: {
@@ -212,6 +213,14 @@ export function buildEffectiveStatusAggregationStages(
           ? "_companyStatus"
           : "effectiveStatus";
     stages.push({ $match: { [filterField]: statusFilter } });
+  }
+
+  if (extraFilters?.siteStatus != null) {
+    stages.push({ $match: { _siteStatus: extraFilters.siteStatus } });
+  }
+
+  if (extraFilters?.companyStatus != null) {
+    stages.push({ $match: { _companyStatus: extraFilters.companyStatus } });
   }
 
   return stages;

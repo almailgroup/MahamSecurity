@@ -50,9 +50,20 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
-    const status = req.query.status
-      ? parseInt(req.query.status as string)
-      : AttendanceApprovalStatus.PENDING;
+
+    const parseOptionalStatusQuery = (value: unknown): number | undefined => {
+      if (value == null || String(value).trim() === "") return undefined;
+      const parsed = parseInt(String(value), 10);
+      return Number.isNaN(parsed) ? undefined : parsed;
+    };
+
+    const status = parseOptionalStatusQuery(req.query.status);
+    const siteStatusFilter = parseOptionalStatusQuery(req.query.siteStatus);
+    const search = (req.query.search as string)?.trim();
+    const fromDate = (req.query.fromDate as string)?.trim();
+    const toDate = (req.query.toDate as string)?.trim();
+
+    const companyTz = await getCompanyAttendanceTimezone(String(companyId));
 
     const match: Record<string, unknown> = {
       companyId: new mongoose.Types.ObjectId(String(companyId)),
@@ -63,14 +74,28 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }
 
+    if (fromDate || toDate) {
+      const zone = resolveAttendanceZone(companyTz);
+      const createdAtFilter: Record<string, Date> = {};
+      if (fromDate) {
+        createdAtFilter.$gte = moment.tz(fromDate, "YYYY-MM-DD", zone).startOf("day").toDate();
+      }
+      if (toDate) {
+        createdAtFilter.$lte = moment.tz(toDate, "YYYY-MM-DD", zone).endOf("day").toDate();
+      }
+      match.createdAt = createdAtFilter;
+    }
+
     const statusFilterBy = userType === UserType.SITES ? "site" : "company";
 
-    const listPipeline = [
-      { $match: match },
-      ...buildEffectiveStatusAggregationStages(status, statusFilterBy),
-      { $sort: { createdAt: -1 } },
-      { $skip: skip },
-      { $limit: limit },
+    const extraFilters =
+      (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) &&
+      siteStatusFilter != null
+        ? { siteStatus: siteStatusFilter }
+        : undefined;
+
+    const postStatusStages: mongoose.PipelineStage[] = [
+      ...buildEffectiveStatusAggregationStages(status, statusFilterBy, extraFilters),
       {
         $lookup: {
           from: "users",
@@ -80,6 +105,25 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+    ];
+
+    if (search) {
+      postStatusStages.push({
+        $match: {
+          $or: [
+            { "guard.name": { $regex: search, $options: "i" } },
+            { "guard.email": { $regex: search, $options: "i" } },
+          ],
+        },
+      });
+    }
+
+    const listPipeline: mongoose.PipelineStage[] = [
+      { $match: match },
+      ...postStatusStages,
+      { $sort: { createdAt: -1 } },
+      { $skip: skip },
+      { $limit: limit },
       {
         $project: {
           attendanceId: 1,
@@ -113,19 +157,18 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       },
     ];
 
-    const countPipeline = [
+    const countPipeline: mongoose.PipelineStage[] = [
       { $match: match },
-      ...buildEffectiveStatusAggregationStages(status, statusFilterBy),
+      ...postStatusStages,
       { $count: "total" },
     ];
 
     const [rows, countRows] = await Promise.all([
-      AttendanceApproval.aggregate(listPipeline as unknown as mongoose.PipelineStage[]),
-      AttendanceApproval.aggregate(countPipeline as unknown as mongoose.PipelineStage[]),
+      AttendanceApproval.aggregate(listPipeline),
+      AttendanceApproval.aggregate(countPipeline),
     ]);
     const total = countRows[0]?.total ?? 0;
 
-    const companyTz = await getCompanyAttendanceTimezone(String(companyId));
     const enrichedRows = (await enrichApprovalRowsWithRepeatFlags(rows, companyTz)).map((row) =>
       attachApprovalStatusMeta(row)
     );
