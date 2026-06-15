@@ -27,9 +27,10 @@ import { User } from "../../models/userModel";
 async function isDailyDateAllowedForJoin(
     guardUserId: string | mongoose.ObjectId,
     companyId: string | mongoose.ObjectId,
-    dateUtcStart: Date
+    dateUtcStart: Date,
+    session?: mongoose.ClientSession
 ): Promise<boolean> {
-    const guardRow = await Guard.findOne({ user: guardUserId }).select("joinDate").lean<{ joinDate?: Date }>();
+    const guardRow = await Guard.findOne({ user: guardUserId }).session(session || null).select("joinDate").lean<{ joinDate?: Date }>();
     if (!guardRow?.joinDate) return true;
     const tz = await getCompanyAttendanceTimezone(companyId);
     const zone = resolveAttendanceZone(tz);
@@ -42,7 +43,8 @@ async function isDailyDateAllowedForJoin(
 export const getAutoAttendanceStatus = async (
     guardId: mongoose.ObjectId | string,
     companyId: mongoose.ObjectId | string,
-    date: Date
+    date: Date,
+    session?: mongoose.ClientSession
 ) => {
     const tz = await getCompanyAttendanceTimezone(companyId);
     const startOfDay = moment.tz(moment(date).valueOf(), tz).startOf("day").toDate();
@@ -76,10 +78,10 @@ export const getAutoAttendanceStatus = async (
     console.log("schedule in getAutoAttendanceStatus:", schedule, startOfDay);
     console.log("leave in getAutoAttendanceStatus:", leave);
     console.log("holiday in getAutoAttendanceStatus:", holiday);
-    
+
     // const isCompanyAvailable = availabilitySetting?.days.includes(moment(startOfDay).day()) || false;
-    
-    const onWeekoff = await isGuardUserWeekoffOnDate(guardId, startOfDay, tz);
+
+    const onWeekoff = await isGuardUserWeekoffOnDate(guardId, startOfDay, tz, session);
     const isCompanyAvailable = !onWeekoff;
     console.log("isCompanyAvailable in getAutoAttendanceStatus:", isCompanyAvailable);
 
@@ -101,26 +103,28 @@ export const getAutoAttendanceStatus = async (
 export async function createDailyAttendanceRecord(
     guardId: string,
     companyId: string,
-    date: Date = new Date()
+    date: Date = new Date(),
+    session?: mongoose.ClientSession
 ) {
     const tz = await getCompanyAttendanceTimezone(companyId);
     const { dateUtcStart } = attendanceDayFromAnyInstant(date, tz);
     const endOfDay = moment.tz(moment(date).valueOf(), tz).endOf("day").toDate();
 
-    if (!(await isDailyDateAllowedForJoin(guardId, companyId, dateUtcStart))) return;
+    if (!(await isDailyDateAllowedForJoin(guardId, companyId, dateUtcStart, session))) return;
 
     const existing = await DailyAttendance.findOne({
         guardId,
         companyId,
         date: { $gte: dateUtcStart, $lte: endOfDay },
         isDeleted: 0,
-    });
+    }).session(session || null);
     if (existing) return;
 
     const { autoAttendanceStatus, leave, holiday, schedule } = await getAutoAttendanceStatus(
         guardId,
         companyId,
-        dateUtcStart
+        dateUtcStart,
+        session
     );
 
     const attendance = new DailyAttendance({
@@ -135,7 +139,7 @@ export async function createDailyAttendanceRecord(
         holidayId: holiday?._id || null,
     });
 
-    await attendance.save();
+    await attendance.save({ session });
 }
 
 interface CreateDailyAttendanceOptions {

@@ -13,7 +13,7 @@ import { prepareErrorResponse, prepareSuccessResponse } from "../handler/respons
 import { StatusCodes } from "http-status-codes";
 import { ENV } from "../config/envConfig";
 import { throwError } from "../handler/errorHandler";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { Document } from "../../models/documentModel";
 import { buildStoredImagePath, isS3StorageEnabled, uploadLocalFileToS3, getUploadSignedUrlHelper, deleteImageS3BucketHelper, resolveS3Location, getS3Client } from "./s3StorageHelper";
 import sharp from "sharp";
@@ -286,6 +286,35 @@ async function createDocuments(
     const createdDocuments = await Promise.all(documentPromises);
     return createdDocuments.map((doc) => doc._id);
 }
+
+// Create guard documents with transaction session
+async function createDocumentsWithSession(
+    docs: any[],
+    userId: Types.ObjectId,
+    type: number,
+    session: mongoose.ClientSession,
+    taskId?: Types.ObjectId,
+    complainId?: Types.ObjectId
+) {
+    const docIds = [];
+    for (const doc of docs) {
+        const newDoc = new Document({
+            name: doc.name,
+            fileUrl: doc.path,
+            fileType: doc.type,
+            fileSize: doc.size,
+            thumbnail: doc.thumbnail,
+            type: type,
+            user: userId,
+            task: taskId ?? undefined,
+            complain: complainId ?? undefined,
+        });
+        await newDoc.save({ session });
+        docIds.push(newDoc._id);
+    }
+    return docIds;
+}
+
 
 // Remove guard documents and delete files from S3/local storage
 export async function removeDocuments(docIds: string[], userId: string, type: number) {
@@ -586,5 +615,5 @@ export const generateS3Thumbnail = async (req: Request, res: Response): Promise<
     }
 };
 
-export default { uploadFiles, removeFile, createDocuments, removeDocuments, getUploadSignedUrl, deleteS3File, generateS3Thumbnail };
+export default { uploadFiles, removeFile, createDocuments, createDocumentsWithSession, removeDocuments, getUploadSignedUrl, deleteS3File, generateS3Thumbnail };
 
