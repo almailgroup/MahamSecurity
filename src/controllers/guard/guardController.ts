@@ -64,33 +64,6 @@ const requiresCivilIdExpiryDate = (civilId: unknown, civilIdExpiryDate: unknown)
 
 const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
-async function rollbackIncompleteGuardCreation(userId: Types.ObjectId, session: mongoose.ClientSession) {
-  try {
-    const guardProfile = await Guard.findOne({ user: userId })
-      .select("_id")
-      .session(session)
-      .lean();
-    const guardProfileId = guardProfile?._id;
-
-    if (session.inTransaction()) {
-      await session.abortTransaction();
-    }
-
-    const cleanupTasks: Promise<unknown>[] = [
-      Document.deleteMany({ user: userId }),
-      DailyAttendance.deleteMany({ guardId: userId }),
-    ];
-
-    if (guardProfileId) {
-      cleanupTasks.push(WeekoffPlan.deleteMany({ guard: guardProfileId }));
-    }
-
-    await Promise.allSettled(cleanupTasks);
-  } catch (rollbackError) {
-    console.error("Failed to rollback incomplete guard creation", rollbackError);
-  }
-}
-
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   const { _id: addedByUserId } = req.user as UserPayload;
@@ -106,8 +79,6 @@ async function createGuard(req: Request, res: Response) {
       StatusCodes.CONFLICT
     );
   }
-  let createdUserId: Types.ObjectId | null = null;
-  let guardCreationCompleted = false;
   const session = await mongoose.startSession();
   try {
     session.startTransaction();
@@ -239,12 +210,11 @@ async function createGuard(req: Request, res: Response) {
 
     // Create user
     const [user] = await User.create([userPayload], { session });
-    createdUserId = user._id as Types.ObjectId;
 
     // Create documents if guardDocument array exists
     const documentIds =
       guardDocument?.length > 0
-        ? await uploadHelper.createDocuments(guardDocument, user._id, UserDocumentType.ADD_GURD)
+        ? await uploadHelper.createDocumentsWithSession(guardDocument, user._id, UserDocumentType.ADD_GURD, session)
         : [];
 
     const resolvedPresentAddress = resolvePresentAddress(req.body);
@@ -294,7 +264,7 @@ async function createGuard(req: Request, res: Response) {
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
     const normalizedJoinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
     const [createdGuard] = await Guard.create([{ ...guardPayload, joinDate: normalizedJoinDate }], { session });
-    await upsertYearWiseWeekoffPlans(createdGuard._id, req.body.weekoffDates, attendanceTz);
+    await upsertYearWiseWeekoffPlans(createdGuard._id, req.body.weekoffDates, attendanceTz, session);
 
     const payrollDefaults = {
       guard: user._id,
@@ -328,11 +298,11 @@ async function createGuard(req: Request, res: Response) {
       await createDailyAttendanceRecord(
         user._id.toString(),
         companyIdFromUser.toString(),
-        joinDayReferenceInstant
+        joinDayReferenceInstant,
+        session
       );
     }
     await session.commitTransaction();
-    guardCreationCompleted = true;
     const findCmp: any = await Company.findOne({
       company: companyIdFromUser,
       isDeleted: 0,
@@ -347,23 +317,21 @@ async function createGuard(req: Request, res: Response) {
     );
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_created");
   } catch (error: any) {
-    if (createdUserId && !guardCreationCompleted) {
-      await rollbackIncompleteGuardCreation(createdUserId, session);
-    } else if (session.inTransaction()) {
+    if (session.inTransaction()) {
       await session.abortTransaction();
     }
-    if (
-      error?.code === 11000 &&
-      (error?.keyPattern?.guardNumber !== undefined ||
-        error?.keyValue?.guardNumber !== undefined)
-    ) {
-      return await prepareErrorResponse(
-        req,
-        res,
-        "guard.Guard_number_already_exists",
-        StatusCodes.BAD_REQUEST
-      );
-    }
+    // if (
+    //   error?.code === 11000 &&
+    //   (error?.keyPattern?.guardNumber !== undefined ||
+    //     error?.keyValue?.guardNumber !== undefined)
+    // ) {
+    //   return await prepareErrorResponse(
+    //     req,
+    //     res,
+    //     "guard.Guard_number_already_exists",
+    //     StatusCodes.BAD_REQUEST
+    //   );
+    // }
     return await prepareErrorResponse(
       req,
       res,
