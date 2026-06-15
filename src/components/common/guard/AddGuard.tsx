@@ -318,6 +318,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             weekOffDays: [],
             // weekoffDateKeys: [],
             siteId: "",
+            isPresentSameAsPermanent: false,
             ...emptyGuardExtendedFormValues,
         },
 
@@ -387,6 +388,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     presentAddressCountryId: values.presentAddressCountryId || null,
                     presentAddressStateId: values.presentAddressStateId || null,
                     presentAddressCityId: values.presentAddressCityId || null,
+                    isPresentSameAsPermanent: values.isPresentSameAsPermanent ?? false,
                     nationality: values.nationality.trim(),
                     passportNumber: values.passportNumber.trim(),
                     civilId: values.civilId?.trim() || null,
@@ -598,6 +600,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             }
             presentAddressSnapshot.current = null;
         }
+        setFieldValue("isPresentSameAsPermanent", checked);
         setSameAsCurrent(checked);
     };
 

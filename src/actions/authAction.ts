@@ -683,6 +683,7 @@ export interface AddGuardPayload {
     presentAddressCountryId?: string | null;
     presentAddressStateId?: string | null;
     presentAddressCityId?: string | null;
+    isPresentSameAsPermanent?: boolean;
 }
 
 export async function addGuardApi(payload: AddGuardPayload) {
@@ -748,6 +749,7 @@ export interface UpdateGuardPayload {
     presentAddressCountryId?: string | null;
     presentAddressStateId?: string | null;
     presentAddressCityId?: string | null;
+    isPresentSameAsPermanent?: boolean;
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {
