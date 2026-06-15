@@ -6,6 +6,7 @@ import { ProfileUpdateStatus, NotificationType, IsSiteTransfer } from "../utils/
 import { sendNotification } from "../controllers/notification/notificationController";
 import { Company } from "../models/companyModel";
 import { Scheduling } from "../models/schedulingModel";
+import { Guard } from "../models/guardModel";
 import { acquireLock, releaseLock } from "../utils/redisLock";
 import moment from "moment-timezone";
 
@@ -137,7 +138,26 @@ const processProfileUpdateRequestEscalation = async () => {
 
 let isPendingRequestScheduleTransferRunning = false;
 
+/**
+ * Daily schedule-based site sync for guards and pending profile update requests.
+ *
+ * Runs once per company per local calendar day (tracked via lastScheduleTransferDate).
+ *
+ * Example: Guard A is scheduled 10-06 to 20-06 at Site X. On 19-06 they submit a
+ * profile update request (siteStatus = PENDING, not yet escalated). When their next
+ * active schedule starts at Site Y, this cron syncs the guard and moves that request
+ * to Site Y. Escalated requests (siteStatus = ESCALATED) are never transferred.
+ *
+ * Flow per guard (each guard has only one active schedule at a time):
+ * 1. Find today's active schedule for the company (company timezone)
+ * 2. Compare active schedule siteId vs guard default siteId
+ *    - Same → skip guard update
+ *    - Different → update guard default siteId to active schedule siteId
+ * 3. If a non-escalated pending request exists for that guard and its siteId differs
+ *    from the active schedule site → transfer request to the active schedule site
+ */
 const processPendingRequestScheduleTransfer = async () => {
+  // Prevent overlapping runs when the cron fires while a previous run is still in progress
   if (isPendingRequestScheduleTransferRunning) {
     console.log("Pending request schedule transfer skipped: previous run still in progress");
     return;
@@ -147,7 +167,8 @@ const processPendingRequestScheduleTransfer = async () => {
 
   try {
     const executionTime = new Date();
-    // Find all active companies with timezone
+
+    // Load all active companies along with timezone and last processed date
     const companies = await Company.find({ isDeleted: 0 }).select("_id attendanceTimezone company lastScheduleTransferDate").lean();
 
     if (!companies.length) {
@@ -157,11 +178,11 @@ const processPendingRequestScheduleTransfer = async () => {
     for (const company of companies) {
       const timezone = company.attendanceTimezone || "UTC";
 
-      // Get current time in company's timezone relative to the frozen execution time
+      // Resolve today's date in the company's local timezone
       const companyTime = moment.tz(executionTime, timezone);
       const todayLocalDate = companyTime.format("YYYY-MM-DD");
 
-      // Skip if already processed for this local date
+      // Each company is processed at most once per local day
       if (company.lastScheduleTransferDate === todayLocalDate) {
         continue;
       }
@@ -169,87 +190,107 @@ const processPendingRequestScheduleTransfer = async () => {
       console.log(`Processing pending request schedule transfer for company ${company.company} for date ${todayLocalDate} in timezone ${timezone}`);
 
       const todayLocalStart = companyTime.clone().startOf("day").toDate();
+      const todayLocalEnd = companyTime.clone().endOf("day").toDate();
 
-      // 1. Find all requests for this company where siteStatus = 0 (PENDING)
-      const requests = await ProfileUpdateRequest.find({
+      // Step 1: Find schedules starting today for this company
+      const activeSchedules = await Scheduling.find({
         companyId: company.company,
-        siteStatus: ProfileUpdateStatus.PENDING,
-      });
+        fromDate: { $gte: todayLocalStart, $lte: todayLocalEnd },
+        isCancel: 1,
+        isDeleted: 0,
+      })
+        .select("guardId siteId")
+        .lean();
 
-      for (const request of requests) {
-        // Verify company and guard are active and not deleted
-        const companyUser = await User.findOne({
-          _id: request.companyId,
-          isActive: 1,
-          isDeleted: 0,
-        });
+      for (const schedule of activeSchedules) {
+        const guardId = String(schedule.guardId);
 
-        if (!companyUser) {
+        // Schedule must have a site assigned
+        if (!schedule.siteId) {
           continue;
         }
 
+        // Guard user must be active
         const guardUser = await User.findOne({
-          _id: request.guardId,
+          _id: schedule.guardId,
           isActive: 1,
           isDeleted: 0,
         }).select("name");
-
-
         if (!guardUser) {
           continue;
         }
 
-        // 2. Get active schedule for today's date
-        const activeSchedule = await Scheduling.findOne({
-          guardId: request.guardId,
-          fromDate: { $lte: todayLocalStart },
-          toDate: { $gte: todayLocalStart },
-          isCancel: 1,
-          isDeleted: 0,
-        });
-
-        // If no active schedule exists, do nothing (keep at current site)
-        if (!activeSchedule) {
+        // Step 2: Load guard profile siteId from the guard table
+        const guardProfile = await Guard.findOne({ user: schedule.guardId }).select("siteId").lean();
+        if (!guardProfile) {
           continue;
         }
+        const scheduleSiteId = String(schedule.siteId);
+        const guardSiteId = guardProfile.siteId ? String(guardProfile.siteId) : null;
+        // console.log("guardSiteId", guardSiteId);
+        // console.log("scheduleSiteId", scheduleSiteId);
+        const guardSiteMatchesSchedule = guardSiteId && scheduleSiteId === guardSiteId;
 
-        // Verify active schedule's site user is active and not deleted
+        // Active schedule site must be a valid, active user before any sync or transfer
         const siteUser = await User.findOne({
-          _id: activeSchedule.siteId,
+          _id: schedule.siteId,
           isActive: 1,
           isDeleted: 0,
         });
+
         if (!siteUser) {
           continue;
         }
 
-        // 3. Compare current request siteId with active schedule siteId
-        if (String(request.siteId) !== String(activeSchedule.siteId)) {
-          console.log(`Transferring request ${request._id} from site ${request.siteId} to active schedule site ${activeSchedule.siteId}`);
+        // Step 3: Update guard default site only when it differs from the active schedule site
+        if (!guardSiteMatchesSchedule) {
+          await Guard.updateOne({ user: schedule.guardId }, { $set: { siteId: schedule.siteId } });
+          console.log(`Updated guard ${guardId} default siteId from ${guardSiteId} to ${scheduleSiteId}`);
 
-          // Transfer request to the active schedule's site
-          request.previousSiteId = request.siteId;
-          request.siteId = activeSchedule.siteId;
-          request.isSiteTransfer = IsSiteTransfer.YES;
-          request.isSiteTransferAt = new Date();
-          await request.save();
+          // Step 4: Transfer non-escalated pending requests to the active schedule site
+          // Only siteStatus = PENDING — escalated requests stay with the company, not transferred
+          const pendingRequest = await ProfileUpdateRequest.findOne({
+            guardId: schedule.guardId,
+            companyId: company.company,
+            siteStatus: ProfileUpdateStatus.PENDING,
+          });
 
-          // Send notification to the new Site Supervisor / Site User
+          if (!pendingRequest) {
+            continue;
+          }
+
+          console.log(
+            `Transferring request ${pendingRequest._id} from site ${pendingRequest.siteId} to active schedule site ${schedule.siteId}`
+          );
+
+          // Record the site transfer on the profile update request
+          pendingRequest.previousSiteId = pendingRequest.siteId;
+          pendingRequest.siteId = schedule.siteId;
+          pendingRequest.isSiteTransfer = IsSiteTransfer.YES;
+          pendingRequest.isSiteTransferAt = new Date();
+          await pendingRequest.save();
+
+          // Notify the new site supervisor about the transferred request
           try {
             await sendNotification({
-              senderId: request.guardId.toString(),
-              recipientId: activeSchedule.siteId.toString(),
+              senderId: pendingRequest.guardId.toString(),
+              recipientId: schedule.siteId.toString(),
               notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
-              profileRequestId: request._id.toString(),
+              profileRequestId: pendingRequest._id.toString(),
               message: `Guard ${guardUser.name || "Guard"} has requested a profile update. Please review and approve.`,
             });
           } catch (notificationError) {
-            console.error(`Failed to send transfer notification to site ${activeSchedule.siteId} for request ${request._id}:`, notificationError);
+            console.error(
+              `Failed to send transfer notification to site ${schedule.siteId} for request ${pendingRequest._id}:`,
+              notificationError
+            );
           }
+        } else {
+          console.log("Guard site matches schedule site and no profile update request pending");
         }
       }
 
-      // Update lastScheduleTransferDate for the company to prevent re-running today
+      // Mark this company as processed for today so the cron does not repeat the same work
       await Company.updateOne(
         { _id: company._id },
         { $set: { lastScheduleTransferDate: todayLocalDate } }
@@ -264,7 +305,7 @@ const processPendingRequestScheduleTransfer = async () => {
 
 export const initializeProfileUpdateRequestCron = () => {
   cron.schedule(
-    "* * * * *", // Run every 30 minutes
+    "*/30 * * * *", // Run every 30 minutes
     async () => {
       await processProfileUpdateRequestEscalation();
     },
@@ -275,7 +316,7 @@ export const initializeProfileUpdateRequestCron = () => {
   );
 
   cron.schedule(
-    "*/30 * * * *", // Run every 30 minutes to check local midnight
+    "*/30 * * * *", // Every 30 min — checks each company's local date and runs schedule transfer once per day
     async () => {
       await processPendingRequestScheduleTransfer();
     },

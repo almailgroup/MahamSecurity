@@ -136,8 +136,9 @@ const buildAddressFieldChange = (
     const rawCurrent = getRawAddress(currentAddr);
     // If the guard has no existing address, store null instead of {}
     // Mongoose cannot cast an empty {} into its nested subdocument schema
-    const currentValue = existingField
-        ? getFieldCurrentValue(existingField)
+    const existingCurrent = existingField ? getFieldCurrentValue(existingField) : undefined;
+    const currentValue = existingCurrent !== null && existingCurrent !== undefined
+        ? existingCurrent
         : (Object.keys(rawCurrent).length > 0 ? rawCurrent : null);
     const requestedValue = {
         ...getRawAddress(existingRequested),
@@ -161,9 +162,10 @@ const buildStoredFieldChange = (
         return buildAddressFieldChange(currentAddr, requestedVal, existingField);
     }
 
+    const existingCurrent = existingField ? getFieldCurrentValue(existingField) : undefined;
     return {
-        currentValue: existingField
-            ? getFieldCurrentValue(existingField)
+        currentValue: existingCurrent !== null && existingCurrent !== undefined
+            ? existingCurrent
             : getProfileCurrentValue(key, guardUser, guardProfile, previousNationalityName) ?? null,
         requestedValue: requestedVal,
     };
