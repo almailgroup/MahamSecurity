@@ -4,26 +4,19 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useQuery } from "react-query";
 import Loading from "@/components/common/loader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { employeeAvailabilityApi } from "@/actions/employeeAvailabilityAction";
 import { useGuardAvailabilityQuery } from "@/hooks/useGuardAvailabilityQuery";
 import {
     buildGuardAvailabilityColumns,
     labelGuardAvailabilityRows,
     type LabeledGuardAvailabilityRow,
 } from "@/lib/guardAvailabilityPresentation";
-import {
-    filterEmployeeAvailabilityByDaysLeft,
-    mapEmployeeAvailabilityList,
-} from "@/lib/dashboardGuardAvailability";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { handleApiError } from "@/lib/validation";
 import GuardAvailabilitySectionTable from "@/components/common/dashboard/GuardAvailabilitySectionTable";
 
 const SECTION_ROW_LIMIT = 10;
-const EXPIRING_DAY_FILTERS = [1, 2, 3, 4, 5, 6, 7] as const;
+const FREE_GUARDS_ROW_LIMIT = 100;
 
 type GuardAvailabilityTableProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
@@ -39,80 +32,43 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
     const companyTimezone = adminData?.attendanceTimezone;
 
     const {
-        data: expiringData,
-        isFetching: isExpiringFetching,
-        isError: isExpiringError,
-    } = useQuery(
-        useMemo(() => ["dashboard-guard-availability-expiring"], []),
-        async () => {
-            const responses = await Promise.all(
-                EXPIRING_DAY_FILTERS.map((day) =>
-                    employeeAvailabilityApi({
-                        exactDaysLeft: day,
-                        page: 1,
-                        limit: SECTION_ROW_LIMIT,
-                    })
-                )
-            );
-
-            const errorResponse = responses.find((response) => response?.status === 2);
-            if (errorResponse) {
-                handleApiError(errorResponse);
-                return { rows: [], total: 0 };
-            }
-
-            const mergedRows = responses.flatMap((response, index) => {
-                const items = Array.isArray(response?.data) ? response.data : [];
-                const dayFilter = String(EXPIRING_DAY_FILTERS[index]);
-
-                return filterEmployeeAvailabilityByDaysLeft(
-                    mapEmployeeAvailabilityList(items),
-                    dayFilter
-                );
-            });
-
-            const sortedRows = mergedRows
-                .filter((row) => row.status === "expiring" || row.status === "gap")
-                .sort((a, b) => (a.daysRemaining ?? 0) - (b.daysRemaining ?? 0));
-
-            return {
-                rows: sortedRows.slice(0, SECTION_ROW_LIMIT),
-                total: sortedRows.length,
-            };
-        },
-        {
-            refetchOnWindowFocus: false,
-            keepPreviousData: true,
-        }
-    );
-
-    const expiringRawRows = expiringData?.rows ?? [];
-    const expiringTotal = expiringData?.total ?? 0;
-
-    const {
-        rawRows: freeRawRows,
-        total: freeTotal,
-        isFetching: isFreeFetching,
-        isError: isFreeError,
+        rawRows: willBeFreeRawRows,
+        total: willBeFreeTotal,
+        isFetching: willBeFreeFetching,
+        isError: willBeFreeError,
     } = useGuardAvailabilityQuery({
-        daysLeft: "free",
+        search: "",
+        daysLeft: "7",
         page: 1,
         limit: SECTION_ROW_LIMIT,
     });
 
+    const {
+        rawRows: freeGuardRawRows,
+        total: freeGuardTotal,
+        isFetching: freeGuardFetching,
+        isError: freeGuardError,
+    } = useGuardAvailabilityQuery({
+        search: "",
+        daysLeft: "free",
+        page: 1,
+        limit: FREE_GUARDS_ROW_LIMIT,
+    });
+
     const expiringRows = useMemo(
-        () => labelGuardAvailabilityRows(expiringRawRows, t),
-        [expiringRawRows, t]
+        () => labelGuardAvailabilityRows(willBeFreeRawRows, t),
+        [willBeFreeRawRows, t]
     );
 
     const freeRows = useMemo(
-        () => labelGuardAvailabilityRows(freeRawRows, t),
-        [freeRawRows, t]
+        () => labelGuardAvailabilityRows(freeGuardRawRows, t),
+        [freeGuardRawRows, t]
     );
 
-    const isFetching = isExpiringFetching || isFreeFetching;
-    const isError = isExpiringError || isFreeError;
-    const showViewAll = expiringTotal > SECTION_ROW_LIMIT || freeTotal > SECTION_ROW_LIMIT;
+    const isFetching = willBeFreeFetching || freeGuardFetching;
+    const isError = willBeFreeError || freeGuardError;
+    const showViewAll =
+        willBeFreeTotal > SECTION_ROW_LIMIT || freeGuardTotal > SECTION_ROW_LIMIT;
 
     const expiringColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
         () =>

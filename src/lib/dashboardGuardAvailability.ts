@@ -53,5 +53,7 @@ export const filterEmployeeAvailabilityByDaysLeft = (
         return rows;
     }
 
-    return rows.filter((row) => row.daysRemaining === exactDays);
+    return rows.filter(
+        (row) => row.daysRemaining !== null && row.daysRemaining >= 1 && row.daysRemaining <= exactDays
+    );
 };
