@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +39,6 @@ export const GuardSearchSelect = ({
 }: GuardSearchSelectProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
-    const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -59,40 +57,10 @@ export const GuardSearchSelect = ({
         guard.name.toLowerCase().includes(searchTerm.trim().toLowerCase())
     );
 
-    /** Recalculate fixed position whenever dropdown opens or window scrolls/resizes */
-    const updatePosition = () => {
-        if (!containerRef.current) return;
-        const rect = containerRef.current.getBoundingClientRect();
-        setDropdownStyle({
-            position: "fixed",
-            top: rect.bottom + 4,
-            left: rect.left,
-            width: rect.width,
-            zIndex: 9999,
-        });
-    };
-
-    useEffect(() => {
-        if (isOpen) {
-            updatePosition();
-            window.addEventListener("scroll", updatePosition, true);
-            window.addEventListener("resize", updatePosition);
-        }
-        return () => {
-            window.removeEventListener("scroll", updatePosition, true);
-            window.removeEventListener("resize", updatePosition);
-        };
-    }, [isOpen]);
-
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             const target = event.target as Node;
-            const dropdownEl = document.getElementById("guard-search-dropdown-portal");
-            if (
-                containerRef.current &&
-                !containerRef.current.contains(target) &&
-                (!dropdownEl || !dropdownEl.contains(target))
-            ) {
+            if (containerRef.current && !containerRef.current.contains(target)) {
                 setIsOpen(false);
                 setSearchTerm("");
             }
@@ -106,35 +74,6 @@ export const GuardSearchSelect = ({
         setIsOpen(false);
         setSearchTerm("");
     };
-
-    const dropdown = isOpen && !disabled && !isLoading ? (
-        <div
-            id="guard-search-dropdown-portal"
-            style={dropdownStyle}
-            className="bg-card border border-border rounded-md shadow-lg max-h-60 overflow-auto"
-        >
-            {filteredOptions.length > 0 ? (
-                <div className="p-1">
-                    {filteredOptions.map((guard) => (
-                        <button
-                            key={guard._id}
-                            type="button"
-                            className={cn(
-                                "w-full text-left px-3 py-2 text-sm rounded-sm hover:bg-primary/20",
-                                value === guard._id && "bg-primary/10 font-medium"
-                            )}
-                            onMouseDown={(e) => e.preventDefault()} // keep focus in trigger
-                            onClick={() => handleSelect(guard._id)}
-                        >
-                            {guard.name}
-                        </button>
-                    ))}
-                </div>
-            ) : (
-                <div className="px-3 py-2 text-sm text-muted-foreground text-center">{noResultsText}</div>
-            )}
-        </div>
-    ) : null;
 
     return (
         <div className="relative" ref={containerRef}>
@@ -168,10 +107,7 @@ export const GuardSearchSelect = ({
                             setSearchTerm(e.target.value);
                             setIsOpen(true);
                         }}
-                        onFocus={() => {
-                            setIsOpen(true);
-                            updatePosition();
-                        }}
+                        onFocus={() => setIsOpen(true)}
                         placeholder={selected ? selected.name : isLoading ? "..." : searchPlaceholder}
                         className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
                         disabled={disabled || isLoading}
@@ -180,7 +116,29 @@ export const GuardSearchSelect = ({
                 <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
             </div>
 
-            {typeof window !== "undefined" && createPortal(dropdown, document.body)}
+            {isOpen && !disabled && !isLoading && (
+                <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-md shadow-lg max-h-60 overflow-auto">
+                    {filteredOptions.length > 0 ? (
+                        <div className="p-1">
+                            {filteredOptions.map((guard) => (
+                                <button
+                                    key={guard._id}
+                                    type="button"
+                                    className={cn(
+                                        "w-full text-left px-3 py-2 text-sm rounded-sm hover:bg-primary/20",
+                                        value === guard._id && "bg-primary/10 font-medium"
+                                    )}
+                                    onClick={() => handleSelect(guard._id)}
+                                >
+                                    {guard.name}
+                                </button>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="px-3 py-2 text-sm text-muted-foreground text-center">{noResultsText}</div>
+                    )}
+                </div>
+            )}
         </div>
     );
 };
